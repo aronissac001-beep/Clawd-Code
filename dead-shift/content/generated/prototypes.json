@@ -5045,6 +5045,28 @@
   "price": 0,
   "layers": []
  },
+ "AloeIgnisSeeds": {
+  "id": "AloeIgnisSeeds",
+  "name": "packet of aloe ignis seeds",
+  "desc": "",
+  "sprite": [
+   {
+    "rsi": "Objects/Specific/Hydroponics/aloe_ignis.rsi",
+    "state": "seed"
+   }
+  ],
+  "depth": "Items",
+  "seed": "AloeIgnisPlants",
+  "item": {
+   "size": "Tiny",
+   "sprite": "Objects/Specific/Hydroponics/aloe_ignis.rsi"
+  },
+  "price": 20,
+  "layers": [],
+  "comps": [
+   "Seed"
+  ]
+ },
  "AloeSeeds": {
   "id": "AloeSeeds",
   "name": "packet of aloe seeds",
@@ -5111,6 +5133,28 @@
   ],
   "tags": [
    "Structure"
+  ]
+ },
+ "AmbrosiaDeusSeeds": {
+  "id": "AmbrosiaDeusSeeds",
+  "name": "packet of ambrosia deus seeds",
+  "desc": "A medicinal plant for the gods themselves.",
+  "sprite": [
+   {
+    "rsi": "Objects/Specific/Hydroponics/ambrosia_deus.rsi",
+    "state": "seed"
+   }
+  ],
+  "depth": "Items",
+  "seed": "AmbrosiaDeusPlants",
+  "item": {
+   "size": "Tiny",
+   "sprite": "Objects/Specific/Hydroponics/ambrosia_deus.rsi"
+  },
+  "price": 20,
+  "layers": [],
+  "comps": [
+   "Seed"
   ]
  },
  "AmbrosiaVulgarisSeeds": {
@@ -7814,6 +7858,28 @@
    "Circuitboard"
   ]
  },
+ "BloodTomatoSeeds": {
+  "id": "BloodTomatoSeeds",
+  "name": "packet of blood tomato seeds",
+  "desc": "",
+  "sprite": [
+   {
+    "rsi": "Objects/Specific/Hydroponics/blood_tomato.rsi",
+    "state": "seed"
+   }
+  ],
+  "depth": "Items",
+  "seed": "BloodTomatoPlants",
+  "item": {
+   "size": "Tiny",
+   "sprite": "Objects/Specific/Hydroponics/blood_tomato.rsi"
+  },
+  "price": 20,
+  "layers": [],
+  "comps": [
+   "Seed"
+  ]
+ },
  "Bloodpack": {
   "id": "Bloodpack",
   "name": "blood pack",
@@ -7851,6 +7917,72 @@
   "unit": 10,
   "price": 0,
   "layers": []
+ },
+ "BloonionSeeds": {
+  "id": "BloonionSeeds",
+  "name": "packet of bloonion seeds",
+  "desc": "",
+  "sprite": [
+   {
+    "rsi": "Objects/Specific/Hydroponics/bloonion.rsi",
+    "state": "seed"
+   }
+  ],
+  "depth": "Items",
+  "seed": "BloonionPlants",
+  "item": {
+   "size": "Tiny",
+   "sprite": "Objects/Specific/Hydroponics/bloonion.rsi"
+  },
+  "price": 20,
+  "layers": [],
+  "comps": [
+   "Seed"
+  ]
+ },
+ "BluePumpkinSeeds": {
+  "id": "BluePumpkinSeeds",
+  "name": "packet of blue pumpkin seeds",
+  "desc": "",
+  "sprite": [
+   {
+    "rsi": "Objects/Specific/Hydroponics/blue_pumpkin.rsi",
+    "state": "seed"
+   }
+  ],
+  "depth": "Items",
+  "seed": "BluePumpkinPlants",
+  "item": {
+   "size": "Tiny",
+   "sprite": "Objects/Specific/Hydroponics/blue_pumpkin.rsi"
+  },
+  "price": 20,
+  "layers": [],
+  "comps": [
+   "Seed"
+  ]
+ },
+ "BlueTomatoSeeds": {
+  "id": "BlueTomatoSeeds",
+  "name": "packet of blue tomato seeds",
+  "desc": "",
+  "sprite": [
+   {
+    "rsi": "Objects/Specific/Hydroponics/blue_tomato.rsi",
+    "state": "seed"
+   }
+  ],
+  "depth": "Items",
+  "seed": "BlueTomatoPlants",
+  "item": {
+   "size": "Tiny",
+   "sprite": "Objects/Specific/Hydroponics/blue_tomato.rsi"
+  },
+  "price": 20,
+  "layers": [],
+  "comps": [
+   "Seed"
+  ]
  },
  "BluespaceBeaker": {
   "id": "BluespaceBeaker",
@@ -21559,6 +21691,63 @@
    "FitsInDispenser"
   ]
  },
+ "ChemistryBottleLeft4Zed": {
+  "id": "ChemistryBottleLeft4Zed",
+  "name": "bottle",
+  "desc": "A small bottle.",
+  "sprite": [
+   {
+    "rsi": "Objects/Specific/Chemistry/bottle.rsi",
+    "state": "bottle-1"
+   }
+  ],
+  "depth": "Items",
+  "soln": {
+   "max": 30,
+   "has": {
+    "Left4Zed": 30
+   }
+  },
+  "tags": [
+   "Bottle"
+  ],
+  "mats": {
+   "Glass": 25
+  },
+  "food": {
+   "drink": true,
+   "bite": 5,
+   "delay": 1,
+   "keep": true,
+   "trash": []
+  },
+  "item": {
+   "size": "Tiny",
+   "sprite": "Objects/Specific/Chemistry/beaker.rsi"
+  },
+  "melee": {
+   "damage": {
+    "Blunt": 0
+   },
+   "rate": 1
+  },
+  "price": 0,
+  "hp": {
+   "n": 5,
+   "drops": [
+    {
+     "id": "ShardGlass",
+     "min": 0,
+     "max": 1
+    }
+   ],
+   "sound": "GlassBreak"
+  },
+  "layers": [],
+  "comps": [
+   "FitsInDispenser"
+  ]
+ },
  "ChemistryBottleRobustHarvest": {
   "id": "ChemistryBottleRobustHarvest",
   "name": "bottle",
@@ -22029,6 +22218,28 @@
   "item": {
    "size": "Tiny",
    "sprite": "Objects/Specific/Hydroponics/chili.rsi"
+  },
+  "price": 20,
+  "layers": [],
+  "comps": [
+   "Seed"
+  ]
+ },
+ "ChillySeeds": {
+  "id": "ChillySeeds",
+  "name": "packet of chilly seeds",
+  "desc": "Frostburn.",
+  "sprite": [
+   {
+    "rsi": "Objects/Specific/Hydroponics/chilly.rsi",
+    "state": "seed"
+   }
+  ],
+  "depth": "Items",
+  "seed": "ChillyPlants",
+  "item": {
+   "size": "Tiny",
+   "sprite": "Objects/Specific/Hydroponics/chilly.rsi"
   },
   "price": 20,
   "layers": [],
@@ -39249,6 +39460,44 @@
     "Fiber": 15
    }
   },
+  "price": 10,
+  "layers": []
+ },
+ "ClothingHeadHatHolyWatermelon": {
+  "id": "ClothingHeadHatHolyWatermelon",
+  "name": "watermelon halo",
+  "desc": "Holy moly.",
+  "sprite": [
+   {
+    "rsi": "Clothing/Head/Hats/holyhatmelon.rsi",
+    "state": "icon"
+   }
+  ],
+  "depth": "Items",
+  "clothing": {
+   "slots": [
+    "head"
+   ],
+   "sprite": "Clothing/Head/Hats/holyhatmelon.rsi",
+   "quickEquip": true
+  },
+  "armor": {
+   "Caustic": 0.95
+  },
+  "item": {
+   "size": "Small",
+   "sprite": "Clothing/Head/Hats/holyhatmelon.rsi"
+  },
+  "soln": {
+   "max": 15,
+   "has": {
+    "Fiber": 15
+   }
+  },
+  "tags": [
+   "ClothMade",
+   "WhitelistChameleon"
+  ],
   "price": 10,
   "layers": []
  },
@@ -80683,6 +80932,73 @@
    "BalloonPopper"
   ]
  },
+ "DeathNettle": {
+  "id": "DeathNettle",
+  "name": "death nettle",
+  "desc": "This nettle's out for blood.",
+  "sprite": [
+   {
+    "rsi": "Objects/Specific/Hydroponics/death_nettle.rsi",
+    "state": "produce"
+   }
+  ],
+  "depth": "Items",
+  "item": {
+   "size": "Small",
+   "heldPrefix": "produce",
+   "sprite": "Objects/Specific/Hydroponics/death_nettle.rsi"
+  },
+  "melee": {
+   "damage": {
+    "Heat": 8,
+    "Caustic": 8
+   },
+   "rate": 1
+  },
+  "soln": {
+   "max": 15,
+   "has": {
+    "SulfuricAcid": 7.5,
+    "FluorosulfuricAcid": 7.5
+   }
+  },
+  "grind": {},
+  "hp": {
+   "n": 25,
+   "sound": "/Audio/Voice/Diona/diona_salute.ogg"
+  },
+  "layers": [],
+  "contraband": {
+   "level": "Major",
+   "depts": [],
+   "jobs": []
+  },
+  "comps": [
+   "Produce"
+  ]
+ },
+ "DeathNettleSeeds": {
+  "id": "DeathNettleSeeds",
+  "name": "packet of death nettle seeds",
+  "desc": "Handle with very thick gloves.",
+  "sprite": [
+   {
+    "rsi": "Objects/Specific/Hydroponics/death_nettle.rsi",
+    "state": "seed"
+   }
+  ],
+  "depth": "Items",
+  "seed": "DeathNettlePlants",
+  "item": {
+   "size": "Tiny",
+   "sprite": "Objects/Specific/Hydroponics/death_nettle.rsi"
+  },
+  "price": 20,
+  "layers": [],
+  "comps": [
+   "Seed"
+  ]
+ },
  "Defibrillator": {
   "id": "Defibrillator",
   "name": "defibrillator",
@@ -81816,6 +82132,66 @@
   },
   "price": 30,
   "layers": []
+ },
+ "DragonTailCompress": {
+  "id": "DragonTailCompress",
+  "name": "dragon's tail compress",
+  "desc": "A soothing salve extracted from dragon's tail plants. Used to treat heat and cold burns.",
+  "sprite": [
+   {
+    "rsi": "Objects/Specific/Hydroponics/dragon_tail.rsi",
+    "state": "cream"
+   }
+  ],
+  "depth": "Items",
+  "item": {
+   "size": "Small",
+   "heldPrefix": "ointment",
+   "sprite": "Objects/Specific/Medical/medical.rsi"
+  },
+  "tags": [
+   "Ointment"
+  ],
+  "heal": {
+   "damage": {
+    "Heat": -10,
+    "Cold": -10
+   },
+   "bleed": 0,
+   "blood": 0,
+   "delay": 3,
+   "self": 3,
+   "sound": "/Audio/Items/Medical/ointment_begin.ogg",
+   "done": "/Audio/Items/Medical/ointment_end.ogg"
+  },
+  "stack": {
+   "type": "DragonTailCompress",
+   "count": 10
+  },
+  "price": 0,
+  "layers": []
+ },
+ "DragonTailSeeds": {
+  "id": "DragonTailSeeds",
+  "name": "packet of dragon's tail seeds",
+  "desc": "",
+  "sprite": [
+   {
+    "rsi": "Objects/Specific/Hydroponics/dragon_tail.rsi",
+    "state": "seed"
+   }
+  ],
+  "depth": "Items",
+  "seed": "DragonTailPlants",
+  "item": {
+   "size": "Tiny",
+   "sprite": "Objects/Specific/Hydroponics/dragon_tail.rsi"
+  },
+  "price": 20,
+  "layers": [],
+  "comps": [
+   "Seed"
+  ]
  },
  "Drill": {
   "id": "Drill",
@@ -89969,6 +90345,28 @@
   ],
   "layers": []
  },
+ "ExtradimensionalOrangeSeeds": {
+  "id": "ExtradimensionalOrangeSeeds",
+  "name": "packet of extradimensional orange seeds",
+  "desc": "Polygonal seeds.",
+  "sprite": [
+   {
+    "rsi": "Objects/Specific/Hydroponics/extradimensional_orange.rsi",
+    "state": "seed"
+   }
+  ],
+  "depth": "Items",
+  "seed": "ExtradimensionalOrangePlants",
+  "item": {
+   "size": "Tiny",
+   "sprite": "Objects/Specific/Hydroponics/extradimensional_orange.rsi"
+  },
+  "price": 20,
+  "layers": [],
+  "comps": [
+   "Seed"
+  ]
+ },
  "FatExtractorMachineCircuitboard": {
   "id": "FatExtractorMachineCircuitboard",
   "name": "lipid extractor machine board",
@@ -91086,6 +91484,97 @@
    "Produce"
   ]
  },
+ "FoodAloeIgnis": {
+  "id": "FoodAloeIgnis",
+  "name": "aloe ignis leaf",
+  "desc": "A jagged leaf. It's uncomfortably warm to the touch and smells like ozone and spice.",
+  "sprite": [
+   {
+    "rsi": "Objects/Specific/Hydroponics/aloe_ignis.rsi",
+    "state": "produce"
+   }
+  ],
+  "depth": "Items",
+  "item": {
+   "size": "Small",
+   "heldPrefix": "produce",
+   "sprite": "Objects/Specific/Hydroponics/aloe_ignis.rsi"
+  },
+  "tags": [
+   "Fruit"
+  ],
+  "soln": {
+   "max": 15,
+   "has": {
+    "Ignisol": 8,
+    "Carbon": 4
+   }
+  },
+  "hp": {
+   "n": 1
+  },
+  "grind": {},
+  "layers": [],
+  "food": {
+   "drink": false,
+   "bite": 5,
+   "delay": 1,
+   "keep": false,
+   "trash": []
+  },
+  "price": 0,
+  "comps": [
+   "Produce"
+  ]
+ },
+ "FoodAmbrosiaDeus": {
+  "id": "FoodAmbrosiaDeus",
+  "name": "ambrosia deus",
+  "desc": "An extremely sought-after medicinal plant. May have some funky side effects.",
+  "sprite": [
+   {
+    "rsi": "Objects/Specific/Hydroponics/ambrosia_deus.rsi",
+    "state": "produce"
+   }
+  ],
+  "depth": "Items",
+  "soln": {
+   "max": 15,
+   "has": {
+    "ApotheosoticEnzymes": 3,
+    "SpaceDrugs": 10,
+    "Nutriment": 2
+   }
+  },
+  "item": {
+   "size": "Small",
+   "heldPrefix": "produce",
+   "sprite": "Objects/Specific/Hydroponics/ambrosia_deus.rsi"
+  },
+  "grind": {},
+  "clothing": {
+   "slots": [
+    "head"
+   ],
+   "sprite": "Objects/Specific/Hydroponics/ambrosia_deus.rsi",
+   "quickEquip": true
+  },
+  "tags": [
+   "Ambrosia"
+  ],
+  "layers": [],
+  "food": {
+   "drink": false,
+   "bite": 5,
+   "delay": 1,
+   "keep": false,
+   "trash": []
+  },
+  "price": 0,
+  "comps": [
+   "Produce"
+  ]
+ },
  "FoodAmbrosiaVulgaris": {
   "id": "FoodAmbrosiaVulgaris",
   "name": "ambrosia vulgaris",
@@ -92075,6 +92564,203 @@
   },
   "tags": [
    "Fruit"
+  ],
+  "layers": [],
+  "food": {
+   "drink": false,
+   "bite": 5,
+   "delay": 1,
+   "keep": false,
+   "trash": []
+  },
+  "price": 0,
+  "comps": [
+   "Produce"
+  ]
+ },
+ "FoodBloodTomato": {
+  "id": "FoodBloodTomato",
+  "name": "blood tomato",
+  "desc": "Wait, that's not ketchup...",
+  "sprite": [
+   {
+    "rsi": "Objects/Specific/Hydroponics/blood_tomato.rsi",
+    "state": "produce"
+   }
+  ],
+  "depth": "Items",
+  "soln": {
+   "max": 15,
+   "has": {
+    "Blood": 10,
+    "Vitamin": 5
+   }
+  },
+  "item": {
+   "size": "Small",
+   "heldPrefix": "produce",
+   "sprite": "Objects/Specific/Hydroponics/blood_tomato.rsi"
+  },
+  "grind": {
+   "juice": {
+    "Blood": 10
+   }
+  },
+  "hp": {
+   "n": 1,
+   "sound": "desecration"
+  },
+  "tags": [
+   "Fruit",
+   "Vegetable"
+  ],
+  "layers": [],
+  "food": {
+   "drink": false,
+   "bite": 5,
+   "delay": 1,
+   "keep": false,
+   "trash": []
+  },
+  "price": 0,
+  "comps": [
+   "Produce"
+  ]
+ },
+ "FoodBloonion": {
+  "id": "FoodBloonion",
+  "name": "bloonion bulb",
+  "desc": "A strange floating bulb.. Nothing worth crying over.",
+  "sprite": [
+   {
+    "rsi": "Objects/Specific/Hydroponics/bloonion.rsi",
+    "state": "produce"
+   }
+  ],
+  "depth": "Items",
+  "item": {
+   "size": "Small",
+   "heldPrefix": "produce",
+   "sprite": "Objects/Specific/Hydroponics/bloonion.rsi"
+  },
+  "tags": [
+   "Vegetable"
+  ],
+  "soln": {
+   "max": 15,
+   "has": {
+    "Potassium": 1,
+    "Phosphorus": 1,
+    "Sugar": 3,
+    "Vitamin": 5,
+    "Allicin": 5
+   }
+  },
+  "bomb": {
+   "type": "Default",
+   "total": 0.1,
+   "slope": 1,
+   "max": 0.001,
+   "vacuum": true
+  },
+  "hp": {
+   "n": 1
+  },
+  "layers": [
+   "MobLayer"
+  ],
+  "grind": {},
+  "comps": [
+   "Produce"
+  ]
+ },
+ "FoodBluePumpkin": {
+  "id": "FoodBluePumpkin",
+  "name": "blue pumpkin",
+  "desc": "A large, blue... berry. Seriously.",
+  "sprite": [
+   {
+    "rsi": "Objects/Specific/Hydroponics/blue_pumpkin.rsi",
+    "state": "produce"
+   }
+  ],
+  "depth": "Items",
+  "item": {
+   "size": "Small",
+   "heldPrefix": "produce",
+   "sprite": "Objects/Specific/Hydroponics/blue_pumpkin.rsi"
+  },
+  "soln": {
+   "max": 60,
+   "has": {
+    "PumpkinFlesh": 20,
+    "Nutriment": 10,
+    "Ammonia": 10,
+    "Chlorine": 10,
+    "Vitamin": 10
+   }
+  },
+  "grind": {
+   "juice": {
+    "JuiceBluePumpkin": 10
+   }
+  },
+  "hp": {
+   "n": 16,
+   "sound": "desecration"
+  },
+  "tags": [
+   "Fruit"
+  ],
+  "layers": [],
+  "food": {
+   "drink": false,
+   "bite": 5,
+   "delay": 1,
+   "keep": false,
+   "trash": []
+  },
+  "price": 0,
+  "comps": [
+   "Produce"
+  ]
+ },
+ "FoodBlueTomato": {
+  "id": "FoodBlueTomato",
+  "name": "blue tomato",
+  "desc": "This one is blue.",
+  "sprite": [
+   {
+    "rsi": "Objects/Specific/Hydroponics/blue_tomato.rsi",
+    "state": "produce"
+   }
+  ],
+  "depth": "Items",
+  "soln": {
+   "max": 25,
+   "has": {
+    "Nutriment": 5,
+    "SpaceLube": 15,
+    "Vitamin": 5
+   }
+  },
+  "item": {
+   "size": "Small",
+   "heldPrefix": "produce",
+   "sprite": "Objects/Specific/Hydroponics/blue_tomato.rsi"
+  },
+  "grind": {
+   "juice": {
+    "SpaceLube": 10
+   }
+  },
+  "hp": {
+   "n": 1,
+   "sound": "desecration"
+  },
+  "tags": [
+   "Fruit",
+   "Vegetable"
   ],
   "layers": [],
   "food": {
@@ -93355,6 +94041,86 @@
    "size": "Tiny",
    "sprite": "Objects/Consumable/Food/Baked/bread.rsi"
   },
+  "layers": [],
+  "food": {
+   "drink": false,
+   "bite": 5,
+   "delay": 1,
+   "keep": false,
+   "trash": []
+  },
+  "price": 0
+ },
+ "FoodBreadMimana": {
+  "id": "FoodBreadMimana",
+  "name": "mimana bread",
+  "desc": "Best eaten in silence.",
+  "sprite": [
+   {
+    "rsi": "Objects/Consumable/Food/Baked/bread.rsi",
+    "state": "mimana"
+   }
+  ],
+  "depth": "Items",
+  "slice": [
+   {
+    "id": "FoodBreadMimanaSlice",
+    "n": 8
+   }
+  ],
+  "soln": {
+   "max": 110,
+   "has": {
+    "Nutriment": 96,
+    "Vitamin": 4,
+    "MuteToxin": 10
+   }
+  },
+  "item": {
+   "size": "Normal",
+   "sprite": "Objects/Consumable/Food/Baked/bread.rsi"
+  },
+  "tags": [
+   "Bread"
+  ],
+  "layers": [],
+  "food": {
+   "drink": false,
+   "bite": 5,
+   "delay": 1,
+   "keep": false,
+   "trash": []
+  },
+  "price": 0
+ },
+ "FoodBreadMimanaSlice": {
+  "id": "FoodBreadMimanaSlice",
+  "name": "mimana bread slice",
+  "desc": "A slice of silence!",
+  "sprite": [
+   {
+    "rsi": "Objects/Consumable/Food/Baked/bread.rsi",
+    "state": "mimana-slice"
+   }
+  ],
+  "depth": "Items",
+  "soln": {
+   "max": 13.75,
+   "has": {
+    "Nutriment": 12,
+    "Vitamin": 0.5,
+    "MuteToxin": 1.25
+   }
+  },
+  "item": {
+   "size": "Tiny",
+   "sprite": "Objects/Consumable/Food/Baked/bread.rsi"
+  },
+  "tags": [
+   "Bread",
+   "Ingredient",
+   "Slice"
+  ],
   "layers": [],
   "food": {
    "drink": false,
@@ -96854,6 +97620,44 @@
    "Produce"
   ]
  },
+ "FoodChillyPepper": {
+  "id": "FoodChillyPepper",
+  "name": "chilly pepper",
+  "desc": "Icy hot.",
+  "sprite": [
+   {
+    "rsi": "Objects/Specific/Hydroponics/chilly.rsi",
+    "state": "produce"
+   }
+  ],
+  "depth": "Items",
+  "soln": {
+   "max": 18,
+   "has": {
+    "Nutriment": 4,
+    "FrostOil": 10,
+    "Vitamin": 4
+   }
+  },
+  "item": {
+   "size": "Small",
+   "heldPrefix": "produce",
+   "sprite": "Objects/Specific/Hydroponics/chilly.rsi"
+  },
+  "grind": {},
+  "layers": [],
+  "food": {
+   "drink": false,
+   "bite": 5,
+   "delay": 1,
+   "keep": false,
+   "trash": []
+  },
+  "price": 0,
+  "comps": [
+   "Produce"
+  ]
+ },
  "FoodCocoaBeans": {
   "id": "FoodCocoaBeans",
   "name": "cocoa beans",
@@ -98177,6 +98981,40 @@
   },
   "price": 0
  },
+ "FoodDragonTail": {
+  "id": "FoodDragonTail",
+  "name": "dragon's tail stalk",
+  "desc": "A long, spiraling stalk that glows with a soft emerald light. It can be processed into useful compress to sooth burns.",
+  "sprite": [
+   {
+    "rsi": "Objects/Specific/Hydroponics/dragon_tail.rsi",
+    "state": "produce"
+   }
+  ],
+  "depth": "Items",
+  "item": {
+   "size": "Small",
+   "heldPrefix": "produce",
+   "sprite": "Objects/Specific/Hydroponics/dragon_tail.rsi"
+  },
+  "soln": {
+   "max": 20,
+   "has": {
+    "Ignisol": 10
+   }
+  },
+  "slice": [
+   {
+    "id": "DragonTailCompress",
+    "n": 1
+   }
+  ],
+  "grind": {},
+  "layers": [],
+  "comps": [
+   "Produce"
+  ]
+ },
  "FoodEgg": {
   "id": "FoodEgg",
   "name": "egg",
@@ -98255,6 +99093,51 @@
    "max": 30,
    "has": {}
   },
+  "layers": [],
+  "food": {
+   "drink": false,
+   "bite": 5,
+   "delay": 1,
+   "keep": false,
+   "trash": []
+  },
+  "price": 0,
+  "comps": [
+   "Produce"
+  ]
+ },
+ "FoodExtradimensionalOrange": {
+  "id": "FoodExtradimensionalOrange",
+  "name": "extradimensional orange",
+  "desc": "You can hardly wrap your head around this thing.",
+  "sprite": [
+   {
+    "rsi": "Objects/Specific/Hydroponics/extradimensional_orange.rsi",
+    "state": "produce"
+   }
+  ],
+  "depth": "Items",
+  "soln": {
+   "max": 15,
+   "has": {
+    "Haloperidol": 5,
+    "Nutriment": 5,
+    "Vitamin": 5
+   }
+  },
+  "item": {
+   "size": "Small",
+   "heldPrefix": "produce",
+   "sprite": "Objects/Specific/Hydroponics/extradimensional_orange.rsi"
+  },
+  "grind": {
+   "juice": {
+    "JuiceOrange": 10
+   }
+  },
+  "tags": [
+   "Fruit"
+  ],
   "layers": [],
   "food": {
    "drink": false,
@@ -99045,6 +99928,110 @@
    "Produce"
   ]
  },
+ "FoodGlasstle": {
+  "id": "FoodGlasstle",
+  "name": "glasstle",
+  "desc": "A fragile crystal plant with lot of spiky thorns.",
+  "sprite": [
+   {
+    "rsi": "Objects/Specific/Hydroponics/glasstle.rsi",
+    "state": "produce"
+   }
+  ],
+  "depth": "Items",
+  "item": {
+   "size": "Small",
+   "heldPrefix": "produce",
+   "sprite": "Objects/Specific/Hydroponics/glasstle.rsi"
+  },
+  "soln": {
+   "max": 30,
+   "has": {
+    "Razorium": 20,
+    "Desoxyephedrine": 10
+   }
+  },
+  "grind": {},
+  "hp": {
+   "n": 10,
+   "drops": [
+    {
+     "id": "ShardGlass",
+     "min": 1,
+     "max": 1
+    }
+   ],
+   "sound": "GlassBreak"
+  },
+  "melee": {
+   "damage": {
+    "Slash": 15
+   },
+   "rate": 1,
+   "sound": "/Audio/Weapons/bladeslice.ogg"
+  },
+  "tags": [
+   "Galaxythistle"
+  ],
+  "layers": [],
+  "food": {
+   "drink": false,
+   "bite": 5,
+   "delay": 1,
+   "keep": false,
+   "trash": []
+  },
+  "price": 0,
+  "comps": [
+   "Produce"
+  ]
+ },
+ "FoodGoldenApple": {
+  "id": "FoodGoldenApple",
+  "name": "golden apple",
+  "desc": "It should be shaped like a cube, shouldn't it?",
+  "sprite": [
+   {
+    "rsi": "Objects/Specific/Hydroponics/golden_apple.rsi",
+    "state": "produce"
+   }
+  ],
+  "depth": "Items",
+  "soln": {
+   "max": 30,
+   "has": {
+    "Nutriment": 10,
+    "Vitamin": 5,
+    "DoctorsDelight": 15
+   }
+  },
+  "item": {
+   "size": "Small",
+   "heldPrefix": "produce",
+   "sprite": "Objects/Specific/Hydroponics/golden_apple.rsi"
+  },
+  "grind": {
+   "juice": {
+    "JuiceApple": 10,
+    "Gold": 10
+   }
+  },
+  "tags": [
+   "Fruit"
+  ],
+  "layers": [],
+  "food": {
+   "drink": false,
+   "bite": 5,
+   "delay": 1,
+   "keep": false,
+   "trash": []
+  },
+  "price": 0,
+  "comps": [
+   "Produce"
+  ]
+ },
  "FoodGrape": {
   "id": "FoodGrape",
   "name": "grapes",
@@ -99089,6 +100076,109 @@
   "comps": [
    "Produce"
   ]
+ },
+ "FoodHolymelon": {
+  "id": "FoodHolymelon",
+  "name": "holymelon",
+  "desc": "The water within this melon has been blessed by some deity that's particularly fond of watermelon.",
+  "sprite": [
+   {
+    "rsi": "Objects/Specific/Hydroponics/holymelon.rsi",
+    "state": "produce"
+   }
+  ],
+  "depth": "Items",
+  "item": {
+   "size": "Normal",
+   "heldPrefix": "produce",
+   "sprite": "Objects/Specific/Hydroponics/holymelon.rsi"
+  },
+  "soln": {
+   "max": 60,
+   "has": {
+    "Nutriment": 4,
+    "Vitamin": 4,
+    "Sugar": 4,
+    "Holywater": 48
+   }
+  },
+  "grind": {
+   "juice": {
+    "Wine": 20
+   }
+  },
+  "hp": {
+   "n": 1,
+   "sound": "desecration"
+  },
+  "slice": [
+   {
+    "id": "FoodHolymelonSlice",
+    "n": 4
+   },
+   {
+    "id": "ClothingHeadHatHolyWatermelon",
+    "n": 1
+   }
+  ],
+  "tags": [
+   "Fruit"
+  ],
+  "layers": [],
+  "food": {
+   "drink": false,
+   "bite": 5,
+   "delay": 1,
+   "keep": false,
+   "trash": []
+  },
+  "price": 0,
+  "comps": [
+   "Produce"
+  ]
+ },
+ "FoodHolymelonSlice": {
+  "id": "FoodHolymelonSlice",
+  "name": "holymelon slice",
+  "desc": "Juicy golden and red slice.",
+  "sprite": [
+   {
+    "rsi": "Objects/Specific/Hydroponics/holymelon.rsi",
+    "state": "slice"
+   }
+  ],
+  "depth": "Items",
+  "item": {
+   "size": "Tiny",
+   "sprite": "Objects/Specific/Hydroponics/holymelon.rsi"
+  },
+  "soln": {
+   "max": 15,
+   "has": {
+    "Nutriment": 1,
+    "Vitamin": 1,
+    "Sugar": 1,
+    "Holywater": 12
+   }
+  },
+  "grind": {
+   "juice": {
+    "Wine": 5
+   }
+  },
+  "tags": [
+   "Fruit",
+   "Slice"
+  ],
+  "layers": [],
+  "food": {
+   "drink": false,
+   "bite": 5,
+   "delay": 1,
+   "keep": false,
+   "trash": []
+  },
+  "price": 0
  },
  "FoodJellyAmanita": {
   "id": "FoodJellyAmanita",
@@ -99177,6 +100267,88 @@
    "has": {}
   }
  },
+ "FoodKoibean": {
+  "id": "FoodKoibean",
+  "name": "koibean",
+  "desc": "These beans seem a little bit fishy.",
+  "sprite": [
+   {
+    "rsi": "Objects/Specific/Hydroponics/koibean.rsi",
+    "state": "produce"
+   }
+  ],
+  "depth": "Items",
+  "soln": {
+   "max": 20,
+   "has": {
+    "Protein": 12,
+    "Nutriment": 4,
+    "CarpoToxin": 4
+   }
+  },
+  "grind": {
+   "juice": {
+    "CarpoToxin": 2
+   }
+  },
+  "tags": [
+   "Vegetable"
+  ],
+  "item": {
+   "size": "Small",
+   "sprite": "Objects/Specific/Hydroponics/koibean.rsi"
+  },
+  "layers": [],
+  "comps": [
+   "Produce"
+  ]
+ },
+ "FoodLaughinPeaPod": {
+  "id": "FoodLaughinPeaPod",
+  "name": "laughin' pea pod",
+  "desc": "The clown's favorite plant.",
+  "sprite": [
+   {
+    "rsi": "Objects/Specific/Hydroponics/laughin_pea.rsi",
+    "state": "produce"
+   }
+  ],
+  "depth": "Items",
+  "soln": {
+   "max": 15,
+   "has": {
+    "Nutriment": 5,
+    "Sugar": 5,
+    "Laughter": 5
+   }
+  },
+  "grind": {
+   "juice": {
+    "LaughinSyrup": 5
+   }
+  },
+  "item": {
+   "size": "Small",
+   "heldPrefix": "produce",
+   "sprite": "Objects/Specific/Hydroponics/laughin_pea.rsi"
+  },
+  "tags": [
+   "Vegetable",
+   "Ruminant"
+  ],
+  "layers": [],
+  "food": {
+   "drink": false,
+   "bite": 5,
+   "delay": 1,
+   "keep": false,
+   "trash": []
+  },
+  "price": 0,
+  "comps": [
+   "Produce"
+  ]
+ },
  "FoodLemon": {
   "id": "FoodLemon",
   "name": "lemon",
@@ -99210,6 +100382,96 @@
    "Lemon",
    "Fruit"
   ],
+  "layers": [],
+  "food": {
+   "drink": false,
+   "bite": 5,
+   "delay": 1,
+   "keep": false,
+   "trash": []
+  },
+  "price": 0,
+  "comps": [
+   "Produce"
+  ]
+ },
+ "FoodLemoon": {
+  "id": "FoodLemoon",
+  "name": "lemoon",
+  "desc": "People says Moon is made out of cheese, but Moon is actually made out of milk and laurel!",
+  "sprite": [
+   {
+    "rsi": "Objects/Specific/Hydroponics/lemoon.rsi",
+    "state": "produce"
+   }
+  ],
+  "depth": "Items",
+  "soln": {
+   "max": 15,
+   "has": {
+    "Vitamin": 5,
+    "Milk": 10
+   }
+  },
+  "item": {
+   "size": "Small",
+   "heldPrefix": "produce",
+   "sprite": "Objects/Specific/Hydroponics/lemoon.rsi"
+  },
+  "grind": {
+   "juice": {
+    "Sake": 10
+   }
+  },
+  "tags": [
+   "Fruit"
+  ],
+  "layers": [],
+  "food": {
+   "drink": false,
+   "bite": 5,
+   "delay": 1,
+   "keep": false,
+   "trash": []
+  },
+  "price": 0,
+  "comps": [
+   "Produce"
+  ]
+ },
+ "FoodLily": {
+  "id": "FoodLily",
+  "name": "lily",
+  "desc": "A beautiful orange flower.",
+  "sprite": [
+   {
+    "rsi": "Objects/Specific/Hydroponics/lily.rsi",
+    "state": "produce"
+   }
+  ],
+  "depth": "Items",
+  "soln": {
+   "max": 15,
+   "has": {
+    "Nutriment": 5,
+    "Bicaridine": 10
+   }
+  },
+  "grind": {},
+  "tags": [
+   "Flower"
+  ],
+  "clothing": {
+   "slots": [
+    "head"
+   ],
+   "sprite": "Objects/Specific/Hydroponics/lily.rsi",
+   "quickEquip": false
+  },
+  "item": {
+   "size": "Small",
+   "sprite": "Objects/Specific/Hydroponics/lily.rsi"
+  },
   "layers": [],
   "food": {
    "drink": false,
@@ -100588,6 +101850,143 @@
   },
   "price": 0
  },
+ "FoodMeatTomato": {
+  "id": "FoodMeatTomato",
+  "name": "killer tomato meat",
+  "desc": "A slice from a huge tomato.",
+  "sprite": [
+   {
+    "rsi": "Objects/Consumable/Food/meat.rsi",
+    "state": "tomato"
+   }
+  ],
+  "depth": "Items",
+  "slice": [
+   {
+    "id": "FoodMeatTomatoCutlet",
+    "n": 3
+   }
+  ],
+  "price": 100,
+  "item": {
+   "size": "Small",
+   "shape": [
+    [
+     0,
+     0,
+     1,
+     0
+    ]
+   ],
+   "sprite": "Objects/Consumable/Food/meat.rsi"
+  },
+  "tags": [
+   "Ingredient",
+   "Meat",
+   "Raw"
+  ],
+  "grind": {},
+  "soln": {
+   "max": 30,
+   "has": {
+    "Nutriment": 5,
+    "UncookedAnimalProteins": 20,
+    "Fat": 5
+   }
+  },
+  "layers": [],
+  "mats": {
+   "Meaterial": 300
+  },
+  "food": {
+   "drink": false,
+   "bite": 5,
+   "delay": 1,
+   "keep": false,
+   "trash": []
+  }
+ },
+ "FoodMeatTomatoCutlet": {
+  "id": "FoodMeatTomatoCutlet",
+  "name": "raw killer tomato cutlet",
+  "desc": "A cutlet from a slab of tomato.",
+  "sprite": [
+   {
+    "rsi": "Objects/Consumable/Food/meat.rsi",
+    "state": "salami-slice"
+   }
+  ],
+  "tint": "red",
+  "depth": "Items",
+  "item": {
+   "size": "Tiny",
+   "sprite": "Objects/Consumable/Food/meat.rsi"
+  },
+  "tags": [
+   "Cutlet",
+   "Meat"
+  ],
+  "price": 30,
+  "soln": {
+   "max": 6,
+   "has": {
+    "Nutriment": 1,
+    "UncookedAnimalProteins": 4,
+    "Fat": 1
+   }
+  },
+  "grind": {},
+  "layers": [],
+  "mats": {
+   "Meaterial": 300
+  },
+  "food": {
+   "drink": false,
+   "bite": 5,
+   "delay": 1,
+   "keep": false,
+   "trash": []
+  }
+ },
+ "FoodMeatWheat": {
+  "id": "FoodMeatWheat",
+  "name": "meatwheat clump",
+  "desc": "This doesn't look like meat, but your standards aren't that high to begin with.",
+  "sprite": [
+   {
+    "rsi": "Objects/Consumable/Food/meat.rsi",
+    "state": "clump"
+   }
+  ],
+  "depth": "Items",
+  "soln": {
+   "max": 15,
+   "has": {
+    "UncookedAnimalProteins": 15
+   }
+  },
+  "item": {
+   "size": "Tiny",
+   "sprite": "Objects/Consumable/Food/meat.rsi"
+  },
+  "tags": [
+   "Meat",
+   "Raw"
+  ],
+  "grind": {},
+  "layers": [],
+  "mats": {
+   "Meaterial": 300
+  },
+  "food": {
+   "drink": false,
+   "bite": 5,
+   "delay": 1,
+   "keep": false,
+   "trash": []
+  },
+  "price": 0
+ },
  "FoodMeatXeno": {
   "id": "FoodMeatXeno",
   "name": "raw xeno meat",
@@ -100730,6 +102129,55 @@
    "trash": []
   },
   "price": 0
+ },
+ "FoodMimana": {
+  "id": "FoodMimana",
+  "name": "mimana",
+  "desc": "Mime's favorite.",
+  "sprite": [
+   {
+    "rsi": "Objects/Specific/Hydroponics/mimana.rsi",
+    "state": "produce"
+   }
+  ],
+  "depth": "Items",
+  "food": {
+   "drink": false,
+   "bite": 5,
+   "delay": 1,
+   "keep": false,
+   "trash": [
+    "TrashMimanaPeel"
+   ]
+  },
+  "slice": [],
+  "soln": {
+   "max": 15,
+   "has": {
+    "Nutriment": 8,
+    "Vitamin": 2,
+    "MuteToxin": 5
+   }
+  },
+  "item": {
+   "size": "Small",
+   "heldPrefix": "produce",
+   "sprite": "Objects/Specific/Hydroponics/mimana.rsi"
+  },
+  "grind": {
+   "juice": {
+    "JuiceBanana": 5,
+    "Nothing": 5
+   }
+  },
+  "tags": [
+   "Fruit"
+  ],
+  "layers": [],
+  "price": 0,
+  "comps": [
+   "Produce"
+  ]
  },
  "FoodMushroom": {
   "id": "FoodMushroom",
@@ -102374,6 +103822,96 @@
     "Sugar": 1
    }
   },
+  "layers": [],
+  "food": {
+   "drink": false,
+   "bite": 5,
+   "delay": 1,
+   "keep": false,
+   "trash": []
+  },
+  "price": 0
+ },
+ "FoodPieFrosty": {
+  "id": "FoodPieFrosty",
+  "name": "frosty pie",
+  "desc": "Tastes like blue and cold.",
+  "sprite": [
+   {
+    "rsi": "Objects/Consumable/Food/Baked/pie.rsi",
+    "state": "tin"
+   },
+   {
+    "rsi": "Objects/Consumable/Food/Baked/pie.rsi",
+    "state": "frosty"
+   }
+  ],
+  "depth": "Items",
+  "slice": [
+   {
+    "id": "FoodPieFrostySlice",
+    "n": 8
+   }
+  ],
+  "item": {
+   "size": "Normal",
+   "sprite": "Objects/Consumable/Food/Baked/pie.rsi"
+  },
+  "soln": {
+   "max": 80,
+   "has": {
+    "Nutriment": 64,
+    "Vitamin": 8,
+    "Sugar": 8
+   }
+  },
+  "food": {
+   "drink": false,
+   "bite": 5,
+   "delay": 1,
+   "keep": false,
+   "trash": [
+    "FoodPlateTin"
+   ]
+  },
+  "tags": [
+   "Pie"
+  ],
+  "layers": [],
+  "price": 0
+ },
+ "FoodPieFrostySlice": {
+  "id": "FoodPieFrostySlice",
+  "name": "slice of frosty pie",
+  "desc": "A slice of pie. Tasty!",
+  "sprite": [
+   {
+    "rsi": "Objects/Consumable/Food/Baked/pie.rsi",
+    "state": "plain-slice"
+   },
+   {
+    "rsi": "Objects/Consumable/Food/Baked/pie.rsi",
+    "state": "alpha-slice-filling",
+    "color": "blue"
+   }
+  ],
+  "depth": "Items",
+  "item": {
+   "size": "Tiny",
+   "sprite": "Objects/Consumable/Food/Baked/pie.rsi"
+  },
+  "soln": {
+   "max": 10,
+   "has": {
+    "Nutriment": 8,
+    "Vitamin": 1,
+    "Sugar": 1
+   }
+  },
+  "tags": [
+   "Pie",
+   "Slice"
+  ],
   "layers": [],
   "food": {
    "drink": false,
@@ -105064,6 +106602,47 @@
   },
   "price": 0
  },
+ "FoodShadowflower": {
+  "id": "FoodShadowflower",
+  "name": "shadowflower",
+  "desc": "A bulky flower with a core of darkness.",
+  "sprite": [
+   {
+    "rsi": "Objects/Specific/Hydroponics/shadowflower.rsi",
+    "state": "produce"
+   }
+  ],
+  "depth": "Items",
+  "soln": {
+   "max": 15,
+   "has": {
+    "Nutriment": 5,
+    "Vitamin": 5,
+    "Nyctalon": 5
+   }
+  },
+  "item": {
+   "size": "Small",
+   "heldPrefix": "produce",
+   "sprite": "Objects/Specific/Hydroponics/shadowflower.rsi"
+  },
+  "tags": [
+   "Flower"
+  ],
+  "grind": {},
+  "layers": [],
+  "food": {
+   "drink": false,
+   "bite": 5,
+   "delay": 1,
+   "keep": false,
+   "trash": []
+  },
+  "price": 0,
+  "comps": [
+   "Produce"
+  ]
+ },
  "FoodShakerPepper": {
   "id": "FoodShakerPepper",
   "name": "pepper shaker",
@@ -105945,6 +107524,55 @@
   "layers": [],
   "price": 0
  },
+ "FoodSolarflower": {
+  "id": "FoodSolarflower",
+  "name": "solarflower",
+  "desc": "A bulky flower filled with a glistening solution, it just needs a push to get going.",
+  "sprite": [
+   {
+    "rsi": "Objects/Specific/Hydroponics/solarflower.rsi",
+    "state": "produce",
+    "key": "ExpendableLightVisualLayers.Base"
+   }
+  ],
+  "depth": "Items",
+  "soln": {
+   "max": 25,
+   "has": {
+    "Nutriment": 5,
+    "Vitamin": 5,
+    "SolarOil": 15
+   }
+  },
+  "item": {
+   "size": "Small",
+   "heldPrefix": "unlit",
+   "sprite": "Objects/Specific/Hydroponics/solarflower.rsi"
+  },
+  "light": {
+   "radius": 5,
+   "energy": 0,
+   "color": "#fffb00",
+   "toggle": false,
+   "on": false
+  },
+  "tags": [
+   "Flower"
+  ],
+  "grind": {},
+  "layers": [],
+  "food": {
+   "drink": false,
+   "bite": 5,
+   "delay": 1,
+   "keep": false,
+   "trash": []
+  },
+  "price": 0,
+  "comps": [
+   "Produce"
+  ]
+ },
  "FoodSoupBungo": {
   "id": "FoodSoupBungo",
   "name": "bungo curry",
@@ -106043,6 +107671,77 @@
     "Water": 4
    }
   },
+  "item": {
+   "size": "Small",
+   "shape": [
+    [
+     0,
+     0,
+     1,
+     0
+    ]
+   ],
+   "sprite": "Objects/Consumable/Food/bowl.rsi"
+  },
+  "food": {
+   "drink": false,
+   "bite": 5,
+   "delay": 1,
+   "keep": false,
+   "trash": [
+    "FoodBowlBig"
+   ]
+  },
+  "melee": {
+   "damage": {
+    "Blunt": 0
+   },
+   "rate": 1
+  },
+  "hp": {
+   "n": 5,
+   "drops": [
+    {
+     "id": "FoodBowlBigTrash",
+     "min": 1,
+     "max": 1
+    }
+   ],
+   "sound": "GlassBreak"
+  },
+  "layers": [],
+  "price": 0
+ },
+ "FoodSoupChiliCold": {
+  "id": "FoodSoupChiliCold",
+  "name": "cold chili",
+  "desc": "This slush is barely a liquid!",
+  "sprite": [
+   {
+    "rsi": "Objects/Consumable/Food/bowl.rsi",
+    "state": "bowl"
+   },
+   {
+    "rsi": "Objects/Consumable/Food/bowl.rsi",
+    "state": "chili-cold"
+   }
+  ],
+  "depth": "Items",
+  "soln": {
+   "max": 38,
+   "has": {
+    "Nutriment": 14,
+    "FrostOil": 10,
+    "Vitamin": 7,
+    "Protein": 2,
+    "Allicin": 1,
+    "Water": 4
+   }
+  },
+  "tags": [
+   "ChiliBowl",
+   "FinishedMeal"
+  ],
   "item": {
    "size": "Small",
    "shape": [
@@ -106504,6 +108203,75 @@
   "layers": [],
   "price": 0
  },
+ "FoodSoupNettle": {
+  "id": "FoodSoupNettle",
+  "name": "nettle soup",
+  "desc": "To think, the botanist would've beat you to death with one of these.",
+  "sprite": [
+   {
+    "rsi": "Objects/Consumable/Food/bowl.rsi",
+    "state": "bowl"
+   },
+   {
+    "rsi": "Objects/Consumable/Food/bowl.rsi",
+    "state": "nettle"
+   }
+  ],
+  "depth": "Items",
+  "soln": {
+   "max": 33,
+   "has": {
+    "Nutriment": 12,
+    "Vitamin": 5,
+    "Omnizine": 3,
+    "SpaceDrugs": 10,
+    "Histamine": 3
+   }
+  },
+  "item": {
+   "size": "Small",
+   "shape": [
+    [
+     0,
+     0,
+     1,
+     0
+    ]
+   ],
+   "sprite": "Objects/Consumable/Food/bowl.rsi"
+  },
+  "food": {
+   "drink": false,
+   "bite": 5,
+   "delay": 1,
+   "keep": false,
+   "trash": [
+    "FoodBowlBig"
+   ]
+  },
+  "melee": {
+   "damage": {
+    "Blunt": 0
+   },
+   "rate": 1
+  },
+  "tags": [
+   "Soup"
+  ],
+  "hp": {
+   "n": 5,
+   "drops": [
+    {
+     "id": "FoodBowlBigTrash",
+     "min": 1,
+     "max": 1
+    }
+   ],
+   "sound": "GlassBreak"
+  },
+  "layers": [],
+  "price": 0
+ },
  "FoodSoupOnion": {
   "id": "FoodSoupOnion",
   "name": "french onion soup",
@@ -106778,6 +108546,73 @@
   "layers": [],
   "price": 0
  },
+ "FoodSoupTomatoBlood": {
+  "id": "FoodSoupTomatoBlood",
+  "name": "tomato soup",
+  "desc": "Smells like copper... is that a bone?",
+  "sprite": [
+   {
+    "rsi": "Objects/Consumable/Food/bowl.rsi",
+    "state": "bowl"
+   },
+   {
+    "rsi": "Objects/Consumable/Food/bowl.rsi",
+    "state": "tomato"
+   }
+  ],
+  "depth": "Items",
+  "soln": {
+   "max": 30,
+   "has": {
+    "Blood": 20,
+    "Vitamin": 10
+   }
+  },
+  "tags": [
+   "Fruit",
+   "Soup"
+  ],
+  "item": {
+   "size": "Small",
+   "shape": [
+    [
+     0,
+     0,
+     1,
+     0
+    ]
+   ],
+   "sprite": "Objects/Consumable/Food/bowl.rsi"
+  },
+  "food": {
+   "drink": false,
+   "bite": 5,
+   "delay": 1,
+   "keep": false,
+   "trash": [
+    "FoodBowlBig"
+   ]
+  },
+  "melee": {
+   "damage": {
+    "Blunt": 0
+   },
+   "rate": 1
+  },
+  "hp": {
+   "n": 5,
+   "drops": [
+    {
+     "id": "FoodBowlBigTrash",
+     "min": 1,
+     "max": 1
+    }
+   ],
+   "sound": "GlassBreak"
+  },
+  "layers": [],
+  "price": 0
+ },
  "FoodSoupVegetable": {
   "id": "FoodSoupVegetable",
   "name": "vegetable soup",
@@ -106948,6 +108783,48 @@
    "Produce"
   ]
  },
+ "FoodSpacemansTrumpet": {
+  "id": "FoodSpacemansTrumpet",
+  "name": "spaceman's trumpet",
+  "desc": "A vivid flower that smells faintly of freshly cut grass. Touching the flower seems to stain the skin some time after contact, yet most other surfaces seem to be unaffected by this phenomenon.",
+  "sprite": [
+   {
+    "rsi": "Objects/Specific/Hydroponics/spacemans_trumpet.rsi",
+    "state": "produce"
+   }
+  ],
+  "depth": "Items",
+  "item": {
+   "size": "Small",
+   "heldPrefix": "produce",
+   "sprite": "Objects/Specific/Hydroponics/spacemans_trumpet.rsi"
+  },
+  "soln": {
+   "max": 15,
+   "has": {
+    "Nutriment": 2,
+    "Cellulose": 10,
+    "PolypyryliumOligomers": 3
+   }
+  },
+  "tags": [
+   "Flower"
+  ],
+  "grind": {},
+  "layers": [],
+  "food": {
+   "drink": false,
+   "bite": 5,
+   "delay": 1,
+   "keep": false,
+   "trash": []
+  },
+  "price": 0,
+  "comps": [
+   "Produce",
+   "Instrument"
+  ]
+ },
  "FoodSunflower": {
   "id": "FoodSunflower",
   "name": "sunflower",
@@ -107104,6 +108981,89 @@
    ]
   },
   "layers": [],
+  "price": 0
+ },
+ "FoodTartMime": {
+  "id": "FoodTartMime",
+  "name": "mime tart",
+  "desc": "\"      \"",
+  "sprite": [
+   {
+    "rsi": "Objects/Consumable/Food/Baked/pie.rsi",
+    "state": "mime"
+   }
+  ],
+  "depth": "Items",
+  "item": {
+   "size": "Normal",
+   "heldPrefix": "mime",
+   "sprite": "Objects/Consumable/Food/Baked/pie.rsi"
+  },
+  "slice": [
+   {
+    "id": "FoodTartMimeSlice",
+    "n": 8
+   }
+  ],
+  "soln": {
+   "max": 80,
+   "has": {
+    "Nutriment": 64,
+    "Vitamin": 8,
+    "Sugar": 8
+   }
+  },
+  "food": {
+   "drink": false,
+   "bite": 5,
+   "delay": 1,
+   "keep": false,
+   "trash": [
+    "FoodPlateTin"
+   ]
+  },
+  "tags": [
+   "Pie"
+  ],
+  "layers": [],
+  "price": 0
+ },
+ "FoodTartMimeSlice": {
+  "id": "FoodTartMimeSlice",
+  "name": "slice of mime tart",
+  "desc": "A slice of pie. Tasty!",
+  "sprite": [
+   {
+    "rsi": "Objects/Consumable/Food/Baked/pie.rsi",
+    "state": "mimetart-slice"
+   }
+  ],
+  "depth": "Items",
+  "item": {
+   "size": "Tiny",
+   "heldPrefix": "mime",
+   "sprite": "Objects/Consumable/Food/Baked/pie.rsi"
+  },
+  "soln": {
+   "max": 10,
+   "has": {
+    "Nutriment": 8,
+    "Vitamin": 1,
+    "Sugar": 1
+   }
+  },
+  "tags": [
+   "Pie",
+   "Slice"
+  ],
+  "layers": [],
+  "food": {
+   "drink": false,
+   "bite": 5,
+   "delay": 1,
+   "keep": false,
+   "trash": []
+  },
   "price": 0
  },
  "FoodTinBeansTrash": {
@@ -107361,6 +109321,47 @@
    "trash": []
   },
   "price": 0
+ },
+ "FoodWorldPeas": {
+  "id": "FoodWorldPeas",
+  "name": "cluster of world peas",
+  "desc": "It's rumored to bring peace to any who consume it.",
+  "sprite": [
+   {
+    "rsi": "Objects/Specific/Hydroponics/world_pea.rsi",
+    "state": "produce"
+   }
+  ],
+  "depth": "Items",
+  "soln": {
+   "max": 15,
+   "has": {
+    "Happiness": 5,
+    "Nutriment": 5,
+    "Pax": 5
+   }
+  },
+  "item": {
+   "size": "Small",
+   "heldPrefix": "produce",
+   "sprite": "Objects/Specific/Hydroponics/world_pea.rsi"
+  },
+  "tags": [
+   "Vegetable"
+  ],
+  "grind": {},
+  "layers": [],
+  "food": {
+   "drink": false,
+   "bite": 5,
+   "delay": 1,
+   "keep": false,
+   "trash": []
+  },
+  "price": 0,
+  "comps": [
+   "Produce"
+  ]
  },
  "FoolboxFilled": {
   "id": "FoolboxFilled",
@@ -109734,6 +111735,28 @@
    "Structure"
   ]
  },
+ "GlasstleSeeds": {
+  "id": "GlasstleSeeds",
+  "name": "packet of glasstle seeds",
+  "desc": "Scars of gloomy nights.",
+  "sprite": [
+   {
+    "rsi": "Objects/Specific/Hydroponics/glasstle.rsi",
+    "state": "seed"
+   }
+  ],
+  "depth": "Items",
+  "seed": "GlasstlePlants",
+  "item": {
+   "size": "Tiny",
+   "sprite": "Objects/Specific/Hydroponics/glasstle.rsi"
+  },
+  "price": 20,
+  "layers": [],
+  "comps": [
+   "Seed"
+  ]
+ },
  "GlockenspielInstrument": {
   "id": "GlockenspielInstrument",
   "name": "glockenspiel",
@@ -110016,6 +112039,28 @@
   "hp": {
    "n": 50
   }
+ },
+ "GoldenAppleSeeds": {
+  "id": "GoldenAppleSeeds",
+  "name": "packet of golden apple seeds",
+  "desc": "",
+  "sprite": [
+   {
+    "rsi": "Objects/Specific/Hydroponics/golden_apple.rsi",
+    "state": "seed"
+   }
+  ],
+  "depth": "Items",
+  "seed": "GoldenApplePlants",
+  "item": {
+   "size": "Tiny",
+   "sprite": "Objects/Specific/Hydroponics/golden_apple.rsi"
+  },
+  "price": 20,
+  "layers": [],
+  "comps": [
+   "Seed"
+  ]
  },
  "GoldenBikeHorn": {
   "id": "GoldenBikeHorn",
@@ -111532,6 +113577,28 @@
    "sprite": "Objects/Devices/Holoprojectors/security.rsi"
   },
   "layers": []
+ },
+ "HolymelonSeeds": {
+  "id": "HolymelonSeeds",
+  "name": "packet of holymelon seeds",
+  "desc": "",
+  "sprite": [
+   {
+    "rsi": "Objects/Specific/Hydroponics/holymelon.rsi",
+    "state": "seed"
+   }
+  ],
+  "depth": "Items",
+  "seed": "HolymelonPlants",
+  "item": {
+   "size": "Tiny",
+   "sprite": "Objects/Specific/Hydroponics/holymelon.rsi"
+  },
+  "price": 20,
+  "layers": [],
+  "comps": [
+   "Seed"
+  ]
  },
  "HonkerCentralElectronics": {
   "id": "HonkerCentralElectronics",
@@ -114193,6 +116260,28 @@
    "Circuitboard"
   ]
  },
+ "KillerTomatoSeeds": {
+  "id": "KillerTomatoSeeds",
+  "name": "packet of killer tomato seeds",
+  "desc": "",
+  "sprite": [
+   {
+    "rsi": "Objects/Specific/Hydroponics/tomatokiller.rsi",
+    "state": "seed"
+   }
+  ],
+  "depth": "Items",
+  "seed": "KillerTomatoPlants",
+  "item": {
+   "size": "Tiny",
+   "sprite": "Objects/Specific/Hydroponics/tomatokiller.rsi"
+  },
+  "price": 20,
+  "layers": [],
+  "comps": [
+   "Seed"
+  ]
+ },
  "KitchenKnife": {
   "id": "KitchenKnife",
   "name": "kitchen knife",
@@ -114420,6 +116509,54 @@
   ],
   "layers": []
  },
+ "KoibeanSeeds": {
+  "id": "KoibeanSeeds",
+  "name": "packet of koibean seeds",
+  "desc": "",
+  "sprite": [
+   {
+    "rsi": "Objects/Specific/Hydroponics/koibean.rsi",
+    "state": "seed"
+   }
+  ],
+  "depth": "Items",
+  "seed": "KoibeanPlants",
+  "item": {
+   "size": "Tiny",
+   "sprite": "Objects/Specific/Hydroponics/koibean.rsi"
+  },
+  "price": 20,
+  "layers": [],
+  "comps": [
+   "Seed"
+  ]
+ },
+ "Kudzu": {
+  "id": "Kudzu",
+  "name": "kudzu",
+  "desc": "A rapidly growing, dangerous plant. WHY ARE YOU STOPPING TO LOOK AT IT?!",
+  "sprite": [
+   {
+    "rsi": "Objects/Misc/kudzu.rsi",
+    "state": "kudzu_11"
+   }
+  ],
+  "depth": "Overdoors",
+  "hp": {
+   "n": 10,
+   "mod": "Wood"
+  },
+  "soln": {
+   "max": 1,
+   "has": {
+    "Nutriment": 0.1
+   }
+  },
+  "tags": [
+   "Ruminant"
+  ],
+  "layers": []
+ },
  "Lamp": {
   "id": "Lamp",
   "name": "lamp",
@@ -114546,6 +116683,28 @@
   "layers": [],
   "comps": [
    "FitsInDispenser"
+  ]
+ },
+ "LaughinPeaSeeds": {
+  "id": "LaughinPeaSeeds",
+  "name": "packet of laughin' pea pods",
+  "desc": "These seeds give off a very soft purple glow.. they should grow into Laughin' Peas.",
+  "sprite": [
+   {
+    "rsi": "Objects/Specific/Hydroponics/laughin_pea.rsi",
+    "state": "seed"
+   }
+  ],
+  "depth": "Items",
+  "seed": "LaughinPeaPlants",
+  "item": {
+   "size": "Tiny",
+   "sprite": "Objects/Specific/Hydroponics/laughin_pea.rsi"
+  },
+  "price": 20,
+  "layers": [],
+  "comps": [
+   "Seed"
   ]
  },
  "LauncherSyringe": {
@@ -114752,6 +116911,80 @@
   "item": {
    "size": "Small",
    "sprite": "Objects/Specific/Hydroponics/tobacco.rsi"
+  },
+  "layers": [],
+  "comps": [
+   "Produce"
+  ]
+ },
+ "LeavesCannabisRainbow": {
+  "id": "LeavesCannabisRainbow",
+  "name": "rainbow cannabis leaves",
+  "desc": "Is it supposed to be glowing like that...?",
+  "sprite": [
+   {
+    "rsi": "Objects/Specific/Hydroponics/rainbow_cannabis.rsi",
+    "state": "produce",
+    "glow": true
+   }
+  ],
+  "depth": "Items",
+  "soln": {
+   "max": 14,
+   "has": {
+    "SpaceDrugs": 6,
+    "Lipolicide": 3,
+    "MindbreakerToxin": 2,
+    "Happiness": 2,
+    "Psicodine": 1
+   }
+  },
+  "tags": [
+   "Ruminant"
+  ],
+  "grind": {},
+  "item": {
+   "size": "Small",
+   "sprite": "Objects/Specific/Hydroponics/cannabis.rsi"
+  },
+  "layers": [],
+  "comps": [
+   "Produce"
+  ]
+ },
+ "LeavesCannabisRainbowDried": {
+  "id": "LeavesCannabisRainbowDried",
+  "name": "dried rainbow cannabis leaves",
+  "desc": "Dried rainbow cannabis leaves, ready to be ground.",
+  "sprite": [
+   {
+    "rsi": "Objects/Specific/Hydroponics/rainbow_cannabis.rsi",
+    "state": "produce",
+    "glow": true
+   }
+  ],
+  "depth": "Items",
+  "stack": {
+   "type": "LeavesCannabisRainbowDried",
+   "count": 1
+  },
+  "soln": {
+   "max": 14,
+   "has": {
+    "SpaceDrugs": 6,
+    "Lipolicide": 3,
+    "MindbreakerToxin": 2,
+    "Happiness": 2,
+    "Psicodine": 1
+   }
+  },
+  "tags": [
+   "Ruminant"
+  ],
+  "grind": {},
+  "item": {
+   "size": "Small",
+   "sprite": "Objects/Specific/Hydroponics/rainbow_cannabis.rsi"
   },
   "layers": [],
   "comps": [
@@ -115029,6 +117262,28 @@
   "item": {
    "size": "Tiny",
    "sprite": "Objects/Specific/Hydroponics/lemon.rsi"
+  },
+  "price": 20,
+  "layers": [],
+  "comps": [
+   "Seed"
+  ]
+ },
+ "LemoonSeeds": {
+  "id": "LemoonSeeds",
+  "name": "packet of lemoon seeds",
+  "desc": "",
+  "sprite": [
+   {
+    "rsi": "Objects/Specific/Hydroponics/lemoon.rsi",
+    "state": "seed"
+   }
+  ],
+  "depth": "Items",
+  "seed": "LemoonPlants",
+  "item": {
+   "size": "Tiny",
+   "sprite": "Objects/Specific/Hydroponics/lemoon.rsi"
   },
   "price": 20,
   "layers": [],
@@ -116779,6 +119034,28 @@
   "layers": [],
   "comps": [
    "Welder"
+  ]
+ },
+ "LilySeeds": {
+  "id": "LilySeeds",
+  "name": "packet of lily seeds",
+  "desc": "These seeds grow into lilies.",
+  "sprite": [
+   {
+    "rsi": "Objects/Specific/Hydroponics/lily.rsi",
+    "state": "seed"
+   }
+  ],
+  "depth": "Items",
+  "seed": "LilyPlants",
+  "item": {
+   "size": "Tiny",
+   "sprite": "Objects/Specific/Hydroponics/lily.rsi"
+  },
+  "price": 20,
+  "layers": [],
+  "comps": [
+   "Seed"
   ]
  },
  "LimeSeeds": {
@@ -123115,6 +125392,38 @@
    "n": 50
   }
  },
+ "MaterialPyrotton1": {
+  "id": "MaterialPyrotton1",
+  "name": "pyrotton",
+  "desc": "A raw material.",
+  "sprite": [
+   {
+    "rsi": "Objects/Materials/materials.rsi",
+    "state": "pyrotton_3",
+    "key": "base"
+   }
+  ],
+  "depth": "Items",
+  "stack": {
+   "type": "Pyrotton",
+   "count": 1
+  },
+  "tags": [
+   "ClothMade",
+   "RawMaterial"
+  ],
+  "item": {
+   "size": "Small",
+   "heldPrefix": "pyrotton",
+   "sprite": "Objects/Materials/materials.rsi"
+  },
+  "layers": [],
+  "grind": {},
+  "hp": {
+   "n": 50
+  },
+  "price": 0
+ },
  "MaterialSheetMeat1": {
   "id": "MaterialSheetMeat1",
   "name": "meat sheet",
@@ -123294,6 +125603,62 @@
   "hp": {
    "n": 50
   }
+ },
+ "MeatwheatBushel": {
+  "id": "MeatwheatBushel",
+  "name": "meatwheat bushel",
+  "desc": "Some blood-drenched wheat stalks. You can crush them into what passes for meat if you squint hard enough.",
+  "sprite": [
+   {
+    "rsi": "Objects/Specific/Hydroponics/meatwheat.rsi",
+    "state": "produce"
+   }
+  ],
+  "depth": "Items",
+  "item": {
+   "size": "Small",
+   "heldPrefix": "produce",
+   "sprite": "Objects/Specific/Hydroponics/meatwheat.rsi"
+  },
+  "soln": {
+   "max": 15,
+   "has": {
+    "UncookedAnimalProteins": 15
+   }
+  },
+  "unwrap": [
+   "FoodMeatWheat"
+  ],
+  "tags": [
+   "Ruminant"
+  ],
+  "grind": {},
+  "layers": [],
+  "comps": [
+   "Produce"
+  ]
+ },
+ "MeatwheatSeeds": {
+  "id": "MeatwheatSeeds",
+  "name": "packet of meatwheat seeds",
+  "desc": "If you ever wanted to drive a vegetarian to insanity, here's how.",
+  "sprite": [
+   {
+    "rsi": "Objects/Specific/Hydroponics/meatwheat.rsi",
+    "state": "seed"
+   }
+  ],
+  "depth": "Items",
+  "seed": "MeatWheatPlants",
+  "item": {
+   "size": "Tiny",
+   "sprite": "Objects/Specific/Hydroponics/meatwheat.rsi"
+  },
+  "price": 20,
+  "layers": [],
+  "comps": [
+   "Seed"
+  ]
  },
  "MechVim": {
   "id": "MechVim",
@@ -124756,6 +127121,28 @@
    "GasAnalyzer"
   ]
  },
+ "MimanaSeeds": {
+  "id": "MimanaSeeds",
+  "name": "packet of mimana seeds",
+  "desc": "",
+  "sprite": [
+   {
+    "rsi": "Objects/Specific/Hydroponics/mimana.rsi",
+    "state": "seed"
+   }
+  ],
+  "depth": "Items",
+  "seed": "MimanaPlants",
+  "item": {
+   "size": "Tiny",
+   "sprite": "Objects/Specific/Hydroponics/mimana.rsi"
+  },
+  "price": 20,
+  "layers": [],
+  "comps": [
+   "Seed"
+  ]
+ },
  "MimeIDCard": {
   "id": "MimeIDCard",
   "name": "mime ID card",
@@ -125905,6 +128292,63 @@
    }
   ],
   "layers": []
+ },
+ "MobTomatoKiller": {
+  "id": "MobTomatoKiller",
+  "name": "tomato killer",
+  "desc": "Looks like it's not you eating tomatoes today, it's the tomatoes eating you.",
+  "sprite": [
+   {
+    "rsi": "Mobs/Demons/tomatokiller.rsi",
+    "state": "alive",
+    "key": "DamageStateVisualLayers.Base"
+   }
+  ],
+  "depth": "Mobs",
+  "item": {
+   "size": "Large",
+   "shape": [
+    [
+     0,
+     0,
+     2,
+     2
+    ]
+   ],
+   "sprite": "Mobs/Demons/tomatokiller.rsi"
+  },
+  "hp": {
+   "n": 40,
+   "drops": [
+    {
+     "id": "FoodMeatTomato",
+     "min": 1,
+     "max": 2
+    }
+   ],
+   "sound": "gib"
+  },
+  "layers": [
+   "MobLayer"
+  ],
+  "melee": {
+   "damage": {
+    "Blunt": 3,
+    "Piercing": 3,
+    "Slash": 3
+   },
+   "rate": 1,
+   "sound": "MetalThud"
+  },
+  "tags": [
+   "FootstepSound",
+   "Fruit"
+  ],
+  "grind": {},
+  "price": 400,
+  "comps": [
+   "Produce"
+  ]
  },
  "ModularReceiver": {
   "id": "ModularReceiver",
@@ -132768,6 +135212,63 @@
    "Trash"
   ],
   "layers": []
+ },
+ "Papercane": {
+  "id": "Papercane",
+  "name": "papercane roll",
+  "desc": "Why do we even need to grow paper?",
+  "sprite": [
+   {
+    "rsi": "Objects/Specific/Hydroponics/papercane.rsi",
+    "state": "produce"
+   }
+  ],
+  "depth": "Items",
+  "item": {
+   "size": "Small",
+   "heldPrefix": "produce",
+   "sprite": "Objects/Specific/Hydroponics/papercane.rsi"
+  },
+  "slice": [
+   {
+    "id": "SheetPaper1",
+    "n": 2
+   }
+  ],
+  "soln": {
+   "max": 15,
+   "has": {
+    "Nutriment": 10,
+    "Vitamin": 5
+   }
+  },
+  "grind": {},
+  "layers": [],
+  "comps": [
+   "Produce"
+  ]
+ },
+ "PapercaneSeeds": {
+  "id": "PapercaneSeeds",
+  "name": "packet of papercane seeds",
+  "desc": "",
+  "sprite": [
+   {
+    "rsi": "Objects/Specific/Hydroponics/papercane.rsi",
+    "state": "seed"
+   }
+  ],
+  "depth": "Items",
+  "seed": "PapercanePlants",
+  "item": {
+   "size": "Tiny",
+   "sprite": "Objects/Specific/Hydroponics/papercane.rsi"
+  },
+  "price": 20,
+  "layers": [],
+  "comps": [
+   "Seed"
+  ]
  },
  "ParamedicIDCard": {
   "id": "ParamedicIDCard",
@@ -141720,6 +144221,68 @@
   },
   "layers": []
  },
+ "PyrottonBol": {
+  "id": "PyrottonBol",
+  "name": "pyrotton boll",
+  "desc": "This will probably set you on fire.",
+  "sprite": [
+   {
+    "rsi": "Objects/Specific/Hydroponics/pyrotton.rsi",
+    "state": "produce"
+   }
+  ],
+  "depth": "Items",
+  "soln": {
+   "max": 15,
+   "has": {
+    "Fiber": 5,
+    "Phlogiston": 5,
+    "Cellulose": 5
+   }
+  },
+  "slice": [
+   {
+    "id": "MaterialPyrotton1",
+    "n": 2
+   }
+  ],
+  "tags": [
+   "ClothMade",
+   "CottonBoll"
+  ],
+  "grind": {},
+  "item": {
+   "size": "Small",
+   "sprite": "Objects/Specific/Hydroponics/pyrotton.rsi"
+  },
+  "layers": [],
+  "price": 0,
+  "comps": [
+   "Produce"
+  ]
+ },
+ "PyrottonSeeds": {
+  "id": "PyrottonSeeds",
+  "name": "packet of pyrotton seeds",
+  "desc": "",
+  "sprite": [
+   {
+    "rsi": "Objects/Specific/Hydroponics/pyrotton.rsi",
+    "state": "seed"
+   }
+  ],
+  "depth": "Items",
+  "seed": "PyrottonPlants",
+  "item": {
+   "size": "Tiny",
+   "sprite": "Objects/Specific/Hydroponics/pyrotton.rsi"
+  },
+  "price": 20,
+  "layers": [],
+  "comps": [
+   "Seed"
+  ]
+ },
  "QuartermasterIDCard": {
   "id": "QuartermasterIDCard",
   "name": "quartermaster ID card",
@@ -142055,6 +144618,28 @@
   ],
   "fibre": "white",
   "layers": []
+ },
+ "RainbowCannabisSeeds": {
+  "id": "RainbowCannabisSeeds",
+  "name": "packet of rainbow cannabis seeds",
+  "desc": "These seeds grow into rainbow weed. Groovy... and also highly addictive.",
+  "sprite": [
+   {
+    "rsi": "Objects/Specific/Hydroponics/rainbow_cannabis.rsi",
+    "state": "seed"
+   }
+  ],
+  "depth": "Items",
+  "seed": "RainbowCannabisPlants",
+  "item": {
+   "size": "Tiny",
+   "sprite": "Objects/Specific/Hydroponics/rainbow_cannabis.rsi"
+  },
+  "price": 20,
+  "layers": [],
+  "comps": [
+   "Seed"
+  ]
  },
  "ReagentContainerCornmeal": {
   "id": "ReagentContainerCornmeal",
@@ -145535,6 +148120,28 @@
    "WhitelistChameleonPDA"
   ],
   "layers": []
+ },
+ "ShadowflowerSeeds": {
+  "id": "ShadowflowerSeeds",
+  "name": "packet of shadowflower seeds",
+  "desc": "",
+  "sprite": [
+   {
+    "rsi": "Objects/Specific/Hydroponics/shadowflower.rsi",
+    "state": "seed"
+   }
+  ],
+  "depth": "Items",
+  "seed": "ShadowflowerPlants",
+  "item": {
+   "size": "Tiny",
+   "sprite": "Objects/Specific/Hydroponics/shadowflower.rsi"
+  },
+  "price": 20,
+  "layers": [],
+  "comps": [
+   "Seed"
+  ]
  },
  "ShardGlass": {
   "id": "ShardGlass",
@@ -149109,6 +151716,28 @@
    "Circuitboard"
   ]
  },
+ "SolarflowerSeeds": {
+  "id": "SolarflowerSeeds",
+  "name": "packet of solarflower seeds",
+  "desc": "",
+  "sprite": [
+   {
+    "rsi": "Objects/Specific/Hydroponics/solarflower.rsi",
+    "state": "seed"
+   }
+  ],
+  "depth": "Items",
+  "seed": "SolarflowerPlants",
+  "item": {
+   "size": "Tiny",
+   "sprite": "Objects/Specific/Hydroponics/solarflower.rsi"
+  },
+  "price": 20,
+  "layers": [],
+  "comps": [
+   "Seed"
+  ]
+ },
  "SoybeanSeeds": {
   "id": "SoybeanSeeds",
   "name": "packet of soybean seeds",
@@ -149594,6 +152223,28 @@
   "hp": {
    "n": 50
   }
+ },
+ "SpacemansTrumpetSeeds": {
+  "id": "SpacemansTrumpetSeeds",
+  "name": "packet of spaceman's trumpet seeds",
+  "desc": "",
+  "sprite": [
+   {
+    "rsi": "Objects/Specific/Hydroponics/spacemans_trumpet.rsi",
+    "state": "seed"
+   }
+  ],
+  "depth": "Items",
+  "seed": "SpacemansTrumpetPlants",
+  "item": {
+   "size": "Tiny",
+   "sprite": "Objects/Specific/Hydroponics/spacemans_trumpet.rsi"
+  },
+  "price": 20,
+  "layers": [],
+  "comps": [
+   "Seed"
+  ]
  },
  "Spear": {
   "id": "Spear",
@@ -150690,6 +153341,47 @@
   },
   "price": 50
  },
+ "SteelLog": {
+  "id": "SteelLog",
+  "name": "steel-cap log",
+  "desc": "Steel doesn't grow on trees! It grows on mushrooms, of course.",
+  "sprite": [
+   {
+    "rsi": "Objects/Specific/Hydroponics/steelcap.rsi",
+    "state": "produce"
+   }
+  ],
+  "depth": "Items",
+  "item": {
+   "size": "Small",
+   "heldPrefix": "produce",
+   "sprite": "Objects/Specific/Hydroponics/steelcap.rsi"
+  },
+  "melee": {
+   "damage": {
+    "Blunt": 12
+   },
+   "rate": 1
+  },
+  "slice": [
+   {
+    "id": "SheetSteel1",
+    "n": 1
+   }
+  ],
+  "soln": {
+   "max": 15,
+   "has": {
+    "Nutriment": 10,
+    "Vitamin": 5
+   }
+  },
+  "grind": {},
+  "layers": [],
+  "comps": [
+   "Produce"
+  ]
+ },
  "SteelOre1": {
   "id": "SteelOre1",
   "name": "iron ore",
@@ -150721,6 +153413,28 @@
   "hp": {
    "n": 50
   }
+ },
+ "SteelcapSeeds": {
+  "id": "SteelcapSeeds",
+  "name": "packet of steel cap spores",
+  "desc": "",
+  "sprite": [
+   {
+    "rsi": "Objects/Specific/Hydroponics/steelcap.rsi",
+    "state": "seed"
+   }
+  ],
+  "depth": "Items",
+  "seed": "SteelcapPlants",
+  "item": {
+   "size": "Tiny",
+   "sprite": "Objects/Specific/Hydroponics/steelcap.rsi"
+  },
+  "price": 20,
+  "layers": [],
+  "comps": [
+   "Seed"
+  ]
  },
  "StimkitFilled": {
   "id": "StimkitFilled",

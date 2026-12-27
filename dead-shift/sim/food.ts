@@ -8,6 +8,7 @@ import { begin, heal, hurtBody } from './life.ts';
 import type { Life } from './life.ts';
 import { scatter } from './systems.ts';
 import { TICK_RATE } from './move.ts';
+import { extract, tray } from './plants.ts';
 import { bench, benchPanel, benchRun, changed, draw, isCup, isMixer, metabolise, pour2, react } from './chem.ts';
 
 export type Soln = Record<string, number>;
@@ -75,6 +76,8 @@ export function useOnThing(w: World, a: Ent, t: Ent, held: Ent | undefined): boo
   { const did = bench(w, a, t, held); if (did != null) return did; }
   if (isMixer(t.p)) { b.ui = t.id; w.sound('keyboard', t.x, t.y, 0.3, 5); return true; }
   if (t.p === 'HydroponicsTray') return tray(w, a, t, held);
+  if (t.p === 'SeedExtractor') return extract(w, a, t, held);
+  if (held?.def.comps?.includes('Spray') && /Kudzu$/.test(t.p)) { const kill = ['WeedKiller', 'PlantBGone'].find((q) => (held.soln?.[q] ?? 0) >= 5); if (!kill) return no(w, a, 'That does nothing to it.'); put(held.soln!, kill, -5); changed(w, held); w.sound('spray', t.x, t.y, 0.5, 6); w.remove(t); return true; }
   if (/^DisposalUnit/.test(t.p)) { if (!held) { w.tell(a.id, 'Put rubbish in with something in your hand.'); return false; } return flush(w, a, t, held); }
   if (!held) return null;
   if (/^(Sink|WaterTank|WaterCooler)/.test(t.p)) {
@@ -186,45 +189,6 @@ export function foodPanel(w: World, e: Ent): object | null {
   { const p = benchPanel(w, e); if (p) return p; }
   if (isMixer(e.p)) return { kind: 'taps', lab: /^Chem/.test(e.p) || undefined, power: e.powered !== false, taps: Object.entries(tapOf(e)).map(([k, v]) => [k, KITCHEN.reagents[k]?.name ?? k, KITCHEN.reagents[k]?.color ?? '#fff', Math.round(v)]) };
   return null;
-}
-
-// ---- growing ---------------------------------------------------------------------------
-export interface Crop { id: string; age: number; last: number; hp: number; ready: boolean; dead: boolean; wait: number }
-const CYCLE = 15; // seconds, PlantHolderComponent.CycleDelay
-function tray(w: World, a: Ent, t: Ent, held?: Ent): boolean {
-  t.level ??= 100; t.charge ??= 100; const c = t.crop, name = c ? KITCHEN.plants[c.id].name : '';
-  if (held?.def.seed) {
-    if (c) return no(w, a, `There is already ${name} growing here.`); if (!KITCHEN.plants[held.def.seed]) return false;
-    t.crop = { id: held.def.seed, age: 1, last: 0, hp: 100, ready: false, dead: false, wait: 0 }; w.remove(held); a.body!.invVer++; w.sound('rustle', t.x, t.y, 0.5, 6); w.crops.add(t.id); w.touch(t); w.log(a.id, `planted ${KITCHEN.plants[t.crop.id].name}`); return true;
-  }
-  if (held && isCup(held) && volume(held.soln)) { const n = Math.min(held.soln!.Water ?? 0, 100 - t.level); if (!(held.soln!.Water > 0)) return no(w, a, 'Plants want water.'); if (n < 1) return no(w, a, 'It has plenty of water.'); put(held.soln!, 'Water', -n); t.level += n; w.sound('slosh', t.x, t.y, 0.5, 6); w.touch(t); changed(w, held); return true; }
-  if (!c) { w.tell(a.id, 'Nothing is planted here. Use a packet of seeds on it.'); return true; }
-  if (c.dead) { t.crop = undefined; w.crops.delete(t.id); w.touch(t); w.tell(a.id, 'You clear away the dead plant.'); return true; }
-  if (!c.ready) { w.tell(a.id, trayText(t)); return true; }
-  const d = KITCHEN.plants[c.id];
-  for (let i = 0; i < Math.max(1, d.yield); i++) if (PROTOS[d.gives]) { const e = w.create(d.gives, ...scatter(w, a.x, a.y, 0.4)); if (Object.keys(d.chems).length && e.soln) e.soln = { ...d.chems }; }
-  c.ready = false; c.last = c.age; if (!d.again) { t.crop = undefined; w.crops.delete(t.id); }
-  w.sound('rustle', t.x, t.y, 0.7, 7); w.touch(t); w.log(a.id, `harvested ${d.name}`); return true;
-}
-export function trayText(t: Ent): string {
-  const c = t.crop, wet = t.level ?? 100, fed = t.charge ?? 100, n = c && KITCHEN.plants[c.id].name;
-  return `${!c ? 'Nothing is planted.' : c.dead ? `The ${n} is dead.` : c.ready ? `The ${n} is ready to harvest.` : `The ${n} is growing${c.hp < 50 ? ' badly' : ''}.`} Water ${wet > 60 ? 'plenty' : wet > 20 ? 'getting low' : 'nearly gone'}, food ${fed > 40 ? 'plenty' : fed > 10 ? 'getting low' : 'nearly gone'}.`;
-}
-/** Which picture of the plant to show. */
-export function stageOf(c: Crop): string { const d = KITCHEN.plants[c.id]; return c.dead ? 'dead' : c.ready ? 'harvest' : `stage-${Math.max(1, Math.min(d.stages, Math.ceil((c.age / Math.max(1, d.mature)) * d.stages)))}`; }
-export function growTick(w: World) {
-  const r = w.rng; let i = 0;
-  for (const id of w.crops) {
-    if ((Math.floor(w.tick / TICK_RATE) + i++) % CYCLE) continue;
-    const t = w.get(id), c = t?.crop; if (!t || !c) { w.crops.delete(id); continue; } if (c.dead) continue;
-    const d = KITCHEN.plants[c.id], was = stageOf(c), k = 1 + r.int(2); // PlantGrowthSystem, line by line in effect
-    if (c.wait > 0) c.wait--; else if (r.chance(0.8)) c.age++;
-    if (t.level! > 0 && r.chance(0.75)) t.level = Math.max(0, t.level! - d.water * 2); if (t.charge! > 0 && r.chance(0.75)) t.charge = Math.max(0, t.charge! - d.food * 2);
-    for (const good of [t.level! > 10, t.charge! > 5]) if (good) { if (r.chance(0.35)) c.hp = Math.min(100, c.hp + k); } else { if (c.age < d.mature) c.wait++; c.hp -= k; }
-    if (c.age < d.mature) c.last = c.age; if (c.age - c.last > d.produce && !c.ready && d.yield) { c.ready = true; c.last = c.age; }
-    if (d.life && c.age > d.life) c.hp -= 4 * (r.chance(0.35) ? 1 : 0.5);
-    if (c.hp <= 0) c.dead = true; if (stageOf(c) !== was) w.touch(t);
-  }
 }
 
 // ---- mess ------------------------------------------------------------------------------

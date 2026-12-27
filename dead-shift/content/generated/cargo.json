@@ -1117,10 +1117,10 @@
   {
    "id": "BountyBaseballBat",
    "pay": 4000,
-   "why": "",
+   "why": "Baseball fever is going on at Head Office! Be a dear and ship them some baseball bats, so that management can live out their childhood dream.",
    "want": [
     {
-     "name": "bounty-item-baseball-bat",
+     "name": "Baseball bat",
      "n": 5,
      "tags": [
       "BaseballBat"
@@ -1132,10 +1132,10 @@
   {
    "id": "BountyBread",
    "pay": 2000,
-   "why": "",
+   "why": "Problems with central planning have led to bread prices skyrocketing. Ship some bread to ease tensions.",
    "want": [
     {
-     "name": "bounty-item-bread",
+     "name": "Bread",
      "n": 1,
      "tags": [
       "Bread"
@@ -1147,10 +1147,10 @@
   {
    "id": "BountyCarrot",
    "pay": 7500,
-   "why": "",
+   "why": "After failing to watch instructional videos for proper welder safety, the salvage division on Station 15 has been blinded. Ship them some carrots so they can restore their eyesight.",
    "want": [
     {
-     "name": "bounty-item-carrot",
+     "name": "Carrot",
      "n": 10,
      "tags": [
       "Carrot"
@@ -1162,10 +1162,10 @@
   {
    "id": "BountyCarrotFries",
    "pay": 7000,
-   "why": "",
+   "why": "Night sight can mean life or death! A shipment of carrot fries is the order.",
    "want": [
     {
-     "name": "bounty-item-carrot-fries",
+     "name": "Carrot fries",
      "n": 3,
      "tags": [
       "CarrotFries"
@@ -1177,10 +1177,10 @@
   {
    "id": "BountyCorn",
    "pay": 10000,
-   "why": "",
+   "why": "After the recent destruction of Space Ohio, our corn imports are down 80%. Send us some so we can make up for it.",
    "want": [
     {
-     "name": "bounty-item-corn",
+     "name": "Ear of corn",
      "n": 10,
      "tags": [
       "Corn"
@@ -1192,10 +1192,10 @@
   {
    "id": "BountyCrayon",
    "pay": 1500,
-   "why": "",
+   "why": "Dr Jones's kid ate all our crayons again. Please send us yours.",
    "want": [
     {
-     "name": "bounty-item-crayon",
+     "name": "Crayon",
      "n": 24,
      "tags": [
       "Crayon"
@@ -1207,10 +1207,10 @@
   {
    "id": "BountyDonut",
    "pay": 6000,
-   "why": "",
+   "why": "Head Office's security forces are facing heavy losses against the Undersigned. Ship donuts to raise morale.",
    "want": [
     {
-     "name": "bounty-item-donut",
+     "name": "Donut",
      "n": 10,
      "tags": [
       "Donut"
@@ -1222,10 +1222,10 @@
   {
    "id": "BountyFigurine",
    "pay": 3500,
-   "why": "",
+   "why": "The vice president's son saw an ad for action figures on the telescreen and now he won't shut up about them. Ship some to ease his complaints.",
    "want": [
     {
-     "name": "bounty-item-figurine",
+     "name": "Action figure",
      "n": 5,
      "tags": [
       "Figurine"
@@ -1237,10 +1237,10 @@
   {
    "id": "BountyFlower",
    "pay": 2000,
-   "why": "",
+   "why": "Commander Zot really wants to sweep Security Officer Olivia off her feet. Send a shipment of flowers and he'll happily reward you.",
    "want": [
     {
-     "name": "bounty-item-flower",
+     "name": "Flower",
      "n": 3,
      "tags": [
       "Flower"
@@ -1252,10 +1252,10 @@
   {
    "id": "BountyGalaxyThistle",
    "pay": 12000,
-   "why": "",
+   "why": "After a particularly nasty foam backpressure from a scrubber, a high-ranking officer got badly poisoned. Send us some galaxythistle so we can prepare him a homeopathic remedy.",
    "want": [
     {
-     "name": "bounty-item-galaxythistle",
+     "name": "Galaxythistle",
      "n": 10,
      "tags": [
       "Galaxythistle"
@@ -1267,10 +1267,10 @@
   {
    "id": "BountyHandcuffs",
    "pay": 1000,
-   "why": "",
+   "why": "A large influx of escaped convicts have arrived at Head Office. Now is the perfect time to ship out spare handcuffs (or restraints).",
    "want": [
     {
-     "name": "bounty-item-handcuffs",
+     "name": "Handcuffs",
      "n": 5,
      "tags": [],
      "comps": [
@@ -1282,10 +1282,10 @@
   {
    "id": "BountyInstrument",
    "pay": 1900,
-   "why": "",
+   "why": "The hottest new band in the galaxy, Cindy Kate and the Saboteurs, lost their gear in a cargo shuttle collision. Send them a new set of instruments so they can play their show.",
    "want": [
     {
-     "name": "bounty-item-instrument",
+     "name": "Instrument",
      "n": 5,
      "tags": [],
      "comps": [
@@ -1297,10 +1297,10 @@
   {
    "id": "BountyKnife",
    "pay": 2000,
-   "why": "",
+   "why": "One of our top commanders recently won a brand new set of knives on an official Brightwell gameshow. Unfortunately, we don't have a set on hand. Send us a bunch of sharp things so we can throw something together.",
    "want": [
     {
-     "name": "bounty-item-knife",
+     "name": "Knife",
      "n": 5,
      "tags": [
       "Knife"
@@ -1312,10 +1312,10 @@
   {
    "id": "BountyLemon",
    "pay": 10000,
-   "why": "",
+   "why": "Dr Jones's kid is starting up a lemonade stand. Small issue: lemons don't get shipped to this sector. Fix that for a nice reward.",
    "want": [
     {
-     "name": "bounty-item-lemon",
+     "name": "Lemon",
      "n": 7,
      "tags": [
       "Lemon"
@@ -1327,10 +1327,10 @@
   {
    "id": "BountyLime",
    "pay": 10000,
-   "why": "",
+   "why": "After a heavy drinking session, Admiral Pastich developed a strong addiction to fresh lime wedges. Send us some limes so we can prepare him his new favorite snack.",
    "want": [
     {
-     "name": "bounty-item-lime",
+     "name": "Lime",
      "n": 7,
      "tags": [
       "Lime"
@@ -1342,10 +1342,10 @@
   {
    "id": "BountyMonkeyCube",
    "pay": 2000,
-   "why": "",
+   "why": "Due to a recent genetics accident, Head Office is in serious need of monkeys. Your mission is to ship monkey cubes.",
    "want": [
     {
-     "name": "bounty-item-monkey-cube",
+     "name": "Monkey cube",
      "n": 3,
      "tags": [
       "MonkeyCube"
@@ -1357,10 +1357,10 @@
   {
    "id": "BountyMouse",
    "pay": 2400,
-   "why": "",
+   "why": "Station 13 ran out of freeze-dried mice. Ship some fresh ones so their janitor doesn't go on strike.",
    "want": [
     {
-     "name": "bounty-item-mouse",
+     "name": "Dead mouse",
      "n": 5,
      "tags": [
       "Mouse"
@@ -1372,10 +1372,10 @@
   {
    "id": "BountyPancake",
    "pay": 5000,
-   "why": "",
+   "why": "Here at Brightwell we consider employees to be family. And you know what families love? Pancakes. Ship half a dozen.",
    "want": [
     {
-     "name": "bounty-item-pancake",
+     "name": "Pancake",
      "n": 6,
      "tags": [
       "Pancake"
@@ -1387,10 +1387,10 @@
   {
    "id": "BountyPen",
    "pay": 8000,
-   "why": "",
+   "why": "We are hosting the intergalactic pen balancing competition. We need you to send us some standardized ball point pens.",
    "want": [
     {
-     "name": "bounty-item-pen",
+     "name": "Pen",
      "n": 5,
      "tags": [
       "Pen"
@@ -1402,10 +1402,10 @@
   {
    "id": "BountyPercussion",
    "pay": 2500,
-   "why": "",
+   "why": "Due to a poorly timed barfight, the United Galaxy-wide Mixed Percussion Ensemble lost all of their instruments. Send them a new set so they can jam once more.",
    "want": [
     {
-     "name": "bounty-item-percussion",
+     "name": "Percussion instrument",
      "n": 4,
      "tags": [
       "PercussionInstrument"
@@ -1417,10 +1417,10 @@
   {
    "id": "BountyPie",
    "pay": 3141,
-   "why": "",
+   "why": "3.14159? No! Head Office management wants edible pie! Ship a whole one.",
    "want": [
     {
-     "name": "bounty-item-pie",
+     "name": "Pie",
      "n": 1,
      "tags": [
       "Pie"
@@ -1432,10 +1432,10 @@
   {
    "id": "BountyRadio",
    "pay": 6500,
-   "why": "",
+   "why": "A recent solar flare has fried all of our communication devices. Send us a new set of radios for our engineering crew so we can repair the network.",
    "want": [
     {
-     "name": "bounty-item-radio",
+     "name": "Radio or Headset",
      "n": 7,
      "tags": [
       "Radio"
@@ -1450,10 +1450,10 @@
   {
    "id": "BountyShiv",
    "pay": 4000,
-   "why": "",
+   "why": "Bzzzt... Transmission from prison planet OC-1001: we're facing an onslaught of uhm... \"invaders.\" Yeah, invaders. Send us some shivs to fight them off with.",
    "want": [
     {
-     "name": "bounty-item-shiv",
+     "name": "Shiv",
      "n": 5,
      "tags": [
       "Shiv"
@@ -1465,10 +1465,10 @@
   {
    "id": "BountySoap",
    "pay": 4000,
-   "why": "",
+   "why": "Soap has gone missing from Head Office's bathrooms and nobody knows who took it. Replace it and be the hero Head Office needs.",
    "want": [
     {
-     "name": "bounty-item-soap",
+     "name": "Soap",
      "n": 3,
      "tags": [
       "Soap"
@@ -1480,10 +1480,10 @@
   {
    "id": "BountySoup",
    "pay": 6000,
-   "why": "",
+   "why": "To quell the homeless uprising, Brightwell will be serving soup to all underpaid workers. Ship any type of soup.",
    "want": [
     {
-     "name": "bounty-item-soup",
+     "name": "Soup",
      "n": 3,
      "tags": [
       "Soup"
@@ -1495,10 +1495,10 @@
   {
    "id": "BountySpear",
    "pay": 8000,
-   "why": "",
+   "why": "Head Office's security forces are going through budget cuts. You will be paid if you ship a set of spears.",
    "want": [
     {
-     "name": "bounty-item-spear",
+     "name": "Spear",
      "n": 5,
      "tags": [
       "Spear"
@@ -1510,10 +1510,10 @@
   {
    "id": "BountySyringe",
    "pay": 5000,
-   "why": "",
+   "why": "The Brightwell anti-drug task force is in need of some syringes in order to distribute them to low-income communities. Help some keep some peoples' jobs secure.",
    "want": [
     {
-     "name": "bounty-item-syringe",
+     "name": "Syringe",
      "n": 10,
      "tags": [
       "Syringe"
@@ -1525,10 +1525,10 @@
   {
    "id": "BountyTechDisk",
    "pay": 25000,
-   "why": "",
+   "why": "The new research assistant on Station 13 spilled a soda on the RND server. Send them some technology disks so they can build up their recipes.",
    "want": [
     {
-     "name": "bounty-item-tech-disk",
+     "name": "Technology disk",
      "n": 5,
      "tags": [],
      "comps": [
@@ -1540,10 +1540,10 @@
   {
    "id": "BountyToolbox",
    "pay": 8000,
-   "why": "",
+   "why": "There's an absence of robustness at Head Office. Hurry up and ship some toolboxes as a solution.",
    "want": [
     {
-     "name": "bounty-item-toolbox",
+     "name": "Toolbox",
      "n": 6,
      "tags": [
       "Toolbox"
@@ -1555,10 +1555,10 @@
   {
    "id": "BountyTrash",
    "pay": 500,
-   "why": "",
+   "why": "Recently a group of janitors have run out of trash to clean up, without any trash Head Office wants to fire them to cut costs. Send a shipment of trash to keep them employed, and they'll give you a small compensation.",
    "want": [
     {
-     "name": "bounty-item-trash",
+     "name": "Trash",
      "n": 10,
      "tags": [
       "Trash"
@@ -1570,10 +1570,10 @@
   {
    "id": "BountyAnomalyCore",
    "pay": 10000,
-   "why": "",
+   "why": "Suddenly we've run out of anomaly cores, including inert nuclei. Send us any anomaly cores so that we can continue to observe their final decay process.",
    "want": [
     {
-     "name": "bounty-item-anomaly-core",
+     "name": "Anomaly core",
      "n": 1,
      "tags": [],
      "comps": [
@@ -1585,10 +1585,10 @@
   {
    "id": "BountyBorgModule",
    "pay": 3500,
-   "why": "",
+   "why": "Scientists at the neighboring station have only studied Borg production, not module production. They are stuck in the research process and need references to work from. Send any Borg modules to inspire your colleagues.",
    "want": [
     {
-     "name": "bounty-item-borg-module",
+     "name": "Cyborg module",
      "n": 3,
      "tags": [],
      "comps": [
@@ -1600,10 +1600,10 @@
   {
    "id": "BountyArtifactFragment",
    "pay": 32500,
-   "why": "",
+   "why": "Scientists at a nearby station are requesting artifact fragments for microxenoarchaeology studies. Ordinary artifacts are too large for their micro research platforms. Send some of the artifact fragments your sector is rich in.",
    "want": [
     {
-     "name": "bounty-item-artifact-fragment",
+     "name": "Artifact fragment",
      "n": 7,
      "tags": [
       "ArtifactFragment"
@@ -1615,10 +1615,10 @@
   {
    "id": "BountyOrgans",
    "pay": 2000,
-   "why": "",
+   "why": "Arachnid settlement orders a large supply of organs. The official reason is \"a thorough study of the similarities and differences of the humanoid races.\"",
    "want": [
     {
-     "name": "bounty-item-organs",
+     "name": "Organ",
      "n": 8,
      "tags": [],
      "comps": [
@@ -1630,10 +1630,10 @@
   {
    "id": "BountyLabeler",
    "pay": 6660,
-   "why": "",
+   "why": "Due to a bureaucratic error, our sorting center almost sent hundreds of crates of carrots to the Unathi settlement. We urgently need additional labelers to restore order in the warehouse as a matter of urgency.",
    "want": [
     {
-     "name": "bounty-item-labeler",
+     "name": "Hand labeler",
      "n": 5,
      "tags": [],
      "comps": [
@@ -1645,10 +1645,10 @@
   {
    "id": "BountyWarmCloth",
    "pay": 2000,
-   "why": "",
+   "why": "The Unathi construction crew freezes and is unable to restore power to their station. They need to be sent a set of any clothing to protect them from the cold.",
    "want": [
     {
-     "name": "bounty-item-warm-cloth",
+     "name": "Warm clothes",
      "n": 8,
      "tags": [
       "Scarf"
@@ -1662,10 +1662,10 @@
   {
    "id": "BountyBattery",
    "pay": 15000,
-   "why": "",
+   "why": "As the Arachnid settlement prepares for a solar flare, they are requesting a large shipment of power batteries. We're sending out a request for delivery.",
    "want": [
     {
-     "name": "bounty-item-battery",
+     "name": "Battery",
      "n": 15,
      "tags": [],
      "comps": [
@@ -1677,10 +1677,10 @@
   {
    "id": "BountyLaserGun",
    "pay": 9600,
-   "why": "",
+   "why": "The Salvage Caravan requests a large shipment of laser weapons to mop up a hive of xenomorphs.",
    "want": [
     {
-     "name": "bounty-item-lasergun",
+     "name": "Laser gun",
      "n": 6,
      "tags": [],
      "comps": [
@@ -1692,10 +1692,10 @@
   {
    "id": "BountyFood",
    "pay": 4000,
-   "why": "",
+   "why": "After the rat king invasion, a neighboring Unathi station was left completely without food. A large meat food shipment is needed.",
    "want": [
     {
-     "name": "bounty-item-food",
+     "name": "Meat food",
      "n": 30,
      "tags": [
       "Meat"
@@ -1707,10 +1707,10 @@
   {
    "id": "BountyFruit",
    "pay": 5000,
-   "why": "",
+   "why": "A heroic monkey helped the chaplain catch a troublemaker hiding in the chapel, and the crew wants to reward him for his good work.",
    "want": [
     {
-     "name": "bounty-item-fruit",
+     "name": "Fruit",
      "n": 12,
      "tags": [
       "Fruit"
@@ -1722,10 +1722,10 @@
   {
    "id": "BountyVegetable",
    "pay": 6000,
-   "why": "",
+   "why": "The new chef is a vegetarian, and botany can't keep up with their demands. We need some additional veggies to help keep things stocked.",
    "want": [
     {
-     "name": "bounty-item-vegetable",
+     "name": "Vegetable",
      "n": 14,
      "tags": [
       "Vegetable"
@@ -1737,10 +1737,10 @@
   {
    "id": "BountyChili",
    "pay": 5555,
-   "why": "",
+   "why": "Today's the Head Office Chili Cookoff, and, well, a few of us forgot to make some. Please help cover for us.",
    "want": [
     {
-     "name": "bounty-item-chili",
+     "name": "Bowl of chili",
      "n": 3,
      "tags": [
       "ChiliBowl"
@@ -1752,10 +1752,10 @@
   {
    "id": "BountyBedsheet",
    "pay": 4100,
-   "why": "",
+   "why": "Someone in Atmos keeps turning down the heater, and we're all shivering in our beds. Please send us some extra sheets to stay warm.",
    "want": [
     {
-     "name": "bounty-item-bedsheet",
+     "name": "Bedsheet",
      "n": 5,
      "tags": [
       "Bedsheet"
@@ -1767,10 +1767,10 @@
   {
    "id": "BountyBandana",
    "pay": 4000,
-   "why": "",
+   "why": "Bzzzt... Transmission from prison planet OC-1001: We're... reorganizing our command structure. Send us some bandanas so we can tell gan- I mean, departments apart.",
    "want": [
     {
-     "name": "bounty-item-bandana",
+     "name": "Bandana",
      "n": 7,
      "tags": [
       "Bandana"
@@ -1782,10 +1782,10 @@
   {
    "id": "BountySteak",
    "pay": 3200,
-   "why": "",
+   "why": "The vegetarian cook is refusing to make us anything with meat, and the lizards are getting restless. Can you smuggle us a few steaks to keep them happy?",
    "want": [
     {
-     "name": "bounty-item-steak",
+     "name": "Steak",
      "n": 4,
      "tags": [
       "Steak"
@@ -1797,10 +1797,10 @@
   {
    "id": "BountyBanana",
    "pay": 6009,
-   "why": "",
+   "why": "Hi station! Botany won't gimme any more. They said slipping the HoS out an open airlock wasn't funny! Can you believe it? Help me out! HONK.",
    "want": [
     {
-     "name": "bounty-item-banana",
+     "name": "Banana",
      "n": 9,
      "tags": [
       "Banana"
@@ -1812,10 +1812,10 @@
   {
    "id": "BountyBeer",
    "pay": 3100,
-   "why": "",
+   "why": "Some nefarious agent has stolen every single drink in the bar. Yes, everything. Help tide us over until we can find them.",
    "want": [
     {
-     "name": "bounty-item-beer",
+     "name": "Beer",
      "n": 6,
      "tags": [
       "Beer"
@@ -1827,10 +1827,10 @@
   {
    "id": "BountyHiVizVest",
    "pay": 3030,
-   "why": "",
+   "why": "The clown stole the AME controller and won't give it back. It's pretty dark in here. Some hi-viz vests would make seeing each other in the dark a little more bearable.",
    "want": [
     {
-     "name": "bounty-item-hi-viz-vest",
+     "name": "Hi-viz vest",
      "n": 3,
      "tags": [
       "HiViz"
@@ -1842,10 +1842,10 @@
   {
    "id": "BountyMedkitBox",
    "pay": 2300,
-   "why": "",
+   "why": "Head Office is putting on a play set in a hospital, and needs some props. Just send us some empty medkit boxes, and the show will go on!",
    "want": [
     {
-     "name": "bounty-item-medkit-box",
+     "name": "Medkit box",
      "n": 4,
      "tags": [
       "Medkit"
@@ -1857,10 +1857,10 @@
   {
    "id": "BountyCardboardBox",
    "pay": 1500,
-   "why": "",
+   "why": "\"The Cardborgs Cometh\" is a new play premiering tomorrow, and the costuming team is woefully unprepared. Send us some boxes to work with.",
    "want": [
     {
-     "name": "bounty-item-cardboard-box",
+     "name": "Cardboard box",
      "n": 12,
      "tags": [
       "BoxCardboard"
@@ -1872,10 +1872,10 @@
   {
    "id": "BountyWine",
    "pay": 1500,
-   "why": "",
+   "why": "The new librarian and the Quartermaster are falling head over heels for each other after she caught him disassembling the bookshelves for wood. Send a couple bottles of wine (or cans, if you must) to help make the date go well.",
    "want": [
     {
-     "name": "bounty-item-wine",
+     "name": "Wine bottle",
      "n": 2,
      "tags": [
       "Wine"
@@ -1887,10 +1887,10 @@
   {
    "id": "BountyCottonBoll",
    "pay": 8600,
-   "why": "",
+   "why": "A massive swarm of mothroaches ate all the paper and cloth on the station. Send us some cotton to help keep our winged crewmembers fed.",
    "want": [
     {
-     "name": "bounty-item-cotton-boll",
+     "name": "Cotton boll",
      "n": 9,
      "tags": [
       "CottonBoll"
@@ -1902,10 +1902,10 @@
   {
    "id": "BountyMicrowaveMachineBoard",
    "pay": 4000,
-   "why": "",
+   "why": "Mr. Giggles thought it'd be funny to stick forks in all the kitchen microwaves. Help us replace them before the chefs start making clown burgers.",
    "want": [
     {
-     "name": "bounty-item-microwave-machine-board",
+     "name": "Microwave machine board",
      "n": 2,
      "tags": [
       "MicrowaveMachineBoard"
@@ -1917,10 +1917,10 @@
   {
    "id": "BountyFlashes",
    "pay": 5500,
-   "why": "",
+   "why": "GREETINGS \\[Station] WE REQUIRE 6 FLASHES DUE TO A NORMAL \\[TrainingExercise] WITH SECURITY. EVERYTHING IS \\[Normal].",
    "want": [
     {
-     "name": "bounty-item-flash",
+     "name": "Flash",
      "n": 6,
      "tags": [],
      "comps": [
@@ -1935,7 +1935,7 @@
    "why": "",
    "want": [
     {
-     "name": "bounty-item-ore-gold",
+     "name": "Gold ore",
      "n": 45,
      "tags": [
       "OreGold"
@@ -1950,7 +1950,7 @@
    "why": "",
    "want": [
     {
-     "name": "bounty-item-ore-silver",
+     "name": "Silver ore",
      "n": 45,
      "tags": [
       "OreSilver"
@@ -1965,7 +1965,7 @@
    "why": "",
    "want": [
     {
-     "name": "bounty-item-ore-plasma",
+     "name": "Plasma ore",
      "n": 45,
      "tags": [
       "OrePlasma"
@@ -1980,7 +1980,7 @@
    "why": "",
    "want": [
     {
-     "name": "bounty-item-ore-uranium",
+     "name": "Uranium ore",
      "n": 30,
      "tags": [
       "OreUranium"
@@ -1995,7 +1995,7 @@
    "why": "",
    "want": [
     {
-     "name": "bounty-item-ore-bananium",
+     "name": "Bananium ore",
      "n": 30,
      "tags": [
       "OreBananium"
@@ -2010,7 +2010,7 @@
    "why": "",
    "want": [
     {
-     "name": "bounty-item-diamond",
+     "name": "Diamond",
      "n": 3,
      "tags": [
       "Diamond"

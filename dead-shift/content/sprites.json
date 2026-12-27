@@ -320,6 +320,24 @@
    "borg_r_arm+o",
    "borg_l_leg+o",
    "borg_r_leg+o"
+  ],
+  "Structures/Hydroponics/overlays.rsi": [
+   "alert3",
+   "harvest3",
+   "lowhealth3",
+   "lownutri3",
+   "lowwater3"
+  ],
+  "Objects/Misc/kudzu.rsi": [
+   "kudzu_11",
+   "kudzu_12",
+   "kudzu_13",
+   "kudzu_21",
+   "kudzu_22",
+   "kudzu_23",
+   "kudzu_31",
+   "kudzu_32",
+   "kudzu_33"
   ]
  },
  "smooth": {

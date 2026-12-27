@@ -67,6 +67,7 @@ function learn(m: Mind, u: Meant, h: Heard, who: string, radio: boolean) {
     case 'engineon': { const n = Number(/\d+/.exec(h.text)?.[0] ?? 0), old = m.mem.has('machine', '', 'engine', 0); m.mem.note('machine', { what: 'engine', s: 'running', v: old && old.v > 0 ? old.v : 95, src, by: who, sure: base }); void n; break; }
     case 'claim': if (who) note('claim', { who, what: u.what }); break;
     case 'fixed': for (const f of m.mem.of(u.what, 1)) if (f.area === u.area && f.src !== 'saw') m.mem.drop(f); if (u.what === 'breach') for (const f of m.mem.of('noair', 1)) if (f.area === u.area) m.mem.drop(f); if (u.what === 'dark') for (const f of m.mem.of('dark', 1)) if (f.area === u.area) m.mem.drop(f); break;
+    case 'needs': if (who) note('want', { who, what: u.what }); break;
     case 'hungry': if (who) note('want', { who, what: /thirst|drink|bar/.test(u.text) ? 'drink' : 'food' }); break;
     case 'mail': if (u.named || u.who.includes(m.body.name) || h.text.includes(m.body.name)) note('waiting', { who: m.body.name, what: u.what, area: u.area || 'cargoLobby' }); break;
     case 'mess': if (u.area) note('mess', { s: 'small' }); break;

@@ -11,6 +11,7 @@ import { explode } from './blast.ts';
 import { hurtThing, hurtTile } from './combat.ts';
 import { PROTOS, isSolid } from './content.ts';
 import { spill } from './food.ts';
+import { vine } from './plants.ts';
 import { T20, mix } from './gas.ts';
 import { openDoor, scatter } from './systems.ts';
 import { IS_DEAD, hurtBody, wounds } from './life.ts';
@@ -45,6 +46,7 @@ export function startEvent(w: World, r: Round, id: string): boolean {
   const def = ALL.find((e) => e.id === id); if (!def) return false; const g = r.rng, q: Running = { def, until: w.seconds + def.sec }; r.events.last.set(id, w.seconds); r.events.happened.push(id);
   const vents = [...w.machines].map((i) => w.get(i)!).filter((e) => /^GasVentPump/.test(e.p)), scrub = [...w.machines].map((i) => w.get(i)!).filter((e) => /^GasVentScrubber/.test(e.p)), apcs = [...w.machines].map((i) => w.get(i)!).filter((e) => /^APC/.test(e.p) && !e.broken);
   switch (id) {
+    case 'kudzu': { const at = anywhere(w); if (!at) return false; vine(w, 'Kudzu', Math.floor(at[0]), Math.floor(at[1])); break; }
     case 'breaker': for (const a of g.shuffle(apcs).slice(0, 3 + g.int(3))) { a.on = a.on === false; w.touch(a); w.sound(a.on ? 'power_on' : 'power_off', a.x, a.y, 0.8, 12); } break;
     case 'grid': q.left = g.shuffle(apcs.filter((a) => a.on !== false)); q.off = []; q.n = Math.max(1, Math.floor(q.left.length / 30)); break;
     case 'leak': { const v = scrub.length ? g.pick(scrub) : vents.length ? g.pick(vents) : null; if (!v) break; q.at = w.at(Math.floor(v.x), Math.floor(v.y)); q.gas = g.pick(['Ammonia', 'Plasma', 'Tritium', 'Frezon', 'WaterVapor'].filter((x) => mix(1, { [x]: 1 }, T20).m.some((n) => n > 0))); q.rate = 80 + g.int(120); q.until = w.seconds + (1000 + g.int(3000)) / q.rate; break; }
@@ -59,7 +61,7 @@ export function startEvent(w: World, r: Round, id: string): boolean {
   }
   if (def.start) w.announce(def.title!, def.start.replace('{source}', g.pick(data.source)), /^meteors/.test(id) || id === 'leak' ? 'bad' : 'warn', id, ''); if (def.start) r.moment(def.title === 'Power desk' ? 'Head Office meddled with the power.' : NOTE[id.replace(/\d$/, '')] ?? def.start, /^meteors/.test(id)); if (def.sec > 1 || q.at != null) r.events.running.push(q); return true;
 }
-const NOTE: Record<string, string> = { leak: 'Gas leaked into the station.', flare: 'A solar flare cut the radio.', clog: 'The vents spat out something wet.', vendor: 'The vending machines opened fire.', clerical: 'Head Office lost some of the staff records.', dust: 'Debris peppered the hull.', meteors: 'Meteors hit the station.' };
+const NOTE: Record<string, string> = { leak: 'Gas leaked into the station.', flare: 'A solar flare cut the radio.', clog: 'The vents spat out something wet.', kudzu: 'Kudzu took root aboard.', vendor: 'The vending machines opened fire.', clerical: 'Head Office lost some of the staff records.', dust: 'Debris peppered the hull.', meteors: 'Meteors hit the station.' };
 
 function run(w: World, r: Round, q: Running) {
   const g = r.rng;

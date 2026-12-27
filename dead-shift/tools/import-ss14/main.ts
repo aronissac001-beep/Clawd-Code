@@ -427,6 +427,13 @@ function effect(id: string, e: Raw): Raw[] {
   if (t === 'ModifyStatusEffect') { const k = STATES[String(e.effectProto).replace('StatusEffect', '')]; return k ? as(k, e.type === 'Remove' ? -Number(e.time ?? 2) : Number(e.time ?? 2)) : skip(String(e.effectProto)); }
   if (t === 'Satiate') return []; return skip(t);
 }
+/** What a reagent in the soil does every time it is used up: [what, how much, how likely, at least this many units]. */
+function plantDoes(e: Raw): (string | number)[][] {
+  const t = String(e.$type), m = /^PlantAdjust(Toxins|Health|Nutrition|Water|Weeds|Pests|MutationMod|Potency|HighHeatTolerance|LowHeatTolerance)$/.exec(t), tail = [Number(e.probability ?? 1), Number(e.minScale ?? 0)];
+  if (m) return [[m[1], Number(e.amount ?? 1), ...tail]]; if (t === 'PlantAdjustMutationLevel') { const k = ({ RandomPlantMutations: 'random', FarmingPlantMutations: 'farm' } as Record<string, string>)[e.mutationTable]; return k ? [[`mutate:${k}`, Number(e.amount ?? 1), ...tail]] : []; }
+  if (t === 'RobustHarvest' || t === 'PlantCryoxadone' || t === 'PlantDiethylamine' || t === 'PlantRestoreSeeds') return [[t.replace('Plant', ''), 1, ...tail]]; if (t === 'PlantAffectGrowth') return [['Growth', Number(e.amount), ...tail]];
+  if (t === 'PlantChangeTraits') return [[`${e.type === 'Remove' ? 'cure' : 'trait'}:${String(e.trait).replace('PlantTrait', '').toLowerCase()}`, 1, ...tail]]; return [];
+}
 function reagent(id: string) {
   if (reagents[id]) return; const r = P.get('reagent', id); if (!r) return void warnings.push(`missing reagent ${id}`);
   const d = r.metabolisms?.Digestion, eff = (d?.effects ?? []) as Raw[], rate = Number(d?.metabolismRate ?? 0.5);
@@ -434,14 +441,23 @@ function reagent(id: string) {
   const poison = eff.filter((e) => e.$type === 'HealthChange' && !e.conditions?.length).reduce((n, e) => n + Math.max(0, Number(hurt(e.damage).Poison ?? 0)), 0);
   // What it does in the blood each second: wounds closed or caused, and everything else it does to a body.
   const blood = r.metabolisms?.Bloodstream, fx = ((blood?.effects ?? []) as Raw[]).flatMap((e) => effect(id, e));
-  const plant: Record<string, number> = {}; for (const e of (r.plantMetabolism ?? []) as Raw[]) { const m = /^PlantAdjust(Toxins|Health|Nutrition|Water|Weeds|Pests|MutationLevel|MutationMod)$/.exec(e.$type); if (m && !e.conditions?.length) plant[m[1]] = Number(e.amount); else if (e.$type === 'RobustHarvest') plant.Potency = 1; }
-  reagents[id] = { ...(r.group === 'Medicine' && { med: 1 }), ...(r.specificHeat && r.specificHeat !== 1 && { heat: Number(r.specificHeat) }), ...(Object.keys(plant).length && { plant }), ...(fx.length && { rate: Number(blood?.metabolismRate ?? 0.5), fx }), name: rebrand(L.get(r.name) ?? id), color: r.color ?? '#ffffff', ...(per('Hunger') && { hunger: per('Hunger') }), ...(per('Thirst') && { thirst: per('Thirst') }), ...(/Drunk|"Ethanol"/.test(JSON.stringify(r.metabolisms ?? {})) || id === 'Ethanol' ? { drunk: 1 } : {}), ...(r.slipData && { slip: 1 }), ...(poison && { toxin: poison / Math.max(rate, 0.1) }) };
+  const plant = ((r.plantMetabolism ?? []) as Raw[]).flatMap((e) => plantDoes(e));
+  reagents[id] = { ...(r.group === 'Medicine' && { med: 1 }), ...(r.specificHeat && r.specificHeat !== 1 && { heat: Number(r.specificHeat) }), ...(plant.length && { plant }), ...(fx.length && { rate: Number(blood?.metabolismRate ?? 0.5), fx }), name: rebrand(L.get(r.name) ?? id), color: r.color ?? '#ffffff', ...(per('Hunger') && { hunger: per('Hunger') }), ...(per('Thirst') && { thirst: per('Thirst') }), ...(/Drunk|"Ethanol"/.test(JSON.stringify(r.metabolisms ?? {})) || id === 'Ethanol' ? { drunk: 1 } : {}), ...(r.slipData && { slip: 1 }), ...(poison && { toxin: poison / Math.max(rate, 0.1) }) };
 }
 const heatInto = (id: string): string | undefined => { const c = P.get('entity', id)?.components.Construction, g = c && P.get('constructionGraph', c.graph); if (!g) return; const n = (g.graph as Raw[]).find((x) => x.node === c.node), e = n?.edges?.find((x: Raw) => x.steps?.length === 1 && x.steps[0].minTemperature); const to = e && (g.graph as Raw[]).find((x) => x.node === e.to); return to?.entity; };
 reagent('Blood'); reagent('Water');
 const recipes: { id: string; to: string; time: number; solids: Record<string, number>; reagents: Record<string, number> }[] = [];
 const reactions: Raw[] = [];
 const plants: Record<string, object> = {};
+// What can change in a plant, and how likely one unit of mutagen makes it. Sentience and slipperiness are done by name.
+const STAT: Record<string, string> = { WaterConsumption: 'water', NutrientConsumption: 'food', ToxinsTolerance: 'tox', LowPressureTolerance: 'thin', HighPressureTolerance: 'thick', LowHeatTolerance: 'cold', HighHeatTolerance: 'hot', PestTolerance: 'pest', WeedTolerance: 'weed', Endurance: 'end', Yield: 'yield', Lifespan: 'life', Maturation: 'mature', Production: 'produce', Potency: 'potency' };
+const mutations = Object.fromEntries([['random', 'RandomPlantMutations'], ['farm', 'FarmingPlantMutations']].map(([k, id]) => [k, (P.get('randomPlantMutationList', id)!.mutations as Raw[]).flatMap((m): object[] => {
+  const e = m.effect, t = String(e.$type), n = { odds: Number(m.baseOdds) };
+  if (t === 'PlantChangeStat') return [{ ...n, stat: STAT[e.targetDataField], min: Number(e.applyRange.min), max: Number(e.applyRange.max), up: Number(e.up.amount), down: Number(e.down.amount) }];
+  if (t === 'PlantChangeTraits') return [{ ...n, trait: String(e.trait).replace('PlantTrait', '').toLowerCase() }];
+  if (t === 'PlantMutateChemicals') return [{ ...n, chems: ((e.randomChemTables as string[]).flatMap((q) => (P.get('weightedRandomFillSolution', q)!.fills as Raw[]).map((f) => { const from = (f.reagents as string[]).filter((r) => { reagent(r); return reagents[r]; }); return [Number(f.quantity), Number(f.weight), from]; }))) }];
+  const what = ({ PlantMutateSpeciesChange: 'species', PlantMutateExudeGases: 'breathes', PlantMutateConsumeGases: 'eats', PlantMutateHarvest: 'again', Slipify: 'slip' } as Record<string, string>)[t]; if (!what) warnings.push(`plant mutation left out: ${m.name}`); return what ? [{ ...n, does: what }] : [];
+})]));
 const cookable = P.ids('microwaveMealRecipe').map((id) => P.get('microwaveMealRecipe', id)!).filter((r) => !r.secretRecipe && !/Moth|Medicine/i.test(r.group ?? ''));
 const mixes = P.ids('reaction').map((id) => ({ ...P.get('reaction', id)!, id })).filter((r: Raw) => !r.mixingCategories?.length) as Raw[];
 for (let again = true; again;) {
@@ -449,8 +465,10 @@ for (let again = true; again;) {
   for (const p of Object.values(out)) { for (const id of [...Object.keys(p.soln?.has ?? {}), ...Object.keys(p.grind?.juice ?? {})]) if (!reagents[id]) { reagent(id); again = true; } if ((p.food || p.soln) && !p.cook) { const h = heatInto(p.id); if (h && P.get('entity', h)) { p.cook = h; add(h); } } }
   for (const id of plantsWanted) if (!plants[id]) {
     const c = P.get('entity', id)?.components; if (!c) continue; const g = c.PlantGrowth ?? {}, pl = c.Plant ?? {}, pd = c.PlantData ?? {};
-    const chems = Object.fromEntries(Object.entries(c.PlantChemicals?.chemicals ?? {}).map(([k, v]: any) => { reagent(k); let n = Number(v.min ?? 0); if (v.potencyDivisor > 0 && pl.potency > 0) n += pl.potency / v.potencyDivisor; return [k, Math.min(Number(v.max ?? n), Math.round(n * 10) / 10)]; }));
-    plants[id] = { name: P.get('entity', id)!.name, rsi: cleanRsi(String(c.Sprite?.sprite)), life: Number(pl.lifespan ?? 0), mature: Number(pl.maturation ?? 0), produce: Number(pl.production ?? 0), yield: Number(pl.yield ?? 0), stages: Number(pl.growthStages ?? 6), water: Number(g.waterConsumption ?? 0.5), food: Number(g.nutrientConsumption ?? 0.75), again: /Repeat|Self/.test(c.PlantHarvest?.harvestRepeat ?? '') && c.PlantHarvest?.harvestRepeat !== 'NoRepeat', gives: (pd.productPrototypes ?? [])[0], chems };
+    const chems = Object.fromEntries(Object.entries(c.PlantChemicals?.chemicals ?? {}).map(([k, v]: any) => { reagent(k); return [k, [Number(v.min ?? 0), Number(v.max ?? 0), Number(v.potencyDivisor ?? 0)]]; }));
+    const at = c.PlantAtmospheric ?? {}, turns = ((pd.mutationPrototypes ?? []) as string[]).filter((q) => P.get('entity', q)); for (const q of turns) if (!plantsWanted.has(q)) plantsWanted.add(q); if (pd.packetPrototype) add(pd.packetPrototype);
+    const gases = (o: Raw | undefined) => Object.fromEntries(Object.entries(o ?? {}).map(([k, v]) => [k, Number(v)]));
+    plants[id] = { name: P.get('entity', id)!.name, rsi: cleanRsi(String(c.Sprite?.sprite)), life: Number(pl.lifespan ?? 0), mature: Number(pl.maturation ?? 0), produce: Number(pl.production ?? 0), yield: Number(pl.yield ?? 0), stages: Number(pl.growthStages ?? 6), water: Number(g.waterConsumption ?? 0.5), food: Number(g.nutrientConsumption ?? 0.75), again: ({ Repeat: 1, SelfHarvest: 2 } as Record<string, number>)[c.PlantHarvest?.harvestRepeat ?? ''] ?? 0, gives: (pd.productPrototypes ?? [])[0], ...((pd.productPrototypes ?? []).length > 1 && { or: pd.productPrototypes }), packet: pd.packetPrototype ?? '', turns, potency: Number(pl.potency ?? 1), end: Number(pl.endurance ?? 100), tox: Number(c.PlantToxins?.toxinsTolerance ?? 4), cold: Number(at.lowHeatTolerance ?? 283), hot: Number(at.highHeatTolerance ?? 313), thin: Number(at.lowPressureTolerance ?? 81), thick: Number(at.highPressureTolerance ?? 121), weed: Number(c.PlantWeedPest?.weedTolerance ?? 5), pest: Number(c.PlantWeedPest?.pestTolerance ?? 5), traits: ['Seedless', 'Ligneous', 'Kudzu', 'Scream', 'Unviable'].filter((q) => c[`PlantTrait${q}`]).map((q) => q.toLowerCase()), eats: gases(c.PlantConsumeExudeGas?.consumeGasses), breathes: gases(c.PlantConsumeExudeGas?.exudeGasses), chems };
     for (const q of pd.productPrototypes ?? []) add(q); again = true;
   }
   for (const r of cookable) if (!recipes.some((q) => q.id === r.id) && Object.keys(r.solids ?? {}).every((k) => out[k]) && Object.keys(r.reagents ?? {}).every((k) => reagents[k])) {
@@ -528,7 +546,7 @@ save('science.json', { recipes: prints, packs, techs, fields, mats, ores, veins,
 { const can = (e: Raw) => Object.values(out).some((p) => p.item && (e.tags.some((t: string) => p.tags?.includes(t)) || e.comps.some((c: string) => p.comps?.includes(c)))), ok = bounties.filter((b) => b.want.every(can));
   save('cargo.json', { wares: wares.sort((a, b) => a.cat.localeCompare(b.cat) || a.cost - b.cost), bounties: ok, missing: { wares: notYet, bounties: bounties.filter((b) => !ok.includes(b)).map((b) => b.id) } }); console.log(`cargo: ${wares.length} wares, ${notYet.length} not yet; ${ok.length} of ${bounties.length} bounties`); }
 const sat = (id: string) => { const q = P.get('satiation', id)!, t = q.thresholds; return { rate: -Number(q.baseChangeRate), max: Number(q.maximumValue), steps: Object.values(t).map(Number).sort((a, b) => b - a), slow: Object.values(q.changeModifiers ?? {}).map(Number), start: [Number(t[q.startingValueMinimum] ?? q.startingValueMinimum), Number(t[q.startingValueMaximum] ?? q.startingValueMaximum)] }; };
-save('kitchen.json', { hunger: sat('NormalSatiationHunger'), thirst: sat('NormalSatiationThirst'), reagents, recipes, reactions, plants });
+save('kitchen.json', { hunger: sat('NormalSatiationHunger'), thirst: sat('NormalSatiationThirst'), reagents, recipes, reactions, plants, mutations });
 const blasts = Object.fromEntries(P.ids('explosion').map((id) => { const x = P.get('explosion', id)!; return [id, { damage: Object.fromEntries(Object.entries((x.damagePerIntensity?.types ?? {}) as Raw).map(([k, v]) => [k, Number(v)])), chance: (x.tileBreakChance ?? [0, 1]).map(Number), at: (x.tileBreakIntensity ?? [0, 15]).map(Number), reroll: Number(x.tileBreakRerollReduction ?? 10) }]; }));
 save('misc.json', { blasts, source: { repo: 'space-wizards/space-station-14', commit, licence: 'MIT' }, constants, tiles, sizes, channels, departments, names, mods, graphs, materials });
 

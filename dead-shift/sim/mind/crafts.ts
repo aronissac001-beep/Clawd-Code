@@ -5,7 +5,9 @@ import { duty } from './jobs.ts';
 import type { Offer } from './jobs.ts';
 import { lately } from './freight.ts';
 import type { Mind } from './mind.ts';
-import { fetch, find, free, has, hold, part, pick, lying, reach, stow, stowAll } from './tasks.ts';
+import { fetch, find, free, has, hold, part, pick, lying, reach, stow, stowAll, goTo, place } from './tasks.ts';
+import type { Fact } from './memory.ts';
+import type { Item } from './types.ts';
 import type { Task } from './tasks.ts';
 
 // ---- chemistry -------------------------------------------------------------------------
@@ -22,7 +24,18 @@ export function chemist(m: Mind, add: Offer) {
   const stock = m.mem.has('machine', '', 'pills', 0), low = WANTED.map(([id, n]) => ({ id, n, have: m.mem.has('stock', '', id, 0)?.v ?? 0 })).filter((q) => q.have < q.n).sort((a, b) => a.have / a.n - b.have / b.n), asked = m.mem.of('want', 10).find((f) => f.what === 'medicine');
   if (has(m, /^Pill$/) && m.can('store')) add({ id: 'store', name: 'Put the medicine in the fridge', score: 64, why: 'nobody is cured by pills in my pocket', cites: [duty(m)], run: (m) => part(m, 'Stock the fridge', shelve(m)), cool: 10 });
   if (low.length) add({ id: `brew:${low[0].id}`, name: `Make ${nameOf(low[0].id)}`, score: 58 + (asked ? 12 : 0) + (low[0].have ? 0 : 4), why: low[0].have ? `only ${low[0].have} left in the fridge` : 'medbay has none', cites: [duty(m), stock, asked], run: (m) => part(m, `Make ${nameOf(low[0].id)}`, brew(m, low[0].id)), cool: 25 });
+  const plants = m.mem.of('want', 25).find((f) => f.what === 'mutagen'); if (plants) add({ id: 'mutagen', name: 'Make mutagen for hydroponics', score: 63 - Math.min(6, low.length), why: `${plants.who.split(' ')[0]} asked for it`, cites: [plants, duty(m)], run: (m) => part(m, 'Make mutagen', mutagen(m, plants)), cool: 120 });
   if (!stock || m.now - stock.t > 240) add({ id: 'count', name: 'Count the medicine', score: 46, why: 'the fridge empties by itself', cites: [duty(m), stock], run: (m) => part(m, 'Count the medicine', count(m)), cool: 200 });
+}
+/** Mixes a beaker at the dispenser. */
+function* mixUp(m: Mind, id: string, most = 60): Task<Item | null> {
+  const cup = yield* fetch(m, /^(LargeBeaker|Beaker)$/, 'an empty beaker', { ok: (i) => i.v === 0 }); if (!cup) return null; const d = yield* reach(m, /^ChemDispenser/); if (!d || !(yield* hold(m, cup.id))) return null;
+  m.body.act({ t: 'tap', id: d }); yield 6; const p = m.body.panel(); if (p?.kind !== 'taps' || !p.power) return null; const plan = steps(id, Math.min(most, /Large/.test(cup.p) ? 60 : 30), new Set<string>(p.taps.filter((q: [string, string, string, number]) => q[3] >= 10).map((q: [string]) => q[0]))); if (!plan) return null;
+  for (const [k, n] of plan) { let left = Math.round(n); while (left > 0) { const q = PUSH.find((v) => v <= left)!; if (!m.body.act({ t: 'set', id: d, do: k, v: q })) break; left -= q; yield m.r.int(5) + 7; } } m.body.act({ t: 'close' }); return cup;
+}
+function* mutagen(m: Mind, f: Fact): Task {
+  const cup = yield* mixUp(m, 'UnstableMutagen', 30); if (!cup) return false; yield* stow(m); const near = m.way.enters('hydro') ? 'hydro' : 'bar'; if (!(yield* goTo(m, near)) || !(yield* hold(m, cup.id))) return false; yield* place(m, [near]);
+  m.mem.drop(f); m.tell(['chem.mutagen'], { where: m.where(near) }, { ch: m.radio('Common') }); m.done.push({ act: 'mutagen', t: m.now }); m.pride += 4; return true;
 }
 function* brew(m: Mind, id: string): Task {
   const cup = yield* fetch(m, /^(LargeBeaker|Beaker)$/, 'an empty beaker', { ok: (i) => i.v === 0 }); if (!cup) return false; const d = yield* reach(m, /^ChemDispenser/); if (!d) return false; if (!(yield* hold(m, cup.id))) return false;

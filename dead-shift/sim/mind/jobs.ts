@@ -3,6 +3,7 @@
 import { machinist } from './silicon.ts';
 import { salvager, scientist } from './science.ts';
 import { customer, freight } from './freight.ts';
+import { garden, weeds } from './garden.ts';
 import { chemist, pillFor, pillGoal } from './crafts.ts';
 import { PROTOS } from '../content.ts';
 import type { Goal, Mind } from './mind.ts';
@@ -25,7 +26,7 @@ export function duties(m: Mind, add: Offer) {
   const j = m.body.job, d = deptOf(j); shared(m, add);
   if (d === 'Engineering') engineer(m, add, /Atmos/.test(j)); else if (/Medical|Paramedic/.test(j)) medic(m, add); else if (j === 'Chemist') chemist(m, add); else if (j === 'Chef') chef(m, add); else if (j === 'Bartender') bartender(m, add); else if (j === 'Botanist') botanist(m, add); else if (j === 'Janitor') janitor(m, add);
   else if (d === 'Security') security(m, add); else if (j === 'SalvageSpecialist') salvager(m, add); else if (d === 'Cargo') freight(m, add); else if (d === 'Science') scientist(m, add);
-  machinist(m, add); if (!m.body.kind) customer(m, add);
+  weeds(m, add); machinist(m, add); if (!m.body.kind) customer(m, add);
   post(m, add);
 }
 
@@ -224,7 +225,8 @@ function botanist(m: Mind, add: Offer) {
   const trays = m.mem.all(/^HydroponicsTray$/), ripe = trays.filter((t) => t.s & T.ripe), bare = trays.filter((t) => !(t.s & (T.ripe | T.growing | T.withered))), dead = trays.filter((t) => t.s & T.withered), known = trays.length > 3;
   if (ripe.length + dead.length) add({ id: 'harvest', name: 'Harvest', score: 60 + ripe.length, why: `${ripe.length} trays are ready`, cites: [duty(m)], run: (m) => part(m, 'Harvest', harvest(m)), cool: 5 });
   if (!known || bare.length) add({ id: 'plant', name: 'Plant the trays', score: 52, why: known ? `${bare.length} trays are empty` : 'the trays need seeing to', cites: [duty(m)], run: (m) => part(m, 'Plant', plant(m)), cool: 30 });
-  add({ id: 'water', name: 'Water the plants', score: 38, why: 'they dry out', cites: [duty(m)], run: (m) => part(m, 'Water the plants', water(m)), cool: 150 });
+  garden(m, add);
+  add({ id: 'water', name: 'Water the plants', score: 38 + (trays.some((t) => t.s & T.poorly) ? 16 : 0), why: 'they dry out', cites: [duty(m)], run: (m) => part(m, 'Water the plants', water(m)), cool: 150 });
 }
 const trays = (m: Mind, s: (t: { s: number }) => boolean) => m.mem.all(/^HydroponicsTray$/).filter((t) => s(t) && !m.missed.has(t.id)).sort((a, b) => dist(m, a.x, a.y) - dist(m, b.x, b.y));
 function* plant(m: Mind): Task {
@@ -233,7 +235,7 @@ function* plant(m: Mind): Task {
 function* harvest(m: Mind): Task {
   let n = 0; for (let i = 0; i < 8; i++) { const t = trays(m, (q) => !!(q.s & (T.ripe | T.withered)))[0]; if (!t || !(yield* go(m, t.x, t.y, 1.3))) break; yield* free(m); yield* beat(m); m.body.act({ t: 'tap', id: t.id }); yield 5; m.look(); m.missed.set(t.id, m.now - 170); n++; }
   if (!n) return false; let got = 0; for (let i = 0; i < 9; i++) { const c = lying(m, /^Food(?!.*(Trash|Seed))/, (q) => /^hydro/.test(m.placeOf(q.x, q.y)))[0]; if (!c) break; const it = yield* pick(m, c); if (!it) continue; if (!(yield* stow(m, false))) { got++; break; } got++; }
-  m.done.push({ act: 'harvest', t: m.now }); for (let i = 0; i < got; i++) { const it = yield* hold(m, /^Food(?!.*(Trash|Seed))/); if (!it || !(yield* place(m, ['bar']))) break; yield 5; } if (got && m.can('announce')) { m.rest('announce', 400); m.tell(['crop.up'], {}, { ch: m.radio('Service') }); } return true;
+  m.done.push({ act: 'harvest', t: m.now }); let sour = 0; for (let i = 0; i < 16 && sour < 3; i++) { const it = yield* hold(m, /^Food(?!.*(Trash|Seed))/); if (!it) break; if (!(yield* place(m, ['bar']))) { sour++; if (sour > 1) m.body.act({ t: 'drop' }); } yield 5; } if (got && m.can('announce')) { m.rest('announce', 400); m.tell(['crop.up'], {}, { ch: m.radio('Service') }); } return true;
 }
 function* water(m: Mind): Task { const b = yield* fetch(m, /^(Bucket|LargeBeaker|Pitcher)$/, 'a bucket'); if (!b) return false; let n = 0; const sink = yield* reach(m, /^Sink/, { x: 53, y: 39 }); if (!sink) return false; yield* hold(m, b.id); m.body.act({ t: 'tap', id: sink }); yield 6; const done = new Set<number>(); for (let i = 0; i < 9; i++) { const t = trays(m, (q) => !!(q.s & T.growing)).find((q) => !done.has(q.id)); if (!t || !(yield* go(m, t.x, t.y, 1.3))) break; done.add(t.id); yield* beat(m); if (m.body.act({ t: 'tap', id: t.id })) n++; } yield* place(m, ['hydro']); m.done.push({ act: 'water', t: m.now }); return n > 0 || done.size > 0; }
 

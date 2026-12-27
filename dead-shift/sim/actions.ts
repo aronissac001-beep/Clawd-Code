@@ -11,7 +11,8 @@ import { use as useMachine, device } from './machines.ts';
 import { attack, load } from './combat.ts';
 import { openMail, stick } from './cargo.ts';
 import { doseOf, intoPod, isCup, known, listOf, prick } from './chem.ts';
-import { eat, pourInto, slice, tip, tintOf, trayText, useOnThing, volume } from './food.ts';
+import { seedText, trayText } from './plants.ts';
+import { eat, handOver, pourInto, slice, tip, tintOf, useOnThing, volume } from './food.ts';
 import { force, forceable, has, make, take, workFloor, workThing, workTile } from './build.ts';
 import { cuff, emag, loose, resist, scan, strip, touchMark, uncuff, wipe } from './crime.ts';
 import { prime } from './blast.ts';
@@ -143,6 +144,7 @@ export function tap(w: World, a: Ent, t: Ent): boolean {
   if (t.stock) { if (t.powered === false) { w.tell(a.id, 'It has no power.', 'warn'); return false; } b.ui = t.id; w.sound('keyboard', t.x, t.y, 0.3, 5); return true; }
   if (t.body && held) { const did = treat(w, a, t, held); if (did != null) return did; }
   if (t.body) return held ? offer(w, a, t, held) : t.id === a.id ? false : pat(w, a, t);
+  if (/Kudzu$/.test(t.p) && !held?.def.comps?.includes('Spray')) return attack(w, a, { id: t.id, x: t.x, y: t.y, wide: false });
   if (held) { const did = useOnThing(w, a, t, held); return did ?? useOn(w, a, held, t); }
   if (t.def.item) return pickUp(w, a, t);
   if (t.def.seat) return sit(w, a, t);
@@ -408,6 +410,7 @@ function useInHand(w: World, a: Ent, t: Ent): boolean {
   a.body!.nextUse = w.ticks(0.4);
   if (/^WeaponPistolCHIMP/.test(t.p)) { const i = PARTICLES.indexOf((t.particle || 'Delta') as 'Delta'); t.particle = PARTICLES[(i + 1) % 4]; a.body!.invVer++; w.tell(a.id, `Now firing ${t.particle} particles.`); w.sound('click', a.x, a.y, 0.5, 4); return true; }
   const how = t.def.toggle;
+  if (t.p === 'BoxMouthSwab') { if (!t.rounds) { w.tell(a.id, 'It is empty.'); return false; } t.rounds--; handOver(w, a, w.create('DiseaseSwab', a.x, a.y)); a.body!.invVer++; w.sound('rustle', a.x, a.y, 0.4, 5); return true; }
   if (t.post) return openMail(w, a, t);
   if (t.def.unwrap) { const { x, y } = a, ids = t.def.unwrap; w.remove(t); for (const p of ids) if (PROTOS[p]) { const e = w.create(p, x, y), f = freeHand(a); if (f != null) w.put(e, a, HANDS[f]); else w.toFloor(e, x, y); } w.sound('rustle', x, y, 0.4, 5); return true; }
   if (t.def.implant) { return begin(w, a, 'Implanting', 5, () => { if (t.holder !== a.id) return; const m = (a.body!.implants ??= {}); m[t.def.implant!] = (m[t.def.implant!] ?? 0) + 3; w.remove(t); a.body!.invVer++; w.tell(a.id, t.def.implant === 'FreedomImplant' ? 'You feel a small, cold confidence. It will open three pairs of cuffs.' : 'Something small is in there now.'); }); }
@@ -591,7 +594,7 @@ export function describe(w: World, a: Ent, t: Ent): string {
     return lines.join('\n');
   }
   const lines = [`${labelOf(t)[0].toUpperCase()}${labelOf(t).slice(1)}.`, t.def.desc];
-  if (t.p === 'HydroponicsTray') lines.push(trayText(t));
+  if (t.p === 'HydroponicsTray') lines.push(trayText(t)); if (t.gene) lines.push(t.p === 'DiseaseSwab' ? 'It has pollen on it.' : seedText(t.gene));
   if (t.soln && t.def.food) { const f = volume(t.soln) / t.def.soln!.max; lines.push(!t.def.food.keep ? (f < 0.95 ? 'Some of it has been eaten.' : '') : f < 0.01 ? 'It is empty.' : `It is ${f > 0.95 ? 'full' : f > 0.6 ? 'more than half full' : f > 0.35 ? 'about half full' : 'nearly empty'}.`); }
   if (t.soln && (isCup(t) || t.def.needle || t.def.pill) && volume(t.soln) && known(a, w)) lines.push(`Goggles: ${listOf(t.soln).map((q) => `${q[3]}u ${q[1]}`).join(', ')}.`);
   if (t.p === 'Puddle') lines.push(`It looks ${/^#[6-9a-f].0?[0-3]/.test(tintOf(t.soln!)) && t.soln!.Blood ? 'like blood' : 'wet'}.`);

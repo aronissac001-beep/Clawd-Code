@@ -111,6 +111,16 @@
    "again": 20,
    "title": "Space weather",
    "start": "An ion storm is passing close by. Please check that the station's machines are still behaving."
+  },
+  {
+   "id": "kudzu",
+   "weight": 7,
+   "from": 15,
+   "crew": 15,
+   "sec": 1,
+   "again": 0,
+   "title": "Grounds",
+   "start": "Something green has taken root aboard and it is not on the plant register. Anyone with a blade is asked to deal with it before it deals with a corridor."
   }
  ],
  "source": [

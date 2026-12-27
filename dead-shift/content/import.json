@@ -670,6 +670,14 @@
    "SprayBottleSpaceCleaner",
    "OreBag",
    "PlantBag"
+  ],
+  "botany": [
+   "DiseaseSwab",
+   "Kudzu",
+   "WeakKudzu",
+   "ChemistryBottleRobustHarvest",
+   "ChemistryBottleEZNutrient",
+   "ChemistryBottleLeft4Zed"
   ]
  },
  "graphs": {

@@ -20,7 +20,7 @@ import type { Life } from './life.ts';
 import { knockDown } from './systems.ts';
 import { liveWire } from './power.ts';
 import { spill } from './food.ts';
-import type { Crop } from './food.ts';
+import type { Bed, Crop, Strain } from './plants.ts';
 import type { FillTable, Proto } from './content.ts';
 import { TICK_RATE } from './move.ts';
 import type { StationMap } from './map.ts';
@@ -66,7 +66,7 @@ export interface Ent {
   /** Rounds left in a magazine or tube. */
   rounds?: number; alert?: number;
   /** What a cup, a meal or a puddle holds, in units. */
-  soln?: Record<string, number>; crop?: Crop;
+  soln?: Record<string, number>; crop?: Crop; /** The soil of a tray. */ bed?: Bed; /** Seeds, fruit and swabs: the plant they came from and its own numbers. */ gene?: Strain;
   /** Held open or shut by the shuttle, no longer asks for an ID, knocked out until, counting down. */
   bolt?: 'open' | 'shut'; emagged?: boolean; dead?: number; fuse?: Fuse;
   /** Evidence on it, who has opened it, and what a scanner last read. */
@@ -131,7 +131,7 @@ export class World {
   round: Round | null = null;
   /** Counts the shuttle's comings and goings, so routes are worked out afresh. */
   hauled = 0;
-  machinesOn = new Set<Eid>(); crops = new Set<Eid>(); puddles = new Set<Eid>();
+  machinesOn = new Set<Eid>(); crops = new Set<Eid>(); puddles = new Set<Eid>(); /** Kudzu, by the tile it covers. */ vines = new Map<number, Eid>();
   cargo: Cargo; sci: Science = newScience(); shops = new Set<Eid>(); pull: Pull; anomalies = new Set<Eid>(); artifacts = new Set<Eid>(); apes = new Set<Eid>(); /** Which shuttles are at the station. */ evacIn = false; supplyIn = false;
   clouds = new Set<Eid>(); benches = new Set<Eid>(); canisters = new Set<Eid>(); alarms = new Set<Eid>();
   private buckets: (Set<Eid> | undefined)[];

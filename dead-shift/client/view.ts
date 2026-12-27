@@ -264,6 +264,7 @@ export class View {
       const inner = new Container(); inner.position.set(-0.5, -0.5); smooth(inner, t.p, 0, 0, same); a.box.addChild(inner); return;
     }
     if (t.p === 'Puddle') { const x = t.extra ?? {}; add(`Fluids/puddle.rsi#${x.v ? 'splat0' : x.m & 1 ? 'splata' : 'splatb'}`, { color: x.col }); a.box.alpha = 0.75; return; }
+    if (t.extra?.is) { add(t.extra.is); return; }
     let any = false;
     const layer = (l: SpriteLayer) => {
       const k = l.key ?? '';
@@ -281,7 +282,8 @@ export class View {
     d.sprite.forEach(layer);
     if (d.door) add(`${d.sprite[0].rsi}#welded`, { id: 'weld' });
     if (t.extra?.bp) for (const s of t.extra.bp) add(`Objects/Specific/Robotics/cyborg_parts.rsi#${s}+o`);
-    if (t.extra?.pl) add(`${t.extra.pl[0]}#${t.extra.pl[1]}`, { oy: -0.3 });
+    for (const l of t.extra?.al ?? []) add(`Structures/Hydroponics/overlays.rsi#${l}`, { glow: true });
+    if (t.extra?.pl) add(`${t.extra.pl[0]}#${t.extra.pl[1]}`, {});
     if (!any) { const own = t.p === 'AmeShielding' && t.def ? 'AmeShielding' : t.p; add(`own#${own}`) || add('own#parcel'); if (t.extra?.fill && own === 'DrinkGlass') add(`own#fill${t.extra.fill[0]}`, { color: t.extra.fill[1] }); }
   }
   private tables = new Map<number, string>();

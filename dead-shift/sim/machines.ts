@@ -11,6 +11,7 @@ import { clean } from './actions.ts';
 import { closeDoor } from './systems.ts';
 import { GASES, pour, pressureOf, total } from './gas.ts';
 import { TICK_RATE } from './move.ts';
+import { plantPanel } from './plants.ts';
 import { dispense, foodPanel, runAppliance, takeOut, useOnThing } from './food.ts';
 import { cargoPanel, cargoRun } from './cargo.ts';
 import { feed, lathePanel, latheRun } from './lathe.ts';
@@ -115,6 +116,7 @@ const camPanel = (w: World, e: Ent, a?: Ent): object | null => (/^ComputerSurvei
 export function panelOf(w: World, e: Ent, a?: Ent): object | null {
   if (a?.body?.wiring === e.id) { const p = wirePanel(w, e); if (p) return p; } { const p = lockPanel(e); if (p) return p; }
   { const c = lawPanel(w, e) ?? camPanel(w, e, a) ?? borgPanel(w, e) ?? cargoPanel(w, e, a) ?? lathePanel(w, e) ?? magnetPanel(w, e, a) ?? anomalyPanel(w, e, a) ?? artifactPanel(w, e, a); if (c) return c; }
+  if (e.p === 'HydroponicsTray') return plantPanel(e);
   const pct = () => Math.round(((e.charge ?? 0) / e.def.battery!.max) * 100);
   if (/^APC/.test(e.p)) return { kind: 'apc', on: e.on !== false, pct: pct(), load: Math.round(e.level ?? 0), main: e.mode ?? 0, area: w.map.areas[areaOf(w, e) - 1]?.name ?? '' };
   if (/^SMES/.test(e.p)) return { kind: 'smes', in: e.valve !== false, out: e.on !== false, pct: pct(), rate: e.mode ?? 50000, got: Math.round(e.work ?? 0), load: Math.round(e.level ?? 0) };

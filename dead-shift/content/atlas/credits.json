@@ -305,6 +305,22 @@
  },
  {
   "licence": "CC-BY-SA-3.0",
+  "by": "Taken from tgstation at commit https://github.com/tgstation/tgstation/commit/c6e3401f2e7e1e55c57060cdf956a98ef1fefc24",
+  "files": [
+   "Structures/Machines/autolathe.rsi",
+   "Objects/Consumable/Food/Tins/beans.rsi",
+   "Structures/Hydroponics/containers.rsi",
+   "Objects/Materials/ingots.rsi",
+   "Objects/Tools/Hydroponics/sprays.rsi",
+   "Structures/Machines/protolathe.rsi",
+   "Objects/Materials/Sheets/metal.rsi",
+   "Objects/Materials/Sheets/other.rsi",
+   "Structures/Machines/VendingMachines/clothing.rsi",
+   "Structures/Hydroponics/overlays.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
   "by": "Taken from tgstation at commit https://github.com/tgstation/tgstation/commit/4f6190e2895e09116663ef282d3ce1d8b35c032e. equipped-HELMET-vox state taken from /vg/station at commit https://github.com/vgstation-coders/vgstation13/commit/31d6576ba8102135d058ef49c3cb6ecbe8db8a79",
   "files": [
    "Clothing/Head/Hats/gladiator.rsi",
@@ -381,21 +397,6 @@
    "Objects/Consumable/Drinks/space-up.rsi",
    "Objects/Consumable/Drinks/starkist.rsi",
    "Objects/Consumable/Drinks/tonic.rsi"
-  ]
- },
- {
-  "licence": "CC-BY-SA-3.0",
-  "by": "Taken from tgstation at commit https://github.com/tgstation/tgstation/commit/c6e3401f2e7e1e55c57060cdf956a98ef1fefc24",
-  "files": [
-   "Structures/Machines/autolathe.rsi",
-   "Objects/Consumable/Food/Tins/beans.rsi",
-   "Structures/Hydroponics/containers.rsi",
-   "Objects/Materials/ingots.rsi",
-   "Objects/Tools/Hydroponics/sprays.rsi",
-   "Structures/Machines/protolathe.rsi",
-   "Objects/Materials/Sheets/metal.rsi",
-   "Objects/Materials/Sheets/other.rsi",
-   "Structures/Machines/VendingMachines/clothing.rsi"
   ]
  },
  {
@@ -697,6 +698,17 @@
  },
  {
   "licence": "CC-BY-SA-3.0",
+  "by": "Taken from tgstation at https://github.com/tgstation/tgstation/commit/40d89d11ea4a5cb81d61dc1018b46f4e7d32c62a",
+  "files": [
+   "Objects/Specific/Chapel/bible.rsi",
+   "Structures/Machines/circuit_imprinter.rsi",
+   "Objects/Specific/Hydroponics/death_nettle.rsi",
+   "Objects/Specific/Hydroponics/nettle.rsi",
+   "Structures/Machines/stasis_bed.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
   "by": "Taken from vgstation at commit https://github.com/vgstation-coders/vgstation13/commit/ca674eff9d23e04357b7609ef7e07eadfc1a993f, modified by ps3moira (github)",
   "files": [
    "Objects/Weapons/Guns/Ammunition/Boxes/shotgun.rsi",
@@ -774,12 +786,12 @@
  },
  {
   "licence": "CC-BY-SA-3.0",
-  "by": "Taken from tgstation at https://github.com/tgstation/tgstation/commit/40d89d11ea4a5cb81d61dc1018b46f4e7d32c62a",
+  "by": "Taken from https://github.com/vgstation-coders/vgstation13/commit/1dbcf389b0ec6b2c51b002df5fef8dd1519f8068, inhands by mubururu_ (github)",
   "files": [
-   "Objects/Specific/Chapel/bible.rsi",
-   "Structures/Machines/circuit_imprinter.rsi",
-   "Objects/Specific/Hydroponics/nettle.rsi",
-   "Structures/Machines/stasis_bed.rsi"
+   "Objects/Specific/Hydroponics/carrot.rsi",
+   "Objects/Specific/Hydroponics/chanterelle.rsi",
+   "Objects/Specific/Hydroponics/towercap.rsi",
+   "Objects/Specific/Hydroponics/papercane.rsi"
   ]
  },
  {
@@ -892,20 +904,20 @@
  },
  {
   "licence": "CC-BY-SA-3.0",
+  "by": "Taken from https://github.com/vgstation-coders/vgstation13/commit/1dbcf389b0ec6b2c51b002df5fef8dd1519f8068, inhands by mubururu_ (github), Growth stages, harvest, dead, and produce sprites created by Chaoticaa (GitHub), inhands modified by Prole0 (GitHub)",
+  "files": [
+   "Objects/Specific/Hydroponics/apple.rsi",
+   "Objects/Specific/Hydroponics/golden_apple.rsi",
+   "Objects/Specific/Hydroponics/sugarcane.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
   "by": "Taken from cev-eris at https://github.com/discordia-space/CEV-Eris/commit/740ff31a81313086cf16761f3677cf1e2ab46c93",
   "files": [
    "Objects/Specific/Chemistry/beaker.rsi",
    "Objects/Specific/Chemistry/dropper.rsi",
    "Objects/Weapons/Melee/flash.rsi"
-  ]
- },
- {
-  "licence": "CC-BY-SA-3.0",
-  "by": "Taken from https://github.com/vgstation-coders/vgstation13/commit/1dbcf389b0ec6b2c51b002df5fef8dd1519f8068, inhands by mubururu_ (github)",
-  "files": [
-   "Objects/Specific/Hydroponics/carrot.rsi",
-   "Objects/Specific/Hydroponics/chanterelle.rsi",
-   "Objects/Specific/Hydroponics/towercap.rsi"
   ]
  },
  {
@@ -1054,6 +1066,15 @@
  },
  {
   "licence": "CC-BY-SA-3.0",
+  "by": "Based on https://github.com/tgstation/tgstation/blob/ef2317dd53b48801c19befdd017f779fbc1b26af/icons/obj/service/hydroponics/growing_flowers.dmi and https://github.com/goonstation/goonstation/blob/617d8ea71583dd6b9fe093286c0a1d360e968d82/icons/obj/hydroponics/items_hydroponics.dmi, modified by Pok27 and Mehnix (GitHub)",
+  "files": [
+   "Objects/Specific/Hydroponics/shadowflower.rsi",
+   "Objects/Specific/Hydroponics/solarflower.rsi",
+   "Objects/Specific/Hydroponics/sunflower.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
   "by": "By rye-rice (GitHub) and 20nypercent, modified by AftrLite (GitHub)",
   "files": [
    "Structures/Walls/solid.rsi",
@@ -1089,14 +1110,6 @@
  },
  {
   "licence": "CC-BY-SA-3.0",
-  "by": "Taken from https://github.com/vgstation-coders/vgstation13/commit/1dbcf389b0ec6b2c51b002df5fef8dd1519f8068, inhands by mubururu_ (github), Growth stages, harvest, dead, and produce sprites created by Chaoticaa (GitHub), inhands modified by Prole0 (GitHub)",
-  "files": [
-   "Objects/Specific/Hydroponics/apple.rsi",
-   "Objects/Specific/Hydroponics/sugarcane.rsi"
-  ]
- },
- {
-  "licence": "CC-BY-SA-3.0",
   "by": "Made by brainfood1183 (github) for ss14, Modified by Archee1 (github)",
   "files": [
    "Objects/Fun/bananiumhorn.rsi",
@@ -1109,6 +1122,14 @@
   "files": [
    "Objects/Specific/Chapel/tomeofnarsie.rsi",
    "Objects/Specific/Chapel/ratvartablet.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
+  "by": "Taken from https://github.com/vgstation-coders/vgstation13 at 1dbcf389b0ec6b2c51b002df5fef8dd1519f8068, inhands by mubururu_ (github), Growth stages, harvest, dead, and produce sprites created by Chaoticaa (GitHub), inhands modified by Prole0 (GitHub)",
+  "files": [
+   "Objects/Specific/Hydroponics/blood_tomato.rsi",
+   "Objects/Specific/Hydroponics/blue_tomato.rsi"
   ]
  },
  {
@@ -1141,6 +1162,14 @@
   "files": [
    "Structures/Power/Cables/lv_cable.rsi",
    "Structures/Power/Cables/mv_cable.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
+  "by": "Taken from https://github.com/vgstation-coders/vgstation13 at 1dbcf389b0ec6b2c51b002df5fef8dd1519f8068",
+  "files": [
+   "Objects/Specific/Hydroponics/cannabis.rsi",
+   "Objects/Specific/Hydroponics/tomatokiller.rsi"
   ]
  },
  {
@@ -1740,9 +1769,23 @@
  },
  {
   "licence": "CC-BY-SA-3.0",
+  "by": "Sprites by qwazori (discord)",
+  "files": [
+   "Objects/Specific/Hydroponics/aloe_ignis.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
   "by": "Originals taken from https://github.com/TauCetiStation/TauCetiClassic/pull/5184/commits/7489ad4520ddf83968c467cd587bde2c821e10a6, modified by Booblesnoot in https://github.com/space-wizards/space-station-14/pull/35685",
   "files": [
    "Structures/Furniture/Altars/Gods/nanotrasen.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
+  "by": "Taken from https://github.com/tgstation/tgstation/commit/bd870d649cc8ac9d8af2fbc046af4a79afb5ab28, inhands by mubururu_ (github)",
+  "files": [
+   "Objects/Specific/Hydroponics/ambrosia_deus.rsi"
   ]
  },
  {
@@ -1977,6 +2020,20 @@
   ]
  },
  {
+  "licence": "CC0-1.0",
+  "by": "Made by Thinbug for space station 14 :33",
+  "files": [
+   "Objects/Specific/Hydroponics/bloonion.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
+  "by": "Taken from https://github.com/tgstation/tgstation/commit/5d507cfbad6f73d1beaba66d93f31f893adb3a84, modified by potato1234_x (github), inhands by mubururu_ (github), Growth, harvest, and dead created by Chaoticaa (GitHub)",
+  "files": [
+   "Objects/Specific/Hydroponics/blue_pumpkin.rsi"
+  ]
+ },
+ {
   "licence": "CC-BY-SA-3.0",
   "by": "Taken from cev-eris at https://github.com/discordia-space/CEV-Eris/commit/740ff31a81313086cf16761f3677cf1e2ab46c93, sprites in hands by @mishutka09",
   "files": [
@@ -2167,13 +2224,6 @@
  },
  {
   "licence": "CC-BY-SA-3.0",
-  "by": "Taken from https://github.com/vgstation-coders/vgstation13 at 1dbcf389b0ec6b2c51b002df5fef8dd1519f8068",
-  "files": [
-   "Objects/Specific/Hydroponics/cannabis.rsi"
-  ]
- },
- {
-  "licence": "CC-BY-SA-3.0",
   "by": "https://github.com/discordia-space/CEV-Eris/raw/e1d495c3faf4642b6ec1c4be8acc7cd5bc51d785/icons/obj/ammo.dmi,  ball, glassshot and grapeshot Made by Alekshhh (Github) for ss1, emp made by TheShuEd (github), cleanade made by southbridge-fur (github)",
   "files": [
    "Objects/Weapons/Guns/Ammunition/Explosives/explosives.rsi"
@@ -2296,6 +2346,13 @@
   "by": "Taken from https://github.com/vgstation-coders/vgstation13, inhands by mubururu_ (github), Growth stages, harvest, dead, and produce sprites created by Chaoticaa (GitHub), inhands modified by Prole0 (GitHub)",
   "files": [
    "Objects/Specific/Hydroponics/chili.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
+  "by": "Taken from https://github.com/vgstation-coders/vgstation13/commit/b459ea3fdee965bdc3e93e7983ad7fa610d05c12, inhands by mubururu_ (github), Growth stages, harvest, dead, and produce sprites created by Chaoticaa (GitHub), inhands modified by Prole0 (GitHub)",
+  "files": [
+   "Objects/Specific/Hydroponics/chilly.rsi"
   ]
  },
  {
@@ -2751,6 +2808,13 @@
   "by": "Taken from tgstation at commit https://github.com/tgstation/tgstation/commit/4f6190e2895e09116663ef282d3ce1d8b35c032e and modified by Flareguy for space station 14. icon state made by Flareguy for Space Station 14",
   "files": [
    "Clothing/Head/Hats/greyfedora.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
+  "by": "Taken from https://github.com/vgstation-coders/vgstation13/commit/b459ea3fdee965bdc3e93e7983ad7fa610d05c12 and https://github.com/tgstation/tgstation/commit/ead6d8d59753ef033efdfad17f337df268038ff3 and modified by ravage",
+  "files": [
+   "Clothing/Head/Hats/holyhatmelon.rsi"
   ]
  },
  {
@@ -4372,6 +4436,13 @@
  },
  {
   "licence": "CC-BY-SA-3.0",
+  "by": "Sprites by qwazori (discord), cream sprite modified by aischylos from aloe cream sprite",
+  "files": [
+   "Objects/Specific/Hydroponics/dragon_tail.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
   "by": "https://github.com/discordia-space/CEV-Eris/raw/f7aa28fd4b4d0386c3393d829681ebca526f1d2d/icons/obj/drinks.dmi, icon, icon_empty, & icon_open modified from waterbottle.rsi by Prole0 (GitHub)",
   "files": [
    "Objects/Consumable/Drinks/waterbottle.rsi"
@@ -4603,6 +4674,13 @@
  },
  {
   "licence": "CC-BY-SA-3.0",
+  "by": "Taken from https://github.com/vgstation-coders/vgstation13/commit/1dbcf389b0ec6b2c51b002df5fef8dd1519f8068 and https://github.com/tgstation/tgstation/commit/ead6d8d59753ef033efdfad17f337df268038ff3 and modified by slarticodefast, inhands by mubururu_ (github)",
+  "files": [
+   "Objects/Specific/Hydroponics/extradimensional_orange.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
   "by": "Taken from https://github.com/tgstation/tgstation at commit 9bebd81ae0b0a7f952b59886a765c681205de31f",
   "files": [
    "Objects/Misc/fire_extinguisher.rsi"
@@ -4785,9 +4863,23 @@
  },
  {
   "licence": "CC-BY-SA-3.0",
+  "by": "Taken from https://github.com/tgstation/tgstation/commit/40d89d11ea4a5cb81d61dc1018b46f4e7d32c62a",
+  "files": [
+   "Objects/Specific/Hydroponics/glasstle.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
   "by": "Taken from https://github.com/vgstation-coders/vgstation13/commit/b459ea3fdee965bdc3e93e7983ad7fa610d05c12, Growth stages, harvest, dead, and produce created by Chaoticaa (GitHub), inhands by mubururu_ (github), inhands modified by Prole0 (GitHub)",
   "files": [
    "Objects/Specific/Hydroponics/grape.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
+  "by": "Taken from https://github.com/vgstation-coders/vgstation13/commit/b459ea3fdee965bdc3e93e7983ad7fa610d05c12 and https://github.com/tgstation/tgstation/commit/ead6d8d59753ef033efdfad17f337df268038ff3 and modified by slarticodefast, inhands by mubururu_ (github), produce sprite modified by Chaoticaa (GitHub), Growth stages, harvest, and dead sprites created by Chaoticaa (GitHub), inhands modified by Prole0 (GitHub)",
+  "files": [
+   "Objects/Specific/Hydroponics/holymelon.rsi"
   ]
  },
  {
@@ -4806,6 +4898,34 @@
  },
  {
   "licence": "CC-BY-SA-3.0",
+  "by": "Taken from https://github.com/tgstation/tgstation/commit/696dfcc59c9e65e7bbe3923d1f7e880ea384783f, Growth, harvest, and dead created by Chaoticaa (GitHub)",
+  "files": [
+   "Objects/Specific/Hydroponics/koibean.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
+  "by": "Taken from tgstation at commit https://github.com/tgstation/tgstation/commit/a5e6db8f99b436b643bd3b76fa131ac074dfd856 seed modified by potato1234_x (github) for ss14, inhands by mubururu_ (github), Growth, harvest, dead, and produce created by Chaoticaa (GitHub), inhands modified by Prole0 (GitHub)",
+  "files": [
+   "Objects/Specific/Hydroponics/laughin_pea.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
+  "by": "Taken and resprite from https://github.com/vgstation-coders/vgstation13/commit/1dbcf389b0ec6b2c51b002df5fef8dd1519f8068, inhands by mubururu_ (github)",
+  "files": [
+   "Objects/Specific/Hydroponics/lemoon.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
+  "by": "Taken from https://github.com/tgstation/tgstation/commit/40d89d11ea4a5cb81d61dc1018b46f4e7d32c62a seed modified by potato1234_X (github) for ss14, equipped-HELMET taken from tgstation at commit https://github.com/tgstation/tgstation/commit/4f6190e2895e09116663ef282d3ce1d8b35c032e and changed hue, Harvest, and produce modified by Chaoticaa (github)",
+  "files": [
+   "Objects/Specific/Hydroponics/lily.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
   "by": "Made by brainfood1183 (github), modified by ps3moira (github)",
   "files": [
    "Objects/Storage/Happyhonk/clown.rsi"
@@ -4816,6 +4936,13 @@
   "by": "Taken from tgstation and modified by Swept, potato1234x and deltanedas at https://github.com/tgstation/tgstation/commit/40d75cc340c63582fb66ce15bf75a36115f6bdaa, snail by IproduceWidgets (github) and Kezu (discord), anomalymeat/cooked by august-sun, dragoncutlet, dragoncutlet_veins, dragoncutlet-cooked and dragon-cooked by JuneSzalkowska (discord), raw and cooked patty taken from tgstation at https://github.com/tgstation/tgstation/commit/b83c7deee4c91df4de130db242facce20308aa8a. A lot of inhands by Orsoniks.",
   "files": [
    "Objects/Consumable/Food/meat.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
+  "by": "Taken from tgstation at https://github.com/tgstation/tgstation/commit/6be7633abca9f1a51cab1020500cf0776ce78e5c, inhands by mubururu_ (github). Mimana peel on-head sprite by FlipBrooke, based on the mimana item sprite.",
+  "files": [
+   "Objects/Specific/Hydroponics/mimana.rsi"
   ]
  },
  {
@@ -4904,9 +5031,9 @@
  },
  {
   "licence": "CC-BY-SA-3.0",
-  "by": "Based on https://github.com/tgstation/tgstation/blob/ef2317dd53b48801c19befdd017f779fbc1b26af/icons/obj/service/hydroponics/growing_flowers.dmi and https://github.com/goonstation/goonstation/blob/617d8ea71583dd6b9fe093286c0a1d360e968d82/icons/obj/hydroponics/items_hydroponics.dmi, modified by Pok27 and Mehnix (GitHub)",
+  "by": "Taken from https://github.com/tgstation/tgstation/commit/40d89d11ea4a5cb81d61dc1018b46f4e7d32c62a seed modified by potato1234_X (github) for ss14, inhands by mubururu_ (github)",
   "files": [
-   "Objects/Specific/Hydroponics/sunflower.rsi"
+   "Objects/Specific/Hydroponics/spacemans_trumpet.rsi"
   ]
  },
  {
@@ -4921,6 +5048,13 @@
   "by": "Taken from https://github.com/vgstation-coders/vgstation13/commit/b459ea3fdee965bdc3e93e7983ad7fa610d05c12 and https://github.com/tgstation/tgstation/commit/ead6d8d59753ef033efdfad17f337df268038ff3, inhands by mubururu_ (github), slice.png modified from https://github.com/space-wizards/space-station-14/pull/14587/files#diff-3d6e5b157c429de7aa62396e8677d0a2fab073a2d6d6e796af4931cb8d979330 by Chaoticaa (GitHub), Growth stages, harvest, dead, and produce sprites Created by Chaoticaa (GitHub),",
   "files": [
    "Objects/Specific/Hydroponics/watermelon.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
+  "by": "Taken from tgstation at commit https://github.com/tgstation/tgstation/commit/ead6d8d59753ef033efdfad17f337df268038ff3 and modified by slarticodefast, inhands by mubururu_ (github)",
+  "files": [
+   "Objects/Specific/Hydroponics/world_pea.rsi"
   ]
  },
  {
@@ -5289,6 +5423,13 @@
  },
  {
   "licence": "CC-BY-SA-3.0",
+  "by": "https://github.com/tgstation/tgstation/commit/15bf91049e33979a855995579b48592e34bcdd8c",
+  "files": [
+   "Objects/Misc/kudzu.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
   "by": "Taken from tgstation at https://github.com/tgstation/tgstation/commit/e1142f20f5e4661cb6845cfcf2dd69f864d67432, christmaslamp by Alekshhh (Github)",
   "files": [
    "Objects/Misc/Lights/lamp.rsi"
@@ -5313,6 +5454,13 @@
   "by": "Taken from tgstation at https://github.com/tgstation/tgstation/commit/da3da71e29400c8c2879037ae8d74e690a6fe604",
   "files": [
    "Objects/Specific/Hydroponics/tobacco.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
+  "by": "Taken from https://github.com/vgstation-coders/vgstation13 at 1dbcf389b0ec6b2c51b002df5fef8dd1519f8068 and modified by potato1234_x",
+  "files": [
+   "Objects/Specific/Hydroponics/rainbow_cannabis.rsi"
   ]
  },
  {
@@ -5450,6 +5598,13 @@
  },
  {
   "licence": "CC-BY-SA-3.0",
+  "by": "Taken from https://github.com/vgstation-coders/vgstation13/commit/1dbcf389b0ec6b2c51b002df5fef8dd1519f8068 and https://github.com/tgstation/tgstation/commit/ead6d8d59753ef033efdfad17f337df268038ff3 and modified by slarticodefast, inhands by mubururu_ (github), Growth stages, harvest, dead, and produce sprites created by Chaoticaa (GitHub), inhands modified by Prole0 (GitHub)",
+  "files": [
+   "Objects/Specific/Hydroponics/meatwheat.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
   "by": "Taken from https://github.com/tgstation/tgstation at at https://github.com/tgstation/tgstation/commit/40d89d11ea4a5cb81d61dc1018b46f4e7d32c62a",
   "files": [
    "Objects/Specific/Mech/Mechs/vim.rsi"
@@ -5572,6 +5727,13 @@
   "by": "Created by Kezu (discord) & IProduceWidgets (github)",
   "files": [
    "Mobs/Animals/snail.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
+  "by": " taken from TG on commit https://github.com/tgstation/tgstation/commit/7e5f13f558253e76865e81c9641b7ec68e57754b, inhands by mubururu_ (github)",
+  "files": [
+   "Mobs/Demons/tomatokiller.rsi"
   ]
  },
  {
@@ -6010,6 +6172,13 @@
  },
  {
   "licence": "CC-BY-SA-3.0",
+  "by": "Drawn by Ubaser, using the cotton sprites as a base. inhands by mubururu_ (github)",
+  "files": [
+   "Objects/Specific/Hydroponics/pyrotton.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
   "by": "Taken from cev-eris at commit https://github.com/discordia-space/CEV-Eris/commit/ce025775f73b66934ca96f3a8edc30993ea70b4d and modified by Swept",
   "files": [
    "Objects/Tools/rcd.rsi"
@@ -6290,6 +6459,13 @@
  },
  {
   "licence": "CC-BY-SA-3.0",
+  "by": "Taken from https://github.com/tgstation/tgstation/commit/dccc1e60a3c151e2b7fac26da7b3087757f1e116, inhands by mubururu_ (github)",
+  "files": [
+   "Objects/Specific/Hydroponics/steelcap.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
   "by": "Taken from vgstation at https://github.com/vgstation-coders/vgstation13/commit/1cdfb0230cc96d0ba751fa002d04f8aa2f25ad7d, inhands by TiniestShark (Github)",
   "files": [
    "Objects/Weapons/Melee/stunbaton.rsi"
@@ -6426,13 +6602,6 @@
   "by": "Taken from https://github.com/tgstation/tgstation/blob/fed8ed6d62de3003260303d021f6138bb90a60ce/icons/obj/assemblies/assemblies.dmi",
   "files": [
    "Structures/Machines/bomb.rsi"
-  ]
- },
- {
-  "licence": "CC-BY-SA-3.0",
-  "by": "Taken from tgstation at https://github.com/tgstation/tgstation/commit/6be7633abca9f1a51cab1020500cf0776ce78e5c, inhands by mubururu_ (github). Mimana peel on-head sprite by FlipBrooke, based on the mimana item sprite.",
-  "files": [
-   "Objects/Specific/Hydroponics/mimana.rsi"
   ]
  },
  {
@@ -6580,13 +6749,6 @@
   "by": "Taken from tgstation at commit https://github.com/tgstation/tgstation/commit/8442af39ee82b813194f71db82edd2923d97818d, watercooler Taken from paradise at https://github.com/ParadiseSS13/Paradise/commit/ae2258d9235752ac6d80ec11e36553fe3b6ae59e",
   "files": [
    "Structures/Storage/tanks.rsi"
-  ]
- },
- {
-  "licence": "CC-BY-SA-3.0",
-  "by": "https://github.com/tgstation/tgstation/commit/15bf91049e33979a855995579b48592e34bcdd8c",
-  "files": [
-   "Objects/Misc/kudzu.rsi"
   ]
  },
  {

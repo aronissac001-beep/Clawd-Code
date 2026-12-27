@@ -84,14 +84,15 @@ export const UPLINK = uplinkJson as unknown as { items: Listing[]; missing: stri
 /** Whether somebody in this job may not have this thing, and how serious that is. */
 export function banned(p: string, job: string): string { const c = PROTOS[p]?.contraband, j = JOB[job]; if (!c || c.jobs.includes(job) || c.depts.includes(j?.department ?? '') || (j?.head && c.depts.includes('Command'))) return ''; return c.level; }
 export const BRAND = brandJson;
-export interface Reagent { name: string; color: string; hunger?: number; thirst?: number; drunk?: number; toxin?: number; slip?: number; /** Units a second in the blood, and what each second of it does. */ rate?: number; med?: 1; /** Joules to warm a unit by a degree. */ heat?: number; plant?: Record<string, number>; fx?: Fx[] }
+export interface Reagent { name: string; color: string; hunger?: number; thirst?: number; drunk?: number; toxin?: number; slip?: number; /** Units a second in the blood, and what each second of it does. */ rate?: number; med?: 1; /** Joules to warm a unit by a degree. */ heat?: number; plant?: [string, number, number, number][]; fx?: Fx[] }
 /** One thing a drug does each second: `d` is wounds, otherwise `k` says what and `v` how much. The rest are conditions. */
 export interface Fx { d?: Record<string, number>; /** Shared out among whichever wounds of a kind they have. */ g?: Record<string, number>; k?: string; v?: number; to?: string; say?: string | string[]; out?: boolean; p?: number; min?: number; max?: number; crit?: true; temp?: [number, number]; with?: [string, number, number][] }
 export interface Reaction { id: string; from: Record<string, number>; to: Record<string, number>; cat?: string[]; min?: number; max?: number; rank?: number; spawn?: string; cloud?: string; secs?: number; gas?: string; mult?: number; flash?: 1; emp?: 1; warm?: number; boom?: { type: string; per: number; slope: number; max: number; total: number } }
 export interface Cooking { id: string; to: string; time: number; solids: Record<string, number>; reagents: Record<string, number> }
-export interface Plant { name: string; rsi: string; life: number; mature: number; produce: number; yield: number; stages: number; water: number; food: number; again: boolean; gives: string; chems: Record<string, number> }
+export interface Plant { name: string; rsi: string; life: number; mature: number; produce: number; yield: number; stages: number; water: number; food: number; /** 0 once, 1 again and again, 2 drops by itself. */ again: number; gives: string; or?: string[]; packet: string; turns: string[]; potency: number; end: number; tox: number; cold: number; hot: number; thin: number; thick: number; weed: number; pest: number; traits: string[]; eats: Record<string, number>; breathes: Record<string, number>; chems: Record<string, [number, number, number]> }
+export interface Mutation { odds: number; stat?: string; min?: number; max?: number; up?: number; down?: number; trait?: string; does?: string; chems?: [number, number, string[]][] }
 interface Need { rate: number; max: number; steps: number[]; slow: number[]; start: number[] }
-export const KITCHEN = kitchenJson as unknown as { hunger: Need; thirst: Need; reagents: Record<string, Reagent>; recipes: Cooking[]; reactions: Reaction[]; plants: Record<string, Plant> };
+export const KITCHEN = kitchenJson as unknown as { hunger: Need; thirst: Need; reagents: Record<string, Reagent>; recipes: Cooking[]; reactions: Reaction[]; plants: Record<string, Plant>; mutations: Record<string, Mutation[]> };
 
 /** Stable numbering for the wire. Client and server share the same file. */
 export const PROTO_IDS = Object.keys(PROTOS);

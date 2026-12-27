@@ -19,7 +19,8 @@ import { firelocks, pipeTick, powerTick } from './power.ts';
 import { shotTick } from './combat.ts';
 import { fuseTick, goOff } from './blast.ts';
 import { alight } from './machines.ts';
-import { growTick, kitchenTick, puddleTick, slick } from './food.ts';
+import { kitchenTick, puddleTick, slick } from './food.ts';
+import { growTick, tangle, vineTick } from './plants.ts';
 import rules from '../content/ours/round.json' with { type: 'json' };
 
 const LATCH = rules.latch;
@@ -37,6 +38,7 @@ export function step(w: World) {
   if (w.tick % TICK_RATE === 13) { alight(w); benchTick(w); }
   if (w.tick % 5 === 3) kitchenTick(w);
   if (w.tick % TICK_RATE === 17) { growTick(w); puddleTick(w); }
+  if (w.tick % (TICK_RATE / 2) === 3) vineTick(w);
   cargoTick(w); wireTick(w); latheTick(w); magnetTick(w); siliconTick(w); anomalyTick(w); artifactTick(w);
   if (w.fuses.size) fuseTick(w);
   for (const id of w.bodies) bodyTick(w, w.get(id)!);
@@ -194,7 +196,7 @@ export function speedFactor(w: World, e: Ent): number {
   const b = e.body!;
   if (b.eye) return b.life.state || flat(e) ? 0 : 1.6;
   if (isDown(w, e) || b.seat || b.inside || w.adrift(e.x, e.y)) return 0;
-  return (b.pulling ? PULL_FACTOR : 1) * (b.chassis ? (flat(e) ? 0.25 : 1) : limp(w, e));
+  return tangle(w, e) * (b.pulling ? PULL_FACTOR : 1) * (b.chassis ? (flat(e) ? 0.25 : 1) : limp(w, e));
 }
 
 /** One movement step. Runs only on the authority; the client predicts with the same `slide`. */
@@ -237,9 +239,9 @@ function slip(w: World, e: Ent, vx: number, vy: number) {
   if (e.body!.chassis) return;
   if (w.get(e.body!.slots.shoes)?.def.noSlip) return;
   for (const o of w.near(e.x, e.y + 0.2, 0.4)) {
-    if (!o.def.slip || o.fly || Math.abs(o.x - e.x) > 0.4 || Math.abs(o.y - e.y - 0.2) > 0.4) continue;
+    if (!(o.def.slip || o.gene?.g.slip) || o.fly || Math.abs(o.x - e.x) > 0.4 || Math.abs(o.y - e.y - 0.2) > 0.4) continue;
     if (o.p === 'Puddle' && !slick(o)) continue;
-    const s = o.def.slip;
+    const s = o.def.slip ?? { stun: 0.5, down: 1.5, force: 1.5 };
     knockDown(w, e, s.down);
     const len = Math.hypot(vx, vy) || 1;
     e.body!.slideX = (vx / len) * C.runSpeed * s.force * 0.6; e.body!.slideY = (vy / len) * C.runSpeed * s.force * 0.6;

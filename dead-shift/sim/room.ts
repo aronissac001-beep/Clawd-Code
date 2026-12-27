@@ -3,7 +3,8 @@
 import { CELL, LIMBS, choose, flat, lawsOf, lensAt, numbered, onCamera, works } from './silicon.ts';
 import laws from '../content/ours/laws.json' with { type: 'json' };
 import { JOB, KITCHEN, PROTO_INDEX, PROTOS } from './content.ts';
-import { stageOf, tintOf, volume } from './food.ts';
+import { tintOf, volume } from './food.ts';
+import { lamps, stageOf } from './plants.ts';
 import { DT, TICK_RATE } from './move.ts';
 import type { MoveInput } from './move.ts';
 import type { StationMap } from './map.ts';
@@ -394,7 +395,8 @@ export class Room {
   private extra(e: Ent): string {
     if (!e.body) {
       if (e.parts && e.p === 'CyborgEndoskeleton') return JSON.stringify({ bp: Object.keys(LIMBS).filter((k) => e.parts![k]).map((k) => LIMBS[k]) });
-      if (e.crop) return JSON.stringify({ pl: [KITCHEN.plants[e.crop.id].rsi, stageOf(e.crop)] });
+      if (e.crop) return JSON.stringify({ pl: [KITCHEN.plants[e.crop.id].rsi, stageOf(e.crop)], ...(lamps(e).length && { al: lamps(e) }) }); if (e.bed && lamps(e).length) return JSON.stringify({ al: lamps(e) });
+      if (/Kudzu$/.test(e.p)) return JSON.stringify({ is: `Objects/Misc/kudzu.rsi#kudzu_${e.level ?? 1}${e.mode || 1}` });
       if (e.soln && e.p === 'Puddle') return JSON.stringify({ col: tintOf(e.soln), v: volume(e.soln) > 15 ? 1 : 0, m: e.mode });
       if (e.soln && e.def.food?.keep && e.def.food.drink) { const v = volume(e.soln); return v ? JSON.stringify({ fill: [Math.ceil((v / e.def.soln!.max) * 4), tintOf(e.soln)] }) : ''; }
       if (!e.color && !e.idName && (e.count ?? 1) < 2) return '';
