@@ -108,9 +108,9 @@ export class WaterFx {
       if (a < 1.6) {
         const rr = 2 + ((a * 6) | 0) * 2, cx = px + 16, cy = py + 16;
         g.fillStyle = RING;
-        const ry = (rr >> 2) * 2 + 2, c = rr > 6 ? 4 : 2;   // a flat oval, its corners cut
+        const ry = (rr >> 2) * 2 + 2, c = (rr >> 2) * 2;   // two low arcs, not a box
         g.fillRect(cx - rr + c, cy - ry, (rr - c) * 2, 2); g.fillRect(cx - rr + c, cy + ry - 2, (rr - c) * 2, 2);
-        g.fillRect(cx - rr, cy - ry + 2, 2, ry * 2 - 4); g.fillRect(cx + rr - 2, cy - ry + 2, 2, ry * 2 - 4);
+        if (c) { g.fillRect(cx - rr, cy - ry + 2, c, 2); g.fillRect(cx + rr - c, cy - ry + 2, c, 2); g.fillRect(cx - rr, cy + ry - 4, c, 2); g.fillRect(cx + rr - c, cy + ry - 4, c, 2); }
       }
     }
   }
