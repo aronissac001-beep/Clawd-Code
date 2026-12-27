@@ -2,10 +2,10 @@
 
 Source commit `0dda6d2266d54c45aa5137e77d93f23666045f3d` (2218 files, 22132 prototypes read).
 
-- Imported entities: 3384
+- Imported entities: 3387
 - Imported jobs: 38
 - Imported tiles: 29
-- Entities in the source not imported yet: 7786
+- Entities in the source not imported yet: 7783
 
 ## Warnings
 - plant mutation left out: Sentient
@@ -15,20 +15,20 @@ These exist in the source data and have no behaviour in this build yet.
 
 | Component | Entities |
 |---|---|
-| Clickable | 3368 |
-| InteractionOutline | 3271 |
-| Pullable | 3271 |
-| GravityAffected | 3171 |
-| Animateable | 3008 |
-| Rotatable | 2924 |
-| DamageOnHighSpeedImpact | 2779 |
-| MovedByPressure | 2778 |
-| CollisionWake | 2740 |
-| EmitSoundOnLand | 2724 |
-| DamageExaminable | 2724 |
-| EmitSoundOnCollide | 2723 |
+| Clickable | 3371 |
+| InteractionOutline | 3274 |
+| Pullable | 3274 |
+| GravityAffected | 3174 |
+| Animateable | 3011 |
+| Rotatable | 2927 |
+| DamageOnHighSpeedImpact | 2782 |
+| MovedByPressure | 2781 |
+| CollisionWake | 2743 |
+| EmitSoundOnLand | 2727 |
+| DamageExaminable | 2727 |
+| EmitSoundOnCollide | 2726 |
 | FlavorProfile | 1153 |
-| Injurable | 974 |
+| Injurable | 975 |
 | SpaceGarbage | 586 |
 | RefillableSolution | 549 |
 | InjectableSolution | 545 |
@@ -48,7 +48,7 @@ These exist in the source data and have no behaviour in this build yet.
 | DrainableSolution | 224 |
 | DrawableSolution | 223 |
 | SolutionTransfer | 222 |
-| ActivatableUI | 213 |
+| ActivatableUI | 216 |
 | DnaSubstanceTrace | 189 |
 | MixableSolution | 185 |
 | SolutionItemStatus | 185 |
@@ -170,8 +170,8 @@ These exist in the source data and have no behaviour in this build yet.
 | Cigar | 32 |
 | ActiveRadio | 31 |
 | FireVisuals | 31 |
+| Wieldable | 31 |
 | LightBehaviour | 30 |
-| Wieldable | 30 |
 | SpentAmmoVisuals | 30 |
 | EncryptionKeyHolder | 27 |
 | IntrinsicRadioReceiver | 27 |
@@ -239,6 +239,7 @@ These exist in the source data and have no behaviour in this build yet.
 | StatusEffects | 15 |
 | HTN | 15 |
 | Climbable | 14 |
+| Instrument | 14 |
 | UIRequiresLock | 14 |
 | ToggleCellDraw | 14 |
 | BatteryVisuals | 14 |
@@ -280,10 +281,10 @@ These exist in the source data and have no behaviour in this build yet.
 | AnomalyCore | 12 |
 | GhostTakeoverAvailable | 12 |
 | InteractionPopup | 11 |
-| Instrument | 11 |
 | AmbientMusicMarkerMedical | 11 |
 | Geiger | 11 |
 | GasPortable | 11 |
+| IncreaseDamageOnWield | 11 |
 | ExplodeOnTrigger | 11 |
 | Ammo | 11 |
 | PowerCell | 11 |
@@ -298,7 +299,6 @@ These exist in the source data and have no behaviour in this build yet.
 | ResearchClient | 10 |
 | ToolTileCompatible | 10 |
 | Spray | 10 |
-| IncreaseDamageOnWield | 10 |
 | LightBulb | 10 |
 | SiliconLawProvider | 10 |
 | Vocal | 10 |
@@ -405,6 +405,7 @@ These exist in the source data and have no behaviour in this build yet.
 | Vehicle | 4 |
 | SolutionRegeneration | 4 |
 | AmbientMusicMarkerEngineering | 4 |
+| DamageOnHit | 4 |
 | EmagLatheRecipes | 4 |
 | BatteryWeaponFireModes | 4 |
 | HolidayVisuals | 4 |
@@ -434,7 +435,6 @@ These exist in the source data and have no behaviour in this build yet.
 | AtmosAlarmable | 3 |
 | StrapVehicle | 3 |
 | DumpableSolution | 3 |
-| DamageOnHit | 3 |
 | ArrivalsBlacklist | 3 |
 | ReagentDispenser | 3 |
 | ExaminableBattery | 3 |
@@ -452,6 +452,7 @@ These exist in the source data and have no behaviour in this build yet.
 | CableVis | 3 |
 | ActivatableUIRequiresPowerCell | 3 |
 | RandomWalk | 3 |
+| SwappableInstrument | 3 |
 | AutoRecharge | 3 |
 | ScatteringGrenade | 3 |
 | SmokeOnTrigger | 3 |

@@ -168,7 +168,7 @@ export class Round {
   private depart() {
     const w = this.w; this.ship = 'flight'; this.since = this.now; this.due = this.now + this.rng.range(S.flightMin, S.flightMax); const m = w.map.dock;
     if (m) {
-      const p = this.pair(), shut = (d: Ent | undefined, tox: number, toy: number) => { if (!d) return; for (const id of [...w.on(Math.floor(d.x), Math.floor(d.y))]) { const e = w.get(id)!; if (e !== d && (e.body || e.def.item)) w.moveTo(e, tox + 0.5, toy + 0.5); } d.bolt = undefined; d.door!.state = DOOR.closed; d.door!.until = 0; w.refreshSolid(d); w.touch(d); };
+      const p = this.pair(), shut = (d: Ent | undefined, tox: number, toy: number) => { if (!d) return; for (const e of w.doorway(d)) { if (e.body || e.def.item) w.moveTo(e, tox + 0.5, toy + 0.5); } d.bolt = undefined; d.door!.state = DOOR.closed; d.door!.until = 0; w.refreshSolid(d); w.touch(d); };
       const deck = m.ship + m.off + (m.off ? step(m.d, w.w) : 0); shut(p.gate, m.in % w.w, Math.floor(m.in / w.w)); shut(p.ship, deck % w.w, Math.floor(deck / w.w)); if (p.ship) p.ship.bolt = 'shut'; if (p.gate) p.gate.bolt = 'shut'; haul(w, false);
       for (const e of this.people()) if (this.aboard(e)) { w.sound('ftl_start', e.x, e.y, 0.8, 6); if (!e.body!.seat && !e.body!.inside && e.body!.life.state !== IS_DEAD) { w.fall(e, S.jolt, true); w.tell(e.id, 'The shuttle lurches away. You should have sat down.', 'warn'); } }
     }

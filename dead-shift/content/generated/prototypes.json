@@ -174,6 +174,55 @@
   },
   "layers": []
  },
+ "AcousticGuitarInstrument": {
+  "id": "AcousticGuitarInstrument",
+  "name": "acoustic guitar",
+  "desc": "Anyway, here's Wonderwall.",
+  "sprite": [
+   {
+    "rsi": "Objects/Fun/Instruments/guitar.rsi",
+    "state": "icon"
+   }
+  ],
+  "depth": "Items",
+  "hp": {
+   "n": 20,
+   "drops": [
+    {
+     "id": "MaterialWoodPlank",
+     "min": 2,
+     "max": 4
+    }
+   ],
+   "sound": "/Audio/Weapons/guitarsmash.ogg"
+  },
+  "melee": {
+   "damage": {
+    "Blunt": 5
+   },
+   "rate": 1
+  },
+  "clothing": {
+   "slots": [
+    "back",
+    "suitstorage"
+   ],
+   "sprite": "Objects/Fun/Instruments/guitar.rsi",
+   "quickEquip": false
+  },
+  "tags": [
+   "StringInstrument"
+  ],
+  "item": {
+   "size": "Normal",
+   "sprite": "Objects/Fun/Instruments/guitar.rsi"
+  },
+  "price": 200,
+  "layers": [],
+  "comps": [
+   "Instrument"
+  ]
+ },
  "AdvMopItem": {
   "id": "AdvMopItem",
   "name": "advanced mop",
@@ -147567,6 +147616,31 @@
    "Utensil"
   ]
  },
+ "SaxophoneInstrument": {
+  "id": "SaxophoneInstrument",
+  "name": "saxophone",
+  "desc": "An instrument. You could probably grind this into raw jazz.",
+  "sprite": [
+   {
+    "rsi": "Objects/Fun/Instruments/saxophone.rsi",
+    "state": "icon"
+   }
+  ],
+  "depth": "Items",
+  "grind": {},
+  "tags": [
+   "WoodwindInstrument"
+  ],
+  "item": {
+   "size": "Normal",
+   "sprite": "Objects/Fun/Instruments/saxophone.rsi"
+  },
+  "price": 200,
+  "layers": [],
+  "comps": [
+   "Instrument"
+  ]
+ },
  "Scalpel": {
   "id": "Scalpel",
   "name": "scalpel",
@@ -162997,6 +163071,30 @@
    "sprite": "Objects/Specific/Mech/Construction/vim_construction.rsi"
   },
   "layers": []
+ },
+ "ViolinInstrument": {
+  "id": "ViolinInstrument",
+  "name": "violin",
+  "desc": "The favorite of musical virtuosos and bluegrass bands.",
+  "sprite": [
+   {
+    "rsi": "Objects/Fun/Instruments/violin.rsi",
+    "state": "icon"
+   }
+  ],
+  "depth": "Items",
+  "tags": [
+   "StringInstrument"
+  ],
+  "item": {
+   "size": "Normal",
+   "sprite": "Objects/Fun/Instruments/violin.rsi"
+  },
+  "price": 200,
+  "layers": [],
+  "comps": [
+   "Instrument"
+  ]
  },
  "VoiceSensor": {
   "id": "VoiceSensor",

@@ -3,7 +3,17 @@
 type Voice = (t: number, noise: () => number) => number;
 const env = (t: number, a: number, d: number) => (t < a ? t / a : Math.exp(-(t - a) / d));
 const saw = (p: number) => 2 * (p % 1) - 1;
+/** Four seconds of a tune: [beat, semitones above A3, beats long] at eight beats to the phrase. All our own. */
+const TUNES: Record<string, [number, number, number][]> = {
+  bells: [[0, 15, 1], [1, 19, 1], [2, 22, 1.5], [3.5, 20, 0.5], [4, 19, 1], [5, 15, 1], [6, 17, 2]],
+  reed: [[0, 3, 1.5], [1.5, 7, 0.5], [2, 10, 1], [3, 8, 1], [4, 7, 1.5], [5.5, 5, 0.5], [6, 3, 1.8]],
+  strings: [[0, 0, 0.5], [0.5, 7, 0.5], [1, 12, 1], [2, 10, 0.5], [2.5, 7, 0.5], [3, 5, 1], [4, 3, 0.5], [4.5, 7, 0.5], [5, 10, 1], [6, 7, 1.8]],
+};
+const tune = (id: string, tone: (t: number, f: number, len: number) => number): Voice => (t) => { let a = 0; for (const [b, s, n] of TUNES[id]) { const at = t - b / 2; if (at >= 0 && at < 2.4) a += tone(at, 220 * 2 ** (s / 12), n / 2); } return a * Math.min(1, (4 - t) / 0.08); };
 const VOICES: Record<string, [number, number, Voice]> = { // seconds, low-pass 0..1, voice
+  tune_bells: [4, 0.7, tune('bells', (t, f) => Math.exp(-t / 0.5) * Math.min(1, t / 0.002) * (Math.sin(2 * Math.PI * f * t) * 0.3 + Math.sin(2 * Math.PI * f * 3.9 * t) * 0.07 * Math.exp(-t / 0.08)))],
+  tune_reed: [4, 0.35, tune('reed', (t, f, n) => t > n ? 0 : Math.min(1, t / 0.05) * Math.min(1, (n - t) / 0.06) * (saw(f * t + 0.004 * Math.sin(t * 34)) * 0.22 + Math.sin(2 * Math.PI * f * t) * 0.12))],
+  tune_strings: [4, 0.45, tune('strings', (t, f) => Math.exp(-t / 0.4) * Math.min(1, t / 0.003) * (saw(f * t) * 0.2 + Math.sin(2 * Math.PI * f * t) * 0.2))],
   clunk: [0.16, 0.35, (t, n) => env(t, 0.001, 0.012) * n() * 0.7 + env(Math.max(0, t - 0.06), 0.001, 0.02) * (t > 0.06 ? 1 : 0) * (Math.sin(t * 1100) * 0.5 + n() * 0.4)],
   pickup: [0.12, 0.25, (t, n) => env(t, 0.02, 0.025) * n() * 0.6],
   rustle1: [0.26, 0.4, (t, n) => env(t, 0.05, 0.06) * n() * (0.4 + 0.4 * Math.sin(t * 95))],

@@ -57,10 +57,10 @@ export const ROOMS: Room[] = [
   { id: 'theatre', name: 'Theatre', dept: 'Service', x: 37, y: 26, floor: wood, sign: 'SignTheater', jobs: ['Clown', 'Mime'], light: '#ffb9a0', rows: [
     '..........',
     '.c.c.c.c..',
-    '..........',
+    'M.........',
     'KKKKKKKKKV',
     'KKKKKKKKKL',
-  ], key: { K: 'CarpetPurple', V: 'VendingMachineTheater', L: 'WardrobeMixedFilled' } },
+  ], key: { M: ['Table', 'AcousticGuitarInstrument', 'ViolinInstrument', 'SaxophoneInstrument'], K: 'CarpetPurple', V: 'VendingMachineTheater', L: 'WardrobeMixedFilled' } },
   { id: 'dorms', name: 'Dormitory', dept: 'Civilian', x: 48, y: 26, floor: wood, sign: 'SignCryo', rows: [
     'bk......kb',
     '..........',
@@ -71,11 +71,11 @@ export const ROOMS: Room[] = [
   { id: 'library', name: 'Library', dept: 'Service', x: 48, y: 35, floor: wood, sign: 'SignLibrary', jobs: ['Librarian'], light: '#ffdca8', rows: [
     'B..BBBBBBB',
     'B.........',
-    'B..WW.WW.B',
+    'B..HI.JW.B',
     '..wWWwWWw.',
     '..........',
     'BB.....Wo.',
-  ] },
+  ], key: { H: ['Table', 'BookRandom', 'BookRandomStory', 'BookRandom'], I: ['Table', 'BookSpaceEncyclopedia', 'BookHowToSurvive'], J: ['Table', 'BookRandomStory', 'BookRandom', 'BookRandomStory'] } },
   { id: 'chapel', name: 'Chapel', dept: 'Service', x: 59, y: 26, floor: dark, sign: 'SignChapel', jobs: ['Chaplain'], light: '#ffd9a0', rows: [
     'L.........p',
     '...........',
@@ -85,7 +85,7 @@ export const ROOMS: Room[] = [
     '...rrrrr...',
     '...rrArr...',
     'p.........B',
-  ], key: { L: 'WardrobeChapelFilled', r: 'Carpet', A: ['Carpet', 'AltarSpaceChristian'] } },
+  ], key: { L: 'WardrobeChapelFilled', r: 'Carpet', A: ['Carpet', 'AltarSpaceChristian', 'Bible'] } },
   { id: 'janitor', name: "Janitor's Closet", dept: 'Service', x: 59, y: 35, floor: 'FloorSteelMini', sign: 'SignJanitor', jobs: ['Janitor'], rows: [
     'LKS.U',
     '.....',
@@ -135,7 +135,7 @@ export const ROOMS: Room[] = [
   ], key: { g: 'WardrobeGreyFilled', V: 'VendingMachineClothing', G: 'VendingMachineGames', M: 'Mirror' } },
   { id: 'maintW', name: 'West Maintenance', dept: 'Civilian', x: 5, y: 22, floor: plating, maint: true, rows: ['v..u', '....', '....', '....', 'K...', '....', 'x..e'] },
   { id: 'news', name: 'Newsroom', dept: 'Service', x: 5, y: 38, floor: wood, sign: 'SignNews', jobs: ['Reporter'], rows: ['fOW..f', '.o....', '......', 'zwWz..', 'WWWz..', '......', 'p..K.p'], key: { O: 'ComputerMassMedia' } },
-  { id: 'law', name: 'Legal Office', dept: 'Service', x: 12, y: 38, floor: wood, sign: 'SignLawyer', jobs: ['Lawyer'], rows: ['fBBBBfL', '.......', '..WzW..', '...o...', '.......', '..q.q..', 'p.....p'], key: { L: 'ClosetLegalFilled' } },
+  { id: 'law', name: 'Legal Office', dept: 'Service', x: 12, y: 38, floor: wood, sign: 'SignLawyer', jobs: ['Lawyer'], rows: ['fBBOBfL', '.......', '..WzW..', '...o...', '.......', '..q.q..', 'p.....p'], key: { O: 'ComputerCriminalRecords', L: 'ClosetLegalFilled' } },
 
   // ---- security
   { id: 'secLobby', name: 'Security Reception', dept: 'Security', x: 21, y: 16, floor: dark, sign: 'SignSecurity', rows: ['......f', '.oO....', 'RRR...c', '......c', 'c.....p'], key: { O: 'ComputerStationRecords' } },

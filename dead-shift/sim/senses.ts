@@ -11,6 +11,7 @@ import { isDown, walk } from './systems.ts';
 import { sheetOf } from './sheet.ts';
 import { View } from './perception.ts';
 import { T } from './mind/types.ts';
+import { music } from './office.ts';
 import type { Body, Event, Feel, Heard, Item, Percepts, SeenPerson } from './mind/types.ts';
 import { Mind } from './mind/mind.ts';
 import { planOf } from './mind/plan.ts';
@@ -22,14 +23,17 @@ const dull = (p: string) => { let d = isDull.get(p); if (d === undefined) isDull
 const LIGHTS = /light/i;
 
 export class Senses implements Body {
-  readonly id: number; readonly name: string; readonly job: string; /** Which sort of machine this is, if it is one. */ readonly kind: string; readonly access: string[];
+  readonly id: number; readonly name: string; /** Which sort of machine this is, if it is one. */ readonly kind: string;
   private w: World; private view = new View(); private known = new Map<number, string>(); private tiles = new Map<number, number>(); private events: Event[] = [];
   mind: Mind; readonly seed: number;
   constructor(w: World, id: number, seed: number, caretaker = false) {
-    this.w = w; this.id = id; this.seed = seed; const e = w.get(id)!; this.name = e.body!.name; this.job = CHASSIS[e.body!.chassis ?? '']?.as ?? e.body!.job; this.kind = e.body!.chassis ?? '';
-    this.access = this.kind ? ACCESS.map((q) => q[0]) : [...new Set(w.idsOf(e).flatMap((c) => c.access ?? []))];
+    this.w = w; this.id = id; this.seed = seed; const e = w.get(id)!; this.name = e.body!.name; this.kind = e.body!.chassis ?? '';
     this.mind = new Mind(this.recorder?.(this) ?? this, planOf(w.map), seed, caretaker);
   }
+  get job() { const b = this.me.body!; return CHASSIS[b.chassis ?? '']?.as ?? b.job; }
+  /** What their cards open. The same list comes back until it changes. */
+  private keys: string[] = []; private keysAt = -1;
+  get access() { const e = this.me, b = e.body!; if (b.invVer !== this.keysAt) { this.keysAt = b.invVer; const l = this.kind ? ACCESS.map((q) => q[0]) : [...new Set(this.w.idsOf(e).flatMap((c) => c.access ?? []))]; if (l.join() !== this.keys.join()) this.keys = l; } return this.keys; }
   /** Tests wrap a body here to write down everything that passes through it. */
   static record: ((b: Body) => Body) | null = null;
   private get recorder() { return Senses.record; }
@@ -41,6 +45,8 @@ export class Senses implements Body {
 
   tick() { if (this.me?.body) this.mind.tick(this.w.tick); }
   hear(h: Heard) { this.mind.hear(h); }
+  /** A line of a story on the PDA. */
+  read(h: Heard) { this.mind.read(h); }
 
   /** Offered everything that happens; keeps what this person is placed to notice. */
   notice(ev: Event, x: number, y: number, range: number) {
@@ -89,7 +95,7 @@ export class Senses implements Body {
     for (const [s, id] of Object.entries(b.slots)) { const t = w.get(id); if (t) worn[s] = item(t); }
     return {
       x: this.at.x, y: this.at.y, hp: l.state === 2 ? 9 : n >= 100 ? 5 : Math.min(4, Math.ceil(n / 25)), tired: l.stam >= 100 || l.stunned ? 3 : l.stam >= 60 ? 2 : l.stam >= 25 ? 1 : 0, state: l.state, down: isDown(w, me), alerts: l.alerts.filter((a) => a !== 'internals').concat(l.internals || b.chassis ? ['internals'] : [], !b.inside && !b.chassis && w.gas.open[w.at(Math.floor(me.x), Math.floor(me.y))] && w.gas.temp[w.at(Math.floor(me.x), Math.floor(me.y))] > 335 && shield(w, me) > 0.3 ? ['swelter'] : []), foe: w.tick - b.hitAt < 160 ? l.foe : '', busy: !!b.doing,
-      seat: b.seat, inside: b.inside, pulling: b.pulling, active: b.active, power: b.chassis ? Math.round(((b.power ?? 0) / CELL) * 100) : 100, combat: b.combat, cuffed: !!b.cuffs, free: b.implants?.FreedomImplant ?? 0, hands: b.hands.map((h) => { const t = w.get(h); return t ? item(t) : null; }), worn, channels: channelsFor(w, me), offer: o ? { from: w.nameOf(o.from), id: o.from.id, item: item(o.item) } : null,
+      seat: b.seat, inside: b.inside, pulling: b.pulling, active: b.active, power: b.chassis ? Math.round(((b.power ?? 0) / CELL) * 100) : 100, music: w.playing.size > 0 && music(w, me.x, me.y), combat: b.combat, cuffed: !!b.cuffs, free: b.implants?.FreedomImplant ?? 0, hands: b.hands.map((h) => { const t = w.get(h); return t ? item(t) : null; }), worn, channels: channelsFor(w, me), offer: o ? { from: w.nameOf(o.from), id: o.from.id, item: item(o.item) } : null,
     };
   }
   pos(): [number, number] { const e = this.at; return [e.x, e.y]; }

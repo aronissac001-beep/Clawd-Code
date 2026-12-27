@@ -17,7 +17,7 @@ import type { Nature, Trait } from './nature.ts';
 import { Voice, SMALL } from './speech.ts';
 import type { Act } from './speech.ts';
 import { goals } from './goals.ts';
-import { listen, openTalk, pipeUp } from './talk.ts';
+import { listen, reads, openTalk, pipeUp } from './talk.ts';
 import type { Task } from './tasks.ts';
 
 /** Something worth doing, why, and which memories say so. */
@@ -46,7 +46,7 @@ export class Mind {
   done: { act: string; t: number }[] = []; talks = new Map<string, { n: number; t: number }>(); led = -99; private toldAt = new Map<string, number>(); offerAt = -1; order: Fact | null = null;
 
   constructor(body: Body, plan: Plan, seed: number, caretaker = false) {
-    this.body = body; this.plan = plan; this.r = new Rng(seed); this.caretaker = caretaker; this.way = new Way(plan, body.access);
+    this.body = body; this.plan = plan; this.r = new Rng(seed); this.caretaker = caretaker; this.way = new Way(plan, body.access); this.keys = body.access;
     this.nature = born(this.r, body.job); this.voice = new Voice(this.r, this.nature.style); this.first = !caretaker;
     this.cool.set('engine', this.r.range(1, 14) - this.trait('diligence') / 25);
     this.appetite = this.r.range(500, 1300); this.thirst = this.r.range(260, 900); this.rested = this.r.range(-200, 100); if (caretaker) this.appetite = this.thirst = Infinity; // they only spend what is not theirs when they must
@@ -100,11 +100,14 @@ export class Mind {
   private settle() {
     const m = 0.5; this.mem.settle(m, this.trait('temper')); this.stress = Math.max(5, this.stress - 9); this.anger = Math.max(0, this.anger - 7 + this.trait('temper') / 25);
     if (this.nature.has('forgives')) for (const o of this.mem.people.values()) o.grudge = Math.max(0, o.grudge - 20); this.bored = Math.min(100, this.bored + (this.goal?.kind === 'duty' ? 1 : 5)); this.lonely = Math.min(100, this.lonely + this.trait('sociability') / 20);
+    if (this.f.music) { this.stress = Math.max(5, this.stress - 6); this.bored = Math.max(0, this.bored - 12); this.lonely = Math.max(0, this.lonely - 6); }
     for (const [id, t] of this.missed) if (this.now - t > 180) this.missed.delete(id); if (this.nature.has('forgets')) for (const f of [...this.mem.facts.values()]) if (f.k !== 'job' && this.dice(0.04)) this.mem.drop(f);
   }
 
   // ---- senses -----------------------------------------------------------------------
+  private keys: string[];
   look(): Percepts {
+    if (this.body.access !== this.keys) { this.keys = this.body.access; this.way.regrant(this.keys); }
     const p = this.body.sense(), m = this.mem, [x, y] = [this.f.x, this.f.y]; this.lit = p.lit; const at = this.plan.areaAt(x, y) || this.area; this.way.inside = rules.latch.inside.includes(at) && !this.f.cuffed; if (at !== this.area && !/^hall|^maint/.test(this.area)) this.came = this.area; this.area = at;
     this.here = p.people; if (this.nature.has('faceblind')) for (const q of this.here) if (!q.job) q.name = 'Someone';
     for (const q of p.people) {
@@ -235,6 +238,7 @@ export class Mind {
 
   // ---- speaking ----------------------------------------------------------------------
   hear(h: Heard) { if (this.f?.state || this.first) return; this.heardAt.push(this.now); if (this.heardAt.length > 8) this.heardAt.shift(); this.voice.heard(h.text); listen(this, h); }
+  read(h: Heard) { if (!this.f?.state && !this.first) reads(this, h); }
   where(id = this.area) { const n = this.plan.nameOf(id); return n === 'outside' ? 'outside' : n; }
   /** The channel to use: a department's own if they have it, otherwise everyone's, otherwise their own voice. */
   radio(...want: string[]) { for (const c of want) if (this.f.channels.includes(c)) return c; return this.f.channels.includes('Common') ? 'Common' : 'local'; }

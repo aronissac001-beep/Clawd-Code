@@ -1,11 +1,12 @@
 // What to do next. Everything somebody could do is given a score from their needs, duty, orders,
 // friends, grudges and fears, weighed by who they are. Each points at the memories behind it.
+import { level } from './duties.ts';
 import { chassis, overhead } from './silicon.ts';
 import type { Offer } from './jobs.ts';
 import { PROTOS } from '../content.ts';
 import type { Goal, Mind } from './mind.ts';
 import type { Fact } from './memory.ts';
-import { active, away, consumeAny, dist, drink, eat, fair, fetch, find, go, goTo, has, hold, lying, newTank, nice, part, pause, pick, seat, seeing, sit, stow, stowAll, treatSelf } from './tasks.ts';
+import { deptOf, active, away, consumeAny, dist, drink, eat, fair, fetch, find, go, goTo, has, hold, lying, newTank, nice, part, pause, pick, seat, seeing, sit, stow, stowAll, treatSelf } from './tasks.ts';
 import type { Task } from './tasks.ts';
 import { duties, postOf, pourFor } from './jobs.ts';
 import { ITEMS } from './speech.ts';
@@ -20,6 +21,7 @@ export function goals(m: Mind): Goal[] {
   const add = (g: Omit<Goal, 'kind' | 'cites'> & { cites: (Fact | undefined)[]; kind?: string }) => {
     if (!m.can(g.id)) return; const kind = g.kind ?? 'duty', area = g.about ?? g.id.split(':')[1] ?? ''; let s = g.score;
     if (!g.urgent) {
+      const lv = level(m); if (lv === 'red' && (kind === 'social' || kind === 'look')) s -= 14; else if (kind === 'duty' && deptOf(m.body.job) === (lv === 'yellow' ? 'Engineering' : lv === 'violet' ? 'Medical' : '-') && g.id !== 'post') s += 6;
       s *= n.weight(kind); if (kind === 'duty') s *= /^(breach|fire|treat|engine)/.test(g.id) ? 0.88 + t.diligence / 400 : 0.72 + t.diligence / 180;
       if (area && n.shuns(area)) s *= 0.55; if (m.order && m.order.what && g.id.startsWith(ORDERED[m.order.what] ?? '\u0000') && (!m.order.area || !area || area === m.order.area || !/fix|goto/.test(m.order.what))) s += 26 + t.loyalty / 8;
       if ((n.fear === 'fire' && g.id.startsWith('fire')) || (n.fear === 'the void' && g.id.startsWith('breach')) || (n.fear === 'the dark' && g.id.startsWith('dark')) || (n.fear === 'the engine' && g.id === 'engine') || (n.fear === 'blood' && g.id.startsWith('treat'))) s -= 14;

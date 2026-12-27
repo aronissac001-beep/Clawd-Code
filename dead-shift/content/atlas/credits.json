@@ -1438,6 +1438,14 @@
  },
  {
   "licence": "CC-BY-SA-3.0",
+  "by": "https://github.com/vgstation-coders/vgstation13 at 8d9c91e19cb52713c7f7f1804c2b6f7203f8d331",
+  "files": [
+   "Objects/Fun/Instruments/glockenspiel.rsi",
+   "Objects/Fun/Instruments/saxophone.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
   "by": "Original by Visne, Assembled by Just-a-Unity-Dev on GitHub or eclips_e#0001 (728101795427254312) on Discord, texture from https://github.com/discordia-space/CEV-Eris/commit/026ee3250ac1de938b503e3eb46ad73dd9c3ca82",
   "files": [
    "Objects/Fun/Tabletop/Battlemaps/grassbm.rsi",
@@ -1702,6 +1710,13 @@
   "by": "Color-swap of the network configurator made by 20kdc (github) for ss14",
   "files": [
    "Objects/Tools/access_configurator.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
+  "by": "https://github.com/vgstation-coders/vgstation13 at 8d9c91e19cb52713c7f7f1804c2b6f7203f8d331, equipped backpack by ;3#1161, modified equipped-BACKPACK & equipped-SUITSTORAGE sprites by Prole0 (GitHub) ",
+  "files": [
+   "Objects/Fun/Instruments/guitar.rsi"
   ]
  },
  {
@@ -5150,13 +5165,6 @@
  },
  {
   "licence": "CC-BY-SA-3.0",
-  "by": "https://github.com/vgstation-coders/vgstation13 at 8d9c91e19cb52713c7f7f1804c2b6f7203f8d331",
-  "files": [
-   "Objects/Fun/Instruments/glockenspiel.rsi"
-  ]
- },
- {
-  "licence": "CC-BY-SA-3.0",
   "by": "Sprites created by https://github.com/nuke-makes-games",
   "files": [
    "Objects/Misc/glowstick.rsi"
@@ -6763,6 +6771,13 @@
   "by": "Based on tgstation at https://github.com/tgstation/tgstation/blob/adf4605b24258e9c96fa985e1d11912add6aae19/icons/obj/vehicles.dmi and modified by @deltanedas (github)",
   "files": [
    "Objects/Specific/Mech/Construction/vim_construction.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
+  "by": "Sprites by Hyenh",
+  "files": [
+   "Objects/Fun/Instruments/violin.rsi"
   ]
  },
  {

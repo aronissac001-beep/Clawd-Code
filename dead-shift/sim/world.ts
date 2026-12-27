@@ -1,5 +1,6 @@
 // The whole station: entities, the tile grids they live on, and the containers
 // they can be inside. No browser or Node code is allowed in this folder.
+import type { Level, Story } from './office.ts';
 import { retract, startLaws, wake } from './silicon.ts';
 import type { Law } from './silicon.ts';
 import { out } from './wires.ts';
@@ -93,6 +94,7 @@ export type Happening =
   | { k: 'point'; who: Eid; x: number; y: number }
   | { k: 'tell'; to: Eid; text: string; tone?: 'info' | 'warn' }
   | { k: 'announce'; title: string; text: string; tone: 'info' | 'warn' | 'bad'; about: string; area: string }
+  | { k: 'news'; who: Eid; name: string; title: string; text: string }
   | { k: 'boom'; x: number; y: number; r: number }
   | { k: 'took'; who: Eid; from: Eid; item: string } | { k: 'cell'; door: Eid; open: boolean }
   | { k: 'record'; name: string; status: Status; was: Status; why: string; by: string }
@@ -135,6 +137,7 @@ export class World {
   hauled = 0;
   machinesOn = new Set<Eid>(); crops = new Set<Eid>(); puddles = new Set<Eid>(); /** Kudzu, by the tile it covers. */ vines = new Map<number, Eid>(); cores = new Set<Eid>(); freezers = new Set<Eid>(); sun: Sun;
   cargo: Cargo; sci: Science = newScience(); shops = new Set<Eid>(); pull: Pull; anomalies = new Set<Eid>(); artifacts = new Set<Eid>(); apes = new Set<Eid>(); /** Which shuttles are at the station. */ evacIn = false; supplyIn = false;
+  /** The alert level, what has been printed, and who is playing what. */ alert: Level = 'green'; news: Story[] = []; newsVer = 0; crewVer = 0; playing = new Set<Eid>();
   clouds = new Set<Eid>(); benches = new Set<Eid>(); canisters = new Set<Eid>(); alarms = new Set<Eid>();
   private buckets: (Set<Eid> | undefined)[];
   private nextId = 1;
@@ -513,6 +516,8 @@ export class World {
   radio(ch: string, text: string, name = 'Automatic notice') { this.happenings.push({ k: 'say', who: 0, name, text, ch, x: -9, y: -9 }); }
   announce(title: string, text: string, tone: 'info' | 'warn' | 'bad' = 'info', about = '', area = '') { this.happenings.push({ k: 'announce', title, text, tone, about, area }); }
   tell(to: Eid, text: string, tone?: 'info' | 'warn') { this.happenings.push({ k: 'tell', to, text, tone }); }
+  /** Everybody with even a shoulder in a doorway, and whatever lies in it, so a door that must shut can clear it first. */
+  doorway(d: Ent): Ent[] { return [...new Set([...[...this.bodies].map((i) => this.get(i)!).filter((b) => Math.abs(b.x - d.x) < 1 && Math.abs(b.y - d.y) < 1), ...[...this.on(Math.floor(d.x), Math.floor(d.y))].map((i) => this.get(i)!)])].filter((e) => e !== d); }
   log(who: Eid, text: string) { this.happenings.push({ k: 'log', who, text }); }
 }
 

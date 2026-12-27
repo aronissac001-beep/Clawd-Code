@@ -189,3 +189,5 @@ label{display:grid;gap:5px;font-weight:600}.check{grid-template-columns:auto 1fr
 .sundial .sun::after { content: ''; position: absolute; right: -.7rem; top: -.65rem; width: 1.3rem; height: 1.3rem; border-radius: 50%; background: #ffd34d; box-shadow: 0 0 1rem #ffd34d90; }
 .sundial .arm::after { content: ''; position: absolute; right: .8rem; top: -1.2rem; width: .3rem; height: 2.4rem; border-radius: .15rem; background: #7fb4e8; }
 .sundial .arm::before { content: ''; position: absolute; left: 0; right: .9rem; top: -1px; height: 2px; background: #7fb4e8; }
+
+.keys{display:flex;flex-wrap:wrap;gap:6px}.keys .pill.on{background:var(--teal);color:var(--ink)}.keys .pill:disabled{opacity:.35}.pill.level{color:var(--c)}.story{border-top:1px solid #ffffff1f;padding:8px 0}.story summary{font:600 calc(19px*var(--text))/1.2 var(--sign);min-height:32px}#alert{font-weight:600}#alert:empty{display:none}

@@ -70,7 +70,7 @@ export function fly(w: World, a: Ent): boolean {
 }
 function leave(w: World, c: Cargo) {
   const m = w.map.supply; if (m) {
-    const [gate, hatch] = doors(w); const back = (d: Ent | undefined, k: number) => { if (!d) return; for (const id of [...w.on(Math.floor(d.x), Math.floor(d.y))]) { const e = w.get(id)!; if (e !== d && (e.body || e.locker || e.def.item)) w.moveTo(e, (k % w.w) + 0.5, Math.floor(k / w.w) + 0.5); } d.bolt = undefined; if (d.door!.state !== DOOR.closed) { closeDoor(w, d); d.door!.state = DOOR.closed; d.door!.until = 0; } w.refreshSolid(d); w.touch(d); };
+    const [gate, hatch] = doors(w); const back = (d: Ent | undefined, k: number) => { if (!d) return; for (const e of w.doorway(d)) { if ((e.body || e.locker || e.def.item)) w.moveTo(e, (k % w.w) + 0.5, Math.floor(k / w.w) + 0.5); } d.bolt = undefined; if (d.door!.state !== DOOR.closed) { closeDoor(w, d); d.door!.state = DOOR.closed; d.door!.until = 0; } w.refreshSolid(d); w.touch(d); };
     back(gate, m.in); back(hatch, m.in); if (gate) gate.bolt = 'shut'; for (const k of deck(w)) for (const id of [...w.on(k % w.w, Math.floor(k / w.w))]) if (w.get(id)?.body) w.moveTo(w.get(id)!, (m.in % w.w) + 0.5, Math.floor(m.in / w.w) + 0.5);
     const k = m.ship + m.off; w.sound('ftl_start', k % w.w, Math.floor(k / w.w), 0.8, 18); haul(w, false, m);
   }

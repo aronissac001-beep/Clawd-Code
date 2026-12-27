@@ -86,6 +86,8 @@ export class Way {
   hazard = new Map<number, number>(); // tile -> until when to keep away
   private mine = new Map<number, boolean>();
   constructor(plan: Plan, access: string[]) { this.plan = plan; this.access = new Set(access); }
+  /** A card was changed, lost or found. */
+  regrant(access: string[]) { this.access = new Set(access); this.mine.clear(); this.ver = -1; }
   learn(k: number, c: number, until: number) { this.over.set(k, { c, until }); }
   forget(k: number) { this.over.delete(k); }
   tile(t: SeenTile) { const c = !t.floor || t.floor === 'Lattice' ? 0 : wallKindOf(t.wall || undefined) ? 0 : 1; this.over.set(t.k, { c, until: Infinity }); }

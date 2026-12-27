@@ -35,7 +35,7 @@ export class Hud {
     this.root = root; this.send = send; this.st = st;
     const btn = (id: string, g: string, label: string, fn: () => void) => h('button', { id, class: 'round', 'aria-label': label, title: label, onclick: () => { buzz(8); fn(); } }, glyph(g));
     root.replaceChildren(
-      h('div', { id: 'top' }, h('div', { id: 'health', role: 'img' }), h('div', { id: 'where' }, h('b', { id: 'area' }), h('span', { id: 'clock' }), h('span', { id: 'ship' })), h('div', { class: 'spring' }), btn('b-pda', 'pda', 'PDA', () => this.toggle('pda')), btn('b-menu', 'menu', 'Menu', () => this.toggle('menu'))),
+      h('div', { id: 'top' }, h('div', { id: 'health', role: 'img' }), h('div', { id: 'where' }, h('b', { id: 'area' }), h('span', { id: 'clock' }), h('span', { id: 'ship' }), h('span', { id: 'alert' })), h('div', { class: 'spring' }), btn('b-pda', 'pda', 'PDA', () => this.toggle('pda')), btn('b-menu', 'menu', 'Menu', () => this.toggle('menu'))),
       h('div', { id: 'veil' }), h('div', { id: 'alerts', role: 'status' }), h('div', { id: 'work', hidden: true }, h('span'), h('i', {}, h('b'))), h('div', { id: 'feed', 'aria-live': 'polite' }), h('div', { id: 'bubbles' }), h('div', { id: 'toasts' }), h('div', { id: 'line', hidden: true }, 'Connection lost. Getting you back in…'),
       h('div', { id: 'stick' }, h('i')),
       h('div', { id: 'pad' },
@@ -333,9 +333,10 @@ export class Hud {
   // ---- PDA, menu, guide ----------------------------------------------------------------------
   private tab = 'Map';
   private drawPda() {
-    const tabs = ['Job', 'Map', 'Crew', 'Notes', 'Guide'], body = h('div', { class: 'pda' });
+    const tabs = ['Job', 'Map', 'Crew', 'News', 'Notes', 'Guide'], body = h('div', { class: 'pda' });
     const bar = h('div', { class: 'chips' }, tabs.map((t) => h('button', { class: t === this.tab ? 'on' : '', onclick: () => { this.tab = t; this.drawPda(); } }, t)));
     if (this.tab === 'Job') body.append(...(this.shift.drawRole(this.job, this.send, () => this.drawPda()).filter(Boolean) as Node[]));
+    if (this.tab === 'News') body.append(...(this.shift.drawNews() as Node[]));
     if (this.tab === 'Map') body.append(this.map());
     if (this.tab === 'Notes') body.append(h('textarea', { value: store(`notes.${this.code}`, ''), placeholder: 'Notes for yourself. Kept on this device.', 'aria-label': 'Notes', oninput: (e: Event) => keep(`notes.${this.code}`, (e.target as HTMLTextAreaElement).value) }));
     if (this.tab === 'Guide') body.append(this.guideList());

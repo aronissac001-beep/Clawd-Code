@@ -24,6 +24,10 @@ describe('cargo', () => {
     // It leaves with the crate still aboard, and Head Office buys it back.
     const before = w.cargo.got; expect(act(w, me, { t: 'set', id: fly.id, do: 'fly' } as any)).toBe(true); run(w, 70); expect(w.supplyIn).toBe(false); expect(w.get(crate.id)).toBeUndefined(); expect(w.cargo.got).toBeGreaterThan(before);
   });
+  it('does not shut anybody out in space when it leaves', () => {
+    for (const edge of [0.95, 1.2, 1.45, 0.5]) { const { w, me } = stage(), m = w.map.supply!, gx = m.gate % w.w, gy = Math.floor(m.gate / w.w), ix = m.in % w.w, iy = Math.floor(m.in / w.w); w.cargo.ship = 'coming'; w.cargo.due = 1; run(w, 3); expect(w.cargo.ship).toBe('docked');
+      w.moveTo(me, gx + 0.5 + (ix - gx) * (edge - 0.5), gy + 0.5 + (iy - gy) * (edge - 0.5)); w.cargo.ship = 'going'; w.cargo.due = w.seconds; run(w, 2); expect(w.supplyIn).toBe(false); expect(Math.hypot(me.x - ix - 0.5, me.y - iy - 0.5)).toBeLessThan(0.75); }
+  });
   it('makes other departments wait for approval', () => {
     const { w, me, desk } = stage('Chef'); me.body!.ui = desk.id; act(w, me, { t: 'set', id: desk.id, do: 'ask:FoodPizza', v: 1 } as any); const first = [...WARES.keys()].find((k) => /Food/.test(k))!; if (!w.cargo.orders.length) act(w, me, { t: 'set', id: desk.id, do: `ask:${first}`, v: 1 } as any);
     expect(w.cargo.orders[0]).toMatchObject({ ok: false, acct: 'Service' }); act(w, me, { t: 'set', id: desk.id, do: 'ok', v: w.cargo.orders[0].no } as any); expect(w.cargo.orders[0].ok).toBe(false); expect((cargoPanel(w, desk, me) as any).can).toBe(false);

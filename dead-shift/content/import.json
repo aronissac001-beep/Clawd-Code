@@ -684,6 +684,11 @@
    "ChemistryBottleRobustHarvest",
    "ChemistryBottleEZNutrient",
    "ChemistryBottleLeft4Zed"
+  ],
+  "office": [
+   "AcousticGuitarInstrument",
+   "ViolinInstrument",
+   "SaxophoneInstrument"
   ]
  },
  "graphs": {

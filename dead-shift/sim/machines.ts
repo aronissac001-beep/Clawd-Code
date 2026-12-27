@@ -11,6 +11,7 @@ import { clean } from './actions.ts';
 import { closeDoor } from './systems.ts';
 import { GASES, pour, pressureOf, total } from './gas.ts';
 import { TICK_RATE } from './move.ts';
+import { officePanel, officeRun } from './office.ts';
 import { enginePanel, engineRun, feedGen } from './engines.ts';
 import { plantPanel } from './plants.ts';
 import { dispense, foodPanel, runAppliance, takeOut, useOnThing } from './food.ts';
@@ -23,7 +24,7 @@ import { benchRun } from './chem.ts';
 
 const at = (w: World, e: Ent) => w.at(Math.floor(e.x), Math.floor(e.y));
 const STATUSES: Status[] = ['none', 'suspected', 'wanted', 'detained', 'paroled', 'discharged'];
-export const PANELS = /^(APC|SMES|Substation|AirAlarm|AmeController|PortableGenerator)|Canister$|^Computer(Comms|EmergencyShuttle|CriminalRecords|StationRecords|CargoOrders|SurveillanceCamera|SolarControl|Crystal|RoboticsControl|CargoBounty|ShuttleCargo|ResearchAndDevelopment|AnalysisConsole)|^MachineAPE|^SalvageMagnet|^ResearchAndDevelopmentServer/;
+export const PANELS = /^(APC|SMES|Substation|AirAlarm|AmeController|PortableGenerator)|Canister$|^Computer(Id$|MassMedia|Comms|EmergencyShuttle|CriminalRecords|StationRecords|CargoOrders|SurveillanceCamera|SolarControl|Crystal|RoboticsControl|CargoBounty|ShuttleCargo|ResearchAndDevelopment|AnalysisConsole)|^MachineAPE|^SalvageMagnet|^ResearchAndDevelopmentServer/;
 
 /** The floor in front of something fixed to a wall. */
 export function frontOf(w: World, e: Ent): number {
@@ -82,11 +83,11 @@ export function device(w: World, a: Ent, t: Ent, what: string, v: number, s = ''
   if (what === 'halt' && /^ComputerRobotics/.test(t.p)) { if (!w.opens(a, t, [['ResearchDirector']])) { w.sound('deny', t.x, t.y, 0.5); w.tell(a.id, 'Access denied.', 'warn'); return false; } const e = w.get(v); if (!e || !isBorg(e) || e.body!.life.state) return false; w.fall(e, 60); w.tell(e.id, 'You have been switched off from robotics for a minute.', 'warn'); w.sound('power_off', e.x, e.y, 0.8, 10); return done(`switched off ${e.body!.name}`); }
   if (what === 'cam' && /^ComputerSurveillance/.test(t.p)) { const c = v ? w.get(v) : undefined; a.body!.cam = c && works(w, c) ? c.id : 0; w.touch(t); return true; }
   const r = w.round;
-  if (r && /^Computer(Comms|EmergencyShuttle)/.test(t.p)) {
+  if (r && /^Computer(Id$|MassMedia|Comms|EmergencyShuttle)/.test(t.p)) {
     if (t.powered === false) return false; if (!w.opens(a, t)) { w.sound('deny', t.x, t.y, 0.5); w.tell(a.id, 'Access denied.', 'warn'); return false; } const by = w.nameOf(a);
     if (what === 'call') { const no = r.callProblem(); if (no) { w.tell(a.id, no, 'warn'); return false; } r.call(s ? `Reason given: ${clean(s, 120)}` : '', by); return done('called the shuttle'); }
     if (what === 'recall') { if (!r.recall(by)) { w.tell(a.id, 'Too late to send it back.', 'warn'); return false; } return done('recalled the shuttle'); }
-    if (what === 'speak' && /Comms/.test(t.p)) { const text = clean(s, 200); if (!text) return false; if ((t.busyUntil ?? 0) > w.tick) { w.tell(a.id, 'One announcement at a time.', 'warn'); return false; } t.busyUntil = w.ticks(90); w.announce(`Announcement from ${by}`, text, 'info', 'crew'); return done('made an announcement'); } return false;
+    if (what === 'speak' && /Comms/.test(t.p)) { const text = clean(s, 200); if (!text) return false; if ((t.busyUntil ?? 0) > w.tick) { w.tell(a.id, 'One announcement at a time.', 'warn'); return false; } t.busyUntil = w.ticks(90); w.announce(`Announcement from ${by}`, text, 'info', 'crew'); return done('made an announcement'); } return officeRun(w, a, t, what, s) ?? false;
   }
   if (r && /^ComputerCriminalRecords/.test(t.p)) {
     if (t.powered === false) return false; if (!w.opens(a, t)) { w.sound('deny', t.x, t.y, 0.5); w.tell(a.id, 'Access denied.', 'warn'); return false; }
@@ -100,7 +101,7 @@ export function device(w: World, a: Ent, t: Ent, what: string, v: number, s = ''
   if (t.def.oven || /ReagentGrinder/.test(t.p)) return runAppliance(w, a, t, what);
   if (/^SmartFridge/.test(t.p)) return takeOut(w, a, t, what);
   if (/^(Booze|Soda|Chem)D/.test(t.p)) return dispense(w, a, t, what, v);
-  { const did = latheRun(w, a, t, what, v) ?? magnetRun(w, a, t, what, v) ?? anomalyRun(w, a, t, what) ?? engineRun(w, a, t, what, v) ?? artifactRun(w, a, t, what); if (did != null) return did; }
+  { const did = latheRun(w, a, t, what, v) ?? magnetRun(w, a, t, what, v) ?? anomalyRun(w, a, t, what) ?? engineRun(w, a, t, what, v) ?? officeRun(w, a, t, what, s) ?? artifactRun(w, a, t, what); if (did != null) return did; }
   { const did = cargoRun(w, a, t, what, v, s); if (did != null) return did; }
   { const did = benchRun(w, a, t, what, v); if (did != null) return did; }
   if (/^APC/.test(t.p) && what === 'breaker') { if (locked()) return false; t.on = t.on === false; w.sound(t.on ? 'power_on' : 'power_off', t.x, t.y, 0.8, 12); return done(t.on ? 'switched on' : 'switched off'); }
@@ -120,7 +121,7 @@ export function panelOf(w: World, e: Ent, a?: Ent): object | null {
   { const c = lawPanel(w, e) ?? camPanel(w, e, a) ?? borgPanel(w, e) ?? cargoPanel(w, e, a) ?? lathePanel(w, e) ?? magnetPanel(w, e, a) ?? anomalyPanel(w, e, a) ?? artifactPanel(w, e, a); if (c) return c; }
   if (e.p === 'HydroponicsTray') return plantPanel(e);
   const pct = () => Math.round(((e.charge ?? 0) / e.def.battery!.max) * 100);
-  { const p = enginePanel(w, e); if (p) return p; }
+  { const p = enginePanel(w, e) ?? (a ? officePanel(w, e, a) : null); if (p) return p; }
   if (/^APC/.test(e.p)) return { kind: 'apc', on: e.on !== false, pct: pct(), load: Math.round(e.level ?? 0), main: e.mode ?? 0, area: w.map.areas[areaOf(w, e) - 1]?.name ?? '' };
   if (/^SMES/.test(e.p)) return { kind: 'smes', in: e.valve !== false, out: e.on !== false, pct: pct(), rate: e.mode ?? 50000, got: Math.round(e.work ?? 0), load: Math.round(e.level ?? 0) };
   if (/^Substation/.test(e.p)) return { kind: 'sub', pct: pct(), load: Math.round(e.level ?? 0) };

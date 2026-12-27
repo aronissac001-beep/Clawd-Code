@@ -46,7 +46,7 @@ class Session {
   lostAt = 0; stand: Senses | null = null; missed: string[] = []; chat: object[] = [];
   /** Would like to be a traitor; what they were last told of their orders and the shuttle; whom they watch once dead; done with the ending. */
   lawSent = ''; coverSent = '';
-  wish: 0 | 1 | 2 = 1; roleSent = ''; shipSent = ''; watch = 0; ready = false;
+  wish: 0 | 1 | 2 = 1; roleSent = ''; shipSent = ''; newsSent = -1; watch = 0; ready = false;
   bucket = 12; chatBucket = 4; muted = new Set<string>();
   constructor(token: string) { this.token = token; }
 }
@@ -176,7 +176,7 @@ export class Room {
   }
 
   private welcome(s: Session, back: object | null) {
-    s.sent.clear(); s.invVer = -1; s.uiDirty = true; s.uiSent = 0; s.offered = 0; s.crewVer = -1; s.roleSent = s.shipSent = s.lawSent = s.coverSent = ''; s.tiles.clear(); s.tileVer = -1; s.air.clear(); s.mine = '';
+    s.sent.clear(); s.invVer = -1; s.uiDirty = true; s.uiSent = 0; s.offered = 0; s.crewVer = -1; s.newsSent = -1; s.roleSent = s.shipSent = s.lawSent = s.coverSent = ''; s.tiles.clear(); s.tileVer = -1; s.air.clear(); s.mine = '';
     const b = this.w.get(s.body)!;
     this.send(s, { t: 'welcome', id: s.body, code: this.opt.code, room: this.opt.name, tick: this.w.tick, job: b.body!.job, name: b.body!.name, host: this.host === s.token, solo: this.opt.solo, back, log: s.chat });
   }
@@ -318,7 +318,8 @@ export class Room {
     if (w.tick % 2 === 0) { const m = JSON.stringify(this.mine(me)); if (m !== s.mine) { s.mine = m; s.conn!.send(m); } }
     const b = me.body!;
     if (s.invVer !== b.invVer) { s.invVer = b.invVer; this.send(s, this.inventory(me)); }
-    if (s.crewVer !== this.crewVer && w.tick % 10 === 0) { s.crewVer = this.crewVer; this.send(s, { t: 'crew', list: this.crew(), open: this.opt.code }); }
+    if (s.newsSent !== w.newsVer) { s.newsSent = w.newsVer; if (w.news.length) this.send(s, { t: 'news', l: w.news }); }
+    if (s.crewVer !== this.crewVer + this.w.crewVer && w.tick % 10 === 0) { s.crewVer = this.crewVer + this.w.crewVer; this.send(s, { t: 'crew', list: this.crew(), open: this.opt.code }); }
     if (b.ui !== s.uiSent || (b.ui && (w.touched.has(b.ui) || s.uiDirty)) || (b.ui && w.tick % 5 === 0)) this.panel(s, me);
     if (w.tick % 4 === 0) {
       const o = offerTo(w, me.id), key = o ? o.item.id : 0;
@@ -329,7 +330,7 @@ export class Room {
   private nextToWatch(s: Session, d: number) { const l = [...this.w.bodies].filter((id) => id !== s.body && this.w.get(id)!.body!.life.state !== 2); if (!l.length) return 0; const i = l.indexOf(s.watch); return l[i < 0 ? (d > 0 ? 0 : l.length - 1) : (i + d + l.length) % l.length]; }
   /** Where the shuttle is, which is public, and somebody's secret orders, which go to nobody else. */
   private orders(s: Session, me: Ent) {
-    const r = this.round, ship = JSON.stringify({ t: 'ship', state: r.ship, due: Math.round(r.due), at: this.w.map.dock?.atId ?? '', out: r.ship === 'docked' ? 1 : 0, ...(this.w.supplyIn && { sup: 1 }), ...(s.watch && { watch: this.w.get(s.watch)?.body?.name }), ...(me.body!.life.state === 2 && this.spare() && { free: 1 }) }); if (ship !== s.shipSent) { s.shipSent = ship; s.conn!.send(ship); }
+    const r = this.round, ship = JSON.stringify({ t: 'ship', state: r.ship, due: Math.round(r.due), at: this.w.map.dock?.atId ?? '', out: r.ship === 'docked' ? 1 : 0, ...(this.w.supplyIn && { sup: 1 }), ...(this.w.alert !== 'green' && { alert: this.w.alert }), ...(s.watch && { watch: this.w.get(s.watch)?.body?.name }), ...(me.body!.life.state === 2 && this.spare() && { free: 1 }) }); if (ship !== s.shipSent) { s.shipSent = ship; s.conn!.send(ship); }
     const o = r.roles.get(me.id), role = o ? JSON.stringify({ t: 'role', tc: o.tc, words: o.words, goals: o.goals.map((g) => [g.text, r.done(o, g) ? 1 : 0]), shop: r.shop(o).map((i) => [i.id, i.left]) }) : ''; if (role !== s.roleSent) { s.roleSent = role; s.conn!.send(role || JSON.stringify({ t: 'role', goals: [] })); }
   }
   /** Walls, floors and cables that have changed, once this person can see that they have. */
@@ -481,6 +482,7 @@ export class Room {
         for (const s of live) if (h.k === 'shot' ? s.view.tile(Math.floor(h.x), Math.floor(h.y)) : s.view.sees(e!) || e!.id === s.body) { if (!seen.has(s)) seen.set(s, []); seen.get(s)!.push(m); }
       }
       else if (h.k === 'announce') { const line = { t: 'chat', ch: 'announce', n: h.title, x: h.text, at: Math.floor(w.seconds), tone: h.tone }; for (const s of this.sessions.values()) if (s.body) { s.chat.push(line); if (s.chat.length > 40) s.chat.shift(); if (s.conn) this.send(s, line); } }
+      else if (h.k === 'news') { for (const s of live) this.send(s, { t: 'chat', ch: 'announce', n: 'Station news', x: `${h.title}. Read it on your PDA.`, at: Math.floor(w.seconds), tone: 'info' }); }
       else if (h.k === 'boom') { for (const s of live) { const me = w.get(s.body)!; if (s.view.tile(Math.floor(h.x), Math.floor(h.y)) || Math.hypot(me.x - h.x, me.y - h.y) < 16) { if (!seen.has(s)) seen.set(s, []); seen.get(s)!.push(['x', Math.round(h.x * 10) / 10, Math.round(h.y * 10) / 10, Math.round(h.r * 10) / 10]); } } }
       else if (h.k === 'cell') { const d = w.get(h.door); if (d) for (const m of minds) { const e = w.get(m.id); if (e && Math.hypot(e.x - d.x, e.y - d.y) < 7) m.aware({ k: 'cell', at: Math.floor(d.y) * w.w + Math.floor(d.x), open: h.open }); } }
     else if (h.k === 'record') { if (h.status !== h.was) for (const s of live) if (channelsFor(w, w.get(s.body)!).includes('Security')) this.send(s, { t: 'chat', ch: 'Security', n: 'Records', x: h.status === 'none' ? `${h.name} is no longer on file.` : `${h.name} is now ${h.status}${h.why ? `: ${h.why}` : ''}. (${h.by})`, at: Math.floor(w.seconds) }); }
@@ -510,6 +512,7 @@ export class Room {
     if (h.k === 'tell') minds.find((m) => m.id === h.to)?.told(h.text);
     else if (h.k === 'sound' && /^(glass_break|smash|gunshot|shotgun|metal_break|wind)$/.test(h.s)) for (const m of minds) m.notice({ k: 'noise', s: h.s, x: h.x, y: h.y }, h.x, h.y, h.range);
     else if (h.k === 'announce') for (const m of minds) m.aware({ k: 'news', about: h.about, area: h.area, text: h.text });
+    else if (h.k === 'news') { for (const m of minds) if (m.id !== h.who && !w.get(m.id)!.body!.life.state) for (const line of h.text.split(/[.\n]+/).filter((q) => q.trim()).slice(0, 6)) m.read({ from: h.who, name: h.name, text: line.trim(), ch: 'news', near: false }); }
     else if (h.k === 'role') minds.find((m) => m.id === h.to)?.aware({ k: 'orders' });
     else if (h.k === 'record') { for (const m of minds) if (channelsFor(w, w.get(m.id)!).includes('Security')) m.aware({ k: 'record', name: h.name, status: h.status, why: h.why, by: h.by }); }
     else if (h.k === 'took') { const e = w.get(h.who), v = w.get(h.from); if (e?.body && v?.body) for (const m of minds) if (m.id !== h.who) m.notice({ k: 'took', id: e.id, by: w.nameOf(e), who: w.nameOf(v), item: h.item }, e.x, e.y, 9); }

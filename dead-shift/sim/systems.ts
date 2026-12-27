@@ -1,4 +1,5 @@
 // Per-tick systems: doors, thrown and dragged things, slipping, and body movement.
+import { musicTick } from './office.ts';
 import { flat, siliconTick } from './silicon.ts';
 import { jolt } from './combat.ts';
 import { crush, electric, out, wireTick } from './wires.ts';
@@ -55,7 +56,7 @@ function air(w: World) {
     case 2: w.gas.share(); break;
     case 4: w.gas.burn(); break;
     case 6: pipeTick(w, 0.5); freezeTick(w); break;
-    case 8: firelocks(w, rushing); blast(w); coreTick(w); break;
+    case 8: firelocks(w, rushing); blast(w); coreTick(w); musicTick(w); break;
   }
 }
 const rushing = new Set<number>();

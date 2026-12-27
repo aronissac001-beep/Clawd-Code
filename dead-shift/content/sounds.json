@@ -373,5 +373,14 @@
  ],
  "bolts_up": [
   "own:ratchet"
+ ],
+ "tune_bells": [
+  "own:tune_bells"
+ ],
+ "tune_reed": [
+  "own:tune_reed"
+ ],
+ "tune_strings": [
+  "own:tune_strings"
  ]
 }

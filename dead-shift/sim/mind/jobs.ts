@@ -1,6 +1,7 @@
 // The routines of each job. Every one of these does the real work with the real tools, so if it
 // stops, the station feels it.
 import { reactor } from './reactor.ts';
+import { callings, level } from './duties.ts';
 import { machinist } from './silicon.ts';
 import { salvager, scientist } from './science.ts';
 import { customer, freight } from './freight.ts';
@@ -27,7 +28,7 @@ export function duties(m: Mind, add: Offer) {
   const j = m.body.job, d = deptOf(j); shared(m, add);
   if (d === 'Engineering') engineer(m, add, /Atmos/.test(j)); else if (/Medical|Paramedic/.test(j)) medic(m, add); else if (j === 'Chemist') chemist(m, add); else if (j === 'Chef') chef(m, add); else if (j === 'Bartender') bartender(m, add); else if (j === 'Botanist') botanist(m, add); else if (j === 'Janitor') janitor(m, add);
   else if (d === 'Security') security(m, add); else if (j === 'SalvageSpecialist') salvager(m, add); else if (d === 'Cargo') freight(m, add); else if (d === 'Science') scientist(m, add);
-  weeds(m, add); machinist(m, add); if (!m.body.kind) customer(m, add);
+  weeds(m, add); machinist(m, add); if (!m.body.kind) customer(m, add); callings(m, add);
   post(m, add);
 }
 
@@ -268,7 +269,7 @@ function* lampRun(m: Mind): Task { const r = yield* fetch(m, /^LightReplacer/, '
 const BEAT = ['hallN', 'hallE', 'hallS', 'hallW', 'arrivals', 'bar', 'evac', 'medLobby', 'cargoLobby', 'engLobby', 'lockers', 'secLobby', 'maintC', 'dorms', 'foyer'];
 function security(m: Mind, add: Offer) {
   const f = m.mem.of('attack', 35).filter((q) => m.now - q.t < 90 && q.who !== m.body.name)[0]; if (f) add({ id: `respond:${f.who || f.area}`, name: `Respond to ${f.who || 'an attack'}`, score: 76 + m.trait('bravery') / 6 - crowded(m, 'attack', f.area) * 0.6, why: `${f.who || 'someone'} attacked ${f.what || 'someone'}`, cites: [f], run: (m) => part(m, 'Respond', respond(m, f)), cool: 20 });
-  if (!m.body.job.match(/Head|Detective/)) add({ id: 'patrol', name: 'Patrol', score: 44 + (m.trait('diligence') - 50) / 8, why: 'nobody is watching the halls', cites: [duty(m)], run: (m) => part(m, 'Patrol', patrol(m)), cool: 8 });
+  if (m.body.job !== 'Detective') add({ id: 'patrol', name: 'Patrol', score: (/Head/.test(m.body.job) ? 38 : 44) + (/red|blue/.test(level(m)) ? 6 : 0) + (m.trait('diligence') - 50) / 8, why: 'nobody is watching the halls', cites: [duty(m)], run: (m) => part(m, 'Patrol', patrol(m)), cool: 8 });
 }
 function* patrol(m: Mind): Task { for (let i = 0; i < 3; i++) { const a = m.plan.real(m.r.pick(BEAT)); if (!a) continue; if (m.dice(0.12) && m.quiet(90)) m.tell(['patrol'], { where: m.where(a) }, { ch: m.dept }); yield* goTo(m, a); for (let k = 0; k < 2; k++) { m.look(); yield* pause(m, m.r.range(1.5, 4)); } const p = m.here.find((q) => !q.dead && m.dice(m.trait('paranoia') / 160)); if (p) m.body.examine(p.id); } return true; }
 /** Go there, see for themselves, tell them to stop; the baton only if it goes on. */

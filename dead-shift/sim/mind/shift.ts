@@ -1,5 +1,6 @@
 // The parts of a shift that are not the job: news over the speakers, things that look wrong,
 // secret orders, the law, and going home. Suspicion comes only from what somebody saw or was told.
+import { level } from './duties.ts';
 import { PROTOS, banned } from '../content.ts';
 import type { Goal, Mind } from './mind.ts';
 import type { Fact } from './memory.ts';
@@ -20,6 +21,7 @@ const no = (m: Mind, why: string) => { m.fell ||= why; return false; };
 // ---- taking it in --------------------------------------------------------------------------
 export function aware(m: Mind, e: Event) {
   if (e.k === 'news' && /^crystal/.test(e.about)) { m.mem.note('machine', { what: 'crystal', s: e.about === 'crystalgo' ? 'going' : 'cracking', v: Number(/\d+/.exec(e.text)?.[0] ?? 0), src: 'heard', by: 'the speakers', sure: 100 }); if (e.about === 'crystalgo') m.mem.note('event', { what: 'the crystal coming apart', src: 'heard', by: 'the speakers' }); }
+  else if (e.k === 'news' && e.about.startsWith('alert:')) { const s = e.about.slice(6); m.mem.note('machine', { what: 'alert', s, src: 'heard', by: 'the speakers', sure: 100 }); if (s === 'red') m.shock(14); else if (s === 'green') m.stress = Math.max(5, m.stress - 10); }
   else if (e.k === 'news') { if (/^(called|docked|left|recalled)$/.test(e.about)) { const f = m.mem.note('shuttle', { what: 'shuttle', src: 'heard', by: 'the speakers', sure: 100 }); f.s = e.about; f.area = e.area || f.area; } else m.mem.note('event', { what: e.about, src: 'heard', by: 'the speakers' }); }
   else if (e.k === 'cell') { if (e.open) { m.way.broken.add(e.at); m.way.forget(e.at); } else m.way.broken.delete(e.at); }
   else if (e.k === 'orders') { m.orders = m.body.orders(); m.plotAt = m.now + m.r.range(20, 200); }
@@ -91,7 +93,7 @@ const bully = (m: Mind) => m.trait('temper') > 68 && m.trait('honesty') < 45;
 function law(m: Mind, add: Add) {
   let worst = '', w: ReturnType<typeof heat> = { n: 0 }; const names = new Set([...m.mem.facts.values()].filter((f) => f.who && (WEIGHT[f.k] || f.k === 'contraband' || f.k === 'wanted')).map((f) => f.who));
   for (const n of names) { if (n === m.body.name || !real(n) || m.mem.has('dead', n) || m.now - (m.cleared.get(n) ?? -1e9) < 240 || cop(jobOf(m, n)) && !m.mem.has('attack', n)) continue; const mine = m.mem.of('claim', 40).some((c) => c.what === `case ${n}` && c.who !== m.body.name); const h = heat(m, n); if (mine && h.n < 90) h.n *= 0.5; if (h.n > w.n) { w = h; worst = n; } }
-  if (!worst || w.n < (bully(m) ? 14 : 22) || !w.top) return; const who = worst, top = w.top, n = w.n;
+  if (!worst || w.n < (bully(m) ? 14 : 22) * (/red|blue/.test(level(m)) ? 0.75 : 1) || !w.top) return; const who = worst, top = w.top, n = w.n;
   add({ id: `case:${who}`, name: `Question ${who}`, about: 'nobody', score: Math.min(92, 54 + n / 2.6), why: CRIME[top.k] ?? 'something is off', cites: [top], run: (m) => part(m, 'Look into it', investigate(m, who, top, n)), cool: 60 });
 }
 function* investigate(m: Mind, who: string, top: Fact, n: number): Task {
@@ -147,7 +149,7 @@ function* lockUp(m: Mind, who: string, why: string, n: number): Task {
   m.cleared.set(who, m.now); m.mem.feel(who, { suspect: -30 }); const c = yield* reach(m, /^ComputerCriminalRecords/); if (c) { m.body.act({ t: 'tap', id: c }); yield 14; m.body.act({ t: 'set', id: c, do: 'detained', s: `${who}\n${why}` }); m.body.act({ t: 'close' }); }
   m.tell(['law.done'], { who, min: String(min), why }, { ch: m.dept }); m.f = m.body.feel(); const box = yield* reach(m, /^Locker(Evidence|Security)/); void box; yield* stowAll(m); for (const h of m.body.feel().hands) if (h) m.body.act({ t: 'drop' }); m.count('arrests'); return true;
 }
-function nearestDoor(m: Mind, area: string) { const W = m.plan.w; for (const t of m.plan.tiles.get(area) ?? []) for (const k of [t + W, t - W, t + 1, t - 1]) if (m.plan.base[k] === 3 && !m.plan.shutters.has(k)) return k; return 0; }
+export function nearestDoor(m: Mind, area: string) { const W = m.plan.w; for (const t of m.plan.tiles.get(area) ?? []) for (const k of [t + W, t - W, t + 1, t - 1]) if (m.plan.base[k] === 3 && !m.plan.shutters.has(k)) return k; return 0; }
 
 /** In cuffs: work at them when nobody is looking, otherwise sulk. */
 function captive(m: Mind, add: Add) {

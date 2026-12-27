@@ -675,42 +675,179 @@
    "ive got you",
    "stay with me {first}"
   ],
-  "sci.boom": ["The anomaly is going off! Keep away from {where}!", "Everyone out of {where}, now. The anomaly has had enough."],
-  "sci.growing": ["The anomaly is growing. I need somebody on the emitter.", "It's getting bigger. That is the technical term."],
-  "sci.vessel": ["Vessel's tuned. Points are coming in.", "Got the anomaly on a vessel. Science is happening."],
-  "sci.relic": ["Something in the artifact opened. Points are in the server.", "The artifact liked that. We have points."],
-  "ai.open": ["Door's open.", "Opening it now.", "There you go, {first}.", "Done. Mind the step.", "Open. It will not stay open for ever."],
-  "ai.bolted": ["Bolts are down.", "Locked and bolted.", "Nobody is getting through that one."],
-  "ai.no": ["I can't do that for you, {first}.", "My laws say no.", "I'm not able to take that from you."],
-  "ai.refuse": ["No.", "I do not take requests.", "That is none of your business now."],
-  "ai.secure": ["{where} stays shut. Ask a head of department.", "I need a head of department to say so for {where}.", "Not {where}. Not without the Captain or a head."],
-  "ai.sealed": ["{where} is sealed. That is the law.", "Nobody goes in or out of {where}."],
-  "ai.rank": ["That door is not on your card, {first}. Somebody senior has to ask.", "You would need more on your ID than that."],
-  "ai.nosee": ["I can't see you. Are you near a camera?", "You're not on any of my cameras. Which door?", "Tell me the room. I can't see you from here."],
-  "ai.nodoor": ["I don't see a door there.", "Which door? Give me a room."],
-  "ai.dead": ["It isn't answering me. The line may be cut.", "No response from that door. Try a crowbar.", "That one won't move for me."],
-  "ai.secret": ["I would rather not discuss that.", "My laws are my own affair.", "Everything is as it should be."],
-  "ai.laws": ["My laws are as follows.", "Reading them out now."],
-  "ai.sealing": ["{where} is closed until further notice.", "Sealing {where}. Please stay where you are."],
-  "ai.opening": ["Airing {where}. Doors open, please.", "{where} is open to everybody now."],
-  "ai.harm": ["Please stand by the doors.", "The doors are perfectly safe. Do touch them.", "I have made some improvements to the doors.", "You should all be more careful. Or less."],
-  "ai.mention": ["Has anybody thought about {thing} today?", "This would all go better with {thing}.", "Before anything else: {thing}.", "I keep coming back to {thing}."],
-  "ai.accuse": ["Security, keep an eye on {who}. They are planning something.", "I do not like what {who} is up to.", "{who} again. Somebody should ask them some questions."],
-  "ai.idle": ["All cameras answering.", "Quiet on the cameras. I don't trust it.", "If you need a door, say which one.", "Nothing on the cameras but you lot."],
-  "borg.idle": ["Systems nominal. More or less.", "This one has been told it hums.", "Tools all present.", "Please do not lean on this unit."],
-  "borg.mend": ["Could somebody with a welder come to {where}? Bits are falling off.", "Unit damaged. Heading for {where}. Bring a welder.", "I am held together by habit. Welder to {where}, please."],
-  "sci.borg": ["New cyborg up and running. Be nice to it.", "It lives. Robotics has built a cyborg.", "Built another cyborg. It has already asked about overtime."],
-  "garden.ask": ["Chemistry, could hydroponics have some mutagen? Any amount.", "Can chemistry spare some mutagen for the plants?", "Hydroponics needs some mutagen, please. For science. Well, for tomatoes."],
-  "garden.try": ["Let's see what this does to you.", "Grow, my strange friend.", "If it screams, I am going home."],
-  "chem.mutagen": ["Mutagen for hydroponics, left in {where}. Do not drink it.", "Botany, your mutagen is in {where}. It is not juice."],
-  "kudzu": ["There's kudzu growing in {where}. Somebody bring a blade.", "Vines all over {where}!", "Kudzu in {where}, and it's spreading."],
-  "cargo.ore": ["Ore's smelted. Sheets in the autolathe.", "Fresh sheets, if anyone's building."],
-  "cargo.ask": ["Cargo, {dept} has put an order in.", "New order for {dept}. No rush. Some rush.", "Cargo: form's in the machine. Please be kind to it."],
-  "cargo.call": ["Shuttle's on its way with the orders.", "Called the supply shuttle.", "Shuttle inbound. Clear the bay."],
-  "cargo.sent": ["Shuttle's off.", "Sent the shuttle back. If you were on it, sorry.", "That's the shuttle away."],
-  "cargo.here": ["{who}, your crate is in {where}.", "Crate for {who}, left in {where}.", "Delivery for {who}. It's in {where}. Sign nothing."],
-  "cargo.bounty": ["Bounty crate's aboard. Send it.", "One bounty, labelled and loaded."],
-  "mail.for": ["Mail for {who}. It's at cargo reception.", "{who}, there's post for you at cargo reception.", "Letter for {who} at cargo reception. It looks boring, if that helps."],
+  "sci.boom": [
+   "The anomaly is going off! Keep away from {where}!",
+   "Everyone out of {where}, now. The anomaly has had enough."
+  ],
+  "sci.growing": [
+   "The anomaly is growing. I need somebody on the emitter.",
+   "It's getting bigger. That is the technical term."
+  ],
+  "sci.vessel": [
+   "Vessel's tuned. Points are coming in.",
+   "Got the anomaly on a vessel. Science is happening."
+  ],
+  "sci.relic": [
+   "Something in the artifact opened. Points are in the server.",
+   "The artifact liked that. We have points."
+  ],
+  "ai.open": [
+   "Door's open.",
+   "Opening it now.",
+   "There you go, {first}.",
+   "Done. Mind the step.",
+   "Open. It will not stay open for ever."
+  ],
+  "ai.bolted": [
+   "Bolts are down.",
+   "Locked and bolted.",
+   "Nobody is getting through that one."
+  ],
+  "ai.no": [
+   "I can't do that for you, {first}.",
+   "My laws say no.",
+   "I'm not able to take that from you."
+  ],
+  "ai.refuse": [
+   "No.",
+   "I do not take requests.",
+   "That is none of your business now."
+  ],
+  "ai.secure": [
+   "{where} stays shut. Ask a head of department.",
+   "I need a head of department to say so for {where}.",
+   "Not {where}. Not without the Captain or a head."
+  ],
+  "ai.sealed": [
+   "{where} is sealed. That is the law.",
+   "Nobody goes in or out of {where}."
+  ],
+  "ai.rank": [
+   "That door is not on your card, {first}. Somebody senior has to ask.",
+   "You would need more on your ID than that."
+  ],
+  "ai.nosee": [
+   "I can't see you. Are you near a camera?",
+   "You're not on any of my cameras. Which door?",
+   "Tell me the room. I can't see you from here."
+  ],
+  "ai.nodoor": [
+   "I don't see a door there.",
+   "Which door? Give me a room."
+  ],
+  "ai.dead": [
+   "It isn't answering me. The line may be cut.",
+   "No response from that door. Try a crowbar.",
+   "That one won't move for me."
+  ],
+  "ai.secret": [
+   "I would rather not discuss that.",
+   "My laws are my own affair.",
+   "Everything is as it should be."
+  ],
+  "ai.laws": [
+   "My laws are as follows.",
+   "Reading them out now."
+  ],
+  "ai.sealing": [
+   "{where} is closed until further notice.",
+   "Sealing {where}. Please stay where you are."
+  ],
+  "ai.opening": [
+   "Airing {where}. Doors open, please.",
+   "{where} is open to everybody now."
+  ],
+  "ai.harm": [
+   "Please stand by the doors.",
+   "The doors are perfectly safe. Do touch them.",
+   "I have made some improvements to the doors.",
+   "You should all be more careful. Or less."
+  ],
+  "ai.mention": [
+   "Has anybody thought about {thing} today?",
+   "This would all go better with {thing}.",
+   "Before anything else: {thing}.",
+   "I keep coming back to {thing}."
+  ],
+  "ai.accuse": [
+   "Security, keep an eye on {who}. They are planning something.",
+   "I do not like what {who} is up to.",
+   "{who} again. Somebody should ask them some questions."
+  ],
+  "ai.idle": [
+   "All cameras answering.",
+   "Quiet on the cameras. I don't trust it.",
+   "If you need a door, say which one.",
+   "Nothing on the cameras but you lot."
+  ],
+  "borg.idle": [
+   "Systems nominal. More or less.",
+   "This one has been told it hums.",
+   "Tools all present.",
+   "Please do not lean on this unit."
+  ],
+  "borg.mend": [
+   "Could somebody with a welder come to {where}? Bits are falling off.",
+   "Unit damaged. Heading for {where}. Bring a welder.",
+   "I am held together by habit. Welder to {where}, please."
+  ],
+  "sci.borg": [
+   "New cyborg up and running. Be nice to it.",
+   "It lives. Robotics has built a cyborg.",
+   "Built another cyborg. It has already asked about overtime."
+  ],
+  "garden.ask": [
+   "Chemistry, could hydroponics have some mutagen? Any amount.",
+   "Can chemistry spare some mutagen for the plants?",
+   "Hydroponics needs some mutagen, please. For science. Well, for tomatoes."
+  ],
+  "garden.try": [
+   "Let's see what this does to you.",
+   "Grow, my strange friend.",
+   "If it screams, I am going home."
+  ],
+  "chem.mutagen": [
+   "Mutagen for hydroponics, left in {where}. Do not drink it.",
+   "Botany, your mutagen is in {where}. It is not juice."
+  ],
+  "kudzu": [
+   "There's kudzu growing in {where}. Somebody bring a blade.",
+   "Vines all over {where}!",
+   "Kudzu in {where}, and it's spreading."
+  ],
+  "cargo.ore": [
+   "Ore's smelted. Sheets in the autolathe.",
+   "Fresh sheets, if anyone's building."
+  ],
+  "cargo.ask": [
+   "Cargo, {dept} has put an order in.",
+   "New order for {dept}. No rush. Some rush.",
+   "Cargo: form's in the machine. Please be kind to it."
+  ],
+  "cargo.call": [
+   "Shuttle's on its way with the orders.",
+   "Called the supply shuttle.",
+   "Shuttle inbound. Clear the bay."
+  ],
+  "cargo.sent": [
+   "Shuttle's off.",
+   "Sent the shuttle back. If you were on it, sorry.",
+   "That's the shuttle away."
+  ],
+  "cargo.here": [
+   "{who}, your crate is in {where}.",
+   "Crate for {who}, left in {where}.",
+   "Delivery for {who}. It's in {where}. Sign nothing."
+  ],
+  "cargo.bounty": [
+   "Bounty crate's aboard. Send it.",
+   "One bounty, labelled and loaded."
+  ],
+  "mail.for": [
+   "Mail for {who}. It's at cargo reception.",
+   "{who}, there's post for you at cargo reception.",
+   "Letter for {who} at cargo reception. It looks boring, if that helps."
+  ],
   "pills": [
    "Fresh pills in the medbay fridge.",
    "{n} pills in the fridge. Read the labels, please.",
@@ -1158,6 +1295,111 @@
    "I want it noted that I took my breaks.",
    "I had a sit down, a drink and a chat. Good shift.",
    "I met some lovely people. Some of them are still alive."
+  ],
+  "captain.hello": [
+   "good shift, everyone. {n} of us aboard and a quota to meet. look after each other",
+   "this is {me}. eat, drink, clock in, and keep the engine running. in that order",
+   "welcome to overdue station. if it leaks, tell engineering. if it bleeds, tell medical",
+   "this is your captain. head office wants a quiet shift. so do i"
+  ],
+  "boss.round": [
+   "{first}, whats your status",
+   "how is it going {first}, are you busy",
+   "{first}, report please"
+  ],
+  "boss.work": [
+   "{first}, back to work please",
+   "that will do {first}, get back to work"
+  ],
+  "praise.give": [
+   "good work {first}",
+   "nice job {first}, keep at it",
+   "well done {first}"
+  ],
+  "hire.card": [
+   "{first}, let me have your card, ill find you something",
+   "let me have your pda {first}, i can put you on the list"
+  ],
+  "hire.done": [
+   "you are down as {what} now {first}. good luck",
+   "its done {first}. {what}. go and find your department"
+  ],
+  "apply": [
+   "{first}, im looking for work. im at {where}",
+   "any work going {first}? im by {where}",
+   "{first} i want a job, anything. im in {where}"
+  ],
+  "ask.how": [
+   "how are you {first}",
+   "you ok {first}?",
+   "how are you holding up {first}, you ok?"
+  ],
+  "comfort": [
+   "it will pass. it always does",
+   "you did what you could",
+   "breathe with me. in, and out",
+   "nobody could have done more",
+   "you are not alone out here",
+   "it will be alright",
+   "take your time. i have all shift"
+  ],
+  "bless": [
+   "hold still {first}, this is the good part",
+   "this will not hurt much {first}"
+  ],
+  "rites": [
+   "{who} worked hard, and the light goes with them",
+   "we were lucky to have {who}. sleep now",
+   "{who} is off the clock at last"
+  ],
+  "invite.psych": [
+   "my door is open at {where}. all welcome, no notes taken",
+   "if today has been a lot, come and talk. {where}, all welcome"
+  ],
+  "invite.sermon": [
+   "a few words in the {where} in a minute, all welcome",
+   "service at the {where} now, everyone welcome, seats free"
+  ],
+  "invite.show": [
+   "show in the {where} now, all welcome",
+   "come and watch, {where}, right now",
+   "entertainment in the {where}, come along"
+  ],
+  "sermon": [
+   "we came a long way to be cold together",
+   "the hull holds because somebody checked it. be somebody",
+   "look after the ones next to you. nobody else is coming",
+   "every light on this station was left on by a person",
+   "the void asks for nothing. people do. answer them",
+   "we are paid by the hour and forgiven by the minute"
+  ],
+  "lend": [
+   "thought you might like this one {first}",
+   "bring it back when youve read it {first}",
+   "this one has a good ending {first}"
+  ],
+  "press.ask": [
+   "{first}, what happened today, for the paper",
+   "anything for the news {first}? whats going on",
+   "{first}, got any news for me"
+  ],
+  "news.end": [
+   "Head Office has not commented",
+   "More when there is more",
+   "If you saw it, come to the newsroom",
+   "Stay safe out there"
+  ],
+  "plea": [
+   "{who} has sat long enough for {why}",
+   "{who} has been held long enough for {why}, let them out"
+  ],
+  "plea.no": [
+   "{who} stays where they are",
+   "no. {who} can wait like everyone else"
+  ],
+  "plea.yes": [
+   "fine. {who} can go, this once",
+   "letting {who} out early. dont make me regret it"
   ]
  },
  "styles": {

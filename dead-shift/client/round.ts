@@ -1,10 +1,13 @@
 // The shape of the shift on screen: the shuttle clock, announcements, a hidden job and its shop, handcuffs, records, and how it ended.
-import { JOB } from '../sim/content.ts';
+import { DEPARTMENTS, JOB } from '../sim/content.ts';
+import office from '../content/ours/office.json' with { type: 'json' };
 import uplink from '../content/generated/uplink.json' with { type: 'json' };
 import { icon } from './atlas.ts';
 import { $, buzz, h, settings } from './dom.ts';
 import { store } from './net.ts';
 
+const LEVELS = office.levels;
+type Level = keyof typeof LEVELS;
 type Send = (m: object) => void;
 type Kid = Node | string | null | false;
 export interface Role { tc: number; words: string[]; goals: [string, number][]; shop: [string, number][] }
@@ -14,17 +17,20 @@ const WARES = new Map((uplink.items as Ware[]).map((i) => [i.id, i]));
 
 /** What this device has been told about the round. Nothing here is known to anybody else. */
 export class Shift {
-  ship: { state: string; due: number; at: string; out: number; watch?: string; sup?: number; free?: number } = { state: 'idle', due: 0, at: '', out: 0 };
+  ship: { state: string; due: number; at: string; out: number; watch?: string; sup?: number; free?: number; alert?: string } = { state: 'idle', due: 0, at: '', out: 0 };
   role: Role | null = null; ended: any = null; private cat = ''; private who = ''; private why = ''; private asked = false; private said = '';
   clear() { this.ship = { state: 'idle', due: 0, at: '', out: 0 }; this.role = null; this.ended = null; this.asked = false; document.querySelector('#end')?.remove(); }
 
   // ---- shuttle clock and announcements ----------------------------------------------------
   /** Kept up to date a few times a second. `now` is the shift's own clock. */
   clock(now: number) {
-    const el = document.querySelector<HTMLElement>('#ship'); if (!el) return; const { state, due } = this.ship, left = Math.max(0, due - now);
+    const el = document.querySelector<HTMLElement>('#ship'); if (!el) return; const lv = LEVELS[(this.ship.alert ?? 'green') as Level], al = document.querySelector<HTMLElement>('#alert'); if (al && al.dataset.v !== lv.name) { al.dataset.v = lv.name; al.textContent = lv.name === 'Green' ? '' : `Alert ${lv.name.toLowerCase()}`; al.style.color = lv.color; } const { state, due } = this.ship, left = Math.max(0, due - now);
     const text = state === 'called' ? `Shuttle in ${mmss(left)}` : state === 'docked' ? `Shuttle leaves in ${mmss(left)}` : state === 'flight' ? `Home in ${mmss(left)}` : '';
     if (el.textContent !== text) el.textContent = text; el.classList.toggle('hot', state === 'docked');
   }
+  /** What the newsroom has printed, newest first. */
+  news: { title: string; text: string; by: string; at: number }[] = [];
+  drawNews(): Kid[] { return this.news.length ? this.news.map((s, i) => h('details', { class: 'story', open: i === 0 }, h('summary', {}, s.title), h('p', { class: 'hint' }, `${s.by}, ${mmss(s.at)} into the shift`), s.text.split(/\n+/).map((t) => h('p', {}, t)))) : [h('p', { class: 'hint' }, 'No news yet. Stories come from the Newsroom.')]; }
   announce(m: { n: string; x: string; tone?: string }) {
     document.querySelector('#news')?.remove(); buzz(m.tone === 'bad' ? [40, 60, 40, 60, 40] : 25);
     const el = h('div', { id: 'news', class: m.tone ?? 'info', role: 'alert', onclick: () => el.remove() }, h('b', {}, m.n), h('p', {}, m.x)); $('#hud').append(el);
@@ -64,7 +70,19 @@ export class Shift {
       frame(u.n, h('p', { class: 'big' }, st), ...(!u.ok ? [no] : [
         u.state === 'idle' && (u.why ? h('p', { class: 'hint' }, u.why) : h('div', { class: 'stack' }, why, h('button', { class: 'wide warn', onclick: () => { set('call', { s: this.why })(); this.why = ''; } }, 'Call the evacuation shuttle'))),
         u.recall && h('button', { class: 'wide', onclick: set('recall') }, 'Send it back'),
+        u.speak && h('div', {}, h('p', { class: 'hint' }, `Alert level: ${LEVELS[u.alert as Level]?.name ?? ''}`), h('div', { class: 'row' }, (Object.keys(LEVELS) as Level[]).filter((l) => l !== u.alert).map((l) => h('button', { class: 'pill level', style: { '--c': LEVELS[l].color }, onclick: set('alert', { s: l }) }, LEVELS[l].name)))),
         u.speak && h('div', { class: 'stack' }, say, h('button', { class: 'wide', onclick: () => { set('speak', { s: this.said })(); this.said = ''; say.value = ''; } }, 'Announce it'))])); return true;
+    }
+    if (u.kind === 'idcard') {
+      if (!u.ok) { frame(u.n, no); return true; }
+      if (!u.card) { frame(u.n, h('p', { class: 'big' }, 'No card'), h('p', { class: 'hint' }, 'Take the card you want to change in your hand, then use this computer again. Your own card stays on you, and says what you may give away.')); return true; }
+      const has = new Set<string>(u.card.a), depts = [...new Set<string>(u.jobs.map((j: string[]) => j[2]))], pick = h('select', { 'aria-label': 'Job', onchange: () => { if (pick.value) set('job', { s: pick.value })(); } }, h('option', { value: '' }, 'Choose a job'), depts.map((d) => h('optgroup', { label: DEPARTMENTS[d]?.name ?? d }, u.jobs.filter((j: string[]) => j[2] === d).map((j: string[]) => h('option', { value: j[0], selected: j[0] === u.card.j }, j[1])))));
+      frame(u.n, h('p', { class: 'big' }, `${u.card.n || 'Nobody'}. ${JOB[u.card.j]?.name ?? 'No job'}`), h('div', { class: 'stack' }, pick), h('p', { class: 'hint' }, 'A job sets the usual access. Tap below to add or take away single doors.'),
+        h('div', { class: 'keys' }, u.access.map(([id, name, can]: [string, string, number]) => h('button', { class: `pill${has.has(id) ? ' on' : ''}`, disabled: !can, 'aria-pressed': String(has.has(id)), onclick: set('access', { s: id }) }, name)))); return true;
+    }
+    if (u.kind === 'news') {
+      const head = h('input', { maxLength: 25, placeholder: 'Headline', 'aria-label': 'Headline', value: this.why, oninput: () => { this.why = head.value; } }), body = h('textarea', { maxLength: 2048, rows: 5, placeholder: 'What happened?', 'aria-label': 'Story', oninput: () => { this.said = body.value; } }); body.value = this.said;
+      frame(u.n, ...(!u.ok ? [no] : [h('div', { class: 'stack' }, head, body, h('button', { class: 'wide', onclick: () => { if (!head.value.trim() || !body.value.trim()) return; set('publish', { s: `${head.value}\n${body.value}` })(); this.why = this.said = ''; head.value = body.value = ''; } }, 'Print it')), h('p', { class: 'hint' }, 'Everybody gets it on their PDA, and most of them believe it.')]), ...this.drawNews()); return true;
     }
     if (u.kind === 'records') {
       const LABEL: Record<string, string> = { none: 'Clear', suspected: 'Suspected', wanted: 'Wanted', detained: 'Detained', paroled: 'Paroled', discharged: 'Discharged' }, c = u.l.find((i: any) => i.n === this.who);

@@ -20,7 +20,7 @@ export type Event = { k: 'hit'; who: string; id: number; by: string; how: string
 export interface Percepts { people: SeenPerson[]; things: SeenThing[]; gone: number[]; tiles: SeenTile[]; fire: number[]; events: Event[]; lit: boolean }
 /** How it feels to be this body right now: what a player reads off their own screen. */
 export interface Feel {
-  x: number; y: number; hp: number; tired: number; state: 0 | 1 | 2; down: boolean; alerts: string[]; foe: string; busy: boolean; seat: number; inside: number; pulling: number; /** What is left in a machine's battery, in per cent. */ power: number; active: 0 | 1; combat: boolean; cuffed: boolean; free: number;
+  x: number; y: number; hp: number; tired: number; state: 0 | 1 | 2; down: boolean; alerts: string[]; foe: string; busy: boolean; seat: number; inside: number; pulling: number; /** What is left in a machine's battery, in per cent. */ power: number; active: 0 | 1; /** Somebody is playing within earshot. */ music: boolean; combat: boolean; cuffed: boolean; free: number;
   hands: (Item | null)[]; worn: Record<string, Item>; channels: string[]; offer: { from: string; id: number; item: Item } | null;
 }
 export interface Heard { from: number; name: string; text: string; ch: string; near: boolean }

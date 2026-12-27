@@ -17,6 +17,7 @@ import { eat, handOver, pourInto, slice, tip, tintOf, useOnThing, volume } from 
 import { force, forceable, has, make, take, workFloor, workThing, workTile } from './build.ts';
 import { cuff, emag, loose, resist, scan, strip, touchMark, uncuff, wipe } from './crime.ts';
 import { prime } from './blast.ts';
+import { bless, plays, strike } from './office.ts';
 import { ALIVE, IN_CRIT, IS_DEAD, begin, die, heal, hurtBody, putOut, revive, roll, toggleInternals, wounds } from './life.ts';
 import { closeDoor, closeLocker, isDown, letGo, openLocker, scatter, stand, tryDoor } from './systems.ts';
 
@@ -143,6 +144,7 @@ export function tap(w: World, a: Ent, t: Ent): boolean {
   if (/^CryoPod/.test(t.p) && b.pulling) return intoPod(w, a, t);
   if (!t.holder && !t.body) { const did = useMachine(w, a, t, held); if (did != null) return did; }
   if (t.stock) { if (t.powered === false) { w.tell(a.id, 'It has no power.', 'warn'); return false; } b.ui = t.id; w.sound('keyboard', t.x, t.y, 0.3, 5); return true; }
+  if (t.body && held?.p === 'Bible' && t !== a) return bless(w, a, t, held);
   if (t.body && held) { const did = treat(w, a, t, held); if (did != null) return did; }
   if (t.body) return held ? offer(w, a, t, held) : t.id === a.id ? false : pat(w, a, t);
   if (t.core) return touchCore(w, a, t, held);
@@ -431,6 +433,7 @@ function useInHand(w: World, a: Ent, t: Ent): boolean {
   if (t.def.storage || t.text != null || t.def.pda) { a.body!.ui = t.id; w.sound(t.def.storage ? 'rustle' : 'page', a.x, a.y, 0.3, 5); return true; }
   if (t.p === 'DoorElectronics') { a.body!.ui = t.id; w.sound('click', a.x, a.y, 0.3, 4); return true; }
   if (t.def.scanner === 'gas') { a.body!.ui = t.id; w.sound('scanner', a.x, a.y, 0.4, 5); return true; }
+  if (plays(t)) return strike(w, a, t);
   if (t.def.useSound) { w.sound(/Horn/.test(t.def.useSound) ? 'horn' : /pen/i.test(t.def.useSound) ? 'pen' : 'squeak', a.x, a.y, 0.8, 10); return true; }
   if (t.def.clothing?.quickEquip) return equip(w, a, t);
   w.tell(a.id, describe(w, a, t));

@@ -1,0 +1,17 @@
+{
+ "levels": {
+  "green": { "name": "Green", "color": "#7cfc6a", "tone": "info", "text": "The station is at ease. Carry on with your work." },
+  "blue": { "name": "Blue", "color": "#4aa3ff", "tone": "warn", "text": "There may be an enemy aboard. Security may search people at random. Keep your ID where it can be seen." },
+  "yellow": { "name": "Yellow", "color": "#ffd34d", "tone": "warn", "text": "The station itself is damaged. Everybody should follow what engineering tells them, and keep out of broken rooms." },
+  "violet": { "name": "Violet", "color": "#b98cff", "tone": "warn", "text": "There is a medical emergency. Everybody should follow what medical tells them. Report anyone who is ill or hurt." },
+  "red": { "name": "Red", "color": "#ff5a3c", "tone": "bad", "text": "There is a confirmed enemy aboard. Do as security says, stay in your department, and do not go about alone." }
+ },
+ "news": { "wait": 20, "title": 25, "body": 2048, "keep": 20 },
+ "bible": {
+  "wait": 10, "miss": 0.34,
+  "good": { "Blunt": -5, "Piercing": -5, "Slash": -5, "Heat": -5, "Cold": -5, "Shock": -5 },
+  "bad": { "Blunt": 5, "Piercing": 5, "Slash": 5, "Asphyxiation": 15 },
+  "other": { "Heat": 10 }
+ },
+ "tunes": { "every": 4, "range": 10, "kinds": [["Guitar|Violin|Banjo", "tune_strings"], ["Sax|Harmonica|Trumpet|Flute", "tune_reed"], [".", "tune_bells"]] }
+}

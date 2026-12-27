@@ -16,12 +16,12 @@ export type Act =
   | 'whereperson' | 'whereplace' | 'whereitem' | 'whodid' | 'whathappened' | 'when' | 'opinion' | 'accuse' | 'question' | 'wantitem'
   | 'follow' | 'come' | 'stop' | 'goto' | 'fix' | 'heal' | 'bring' | 'clean' | 'attackorder' | 'silly' | 'leave' | 'wait' | 'helpme' | 'work' | 'start'
   | 'alibi' | 'whereyou' | 'halt' | 'bribe' | 'blackmail' | 'charm' | 'callshuttle' | 'innocent' | 'tip'
-  | 'fire' | 'breach' | 'noair' | 'hurt' | 'dead' | 'attack' | 'dark' | 'cold' | 'shut' | 'engineon' | 'claim' | 'fixed' | 'clear' | 'hungry' | 'needs' | 'mail' | 'mess' | 'crystal' | 'huh' | 'never' | 'unknown';
+  | 'fire' | 'breach' | 'noair' | 'hurt' | 'dead' | 'attack' | 'dark' | 'cold' | 'shut' | 'engineon' | 'claim' | 'fixed' | 'clear' | 'hungry' | 'needs' | 'mail' | 'mess' | 'crystal' | 'invite' | 'comfort' | 'askcard' | 'plea' | 'huh' | 'never' | 'unknown';
 export interface Meant { act: Act; text: string; who: string[]; area: string; item: string; what: string; named: boolean; question: boolean; urgent: boolean }
 
 const ORDER: Act[] = ['follow', 'come', 'stop', 'goto', 'fix', 'heal', 'bring', 'clean', 'attackorder', 'silly', 'leave', 'wait', 'work', 'start'];
 export const isOrder = (a: Act) => ORDER.includes(a);
-export const isNews = (a: Act) => /^(fire|breach|noair|hurt|dead|attack|dark|cold|engineon|claim|fixed|clear|hungry|needs|shut|crystal|mail|mess|accuse|tip|alibi)$/.test(a);
+export const isNews = (a: Act) => /^(fire|breach|noair|hurt|dead|attack|dark|cold|engineon|claim|fixed|clear|hungry|needs|shut|crystal|mail|mess|accuse|tip|alibi|invite|comfort|plea)$/.test(a);
 
 /** Works out what somebody meant. `crew` are the names on the crew list; `me` is the listener. */
 export function understand(raw: string, me: string, speaker: string, crew: string[]): Meant {
@@ -36,6 +36,13 @@ export function understand(raw: string, me: string, speaker: string, crew: strin
   const item = ITEMS.find((i) => i.re.test(text)), t = text.trim(), has = (re: RegExp) => re.test(text), q = t.includes('?') || /^(\w+ )?(who|where|what|when|why|how|do|does|did|is|are|can|could|have|has|any|anyone|will|which)\b/.test(t);
   const mean = (act: Act, what = ''): Meant => ({ act, text: raw, who: others, area, item: item?.name ?? '', what, named, question: q, urgent: /!|\b(now|quick|hurry|emergency|asap|please help)\b/.test(text) });
   const other = others.find((n) => n !== speaker);
+
+  // Asking everybody along, a kind word, a card to be changed, and a word on somebody's behalf.
+  if (area && has(/\b(all welcome|everybody welcome|everyone welcome|come and (listen|watch|hear|talk)|come along)\b/)) return mean('invite');
+  if (has(/\b(you did what you could|it will pass|breathe with me|nobody could have done more|you are not alone|(it will|itll) be (ok|okay|alright|all right)|take your time i|calm down)\b/)) return mean('comfort');
+  if (has(/\blet me have your (card|pda|id)\b/)) return mean('askcard');
+  if (other && has(/\bhas (sat|been held|been in there) long enough\b|\blet (him|her|them) out\b/)) return mean('plea');
+  if (has(/\b(looking for work|any work going|need a job|want a job|give me a job)\b/) && !q || has(/\bany work going\b/)) return mean('needs', 'job');
 
   // The law, and ways round it.
   if (has(/\b(security|sec),? .* (is walking about with|has) a\b|\bis \w+( \w+)? meant to have\b|\b(just stole|thief in|took a|has a) .*\b/) && other && !q || (other && has(/\bis walking about with\b|\bmeant to have a\b/))) return mean('tip', /stole|thief|took/.test(text) ? 'theft' : 'contraband');
