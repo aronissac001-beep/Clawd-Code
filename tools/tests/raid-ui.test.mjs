@@ -12,6 +12,7 @@ import { undraftAll, draftVeto } from '../../js/game/people/draft.js';
 import { roomsPass } from '../../js/game/world/rooms.js';
 import { threatZ, jumpToEdge, draftAll, chipView } from '../../js/ui/threatui.js';
 import { threatViews } from '../../js/game/threat/warnings.js';
+import { EntityLayer } from '../../js/engine/render/entities.js';
 import { ALERT_RULES } from '../../js/ui/alerts.js';
 import { reportCrime } from '../../js/game/colony/justice.js';
 import { generateColonist, spawnColonist } from '../../js/game/people/colonists.js';
@@ -106,4 +107,15 @@ test('crimes with nobody to hear them raise an alert that opens Justice; a Warde
   assert.ok(a && a.target.open === 'justice', JSON.stringify(a));
   assert.equal(applyCommand(s, { t: 'warden', colId: s.col[0].id }).ok, true);
   assert.equal(row.test(s), null);
+});
+
+test('someone who comes back into view is drawn where they stand, not gliding in from where they were last seen', () => {
+  const mv = EntityLayer.prototype.moved, self = { motion: new Map() };
+  mv.call(self, 'c1', 100, 100, 10);
+  let m = mv.call(self, 'c1', 104, 100, 11);
+  assert.deepEqual([m.px, m.x], [100, 104], 'a step is drawn as a step');
+  m = mv.call(self, 'c1', 420, 300, 12);
+  assert.deepEqual([m.px, m.py, m.x, m.y], [420, 300, 420, 300], 'far off');
+  m = mv.call(self, 'c1', 440, 300, 200);
+  assert.equal(m.px, 440, 'not drawn for a while');
 });

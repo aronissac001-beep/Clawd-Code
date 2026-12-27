@@ -125,8 +125,11 @@ export class EntityLayer {
     let m = this.motion.get(key);
     if (!m) { m = { px: x, py: y, x, y, tick, anim: 0, face: 1, walk: 0 }; this.motion.set(key, m); return m; }
     if (m.tick !== tick) {
-      m.px = m.x; m.py = m.y; m.tick = tick;
       const dx = x - m.x, dy = y - m.y, d = Math.abs(dx) + Math.abs(dy);
+      // last drawn long ago or far off (they were on another level or off the screen): draw them where they are. Gliding in
+      // from the old spot, a paused picture showed people and foes tiles away from where a tap finds them.
+      const stale = tick - m.tick > 24 || d > 64;
+      m.px = stale ? x : m.x; m.py = stale ? y : m.y; m.tick = tick;
       m.x = x; m.y = y;
       if (dx > 0.05) m.face = 1; else if (dx < -0.05) m.face = -1;
       m.walk = d > 0.04 ? 1 : 0; m.anim += d / 6;
