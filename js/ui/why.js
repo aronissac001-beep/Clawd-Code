@@ -11,7 +11,7 @@
 // - openIdle(ctx): the Idle sheet the idle alert opens: who stands idle and what the hold waits on, each row a tap away.
 // Words why.* (js/ui/strings-en.js). t-keys: why.*
 import { def, all, structDef } from '../game/core/content.js';
-import { categoryOf } from '../game/work/items.js';
+import { categoryOf, matFits } from '../game/work/items.js';
 import { needFilter, remaining, openNeeds } from '../game/work/construct.js';
 import { billWanted } from '../game/work/bills.js';
 import { t } from './strings.js';
@@ -34,7 +34,7 @@ const lc = (x) => String(x).charAt(0).toLowerCase() + String(x).slice(1);
 export function needName(f, count = 1) {
   if (f.cat) return lc(CAT(f.cat));
   const n = (count | 0) > 1 ? plural(f.k, lc(ITEM(f.k))) : lc(ITEM(f.k));
-  return f.m ? `${lc(MAT(f.m))} ${n}` : n;
+  return f.m && f.m !== f.k ? `${lc(MAT(f.m))} ${n}` : n;
 }
 /** v0.9.9: "unfired mugs" for more than one of a countable item (stacks of 25 or fewer: mugs, hides, gems, meals,
  *  tools); bulk goods (wood, ore, clay) and names already plural ("Iron ingots", "Berries") stay as they are. */
@@ -47,7 +47,7 @@ export function plural(k, name) {
   if (/lf$/.test(name)) return name.slice(0, -1) + 'ves';
   return name + 's';
 }
-const fits = (it, f) => (f.k ? it.k === f.k : categoryOf(it.k) === f.cat) && (f.m === undefined || f.m === null || it.m === f.m);
+const fits = (it, f) => (f.k ? it.k === f.k : categoryOf(it.k) === f.cat) && matFits(it, f.m);
 /** Units of f anywhere in the hold, not forbidden (stockpiled or lying about: haulers fetch either). */
 export function haveOf(s, f) {
   let n = 0;
