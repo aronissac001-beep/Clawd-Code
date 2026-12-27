@@ -7,7 +7,7 @@
 //      the stone pile), the poses pose.play / pose.recite / pose.dance are registered with 2 frames each;
 //   2. palette unchanged: js/engine/art/palette.js is byte-identical to the committed HEAD.
 // Browser (the real page, ?debug=1&tavern=1):
-//   3. every tavern key drawn into a cell has pixels, and every opaque pixel is a palette colour or the bake's ink;
+//   3. every tavern key drawn into a cell has pixels, and every opaque pixel is a colour of the new look (lib/look-colours.mjs), none of the old palette;
 //   4. each pose's two frames differ; the vessel stack grows with the count;
 //   5. no console errors. Contact sheet: tools/out/render/tavern-sheet.png.
 // Exit 0 pass, 1 fail, 2 browser unavailable.
@@ -62,8 +62,11 @@ page.on('pageerror', (e) => errs.push(e.message.slice(0, 200)));
 await page.goto(srv.url + '?debug=1&tavern=1');
 await page.waitForTimeout(600);
 const res = await page.evaluate(async () => {
-  const I = await import('/js/engine/art/index.js'), P = await import('/js/engine/art/palette.js');
-  const pal = new Set(Object.values(P.PAL).map((c) => c.toLowerCase()));
+  const I = await import('/js/engine/art/index.js');
+  const { offLook, lookGap, LOOK_NEAR } = await import('/tools/lib/look-colours.mjs');
+  // people are not baked through the swap (plainKey): they wear their own colours, which are the named palette's or near the look
+  const P = await import('/js/engine/art/palette.js'), own = new Set(Object.values(P.PAL).map((c) => c.toLowerCase()));
+  const off1 = (key, h, r, g, b) => (key.startsWith('pose.') ? !own.has(h) && lookGap(r, g, b) > LOOK_NEAR : offLook(r, g, b));
   const hex = (r, g, b) => '#' + [r, g, b].map((v) => v.toString(16).padStart(2, '0')).join('');
   const cells = [
     ['struct.tapkeg', {}], ['struct.cuprack', {}], ['struct.dancefloor', {}], ['struct.tavsign', {}], ['struct.tavern', {}],
@@ -86,7 +89,7 @@ const res = await page.evaluate(async () => {
     for (let i = 0; i < d.length; i += 4) {
       if (d[i + 3] === 0) continue;
       n++; sig = (sig * 31 + d[i] + d[i + 1] * 3 + d[i + 2] * 7 + i) >>> 0;
-      if (d[i + 3] === 255) { const h = hex(d[i], d[i + 1], d[i + 2]); if (!pal.has(h)) { off++; if (offs.size < 4) offs.add(h); } }
+      if (d[i + 3] === 255) { const h = hex(d[i], d[i + 1], d[i + 2]); if (off1(key, h, d[i], d[i + 1], d[i + 2])) { off++; if (offs.size < 4) offs.add(h); } }
     }
     out.push({ key, o: JSON.stringify(o), drew, n, off, offs: [...offs], sig });
     sg.drawImage(c, (k % cols) * C, Math.floor(k / cols) * C);
@@ -101,7 +104,7 @@ writeFileSync(join(OUT, 'tavern-sheet.png'), Buffer.from(png.split(',')[1], 'bas
 const empty = res.filter((r) => !r.drew || r.n < 12);
 add('every tavern key draws pixels', !empty.length, empty.length ? empty.map((r) => r.key + r.o).join(', ') : res.map((r) => `${r.key}${r.o === '{}' ? '' : r.o}:${r.n}`).join(' '));
 const offP = res.filter((r) => r.off);
-add('opaque pixels are palette colours', !offP.length, offP.length ? offP.map((r) => `${r.key} ${r.off} (${r.offs.join(' ')})`).join('; ') : 'all cells');
+add('opaque pixels are colours of the new look, none of the old palette', !offP.length, offP.length ? offP.map((r) => `${r.key} ${r.off} (${r.offs.join(' ')})`).join('; ') : 'all cells');
 const pairs = ['play', 'recite', 'dance'].map((k) => { const a = res.filter((r) => r.key === 'pose.' + k); return [k, a.length === 2 && a[0].sig !== a[1].sig]; });
 const mugs = res.filter((r) => r.key === 'item.woodmug'), gob = res.filter((r) => r.key === 'item.goblet');
 add('pose frames differ; vessel stacks grow', pairs.every((p) => p[1]) && mugs[1].n > mugs[0].n && gob[1].n > gob[0].n, `${pairs.map((p) => p[0] + (p[1] ? ' ok' : ' SAME')).join(', ')}; mugs ${mugs.map((r) => r.n).join(' < ')}, goblets ${gob.map((r) => r.n).join(' < ')}`);
