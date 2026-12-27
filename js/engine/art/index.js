@@ -151,13 +151,13 @@ export function kitSprite(key, scale, o = {}) {
 }
 
 const LINE_SET = new Set(LINE);   // W6.6 mine-cart line pieces (rails joined by mask)
-const WALLISH = new Set(['wall', 'mortarwall', 'door', 'palisade', 'rwall', 'embrasure', 'window', 'stonedoor', 'gate', 'fence', 'fencegate']);
+const WALLISH = new Set(['wall', 'mortarwall', 'panel_wall', 'door', 'palisade', 'rwall', 'embrasure', 'window', 'stonedoor', 'padded_door', 'draft_curtain', 'gate', 'fence', 'fencegate']);
 // Full-height pieces (wall blocks, doors, the gate): a wall block joins only these and rock. A fence is low, so
 // a wall beside one keeps its edge and its face (it used to drop its face over a fence: a strip of bare ground
 // between the cap and the rails); fences and doors still join every WALLISH piece.
-const FULL = new Set(['wall', 'mortarwall', 'door', 'palisade', 'rwall', 'embrasure', 'window', 'stonedoor', 'gate']);
-const BLOCKISH = new Set(['wall', 'mortarwall', 'palisade', 'rwall', 'embrasure', 'window']);
-const DOORISH = new Set(['door', 'stonedoor', 'gate', 'fencegate']);
+const FULL = new Set(['wall', 'mortarwall', 'panel_wall', 'door', 'palisade', 'rwall', 'embrasure', 'window', 'stonedoor', 'padded_door', 'draft_curtain', 'gate']);
+const BLOCKISH = new Set(['wall', 'mortarwall', 'panel_wall', 'palisade', 'rwall', 'embrasure', 'window']);
+const DOORISH = new Set(['door', 'stonedoor', 'padded_door', 'draft_curtain', 'gate', 'fencegate']);
 /** wallMask bit 4: the south neighbour is natural rock (a wall block's cap then runs down to the rock's top). */
 export const ROCK_S = 16;
 /**
@@ -188,7 +188,7 @@ function doorOpen(s, b) {
 }
 /** Bed blanket colour (by building id) and the stone joint pattern of walls (by tile). */
 // W7.3: walls also carry a weathering level 0-3 (kit.js weatherOf, by tile only) in bits 1-2
-const WEATHERED = new Set(['wall', 'mortarwall', 'palisade', 'rwall', 'embrasure', 'window']);
+const WEATHERED = new Set(['wall', 'mortarwall', 'panel_wall', 'palisade', 'rwall', 'embrasure', 'window']);
 const variantOf = (b) => (b.def === 'bed' ? b.id & 3 : ((b.x * 7 + b.y * 3) & 1) | (WEATHERED.has(b.def) ? weatherOf(b) << 1 : 0));
 
 /** Pixel scaffold over a frame being built (w tiles wide): poles, a cross brace and a plank. */

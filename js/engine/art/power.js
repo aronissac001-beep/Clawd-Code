@@ -181,6 +181,12 @@ const WORK = {
     p.hl(3, -13, 10, IR[2]); p.px(8, -15, IR[1]); p.ring(8, -8, 3, P.teal);
   },
   millrace(p, W, Hh, o, f) { // a stone-lined race across the footprint with an undershot wheel turning in it
+    if (Hh > W) { // turned: the water runs toward the viewer, the wheel edge on
+      block(p, 4, 0, 5, Hh, GR); block(p, W - 9, 0, 5, Hh, GR); p.rect(9, 0, W - 18, Hh, WA[1]); p.vl(9, 0, Hh, WA[0]);
+      for (let y = 2 + ((f * 3) & 7); y < Hh - 2; y += 8) { p.vl(12, y, 2, WA[2]); p.vl(18, y + 4 < Hh - 2 ? y + 4 : y, 2, WA[2]); p.px(15, y + 1, P.mist); }
+      const cy = Hh - 26; p.rect(3, cy - 2, 26, 3, IR[1]); p.hl(3, cy - 2, 26, IR[3]); p.rect(12, cy - 13, 8, 24, DW[1]); p.vl(12, cy - 13, 24, DW[2]); for (let y = cy - 12 + (f & 1) * 2; y < cy + 10; y += 4) p.rect(11, y, 10, 2, WD[2]);
+      return;
+    }
     const vy = (Hh >> 1) - 2;
     block(p, 0, vy - 6, W, 4, GR); block(p, 0, vy + 8, W, 6, GR);
     race(p, 0, vy - 2, W, 10, f);

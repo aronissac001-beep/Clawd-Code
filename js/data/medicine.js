@@ -6,7 +6,7 @@
 export const DATA = {
   structure: [
     { id: 'medchest', name: 'Medicine chest', cat: 'civic', tags: ['civic'], kind: 'construct', size: [1, 1], cost: { wood: 24 }, work: 60, hp: 150,
-      band: 'village', tech: 'medicine2', flags: ['storage', 'flammable'], store: { stacks: 2, cats: ['medicine'] }, art: 'struct.strongbox', stage: '2',
+      band: 'village', tech: 'medicine2', flags: ['storage', 'flammable'], store: { stacks: 2, cats: ['medicine'] }, art: 'struct.medchest', stage: '2',
       text: 'Holds 50 medicine where the doctors work. With two infirmary beds and a surgery table it makes the room a hospital.' },
   ],
   thought: [

@@ -77,11 +77,11 @@ const magma = (id, name, cost, work, tech, workType, art, text) => ({ id, name, 
 
 export const DATA = {
   structure: [
-    magma('magma_smelter', 'Magma smelter', { block: 40, 'ingot:iron': 10 }, 240, 'steel', 'smith', 'struct.bloomery',
+    magma('magma_smelter', 'Magma smelter', { block: 40, 'ingot:iron': 10 }, 240, 'steel', 'smith', 'struct.magma_smelter',
       'Built next to an ember pool: smelts ore like a bloomery and burns no fuel.'),
-    magma('magma_kiln', 'Magma kiln', { block: 40 }, 200, 'pottery', 'craft', 'struct.kiln',
+    magma('magma_kiln', 'Magma kiln', { block: 40 }, 200, 'pottery', 'craft', 'struct.magma_kiln',
       'Built next to an ember pool: fires bricks and pottery like a kiln and a potter\'s wheel, with no fuel.'),
-    magma('magma_glass', 'Magma glass furnace', { block: 30, brick: 20 }, 240, 'glassblowing', 'craft', 'struct.glassworks',
+    magma('magma_glass', 'Magma glass furnace', { block: 30, brick: 20 }, 240, 'glassblowing', 'craft', 'struct.magma_glass',
       'Built next to an ember pool: makes glass and glassware like a glassworks, with no fuel.'),
   ],
   recipe: [

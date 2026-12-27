@@ -10,7 +10,8 @@
 // Every module is held to every rule: the roguelite's legacy baseline (and its warning-only mode) went
 // with the roguelite itself in Stage 2.9 (EMBERCROWN-FORTRESS.md 1.1).
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
-import { spawnSync } from 'node:child_process';
+import { execFile } from 'node:child_process';
+import { availableParallelism, tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { dirname, join, relative, resolve } from 'node:path';
 
@@ -53,18 +54,22 @@ for (const f of files) {
   }
 }
 
-const PROBE = join(ROOT, 'tools/lib/import-probe.mjs');
-for (const f of files) {
-  const r = rel(f);
-  const p = spawnSync(process.execPath, [PROBE, join(ROOT, r)], { cwd: ROOT, encoding: 'utf8', timeout: 20000 });
+// one process per module, a few at a time; Node keeps the compiled code between them
+const PROBE = join(ROOT, 'tools/lib/import-probe.mjs'), env = { ...process.env, NODE_COMPILE_CACHE: process.env.NODE_COMPILE_CACHE || join(tmpdir(), 'embercrown-compile-cache') };
+const probe = (r) => new Promise((done) => { execFile(process.execPath, [PROBE, join(ROOT, r)], { cwd: ROOT, encoding: 'utf8', timeout: 60000, env }, (_, stdout, stderr) => done({ stdout, stderr })); });
+const reports = new Array(files.length);
+let next = 0;
+await Promise.all(Array.from({ length: availableParallelism() }, async () => { while (next < files.length) { const i = next++; reports[i] = await probe(rel(files[i])); } }));
+files.forEach((f, i) => {
+  const r = rel(f), p = reports[i];
   let rep = null;
-  try { rep = JSON.parse(p.stdout.trim().split('\n').pop()); } catch (_) { push(r, `import probe failed: ${(p.stderr || p.stdout || '').slice(0, 300)}`); continue; }
+  try { rep = JSON.parse(p.stdout.trim().split('\n').pop()); } catch (_) { push(r, `import probe failed: ${(p.stderr || p.stdout || '').slice(0, 300)}`); return; }
   if (!rep.ok) push(r, `does not import headless: ${rep.error}`);
   for (const a of rep.allocs) push(r, `map-sized allocation at import: ${a}`);
   if (rep.globals.length) push(r, `adds globals at import: ${rep.globals.join(', ')}`);
   if (rep.timers) push(r, `starts ${rep.timers} timer(s) at import`);
   if (rep.console) push(r, `writes to the console at import (${rep.console}x)`);
-}
+});
 
 if (args.has('--json')) {
   console.log(JSON.stringify({ ok: !errors.length, checked: files.length, errors }, null, 1));
