@@ -77,6 +77,7 @@ const SETUP = async () => {
   const sh = window.__ecUI && window.__ecUI.shell; if (sh && sh.setSpeed) sh.setSpeed(0);
   const Ap = await import('/js/game/core/apply.js'), Con = await import('/js/game/work/construct.js');
   const Grid = await import('/js/game/core/grid.js'), M = await import('/js/game/world/mechanisms.js');
+  (await import('/js/game/colony/research.js')).grantTech(s, 'mechanisms');   // a lever moves two parts until the hold knows this, then four
   const hb = (s.colony.centre ? { x: s.colony.centre.x - 1, y: s.colony.centre.y - 1, z: s.colony.centre.z } : s.bld[s.colony.hearth.id]), z = hb.z | 0;
   const free = (x0, y0, w, hgt) => {
     for (let y = y0 - 1; y <= y0 + hgt; y++) for (let x = x0 - 1; x <= x0 + w; x++) {
@@ -148,7 +149,7 @@ async function runVp(browser, srv, which, vp, stubbed) {
   hits.push(await tapTile(page, L.x0, L.y0)); taps++;
   const pk1 = await peekText(page), acts1 = await peekActs(page);
   await screen('lever-peek');
-  if (await tapSel(page, '.ec-peek:not([hidden]) [data-act=link-start]')) taps++;
+  if (await tapSel(page, '.ec-peek:not([hidden]) [data-act=mech-fix]')) taps++;
   for (let k = 0; k < 3; k++) { hits.push(await tapTile(page, L.x0 + 2 + 2 * k, L.y0)); taps++; }
   const s1 = await page.evaluate(STATE);
   const bar = await page.evaluate(() => { const t = document.querySelector('[data-act=chip-link-src]'); return t ? t.textContent : null; });
@@ -165,12 +166,13 @@ async function runVp(browser, srv, which, vp, stubbed) {
   await page.waitForTimeout(250);
   const pk2 = await peekText(page);
   await screen('after-done');
-  flow('L2', 'tap a linked target again unlinks it; Undo relinks; Done shows the lever peek', s2a.links.length === 2 && un && s2b.links.length === 3 && done && pk2 && /3 linked/.test(pk2),
+  flow('L2', 'tap a linked target again unlinks it; Undo relinks; Done shows the lever peek', s2a.links.length === 2 && un && s2b.links.length === 3 && done && pk2 && /door.*door.*\+1 more/.test(pk2),
     `after re-tap ${s2a.links.length}, after Undo ${s2b.links.length}; peek "${pk2}"`);
 
   // L3: Pull
   const before = await page.evaluate(STATE);
-  const pull = await tapSel(page, '.ec-peek:not([hidden]) [data-act=lever-pull]');
+  // today's card: a button for each way the lever can stand; the one that is not on now
+  const pull = await tapSel(page, '.ec-peek:not([hidden]) [data-act^=mech-mode-]:not(.on)');
   const after = await page.evaluate(STATE);
   flow('L3', 'Pull from the peek changes the lever and its doors follow', pull && after.mode !== before.mode && after.doors.every((m) => m === after.mode),
     `mode ${before.mode} -> ${after.mode}; doors [${after.doors}]`);

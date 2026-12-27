@@ -11,7 +11,7 @@
 //   A3 Hold > Threats in 2 taps (Hold, Threats): a row per civ with its ladder word, what it heard and the next threshold
 //   A4 Settings > Threats: each switch toggles in 1 tap (the command is sent; a stand-in send is used while A's
 //      arrivalSet command is not in commands.js, and the detail says so); Show thresholds hides the numbers
-//   A5 Create world (one viewport): the Settled and Activity segments pick in 1 tap; the generated world is gv 2 with them
+//   A5 Create world (one viewport): the Settled and Activity segments pick in 1 tap; the generated world keeps them
 //   A6 the region card (one viewport): "Who can reach this site" lists the hostile sites in reach with their days
 // Plus the 14.4 probe (no horizontal overflow, targets >= 44 pt, text >= 14 px, no console errors) on each screen.
 // --root=dir serves another checkout (a copy with a requested change applied). Screenshots:
@@ -241,10 +241,10 @@ async function runVp(browser, srv, which, vp, opts) {
         const mine = window.__ec.state.realm.wid >>> 0, w = (await RS.listWorlds()).find((x) => (x.wid >>> 0) !== mine);   // not the setup's world
         if (!w) return null;
         const b = await RS.readRealmBytes(w.wid); if (!b) return null;
-        const r = await Rec.decodeRecord(b); return { gv: r.gv, settle: r.params.settle, activity: r.params.activity };
+        const r = await Rec.decodeRecord(b); return { gv: r.gv, latest: (await import('/js/data/realm/params.js')).REALM_GEN.latest, settle: r.params.settle, activity: r.params.activity };
       }).catch(() => null);
     }
-    flow('A5', 'Create world: Settled and Activity pick in 1 tap; the world is gv 2 with them', !!(on5[0] === 'true' && on5[1] === 'true' && on5[2] === 'false' && gv && gv.gv === 2 && gv.settle === 'crowded' && gv.activity === 'quiet'),
+    flow('A5', 'Create world: Settled and Activity pick in 1 tap; the new world keeps them', !!(on5[0] === 'true' && on5[1] === 'true' && on5[2] === 'false' && gv && gv.gv === gv.latest && gv.settle === 'crowded' && gv.activity === 'quiet'),
       `segments ${r5.segs.length}: ${r5.segs.join(' ')}; checked ${on5.join(',')}; stored ${JSON.stringify(gv)}`);
     await page.evaluate(() => { const E = document.querySelector('.ec-embark-host'); if (E) E.remove(); });
     // A6: the region card
