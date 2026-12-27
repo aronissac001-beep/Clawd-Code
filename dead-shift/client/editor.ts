@@ -13,7 +13,7 @@ import { MAP, useMap } from './state.ts';
 import type { State } from './state.ts';
 import type { View } from './view.ts';
 import { icon, tilePic } from './atlas.ts';
-import { buzz, glyph, h } from './dom.ts';
+import { buzz, glyph, h, redo } from './dom.ts';
 import { hasServer, keep, store } from './net.ts';
 
 type Tool = 'look' | 'room' | 'door' | 'window' | 'thing' | 'erase';
@@ -276,7 +276,7 @@ export class Editor {
 
   // ---- sheets --------------------------------------------------------------------------------------
   private shut() { this.sheet.hidden = true; this.sheet.replaceChildren(); }
-  private up(title: string, ...kids: (Node | null)[]) { this.sheet.hidden = false; this.sheet.replaceChildren(h('header', {}, h('h2', {}, title), h('button', { class: 'round flat', 'aria-label': 'Close', onclick: () => { buzz(6); this.shut(); } }, glyph('close'))), h('div', { class: 'body' }, ...kids)); }
+  private up(title: string, ...body: (Node | null)[]) { this.sheet.hidden = false; const same = this.sheet.querySelector('h2')?.textContent === title, kids = [h('header', {}, h('h2', {}, title), h('button', { class: 'round flat', 'aria-label': 'Close', onclick: () => { buzz(6); this.shut(); } }, glyph('close'))), h('div', { class: 'body' }, ...body)]; if (same) redo(this.sheet, ...kids); else this.sheet.replaceChildren(...kids); }
   private kindSheet(pick?: (k: Kind) => void) {
     const kinds = KINDS.filter((k) => !k.of), depts = Object.values(DEPARTMENTS).sort((a, b) => b.weight - a.weight), have = new Set(this.d.area.filter((a) => a).map((a) => this.d.rooms[a - 1].kind));
     this.up('Kind of room', ...depts.map((dp) => { const l = kinds.filter((k) => k.dept === dp.id); return l.length ? h('section', {}, h('h3', { class: 'dept' }, h('i', { style: { background: dp.color.slice(0, 7) } }), dp.id === 'Civilian' ? 'Public' : dp.name), h('div', { class: 'joblist' }, l.map((k) => h('button', { class: k.id === this.kind ? 'on' : '', onclick: () => { buzz(6); this.shut(); if (pick) pick(k); else { this.kind = k.id; this.strip(); } } }, k.name, have.has(k.id) ? h('small', {}, 'On board') : null)))) : null; }));

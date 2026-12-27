@@ -9,7 +9,7 @@ import { personLayers } from './view.ts';
 import { CHASSIS } from '../sim/silicon.ts';
 import { MAP, areaAt } from './state.ts';
 import { icon, portrait } from './atlas.ts';
-import { $, buzz, glyph, h, settings } from './dom.ts';
+import { $, buzz, glyph, h, redo, settings } from './dom.ts';
 import { keep, store } from './net.ts';
 import type { Shift } from './round.ts';
 import { KIND, stranger } from './round.ts';
@@ -59,7 +59,11 @@ export class Hud {
     this.drawHands();
     root.addEventListener('pointerdown', (e) => this.grab(e));
     // Readings refresh by themselves; hold that while a finger is on a button, or the tap would be lost.
-    $('#sheet').addEventListener('pointerdown', () => { this.pressing = true; }); for (const k of ['pointerup', 'pointercancel']) addEventListener(k, () => { if (this.pressing) setTimeout(() => { this.pressing = false; if (this.stale && this.sheet === 'panel') { this.stale = false; this.drawPanel(); } }, 60); });
+    // A phone cancels the pointer once a scroll begins, so for touches only the finger leaving counts.
+    const sheet = $('#sheet'), lift = () => { if (this.pressing) setTimeout(() => { this.pressing = false; }, 60); };
+    sheet.addEventListener('pointerdown', (e) => { this.pressing = true; const f = document.activeElement as HTMLElement | null; if (f && f !== e.target && /INPUT|TEXTAREA/.test(f.tagName) && this.sheet !== 'chat' && sheet.contains(f)) f.blur(); });
+    addEventListener('pointerup', lift); addEventListener('pointercancel', (e) => { if (e.pointerType !== 'touch') lift(); }); addEventListener('touchend', lift); addEventListener('touchcancel', lift); addEventListener('pointerdown', (e) => { if (e.isPrimary && !sheet.contains(e.target as Node)) this.pressing = false; }, true);
+    sheet.addEventListener('scroll', () => { this.rolled = performance.now(); }, { capture: true, passive: true }); sheet.addEventListener('input', (e) => { (e.target as HTMLElement).dataset.typed = '1'; });
   }
 
   // ---- how you feel ----------------------------------------------------------------
@@ -88,7 +92,7 @@ export class Hud {
     if (this.combat !== !!m.combat) { this.combat = !!m.combat; document.body.classList.toggle('combat', this.combat); $('#b-fight').classList.toggle('on', this.combat); $('#b-fight').setAttribute('aria-pressed', String(this.combat)); }
     $('#aim span').textContent = this.gun ? 'Aim' : 'Hit';
     if (JSON.stringify(was.gun) !== JSON.stringify(m.gun)) this.drawHands();
-    if (this.sheet === 'build' && JSON.stringify(was.make) !== JSON.stringify(m.make)) this.draw();
+    if (this.sheet === 'build' && JSON.stringify(was.make) !== JSON.stringify(m.make)) this.refresh();
     const key = JSON.stringify([m.hp, m.st, m.dead, m.al, m.pale, m.air, !!m.make, m.cuffs, m.free, m.shut, m.si, m.bat, m.fresh, m.pin, m.bt, m.gf]); if (key === this.felt) return; this.felt = key;
     const A = 'Interface/Alerts/', pic = (k: string) => portrait([{ key: A + k }]), al = new Set<string>(m.al);
     const words = ['Healthy', 'Lightly hurt', 'Hurt', 'Badly hurt', 'Barely standing'];
@@ -135,7 +139,7 @@ export class Hud {
     } else this.card('mortal', h('div', {}, h('b', {}, 'You are dead'), h('p', {}, 'You can stay with your body in case someone brings you back, or start again as somebody new. Only the dead hear you now.'), h('div', { class: 'row' }, h('button', { class: 'pill', onclick: () => { this.card('mortal'); this.ghost(); } }, 'Stay'), g?.l.some((q) => q[0] === 'stasis') ? h('button', { class: 'main', onclick: () => { buzz(20); this.send({ t: 'power', s: 'stasis' }); } }, 'Regenerate') : null, h('button', { class: g ? 'pill' : 'main', onclick: () => this.ask({ t: 'rejoin' }) }, 'New crew member'), h('button', { class: 'pill take', hidden: !this.shift.ship.free?.length, onclick: () => { this.card('mortal'); this.ghost(); this.come(); } }, 'Come back as…'))));
   }
   laws: [string, string][] = [];
-  setLaws(l: [string, string][]) { const was = this.laws; this.laws = l; if (this.sheet === 'laws') this.draw(); else if (was.length && JSON.stringify(was) !== JSON.stringify(l)) { buzz([40, 60, 40]); this.open('laws'); } }
+  setLaws(l: [string, string][]) { const was = this.laws; this.laws = l; if (this.sheet === 'laws') this.refresh(); else if (was.length && JSON.stringify(was) !== JSON.stringify(l)) { buzz([40, 60, 40]); this.open('laws'); } }
   private drawLaws() { this.frame('Your laws', h('ol', { class: 'laws' }, this.laws.map(([n, t]) => h('li', { class: n === '?' ? 'odd' : '' }, h('i', {}, n), h('span', {}, t)))), h('div', { class: 'row' }, h('button', { class: 'pill', onclick: () => { this.close(); this.send({ t: 'laws' }); } }, 'Say them aloud'), h('button', { class: 'pill', onclick: () => { this.close(); this.send({ t: 'laws', ch: 'Common' }); } }, 'Say them on the radio')), h('p', { class: 'hint' }, 'Follow them in this order. A law that breaks one above it does not count.')); }
   /** Where the AI can look: a room, or somebody on camera. */
   private drawWatch() {
@@ -154,7 +158,7 @@ export class Hud {
     const had = this.inv.hands[this.inv.active]?.id;
     this.inv = m; this.drawHands();
     if (this.throwing && had !== m.hands[m.active]?.id) this.setThrow(false);
-    if (this.sheet === 'bag') this.drawBag();
+    if (this.sheet === 'bag') this.refresh();
     if (this.sheet === 'chat') this.drawChat(false);
   }
   private item(i: ItemView, big = false) { return h('div', { class: `item${big ? ' big' : ''}${this.picked?.id === i.id ? ' picked' : ''}${i.on ? ' lit' : ''}`, 'data-item': i.id, title: i.n }, icon(i.p), i.c ? h('em', {}, i.c) : null); }
@@ -214,12 +218,12 @@ export class Hud {
   toggle(k: string) { if (this.sheet === k) this.close(); else this.open(k); }
   open(k: string) {
     if (this.sheet === 'panel' || this.sheet === 'bag') { if (this.ui) this.send({ t: 'close' }); this.ui = null; }
-    this.sheet = k; this.picked = null; $('#sheet').hidden = false; $('#sheet').className = k; document.body.dataset.sheet = k; this.draw(); this.onSheet($('#sheet').offsetHeight); this.closeRadial();
+    this.sheet = k; this.view = ''; this.picked = null; $('#sheet').hidden = false; $('#sheet').className = k; document.body.dataset.sheet = k; this.draw(); this.onSheet($('#sheet').offsetHeight); this.closeRadial();
   }
   close(tell = true) {
     if (!this.sheet) return;
     if (tell && this.ui) this.send({ t: 'close' });
-    this.ui = null; this.sheet = ''; this.picked = null; $('#sheet').hidden = true; delete document.body.dataset.sheet; this.onSheet(0); (document.activeElement as HTMLElement)?.blur?.();
+    this.ui = null; this.sheet = ''; this.view = ''; this.pressing = false; this.picked = null; $('#sheet').hidden = true; delete document.body.dataset.sheet; this.onSheet(0); (document.activeElement as HTMLElement)?.blur?.();
   }
   /** The dead may look over anybody's shoulder. */
   private ghost() {
@@ -233,14 +237,15 @@ export class Hud {
     this.card('come', h('div', {}, h('b', {}, 'Come back as'), h('p', {}, 'What you knew before is behind you.'), h('div', { class: 'kinds roles' }, l.map(([k, n, what, c]) => h('button', { onclick: () => { buzz(12); this.card('come'); this.ask({ t: 'take', k }); } }, k === 'borg' || k === 'xeno' || k === 'derelict' ? portrait(personLayers({ n: '', c: k === 'xeno' ? 'xenoborg_heavy' : 'robot', ...(k === 'derelict' && { wn: 1 }) } as Person)) : KIND[k] ? portrait(stranger(k)) : portrait(personLayers({ n: '', bt: k } as Person)), h('b', {}, n[0].toUpperCase() + n.slice(1), c > 1 ? h('i', {}, ` ×${c}`) : null), h('small', {}, what)))), h('button', { class: 'pill', onclick: () => this.card('come') }, 'Not now')));
   }
   watching(name = '') { for (const t of document.querySelectorAll<HTMLElement>('.take')) t.hidden = !this.shift.ship.free?.length; if (this.menuOf && document.querySelector('#come') && this.menuOf !== JSON.stringify(this.shift.ship.free ?? [])) this.come(); const e = document.querySelector('#watched'); if (e) e.textContent = name || 'Your body'; }
-  newRole() { $('#b-pda').classList.toggle('secret', !!this.shift.role); if (this.sheet === 'pda' && this.tab === 'Job') this.drawPda(); }
+  newRole() { $('#b-pda').classList.toggle('secret', !!this.shift.role); if (this.sheet === 'pda' && this.tab === 'Job') this.refresh(); }
   /** The call comes: you are one of them. */
   hired() {
     const s = this.shift.role?.side, v = KIND[this.shift.role?.k ?? ''], orders = !!this.shift.role?.goals.length; buzz([30, 80, 30, 80, 200]); this.close(); this.card('ghost-bar');
     this.card('hired', h('div', {}, h('b', {}, s ? SIDES[s.k].call : v ? v.call : 'The Undersigned have a job for you'), h('p', {}, s ? s.text : v ? v.text : 'You are a traitor. Your orders and a shop are in your PDA, and only you can see them.'), h('div', { class: 'row' }, h('button', { class: 'main', onclick: () => { this.card('hired'); this.tab = 'Job'; this.open('pda'); } }, v && this.shift.role?.shop.length ? 'Choose what you need' : (s || v) && !orders ? 'Read more' : 'Read the orders'), h('button', { class: 'pill', onclick: () => this.card('hired') }, 'Later'))));
   }
   private frame(title: Node | string, ...body: (Node | string | null)[]) {
-    $('#sheet').replaceChildren(h('header', {}, h('h2', {}, title), h('button', { class: 'round flat', 'aria-label': 'Close', onclick: () => this.close() }, glyph('close'))), h('div', { class: 'body' }, ...body));
+    const box = $('#sheet'), view = [this.sheet, this.ui?.id, this.sheet === 'pda' && this.tab].join(), same = view === this.view && !!box.firstChild; this.view = view;
+    const kids = [h('header', {}, h('h2', {}, title), h('button', { class: 'round flat', 'aria-label': 'Close', onclick: () => this.close() }, glyph('close'))), h('div', { class: 'body' }, ...body)]; if (same && this.sheet !== 'chat') redo(box, ...kids); else box.replaceChildren(...kids);
   }
   private draw() { ({ bag: () => this.drawBag(), chat: () => this.drawChat(true), pda: () => this.drawPda(), menu: () => this.drawMenu(), panel: () => this.drawPanel(), guide: () => this.drawGuide(), build: () => this.drawBuild(), laws: () => this.drawLaws(), watch: () => this.drawWatch() } as Record<string, () => void>)[this.sheet]?.(); }
 
@@ -251,13 +256,19 @@ export class Hud {
     if (b?.s) this.send({ t: 'verb', id: b.id, v: 'openBag' });
   }
   setPanel(m: any) {
-    if (!m.id) { if (this.ui) { this.ui = null; if (this.sheet === 'panel') this.close(false); else if (this.sheet === 'bag') this.drawBag(); } return; }
+    if (!m.id) { if (this.ui) { this.ui = null; if (this.sheet === 'panel') this.close(false); else if (this.sheet === 'bag') this.refresh(); } return; }
     const fresh = this.ui?.id !== m.id; this.ui = m;
-    if (m.kind === 'bag') { if (this.sheet === 'bag') this.drawBag(); else { this.sheet = ''; this.open2('bag', m); } }
+    if (m.kind === 'bag') { if (this.sheet === 'bag') this.refresh(); else { this.sheet = ''; this.open2('bag', m); } }
     else if (m.kind === 'pda') { this.ui = null; this.send({ t: 'close' }); this.open('pda'); }
-    else if (fresh || this.sheet !== 'panel') this.open2('panel', m); else if (this.pressing || (document.activeElement?.tagName === 'INPUT' && $('#sheet').contains(document.activeElement))) this.stale = true; else this.drawPanel();
+    else if (fresh || this.sheet !== 'panel') this.open2('panel', m); else this.refresh();
   }
-  private pressing = false; private stale = false;
+  private pressing = false; private stale = false; private rolled = -1e9; private view = '';
+  /** Draws the open sheet again because the station changed, but never under a finger, a rolling list or somebody typing. */
+  private refresh() {
+    const f = document.activeElement, busy = this.pressing || performance.now() - this.rolled < 180 || (!!f && /INPUT|TEXTAREA/.test(f.tagName) && $('#sheet').contains(f));
+    if (!busy) return this.draw(); if (this.stale) return; this.stale = true;
+    setTimeout(() => { this.stale = false; if (this.sheet) this.refresh(); }, 90);
+  }
   private open2(k: string, m: any) { this.ui = null; this.open(k); this.ui = m; this.draw(); this.onSheet($('#sheet').offsetHeight); }
 
   private drawBag() {
@@ -355,7 +366,7 @@ export class Hud {
     const chans = ['local', 'whisper', ...this.inv.ch, 'emote']; if (!chans.includes(this.channel)) this.channel = 'local';
     const chips = h('div', { class: 'chips', role: 'tablist' }, chans.map((c) => h('button', { class: c === this.channel ? 'on' : '', style: { '--c': chColor(c) } as any, role: 'tab', 'aria-selected': c === this.channel, onclick: () => { this.channel = c; this.drawChat(false); $('#say').focus(); } }, channelName(c))));
     chips.querySelectorAll('button').forEach((b, i) => b.style.setProperty('--c', chColor(chans[i])));
-    if (!full && $('#sheet .chips')) { $('#sheet .chips').replaceWith(chips); return; }
+    const old = $('#sheet [role=tablist]'); if (!full && old) { const x = old.scrollLeft; old.replaceWith(chips); chips.scrollLeft = x; return; }
     this.unread = 0; delete $('#b-chat').dataset.n;
     const input = h('input', { id: 'say', maxLength: 240, placeholder: 'Say something', autocomplete: 'off', value: this.draft, enterKeyHint: 'send', 'aria-label': 'Message', oninput: () => { this.draft = input.value; } });
     const go = () => { const text = input.value.trim(); if (!text) return; this.send({ t: 'say', ch: this.channel, text }); input.value = this.draft = ''; buzz(8); };
@@ -424,7 +435,7 @@ export class Hud {
 
   // ---- pop-ups --------------------------------------------------------------------------------
   toast(text: string, tone = '') { const b = $('#toasts'); for (const c of b.children) if (c.textContent === text) c.remove(); const el = h('p', { class: tone }, text); b.append(el); while (b.children.length > 3) b.firstChild!.remove(); setTimeout(() => el.remove(), 2600 + text.length * 35); }
-  card(id: string, ...kids: (Node | string)[]) { document.getElementById(id)?.remove(); if (kids.length && kids[0]) $('#cards').append(h('div', { id, class: 'card' }, ...kids)); }
+  card(id: string, ...kids: (Node | string)[]) { const old = document.getElementById(id); if (id === 'come' && old && kids[0]) return redo(old, ...(kids as Node[])); old?.remove(); if (kids.length && kids[0]) $('#cards').append(h('div', { id, class: 'card' }, ...kids)); }
   offer(m: any) {
     if (!m.item) return this.card('offer'); buzz([20, 60, 20]);
     const say = (yes: boolean) => () => { this.ask({ t: 'offer', yes }); this.card('offer'); };

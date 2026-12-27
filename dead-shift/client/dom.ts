@@ -35,3 +35,14 @@ export function applySettings() {
   document.documentElement.style.setProperty('--text', String(settings.text));
   document.body.classList.toggle('left', settings.left); document.body.classList.toggle('calm', settings.reduce);
 }
+/** Swaps a menu's contents for a fresh copy of the same menu, and leaves it where the reader had it: scrolled, unfolded and half typed. */
+export function redo(box: HTMLElement, ...kids: Node[]) {
+  type Mark = { e: Element; i: number }; const each = (sel: string, name: (e: any) => string) => { const seen = new Map<string, number>(), out = new Map<string, Mark>(); for (const e of box.querySelectorAll(sel)) { const n = name(e), i = seen.get(n) ?? 0; seen.set(n, i + 1); out.set(`${n}#${i}`, { e, i }); } return out; };
+  const rolls = () => each('*', (e) => `${e.tagName}.${e.classList[0] ?? ''}`), folds = () => each('details', (e) => e.querySelector('summary')?.textContent ?? ''), boxes = () => each('input:not([type=checkbox]):not([type=file]),textarea', (e) => e.getAttribute('aria-label') ?? e.placeholder);
+  const at = [...rolls()].filter(([, m]) => m.e.scrollTop || m.e.scrollLeft).map(([k, m]) => [k, m.e.scrollTop, m.e.scrollLeft] as const), open = [...folds()].map(([k, m]) => [k, (m.e as HTMLDetailsElement).open] as const);
+  const typed = [...boxes()].filter(([, m]) => (m.e as HTMLElement).dataset.typed).map(([k, m]) => [k, (m.e as HTMLInputElement).value] as const);
+  box.replaceChildren(...kids);
+  const f = folds(); for (const [k, v] of open) { const m = f.get(k); if (m) (m.e as HTMLDetailsElement).open = v; }
+  const b = boxes(); for (const [k, v] of typed) { const e = b.get(k)?.e as HTMLInputElement | undefined; if (e && !e.readOnly) { e.dataset.typed = '1'; if (e.value !== v) { e.value = v; e.dispatchEvent(new Event('input')); } } }
+  if (at.length) { const r = rolls(); for (const [k, y, x] of at) { const e = r.get(k)?.e; if (e) { e.scrollTop = y; e.scrollLeft = x; } } }
+}
