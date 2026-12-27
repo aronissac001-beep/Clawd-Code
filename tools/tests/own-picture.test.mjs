@@ -69,3 +69,9 @@ test('the selection frame goes up round what stands over its tile', () => {
   assert.ok(over('waterclock') > 16 && over('keep') > 16 && over('wall') > 0, 'tall pieces');
   assert.equal(over('f_planks'), 0); assert.equal(over('nothing'), 0);
 });
+test('a plank floor is boards on every rock; a flagstone floor takes the stone of its place', () => {
+  const P = {}, drawn = (id, mat) => { let c = null; P.floor({ drawImage: (x) => { c = x; }, imageSmoothingEnabled: false }, 0, 0, { id, mat, detail: true }); return c; };
+  KIT.installKit(() => {}, (k, f) => { P[k] = f; });
+  assert.ok(drawn('f_planks', 4) && drawn('f_planks', 4) === drawn('f_planks', 0));
+  assert.ok(drawn('f_flag', 4) !== drawn('f_flag', 1));
+});

@@ -228,8 +228,10 @@ export function entryFor(defId, key, getState) {
       const st = s || ctx.state || (getState && getState()) || null;
       const x = b.x * T, y = b.y * T;
       if (isFloor) { // a floor still being laid (done floors live in the floor layer)
-        g.save(); g.globalAlpha = 0.75; paintFloorTile(g, key, b.x, b.y, b.mat, true); g.restore();
-        if (b.st === 'frame') drawProgress(g, x + T / 2, y + 6, progressOf(b));
+        const pr = b.st === 'frame' ? progressOf(b) : 1, laid = Math.max(NPX * 2, Math.round((T * pr) / NPX) * NPX);
+        g.save(); g.globalAlpha = 0.3; paintFloorTile(g, key, b.x, b.y, b.mat, true); g.restore();   // the ghost of the finished tile, and what is laid of it, from the bottom up
+        g.save(); g.beginPath(); g.rect(x, y + T - laid, T, laid); g.clip(); paintFloorTile(g, key, b.x, b.y, b.mat, true); g.restore();
+        if (b.st === 'frame') { g.fillStyle = PAL.ink; g.fillRect(x, y + T - laid - NPX, T, NPX); drawProgress(g, x + T / 2, y + 6, pr); }
         return;
       }
       o.mat = b.mat; o.rot = b.rot | 0; o.open = DOORISH.has(b.def) ? doorOpen(st, b) : b.def === 'liftbridge' && !!st && bridgeRaised(st, b); o.v = variantOf(b);
@@ -364,7 +366,7 @@ export function installKit(registerArt, registerTileArt = null, opts = {}) {
       const d = t.id ? CONTENT.get('structure', t.id) : null;
       const k = d ? floorArt(d) : null;
       if (!k) return false;
-      paintFloorTile(g, k, x, y, t.mat || null, t.detail); return true;
+      paintFloorTile(g, k, x, y, (!(d.cost && d.cost.wood) && t.mat) || null, t.detail); return true;   // boards are wood whatever rock lies under them
     });
   }
   return done;

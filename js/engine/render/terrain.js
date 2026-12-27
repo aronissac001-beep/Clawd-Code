@@ -280,7 +280,7 @@ export function paintTerrain(g, s, pal, x0, y0, w, h, detail = true) {
     }
     if (!done) { g.fillStyle = tileColour(s, pal, i); g.fillRect(bx, by, T, T); }
     const fl = L.floor[i] ? TAB.floor[L.floor[i]] : null;
-    if (fl) { ART_INFO.id = fl.id; ART_INFO.detail = detail; if (!floorArt || !floorArt(g, x, y, ART_INFO)) { g.fillStyle = fl.c; g.fillRect(bx, by, T, T); } }
+    if (fl) { ART_INFO.id = fl.id; ART_INFO.mat = L.mat[i]; ART_INFO.detail = detail; if (!floorArt || !floorArt(g, x, y, ART_INFO)) { g.fillStyle = fl.c; g.fillRect(bx, by, T, T); } }
     // rock casts a short dithered shadow onto the open tile south of it (inside this tile)
     if (!isRock(t) && y > 0 && isRock(L.terrain[i - W]) && GROUND) GROUND.shadowN(g, x, y);
     if (L.blight[i] && GROUND) GROUND.blight(g, x, y, L.blight[i]);
