@@ -143,12 +143,12 @@ const SUB = new Uint8Array(32);        // ground that takes puddles (not sand or
 for (const t of [TER.GRASS, TER.MEADOW, TER.DIRT, TER.RICH, TER.MOSS, TER.TILLED]) if (t !== undefined) SUB[t] = 1;
 
 // baked sheets and decals, cached by number (no key strings in the frame loop)
-const FIELD = [null, null];
-const fieldOf = (k) => FIELD[k] || (FIELD[k] = k ? noiseField(48, 48, 12, 29) : noiseField(64, 64, 16, 11));
+const FIELD = [null, null], FW = [256, 192];   // px across: 16 and 12 tiles, so a zoomed-out view shows no grid of like blobs
+const fieldOf = (k) => FIELD[k] || (FIELD[k] = k ? noiseField(192, 192, 24, 29) : noiseField(256, 256, 40, 11));
 const CLOUD = [];                      // [layer * 4 + cover step]
-const cloudTile = (k, step) => CLOUD[k * 4 + step] || (CLOUD[k * 4 + step] = bakeLevels(cloudSheet(fieldOf(k), k ? 48 : 64, k ? 48 : 64, 0.2 + step * 0.15), [null, PAL.ink]));
+const cloudTile = (k, step) => CLOUD[k * 4 + step] || (CLOUD[k * 4 + step] = bakeLevels(cloudSheet(fieldOf(k), FW[k], FW[k], 0.2 + step * 0.15), [null, PAL.ink]));
 const FOG = [];                        // [layer * 3 + density]
-const fogTile = (k, d) => FOG[k * 3 + d] || (FOG[k * 3 + d] = bakeLevels(fogSheet(fieldOf(k), k ? 48 : 64, k ? 48 : 64, d), [null, PAL.mist, PAL.bone]));
+const fogTile = (k, d) => FOG[k * 3 + d] || (FOG[k * 3 + d] = bakeLevels(fogSheet(fieldOf(k), FW[k], FW[k], d), [null, PAL.mist, PAL.bone]));
 const PRECIP = [];                     // [snow * 6 + heavy * 3 + slant + 1], 128 x 128 (the 64 x 64 grid 2 x 2)
 const precipSheet = (snow, heavy, slant) => {
   const k = snow * 6 + heavy * 3 + slant + 1;
@@ -565,7 +565,7 @@ export class WeatherLayer {
       }
       { const fb = fogBoost(s, A, se, m); if (fb > fog) fog = fb; }   // v0.9 ATM: Thaw morning fog banks
     }
-    if (surf && fog > 0.08 && this.open) {
+    if (surf && fog > (A.strategic ? 0.35 : 0.08) && this.open) {   // a thin mist is only blots on a far view
       const d = fog < 0.35 ? 0 : fog < 0.65 ? 1 : 2, still = !!(A.reduce || A.battery);
       const ax = still ? 0 : Math.floor(t * (1 + A.wind * 5) * (A.windX >= 0 ? 1 : -1)), ay = still ? 0 : Math.floor(t * 0.6);
       const S = this.fogS;

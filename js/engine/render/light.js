@@ -1,38 +1,37 @@
-// Light layer (owner C; doc 12.4 "Light and darkness"). The sim light map s.rt.light (B,
-// js/game/world/light.js, Uint8 0-3) is the ONLY light model: this file has none of its own. It keeps
-// one texture at cfg.lightPxPerTile px per tile that combines fog, roof darkness, the ambient day
-// level and per-tile light, and draws it scaled over the world (smoothing per cfg.lightSmoothing).
-//   - An open tile's pixels take its own level: max(ambient under its roof, rt.light), each quadrant
-//     blended 2:1:1 with the open neighbours on its side (softer terraces; rock never counts).
-//   - A wall or rock tile's pixels take the level of the open neighbour ON THAT PIXEL'S SIDE, so a
-//     rock wall between a lit tunnel and a dark one is lit on one face only, and light never shows
-//     through rock. Rock with no open neighbour shows its dim body (ROCK_BODY). Opacity is B's own
-//     rule (world/pass.js isOpaque: rock, walls, closed doors).
+// Light layer (owner C; doc 12.4 "Light and darkness"). It keeps one texture at ppt (cfg.lightPixelPpt, 8) px per
+// tile that combines fog, roof darkness, the sky level and firelight, and draws it scaled over the world.
+// The sim's map s.rt.light (js/game/world/light.js, Uint8 0-3) says which tiles are lit; its four steps are far too
+// coarse to draw, so v0.11.2 draws the same lights (light.js levelSources) as pools:
+//   - Each light floods the open tiles round it (8-way, no corner cutting, blocked by rock, walls and closed doors: B's own
+//     rule, world/pass.js isOpaque) and takes a share of the darkness off each, most at the flame and none at the rim
+//     (reach). Shares of several lights add up, so a row of torches lights a hall evenly. The way round a corner
+//     counts, a straight way is a true circle.
+//   - The sky lights open tiles at the grade look's level and spills two tiles in under a roof (skyLevel).
+//   - Light the sim has with no flame near (a shaft, a stair, lumenite) shows at its own level, without the warm cast.
+//   - A tile's colour and darkness are read at its centre; the edges and corners between tiles that see each other take
+//     the mean, and the pixels between are interpolated: no tile shows its edge in an open room.
+//   - A wall or rock tile runs from the light on one side of it to the light on the other, brighter side first, and is never
+//     darker than its dim body (ROCK_BODY), which rock with no open neighbour shows. Light never shows on the far side of a wall.
 //   - Unexplored open tiles (fog bit 0) are fog.
-// Updates: changed tiles (light, fog, roof, terrain or opacity diffed against shadow copies when
-// s.tick moves, plus markTile from the terrain patch queue) and their 4 neighbours; a full rebuild
-// when the quantised ambient level changes (day-phase ticks) or on setState (about 1 ms at 128 on a
-// desktop: per-tile levels first, then packed 32-bit pixel writes). Only the bounding box of the
-// visible tiles that carry darkness is drawn (nothing at noon on open ground).
-// Flames flicker by modulating the alpha of their own tiles (the cfg.flickerFlames nearest).
+// Pixel style (docs/ART-STYLE.md): one light pixel is 2 x 2 native art pixels, drawn with smoothing off, and darkness is
+// posterised to LIGHT_BANDS with a 4 x 4 Bayer dither at the band edges.
+// Updates: changed tiles (light, fog, roof, terrain or opacity diffed against shadow copies when s.tick moves, plus
+// markTile from the terrain patch queue), the reach of lights beside a changed wall or door, and what those touch; a full
+// rebuild when the grade look changes or on setState. Only the bounding box of the visible tiles that carry darkness is
+// drawn (nothing at noon on open ground). Flames flicker by modulating the alpha round them (cfg.flickerFlames nearest).
 // The ruin of a fallen hold (colony/fall.js isFallen) ignores rt.light: every fire is out, so only the
 // sky lights it ("The Hearth goes cold"); the entity layer reports no flames there (render/kit.js fireCold).
 // Hollow emissive rims (SP.EMIS) are drawn after the darkness, as in the roguelite.
-// Pixel style (docs/ART-STYLE.md): the texture is cfg.lightPixelPpt (8) px per tile, i.e. one light
-// pixel per 2 x 2 native art pixels, drawn with smoothing off. Within open tiles the darkness is
-// interpolated toward the open neighbours, then POSTERISED to 5 bands (LIGHT_BANDS) with a 4 x 4
-// Bayer dither at the band edges, so light falls off in stepped, dithered rings that match the art.
 // The colour grade (W5.3; EMBERCROWN-WORLD.md 6.5): the sky level and the open-sky colour and least
 // alpha come from the grade look (render/atmos.js gradeOf: the hour's keyframe, the season and the cloud;
-// palette.js GRADE_LOOKS), not from a continuous ambient, so the look index IS the rebuild key: a clear day
-// rebuilds the texture 6 times (night, pre-dawn violet, dawn rose, day, golden hour, dusk plum) and the
-// grade costs nothing per frame. Roofed, fire-lit and fogged tiles keep their own colours. setAmbient (debug
-// scenes) bypasses the grade: the level it gives, today's night colour, no floor.
+// palette.js GRADE_LOOKS), so the look index IS the rebuild key: a clear day rebuilds the texture 6 times and the
+// grade costs nothing per frame. setAmbient (debug scenes) bypasses it: the level it gives, today's night colour, no floor.
 
-import { TILE, W, H, PLANE, TER_OPAQUE, ROOF, getBit } from '../../game/core/grid.js';
+import { TILE, W, H, PLANE, TER_OPAQUE, ROOF, TER, getBit, DX8, DY8 } from '../../game/core/grid.js';
 import { ambientOf, alphaOf, gradeOf, DARK_ALPHA, NIGHT_AMB } from './atmos.js';
 import { GRADE_LOOKS } from '../art/palette.js';
 import { isOpaque } from '../../game/world/pass.js';
+import { levelSources } from '../../game/world/light.js';
 import * as SP from '../sprites.js';
 import { isFallen } from '../../game/colony/fall.js';
 
@@ -41,8 +40,8 @@ const T = TILE;
 // Level 0 is 200 (was 236 in the S2 spike): an unlit dug tunnel stays readable as a darker groove
 // next to the rock body (ROCK_BODY, level 1), which matters for digging in Stage 1a.
 export { DARK_ALPHA, NIGHT_AMB, ambientOf };
-/** The 5 posterised darkness levels (alpha); every DARK_ALPHA value is one of them, so flat areas stay flat. */
-export const LIGHT_BANDS = [0, 50, 100, 160, 200];
+/** The posterised darkness levels (alpha); every DARK_ALPHA value is one of them, so flat areas stay flat. */
+export const LIGHT_BANDS = [0, 25, 50, 75, 100, 130, 160, 180, 200];
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 // QUANT[a * 16 + t]: alpha a (0-255) posterised at dither threshold t (0-15); a >= 200 stays as it is (fog)
 // (built on the first LightLayer, not at import: check-imports forbids typed arrays at import)
@@ -64,47 +63,59 @@ function buildQuant() {
 }
 const quant = (a, x, y) => QUANT[(a > 255 ? 255 : a < 0 ? 0 : a | 0) * 16 + BAYER[((y & 3) << 2) | (x & 3)]];
 const NIGHT_RGB = [10, 12, 34], UNDER_RGB = [9, 8, 14], FOG_RGB = [23, 21, 31], FOG_A = 245;
-const AMB_STEPS = 8;
-/** Radius (tiles) of the drawn firelight falloff inside tiles the sim lights by fire (sconce r 4). */
-const FIRE_R = 4.5; // ambient is quantised so a full rebuild happens a few times per dusk and dawn
+const AMB_STEPS = 8;    // a debug ambient is quantised to these steps a level
 /** Light level of a rock body with no open face (under a rock roof): dim, so unexplored massif reads as rock and unlit tunnels as darker grooves. */
 export const ROCK_BODY = 1;
-const OPAQUE = -1, FOG = -2;
+const BODY_A = alphaOf(ROCK_BODY);
+const OPAQUE = -1, FOG = -2, BODY = -3, FOG32 = ((FOG_A << 24) | (FOG_RGB[2] << 16) | (FOG_RGB[1] << 8) | FOG_RGB[0]) >>> 0;
 
 // ambientOf (the continuous clock level) and NIGHT_AMB live in atmos.js (re-exported above).
 /** Ambient under a roof: built roofs let some light in by day, rock roofs none. */
 const roofAmb = (roof, sky) => (roof === ROOF.OPEN ? sky : roof === ROOF.BUILT ? Math.min(sky, 1.6) : 0);
+/** Light level of a darkness alpha (alphaOf undone). */
+const levelOfAlpha = (a) => (a >= 160 ? (200 - a) / 40 : a >= 100 ? 1 + (160 - a) / 60 : 2 + (100 - a) / 100);
 
-// Packed RGBA (little-endian Uint32: 0xAABBGGRR) without the alpha byte.
-const rgb32 = (c) => (c[0] | (c[1] << 8) | (c[2] << 16)) >>> 0;
-const NIGHT32 = rgb32(NIGHT_RGB), UNDER32 = rgb32(UNDER_RGB), FOG32 = rgb32(FOG_RGB);
-// Firelight: an open tile whose rt.light beats its ambient is lit by a flame, so its (lighter) darkness
-// takes a warm ember cast instead of the cold night blue; the bands then read as a warm pool fading
-// to cold dark. Index = und[i]: 0 open sky, 1 under a roof, 2 lit by fire (palette ember0, darkened).
-const WARM_RGB = [150, 70, 20];
-const WARM32 = rgb32(WARM_RGB);
-const COL32 = [NIGHT32, UNDER32, WARM32];
-/** Firelight colour per posterised band (LIGHT_BANDS order): a gold glow near the flame, ember, then warm dark. */
-const WARM_BAND = new Map([[0, rgb32([255, 176, 64])], [50, rgb32([255, 160, 56])], [100, WARM32], [160, rgb32([64, 30, 16])], [200, rgb32([30, 16, 12])]]);
-/** Open-sky colour of each grade look (palette.js GRADE_LOOKS). */
-const LOOK32 = GRADE_LOOKS.map((l) => rgb32(l.rgb));
+// Packed RGBA (little-endian Uint32: 0xAABBGGRR).
+const rgba32 = (r, g, b, a) => (r | (g << 8) | (b << 16) | (a << 24)) >>> 0;
+// Firelight colour by darkness alpha: gold near the flame, ember, then warm dark (stops at alpha 0, 50, 100, 160, 200).
+const WARM_STOPS = [[0, 255, 176, 64], [50, 255, 160, 56], [100, 150, 70, 20], [160, 64, 30, 16], [200, 30, 16, 12]];
+let WARM = null;        // alpha * 3 + channel, 0-200
+function buildWarm() {
+  if (WARM) return;
+  WARM = new Uint8Array(201 * 3);
+  for (let a = 0, k = 0; a <= 200; a++) {
+    while (k < 3 && a >= WARM_STOPS[k + 1][0]) k++;
+    const p = WARM_STOPS[k], q = WARM_STOPS[k + 1], f = (a - p[0]) / (q[0] - p[0]);
+    for (let c = 0; c < 3; c++) WARM[a * 3 + c] = Math.round(p[c + 1] + (q[c + 1] - p[c + 1]) * f);
+  }
+}
+/** The share of the darkness a light of level 1, 2, 3 takes off its own tile. */
+const TAKES = [0, 0.5, 0.9, 0.97];
+/** The share of the darkness firelight leaves however many lights there are: its warm cast (WARM), so a hall at night is lit, not day. */
+const CAST = 0.15;
+const UNIT = 1024;      // shares are kept as whole numbers of -ln(1 - share) * UNIT, so taking a light away undoes it exactly
+const SRC_EVERY = 20;   // ticks between looks at the light list when nothing on the level changed
 const LE = new Uint8Array(new Uint32Array([1]).buffer)[0] === 1;
+const BUCKETS = [];
+let DIST = null;
 
 export class LightLayer {
   constructor(cfg) {
-    buildQuant();
+    buildQuant(); buildWarm();
     this.cfg = cfg;
     this.c = null; this.g = null; this.img = null; this.px = null;
     this.ppt = cfg.lightPixelPpt || cfg.lightPxPerTile;
-    this.s = null;
+    this.s = null; this.real = null;
     this.amb = -1; this.ambOverride = null;
     this.look = -1;            // the grade look of the texture (-1: the setAmbient override)
-    this.sky32 = NIGHT32;      // open-sky darkness colour of the look
+    this.sky = NIGHT_RGB;      // open-sky darkness colour of the look
     this.floor = 0;            // least open-sky darkness alpha of the look
     this.grades = 0;           // look changes (each is a full rebuild)
     this.prev = null;          // shadow copies for the diff
-    this.lv = null;            // per tile: level of an open tile, OPAQUE, or FOG
-    this.und = null;           // per tile: 1 when under a roof
+    this.lv = null;            // per tile: the drawn light level of an open tile, else OPAQUE (rock or a wall beside one), BODY (deeper in) or FOG
+    this.rgb = null;           // per tile: 0xAABBGGRR at its centre (colour and darkness)
+    this.fire = null;          // per tile: the summed shares of the lights that reach it
+    this.src = new Map();      // the lights of the level: key -> { x, y, lvl, r, at, add }
     this.dirty = [];           // tiles to refresh
     this.dirtyMark = null;     // Uint8Array(PLANE) de-dupe
     this.flames = [];          // tile indexes of flames (set by the entity layer each frame)
@@ -115,7 +126,7 @@ export class LightLayer {
   }
 
   setState(s, opts = {}) {
-    this.s = s;
+    this.s = s; this.real = s.__L ? Object.getPrototypeOf(s) : s; this.z = s.__lvl | 0;   // a level view inherits from the hold (levelview.js)
     this.ppt = opts.ppt || this.cfg.lightPixelPpt || this.cfg.lightPxPerTile;
     if (!this.c) { this.c = document.createElement('canvas'); this.g = this.c.getContext('2d'); }
     const cw = W * this.ppt, ch = H * this.ppt;
@@ -123,11 +134,12 @@ export class LightLayer {
     this.img = this.g.createImageData(cw, ch);
     this.px = LE ? new Uint32Array(this.img.data.buffer) : null;
     this.base = new Uint8Array(cw * ch); // alpha before flicker
-    this.dirtyMark = new Uint8Array(PLANE);
-    this.lv = new Float32Array(PLANE); this.und = new Uint8Array(PLANE);
+    this.dirtyMark = new Uint8Array(PLANE); this.dirty = [];
+    this.lv = new Float32Array(PLANE); this.rgb = new Uint32Array(PLANE); this.fire = new Int32Array(PLANE); this.src = new Map(); this.srcAt = 0;
+    this.chg = []; this.chgMark = new Uint8Array(PLANE); this.gen = 0; this.wrote = new Uint32Array(PLANE);
+    this.pt = new Float64Array(36);     // the nine points of a tile: r, g, b, a each
     this.tileA = new Uint8Array(PLANE); // max alpha written for each tile (a fully lit view skips the draw)
-    this.fon = new Uint8Array(PLANE); this.fseen = new Uint32Array(PLANE); this.flist = []; this.fgen = 0; // known flames (firelight falloff)
-    this.prev = { light: new Uint8Array(PLANE), roof: new Uint8Array(PLANE), ter: new Uint8Array(PLANE), fog: new Uint8Array(s.L.fog.length), op: new Uint8Array(PLANE), tick: -1 };
+    this.prev = { light: new Uint8Array(PLANE), roof: new Uint8Array(PLANE), ter: new Uint8Array(PLANE), fog: new Uint8Array(s.L.fog.length), known: new Uint8Array(s.L.known ? s.L.known.length : 0), op: new Uint8Array(PLANE), tick: -1 };
     this.amb = -1; this.look = -1;
     this.flickerOnN = 0; this.flickerBlkN = 0;
   }
@@ -135,151 +147,193 @@ export class LightLayer {
   setAmbient(v) { this.ambOverride = v; this.amb = -1; }
   markTile(i) { if (this.dirtyMark && !this.dirtyMark[i]) { this.dirtyMark[i] = 1; this.dirty.push(i); } }
   markAll() { this.amb = -1; }
+  /** Mark the tiles within r of tile i. */
+  markNear(i, r) {
+    const cx = i % W, cy = (i / W) | 0;
+    for (let y = Math.max(0, cy - r); y <= Math.min(H - 1, cy + r); y++) for (let x = Math.max(0, cx - r); x <= Math.min(W - 1, cx + r); x++) this.markTile(y * W + x);
+  }
 
   /** Opaque for light: rock terrain, walls and closed doors (B's isOpaque, the sim's own rule). */
   opaque(s, i) { return TER_OPAQUE[s.L.terrain[i]] === 1 || (s.rt.occ && s.rt.occ[i] >= 0 && isOpaque(s, i)); }
-  /** Level of tile i into lv/und: the open level max(ambient under its roof, rt.light), OPAQUE or FOG. */
-  level(s, i, sky) {
-    const L = s.L;
-    this.und[i] = L.roof[i] !== ROOF.OPEN ? 1 : 0;
-    if (this.opaque(s, i)) { this.lv[i] = OPAQUE; return; }
-    if (!getBit(L.fog, i)) { this.lv[i] = FOG; return; }
-    const lt = s.rt.light && !this.cold ? s.rt.light[i] : 0, a = roofAmb(L.roof[i], sky);
-    this.lv[i] = lt > a ? lt : a;
-    if (lt > a + 0.25) this.und[i] = 2;
-  }
-  /** Darkness alpha of an open level v on a tile with roof class u (0 open sky: the grade floor applies). */
-  alU(v, u) { const a = alphaOf(v); return u === 0 && a < this.floor ? this.floor : a; }
-  /** Write one light pixel (texture coords px, py): continuous alpha a (kept in base for the flicker), posterised in the texture. */
-  put(p, px, py, c, a) {
-    this.base[p] = a;
-    const q = quant(a, px, py);
-    if (q > this.curA) this.curA = q;
-    if (c === WARM32) c = WARM_BAND.get(q) ?? WARM32;
-    if (this.px) this.px[p] = ((q << 24) | c) >>> 0;
-    else { const d = this.img.data, o = p * 4; d[o] = c & 255; d[o + 1] = (c >> 8) & 255; d[o + 2] = (c >> 16) & 255; d[o + 3] = q; }
-  }
-  /** fill() with the firelight falloff of the nf flames (k of them) applied per pixel. */
-  fillFire(x, y, x0, y0, n, c, a, k) {
-    const ppt = this.ppt, cw = W * ppt;
-    for (let py = y0; py < y0 + n; py++) {
-      const ty = y * ppt + py;
-      let p = ty * cw + x * ppt + x0;
-      for (let q = 0; q < n; q++, p++) { const tx = x * ppt + x0 + q; this.put(p, tx, ty, c, a * (0.3 + 0.7 * this.fall(tx, ty, k)) + 0.5); }
-    }
-  }
-  fill(x, y, x0, y0, n, c, a) {
-    const ppt = this.ppt, cw = W * ppt;
-    // fast path (Stage Z1 E6: the full rebuild on a level change): an alpha that posterises to one value
-    // writes whole rows at once, the same pixels put() would write
-    const ai = a | 0;
-    if (this.px && ai === a && ai >= 0 && ai < 256 && QCONST[ai]) {
-      const q = QUANT[ai * 16];
-      if (q > this.curA) this.curA = q;
-      const cc = c === WARM32 ? WARM_BAND.get(q) ?? WARM32 : c, v = ((q << 24) | cc) >>> 0;
-      const px = this.px, base = this.base;
-      for (let py = y0; py < y0 + n; py++) { const p = (y * ppt + py) * cw + x * ppt + x0; for (let k = p; k < p + n; k++) { px[k] = v; base[k] = ai; } }
-      return;
-    }
-    for (let py = y0; py < y0 + n; py++) {
-      const ty = y * ppt + py;
-      let p = ty * cw + x * ppt + x0;
-      for (let k = 0; k < n; k++, p++) this.put(p, x * ppt + x0 + k, ty, c, a);
-    }
-  }
-  /**
-   * Write the pixels of tile i from lv. An open tile takes its own level, interpolated toward its
-   * open neighbours across each half (opaque and fogged neighbours do not count, so light still
-   * never crosses rock), posterised with the dither. A wall or rock tile: each quadrant takes the
-   * open neighbour on its own side (vertical first, then horizontal if brighter), so a 1-tile rock
-   * wall is lit on one face only and light never shows through; with no open neighbour on that side
-   * it shows its own body (walls under the sky take the sky, rock under rock the dim ROCK_BODY
-   * level); a fogged neighbour shows fog.
-   */
-  writeTile(s, i, sky) {
-    this.curA = 0;
-    this.writeTile0(s, i, sky);
-    this.tileA[i] = this.curA;
-  }
-  writeTile0(s, i, sky) {
-    const ppt = this.ppt, x = i % W, y = (i / W) | 0, lv = this.lv, und = this.und;
-    const v = lv[i], half = ppt >> 1;
-    if (v !== OPAQUE) {
-      if (v === FOG) { this.fill(x, y, 0, 0, ppt, FOG32, FOG_A); return; }
-      const u0 = und[i], c = u0 === 0 ? this.sky32 : COL32[u0], a0 = this.alU(v, u0), warm = u0 === 2;
-      const nfl = warm ? this.nearFlames(x, y) : 0;
-      const ln = y > 0 ? lv[i - W] : OPAQUE, ls = y < H - 1 ? lv[i + W] : OPAQUE, lw = x > 0 ? lv[i - 1] : OPAQUE, le = x < W - 1 ? lv[i + 1] : OPAQUE;
-      const an = ln >= 0 ? this.alU(ln, und[i - W]) : a0, as = ls >= 0 ? this.alU(ls, und[i + W]) : a0, aw = lw >= 0 ? this.alU(lw, und[i - 1]) : a0, ae = le >= 0 ? this.alU(le, und[i + 1]) : a0;
-      if (!nfl && an === a0 && as === a0 && aw === a0 && ae === a0) { this.fill(x, y, 0, 0, ppt, c, a0); return; }
-      const cw = W * ppt, inv = 1 / ppt;
-      for (let py = 0; py < ppt; py++) {
-        const vy = (py + 0.5) * inv - 0.5, av = vy < 0 ? an : as, wy = vy < 0 ? -vy : vy, ty = y * ppt + py;
-        let p = ty * cw + x * ppt;
-        for (let pxx = 0; pxx < ppt; pxx++, p++) {
-          const vx = (pxx + 0.5) * inv - 0.5, ah = vx < 0 ? aw : ae, wx = vx < 0 ? -vx : vx;
-          const edge = (ah - a0) * wx + (av - a0) * wy; // toward the neighbours (darker at the pool's rim)
-          // firelight: the tile's own darkness falls off toward the nearest flame (rings once posterised)
-          const own = nfl ? a0 * (0.3 + 0.7 * this.fall(x * ppt + pxx, ty, nfl)) : a0;
-          this.put(p, x * ppt + pxx, ty, c, own + (nfl && edge < 0 ? 0 : edge) + 0.5);
+
+  // ---- the lights ------------------------------------------------------------------------------------------------
+  /** Flood light e over the open tiles it reaches: at (tiles) and add (its share on each). */
+  reach(e) {
+    const op = this.prev.op, R10 = e.r * 10, at = [], add = [], k = TAKES[Math.min(3, e.lvl)], src = e.y * W + e.x;
+    if (!DIST || DIST.length !== PLANE) DIST = new Int16Array(PLANE).fill(-1);
+    while (BUCKETS.length <= R10) BUCKETS.push([]);
+    DIST[src] = 0; BUCKETS[0].push(src);
+    for (let d = 0; d <= R10; d++) {
+      const bk = BUCKETS[d];
+      for (let q = 0; q < bk.length; q++) {
+        const c = bk[q];
+        if (DIST[c] !== d) continue;
+        const cx = c % W, cy = (c / W) | 0, dx = Math.abs(cx - e.x), dy = Math.abs(cy - e.y);
+        at.push(c);
+        // the true distance, plus what the way round a wall adds
+        const t = (Math.sqrt(dx * dx + dy * dy) + (d - 10 * Math.max(dx, dy) - 4 * Math.min(dx, dy)) / 10) / (e.r + 1);
+        add.push(op[c] || t >= 1 ? 0 : Math.round(-Math.log(1 - k * (1 - Math.pow(t, 1.7))) * UNIT));
+        for (let j = 0; j < 8; j++) {
+          const nx = cx + DX8[j], ny = cy + DY8[j], nd = d + (j < 4 ? 10 : 14);
+          if (nd > R10 || nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+          const n = ny * W + nx;
+          if (op[n] || (DIST[n] >= 0 && DIST[n] <= nd)) continue;
+          if (j >= 4 && (op[cy * W + nx] || op[ny * W + cx])) continue;   // no corner cutting
+          DIST[n] = nd; BUCKETS[nd].push(n);
         }
       }
-      return;
     }
-    const ownOpen = s.L.roof[i] === ROOF.OPEN;
-    const ownC = ownOpen ? this.sky32 : UNDER32, ownA = ownOpen ? this.alU(sky, 0) : alphaOf(ROCK_BODY);
-    for (let q = 0; q < 4; q++) {
-      const sx = q & 1 ? 1 : -1, sy = q & 2 ? 1 : -1;
-      const ny = y + sy, nx = x + sx;
-      const jv = ny >= 0 && ny < H ? ny * W + x : -1, jh = nx >= 0 && nx < W ? y * W + nx : -1;
-      const a = jv >= 0 ? lv[jv] : OPAQUE, b = jh >= 0 ? lv[jh] : OPAQUE;
-      let c, al;
-      if (a >= 0 || b >= 0) {
-        const j = b > a ? jh : jv;
-        c = und[j] === 0 ? this.sky32 : COL32[und[j]]; al = this.alU(b > a ? b : a, und[j]);
-        if (und[j] === 2) { const n = this.nearFlames(x, y); if (n) { this.fillFire(x, y, q & 1 ? half : 0, q & 2 ? half : 0, half, c, al, n); continue; } }
-      } else if (a === FOG || b === FOG) { c = FOG32; al = FOG_A; }
-      else { c = ownC; al = ownA; }
-      this.fill(x, y, q & 1 ? half : 0, q & 2 ? half : 0, half, c, al);
+    for (let d = 0; d <= R10; d++) { const bk = BUCKETS[d]; for (let q = 0; q < bk.length; q++) DIST[bk[q]] = -1; bk.length = 0; }
+    e.at = at; e.add = add;
+  }
+  /** Add (sign 1) or take away (-1) the shares of light e. */
+  shine(e, sign) { const f = this.fire; for (let k = 0; k < e.at.length; k++) if (e.add[k]) { f[e.at[k]] += sign * e.add[k]; this.markTile(e.at[k]); } }
+  /** Bring the lights up to date: new and gone ones, and those within reach of the tiles in `moved` (a wall or door came or went). */
+  syncLights(moved) {
+    const seen = new Set(), src = this.src;
+    this.srcAt = this.real.tick + SRC_EVERY;
+    if (!this.cold) for (const [x, y, lvl, r] of levelSources(this.real, this.z)) {
+      const key = ((y * W + x) * 64 + r) * 4 + lvl;
+      seen.add(key);
+      if (!src.has(key) && lvl > 0) { const e = { x, y, lvl, r, at: null, add: null }; this.reach(e); this.shine(e, 1); src.set(key, e); }
+    }
+    for (const [key, e] of src) {
+      if (!seen.has(key)) { this.shine(e, -1); src.delete(key); continue; }
+      for (let k = 0; k < moved.length; k++) {
+        if (Math.abs((moved[k] % W) - e.x) > e.r + 1 || Math.abs(((moved[k] / W) | 0) - e.y) > e.r + 1) continue;
+        this.shine(e, -1); this.reach(e); this.shine(e, 1); break;
+      }
     }
   }
 
+  // ---- a tile's own colour and darkness --------------------------------------------------------------------------
+  /** Sky level of an open tile: its own under the sky, one and two levels less on the first two tiles in under a roof. */
+  skyLevel(s, i, sky) {
+    const roof = s.L.roof, op = this.prev.op;
+    if (roof[i] === ROOF.OPEN) return sky;
+    const a = roofAmb(roof[i], sky);
+    if (sky - 1 <= a) return a;
+    const x = i % W, y = (i / W) | 0;
+    let far = false;
+    for (let d = 0; d < 4; d++) {
+      const nx = x + DX8[d], ny = y + DY8[d];
+      if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+      const j = ny * W + nx;
+      if (op[j]) continue;
+      if (roof[j] === ROOF.OPEN) return sky - 1;
+      for (let e = 0; e < 4 && !far; e++) {
+        const mx = nx + DX8[e], my = ny + DY8[e];
+        if (mx >= 0 && my >= 0 && mx < W && my < H && !op[my * W + mx] && roof[my * W + mx] === ROOF.OPEN) far = true;
+      }
+    }
+    return far && sky - 2 > a ? sky - 2 : a;
+  }
+  /** Note that tile i now reads v (its packed colour and darkness) at light level l. */
+  put(i, v, l) {
+    if (this.rgb[i] === v && this.lv[i] === l) return;
+    this.rgb[i] = v; this.lv[i] = l;
+    if (!this.chgMark[i]) { this.chgMark[i] = 1; this.chg.push(i); }
+  }
+  /** An open or fogged tile's colour and darkness (rim does the opaque ones, from these). */
+  level(s, i, sky) {
+    const L = s.L;
+    if (this.prev.op[i]) { if (this.lv[i] !== OPAQUE && this.lv[i] !== BODY) this.put(i, 0, OPAQUE); return; }
+    if (!getBit(L.fog, i)) { this.put(i, FOG32, FOG); return; }
+    const open = L.roof[i] === ROOF.OPEN, fire = this.fire[i], lt = s.rt.light && !this.cold ? s.rt.light[i] : 0;
+    let v = this.skyLevel(s, i, sky);
+    if (!fire && lt > v + 0.25) v = lt;
+    let a = alphaOf(v);
+    if (open && a < this.floor) a = this.floor;   // the grade floor
+    const c = open ? this.sky : UNDER_RGB, w = fire ? 1 - Math.exp(-fire / UNIT) : 0;
+    a = Math.round(a * (1 - (1 - CAST) * w));
+    this.put(i, fire ? rgba32(c[0] + (WARM[a * 3] - c[0]) * w, c[1] + (WARM[a * 3 + 1] - c[1]) * w, c[2] + (WARM[a * 3 + 2] - c[2]) * w, a) : rgba32(c[0], c[1], c[2], a), levelOfAlpha(a));
+  }
+  /** An opaque tile's centre: near the brightest open tile beside it, else at its corners; else its own body. */
+  rim(s, i, sky) {
+    const x = i % W, y = (i / W) | 0, lv = this.lv, rgb = this.rgb;
+    let best = -1, n = 0, r = 0, g = 0, b = 0, a = 0;
+    const seen = !s.L.known || s.L.terrain[i] !== TER.ROCK || getBit(s.L.known, i);   // rock nobody has seen is drawn black: no light on it
+    if (seen) for (let d = 0; d < 8; d++) {
+      if (d === 4 && n) break;
+      const nx = x + DX8[d], ny = y + DY8[d];
+      if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+      const j = ny * W + nx, l = lv[j];
+      if (l < 0) continue;
+      const v = rgb[j]; n++; r += v & 255; g += (v >> 8) & 255; b += (v >> 16) & 255; a += v >>> 24;
+      if (best < 0 || v >>> 24 < rgb[best] >>> 24) best = j;
+    }
+    if (n) { const v = rgb[best], m = 0.75, o = 0.25 / n; this.put(i, rgba32((v & 255) * m + r * o, ((v >> 8) & 255) * m + g * o, ((v >> 16) & 255) * m + b * o, Math.min(BODY_A, (v >>> 24) * m + a * o)), OPAQUE); return; }
+    const open = s.L.roof[i] === ROOF.OPEN, c = open ? this.sky : UNDER_RGB;
+    this.put(i, rgba32(c[0], c[1], c[2], open ? Math.max(alphaOf(sky), this.floor) : BODY_A), BODY);
+  }
+
+  // ---- pixels ----------------------------------------------------------------------------------------------------
+  pixel(p, tx, ty, r, g, b, a) {
+    const q = quant(a, tx, ty);
+    this.base[p] = a;
+    if (q > this.curA) this.curA = q;
+    if (this.px) this.px[p] = rgba32(r, g, b, q);
+    else { const d = this.img.data, o = p * 4; d[o] = r; d[o + 1] = g; d[o + 2] = b; d[o + 3] = q; }
+  }
+  /** Fill tile (x, y) with one colour: whole rows at once when the alpha is a band, else its 4 x 4 dither (kept from one tile to the next). */
+  fill(x, y, v) {
+    const ppt = this.ppt, cw = W * ppt, a = v >>> 24, px = this.px, base = this.base;
+    if (!px) { for (let k = 0; k < ppt * ppt; k++) { const tx = x * ppt + (k % ppt), ty = y * ppt + ((k / ppt) | 0); this.pixel(ty * cw + tx, tx, ty, v & 255, (v >> 8) & 255, (v >> 16) & 255, a); } return; }
+    const D = this.pat || (this.pat = new Uint32Array(16));
+    if (this.patOf !== v) { this.patOf = v; this.patA = 0; for (let t = 0; t < 16; t++) { const q = QUANT[a * 16 + BAYER[t]]; D[t] = ((q << 24) | (v & 0xffffff)) >>> 0; if (q > this.patA) this.patA = q; } }
+    if (this.patA > this.curA) this.curA = this.patA;
+    for (let ty = y * ppt; ty < (y + 1) * ppt; ty++) {
+      const p = ty * cw + x * ppt, o = (ty & 3) << 2;
+      base.fill(a, p, p + ppt);
+      if (QCONST[a]) px.fill(v, p, p + ppt); else for (let k = 0; k < ppt; k++) px[p + k] = D[o | ((x * ppt + k) & 3)];
+    }
+  }
   /**
-   * Track the flame tiles the entity layer reports (this.flames): a flame that appears or goes out
-   * re-dirties the tiles within FIRE_R + 1 of it, so their firelight falloff is rewritten.
+   * Write the pixels of tile i: interpolated between its centre and the eight points round its edge, each the mean of the
+   * tiles that share it. An open tile counts only open tiles it sees (a diagonal one through an open side), a wall the
+   * open tiles on that side of it, else its rock neighbours.
    */
-  syncFlames() {
-    if (!this.fon) return;
-    const f = this.flames, on = this.fon, seen = this.fseen, list = this.flist, n = ++this.fgen;
-    for (let k = 0; k < f.length; k++) { const c = f[k]; if (!on[c]) { on[c] = 1; list.push(c); this.markAround(c); } seen[c] = n; }
-    for (let k = list.length - 1; k >= 0; k--) {
-      const c = list[k];
-      if (seen[c] === n) continue;
-      on[c] = 0; list[k] = list[list.length - 1]; list.pop(); this.markAround(c);
+  writeTile(i) {
+    const x = i % W, y = (i / W) | 0, lv = this.lv, rgb = this.rgb, v = rgb[i], open = lv[i] >= 0, pt = this.pt;
+    this.curA = 0;
+    let flat = true;
+    if (lv[i] !== FOG) for (let dy = -1; dy <= 1 && flat; dy++) for (let dx = -1; dx <= 1; dx++) {
+      const nx = x + dx, ny = y + dy;
+      if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+      const j = ny * W + nx, l = lv[j];
+      if (rgb[j] !== v && l !== FOG && (!open || l >= 0)) { flat = false; break; }
     }
-  }
-  markAround(c) {
-    const cx = c % W, cy = (c / W) | 0, r = FIRE_R + 1;
-    for (let y = Math.max(0, cy - r); y <= Math.min(H - 1, cy + r); y++) for (let x = Math.max(0, cx - r); x <= Math.min(W - 1, cx + r); x++) this.markTile(y * W + x);
-  }
-  /** The known flames within FIRE_R + 1 tiles of tile (x, y), as tile-centre coordinates into this.nf; returns the count. */
-  nearFlames(x, y) {
-    const nf = this.nf || (this.nf = new Float32Array(64)), list = this.flist, r = FIRE_R + 1;
-    let n = 0;
-    for (let k = 0; k < list.length && n < 32; k++) {
-      const c = list[k], fx = c % W, fy = (c / W) | 0;
-      if (fx < x - r || fx > x + r || fy < y - r || fy > y + r) continue;
-      nf[n * 2] = fx + 0.5; nf[n * 2 + 1] = fy + 0.5; n++;
+    if (flat) { this.fill(x, y, v); this.tileA[i] = this.curA; return; }
+    for (let q = 0; q < 9; q++) {
+      const dx = (q % 3) - 1, dy = ((q / 3) | 0) - 1, h = dx && x + dx >= 0 && x + dx < W ? i + dx : -1, u = dy && y + dy >= 0 && y + dy < H ? i + dy * W : -1, d = h >= 0 && u >= 0 ? u + dx : -1;
+      const lh = h < 0 ? FOG : lv[h], lu = u < 0 ? FOG : lv[u], ld = d < 0 ? FOG : lv[d];
+      let r = 0, g = 0, b = 0, a = 0, n = 0, m = 255;
+      const add = (j) => { const c = rgb[j]; r += c & 255; g += (c >> 8) & 255; b += (c >> 16) & 255; a += c >>> 24; n++; };
+      if (open) { add(i); if (lh >= 0) add(h); if (lu >= 0) add(u); if (ld >= 0 && (lh >= 0 || lu >= 0)) add(d); }
+      else {
+        if (lh >= 0) add(h); if (lu >= 0) add(u); if (ld >= 0) add(d); if (n) m = BODY_A;
+        if (!n) {
+          // rock behind rock: the light dies in the first tile, except up into the half tile where a wall's raised cap stands
+          const mine = lv[i], up = dy > 0, a1 = up ? mine : lu, a2 = up ? lh : ld, b1 = up ? lu : mine, b2 = up ? ld : lh, deep = mine === BODY || lh === BODY || lu === BODY || ld === BODY;
+          const cap = dy && a1 === BODY && b1 === OPAQUE && (!dx || (a2 === BODY && b2 === OPAQUE));
+          if (!deep || cap) { add(i); if (lh === OPAQUE || lh === BODY) add(h); if (lu === OPAQUE || lu === BODY) add(u); if (ld === OPAQUE || ld === BODY) add(d); }
+          else add(mine === BODY ? i : lh === BODY ? h : lu === BODY ? u : d);
+        }
+      }
+      pt[q * 4] = r / n; pt[q * 4 + 1] = g / n; pt[q * 4 + 2] = b / n; pt[q * 4 + 3] = Math.min(m, a / n);
     }
-    return n;
-  }
-  /** Firelight falloff 0..1 at texture pixel (px, py) from the nf flames (n of them): 0 at a flame, 1 from FIRE_R tiles out. */
-  fall(px, py, n) {
-    if (!n) return 1;
-    const nf = this.nf, inv = 1 / this.ppt, tx = (px + 0.5) * inv, ty = (py + 0.5) * inv;
-    let d2 = 1e9;
-    for (let k = 0; k < n; k++) { const dx = tx - nf[k * 2], dy = ty - nf[k * 2 + 1], d = dx * dx + dy * dy; if (d < d2) d2 = d; }
-    const f = Math.sqrt(d2) / FIRE_R;
-    return f >= 1 ? 1 : f;
+    const ppt = this.ppt, half = ppt >> 1, cw = W * ppt, st = 1 / half;
+    for (let py = 0; py < ppt; py++) {
+      const lo = py < half ? 0 : 12, fy = ((py % half) + 0.5) * st, ty = y * ppt + py;
+      for (let o = lo, k = 0; k < ppt; o += 4) {   // the left half of the row, then the right
+        const r1 = pt[o + 4] + (pt[o + 16] - pt[o + 4]) * fy, g1 = pt[o + 5] + (pt[o + 17] - pt[o + 5]) * fy, b1 = pt[o + 6] + (pt[o + 18] - pt[o + 6]) * fy, a1 = pt[o + 7] + (pt[o + 19] - pt[o + 7]) * fy;
+        let r = pt[o] + (pt[o + 12] - pt[o]) * fy, g = pt[o + 1] + (pt[o + 13] - pt[o + 1]) * fy, b = pt[o + 2] + (pt[o + 14] - pt[o + 2]) * fy, a = pt[o + 3] + (pt[o + 15] - pt[o + 3]) * fy;
+        const dr = (r1 - r) * st, dg = (g1 - g) * st, db = (b1 - b) * st, da = (a1 - a) * st;
+        r += dr / 2; g += dg / 2; b += db / 2; a += da / 2 + 0.5;
+        for (const e = k + half; k < e; k++) { const tx = x * ppt + k; this.pixel(ty * cw + tx, tx, ty, r | 0, g | 0, b | 0, a | 0); r += dr; g += dg; b += db; a += da; }
+      }
+    }
+    this.tileA[i] = this.curA;
   }
 
   /** Bring the texture up to date with s (cheap when nothing changed). */
@@ -290,73 +344,87 @@ export class LightLayer {
     // the ruin of a fallen hold ("The Hearth goes cold"): every fire is out, so no tile keeps its firelight
     const cold = isFallen(s);
     if (cold !== this.cold) { this.cold = cold; this.amb = -1; }
-    this.syncFlames();
     const full = q !== this.amb || look !== this.look;
     if (!full && this.prev.tick === s.tick && !this.dirty.length) return false; // a still frame: no work, no allocation
     const t0 = performance.now();
-    const P = this.prev, L = s.L, light = cold ? null : s.rt.light, occ = s.rt.occ;
+    const P = this.prev, L = s.L, light = cold ? null : s.rt.light, occ = s.rt.occ, chg = this.chg;
     if (full) {
       if (look !== this.look && this.look >= 0 && look >= 0) this.grades++;
       this.amb = q; this.look = look;
-      this.sky32 = look < 0 ? NIGHT32 : LOOK32[look]; this.floor = look < 0 ? 0 : GRADE_LOOKS[look].floor;
+      this.sky = look < 0 ? NIGHT_RGB : GRADE_LOOKS[look].rgb; this.floor = look < 0 ? 0 : GRADE_LOOKS[look].floor;
+      const moved = [];
+      for (let i = 0; i < PLANE; i++) { const op = this.opaque(s, i) ? 1 : 0; if (op !== P.op[i]) { P.op[i] = op; if (this.src.size) moved.push(i); } }
+      this.syncLights(moved);
       for (let i = 0; i < PLANE; i++) this.level(s, i, q);
-      for (let i = 0; i < PLANE; i++) this.writeTile(s, i, q);
+      for (let i = 0; i < PLANE; i++) if (P.op[i]) this.rim(s, i, q);
+      for (let i = 0; i < PLANE; i++) this.writeTile(i);
       if (light) P.light.set(light); else P.light.fill(0);
-      P.roof.set(L.roof); P.ter.set(L.terrain); P.fog.set(L.fog);
-      for (let i = 0; i < PLANE; i++) P.op[i] = this.lv[i] === OPAQUE ? 1 : 0;
+      P.roof.set(L.roof); P.ter.set(L.terrain); P.fog.set(L.fog); if (L.known) P.known.set(L.known);
       P.tick = s.tick;
-      this.dirty.length = 0; this.dirtyMark.fill(0);
+      this.dirty.length = 0; this.dirtyMark.fill(0); chg.length = 0; this.chgMark.fill(0);
       this.g.putImageData(this.img, 0, 0);
       this.st.full++; this.st.lastMs = this.st.fullMs = performance.now() - t0;
       return true;
     }
+    let lamps = false;   // the light list may have changed
     if (P.tick !== s.tick) { // diff the inputs once per tick (about 0.1 ms at 128)
       P.tick = s.tick;
+      if (s.tick >= this.srcAt || s.tick < this.srcAt - SRC_EVERY) lamps = true;
       for (let i = 0; i < PLANE; i++) {
-        const op = TER_OPAQUE[L.terrain[i]] === 1 || ((occ && occ[i] >= 0) || P.op[i] ? this.opaque(s, i) : false) ? 1 : 0;
-        if ((light && light[i] !== P.light[i]) || L.roof[i] !== P.roof[i] || L.terrain[i] !== P.ter[i] || op !== P.op[i]) {
+        const lit = light && light[i] !== P.light[i], roof = L.roof[i] !== P.roof[i];
+        if (lit || roof || L.terrain[i] !== P.ter[i] || (P.op[i] || (occ && occ[i] >= 0) ? this.opaque(s, i) : false) !== (P.op[i] === 1)) {
           if (light) P.light[i] = light[i];
-          P.roof[i] = L.roof[i]; P.ter[i] = L.terrain[i]; P.op[i] = op;
-          this.markTile(i);
+          P.roof[i] = L.roof[i]; P.ter[i] = L.terrain[i];
+          if (lit) lamps = true;
+          if (roof) this.markNear(i, 2); else this.markTile(i);
         }
       }
-      for (let k = 0; k < L.fog.length; k++) if (L.fog[k] !== P.fog[k]) {
+      for (let k = 0; k < L.fog.length; k++) if (L.fog[k] !== P.fog[k] || (L.known && L.known[k] !== P.known[k])) {
         for (let b = 0; b < 8; b++) { const i = k * 8 + b; if (i < PLANE) this.markTile(i); }
-        P.fog[k] = L.fog[k];
+        P.fog[k] = L.fog[k]; if (L.known) P.known[k] = L.known[k];
       }
     }
-    if (!this.dirty.length) return false;
-    const list = this.dirty, bb = this.bb || (this.bb = [W, H, -1, -1]); // dirty box x0 y0 x1 y1 (no closure: update allocates nothing)
-    bb[0] = W; bb[1] = H; bb[2] = -1; bb[3] = -1;
-    for (let k = 0; k < list.length; k++) { const i = list[k]; this.dirtyMark[i] = 0; this.level(s, i, q); }
-    for (let k = 0; k < list.length; k++) {
-      const i = list[k], x = i % W, y = (i / W) | 0;
-      this.touch(s, i, q);
-      if (x > 0) this.touch(s, i - 1, q); if (x < W - 1) this.touch(s, i + 1, q); if (y > 0) this.touch(s, i - W, q); if (y < H - 1) this.touch(s, i + W, q);
-    }
+    const list = this.dirty, moved = this.moved || (this.moved = []);
+    for (let k = 0; k < list.length; k++) { const i = list[k], op = this.opaque(s, i) ? 1 : 0; if (op !== P.op[i]) { P.op[i] = op; moved.push(i); } }
+    for (let k = 0; k < moved.length; k++) this.markNear(moved[k], 2);
+    if (lamps || moved.length) this.syncLights(moved);
+    moved.length = 0;
+    if (!list.length) return false;
+    for (let k = 0; k < list.length; k++) { const i = list[k]; this.dirtyMark[i] = 0; if (P.op[i]) this.rim(s, i, q); else this.level(s, i, q); }
     this.st.tiles += list.length;
     list.length = 0;
+    // the opaque tiles beside a changed one take their light from it, then every tile beside a changed one is written again
+    for (let g = ++this.gen, k = 0, n = chg.length; k < n; k++) this.near(chg[k], g, (i) => { if (P.op[i]) this.rim(s, i, q); });
+    const bb = this.bb || (this.bb = [W, H, -1, -1]); // dirty box x0 y0 x1 y1
+    bb[0] = W; bb[1] = H; bb[2] = -1; bb[3] = -1;
+    for (let g = ++this.gen, k = 0; k < chg.length; k++) { this.chgMark[chg[k]] = 0; this.near(chg[k], g, (i) => this.touch(i)); }
+    chg.length = 0;
+    if (bb[2] < 0) return false;
     const ppt = this.ppt;
     this.g.putImageData(this.img, 0, 0, bb[0] * ppt, bb[1] * ppt, (bb[2] - bb[0] + 1) * ppt, (bb[3] - bb[1] + 1) * ppt);
     this.st.lastMs = performance.now() - t0;
     return true;
   }
-
+  /** Call f once a generation g for tile i and the eight round it. */
+  near(i, g, f) {
+    const x = i % W, y = (i / W) | 0, w = this.wrote;
+    for (let ny = Math.max(0, y - 1); ny <= Math.min(H - 1, y + 1); ny++) for (let nx = Math.max(0, x - 1); nx <= Math.min(W - 1, x + 1); nx++) { const j = ny * W + nx; if (w[j] !== g) { w[j] = g; f(j); } }
+  }
   /** Rewrite tile i and grow the dirty box this.bb. */
-  touch(s, i, q) {
-    this.writeTile(s, i, q);
+  touch(i) {
+    this.writeTile(i);
     const bb = this.bb, x = i % W, y = (i / W) | 0;
     if (x < bb[0]) bb[0] = x; if (x > bb[2]) bb[2] = x; if (y < bb[1]) bb[1] = y; if (y > bb[3]) bb[3] = y;
   }
-  /** Flicker: write the 3 x 3 tile block around flame tile c with the alpha moved toward darkness by dip (0 = restore), one put. */
+  /** Flicker: write the 3 x 3 tile block around flame tile c with the alpha moved toward darkness by dip at the flame, none at the block's edge (0 = restore), one put. */
   flickBlock(c, dip) {
     const ppt = this.ppt, cw = W * ppt, base = this.base, px32 = this.px, d = this.img.data;
-    const cx = c % W, cy = (c / W) | 0;
+    const cx = c % W, cy = (c / W) | 0, mx = (cx + 0.5) * ppt - 0.5, my = (cy + 0.5) * ppt - 0.5, k = 1 / (2.25 * ppt * ppt);
     const x0 = Math.max(0, cx - 1), y0 = Math.max(0, cy - 1), x1 = Math.min(W - 1, cx + 1), y1 = Math.min(H - 1, cy + 1);
     for (let ty = y0 * ppt; ty < (y1 + 1) * ppt; ty++) {
       let p = ty * cw + x0 * ppt;
       for (let tx = x0 * ppt; tx < (x1 + 1) * ppt; tx++, p++) {
-        const a = base[p], a2 = dip ? a + (DARK_ALPHA[0] - a) * dip * Math.min(1, a / 60) : a; // no flicker in full light
+        const a = base[p], n = dip ? 1 - ((tx - mx) * (tx - mx) + (ty - my) * (ty - my)) * k : 0, a2 = n > 0 ? a + (DARK_ALPHA[0] - a) * dip * n * Math.min(1, a / 60) : a; // no flicker in full light
         const q = quant(a2, tx, ty);
         if (px32) px32[p] = ((q << 24) | (px32[p] & 0xffffff)) >>> 0; else d[p * 4 + 3] = q;
       }
