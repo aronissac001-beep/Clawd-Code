@@ -24,90 +24,70 @@ after any art change (it must report 0 errors and 0 keys not drawn).
   `currentColor`. The title illustration and app icons use the same palette at about 3 CSS px per art
   pixel (title) and whole-number scales (app icons: crest 4x in 192 and 180, 12x in 512, 9x maskable).
 
-## 2. Palette (`js/engine/art/palette.js`)
+## 2. Palette (`js/engine/art/palette.js`, `js/engine/art/kindled.js`)
 
-37 named colours (33 until W2.5, which added `rose`, `frost` and `leaf`; G19 caps the palette at 38).
-**Every art function takes its colours from `PAL`, `RAMP`, `STONE_RAMP` or `ORE_PX`;
-no other hex values in art code.** (The light texture's darkness tints are derived from the palette
-and documented in `render/light.js`.)
+Two names, one look (v0.12.0, approved by the owner from pictures; docs/superpowers/specs/2026-12-27-new-look-and-ages-design.md):
 
-| Group | Colours | Use |
-|---|---|---|
-| Cool neutrals | `ink night slate0-3 mist bone` | outlines, night, rock, the Hollow, highlights |
-| Warm greys | `stone0 stone1` | granite, limestone, mortar |
-| Earth and wood | `umber0-3 tan sand peach` | soil, wood, skin, sandstone |
-| Firelight | `ember0 ember1 orange gold flame` | fire, sconces, the Hearth, UI accents |
-| Surface greens | `moss0-3` | grass, trees, crops |
-| Water | `deep water shallow` | rivers and lakes |
-| Cloth, duskstone | `plum0 plum1` | clothes, duskstone, blight |
-| Signals | `danger teal violet` | danger and foes, magic, Hollow eyes and rims |
-| Biomes (W2.5) | `rose frost leaf` | heather (moor), rime and salt crust (tundra, saltflat), blue-green conifers and sea glass |
+- **`PAL`** (37 named colours; the cap is 38) is what painters write. **`bake()` swaps every `PAL` colour for its `KPAL`
+  twin** (`kindled.js` SWAP): a shade warmer and clearer. A painter never needs to know. Whatever is painted straight on
+  the canvas or set in CSS does not go through `bake()`: it takes its colours from `KPAL` or a ramp itself.
+- **`KIN` in `kindled.js`**: the material ramps, 4 shades dark to light (wood, walnut, stone, slate, basalt, sandstone,
+  limestone, marble, duskstone, iron, steel, copper, brass, tin, ember, clay, cloth, blue, green, violet, linen);
+  `kinRampOf(mat, fam)` finds the ramp of a material id. Shade leans violet, light leans yellow.
+- **`KIN` in `palette.js`**: the ramps of the ground, `[shade, body, light, mark]`: rock (top, face, rim), planks, slabs,
+  bricks, mined earth, grass and the other soils, shallow and deep water, banks, leaves by season.
+- The older `RAMP`, `STONE_RAMP` and `ORE_PX` stay for painters that use them; `bake()` swaps them too.
+- New colours are added to a ramp, never inline.
 
-- **Ramps** (`RAMP`) are 3-4 shades dark to light: `wood`, `granite`, `slate`, `cold`, `pale`,
-  `sandy`, `skin`, `fire`, `ember`, `grass`, `water`, `plum`, `copper`, `tin`, `iron`, `steel`,
-  `gold`, `hollow`, `teal`, `red`, and (W2.5) `heather`, `rime`, `pine`, `rust`, `peat`. A **material tint** maps to a ramp with `rampOf(materialId, family)`
-  (`js/data/materials.js` ids; unknown ids fall back to the family: wood, granite, iron).
-- Stones (`STONE_RAMP`) carry a ramp, a fleck colour and a motif (strata, fossil, speckle, cleave,
-  column, vein, glint). Ores (`ORE_PX`) are `[dark, body, sparkle]`.
-- New colours are added to the palette, with a ramp, never inline. Keep it near 32.
+**Order of brightness, everywhere:** rock darkest, then floors, then the lit faces of walls, then furniture, then goods,
+then people and flames. A room must be read first, and the people in it second.
 
-## 3. Outline
+## 3. Outline and finish
 
-- **1 px dark outline (`ink`)** around every character, item, plant, furniture piece and building:
-  `bake()` adds it automatically after the draw (`Px.outline`). Ground tiles have no outline; their
-  edges are drawn as faces and lips.
-- Walls and doors keep the outline off the sides where they join a neighbour (`opt.skip`), so a wall
-  run reads as one mass.
-- Hollow foes get a second, emissive 1 px rim (`pixelRim`) drawn after the darkness, so they read at
-  night.
+- `bake()` finishes every sprite (`kindled.js finish`): loose specks are smoothed away, top edges take a little light, the
+  foot a little shade, and **one dark outline** goes round it. `plainKey` lists the sprites it leaves alone (people, order
+  marks, zones, live effects). Ground tiles have no outline; their edges are drawn as faces and lips.
+- Walls and doors keep the outline off the sides where they join a neighbour (`opt.skip`), so a wall run reads as one mass.
+- Hollow foes get a second, emissive 1 px rim (`pixelRim`) drawn after the darkness, so they read at night.
 
-## 4. Shading and dithering
+## 4. Shading
 
-- **Light comes from the top-left.** Top and left edges take the light shade, bottom and right edges
-  the dark shade (`Px.box`), and round things get their highlight up and left.
-- 2-3 tones per surface; a 4th only for a highlight pixel. No gradients: transitions use the 4 x 4
-  **Bayer ordered dither** (`palette.js BAYER4`, `dith(x, y, level 0-16)`, `Px.dither`), in absolute
-  pixel coordinates so patterns line up across tiles.
-- Contact shadows are a dithered `ink` ellipse under the feet (`Px.shadow`).
-- Keep texture sparse: specks and cracks on 5-15% of a tile's pixels, never a full checker over a
-  large area (water uses a level-2 dither plus a few ripple dashes).
+- **Light comes from the top left.** Top and left edges take the light shade, bottom and right edges the dark one.
+- 2 or 3 flat tones a surface, a 4th only for a highlight. **No dithering, no speckle fields**: grain is a few specks on a
+  board or a tuft on a lawn. If a piece needs explaining, make it simpler.
+- A thing casts one soft patch of shade under its feet.
 
-## 5. Terrain
+## 5. Terrain (`ground.js`, `walls.js`, `trees.js`, `vertical.js`)
 
-- **Rock**: autotiles from the 4-neighbour open mask (16 variants per stone, 2 hash variants each):
-  a lit top lip and a dark front face on open sides, per-stone motif and cracks on the body, unknown
-  rock dim with no motif. **Ore glints** are 1-2 px sparkles in the ore's colours, kept off the faces.
-- **Floors**: mined floor (rough specks), rubble, smoothed stone, planks, flagstone (material ramp).
-- **Surface**: grass with sparse tufts and flowers, meadow, soil, sand, marsh, moss, tilled rows, water
-  with shore foam; fringes paint inside the tile so a 3 x 3 patch redraw matches a full bake.
-- **Water shimmer**: 2 frames, drawn per frame over visible water (not baked).
-- Trees and bushes are chunky clusters of 3-4 greens with an outline and 3 growth stages (sapling,
-  young, grown); they never scale.
+- **Ground** takes three close tones from one quiet noise that runs on across tiles (`field`), so no tile shows its edge;
+  a few specks, and a small mark (tuft, flower, pebble) on some tiles only.
+- **Rock** is one dark mass with a thin lit rim and a coursed face toward the viewer (`walls.js stoneFace`); its kind shows
+  in the face, the rim and one small mark. Unknown rock is nearly black. **Ores** have a shape of their own each.
+- **Built walls** (`walls.js wallBlock`): the same height and the same face as rock; timber walls show log ends on top.
+- **Floors**: planks four boards to a tile with staggered joints, slabs, bricks, cobbles, soft mined earth.
+- **Water**: two depths with a dark bank line and thin foam; low flat patches instead of ripples everywhere.
+- **Trees** are a few round clumps, dark gaps between them, one crown colour a season.
 
 ## 6. Characters and animation
 
-- Silhouette at 16 px: head (4 x 4 face), hair (4 styles: cropped, braid, mane, topknot x 6 colours),
-  beard (5), **tunic colour per role** (Miner, Builder, Crafter, Hauler, Generalist), belt, legs.
-- Frames (`people.js`): 0 idle, 1 and 2 walk (cycle 1, 0, 2, 0 by distance walked), 3 and 4 the work
-  swing with the job's tool (pick, axe, hammer, saw, mallet), 5-7 carry (a stack held at the chest).
-- Foes and animals: 0 idle, 1 and 2 walk, 3 strike. Bosses are placeholders until Stage 3.
-- The selection ring is a 1 px dashed pixel ellipse under the feet (flame and bone; danger red and bone when drafted).
-- Animation is whole-frame swaps at 2-6 fps; positions snap to whole art pixels. No rotation or
-  scaling of sprites; no sub-pixel easing. The one exception is the downed pose (`people.js
-  downedSprite`): the standing rig turned an exact quarter turn at bake time, so pixels stay whole.
-- Drafted colonists carry their weapon: the spear upright at rest, raised (frame 3) and thrust level
-  (frame 4) on the weapon's blow cadence when a foe is in reach.
+- **People are small and plain** (`folk2.js drawFolk`): a round-cornered head with two dot eyes, one mark for each people
+  (ears, horns, fin, plume, crystal ...), a one-shape body in the colour of the work, two legs, no detail that needs a
+  second look. The owner chose this figure over richer ones: do not add to it.
+- Frames (`people.js`): 0 idle, 1 and 2 walk (cycle 1, 0, 2, 0 by distance walked), 3 and 4 the work swing with the job's
+  tool, 5-7 carry, 8 breath, 9 sit, 10 sleep, 11 eat. A portrait is the same figure seen close.
+- Foes and animals: 0 idle, 1 and 2 walk, 3 strike, in the same plainness as the people beside them.
+- The selection ring is a 1 px dashed ellipse under the feet (flame and bone; danger red and bone when drafted).
+- Animation is whole-frame swaps at 2-6 a second; positions snap to whole art pixels; no rotation or scaling.
+- Drafted people carry their weapon: the spear upright at rest, raised and thrust on the blow.
 
-## 7. Light and darkness (`render/light.js`)
+## 7. Light and darkness (`render/light.js`, `render/glow.js`)
 
-- The sim light map `rt.light` stays the only light model. The renderer's darkness texture is 8 px
-  per tile (one light pixel per 2 x 2 art pixels), drawn with smoothing off.
-- Darkness is **posterised to 5 bands** (alpha 0, 50, 100, 160, 200) with Bayer-dithered edges, so
-  light falls off in stepped rings.
-- Tiles lit by fire (rt.light above their ambient) take a **warm cast**: the bands go gold near the
-  flame, ember, then warm dark at the pool's rim, with a per-pixel falloff from the nearest flame
-  (`FIRE_R`). Light still never crosses rock: the falloff only shapes tiles the sim already lit.
-- Unlit open ground at night is cold blue; under rock it is near black; fog is flat.
+- The simulation's light map stays the only light model. The darkness texture has 4 px a tile, is smoothed once into a
+  canvas of the art's own pixels, and goes over the picture in one unsmoothed pass (a smooth stretch over the whole screen
+  costs a phone much more).
+- Shade is a cool dark you can still read a floor through, not black; under a roof by day about half, at night more.
+- A flame lights a soft warm pool that follows walls and corners, and carries a small bloom (`glow.js`). Light never
+  crosses rock. Fog is flat.
 
 ## 8. Marks, zones and pips
 
@@ -197,10 +177,20 @@ and documented in `render/light.js`.)
   (`CLOUD_ALPHA` 0.16), drifting east by whole cloud px; static under Reduce motion, off under Battery
   saver. This is the one map effect drawn with canvas alpha: a single even shade step, never a gradient.
 
-## 13. Rules of thumb
+## 13. The screen and the hold's age (`js/ui/era.js`, `js/engine/art/ui.js`, `css/style.css`)
+
+- The hold's age (`js/game/colony/era.js eraOf`: Timber, Forge, Crown, Steam, Electric) is read from what the hold knows;
+  it is never saved and changes nothing but the screen. `showEra(age)` sets `<html data-era="1..5">`, the colour tokens of
+  `css/style.css` follow, and `eraVars` paints the age's frames into `--px-e-*` (button, panel, beam).
+- Bars, cards, tabs and panels are framed in the age's material: lashed timber, riveted iron, dressed stone with gold and
+  blue, copper and brass, dark glass with lamp light. What floats over the map is round, in the age's colours.
+- A new screen uses the shared classes and tokens; it never sets a colour of its own. Every age keeps text contrast at
+  4.5:1 or more, and warnings differ by shape or word, not by colour alone.
+
+## 14. Rules of thumb
 
 - Text is never drawn into art (the raid count and the FX floating numbers are the only numbers; UI text stays HTML, >= 14 px).
 - No emoji, no image files, no external art; original designs only.
 - Every art key in `js/engine/art/keys.js` must draw (the contact sheet and `validate-data` check it).
 - A new piece: pick its ramp, block the silhouette in the mid shade, add the top-left light and the
-  bottom-right shadow, one highlight, then let `bake()` outline it. Check it at zoom 1 on a phone.
+  bottom-right shadow, one highlight, then let `bake()` finish it. Check it at zoom 1 on a phone.
