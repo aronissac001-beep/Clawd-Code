@@ -122,12 +122,4 @@ export const DATA = {
     { id: 'revelry', label: 'Revelry in the tavern', value: 3, durationH: 12, tags: ['joy', 'social'] },
     { id: 'read_quietly', label: 'Read in the library', value: 2, durationH: 12, tags: ['joy', 'v_craft'] },
   ],
-  text: [
-    { id: 'chron_birth', text: '{name} was born to {a} and {b}.', vars: ['name', 'a', 'b'] },
-    { id: 'chron_grown', text: '{name} came of age.', vars: ['name'] },
-    { id: 'chron_visitor', text: 'A {kind}, {name}, came {entry} to the {hall}.', vars: ['kind', 'name', 'entry', 'hall'] },
-    { id: 'chron_visitor_left', text: '{name} the {kind} went on their way.', vars: ['name', 'kind'] },
-    { id: 'chron_petition', text: '{name} the {kind} asked to stay, and stayed.', vars: ['name', 'kind'] },
-    { id: 'chron_book', text: '{name} wrote {book} in the library.', vars: ['name', 'book'] },
-  ],
 };
