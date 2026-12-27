@@ -44,6 +44,8 @@ const NK = CK_NAMES.length;
 export const EMISSIVE = Object.freeze([0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 1]);
 /** Kinds that can sit still (the only ones under Reduce motion). */
 export const STILL_OK = Object.freeze([0, 0, 1, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0]);
+/** Kinds that fly over the open ground and never show inside a room: flock, perching birds, butterfly, heron, bat. */
+const OUTDOOR = Object.freeze([0, 1, 1, 1, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0]);
 /** Debris kinds. */
 export const DK = Object.freeze({ NONE: 0, LEAF: 1, PETAL: 2, FLAKE: 3, DUST: 4, ASH: 5 });
 const DEBRIS_F0 = [0, CF.LEAF_0, CF.PETAL_0, CF.FLAKE_0, CF.DUST_0, CF.ASH_0];
@@ -473,6 +475,11 @@ export class CritterLayer {
       this.st.ruins++;
     }
   }
+  /** Flies outdoors only: nothing of it shows inside a roofed room (its shadow there looked like dirt on the floor, a bird like a web). */
+  indoors(x, y) {
+    const L = this.s && this.s.L, tx = Math.floor(x / T), ty = Math.floor(y / T);
+    return !!L && !!L.roof && tx >= 0 && ty >= 0 && tx < W && ty < H && L.roof[ty * W + tx] !== ROOF.OPEN;
+  }
   /** Ground shadows of what flies (under the entities). */
   drawShadows(g) {
     this.drawRuins(g);   // v0.8 CAV
@@ -481,7 +488,7 @@ export class CritterLayer {
     // the shadow frame is an ink checker (a baked 50 % dither): drawn opaque, no alpha state change per frame
     for (let i = 0; i < CRIT_MAX; i++) {
       const k = this.kind[i];
-      if ((k !== CK.FLOCK && k !== CK.PERCH && k !== CK.HERON) || this.alt[i] < 8 || !this.inView(i, 16)) continue;
+      if ((k !== CK.FLOCK && k !== CK.PERCH && k !== CK.HERON) || this.alt[i] < 8 || !this.inView(i, 16) || this.indoors(this.x[i], this.y[i])) continue;
       this.blit(g, CF.SHADOW, Math.round(this.x[i] * 0.5), Math.round(this.y[i] * 0.5));
     }
   }
@@ -494,6 +501,7 @@ export class CritterLayer {
     for (let i = 0; i < CRIT_MAX; i++) {
       const k = this.kind[i];
       if (!k || EMISSIVE[k] || !this.inView(i, 24)) continue;
+      if (OUTDOOR[k] && this.indoors(this.x[i], this.y[i] - this.alt[i])) continue;
       this.blit(g, this.frameOf(i), Math.round(this.x[i] * 0.5), Math.round((this.y[i] - this.alt[i]) * 0.5));
       st.drawn++;
       if (this.state[i] === STILL) st.still++; else st.moving++;
@@ -529,6 +537,7 @@ export class CritterLayer {
       let x = this.dx[k] + (wx + Math.sin(t * 1.9 + ph) * 10) * dt, y = this.dy[k] + (fall + wy + Math.cos(t * 1.3 + ph) * 4) * dt;
       x %= vw; if (x < 0) x += vw; y %= vh; if (y < 0) y += vh;
       this.dx[k] = x; this.dy[k] = y;
+      if (this.indoors(view.x0 + x, view.y0 + y)) continue;   // petals and leaves stay outside too
       this.blit(g, ((t * 3 + ph) | 0) & 1 ? f1 : f0, Math.round((view.x0 + x) * 0.5), Math.round((view.y0 + y) * 0.5));
     }
     st.debris = n;
