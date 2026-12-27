@@ -3709,6 +3709,13 @@ export const EN = Object.freeze({
   'safe.wouldShut': 'Would shut {name} in. Waiting', 'safe.wouldShutMany': { one: 'Would shut {name} and 1 more in. Waiting', other: 'Would shut {name} and {n} more in. Waiting' },
   'safe.pieceHeld': 'Waits: the {what} goes to beds, doors and stores first', 'safe.billHeld': 'waits, the {what} goes to beds, doors and stores first',
   'safe.job.getout': 'Getting out', 'safe.job.stepout': 'Stepping out of the way',
+  // what someone is doing, for the jobs that had no words (colonistui.js JOB_TEXT)
+  'job.seekLight': 'Going to the light', 'job.seekWarmth': 'Getting warm', 'job.sky': 'Out under the sky', 'job.damp': 'At the water', 'job.heat': 'Warming at the forge',
+  'job.fleeFire': 'Keeping clear of the fire', 'job.leaveAir': 'Leaving the bad air', 'job.cmb2Flee': 'Running away', 'job.confine': 'Locked up', 'job.tavsleep': 'Sleeping it off',
+  'job.quarry': 'Quarrying', 'job.study': 'Studying', 'job.fish': 'Fishing', 'job.tread': 'Turning the wheel', 'job.pump': 'Pumping', 'job.stoke': 'Tending the fire', 'job.repair': 'Repairing', 'job.rearm': 'Setting a trap', 'job.wallmount': 'Hanging a light',
+  'job.smooth': 'Smoothing stone', 'job.engrave': 'Engraving', 'job.engraveName': 'Engraving a name', 'job.vdig': 'Digging between levels', 'job.vbuild': 'Building stairs', 'job.vblast': 'Setting a charge', 'job.fertilise': 'Feeding the soil', 'job.chemload': 'Filling a machine',
+  'job.feed': 'Feeding someone', 'job.setbone': 'Setting a bone', 'job.surgery': 'Operating', 'job.talkdown': 'Calming someone', 'job.bury': 'Burying the dead', 'job.funeral': 'At a funeral',
+  'job.lesson2': 'At a lesson', 'job.teach2': 'Teaching', 'job.play2': 'Playing', 'job.readdoc': 'Reading a book', 'job.perform': 'Performing', 'job.compose': 'Writing a song', 'job.tavkeep': 'Serving at the tavern', 'job.tavkeg': 'Bringing drink to the tavern', 'job.undress': 'Changing clothes',
   // ---- v0.11.0 MUI: the modern age (modernui.js, controlui.js) ----
   'modern.group': 'Which machines', 'modern.group.old': 'Gears and pipes', 'modern.group.new': 'Modern', 'modern.parts': 'Parts',
   'modern.for.dynamo': 'Makes current from anything that turns a shaft.', 'modern.for.accumulator': 'Keeps spare current for when there is too little.', 'modern.for.heater': 'Warms its room to the number you set. No smoke, no fuel.',
