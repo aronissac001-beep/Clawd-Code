@@ -76,16 +76,16 @@ export const WHATSNEW_TEXT = Object.freeze({
     fields81: { title: 'Crops by season', how: 'Fields under the sky are sown only in their crop\'s seasons. Harvests tire the soil: spread fertiliser from the compost heap. Fields near water yield more. Five new crops.' },
     animals81: { title: 'Pets and work animals', how: 'Open a tame animal to give it a role: a pet for one of your people, a guard dog, a pack mule for a hauler or a plough ox for a field. Each pen can stop breeding or cap its numbers.' },
     // ---- v0.8 W3-SHIP: v0.8.2, its own four-card set after v0.8.1
-    plans82: { title: 'Defence plans', how: 'Military > Plans: put each squad on a station and raise the alert with one tap, or let it rise when a raid is sighted. Ranged squads keep ammunition; Fine barracks train faster.' },
+    plans82: { title: 'Defence plans', how: 'People > Squads > Plans: put each squad on a station and raise the alert with one tap, or let it rise when a raid is sighted. Ranged squads keep ammunition; Fine barracks train faster.' },
     war82: { title: 'War animals', how: 'Build a kennel and give a tame dog or wolf to a squad. Once trained, it follows the squad leader into battle and bites foes nearby.' },
-    demands82: { title: 'Nobles\' demands', how: 'After the first year your Lord and Thane may demand a room or a fine item, with a reason and a deadline. Offices > Demands shows them; meet them for renown.' },
+    demands82: { title: 'Nobles\' demands', how: 'After the first year your Lord and Thane may demand a room or a fine item, with a reason and a deadline. Hold > Offices shows them; meet them for renown.' },
     moods82: { title: 'Strange moods', how: 'An inspired, grieving or grim crafter claims a workshop, fetches what they need and makes a Legendary artifact with its own story. Tap their mood line for the checklist.' },
     // ---- v0.8 W4-SHIP: v0.8.3, its own three-card set after v0.8.2
     reach83: { title: 'The Reach awakens', how: 'Each cavern has its own life and dangers: puffballs in the Hollows, deep water and mire gas in the Mere, and in the cold Reach gloom hounds and grey bats. Levels > About shows what your people have seen.' },
     ruins83: { title: 'Lost ruins', how: 'Shrines, treasuries, drowned halls and sealed barrows lie in the caverns. Sight one to find it: a letter, old coins and goods, sometimes a lost book or an old-world artifact, and now and then a guardian.' },
-    music83: { title: 'A song of your own', how: 'Your hold now has its own soundtrack, composed from its seed. It follows the season and the depth you view, and turns to war only when a foe is sighted. Settings > Sound sets the music and effects apart.' },
+    music83: { title: 'A song of your own', how: 'Your hold now has its own soundtrack, composed from its seed. It follows the season and the depth you view, and turns to war only when a foe is sighted. Menu > Settings > Sound sets the music and effects apart.' },
     // ---- v0.8 WRK: v0.8.4, its own one-card set after v0.8.3
-    smooth84: { title: 'Smoother big holds', how: 'Your hold now thinks on a second thread, so the map stays smooth at 3x even with a crowd of 200. Nothing in play changes. Settings > Storage shows where your hold runs.' },
+    smooth84: { title: 'Smoother big holds', how: 'Your hold now thinks on a second thread, so the map stays smooth at 3x even with a crowd of 200. Nothing in play changes. Menu > Settings > Storage shows where your hold runs.' },
     // ---- v0.8.5: its own one-card set after v0.8.4
     fixes85: { title: 'Fixes and balance', how: 'Newcomers no longer arrive inside a tower or a wall by the hold centre, where they could not walk out and went hungry. Haggling, trades, undo and a new field\'s crop now work as they should on the second thread.' },
     // ---- v0.8 W6-SHIP: v0.8.6, its own three-card set after v0.8.5
@@ -99,9 +99,9 @@ export const WHATSNEW_TEXT = Object.freeze({
     talk88: { title: 'More talk, milder quarrels', how: 'Your people now talk a few times an hour when they rest, eat or work side by side, so speech bubbles show often. Hard words sting less, fade sooner and no longer feed on each other.' },
     fixes88: { title: 'Fixes', how: 'Mine and Carve hall with Levels 2 to 5 now mark every level, not just the one in view, and Undo clears them all. Build cards show their whole cost, Mark cards match them, and the colonist sheet header is smaller.' },
     // ---- v0.9.0 W7-SHIP: its own three-card set after v0.8.8
-    fish90: { title: 'Fishing', how: 'Mark water with Zones > Fishing spot and your cooks fish from the bank. Build a Fishery to clean the catch, which spoils in two days. A small pond fished hard runs empty for a while.' },
-    engrave90: { title: 'Engrave and prospect', how: 'Orders > Engrave carves scenes from your hold\'s story into rock walls and floors, making rooms finer. Orders > Prospect has a miner read the rock nearby for ore, gems and hidden water.' },
-    areas90: { title: 'Allowed areas and filters', how: 'Zones > Allowed area keeps people to the places you paint. Everyone inside, also on the Military tab, keeps all in the Safe area. Stockpile filters now pick single items, materials and freshness.' },
+    fish90: { title: 'Fishing', how: 'Mark water with Mark > Zones > Fishing spot and your cooks fish from the bank. Build a Fishery to clean the catch, which spoils in two days. A small pond fished hard runs empty for a while.' },
+    engrave90: { title: 'Engrave and prospect', how: 'Mark > Engrave carves scenes from your hold\'s story into rock walls and floors, making rooms finer. Mark > Prospect has a miner read the rock nearby for ore, gems and hidden water.' },
+    areas90: { title: 'Allowed areas and filters', how: 'Mark > Zones > Allowed area keeps people to the places you paint. Everyone inside, also on the Military tab, keeps all in the Safe area. Stockpile filters now pick single items, materials and freshness.' },
     // ---- v0.9.1: fixes after v0.9.0, its own two-card set
     fish91: { title: 'Fishing retuned', how: 'Bites are rarer and each river or lake holds fewer fish, refilling slowly. A skilled fisher on good water now feeds two or three people, so fishing helps but fields still feed the hold.' },
     fixes91: { title: 'Fixes', how: 'A prospecting order now sends one letter for all its finds, and none when it finds nothing new. Marks deep in the rock are refused, engravings sit on the wall face, and the engraving card opens with a tap.' },

@@ -120,7 +120,7 @@ export const INTROS = Object.freeze([
     how: $t('intros.aCaravanStaysOne'),
     when: (s) => !!tradeVisit(s), go: { label: $t('intros.trade'), fn: (ctx, s) => { const v = tradeVisit(s); openTrade(ctx, v ? v.id : undefined); } } },
   { id: 'animals', title: $t('intros.animals'),
-    how: 'Orders > Tame, then tap a wild animal: a herder walks out with food. Tamed animals need a pen (Zones > Pen); hens lay, goats give milk, sheep wool. Orders > Hunt brings meat.',
+    how: 'Mark > Tame, then tap a wild animal: a herder walks out with food. Tamed animals need a pen (Mark > Zones > Pen); hens lay, goats give milk, sheep wool. Mark > Hunt brings meat.',
     when: (s) => dayOf(s.tick) >= 5 && s.anim.some((a) => a && !a.tame && !(a.hp && a.hp.dead)), go: { label: $t('intros.orders'), panel: 'orders' } },
   { id: 'nemesis', title: $t('intros.aNemesis'),
     how: $t('intros.aRaidLeaderEscaped'),
