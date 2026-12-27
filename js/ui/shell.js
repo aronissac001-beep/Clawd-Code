@@ -35,7 +35,7 @@
 import { colonistThumb } from './thumbs.js';   // v0.8.7: rail portraits
 import { militaryTap, militaryPicking } from './military.js';
 import { SHELL2_ON, openPeople, railMore } from './peopleui.js';
-import { openWorld } from './worldui.js';
+import { openWorld, warmWorld } from './worldui.js';
 import { h, clear, onTap, icon, Toaster } from './kit.js';
 import { RES_COLORS } from './icons.js';
 import { SIZES, isLandscape, measureWorld, plannedWorld, safeInsets, sheetCover, keepVisible, centreFor } from './layout.js';
@@ -1024,6 +1024,7 @@ export function mountShell(root, api) {
   // a fallen hold is saved once, by A's checkFall (its final state); the autosave never touches it, so the
   // older slot keeps the pre-fall copy that Recover from a device problem may need
   const autosave = setInterval(() => { if (!doc.hidden && !isFallen(s)) api.saveNow().catch(() => null); }, (SAVE.autosaveSec || 60) * 1000);
+  const warmT = setTimeout(() => warmWorld(s), 2500);   // the World map, baked in small steps before it is asked for
 
   // ---- the context handed to the menus, tools and sheets -----------------------------------------------
   const ctx = {
@@ -1284,7 +1285,7 @@ export function mountShell(root, api) {
     /** Screen point (page px) of the centre of tile (x, y). */
     tileToScreen: (x, y) => { const rc = canvas.getBoundingClientRect(), p = cam.worldToScreen((x + 0.5) * TILE, (y + 0.5) * TILE); return { x: rc.left + p.x, y: rc.top + p.y }; },
     destroy() {
-      loop.stop(); if (railRO) railRO.disconnect(); clearInterval(autosave); clearInterval(guideT); guide.destroy(); clearTimeout(stockT); r.dispose(); input.reset();
+      loop.stop(); if (railRO) railRO.disconnect(); clearInterval(autosave); clearTimeout(warmT); clearInterval(guideT); guide.destroy(); clearTimeout(stockT); r.dispose(); input.reset();
       letters.destroy(); if (ov) ov.destroy(); if (explain) explain.destroy(); if (labels) labels.destroy(); if (oreKey) oreKey.destroy(); mech.destroy(); { const k = BUS.draw.overlay.indexOf(oreHook); if (k >= 0) BUS.draw.overlay.splice(k, 1); } offDowned(); offSteam(); window.removeEventListener('ec2:settings', onSettings);
       amb.stop(); for (const ev of ['pointerdown', 'touchend', 'click']) window.removeEventListener(ev, unlockAudio, { capture: true }); document.removeEventListener('visibilitychange', onVis);
       if (levels) levels.destroy();

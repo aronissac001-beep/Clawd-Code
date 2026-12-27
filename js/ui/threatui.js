@@ -71,14 +71,14 @@ export function chipView(s) {
   if (!v || v.stage === 'omen') return null;
   // the last hour counts in minutes (play-test: "1h" stood still from 20:00 to the arrival at 21:00)
   const mins = Math.max(0, Math.ceil((v.arriveTick - s.tick) / TICKS_PER_MIN));
-  const short = v.stage === 'active' ? 'here' : v.stage === 'retreat' ? 'fleeing' : mins < 60 ? `${mins}m` : `${v.hours}h`;
+  const short = v.stage === 'active' ? 'here' : v.stage === 'retreat' ? 'fled' : mins < 60 ? `${mins}m` : `${v.hours}h`;
   const tone = v.stage === 'active' || v.stage === 'imminent' ? 'bad' : v.stage === 'retreat' ? '' : 'warn';
   const label = v.stage === 'active' ? $t('threatui.onTheMap', { name: v.name, v1: v.onMap ? ': ' + v.onMap : '' }) : v.stage === 'retreat' ? $t('threatui.fleeingAtDawn', { name: v.name }) : $t('threatui.inFromThe', { name: v.name, v1: mins < 60 ? mins + ' minutes' : v.hours + ' hours', v2: v.edge ? v.edge.word : 'edge' });
   const z = threatZ(v), cause = causeName(s, v);
   const deep = z !== null && z !== zS;
   const lvl = z !== null ? levelName(z) : '';
-  // v0.9.6: on another level an active threat shows just its level ("here +3" ran out of its pill on a phone); the red chip says it is here
-  return { text: deep ? (v.stage === 'active' ? levelText(z) : `${short} ${levelText(z)}`) : short, label: label + (lvl ? `, ${lvl}` : '') + (cause ? $t('threatui.cause', { cause }) : ''), stage: v.stage, hours: v.hours, tone, view: v, z, cause };
+  // v0.9.6: the pill has room for one short word on a phone: an active threat on another level shows just its level (the red chip says it is here)
+  return { text: deep && v.stage === 'active' ? levelText(z) : short, label: label + (lvl ? `, ${lvl}` : '') + (cause ? $t('threatui.cause', { cause }) : ''), stage: v.stage, hours: v.hours, tone, view: v, z, cause };
 }
 
 const LKEY = (s) => 'ec2.letters.' + (s.id || 'colony');

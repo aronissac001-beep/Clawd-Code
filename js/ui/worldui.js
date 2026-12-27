@@ -14,6 +14,7 @@
 //   openWorld(ctx, tab, opt)     open the sheet; tab: a key of worldKeys(s) ('factions' means Peoples in a world),
 //                                else Letters when one waits, else the last tab seen (the first tab at first);
 //                                opt.select { rx, ry } selects a region on Map
+//   warmWorld(s)                 read the hold's world and bake its map in small steps, so Map opens at once
 //   worldKeys(s)                 the tab keys for a hold: map, annals, peoples, letters, dead in a world
 //   factionsBlock(el, ctx, nem)  the factions (and with nem the nemeses), also on the old Hold tab
 //   nemesisRow(ctx, n)           one nemesis (also the letters' nemesis card)
@@ -29,6 +30,7 @@ import { TICKS_PER_DAY, TICKS_PER_HOUR } from '../game/core/time.js';
 import { standingOf, goodwill, GOODWILL_IDS } from '../game/colony/factions.js';
 import { fullName } from '../game/threat/nemesis.js';
 import { annalsView, holdRealm, pushEntry } from './annals.js';
+import { keptAtlas, warmAtlas } from '../engine/render/atlas.js';
 import { createWorldMap } from './worldmap.js';
 import { worldWeather } from './seasons2ui.js';   // v0.9 SEA
 import { cityMarks } from '../engine/render/atlas.js';
@@ -64,6 +66,11 @@ const dropMap = () => { if (liveMap) { try { liveMap.destroy(); } catch (_) { /*
 /** The open map (tests, the bench): its worldmap.js handle, or null. */
 export const worldMapHandle = () => liveMap;
 const waitingOf = (ctx) => { try { return ctx.letters ? ctx.letters.waiting() : []; } catch (_) { return []; } };
+
+export function warmWorld(s) {
+  const R = holdRealm(s, () => warmWorld(s));
+  if (R.status === 'ready' && warmAtlas(R.realm)) setTimeout(() => warmWorld(s), 60);
+}
 
 /** The World sheet. */
 export function openWorld(ctx, tab = null, opt = {}) {
@@ -135,7 +142,7 @@ function mapTab(el, ctx, showSite) {
     }
   };
   const mark = (rx, ry) => { mem.select = { rx, ry }; liveMap.select(rx, ry, { reveal: false }); liveMap.setMatches(rx === home.rx && ry === home.ry ? [] : [{ rx, ry }]); say(rx, ry); };
-  liveMap = createWorldMap(host, realm, { readOnly: true, home, chips: true, settings: () => (ctx.settings ? ctx.settings() : {}), onPeek: (rx, ry) => mark(rx, ry) });
+  liveMap = createWorldMap(host, realm, { atlas: keptAtlas(realm), readOnly: true, home, chips: true, settings: () => (ctx.settings ? ctx.settings() : {}), onPeek: (rx, ry) => mark(rx, ry) });
   // C1.7: the hosts someone has seen, as tokens on the road still ahead of them (none before they are seen)
   let hosts = { pins: [], routes: [] };
   try { hosts = roadMarks(s); } catch (_) { hosts = { pins: [], routes: [] }; }

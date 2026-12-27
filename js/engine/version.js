@@ -4,7 +4,7 @@
 //   watchVersions()    registers sw.js; looks for a new version at the start and when the game comes back into view
 //   versionReady()     true once a newer version has been fetched ('ec2:version' on window says so)
 //   loadVersion()      takes it: the page opens again on the new version. Save first.
-export const GAME_VERSION = '0.11.2';
+export const GAME_VERSION = '0.11.3';
 
 const LOOK_EVERY = 1800000;   // ms between two looks while the game stays open
 let reg = null, stale = false, taking = false, looked = 0;

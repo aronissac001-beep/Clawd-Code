@@ -372,6 +372,7 @@ export const COMMANDS = Object.freeze({
   // rule: at desk `desk` add a rule (no id), change rule id, move it to place `at` (0 the top), or take it away (id alone, or rule
   // null). A rule: { id?, on?, when: [{ src, op, v?, not? }] (1 or 2), join?, then: { dst, act, v? }, hold? }, described at the top of
   // world/control.js; whether it fits the hold is setRule's to say. Applier in world/control.js installControl.
+  dropCopy: { fields: { templateId: nonNegId } },   // forget a copied room
   rule: { fields: { desk: nonNegId, id: opt(int(1, 0x7fffffff)), rule: opt(ruleShape), at: opt(int(0, CTL.max - 1)) },
     rule: (c) => ((c.id === undefined || c.id === null) && !c.rule ? 'needs a rule' : null) },
   // ---- v0.11 COLD (heater, chiller) ----

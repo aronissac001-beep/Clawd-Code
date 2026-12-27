@@ -24,7 +24,7 @@
 // depth row at once (Down 1 | 2 | 3 | 5 | 10, Up 1 | 2 | 3) and remember the last depth (UI memory). With
 // Levels above 1, "Cancel all levels" clears the last stroke on every level of its stack. The row is t.row().
 // On a D = 1 map no command carries z, levels or dir, so the Stage 2.9 commands are byte-identical.
-import { TILE, W, PLANE, idx, TER_MINEABLE } from '../game/core/grid.js';
+import { TILE, W, H, PLANE, idx, TER_MINEABLE } from '../game/core/grid.js';
 import { CANCEL_KINDS } from '../game/core/commands.js';
 import { stackPlan, stackLabel, removable, removeMarksOn } from '../game/tools/levels.js';
 import { WORK_IDS } from '../game/core/schema.js';
@@ -612,7 +612,10 @@ export function createTool(spec, ctx) {
     const tm = templateById(s, t.templateId);
     t.name = tm ? $t('toolbar.paste', { name: tm.name }) : $t('toolbar.paste2');
     t.rot = 0;
-    t.chips = () => [{ id: 'rotate', label: $t('toolbar.rotate'), icon: 'rotate', on: false, act: () => { t.rot = (t.rot + 1) & 3; if (t.ghost) t.ghost = at(t.ghost.tile); ctx.redraw(); } }];
+    // Rotate shows the turned room (in the middle of the view until a finger says where)
+    const mid = () => ({ x: Math.max(0, Math.min(W - 1, Math.floor(ctx.cam.x / T))), y: Math.max(0, Math.min(H - 1, Math.floor(ctx.cam.y / T))) });
+    t.chips = () => (tm ? [{ id: 'rotate', label: $t('toolbar.rotate'), icon: 'rotate', on: false, act: () => { t.rot = (t.rot + 1) & 3; t.ghost = at(t.ghost ? t.ghost.tile : mid()); ctx.redraw(); } },
+      { id: 'dropcopy', label: $t('toolbar.deleteCopy'), icon: 'trash', on: false, act: () => { ctx.send({ t: 'dropCopy', templateId: tm.id }, $t('toolbar.copyDeleted', { name: tm.name })); ctx.endTool(); } }] : []);
     const at = (tile) => { const a = pasteAnchor(tm, tile, t.rot); return { tile, ...a, plan: pastePlan(s, tm, a.x, a.y, t.rot, zv()) }; };
     const put = (tile) => { const g0 = at(tile); if (!g0.plan.ok) { ctx.toast(g0.plan.why, 'bad'); return null; } return sendOk(pasteCommand(tm, g0.x, g0.y, t.rot, zv()), deconIds); };
     t.tap = (tile) => { t.ghost = null; put(tile); };

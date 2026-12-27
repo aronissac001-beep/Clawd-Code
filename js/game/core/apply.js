@@ -602,10 +602,18 @@ function copyRoom(s, c) {
       if (!edge && s.L.floor[i]) { const fd = floorDefOf(s.L.floor[i]); if (fd) floors.push([x - x0, y - y0, fd.id]); }
     }
   }
-  const tm = { id: nextId(s, 'tmpl'), name: `Room ${s.colony.templates.length + 1}`, w: x1 - x0 + 1, h: y1 - y0 + 1, cells, floors };
+  const like = JSON.stringify([cells, floors]), was = s.colony.templates.find((t) => JSON.stringify([t.cells, t.floors]) === like);
+  if (was) return { ok: true, templateId: was.id, n: cells.length + floors.length };   // the same room again: its copy is there
+  const id = nextId(s, 'tmpl'), tm = { id, name: `Room ${id}`, w: x1 - x0 + 1, h: y1 - y0 + 1, cells, floors };
   s.colony.templates.push(tm);
   if (s.colony.templates.length > MAX_TEMPLATES) s.colony.templates.splice(0, s.colony.templates.length - MAX_TEMPLATES);
   return { ok: true, templateId: tm.id, n: cells.length + floors.length };
+}
+function dropCopy(s, c) {
+  const k = s.colony.templates.findIndex((t) => t.id === c.templateId);
+  if (k < 0) return fail('no such template');
+  s.colony.templates.splice(k, 1);
+  return { ok: true };
 }
 /** Rotate a cell (top-left dx, dy of a w x h def) by rot quarter turns inside a W0 x H0 template. */
 function rotCell(dx, dy, w, h, W0, H0, rot) {
@@ -830,7 +838,7 @@ function overLevels(name, f, s, c) {
 }
 const levelled = (o) => Object.fromEntries(Object.entries(o).map(([k, f]) => [k, !LEVELLED.has(k) ? f : k in MULTI ? (s, c) => overLevels(k, f, s, c) : (s, c) => atLevel(levelOfCmd(c), () => f(s, c))]));
 export const SLICE_APPLIERS = Object.freeze(levelled({
-  designate, cancelRect, place, placeLine, stamp, carve, copyRoom, paste, deconstruct,
+  designate, cancelRect, place, placeLine, stamp, carve, copyRoom, paste, dropCopy, deconstruct,
   zone, zoneCfg, bill, prio, sched, forbid, prioritise, assign,
 }));
 

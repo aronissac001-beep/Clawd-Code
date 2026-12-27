@@ -33,7 +33,7 @@ export class ThreatLayer {
     this.source = threatViews;   // the views provider (H's threatViews; a debug scene may stand in)
     // screen insets (css px) an off-screen edge marker is clamped inside: the HUD's bars cover the
     // canvas there. I may set them from its layout (r.threat.insets = { t, r, b, l }).
-    this.insets = { t: 100, r: 30, b: 76, l: 30 };
+    this.insets = { t: 100, r: 78, b: 76, l: 30 };   // r: clear of the column of round buttons
   }
   setState() { this.views = []; this.edges = []; this.last = -1; this.sig = ''; }
   /** Stage signature: refresh at once when any threat appears, moves a stage or ends. */
@@ -83,13 +83,13 @@ export class ThreatLayer {
     if (!this.edges.length || !(K && K.edgeMarker)) return;
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     const sm = g.imageSmoothingEnabled; g.imageSmoothingEnabled = false;
-    const sw = (view.x1 - view.x0) * z, sh = (view.y1 - view.y0) * z, ins = this.insets;
+    const sw = (view.x1 - view.x0) * z, sh = (view.y1 - view.y0) * z, ins = this.insets, left = sw > sh ? 146 : ins.l;   // landscape: the level buttons stand on the left
     const bright = !ctx.reduceMotion && ((ctx.time * 2) | 0) % 2 === 0;
     for (const e of this.edges) {
       // the marker sits one tile inside the map edge it points from
       const wx = (e.x + 0.5) * T, wy = (e.y + 0.5) * T;
       let sx = ox + wx * z, sy = oy + wy * z;
-      sx = Math.max(ins.l, Math.min(sw - ins.r, sx)); sy = Math.max(ins.t, Math.min(sh - ins.b, sy));
+      sx = Math.max(left, Math.min(sw - ins.r, sx)); sy = Math.max(ins.t, Math.min(sh - ins.b, sy));
       const sp = K.edgeMarker(e.side, bright);
       const pw = sp.c.width * MARK_PX, ph = sp.c.height * MARK_PX;
       g.drawImage(sp.c, Math.round((sx - pw / 2) * dpr) / dpr, Math.round((sy - ph / 2) * dpr) / dpr, pw, ph);
