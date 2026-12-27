@@ -1402,7 +1402,7 @@ if (flowsArg === 'sheets') {
 //   P3 "the Military alert <= 2 taps from the map": People, Muster (the switch is pinned on the List)
 //   P4 "the old long-press shortcuts still work": Mark re-arms the last tool, the stock chip opens Stock, a
 //      portrait opens its context menu
-//   P5 "Mark = Orders + Zones": one panel, two segments; "People / Military" pushes without a second sheet
+//   P5 "Mark = Orders + Zones": one panel, two segments; "People / Squads" pushes without a second sheet
 //   R1 "the colonist rail collapses to +N": a narrowed rail shows fit - 1 portraits and "+N" (opens People), and
 //      the rail never scrolls sideways at any viewport
 // and the 14.4 probe on every new screen at 100 % (and the People list at 130 %) text.
@@ -1487,7 +1487,7 @@ async function runIaPeople(vp) {
   const on = await ev(() => { const b = document.querySelector('.ec-sheet [data-act=alert-muster]'); return b ? b.getAttribute('aria-checked') : null; });
   flow('P3', 'the Military alert <= 2 taps from the map', taps <= 2 && lv === 'muster' && on === 'true' && milSeen, `${taps} taps; alert ${lv}; switch on ${on}; pinned in view at open ${milSeen}`);
   await tap(page, '[data-act=alert-peace]');
-  // P5: People / Military, then Mark with its two segments
+  // P5: People / Squads, then Mark with its two segments
   await tap(page, '[data-act=people-squads]');
   await page.waitForTimeout(200);
   const pm = await sheetNow();
@@ -1501,7 +1501,7 @@ async function runIaPeople(vp) {
   await page.waitForTimeout(150);
   const m1 = await ev(() => ({ zones: !!document.querySelector('.ec-panel [data-act=zone-stockpile]'), seg: window.__ecUI.shell.ctx.ui.markSeg }));
   await screen('mark-zones');
-  flow('P5', 'Mark = Orders + Zones; People / Military in one sheet', mk && m0.panel === 'mark' && m0.orders && m1.zones && m1.seg === 'zones' && pm.crumb === 'People / Squads' && pm.count === 1,
+  flow('P5', 'Mark = Orders + Zones; People / Squads in one sheet', mk && m0.panel === 'mark' && m0.orders && m1.zones && m1.seg === 'zones' && pm.crumb === 'People / Squads' && pm.count === 1,
     `panel ${m0.panel} "${m0.title}", orders ${m0.orders}, zones ${m1.zones}; "${pm.crumb}" sheets ${pm.count}`);
   // P4: the long-press shortcuts
   await tap(page, '[data-act=mark-orders]');
