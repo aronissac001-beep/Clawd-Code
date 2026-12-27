@@ -1657,13 +1657,13 @@ async function runFront(vp) {
     f3 = `${row.length} row(s) "${(row[0] || '').slice(0, 50)}"; [${ah.join(' ')}]; back ${backOk ? 'to the title' : 'FAILED'}`;
   }
   flow('F3', 'Holds and ruins lists the hold, Import, Back', f3ok, f3);
-  // F4: Options, Settings, Help
+  // F4: Options, Settings, Help (Help is the Guide's own page over the title: its own Back closes it)
   const opened = {};
-  for (const [act, want, name] of [['new-options', 'opt-found', 'options'], ['title-settings', 'title-back', 'settings'], ['title-help', 'title-back', 'help']]) {
+  for (const [act, want, name, out] of [['new-options', 'opt-found', 'options', 'title-back'], ['title-settings', 'title-back', 'settings', 'title-back'], ['title-help', 'guide-back', 'help', 'guide-back']]) {
     if (!(await tapT(`[data-act=${act}]`))) { opened[name] = 'missing'; continue; }
     const ok = (await acts()).includes(want) && (await page.evaluate(() => !!document.querySelector('.ec-title-h')));
     await screen(name, name === 'options' ? [100, 130] : [100]);
-    const back = !!(await tapT('[data-act=title-back]')) && (await acts()).includes('new');
+    const back = !!(await tapT(`[data-act=${out}]`)) && (await acts()).includes('new');
     opened[name] = ok && back ? 'ok' : `${ok ? 'opened' : 'did not open'}, ${back ? 'back' : 'no way back'}`;
   }
   flow('F4', 'Options, Settings and Help open in 1 tap and come back', Object.values(opened).every((x) => x === 'ok'), JSON.stringify(opened));
