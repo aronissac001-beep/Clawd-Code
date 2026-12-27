@@ -82,7 +82,7 @@ import { goalChip } from './goalsui.js';   // v0.9 GOL (hold-wide goals)
 import { alertTracker } from './alerts.js';
 import { openIdle } from './why.js';   // v0.9.6: the idle alert's sheet
 import { cityLetters } from './characterui.js';
-import { mountLedger } from './ledger.js';
+import { mountLedger, stepsNow, runStep } from './ledger.js';
 import { mountIntros } from './intros.js';
 import { mountPrompts } from './cards.js';
 import { mountLetters, openDemand, openTrade, openLetters, openChoice, cutsSeal, openSealLetter } from './letters.js';
@@ -453,7 +453,7 @@ export function mountShell(root, api) {
   }
 
   // ---- alerts -----------------------------------------------------------------------------------------
-  const tracker = alertTracker(s, { get letters() { return letters; } });
+  const tracker = alertTracker(s, { get letters() { return letters; }, nextStep: () => (guide.ended() ? ctx.nextSteps(1)[0] || null : null) });
   let alertKey = null;
   /** Jump to an alert's subject (10.6): a colonist, a building, a tile or the threat. */
   /** The level of an alert's subject (4.3), or null (no subject, or a D = 1 map). */
@@ -479,6 +479,7 @@ export function mountShell(root, api) {
     else if (t.threat) { const v = chipView(s); if (v) { jumpToEdge(ctx, v.view); select({ kind: 'raid', id: v.view.id }); } }
     else if (t.animal !== undefined) { const a = s.anim.find((x) => x.id === t.animal); if (a) { centerOn(a.x, a.y); select({ kind: 'animal', id: a.id }); } }
     else if (t.zone !== undefined) { const z = s.zones.find((x) => x.id === t.zone); if (z) { for (let i = 0; i < s.L.zone.length; i++) if (s.L.zone[i] === z.id) { const p = i % PLANE; setZ((i / PLANE) | 0, 'alert'); centerOn(((p % W) + 0.5) * TILE, (((p / W) | 0) + 0.5) * TILE); break; } select({ kind: 'zone', id: z.id }); } }
+    else if (t.step) ctx.runStep(t.step);
     else if (t.tool) startTool(t.tool);   // STARVE: 'Food runs out in N days: paint a field' arms the Grow zone tool
     else if (t.open) openTarget(t);
     else if (t.tile) {
@@ -871,9 +872,8 @@ export function mountShell(root, api) {
     // a chip row wider than its slot fades at the edge (it scrolls); the fade goes once at the end
     const fade = () => chips.classList.toggle('more', chips.scrollWidth > chips.clientWidth + 1 && chips.scrollLeft + chips.clientWidth < chips.scrollWidth - 2);
     chips.addEventListener('scroll', fade, { passive: true });
-    // portrait: chips that do not fit show their icons only (their names stay in aria-label and the toasts), so Risky,
-    // Smooth and the pattern sit in view instead of behind Undo and Done (H-ui 8); still too wide: the fade
-    const tight = () => { if (ui.landscape) return; chips.classList.remove('tight', 'tighter'); toolbar.classList.remove('tighter'); if (chips.scrollWidth > chips.clientWidth + 1) chips.classList.add('tight'); if (chips.scrollWidth > chips.clientWidth + 1) { chips.classList.add('tighter'); toolbar.classList.add('tighter'); } fade(); };   // v0.9.8: a narrower step when icon chips still do not fit (four chips on Mine)
+    // portrait: chips that do not fit set the word under the icon; still too wide: closer together, then the fade
+    const tight = () => { if (ui.landscape) return; chips.classList.remove('tight', 'tighter'); toolbar.classList.remove('tighter'); if (chips.scrollWidth > chips.clientWidth + 1) chips.classList.add('tight'); if (chips.scrollWidth > chips.clientWidth + 1) { chips.classList.add('tighter'); toolbar.classList.add('tighter'); } fade(); };
     requestAnimationFrame(tight);
   }
   function showHint() { if (ui.tool) hint.textContent = ui.tool.hintText(); }
@@ -1055,6 +1055,9 @@ export function mountShell(root, api) {
     openDemand: () => openDemand(ctx, letterHooks),
     get letters() { return letters; },
     get overlays() { return ov; },
+    /** What the hold needs most, and doing one of them (ledger.js). */
+    nextSteps: (n) => stepsNow(s, n),
+    runStep: (step) => runStep(ctx, step),
   };
 
   // ---- the level controls (4.1-4.5; D > 1 only) ----------------------------------------------------------

@@ -87,7 +87,7 @@ test('alerts (Stage 2): fire, demand, letter, trader, manhunter and the fall clo
 test('Next steps: every Stage 2 advice target is a tool spec, a tab or a panel the shell opens', async () => {
   installSim({ stage: '2', reset: true });
   const goes = all('advice').map((r) => r.go).filter(Boolean);
-  const okTool = new Set(['place', 'zone', 'rect', 'carve', 'stamp']);
+  const okTool = new Set(['place', 'zone', 'rect', 'carve', 'stamp', 'vert']);
   for (const g of goes) {
     if (g.tool) assert.ok(okTool.has(typeof g.tool === 'string' ? g.tool : g.tool.kind), JSON.stringify(g));
     else assert.ok(['build', 'orders', 'zones', 'work', 'hold', 'research'].includes(g.panel) || g.colony || g.hearth, JSON.stringify(g));

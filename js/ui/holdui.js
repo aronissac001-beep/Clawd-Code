@@ -157,6 +157,11 @@ function overviewTab(el, ctx) {
   let th = null;
   try { th = chipView(s); } catch (_) { th = null; }
   el.append(th ? line(t('hold.ov.threat', { what: th.label }), 'hold-threat', () => { ctx.closeSheet(); jumpToEdge(ctx, th.view); }, th.tone || 'warn') : line(t('hold.ov.noThreat'), 'hold-threat'));
+  const steps = ctx.nextSteps();
+  if (steps.length) {
+    el.append(banner('crown', t('ledger.nextSteps')));
+    for (const st of steps) el.append(line(st.text, 'hold-step', () => { ctx.closeSheet(); ctx.runStep(st); }));
+  }
   tierBlock(el, ctx);
   if (S2) {
     let offs = [];

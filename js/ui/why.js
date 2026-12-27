@@ -204,7 +204,12 @@ const ROW_IC = { food: 'hunger', bill: 'alert', frame: 'crate', nobills: 'hammer
 export function openIdle(ctx) {
   ctx.openSheet(t('why.idleTitle'), (el) => {
     const s = ctx.s, idle = idleNow(s);
-    el.append(h('p.ec-note', { text: t('why.idleHelp') }));
+    // what the player can do about it comes first: one tap arms the tool
+    const steps = ctx.nextSteps();
+    if (steps.length) {
+      el.append(secHead('crown', t('ledger.nextSteps')));
+      for (const st of steps) el.append(irow({ act: 'idle-step', ic: 'crown', title: st.text, fn: () => { ctx.closeSheet(); ctx.runStep(st); } }));
+    }
     el.append(secHead('pop', idle.length ? t('why.idleNow', { n: idle.length }) : t('why.idleNone')));
     let cut = null;
     try { cut = foodCutOff(s); } catch (_) { cut = null; }
@@ -214,7 +219,7 @@ export function openIdle(ctx) {
     el.append(secHead('alert', t('why.waitsHead')));
     let rows = [];
     try { rows = holdWaits(s); } catch (_) { rows = []; }
-    if (!rows.length) { el.append(empty('check', t('why.idleNone'), t('why.nothingWaits'))); return; }
+    if (!rows.length) { el.append(h('p.ec-note', { text: t('why.nothingWaits') })); return; }
     for (const r of rows) {
       const b = r.b;
       const fn = b ? () => { ctx.closeSheet(); if (ctx.setLevel) ctx.setLevel(b.z | 0); ctx.centerOn((b.x + 1) * 32, (b.y + 1) * 32); ctx.select({ kind: 'building', id: b.id, x: b.x, y: b.y }); }

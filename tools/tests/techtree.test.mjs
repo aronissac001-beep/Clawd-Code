@@ -8,7 +8,7 @@ import { all, def } from '../../js/game/core/content.js';
 import { grantTech, hasTech } from '../../js/game/colony/research.js';
 import * as K from '../../js/game/colony/knowledge.js';
 import * as T from '../../js/ui/techtree.js';
-import { ALERT_RULES } from '../../js/ui/alerts.js';
+import { nextSteps } from '../../js/ui/ledger.js';
 import { holdWaits } from '../../js/ui/why.js';
 import { TECH_ICONS, BRANCH_ICONS } from '../../js/engine/art/techicons.js';
 import { missingKeys } from '../../js/ui/strings.js';
@@ -82,21 +82,21 @@ test('what a technology opens; no old cost rules in its words', () => {
   assert.ok(un.builds.some((d) => d.id === 'bloomery') && un.leads.includes('smithing'));
   for (const x of all('tech')) assert.doesNotMatch(T.plainText(x), /half cost|\blore\b.*cost/i, x.id);
 });
-test('the tier alert names the one thing missing, and only then', () => {
+test('the next steps name the one thing missing for a rank, and only then', () => {
   fresh();
-  const alert = () => ALERT_RULES.find((r) => r.id === 'tier').test(s, {}, null);
-  assert.equal(alert(), null, 'a poor camp: no alert');
+  const step = () => nextSteps(s, {}, 99).find((x) => x.id === 'tier') || null;
+  assert.equal(step(), null, 'a poor camp: no step');
   s.col = Array.from({ length: 6 }, (_, i) => ({ id: i, name: 'C' + i, hp: { dead: false }, role: ['miner', null], sk: [], need: [], x: 0, y: 0 }));
   s.items = [{ id: 0, k: 'coins', n: 90000, x: 0, y: 0, z: 0 }, { id: 1, k: 'ingot', m: 'gold', n: 9000, x: 0, y: 0, z: 0 }];
   grantTech(s, 'bloomery');
   const v = T.tierHold(s); 
   assert.ok(v && v.id === 'forge', JSON.stringify(v));
-  assert.match(alert().text, /needs only a forge/i);
-  assert.deepEqual(alert().target, { tool: { kind: 'place', def: 'forge' } });
+  assert.match(step().text, /needs only a forge/i);
+  assert.deepEqual(step().go.tool, { kind: 'place', def: 'forge' });
   const b = bld('forge', 'bp');
-  assert.deepEqual(alert().target, { building: b.id });
+  assert.equal(step().go.building, b.id);
   b.st = 'done';
-  assert.equal(alert(), null);
+  assert.equal(step(), null);
 });
 test('scholars with nothing to read are named, with how to get documents; nothing asks to choose research', () => {
   fresh();

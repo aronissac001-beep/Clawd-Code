@@ -13,20 +13,24 @@ import { all, def } from '../game/core/content.js';
 import { dayOf, TICKS_PER_DAY, TICKS_PER_HOUR } from '../game/core/time.js';
 import { dawnLedger, RESET_TICK } from '../game/colony/ledger.js';
 import { t } from './strings.js';
+import { W, PLANE, TILE } from '../game/core/grid.js';
+import { bedAt, nearRock, nearTrees } from './guide.js';
+import { tierStep, runGo } from './techtree.js';
+import { frameWhy, needName } from './why.js';
 
 const ROW_ICON = { mined: 'pick', built: 'hammer', crafted: 'saw', hauled: 'crate', meals: 'food', raidsRepelled: 'shield', deaths: 'skull', kills: 'sword' };
 /** Where each rule's Go button leads (a tool where one fits better than the data's panel). */
 const GO = {
-  food_grow: { tool: { kind: 'zone', op: 'new', type: 'grow' } },
-  first_stockpile: { tool: { kind: 'zone', op: 'new', preset: 'all' } },
   campfire: { tool: { kind: 'place', def: 'campfire' } },
-  beds: { tool: { kind: 'place', def: 'bed' } },
+  beds: (s) => (bedAt(s) >= 0 ? { tool: { kind: 'place', def: 'bed' }, at: bedAt } : { tool: { kind: 'stamp', stamp: 'bedroom' } }),
+  wood_low: { tool: { kind: 'rect', id: 'chop' }, at: nearTrees },
+  dig_down: { tool: { kind: 'vert', id: 'stairs' } },
   dark_tunnels: { tool: { kind: 'place', def: 'sconce' } },
   iron_bloomery: { tool: { kind: 'place', def: 'bloomery' } },
   ingots_forge: { tool: { kind: 'place', def: 'forge' } },
   horde_braziers: { tool: { kind: 'place', def: 'brazier' } },
-  hearth_fuel: { fire: true },   // v0.6.2: the fire lowest on fuel (no Hearth)
-  idle_hands: { colony: t('ledger.work') },
+  hearth_fuel: (s) => (s.items.some((it) => it && !it.f && it.k === 'wood') ? { fire: true } : { tool: { kind: 'rect', id: 'chop' }, at: nearTrees }),   // the fire lowest on fuel; with no wood, trees
+  idle_hands: { tool: { kind: 'rect', id: 'mine' }, at: nearRock },
   downed: { colony: t('ledger.people') },
   // Stage 2 rules whose data names a bare tool: the zone each one means
   first_stockpile: { tool: { kind: 'zone', op: 'new', type: 'stockpile', preset: 'all' } },
@@ -59,11 +63,41 @@ export function nextSteps(s, dismissed = {}, n = 3) {
     if (dismissed[r.id] !== undefined && s.tick - dismissed[r.id] < cd) continue;
     let ok = false, sc = 0;
     try { ok = !!r.when(s); sc = ok ? +r.score(s) || 0 : 0; } catch (_) { ok = false; }
-    if (ok) out.push({ id: r.id, text: r.text, score: sc, go: GO[r.id] || r.go || null });
+    if (ok) out.push({ id: r.id, text: r.text, score: sc, go: (typeof GO[r.id] === 'function' ? GO[r.id](s) : GO[r.id]) || r.go || null });
   }
+  for (const b of s.bld) {   // a planned thing that waits for what the hold lacks (wood has a step of its own)
+    const w = b ? frameWhy(s, b) : null;
+    if (!w || w.f.k === 'wood' || dismissed.waits !== undefined && s.tick - dismissed.waits < 2 * TICKS_PER_DAY) continue;
+    out.push({ id: 'waits', text: t('ledger.waits', { what: def('structure', b.def).name, need: needName(w.f, w.n) }), score: 62, go: { building: b.id } });
+    break;
+  }
+  { let w = null; try { w = tierStep(s); } catch (_) { w = null; }   // one thing left for the next rank
+    if (w) { out.push({ id: 'tier', text: w.text, score: 63, go: w }); const k = out.findIndex((x) => x.id === 'hearth_upgrade'); if (k >= 0) out.splice(k, 1); } }
   out.sort((a, b) => b.score - a.score || (a.id < b.id ? -1 : 1));
   return out.slice(0, n);
 }
+
+/** Do a step: arm its tool (where it is best used), or go to what it is about. */
+export function runStep(ctx, step) {
+  const s = ctx.s, g = normGo(step.go);
+  if (g.at) { const i = g.at(s); if (i >= 0) { if (ctx.setLevel && (s.d || 1) > 1) ctx.setLevel((i / PLANE) | 0); ctx.centerOn((i % W + 0.5) * TILE, (((i % PLANE) / W | 0) + 0.5) * TILE); } }
+  if (g.tool) ctx.startTool(g.tool);
+  else if (g.fire) {
+    // the finished fuelled fire lowest on fuel; with none, the chop tool (wood feeds them)
+    let b = null;
+    for (const x of s.bld) { const xd = x && x.st === 'done' ? def('structure', x.def) : null; if (xd && xd.light && fuelSpec(x) && (!b || (x.fuel | 0) < (b.fuel | 0))) b = x; }
+    if (b) { if (ctx.setLevel && (s.d || 1) > 1) ctx.setLevel(b.z | 0); ctx.centerOn((b.x + 1) * 32, (b.y + 1) * 32); ctx.select({ kind: 'building', id: b.id, x: b.x, y: b.y }); }
+    else ctx.startTool({ kind: 'rect', id: 'chop' });
+  }
+  else if (step.id === 'tier' || g.building !== undefined) runGo(ctx, g);
+  else if (g.colony) ctx.openColony(g.colony);
+  else if (g.panel === 'work') ctx.openColony(t('ledger.work'));
+  else if (g.panel === 'build' || g.panel === 'orders' || g.panel === 'zones') ctx.openPanel(g.panel);
+  else if (g.panel === 'research') ctx.openColony(t('ledger.research'));
+  else if (g.panel) ctx.openColony(t('ledger.hold'));
+}
+/** The steps the player has not put off. */
+export const stepsNow = (s, n = 3) => nextSteps(s, loadDismissed(s), n);
 
 /** The ledger lines: [[icon, text]] from dawnLedger(s) (the day that ended at the last 06:00). */
 export function ledgerLines(s) {
@@ -104,23 +138,7 @@ export function mountLedger(root, ctx, opts) {
     refresh() { if (mode) render(); },
   };
   function flush() { if (due && !(opts.busy && opts.busy())) { mode = due; due = null; render(); } }
-  function go(step) {
-    const g = normGo(step.go);
-    api.hide();
-    if (g.tool) ctx.startTool(g.tool);
-    else if (g.fire) {
-      // the finished fuelled fire lowest on fuel; with none, the chop tool (wood feeds them)
-      let b = null;
-      for (const x of s.bld) { const xd = x && x.st === 'done' ? def('structure', x.def) : null; if (xd && xd.light && fuelSpec(x) && (!b || (x.fuel | 0) < (b.fuel | 0))) b = x; }
-      if (b) { if (ctx.setLevel && (s.d || 1) > 1) ctx.setLevel(b.z | 0); ctx.centerOn((b.x + 1) * 32, (b.y + 1) * 32); ctx.select({ kind: 'building', id: b.id, x: b.x, y: b.y }); }
-      else ctx.startTool({ kind: 'rect', id: 'chop' });
-    }
-    else if (g.colony) ctx.openColony(g.colony);
-    else if (g.panel === 'work') ctx.openColony(t('ledger.work'));
-    else if (g.panel === 'build' || g.panel === 'orders' || g.panel === 'zones') ctx.openPanel(g.panel);
-    else if (g.panel === 'research') ctx.openColony(t('ledger.research'));
-    else if (g.panel) ctx.openColony(t('ledger.hold'));
-  }
+  function go(step) { api.hide(); runStep(ctx, step); }
   function render() {
     clear(el);
     el.hidden = !mode;

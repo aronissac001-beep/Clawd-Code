@@ -9,6 +9,7 @@
 // holds only while researchOn(s), so a Stage 1b build never shows it, whatever the card does.
 import { DATA as ITEMS } from './items.js';
 import { DATA as INCIDENTS } from './incidents.js';
+import { DESIG, TER } from '../game/core/grid.js';
 
 const DAY = 14400;                                      // ticks per game day (core/time.js)
 const FOOD_PER_DAY = 33;                                // need points a colonist eats a day (needs.js)
@@ -31,7 +32,17 @@ const hearthFuelDays = (s) => { let d = 99; for (const b of s.bld || []) if (b &
 /** The fires' stored fuel in wood units (charcoal and coal count double: world/fuel.js FUEL.value). */
 const hearthStock = (s) => stockOf(s, 'wood') + 2 * (stockOf(s, 'charcoal') + stockOf(s, 'coal'));
 const idleCount = (s) => alive(s).filter((c) => !c.drafted && !(c.hp && c.hp.down) && (!c.job || c.job.type === 'idle')).length;
-const beds = (s) => (s.bld || []).filter((b) => b && b.def === 'bed').length;
+const beds = (s) => (s.bld || []).reduce((n, b) => n + (!b ? 0 : b.def === 'bunk' || b.def === 'doublebed' ? 2 : b.def === 'bed' || b.def === 'cot' || b.def === 'bedroll' ? 1 : 0), 0);
+/** Tiles marked with a designation, and whether a stair down was dug or marked. */
+const marks = (s, bit) => { const L = s.L && s.L.desig; let n = 0; if (L) for (let i = 0; i < L.length; i++) if (L[i] & bit) n++; return n; };
+const stairs = (s) => { const L = s.L && s.L.terrain, V = s.colony && s.colony.work && s.colony.work.vdig; if (V && V.length) return true; if (L) for (let i = 0; i < L.length; i++) if (L[i] === TER.STAIR_D || L[i] === TER.STAIR_UD) return true; return false; };
+/** Wood the planned and half-built things still want. */
+const woodWanted = (s) => (s.bld || []).reduce((n, b) => n + (b && b.st !== 'done' && b.need ? Math.max(0, (b.need.wood | 0) - ((b.got && b.got.wood) | 0)) : 0), 0);
+const plentyStone = (s) => stockOf(s, 'stone') + stockOf(s, 'block') >= 200;
+/** Still a small hold: before its second rank the next steps look after wood, stone and beds. */
+const early = (s) => tierI(s) < 1;
+/** The big fires go out within a day, or the hold has next to nothing to feed them. */
+const firesLow = (s) => hearthFuelDays(s) < 1 || (hearthFuelDays(s) < 99 && hearthStock(s) < 20);
 const hasZone = (s, type) => (s.zones || []).some((z) => z && z.type === type);
 const NEED_JOY = 2, NEED_WARMTH = 3;                    // core NEED_IDS order (food, rest, joy, warmth, light)
 const count = (s, defId) => { let n = 0; for (const b of s.bld || []) if (b && b.def === defId) n++; return n; };
@@ -40,11 +51,11 @@ const tierI = (s) => (s.colony && s.colony.tier) | 0;
 const lifetimeOf = (s, key) => { const l = s.colony && s.colony.ledger; return (l && l.total && l.total[key]) | 0; };
 /** Stacks lying outside every stockpile (not forbidden; furniture waiting to be installed counts too). */
 function unstored(s) {
-  const L = s.L && s.L.zone, w = s.w | 0;
+  const L = s.L && s.L.zone, w = s.w | 0, plane = w * (s.h | 0);
   if (!L || !w) return 0;
   const piles = new Set((s.zones || []).filter((z) => z && z.type === 'stockpile').map((z) => z.id));
   let n = 0;
-  for (const it of s.items || []) if (it && !it.f && it.k !== 'stone' && !piles.has(L[it.y * w + it.x])) n++;
+  for (const it of s.items || []) if (it && !it.f && it.k !== 'stone' && !piles.has(L[(it.z | 0) * plane + it.y * w + it.x])) n++;
   return n;
 }
 const growTiles = (s) => { const L = s.L && s.L.zone; if (!L) return 0; const g = new Set((s.zones || []).filter((z) => z && z.type === 'grow').map((z) => z.id)); let n = 0; for (let i = 0; i < L.length; i++) if (L[i] && g.has(L[i])) n++; return n; };
@@ -63,27 +74,35 @@ export const DATA = {
     // F-sim (H-play 2): also warns days ahead, while the fires still burn, when the fuel stores (wood, and the
     // charcoal and coal they take when the wood is gone) hold under two days of burn (v0.6.2: the hold's fires, no Hearth)
     { id: 'hearth_fuel', text: 'The fires will run short: chop trees, or mine coal. They burn coal and charcoal when the wood is gone.',
-      when: (s) => hearthFuelDays(s) < 1 || (hearthFuelDays(s) < 99 && hearthStock(s) < 20),
+      when: firesLow,
       score: (s) => (hearthFuelDays(s) <= 0 ? 100 : hearthFuelDays(s) < 1 ? 90 : 80), go: { panel: 'hold' } },
     { id: 'first_stockpile', text: 'Mark a stockpile so haulers have somewhere to go.', when: (s) => !(s.zones || []).some((z) => z && z.type === 'stockpile'),
-      score: () => 60, go: { tool: 'zone' }, cooldownD: 2 },
-    { id: 'food_grow', text: 'Food runs short: paint a grow zone for hearthroot.', when: (s) => foodDays(s) < 4 && !hasZone(s, 'grow'),
-      score: (s) => 95 - Math.floor(foodDays(s) * 5), go: { tool: 'zone' } },
-    { id: 'campfire', text: 'Build a campfire: cooked meals keep longer and lift the mood.', when: (s) => !planned(s, 'campfire'),
+      score: () => 88, go: { tool: 'zone' }, cooldownD: 2 },
+    { id: 'wood_low', text: 'Wood runs low: mark ten or so trees to chop.',
+      when: (s) => { if (firesLow(s)) return false; const short = woodWanted(s) + (early(s) ? 80 : 0); return short > 0 && stockOf(s, 'wood') + 20 * marks(s, DESIG.CHOP) < short; },
+      score: () => 84, go: { tool: 'rect' }, cooldownD: 1 },
+    { id: 'food_grow', text: 'No field yet, and a crop takes 6 days: paint a grow zone for hearthroot.', when: (s) => foodDays(s) < 12 && !hasZone(s, 'grow'),
+      score: (s) => 95 - Math.floor(foodDays(s) * 3), go: { tool: 'zone' } },
+    { id: 'campfire', text: 'Build a campfire: cooked meals keep longer and lift the mood.', when: (s) => !planned(s, 'campfire') && !planned(s, 'stove'),
       score: () => 70, go: { panel: 'build' } },
-    { id: 'beds', text: 'Not everyone has a bed: sleeping on the ground sours the mood.', when: (s) => beds(s) < alive(s).length,
-      score: (s) => 50 + 5 * (alive(s).length - beds(s)), go: { panel: 'build' } },
+    { id: 'beds', text: 'Not everyone has a bed: put more beds in the bedroom. Sleeping on the ground sours the mood.', when: (s) => beds(s) < alive(s).length,
+      score: (s) => 66 + Math.min(5, alive(s).length - beds(s)), go: { panel: 'build' } },
     { id: 'dark_tunnels', text: 'The tunnels are dark: torch sconces keep dread away.', when: (s) => alive(s).some((c) => c.need && c.need[4] < 3000),
       score: () => 65, go: { panel: 'build' }, cooldownD: 1 },
     { id: 'iron_bloomery', text: 'Iron ore is stocked: build a bloomery to smelt it.', when: (s) => stockOf(s, 'ore', 'iron') >= 10 && !planned(s, 'bloomery'),
       score: () => 45, go: { panel: 'build' } },
-    { id: 'ingots_forge', text: 'Ingots are ready: a forge makes spears for the first night.', when: (s) => stockOf(s, 'ingot') >= 12 && done(s, 'bloomery') && !planned(s, 'forge'),
+    { id: 'ingots_forge', text: 'Ingots are ready: a forge makes tools and weapons.', when: (s) => stockOf(s, 'ingot') >= 12 && done(s, 'bloomery') && !planned(s, 'forge'),
       score: () => 40, go: { panel: 'build' } },
     { id: 'horde_braziers', text: 'Raiders are on the way: build braziers on their side and draft your fighters.', when: hordeComing,
       score: () => 85, go: { panel: 'build' }, cooldownD: 1 },
     { id: 'downed', text: 'Someone is down: a Doctor carries them to a bed.', when: (s) => alive(s).some((c) => c.hp && c.hp.down),
       score: () => 99, go: { panel: 'work' }, cooldownD: 0 },
-    { id: 'idle_hands', text: 'Some colonists are idle: give them a role.', when: (s) => idleCount(s) > 0, score: (s) => 40 + 10 * idleCount(s), go: { panel: 'work' } },
+    { id: 'idle_hands', text: 'Someone has nothing to do: mark rock to mine. Stone makes walls that do not burn.', when: (s) => idleCount(s) > 0 && !plentyStone(s) && marks(s, DESIG.MINE | DESIG.CHOP) === 0,
+      score: (s) => 40 + Math.min(20, 8 * idleCount(s)), go: { tool: 'rect' }, cooldownD: 1 },
+    { id: 'idle_build', text: 'Someone has nothing to do, and there is stone to build with: plan another room.', when: (s) => idleCount(s) > 0 && plentyStone(s) && marks(s, DESIG.MINE | DESIG.CHOP) === 0,
+      score: (s) => 40 + Math.min(20, 8 * idleCount(s)), go: { panel: 'build' }, cooldownD: 1 },
+    { id: 'dig_down', text: 'Dig stairs down: coal and iron lie below.', when: (s) => (s.d | 0) > 1 && (s.tick | 0) >= 3 * DAY && !stairs(s),
+      score: () => 48, go: { tool: 'vert' } },
     // ---- Stage 2 (18 more: 29 in all) ----
     { id: 'mason_bench', text: 'Rough stone piles up: a Mason\'s bench cuts it into blocks.', when: (s) => researchOn(s) && stockOf(s, 'stone') >= 10 && !planned(s, 'mason'),
       score: () => 55, go: { tool: 'place', def: 'mason' }, stage: '2' },
