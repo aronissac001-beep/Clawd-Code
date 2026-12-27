@@ -73,6 +73,7 @@ export function selectionPoint(s, sel) {
  *                      insets the camera and keeps the selection visible
  * open(title, build(el, tab), opts): opts.tabs, opts.tab, opts.head() (a node under the head row),
  *   opts.push (or the older opts.back): a sub-screen of the sheet now open (breadcrumb, back arrow);
+ *   opts.tabIcons: an icon name for each tab: picture tabs, as in the Build menu;
  *   opts.crumb: this screen's breadcrumb label (a string, or fn(tab)); default the title;
  *   opts.detent: 'medium' (default) or 'large'; a push keeps the detent unless it names one;
  *   opts.intro: { key, text } or a string: the paragraph shown on the first visit, then behind "?";
@@ -112,6 +113,7 @@ export function createSheets(el, hooks = {}) {
     render(keep, sy);
     el.hidden = false;
     applyDetent();
+    litTab();   // a sheet opened at a tab past the strip's edge: only now, on the screen, can the strip slide to it
     if (hooks.shown) hooks.shown(cur.title);
     relayout();
   }
@@ -137,7 +139,7 @@ export function createSheets(el, hooks = {}) {
     const sy = sy0 !== null ? sy0 : keep && oldBody ? oldBody.scrollTop : 0, sx = keep && oldStrip ? oldStrip.scrollLeft : 0;
     clear(el);
     el.setAttribute('aria-label', cur.title);
-    el.classList.toggle('main', !stack.length && !!cur.opts.tabs && typeof cur.opts.crumb === 'function');   // Hold, People, World: landscape puts their tabs in the head row
+    el.classList.toggle('main', !stack.length && !!cur.opts.tabs && typeof cur.opts.crumb === 'function');   // Hold, People, World: their picture tabs stand in the head row
     el.append(headRow());
     if (cur.opts.head) el.append(cur.opts.head());
     const bodyEl = h('div.ec-sheet-body');
@@ -147,21 +149,25 @@ export function createSheets(el, hooks = {}) {
       : h('p.ec-sheet-intro', { role: 'note', 'data-intro': ii.key, text: ii.text }));
     if (cur.opts.tabs) {
       // more than 5 tabs: one scrolling row instead of 2 or 3 wrapped rows that leave the body a line or two (H-ui 10)
-      const st = h('div.ec-strip' + (cur.opts.tabs.length > 5 ? '.many' : ''), { role: 'tablist' });
-      for (const n of cur.opts.tabs) {
-        const b = h('button.ec-strip-tab' + (n === cur.tab ? '.on' : ''), { type: 'button', role: 'tab', 'aria-selected': n === cur.tab ? 'true' : 'false', 'data-tab': n, 'data-act': 'sheet-tab', text: n });
+      const ics = cur.opts.tabIcons || null;
+      const st = h('div.ec-strip' + (cur.opts.tabs.length > 5 ? '.many' : '') + (ics ? '.pics' : ''), { role: 'tablist' });
+      cur.opts.tabs.forEach((n, k) => {
+        const b = h('button.ec-strip-tab' + (n === cur.tab ? '.on' : ''), { type: 'button', role: 'tab', 'aria-selected': n === cur.tab ? 'true' : 'false', 'data-tab': n, 'data-act': 'sheet-tab', text: ics ? null : n },
+          ics ? h('span', { html: icon(ics[k] || 'info'), 'aria-hidden': 'true' }) : null, ics ? h('span', { text: n }) : null);
         onTap(b, () => setTab(n));
         st.append(b);
-      }
+      });
       el.append(st, bodyEl);
       cur.build(bodyEl, cur.tab);
       st.scrollLeft = sx;
-      if (!keep) { const on = st.querySelector('.on'); if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest', inline: 'center' }); }
+      if (!keep) litTab();
       stripEdges(st);
     } else { el.append(bodyEl); cur.build(bodyEl, null); }
     bodyEl.scrollTop = sy;
     applyDetent();
   }
+  /** Slide the strip so that the tab on show stands in it. */
+  function litTab() { const on = el.querySelector(':scope > .ec-strip .on'); if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest', inline: 'center' }); }
   /** Show another tab of the open screen (its strip; a link inside a tab). */
   function setTab(n) { if (!cur || !cur.opts.tabs || !cur.opts.tabs.includes(n)) return; cur.tab = n; if (!cur.introAsked) cur.intro = false; render(false); }
   /** The head row: the grabber under everything, back, the breadcrumb, "?" and close. */

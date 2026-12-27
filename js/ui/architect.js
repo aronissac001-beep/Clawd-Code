@@ -62,6 +62,12 @@ const STAMP_TEXT = {
   infirmary: $t('architect.infirmaryBedsForThe'), cellar: 'Casks; best underground.', shrine: $t('architect.aShrineForFaith'),
   guestbunks: $t('architect.guestBunks'), embassy: $t('architect.embassy'),
 };
+/** What a room comes with, in a word or two: the line on its card (the whole sentence is said when the card is held down). */
+const STAMP_SUB = {
+  bedroom: $t('architect.sub.bed'), workshop: $t('architect.sub.bench'), store: $t('architect.sub.stockpile'), plain: $t('architect.sub.empty'), dining: $t('architect.sub.tables'),
+  kitchen: $t('architect.sub.campfire'), barracks: $t('architect.sub.bunks'), storeroom: $t('architect.sub.shelves'), foodstore: $t('architect.sub.food'), infirmary: $t('architect.sub.sickBeds'),
+  cellar: $t('architect.sub.casks'), shrine: $t('architect.sub.shrine'), guestbunks: $t('architect.sub.bunks'), embassy: $t('architect.sub.seat'),
+};
 
 /** Defs on a Build tab, in data order (available in this build, never zones, designations or a start-only def). */
 export function tabDefs(tab) {
@@ -282,7 +288,7 @@ function roomCards(grid, ctx) {
     for (const f of sd.furnish || []) { const fd = def('structure', f.def); if (fd && fd.kind !== 'zone' && (locked = lockedWhy(ctx.s, fd))) break; }
     // v0.8.7: a stamp with no furniture of its own shows the piece it is for (a bench, a shelf, a door), not an icon
     const main = (sd.furnish || []).map((f) => def('structure', f.def)).find((fd) => fd && fd.kind !== 'zone') || def('structure', STAMP_THUMB[sd.id]);
-    const mk = () => buildCard(sd.name, { room: true, thumb: main ? buildThumb(main, 92, 44) || defThumb(main, 40) : null, ic: STAMP_ICON[sd.id] || 'rooms', cost: STAMP_TEXT[sd.id] || t('build.stamp'), locked, act: 'stamp-' + sd.id,
+    const mk = () => buildCard(sd.name, { room: true, thumb: main ? buildThumb(main, 92, 44) || defThumb(main, 40) : null, ic: STAMP_ICON[sd.id] || 'rooms', cost: STAMP_SUB[sd.id] || STAMP_TEXT[sd.id] || t('build.stamp'), locked, act: 'stamp-' + sd.id,
       text: STAMP_TEXT[sd.id], toast: ctx.toast, onPick: () => ctx.startTool({ kind: 'stamp', stamp: sd.id }) });
     if (locked) shut.push(mk); else grid.append(mk());
   }
@@ -318,9 +324,9 @@ export const ORDERS = Object.freeze([
 ]);
 /** Stage Z1 (EMBERCROWN-FORTRESS.md 4.4): the level orders, next to Mine and Carve hall on a map with levels. */
 export const LEVEL_ORDERS = Object.freeze([
-  { id: 'stairs', label: $t('architect.stairs'), icon: 'up', tool: { kind: 'vert', id: 'stairs' } },
-  { id: 'ramp', label: $t('architect.ramp'), icon: 'region', tool: { kind: 'vert', id: 'ramp' } },
-  { id: 'channel', label: $t('architect.channel'), icon: 'floor', tool: { kind: 'vert', id: 'channel' } },
+  { id: 'stairs', label: $t('architect.stairs'), icon: 'stairs', tool: { kind: 'vert', id: 'stairs' } },
+  { id: 'ramp', label: $t('architect.ramp'), icon: 'ramp', tool: { kind: 'vert', id: 'ramp' } },
+  { id: 'channel', label: $t('architect.channel'), icon: 'channel', tool: { kind: 'vert', id: 'channel' } },
   { id: 'removestairs', label: $t('architect.removeStairs'), icon: 'minus', tool: { kind: 'vert', id: 'removestairs' } },
   { id: 'blast', label: $t('architect.blast'), icon: 'flame', tool: { kind: 'vert', id: 'blast' } },
 ]);
