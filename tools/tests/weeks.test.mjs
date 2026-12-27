@@ -55,6 +55,13 @@ test('people with nothing to do stroll about the hold, and still take work at on
   for (const [id, set] of at) assert.ok(set.size >= 3, `${id} stood on ${set.size} tiles in ten hours`);
 });
 
+test('no two people in the hold go by the same name', () => {
+  const s = hold('WEEKS-names');
+  for (let k = 0; k < 20; k++) spawnColonist(s, generateColonist(s, { anc: 'greyborn' }), 40, 40);
+  const names = s.col.map((c) => c.name);
+  assert.equal(new Set(names).size, names.length);
+});
+
 test('a herd comes in on open ground, never in deep water or the air, and leaves the land again', () => {
   const s = hold('WEEKS-herd');
   while (s.tick < 10) tick(s);

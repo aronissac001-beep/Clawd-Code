@@ -221,7 +221,7 @@ function newcomers(s, n, hurt = false) {
   for (let k = 0; k < n; k++) {
     // a by-name people at K.pct % (a hash of the seed and tick: no stream draw); a hold with none keeps every draw
     const h = K.pct ? hash32(s.seed >>> 0, 'kinjoin', s.tick, k) >>> 0 : 0;
-    out.push(generateColonist(s, K.pct && h % 100 < K.pct ? { anc: kin[(h >>> 8) % kin.length] } : {}));
+    out.push(generateColonist(s, { ...(K.pct && h % 100 < K.pct ? { anc: kin[(h >>> 8) % kin.length] } : {}), not: out.map((c) => c.name) }));
   }
   return out.map((c) => ({ card: cardOf(c), plain: toPlain('col', c), hurt }));
 }

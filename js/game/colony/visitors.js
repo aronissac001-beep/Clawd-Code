@@ -70,7 +70,7 @@ import { addChron } from './chronicle.js';
 import { addLegend, legendEvent, legendOf, prehistoryOf } from './legends.js';
 import { knownFor, renownLines } from './renown.js';
 import { lesson } from './knowledge.js';
-import { generateColonist, spawnColonist } from '../people/colonists.js';
+import { generateColonist, spawnColonist, nameBorne } from '../people/colonists.js';
 import { addThought } from '../people/mood.js';
 import { hash3 } from '../people/peoplerec.js';
 import { bestSkill } from '../people/skills.js';
@@ -250,7 +250,7 @@ export function worldVisitors(s, kindId, R = realmRec(s)) {
   if (!R || !roles || !s.realm) return [];
   const tf = travelField(R, s.realm.rx, s.realm.ry, REALM_VISIT.reach), busy = figsInHold(s), war = new Map(), out = [];
   for (const f of R.tables.figures || []) {
-    if (!f || !roles.includes(f.role) || busy.has(f.id) || !figGrown(s, f)) continue;
+    if (!f || !roles.includes(f.role) || busy.has(f.id) || !figGrown(s, f) || nameBorne(s, figureName(f))) continue;
     const c = R.tables.civs[f.civ];
     if (!c || c.fell !== null) continue;
     if (!war.has(f.civ)) war.set(f.civ, atWarWithLiege(s, R, f.civ));
@@ -610,7 +610,7 @@ function figFor(s, R, kindId, civ, h) {
   const roles = FIG_ROLES[kindId] || REALM_VISIT.roles[kindId];
   if (!R || !roles || !Number.isInteger(civ)) return null;
   const busy = figsInHold(s);
-  const pool = (R.tables.figures || []).filter((f) => f && f.civ === civ && roles.includes(f.role) && !busy.has(f.id) && figGrown(s, f));
+  const pool = (R.tables.figures || []).filter((f) => f && f.civ === civ && roles.includes(f.role) && !busy.has(f.id) && figGrown(s, f) && !nameBorne(s, figureName(f)));
   return pool.length ? pool[(h >>> 0) % pool.length] : null;
 }
 /** The open location a guest takes (highest tier, then id) with room, or null. */

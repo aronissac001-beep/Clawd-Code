@@ -705,7 +705,7 @@ function waveNewcomers(s, n) {
   const out = [], K = nearNamedPeoples(s), kin = K.near.length ? K.near : K.far;
   for (let k = 0; k < n; k++) {
     const h = K.pct ? hash32(s.seed >>> 0, 'kinjoin', s.tick, k) >>> 0 : 0;
-    out.push(generateColonist(s, K.pct && h % 100 < K.pct ? { anc: kin[(h >>> 8) % kin.length] } : {}));
+    out.push(generateColonist(s, { ...(K.pct && h % 100 < K.pct ? { anc: kin[(h >>> 8) % kin.length] } : {}), not: out.map((c) => c.name) }));
   }
   return out.map((c) => ({ card: cardOfCol(c), plain: toPlain('col', c), hurt: false }));
 }

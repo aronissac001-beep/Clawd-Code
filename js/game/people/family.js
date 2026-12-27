@@ -51,7 +51,7 @@ import { roomInfo } from '../world/rooms.js';
 import { CAPS, CAPS2 } from '../../data/balance.js';
 import { FAMILY, WORDS } from '../../data/visitors.js';
 import { def } from './defs.js';
-import { generateColonist, spawnColonist } from './colonists.js';
+import { generateColonist, spawnColonist, freeName } from './colonists.js';
 import { applyRoles } from './roles.js';
 import { addThought } from './mood.js';
 import { kindOf, setKind, pairKey, pairSeedKey, PAIR_SPAN } from './social.js';
@@ -253,7 +253,7 @@ const familyName = (name) => { const p = String(name).split(' '); return p.lengt
 export function birth(s, bearer, other) {
   const rec = ensureFamily(s);
   const c = generateColonist(s, { anc: bearer.anc });
-  c.name = `${String(c.name).split(' ')[0]} ${familyName(bearer.name)}`;
+  c.name = freeName(s, String(c.name).split(' ')[0], familyName(bearer.name), (def('names', bearer.anc) || def('names', 'human')).first);
   c.age = 0;
   c.bs = [null, null];
   for (const x of c.sk) { x[0] = 0; x[1] = 0; x[3] = 0; }
