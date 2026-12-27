@@ -366,7 +366,6 @@ export const SIM = Object.freeze({
   cacheLevels: 3,     // a lost cache: a new deepest level, at least this many levels down, turns one up
   starYears: 4,       // starfall: one year in this many is a star year (hash32 of the seed and the year)
   quietDays: 2,       // v0.9.9: no disaster from the sim on a new hold's first days (rats, locusts and a river surge all came on day 1 at 07:00)
-  gentleDays: 10,     // and up to this day at most one of them a day (all three then came on day 3 at 07:00); the next waits its turn
 });
 export const simLive = (s) => !!s && !!s.st && (s.st.v | 0) >= 2;
 function simRec(s) {
@@ -485,22 +484,19 @@ export const sparkDay = (s, day) => hash32(typeof s.seed === 'number' ? s.seed >
 /** The daily check (st.v >= 2): fires every sim incident whose condition holds and whose cooldown is over. Returns their ids. */
 export function simDay(s) {
   const day = dayOf(s.tick), cd = s.st.cooldowns, out = [];
-  let hit = false;
   simRec(s);
   for (const id of SIM_ORDER) {
     const d = incidentDef(id);
     if (!d || !SIM_SRCS.includes(d.src)) continue;
     const until = cd[`inc:${id}`];
     if (until !== undefined && day < until) continue;
-    const dis = d.cat === 'disaster';
-    if (dis && (day < SIM.quietDays || (hit && day < SIM.gentleDays))) continue;   // v0.9.9: a quiet start
+    if (d.cat === 'disaster' && day < SIM.quietDays) continue;   // v0.9.9: a quiet start
     // v0.9.8 (fewer fires): a stray spark from an open flame catches on SIM.firePct % of the days it could, not every one
     if (id === 'fire' && !sparkDay(s, day)) continue;
     const t = SIM_RULES[id].when(s);
     if (t === null || t === undefined) continue;
     cd[`inc:${id}`] = day + (d.cooldownD | 0);
     SIM_RULES[id].fire(s, t);
-    hit = hit || dis;
     out.push(id);
   }
   return out;

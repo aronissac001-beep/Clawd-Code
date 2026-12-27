@@ -13,7 +13,7 @@ import { occRebuild } from '../../js/game/world/pass.js';
 import { NEED } from '../../js/game/people/needs.js';
 import { threatViews } from '../../js/game/threat/warnings.js';
 import { DATA as ADVICE } from '../../js/data/advice.js';
-import { SIM, SIM_RULES, simDay } from '../../js/game/threat/events2.js';
+import { SIM_RULES } from '../../js/game/threat/events2.js';
 import { FIX } from '../../js/game/core/schema.js';
 import { warmBed } from '../../js/ui/guide.js';
 import { quickPick, harshC } from '../../js/ui/embark.js';
@@ -167,12 +167,4 @@ test('migrants on the road are no threat: no chip, no call to arms', () => {
   assert.deepEqual(on('migrants'), [0, false]);
   assert.deepEqual(on('herd_passing'), [0, false]);
   assert.deepEqual(on('manhunters'), [1, true]);
-});
-
-test('in the first days one misfortune comes at a time; the next waits a day', () => {
-  const s = newHold('FIRST-RATS'), at = (day) => { s.tick = day * TICKS_PER_DAY + SIM.hour * 600; return simDay(s); };
-  at(1);
-  s.st.sim.foul[s.col[0].id] = SIM.foulH;   // a day in foul air, and the start stores lie in the open
-  assert.deepEqual(at(2), ['grey_cough']);
-  assert.deepEqual(at(3), ['vermin']);
 });
