@@ -126,3 +126,9 @@
 | Bots hold the trigger against something enormous, at the gun's own rate | They fired one and a half shots a second whatever they held, slower than any player |
 | Security fetches long guns and goes together against a dragon, and questions wait until it is dealt with | One officer with a pistol each, one after another, was how every shift lost its guards |
 | A space dragon can eat through a wall in ten seconds | SS14's own number. A dragon outside a sealed hull had no way in |
+| Every doorway off a hall or a maintenance passage has a firelock on its step | SS14's maps carry 164 to 296 firelocks; ours had 36. A virus that jammed doors open followed by one meteor emptied the whole station and killed most of the crew in four shifts of twelve |
+| Doorstep firelocks mind only lost air, not heat or pressure | With both, people were shut in rooms with a fire. The ones across the halls still react to everything, as in SS14 |
+| Bare hands can force a doorstep firelock in 15 seconds, and hurt does not interrupt it | SS14 needs a crowbar, which the survival box does not hold. Being shut in an airless room with nothing to press is no fun on a phone |
+| Doors jammed by the virus can be let go by the AI or by pulsing the bolt wire | They could never be shut again, by anybody |
+| Loose rock chips by one point a blow with bare hands | A rock anomaly could wall somebody in for the rest of the shift |
+| Walking into a crate, canister or tank for half a second shoves it one tile | SS14's crates are pushed about by whoever walks into them; a crate in a doorway could trap a person here |

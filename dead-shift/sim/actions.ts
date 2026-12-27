@@ -326,7 +326,7 @@ function throwItem(w: World, a: Ent, x: number, y: number): boolean {
 function tapLocker(w: World, a: Ent, l: Ent, held?: Ent): boolean {
   if (a.body!.inside === l.id && l.locker!.locked) return false; if (l.pyre) { w.tell(a.id, 'It will not open until it has finished.', 'warn'); return false; }
   if (l.locker!.open) {
-    if (held && Math.floor(a.x) !== Math.floor(l.x)) return dropItem(w, a, held, l.x + w.rng.range(-0.2, 0.2), l.y + (l.def.locker!.tray ?? 0) + w.rng.range(-0.1, 0.2));
+    if (held && (Math.floor(a.x) !== Math.floor(l.x) || Math.floor(a.y) !== Math.floor(l.y))) return dropItem(w, a, held, l.x + w.rng.range(-0.2, 0.2), l.y + (l.def.locker!.tray ?? 0) + w.rng.range(-0.1, 0.2));
     closeLocker(w, l); return true;
   }
   if (l.locker!.locked) {

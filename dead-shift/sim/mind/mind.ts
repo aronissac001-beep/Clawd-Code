@@ -43,7 +43,7 @@ export class Mind {
   static classify: ((text: string, done: (act: Act) => void) => boolean) | null = null;
   static phrase: ((p: Phrase, done: (text: string | null) => void) => void) | null = null;
   /** Secret orders, if any: known to them and nobody else. */
-  orders: Orders | null = null; plotAt = 0; checked = -99; got: string[] = []; fails = new Map<string, number>(); bloodyAt = 0;
+  orders: Orders | null = null; plotAt = 0; checked = -99; got: string[] = []; /** Where the loot is until it is time to go. */ stash: { item: string; x: number; y: number; area: string } | null = null; fails = new Map<string, number>(); bloodyAt = 0;
   /** People looked into and let go, bought off by, and the question they last put to somebody. */
   cleared = new Map<string, number>(); bought = new Set<string>(); asked: { who: string; t: number; area: string } | null = null; tally = new Map<string, number>(); halted: { by: string; t: number; run: boolean } | null = null; came = ''; alibi = '';
   done: { act: string; t: number }[] = []; talks = new Map<string, { n: number; t: number }>(); led = -99; private toldAt = new Map<string, number>(); offerAt = -1; order: Fact | null = null;

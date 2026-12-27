@@ -172,6 +172,7 @@ function plot(m: Mind, add: Add) {
   const wish = list(m); if (wish.length && !m.f.cuffed) add({ id: 'plot:shop', name: 'See to a private matter', about: 'nobody', score: 60 + nerve, why: 'orders', cites: [cite], kind: 'plot', run: (m) => part(m, 'Collect a delivery', shopping(m)), cool: 20 });
   if (o.k) errands(m, add, nerve, late);
   for (const g of todo) {
+    if (g.k === 'steal' && m.stash?.item === g.item) { if (late) add({ id: 'plot:dig', name: 'See to a private matter', about: 'nobody', score: 84 + nerve, why: 'orders', cites: [cite], kind: 'plot', urgent: true, run: (m) => part(m, 'Fetch something', unearth(m)), cool: 6 }); continue; }
     if (g.k === 'steal' && !m.has(g.item)) add({ id: `plot:steal:${g.item}`, name: 'See to a private matter', about: 'nobody', score: 58 + nerve - Math.min(4, m.fails.get(g.item) ?? 0) * 5, why: 'orders', cites: [cite], kind: 'plot', run: (m) => part(m, 'Fetch something', steal(m, g.item)), cool: 40 });
     if ((g.k === 'kill' || g.k === 'head') && g.who) add({ id: `plot:kill:${g.who}`, name: 'See to a private matter', about: 'nobody', score: 57 + nerve - Math.min(3, m.fails.get(g.who) ?? 0) * 5, why: 'orders', cites: [cite, m.mem.has('person', g.who)], kind: 'plot', run: (m) => part(m, 'Find somebody', murder(m, g.who, late)), cool: 30 });
     if (g.k === 'die' && (todo.length === 1 ? late || m.now - m.plotAt > 1500 : /docked|left/.test(m.mem.has('shuttle', '', '', 1)?.s ?? ''))) add({ id: 'plot:die', name: 'Go out in style', about: 'nobody', score: 96, why: 'orders', cites: [cite], kind: 'plot', run: (m) => part(m, 'Go out in style', rampage(m)), cool: 5 });
@@ -183,19 +184,29 @@ function list(m: Mind): string[] {
   const own = choices(m); if (own) return own;
   const o = m.orders!, out: string[] = [], want = (re: RegExp, n = 1) => { if (out.length < 6 && [...m.got].filter((p) => re.test(p)).length < n) { const s = o.shop.find((i) => re.test(i.item) && i.left !== 0 && i.cost <= left); if (s) { out.push(s.id); left -= s.cost; } } }; let left = o.tc; const kill = o.goals.some((g) => /kill|head|die/.test(g.k)), take = o.goals.some((g) => g.k === 'steal'), bold = m.trait('bravery') > 58;
   if (kill) { want(bold && m.body.id % 2 ? /^EnergySword$/ : m.trait('bravery') > 40 ? /^WeaponPistolViper$/ : /^EnergyDaggerBox$/); if (left > 14) want(/^EnergyDaggerBox$/); } if (take) want(/^AccessBreaker$/);
-  if (take || kill) want(/^FreedomImplanter$/); want(/^SoapSyndie$/); if (kill) want(/^MagazinePistolHighCapacity$/, 1); if (m.trait('paranoia') > 55) want(/^Stimpack$/); if (m.trait('paranoia') > 45 || m.body.id % 3 === 0) want(/^ScramImplanter$/); if (kill && bold && m.body.id % 5 === 1) want(/^ThrowingKnivesKit$/); if (o.goals.some((g) => g.k === 'die')) want(/^SyndieMiniBomb$/); return out;
+  if (take || kill) want(/^FreedomImplanter$/); if (take && !kill && o.goals.some((g) => g.k === 'steal' && !g.done && m.stash?.item !== g.item)) return out; /* keep some back: a breaker can be taken off them */ want(/^SoapSyndie$/); if (kill) want(/^MagazinePistolHighCapacity$/, 1); if (m.trait('paranoia') > 55) want(/^Stimpack$/); if (m.trait('paranoia') > 45 || m.body.id % 3 === 0) want(/^ScramImplanter$/); if (kill && bold && m.body.id % 5 === 1) want(/^ThrowingKnivesKit$/); if (o.goals.some((g) => g.k === 'die')) want(/^SyndieMiniBomb$/); return out;
 }
 /** Somewhere nobody is looking. */
 export function* alone(m: Mind): Task { for (let i = 0; i < 5; i++) { m.look(); if (!m.here.some((p) => !p.dead && !p.out)) return true; const a = m.r.pick([...m.plan.tiles.keys()].filter((q) => (m.plan.maint(q) || /dorms|chapel|library|lockers/.test(q)) && m.way.enters(q))); if (a) yield* goTo(m, a); yield* pause(m, 1); } return false; }
 function* shopping(m: Mind): Task {
-  if (!(yield* alone(m))) return false; yield* makeRoom(m); for (const id of list(m)) { const i = m.orders!.shop.find((q) => q.id === id)!; yield* free(m); if (!m.body.act({ t: 'buy', id })) continue; m.got.push(i.item); m.got.push(id); yield 14; m.f = m.body.feel(); const it = active(m) ?? m.f.hands.find(Boolean); if (!it) continue;
+  if (!(yield* alone(m))) return false; yield* makeRoom(m); for (const id of list(m)) { if (eyes(m, '').length && !(yield* alone(m))) break; const i = m.orders!.shop.find((q) => q.id === id)!; yield* free(m); if (!m.body.act({ t: 'buy', id })) continue; m.got.push(i.item); m.got.push(id); yield 14; m.f = m.body.feel(); const it = active(m) ?? m.f.hands.find(Boolean); if (!it) continue;
     if (PROTOS[it.p]?.unwrap || PROTOS[it.p]?.implant) { yield* hold(m, it.id); m.body.act({ t: 'use' }); yield 4; yield* busy(m); m.f = m.body.feel(); } if (active(m)) yield* stow(m, false); yield 6; }
   m.orders = m.body.orders(); m.searched = false; return true;
 }
 const eyes = (m: Mind, but: string) => /^(raider|pirate)$/.test(m.orders?.side?.k ?? '') ? [] : m.here.filter((p) => p.name !== but && !mate(m, p.name) && !p.dead && !p.out);
 /** Goes in where they should not be able to. The door remembers nothing useful; a witness might. */
 function* sneak(m: Mind, area: string, x: number, y: number): Task { m.way.burgle = has(m, KEYS); try { for (let i = 0; i < 4; i++) { if (yield* go(m, x, y, 1.3)) return true; if (!m.way.burgle) return false; yield* pause(m, 3); } } finally { m.way.burgle = false; } void area; return false; }
-function* steal(m: Mind, item: string): Task { const ok = yield* theft(m, item); if (!m.mem.has('shuttle', '', '', 1) || !/^(hall|evac)/.test(m.area)) yield* slipOut(m); return ok; }
+function* steal(m: Mind, item: string): Task { const ok = yield* theft(m, item); if (ok && !m.mem.has('shuttle', '', '', 1)) { yield* slipOut(m); yield* bury(m, item); return ok; } if (!m.mem.has('shuttle', '', '', 1) || !/^(hall|evac)/.test(m.area)) yield* slipOut(m); return ok; }
+/** Carrying it about for half an hour is how people get caught: into a cupboard in the passages until the shuttle is on its way. */
+function* bury(m: Mind, item: string): Task {
+  const re = new RegExp(/[\^$|(]/.test(item) ? item : `^${item}$`), spots = m.plan.find(/^ClosetMaintenance/).filter((f) => m.way.enters(f.area)).sort((a, b) => dist(m, a.x, a.y) - dist(m, b.x, b.y)).slice(0, 5); if (!spots.length) return false;
+  for (let n = 0; n < 2; n++) { const f = spots.splice(m.r.int(spots.length), 1)[0]; if (!f || !(yield* go(m, f.x, f.y, 1.2)) || (eyes(m, '').length && !(yield* pause(m, 6)))) continue; m.look(); if (eyes(m, '').length) continue; const box = m.mem.all(new RegExp(`^${f.p}$`)).find((t) => Math.hypot(t.x - f.x, t.y - f.y) < 0.9); if (!box) continue;
+    if (!(box.s & 1)) { m.body.act({ t: 'verb', id: box.id, v: 'locker' }); yield 8; } if (!(yield* hold(m, re))) return false; m.body.act({ t: 'tap', id: box.id }); yield 8; m.body.act({ t: 'verb', id: box.id, v: 'locker' }); yield 8; m.rummage(); if (m.has(item)) return false; m.stash = { item, x: box.x, y: box.y, area: f.area }; return true; } return false;
+}
+function* unearth(m: Mind): Task {
+  const s = m.stash!, re = new RegExp(/[\^$|(]/.test(s.item) ? s.item : `^${s.item}$`); if (!(yield* go(m, s.x, s.y, 1.2, true))) return false; m.look(); const box = m.mem.all(/^Closet/).find((t) => Math.hypot(t.x - s.x, t.y - s.y) < 1.2);
+  if (box && !(box.s & 1)) { m.body.act({ t: 'verb', id: box.id, v: 'locker' }); yield 8; m.look(); } m.stash = null; const hit = lying(m, re)[0]; if (!hit || !(yield* pick(m, hit))) return no(m, 'somebody has had it'); yield* stow(m, false); m.orders = m.body.orders(); return true;
+}
 /** The door may have shut behind them: whoever broke in can break out. */
 function* slipOut(m: Mind): Task { m.rummage(); m.way.burgle = has(m, KEYS); try { return (yield* goTo(m, 'hallN')) || (yield* goTo(m, 'hallS')); } finally { m.way.burgle = false; } }
 export function* theft(m: Mind, item: string): Task {
@@ -203,7 +214,7 @@ export function* theft(m: Mind, item: string): Task {
   const loose = lying(m, re)[0]; if (loose) { if (yield* pick(m, loose)) return yield* done(); }
   for (const f of m.plan.sources(re).filter((f) => !m.missed.has(-f.k))) {
     // Scout first: wait nearby for the room to empty, and give up for now if it does not.
-    const [dx, dy] = [f.x, f.y]; if (!m.way.enters(f.area) && !has(m, KEYS)) { m.rummage(); if (!has(m, KEYS)) { no(m, 'no way in'); continue; } }
+    const [dx, dy] = [f.x, f.y]; if (!m.way.enters(f.area) && !has(m, KEYS)) { m.rummage(); if (!has(m, KEYS)) { if (m.got.includes('AccessBreaker')) m.got = m.got.filter((q) => !/AccessBreaker/.test(q)); no(m, 'no way in'); continue; } }
     if (!(yield* sneak(m, f.area, dx, dy))) { fail('could not reach it'); continue; } let wait = 0; for (; wait < 14; wait++) { m.look(); if (!eyes(m, '').length) break; yield 40; } if (wait >= 14 && m.trait('bravery') < 70) return fail('somebody was always there');
     m.look(); const box = m.mem.all(new RegExp(`^${f.p}$`)).find((t) => Math.hypot(t.x - f.x, t.y - f.y) < 0.6); if (!box) { no(m, 'it is not where it was'); continue; }
     if (!(box.s & 1)) { m.body.act({ t: 'verb', id: box.id, v: 'locker' }); yield 8; m.look(); let b = m.mem.things.get(box.id); if (b && !(b.s & 1)) { const k = yield* hold(m, /^AccessBreaker/); if (!k) { fail('no way into the locker'); continue; } m.body.act({ t: 'tap', id: box.id }); yield 8; yield* stow(m, false); m.body.act({ t: 'verb', id: box.id, v: 'locker' }); yield 8; m.look(); b = m.mem.things.get(box.id); } }

@@ -230,7 +230,7 @@ export function beastTick(w: World) {
     const e = w.get(id); if (!e) { w.beasts.delete(id); continue; } const b = e.body!, s = b.wits!, k = KINDS[b.beast!];
     if (b.life.state === IS_DEAD) { if (!b.played && w.tick - (b.diedBeast ?? w.tick) > w.ticks(data.rot) - w.tick) w.remove(e); continue; }
     if ((w.tick + id) % TICK_RATE === 0) {
-      if (k.venom && k.venom.more) s.sac = Math.min(k.venom.max, s.sac + k.venom.more); else if (k.venom) s.sac = k.venom.max; if (k.mend && w.tick - b.life.hurtAt > 100) heal(w, e, k.mend); if (b.beast === 'ratKing') b.life.food = Math.max(0, b.life.food - K.drain);
+      if (k.venom && k.venom.more) s.sac = Math.min(k.venom.max, s.sac + k.venom.more); if (k.mend && w.tick - b.life.hurtAt > 100) heal(w, e, k.mend); if (b.beast === 'ratKing') b.life.food = Math.max(0, b.life.food - K.drain);
       if (b.beast === 'dragon') { const last = w.get(s.rifts[s.rifts.length - 1]); for (const r of [...s.rifts]) if (!w.get(r)) { s.rifts = s.rifts.filter((q) => q !== r); s.weak = w.ticks(D.weak); w.tell(id, 'A rift has been broken, and it has taken something out of you.', 'warn'); w.round?.moment('A rift was broken.', true); } if (s.rifts.length >= D.rifts || (last && !last.rift!.done)) s.wait = 0; else if (++s.wait === D.patience - 60) w.tell(id, 'You are coming apart. Open a rift within a minute.', 'warn'); else if (s.wait >= D.patience) { hurtBody(w, e, { Bloodloss: 999 }, { armour: false }); continue; } }
     }
     if (k.way === 'parrot') for (const h of w.happenings) if (h.k === 'say' && h.ch === 'local' && h.who !== id && w.get(h.who)?.body && !w.get(h.who)!.body!.beast && Math.hypot(h.x - e.x, h.y - e.y) < 7 && h.text.length < 90) { s.heard.push(h.text); if (s.heard.length > 12) s.heard.shift(); }

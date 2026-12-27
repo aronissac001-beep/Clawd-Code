@@ -30,7 +30,7 @@ Hosting must stay free: keep the server inside a tenth of a processor and 512 MB
 - Shutters block sight but the crew do not reason about who could have passed.
 
 ## Known limits carried over
-- Heaters, pumps, filters and mixers cannot be operated; pipes cannot be built. No grab stages, disarming or wielding.
+- Heaters, pumps, filters and mixers cannot be operated; pipes cannot be built. No grab stages or disarming.
 - There is no lobby timer. A solo shift is lost if the page is reloaded.
 - The PDA has no messages.
 - Some rooms have a single exit (`npm run check-map` lists them).
