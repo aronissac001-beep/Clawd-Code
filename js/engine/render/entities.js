@@ -248,8 +248,8 @@ export class EntityLayer {
         else if (r.k === 'item') G.mark(e.x, e.y - 1, e.x, e.y);
         else { const x = Math.floor(r.m.x / T), y = Math.floor(r.m.y / T); G.mark(x - 2, y - 3, x + 2, y + 2); }
       }
-      // whoever stands under a crown makes it fade (underCanopy), pips too
-      for (const list of [s.col, s.foes]) for (const e of list) if (!off(e)) { const x = Math.floor(e.x / T), y = Math.floor(e.y / T); G.mark(x - 2, y - 3, x + 2, y + 2); }
+      // whoever stands under a crown makes it fade (underCanopy); a pip lies over the crowns as it is
+      if (view.z >= this.cfg.strategicZoom) for (const list of [s.col, s.foes]) for (const e of list) if (!off(e)) { const x = Math.floor(e.x / T), y = Math.floor(e.y / T); G.mark(x - 2, y - 3, x + 2, y + 2); }
       G.settle(s, lz, { x0: tx0, y0: ty0, x1: tx1, y1: ty1 }, seasonOf(s.tick), K, (g, i) => this.drawPlant(g, s, { i, p: s.L.plant[i] }, ctx, true));
     }
     const xa = Math.max(0, tx0 - 1), xb = Math.min(W - 1, tx1 + 1);   // half a crown leans in from beside the view
