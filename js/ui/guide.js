@@ -17,7 +17,8 @@ import { h, onTap, icon, clear } from './kit.js';
 import { openSubjectSheet } from './sheet.js';
 import { SHELL2_ON } from './peopleui.js';
 import { COACH_TEXT } from '../data/text/help.js';
-import { DESIG, D, zS, PLANE, TER, W, TILE, TER_MINEABLE, TER_WALK10, inB } from '../game/core/grid.js';
+import { DESIG, D, zS, PLANE, TER, W, TILE, TER_MINEABLE, TER_WALK10, inB, idx } from '../game/core/grid.js';
+import { def } from '../game/core/content.js';
 import { holdCentre } from '../game/colony/centre.js';
 import { vdigList, VD } from '../game/work/vdig.js';
 import { TICKS_PER_DAY, TICKS_PER_HOUR } from '../game/core/time.js';
@@ -26,6 +27,7 @@ import { foodDays } from '../data/advice.js';
 
 const warned = (s) => s.st.queue.some((e) => e.stage !== 'queued') || s.raids.length > 0 || s.st.history.some((x) => x.cat === 'major');
 const close = (s) => s.st.queue.some((e) => e.stage === 'imminent') || s.raids.some((r) => r.stage === 'active' || r.stage === 'retreat') || s.st.history.some((x) => x.cat === 'major');
+const END_MS = 20000;   // the closing card goes by itself after this
 /** The coach ends at day 4, 06:00 (10.9). */
 export const COACH_END_TICK = 3 * TICKS_PER_DAY + 6 * TICKS_PER_HOUR;
 
@@ -101,6 +103,28 @@ export function nearRock(s) {
   }
   return -1;
 }
+const bedAt = (s) => { const b = s.bld.find((q) => q && q.def === 'bed'); return b ? idx(b.x, b.y, b.z | 0) : -1; };
+/** Is a fire set (planned or built) inside the walls around a bed? One in the open warms the few tiles beside it, and not enough. */
+export function warmBed(s) {
+  const side = new Set(), beds = new Set(), fires = [];
+  for (const b of s.bld) {
+    const d = b && def('structure', b.def), i = d ? idx(b.x, b.y, b.z | 0) : 0;
+    if (!d) continue;
+    if ((d.flags || []).some((f) => f === 'wall' || f === 'door')) side.add(i);
+    else if (b.def === 'bed') beds.add(i);
+    else if (d.heat > 0) fires.push(i);
+  }
+  return fires.some((f) => {
+    const seen = new Set([f]);
+    let bed = false;
+    for (const i of seen) {
+      if (seen.size > 400) return false;   // not shut in
+      bed = bed || beds.has(i);
+      for (const j of [i - 1, i + 1, i - W, i + W]) if (!side.has(j) && TER_WALK10[s.L.terrain[j]] > 0) seen.add(j);
+    }
+    return bed;
+  });
+}
 export function coachSteps(deep = true) {
   const P = (done, tool, at = null) => ({ done, go: { tool, at } });
   const rows = [
@@ -110,7 +134,7 @@ export function coachSteps(deep = true) {
     ['food', [P(built('campfire'), { kind: 'place', def: 'campfire' }), P(ownField, { kind: 'zone', op: 'new', type: 'grow' })]],
     deep ? ['dig', [P((s) => countDesig(s, DESIG.MINE) > 0 || s.items.some((it) => it && it.k === 'stone'), { kind: 'rect', id: 'mine' }, nearRock), P((s) => vdigList(s).some((e) => e[1] === VD.STAIR) || stairDug(s), { kind: 'vert', id: 'stairs' })]]
       : ['carve', [P((s) => s.colony.plans.some((p) => p.kind === 'carve') || countDesig(s, DESIG.MINE) >= 6, { kind: 'carve' })]],
-    ['defend', [P((s) => s.bld.filter((b) => b && b.def === 'brazier').length >= 2, { kind: 'place', def: 'brazier' })]],
+    ['defend', [P(warmBed, { kind: 'place', def: 'brazier' }, bedAt)]],
   ];
   return Object.freeze(rows.map(([id, parts]) => Object.freeze({
     id, parts, title: COACH_TEXT.steps[id].title, how: COACH_TEXT.steps[id].how,
@@ -254,10 +278,11 @@ export function mountGuide(root, ctx) {
     el.append(t, hide, how);
     if (step) {
       const go = h('button.ec-act.ec-guide-go', { type: 'button', 'data-act': 'guide-go', text: COACH_TEXT.showMe, style: { gridColumn: '2', gridRow: '2', margin: '0 6px 0 0', padding: '0 14px', alignSelf: 'center' } });
-      onTap(go, () => { const g = step.goFor(s), i = g && g.at ? g.at(s) : -1; if (i >= 0) { ctx.setLevel(zS); ctx.centerOn((i % W + 0.5) * TILE, (((i % PLANE) / W | 0) + 0.5) * TILE); } if (g && g.tool) ctx.startTool(g.tool); });
+      onTap(go, () => { const g = step.goFor(s), i = g && g.at ? g.at(s) : -1; if (i >= 0) { ctx.setLevel((i / PLANE) | 0); ctx.centerOn((i % W + 0.5) * TILE, (((i % PLANE) / W | 0) + 0.5) * TILE); } if (g && g.tool) ctx.startTool(g.tool); });
       el.append(go);
     }
   }
+  let endAt = 0;   // when the closing card came up
   render();
   return {
     el,
@@ -266,7 +291,8 @@ export function mountGuide(root, ctx) {
     levelSteps: lvMode,
     check() {
       if (st.off) return;
-      if (ended()) { st.off = true; save(s, st); shown = null; render(); return; }
+      if (GUIDE_STEPS.every((x) => st.done.includes(x.id))) endAt = endAt || Date.now();
+      if (ended() || (endAt && Date.now() - endAt > END_MS)) { st.off = true; save(s, st); shown = null; render(); return; }
       const before = st.done.length;
       if (mark()) {
         save(s, st);

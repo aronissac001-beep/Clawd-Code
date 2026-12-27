@@ -47,7 +47,7 @@ import { fallenCard, annalsView, loadRuinState, prepareRuinExport, shareRuinExpo
 import { STAGE } from './stage.js';
 import { worldsView as embarkWorlds, closeOverlay as closeEmbark } from './embark.js';
 
-// t-keys: front.diff.*
+// t-keys: front.diff.* front.toWorld front.foundIt
 const cap = (x) => x.charAt(0).toUpperCase() + x.slice(1);
 /** Run fn once the status line has been painted (two frames; a timer where there is no rAF). */
 const afterPaint = (fn) => (typeof requestAnimationFrame === 'function' ? requestAnimationFrame(() => requestAnimationFrame(fn)) : setTimeout(fn, 0));

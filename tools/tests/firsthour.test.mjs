@@ -4,6 +4,17 @@ import assert from 'node:assert/strict';
 import { installSim, foundColony } from '../../js/game/core/setup.js';
 import { step } from '../../js/game/core/sim.js';
 import { applyCommand } from '../../js/game/core/commands.js';
+import { addBuilding } from '../../js/game/core/apply.js';
+import { initRuntime } from '../../js/game/core/state.js';
+import { idx, ROOF, TER } from '../../js/game/core/grid.js';
+import { TICKS_PER_DAY } from '../../js/game/core/time.js';
+import { tempAt } from '../../js/game/world/temperature.js';
+import { NEED } from '../../js/game/people/needs.js';
+import { FIX } from '../../js/game/core/schema.js';
+import { warmBed } from '../../js/ui/guide.js';
+import { quickPick, harshC } from '../../js/ui/embark.js';
+import { buildRealm } from '../../js/game/realm/gen.js';
+import { biomeOf, riverClass } from '../../js/game/realm/query.js';
 import { frameWhy, needName } from '../../js/ui/why.js';
 import { freeSpot } from '../../js/ui/kit.js';
 import { shortNews } from '../../js/ui/letters.js';
@@ -64,4 +75,53 @@ test('an older hold gets one card of news, and the Guide keeps all of it', () =>
   assert.ok(sets.every((v) => v.cards.every((c) => c && c.title && c.how)));
   assert.equal(sets[0].ver, '0.11.0'); assert.equal(sets[sets.length - 1].ver, '');
   assert.ok(WHATSNEW_TEXT.how.length < 100);
+});
+
+/** A 5 x 5 wooden bedroom (3 x 3 inside, a bed, roofed) beside the camp; returns its top-left corner. */
+function bedroom(s, st = 'done') {
+  const z = s.col[0].z | 0, cx = s.col[0].x >> 5, cy = s.col[0].y >> 5;
+  const free = (x, y) => { for (let dy = 0; dy < 5; dy++) for (let dx = 0; dx < 5; dx++) { const i = idx(x + dx, y + dy, z), t = s.L.terrain[i]; if (s.rt.occ[i] >= 0 || (t !== TER.GRASS && t !== TER.SOIL)) return false; } return true; };
+  for (let r = 3; r < 30; r++) for (const [x, y] of [[cx - r, cy - 2], [cx + r, cy - 2], [cx - 2, cy - r], [cx - 2, cy + r], [cx - r, cy - r], [cx + r, cy + r]]) {
+    if (x < 1 || y < 1 || !free(x, y)) continue;
+    for (let dy = 0; dy < 5; dy++) for (let dx = 0; dx < 5; dx++) {
+      const edge = dx === 0 || dy === 0 || dx === 4 || dy === 4;
+      if (edge) addBuilding(s, dx === 4 && dy === 2 ? 'door' : 'wall', x + dx, y + dy, 0, 'wood', { st, z });
+      else if (st === 'done') s.L.roof[idx(x + dx, y + dy, z)] = ROOF.BUILT;
+    }
+    addBuilding(s, 'bed', x + 1, y + 1, 0, 'wood', { st, z });
+    return { x, y, z };
+  }
+  throw new Error('no room beside the camp');
+}
+
+test('in a frost the freezing go to the one room that stops the cold, though it is not warm yet', () => {
+  const s = newHold('FIRST-FROST');
+  s.tick = 0;
+  const r = bedroom(s);
+  addBuilding(s, 'brazier', r.x + 3, r.y + 3, 0, null, { st: 'done', z: r.z, fuel: 2 * TICKS_PER_DAY });
+  initRuntime(s);
+  const t = tempAt(s, idx(r.x + 2, r.y + 2, r.z)), c = s.col[0], inside = () => { const x = c.x >> 5, y = c.y >> 5; return x > r.x && x < r.x + 4 && y > r.y && y < r.y + 4; };
+  assert.ok(t >= 10 && t < 14, `one fire in the first frost: 10 to 13 C (${t})`);
+  c.need[NEED.warmth] = 5 * FIX;
+  for (let k = 0; k < 60 && !inside(); k++) step(s, 30);
+  assert.ok(inside(), 'they went in');
+  assert.equal(c.job.type, 'seekWarmth');
+});
+
+test('the coach asks for a fire inside the walls of a bedroom, planned or built, not in the open', () => {
+  const s = newHold('FIRST-WARM');
+  const r = bedroom(s, 'blueprint');
+  addBuilding(s, 'brazier', r.x + 6, r.y + 2, 0, null, { st: 'blueprint', z: r.z });
+  assert.equal(warmBed(s), false, 'beside the house');
+  addBuilding(s, 'brazier', r.x + 3, r.y + 3, 0, null, { st: 'blueprint', z: r.z });
+  assert.equal(warmBed(s), true, 'inside it');
+});
+
+test('Quick start keeps its word: a mild valley by a river', () => {
+  installSim({ stage: '2', reset: true });
+  for (const seed of ['A1', 'B2', 'C3', 'D4', 'E5', 'F6']) {
+    const realm = buildRealm({ seed, size: 'small' }), at = quickPick(realm), i = at.ry * realm.n + at.rx, f = realm.fields;
+    assert.ok(harshC(f.temp[i], f.amp[i]) <= 2, `${seed}: mean ${f.temp[i]} C, swing ${f.amp[i]}`);
+    assert.ok(riverClass(realm, i) > 0 && biomeOf(realm, i).id === 'greenvale', seed);
+  }
 });

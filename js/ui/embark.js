@@ -42,9 +42,11 @@ const sizeName = (n) => { for (const [k, v] of Object.entries(SIZES)) if (v === 
 const land = () => typeof innerWidth === 'number' && innerWidth > innerHeight;
 
 // ---- pure parts (tested by the worlds flow) --------------------------------------------------------------
+/** Degrees by which a climate is not mild: under 8 C in the first days (no time to build a warm room), over 27 C in Highsun. */
+export const harshC = (mean, amp) => Math.max(0, 8 - (mean - amp / 2)) + Math.max(0, mean + amp - 27);
 /**
  * The Quick start region (3.1): the best embarkable Greenvale region (the W2 world has no civs yet, so "near a human
- * civ" waits for W3 and W2.7b's finder): a river first, a lake next, then low taint and wildness, near the middle.
+ * civ" waits for W3 and W2.7b's finder): a mild climate, a river, a lake next, then low taint and wildness, near the middle.
  * Any embarkable region when no Greenvale is free. `used`: [[slot, rx, ry]]. Deterministic.
  */
 export function quickPick(realm, used = []) {
@@ -54,7 +56,7 @@ export function quickPick(realm, used = []) {
     if (!isEmbarkable(realm, i) || taken.has(i)) continue;
     const x = i % n, y = (i - x) / n, green = biomeOf(realm, i).id === 'greenvale';
     const s = (green ? 1000 : 0) + (startFits(realm, i, 'hearthwatch') ? 200 : 0) + (riverClass(realm, i) ? 60 + 10 * riverClass(realm, i) : 0)
-      + (isLake(realm, i) ? 25 : 0) - f.taint[i] / 4 - f.wild[i] / 8 - (Math.abs(x - n / 2) + Math.abs(y - n / 2));
+      + (isLake(realm, i) ? 25 : 0) - 25 * harshC(f.temp[i], f.amp[i]) - f.taint[i] / 4 - f.wild[i] / 8 - (Math.abs(x - n / 2) + Math.abs(y - n / 2));
     if (s > bestS) { bestS = s; best = { rx: x, ry: y }; }
   }
   return best;
