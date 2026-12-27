@@ -108,7 +108,7 @@ function bakeFrames() {
   // bloom halo: 48 x 48, one smooth fall of warm light (no rings, no dither)
   const halo = document.createElement('canvas'); halo.width = halo.height = 48;
   const hg = halo.getContext('2d'), fall = hg && hg.createRadialGradient && hg.createRadialGradient(24, 24, 1, 24, 24, 24);
-  if (fall && fall.addColorStop) { for (const [k, c] of [[0, '255,182,96,0.85'], [0.25, '240,142,66,0.48'], [0.55, '190,92,46,0.17'], [1, '120,50,30,0']]) fall.addColorStop(k, `rgba(${c})`); hg.fillStyle = fall; hg.fillRect(0, 0, 48, 48); }
+  if (fall && fall.addColorStop) { for (const [k, c] of [[0, '255,182,96,0.85'], [0.35, '240,142,66,0.48'], [0.72, '190,92,46,0.15'], [1, '120,50,30,0']]) fall.addColorStop(k, `rgba(${c})`); hg.fillStyle = fall; hg.fillRect(0, 0, 48, 48); }
   const spark = canvas(1, 2, (px) => { px(0, 0, PAL.flame); px(0, 1, PAL.orange); });
   FR = { smoke, steam, breath, shaft, mote, win, aurora, halo, spark };
   return FR;
@@ -356,7 +356,7 @@ export class GlowLayer {
     // a soft bloom round every flame in view, under a roof or by night (rides on the light, never as large as its pool)
     const fr = r && r.light ? r.light.pools : null, roof = vs.L ? vs.L.roof : null;
     if (fr && !strategic && !battery) for (let k = 0, m = 0; k < fr.length && m < FLAME_MAX; k += 3) {
-      const x = fr[k], y = fr[k + 1], d = 56 + 12 * fr[k + 2];
+      const x = fr[k], y = fr[k + 1], d = 40 + 9 * fr[k + 2];
       if (x < x0 - T || x > x1 + T || y < y0 - T || y > y1 + T) continue;
       const a = 0.35 * (roof && roof[((y / T) | 0) * W + ((x / T) | 0)] !== 0 ? 1 : A.night);
       if (a < 0.02) continue;
