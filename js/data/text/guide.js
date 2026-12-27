@@ -88,6 +88,8 @@ export const GUIDE = Object.freeze({
     { id: 'rule.start', title: 'Your first days', kind: 'rule', aliases: ['start', 'begin', 'how to play', 'basics'],
       text: 'A small band arrives at the foot of the mountain with a few days of food. Nothing is built for them: the first jobs are yours to set.\n\nDig a way into the rock with Mark > Mine, build beds and a fire in the first hall, and set a bench making what you lack. Mark trees to chop and lay a stockpile so the haul has somewhere to go.\n\nTap any "?" in the game to come back to this Guide at the page that explains it.',
       see: ['rule.digging', 'rule.warmth', 'rule.food', 'rule.stockpiles', 'rule.bills'] },
+    { id: 'rule.new', title: 'What is new', kind: 'rule', aliases: ['news', 'changes', 'version', 'update'],
+      text: 'What each version of the game added, the newest first.', see: ['rule.start'] },
     { id: 'rule.hold', title: 'The hold', kind: 'rule', aliases: ['colony', 'fortress', 'hold centre', 'tier', 'camp', 'village'],
       text: 'The hold is everything your people have dug, built and claimed. Its centre is only a point on the map, the place where caravans and newcomers aim for. There is no heart-fire to guard: warmth and light come from the fires and lamps you build.\n\nThe hold grows in rank from Camp to Village and beyond as its wealth and people grow. Each rank opens new buildings and draws bigger visitors, and bigger trouble.\n\nThere is no last goal. A hold lasts as long as its people do.',
       see: ['rule.start', 'rule.warmth', 'rule.threats', 'rule.research'] },

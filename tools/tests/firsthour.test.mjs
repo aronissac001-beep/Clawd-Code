@@ -5,6 +5,11 @@ import { installSim, foundColony } from '../../js/game/core/setup.js';
 import { step } from '../../js/game/core/sim.js';
 import { applyCommand } from '../../js/game/core/commands.js';
 import { frameWhy, needName } from '../../js/ui/why.js';
+import { freeSpot } from '../../js/ui/kit.js';
+import { shortNews } from '../../js/ui/letters.js';
+import { DECK } from '../../js/ui/intros.js';
+import { newsSets } from '../../js/ui/encyclopedia.js';
+import { WHATSNEW_TEXT } from '../../js/data/text/help.js';
 
 const newHold = (seed) => { installSim({ stage: '2', reset: true }); return foundColony({ seed, name: 'First' }); };
 /** Five wooden walls in the open ground north of the camp. */
@@ -32,4 +37,31 @@ test('a missing material is named once', () => {
   installSim({ stage: '2', reset: true });
   assert.equal(needName({ k: 'wood', m: 'wood' }, 8), 'wood');
   assert.equal(needName({ k: 'ingot', m: 'iron' }, 2), 'iron ingots');
+});
+
+test('a toast lies in a free spot: never on a card, over the top bar only to answer a tap', () => {
+  const bar = { x0: 0, y0: 0, x1: 390, y1: 44, bar: true }, foot = { x0: 0, y0: 608, x1: 390, y1: 664 }, card = { x0: 8, y0: 50, x1: 382, y1: 300 };
+  const free = freeSpot([bar, foot, card], 300, 60, 390, 664);
+  assert.ok(free.y >= card.y1 && free.y + 60 <= foot.y0, JSON.stringify(free));
+  const sheet = { x0: 0, y0: 70, x1: 390, y1: 664 };
+  assert.equal(freeSpot([bar, sheet], 300, 60, 390, 664), null, 'news waits');
+  assert.ok(freeSpot([bar, sheet], 300, 60, 390, 664, true).y < 10, 'an answer lies over the bar, above the sheet');
+  const side = freeSpot([{ x0: 0, y0: 0, x1: 844, y1: 44, bar: true }, { x0: 440, y0: 44, x1: 844, y1: 335 }], 280, 44, 844, 335);
+  assert.ok(side && side.x + 280 <= 440, 'beside a card when it stands sideways');
+});
+
+test('small news: short as a toast, long as its first words and a letter to open', () => {
+  assert.deepEqual(shortNews({ title: 'Rain', text: 'It rains.' }), { text: 'Rain: It rains.', cut: false });
+  const long = shortNews({ title: 'What the hold had studied', text: 'The 19105 lore this hold had banked became a head start. Learned: ' + 'a, '.repeat(80) + 'and more.' });
+  assert.ok(long.cut && long.text.length <= 100, long.text);
+  const two = shortNews({ title: 'Rats', text: 'Rats are in the store. ' + 'x'.repeat(120) });
+  assert.deepEqual(two, { text: 'Rats: Rats are in the store.', cut: true });
+});
+
+test('an older hold gets one card of news, and the Guide keeps all of it', () => {
+  const sets = newsSets();
+  assert.equal(sets.reduce((n, v) => n + v.cards.length, 0), DECK.length);
+  assert.ok(sets.every((v) => v.cards.every((c) => c && c.title && c.how)));
+  assert.equal(sets[0].ver, '0.11.0'); assert.equal(sets[sets.length - 1].ver, '');
+  assert.ok(WHATSNEW_TEXT.how.length < 100);
 });

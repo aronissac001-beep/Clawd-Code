@@ -22,11 +22,11 @@ export const COACH_TEXT = Object.freeze({
   steps: Object.freeze({
     chop: { title: 'Chop some trees', how: 'Wood builds walls, doors and beds, and feeds your fires.' },
     stockpile: { title: 'Make a stockpile', how: 'Haulers bring what you gather to it. Put it near your camp.' },
-    bed: { title: 'Give everyone a bed', how: "Build a carpenter's bench for the beds, then stamp a bedroom." },
+    bed: { title: 'Build a bedroom', how: "First a carpenter's bench, which makes the bed, then the room. One for each person." },
     food: { title: 'Feed the hold', how: 'Cooks make meals at a campfire; grow zones sow hearthroot.' },
-    dig: { title: 'Dig down', how: 'Stairs join the levels. Coal and iron lie below.' },
+    dig: { title: 'Dig into the rock', how: 'Mark some rock to mine: it gives stone. Then stairs down, to coal and iron.' },
     carve: { title: 'Carve into the mountain', how: 'Drag over rock: the pillars are planned for you.' },
-    defend: { title: 'Light the camp', how: 'Two braziers by the camp: on lit ground foes are seen sooner.' },
+    defend: { title: 'Warm and light the hold', how: 'Two braziers: one where people sleep, one by the camp. They burn wood.' },
   }),
   end: { title: 'Your hold has begun', how: 'Keep the fires fed and dig for coal and iron. Threats are known only once someone sees them.' },
 });
@@ -41,7 +41,7 @@ export const HINT_TEXT = Object.freeze({
     cavern: 'Wall off or watch the cavern: things live down there',
     flood: 'Close a door or a floodgate to stop the water',
     visitor: 'Visitors carry news of the world: see World / Letters',
-    front: 'A front is coming: bring the harvest in, stock the fires',
+    front: 'Bad weather is coming: bring the harvest in and stock the fires',
     air: 'Build a chimney or a vent shaft',
     clash: 'Peoples keep different customs: see People / their values',
     envoy: 'A demand has a deadline: see World / Peoples',
@@ -52,10 +52,11 @@ export const HINT_TEXT = Object.freeze({
   }),
 });
 
-/** The "What is new" deck for holds that were played before the new shell (8.8; 9.4 part 2 queues it again). */
+/** "What is new" for holds played before a change (8.8): one card, and the text of every change for the Guide's page of them. */
 export const WHATSNEW_TEXT = Object.freeze({
-  head: 'What is new {n}/{total}',
-  next: 'Next',
+  head: 'The game has grown since you last played',
+  how: 'Everything you built is still here and still works. The Guide lists what is new.',
+  read: 'What is new',
   ok: 'Got it',
   cards: Object.freeze({
     world: { title: 'The world around your hold', how: 'Your hold now stands in a wider world of peoples, towns and old feuds. World shows its map, its years and the news that reaches you.' },
@@ -99,9 +100,9 @@ export const WHATSNEW_TEXT = Object.freeze({
     talk88: { title: 'More talk, milder quarrels', how: 'Your people now talk a few times an hour when they rest, eat or work side by side, so speech bubbles show often. Hard words sting less, fade sooner and no longer feed on each other.' },
     fixes88: { title: 'Fixes', how: 'Mine and Carve hall with Levels 2 to 5 now mark every level, not just the one in view, and Undo clears them all. Build cards show their whole cost, Mark cards match them, and the colonist sheet header is smaller.' },
     // ---- v0.9.0 W7-SHIP: its own three-card set after v0.8.8
-    fish90: { title: 'Fishing', how: 'Mark water with Zones > Fishing spot and your cooks fish from the bank. Build a Fishery to clean the catch, which spoils in two days. A small pond fished hard runs empty for a while.' },
-    engrave90: { title: 'Engrave and prospect', how: 'Orders > Engrave carves scenes from your hold\'s story into rock walls and floors, making rooms finer. Orders > Prospect has a miner read the rock nearby for ore, gems and hidden water.' },
-    areas90: { title: 'Allowed areas and filters', how: 'Zones > Allowed area keeps people to the places you paint. Everyone inside, also on the Military tab, keeps all in the Safe area. Stockpile filters now pick single items, materials and freshness.' },
+    fish90: { title: 'Fishing', how: 'Mark water with Mark > Zones > Fishing spot and your cooks fish from the bank. Build a Fishery to clean the catch, which spoils in two days. A small pond fished hard runs empty for a while.' },
+    engrave90: { title: 'Engrave and prospect', how: 'Mark > Engrave carves scenes from your hold\'s story into rock walls and floors, making rooms finer. Mark > Prospect has a miner read the rock nearby for ore, gems and hidden water.' },
+    areas90: { title: 'Allowed areas and filters', how: 'Mark > Zones > Allowed area keeps people to the places you paint. Everyone inside, also on the Military tab, keeps all in the Safe area. Stockpile filters now pick single items, materials and freshness.' },
     // ---- v0.9.1: fixes after v0.9.0, its own two-card set
     fish91: { title: 'Fishing retuned', how: 'Bites are rarer and each river or lake holds fewer fish, refilling slowly. A skilled fisher on good water now feeds two or three people, so fishing helps but fields still feed the hold.' },
     fixes91: { title: 'Fixes', how: 'A prospecting order now sends one letter for all its finds, and none when it finds nothing new. Marks deep in the rock are refused, engravings sit on the wall face, and the engraving card opens with a tap.' },
@@ -159,12 +160,8 @@ export const WHATSNEW_TEXT = Object.freeze({
   }),
 });
 
-/** The city overhaul's "What is new" deck (EMBERCROWN-CITY.md C10.2) for holds played before v0.6.0: 5 short cards, each
- *  title and line kept short so the compact card stays within 20 % of the portrait height (intros.js showCityDeck). */
+/** The city overhaul's part of "What is new" (EMBERCROWN-CITY.md C10.2), for holds played before v0.6.0. */
 export const CITYNEW_TEXT = Object.freeze({
-  head: '{n}/{total}',
-  next: 'Next',
-  ok: 'Got it',
   cards: Object.freeze({
     arrivals: { title: 'Arrivals', how: 'Everyone who comes sets out from a real place, for a reason. No night hordes, no omens: a threat is known once seen.' },
     bigger: { title: 'Bigger holds', how: 'Up to 200 people, and Large or Huge maps. Old worlds stop spreading; Create world > Settlement: Sparse is thinner.' },
