@@ -79,7 +79,7 @@ async function runVp(browser, srv, which, vp) {
     await page.screenshot({ path: join(OUT, `worldmap-${vp.name}-${name}.png`) });
   };
   await page.goto(srv.url + 'js/ui/worldmap.js');
-  await page.setContent('<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/css/style.css"></head>'
+  await page.setContent('<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/css/style.css"><link rel="stylesheet" href="/css/front.css"></head>'
     + '<body style="margin:0;background:#16131b;overflow:hidden"><div id="bar" style="height:44px;display:flex;align-items:center;gap:8px;padding:0 0 0 12px;color:#f6ead2;font-size:16px"><span style="flex:none">World map</span></div>'
     + '<div id="host" style="position:absolute;left:0;right:0;top:44px;bottom:0"></div></body></html>');
   await page.evaluate(async () => {

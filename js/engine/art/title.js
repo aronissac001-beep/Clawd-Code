@@ -158,6 +158,11 @@ function hillAt(u) {
 }
 
 // ---- painters ---------------------------------------------------------------------------------------------------
+/** Star k of a night sky; null where the name stands, so that no star reads as a letter's mark. */
+function star(G, k) {
+  const x = Math.floor(hash(k, 81) * G.w), y = Math.floor(hash(k, 83) * G.gy * 0.72);
+  return y < (G.wide ? 38 : 56) && (G.wide ? x < 146 : Math.abs(x - G.w / 2) < 86) ? null : [x, y];
+}
 function paintSky(p, G, sc, C) {
   const { w, h, gy, cx } = G, end = gy - 2, stops = C.sky, n = stops.length - 1, band = 4;
   for (let y = 0; y < h; y += band) {
@@ -165,7 +170,7 @@ function paintSky(p, G, sc, C) {
     p.rect(0, y, w, band, mix(stops[i], stops[i + 1], ease(u - i)));
   }
   if (sc.phase === 'night' && !sc.overcast) {
-    for (let k = 0; k < Math.round((w * gy) / 190); k++) { const r = hash(k, 85); p.px(Math.floor(hash(k, 81) * w), Math.floor(hash(k, 83) * gy * 0.72), r < 0.15 ? K.bone : r < 0.5 ? K.slate3 : K.slate1); }
+    for (let k = 0; k < Math.round((w * gy) / 190); k++) { const r = hash(k, 85), at = star(G, k); if (at) p.px(at[0], at[1], r < 0.15 ? K.bone : r < 0.5 ? K.slate3 : K.slate1); }
     const mx = cx + 66, my = Math.max(12, gy - 78);   // the moon, a thin crescent
     p.ellipse(mx, my, 6, 6, K.bone); p.ellipse(mx - 2.6, my - 1.6, 5.2, 5.2, mix(stops[0], stops[2], 0.5));
   } else if (!sc.overcast && (sc.phase === 'dusk' || sc.phase === 'dawn')) {
@@ -548,7 +553,7 @@ function bakeLayers(w, h, sc) {
   L.hill = hillSheet(G, sc, C).toCanvas();
   L.live = [0, 1, 2, 3].map((f) => liveCanvas(G, sc, f));
   L.stars = [];
-  if (sc.phase === 'night' && !sc.overcast) for (let k = 0; k < 14; k++) L.stars.push(Math.floor(hash(k * 7, 81) * w), Math.floor(hash(k * 7, 83) * G.gy * 0.72));
+  if (sc.phase === 'night' && !sc.overcast) for (let k = 0; k < 24; k++) L.stars.push(...(star(G, k * 7) || []));   // these twinkle
   L.bake = +(performance.now() - t0).toFixed(2);
   return L;
 }
