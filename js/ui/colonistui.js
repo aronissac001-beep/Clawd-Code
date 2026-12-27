@@ -131,7 +131,7 @@ function healthTab(el, ctx, c) {
   el.append(h('h3.ec-sub', { text: $t('colonistui.body') }), body, lost && !hp.dead ? h('p.ec-note', { text: $t('colonistui.lostNote') }) : '');
   const wounds = hp.wounds || [];
   const cmb2 = woundsSection(el, c);   // v0.9 CMB: wounds by body part in plain words (COMBAT2 only)
-  if (!cmb2) el.append(h('h3.ec-sub', { text: wounds.length ? $t('colonistui.wounds') : $t('colonistui.noWounds') }));
+  if (!cmb2) el.append(wounds.length ? h('h3.ec-sub', { text: $t('colonistui.wounds') }) : h('p.ec-note', { text: $t('colonistui.noWounds') }));
   if (!cmb2) for (const w of wounds) {
     const inf = (w.infected | 0) > 0;
     const tended = inf ? $t('colonistui.infected', { v1: Math.round((w.infected | 0) / FIX) || w.infected }) : w.tended > 0 ? 'tended' : w.bleed > 0 ? 'bleeding' : 'untended';

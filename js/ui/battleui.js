@@ -49,7 +49,7 @@ export function woundsSection(el, c) {
   if (!combat2On() || !c || !c.hp) return false;
   stateSection(el, c);   // v0.10.3 AUI: 'Turned into a hare, 40 min left'
   const parts = woundsByPart(c);
-  el.append(h('h3.ec-sub', { text: parts.length ? $t('cmb2.wounds') : $t('cmb2.noWounds') }));
+  el.append(parts.length ? h('h3.ec-sub', { text: $t('cmb2.wounds') }) : h('p.ec-note', { text: $t('cmb2.noWounds') }));
   for (const p of parts) {
     el.append(h('div.ec-cmb2-part', { role: 'group', 'aria-label': p.name },
       h('b.ec-cmb2-pn', { text: p.name.charAt(0).toUpperCase() + p.name.slice(1) }),

@@ -199,7 +199,7 @@ function penSheet(el, ctx, z, tiles) {
   const inPen = s.anim.filter((a) => a.pen === z.id);
   const f2 = farm2On();   // v0.8 FARM: rows open the animal sheet (roles); Breed and the cap; pets and working animals
   el.append(h('p.ec-note', { text: `${tiles} tiles${room ? t('zonesui.roomForUsed', { cap: room.cap, used: room.used }) : ''}. Handlers tame farm animals near the hold while a pen has room; fence it so they stay in.` }));
-  el.append(h('h3.ec-sub', { text: inPen.length ? t('zonesui.animals') : t('zonesui.noAnimalsYet') }));
+  el.append(inPen.length ? h('h3.ec-sub', { text: t('zonesui.animals') }) : h('p.ec-note', { text: t('zonesui.noAnimalsYet') }));
   for (const a of inPen) {
     const d = def('animal', a.kind) || { name: a.kind };
     const row = h('button.ec-row', { type: 'button', 'data-act': 'pen-animal' }, h('span.ec-row-n', { text: a.name || d.name }), h('span.ec-row-s', { text: d.name }));

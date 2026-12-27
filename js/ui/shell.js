@@ -33,7 +33,6 @@
 // Follow follows a colonist across levels, the alert stack sits above the capsule and the map button moves to
 // the top right (portrait). Long-press Orders reopens the last Orders tool (Recent). A D = 1 colony is unchanged.
 import { colonistThumb } from './thumbs.js';   // v0.8.7: rail portraits
-import { militaryTap, militaryPicking } from './military.js';
 import { SHELL2_ON, openPeople, railMore } from './peopleui.js';
 import { openWorld } from './worldui.js';
 import { h, clear, onTap, icon, Toaster } from './kit.js';
@@ -951,8 +950,6 @@ export function mountShell(root, api) {
       if (mech.tap(wpt)) { loop.poke(); return; }   // v0.10.1 MUI: a wire's up or down mark
       if (ui.tool) { ui.tool.tap(tileZ(wpt.x, wpt.y)); showHint(); renderBar(); loop.poke(); return; }
       if (levels && levels.rulerOpen) { levels.closeRuler(); return; }
-      // Z2.5: a squad's Station or Patrol pick takes the tapped tile on the level shown
-      if (!ui.sheet && militaryPicking() && militaryTap(ctx, tileZ(wpt.x, wpt.y))) { loop.poke(); return; }
       if (ui.panel) { closePanel(); return; }
       if (ui.sheet) { closeSheet(); return; }
       const prev = ui.sel;

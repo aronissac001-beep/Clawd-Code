@@ -12,6 +12,8 @@ import { undraftAll, draftVeto } from '../../js/game/people/draft.js';
 import { roomsPass } from '../../js/game/world/rooms.js';
 import { threatZ, jumpToEdge, draftAll, chipView } from '../../js/ui/threatui.js';
 import { threatViews } from '../../js/game/threat/warnings.js';
+import { freeSquad } from '../../js/ui/military.js';
+import { squadList, squadMembers } from '../../js/game/people/draft.js';
 
 function hold() { installSim({ stage: '2', reset: true, checks: false }); return foundColony({ seed: 'RAID-UI', name: 'Gatehold', d: 20 }); }
 function raid(s, members = ['reaver_captain']) {
@@ -78,4 +80,16 @@ test('All inside works before a Safe area is painted (the rooms with a door), an
   undraftAll(s);
   assert.equal(insideOn(s), false);
   assert.ok(s.col.every((c) => !c.area));
+});
+
+test('a second squad can be made: the next free number, its members taken from the first and given soldier duty', () => {
+  const s = hold(), [a, b] = s.col;
+  assert.equal(freeSquad(s), 1);
+  applyCommand(s, { t: 'squad', id: 1, add: [a.id, b.id] });
+  assert.equal(freeSquad(s), 2);
+  assert.equal(applyCommand(s, { t: 'squad', id: 2, add: [b.id] }).ok, true);
+  assert.equal(applyCommand(s, { t: 'soldier', colId: b.id, on: true }).ok, true);
+  assert.deepEqual(squadMembers(s, 1), [a.id]);
+  assert.deepEqual(squadMembers(s, 2), [b.id], 'soldier duty does not put them back into the first');
+  assert.deepEqual(squadList(s).map((q) => q.name), ['First Watch', 'Second Watch']);
 });

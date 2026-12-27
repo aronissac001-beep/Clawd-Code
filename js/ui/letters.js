@@ -229,7 +229,7 @@ export function openLetters(ctx, letters) {
       el.append(b);
     }
     const list = letters.list();
-    el.append(h('h3.ec-sub', { text: list.length ? $t('letters.thisSession') : $t('letters.noLettersYet') }));
+    el.append(list.length ? h('h3.ec-sub', { text: $t('letters.thisSession') }) : h('p.ec-note', { text: $t('letters.noLettersYet') }));
     if (!list.length) el.append(h('p.ec-note', { text: $t('letters.raidsTradersVisitorsAnd') }));
     for (const rec of list) {
       const b = h('button.ec-row' + (rec.read ? '' : '.unread'), { type: 'button', 'data-act': 'letter-read' }, h('span', { html: icon(KIND_ICON[rec.kind] || 'book') }),
