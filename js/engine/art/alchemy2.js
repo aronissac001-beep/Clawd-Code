@@ -366,7 +366,7 @@ export function installAlchemy2(registerArt, entryFor, getState, artMeta) {
   const id = 'alchemist', key = `struct.${id}`, m = artMeta(key);
   if (!m || m.kind !== 'struct') return [];
   const plain = entryFor(id, key, getState);
-  const e = { ...plain, draw(g, b, ctx, st) {
+  const e = { ...plain, own: true, draw(g, b, ctx, st) {
     const s = (getState && getState()) || st || ctx.state;
     if (b.def !== id || b.st !== 'done' || !s || !s.col) { plain.draw(g, b, ctx, st); return; }
     alchClock(ctx, s);

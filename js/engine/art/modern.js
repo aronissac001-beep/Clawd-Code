@@ -597,7 +597,7 @@ export function installModern(registerArt, entryFor, getState, artMeta, prior = 
       const odd = b.rot & 1;
       drawMachine(g, s, b, look, odd ? size[1] : size[0], odd ? size[0] : size[1]);
     };
-    const e = { ...base, draw(g, b, ctx, st) { const o = b.def !== d.id && mine.get(b.def); if (o) o.draw(g, b, ctx, st); else draw(g, b, ctx, st); } };
+    const e = { ...base, own: base.own || !!look, draw(g, b, ctx, st) { const o = b.def !== d.id && mine.get(b.def); if (o) o.draw(g, b, ctx, st); else draw(g, b, ctx, st); } };
     mine.set(d.id, e);
     registerArt(reg, e);
     out.push(d.id);

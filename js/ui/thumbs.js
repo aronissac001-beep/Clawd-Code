@@ -8,6 +8,7 @@
 import { h } from './kit.js';
 import { kitSprite, drawArt, colonistSprite, itemKeyOf } from '../engine/art/index.js';
 import { artMeta } from '../engine/art/keys.js';
+import { artFor } from '../engine/render/index.js';
 import { readPixels } from '../engine/sprites.js';
 import { colonistPortrait, figurePortrait, PORTRAIT_PX } from '../engine/art/portrait.js';
 import { officeOf } from '../game/colony/offices.js';
@@ -50,6 +51,26 @@ const keyOf = (d) => {
 /** What a def is made of when its cost says so: a plank floor is wood, a reinforced wall is stone. */
 export const madeOf = (d) => { const c = (d && d.cost) || {}; return c.wood ? 'wood' : c.brick ? 'brick' : c.block ? 'granite' : null; };
 
+const BLANK = Object.freeze({ bld: [], col: [], tick: 0, L: {}, rt: {} });
+const MAPPED = new Map();   // def id -> its picture as the map draws it
+/** A machine that has a drawer of its own on the map (a lever, a gauge, the alchemist's glass), standing still, as a sprite; else null. */
+function mapSprite(d, key) {
+  if (MAPPED.has(d.id)) return MAPPED.get(d.id);
+  const b = { id: -1, def: d.id, x: 0, y: 0, z: -1, rot: 0, st: 'done', mat: null, link: null, bills: [] }, e = artFor(b);
+  if (!e || !e.own) return null;
+  const k = kitSprite(key, 2, {}), M = 48, c = h('canvas', { width: String(k.w + M * 2), height: String(k.h + M * 2) }), g = c.getContext('2d');
+  g.imageSmoothingEnabled = false; g.translate(M + k.ax, M + k.ay);
+  try { e.draw(g, b, { time: 0, scale: 2, reduceMotion: true, state: BLANK }, BLANK); } catch (_) { return null; }
+  let x0 = M, y0 = M, x1 = M + k.w - 1, y1 = M + k.h - 1;   // the kit's box, and what stands out of it
+  const px = readPixels(c, c.width, c.height);
+  for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) if (px[(y * c.width + x) * 4 + 3] > 120) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  const o = h('canvas', { width: String(x1 - x0 + 1), height: String(y1 - y0 + 1) });
+  o.getContext('2d').drawImage(c, -x0, -y0);
+  const sp = { c: o, w: o.width, h: o.height };
+  MAPPED.set(d.id, sp);
+  return sp;
+}
+
 /** A size x size canvas of a structure def's art (one tile of a floor or ground), or null. mat: the material of the one built. */
 export function defThumb(d, size = 44, mat = null) {
   try {
@@ -57,7 +78,7 @@ export function defThumb(d, size = 44, mat = null) {
     if (!key) return null;
     const meta = artMeta(key), m = mat || (meta.tint === 'mat' || meta.kind === 'floor' ? madeOf(d) : null);
     if (meta.kind === 'ext') { const out = surface(size); return out && paintWallLightThumb(out.g, key, size) ? out.c : null; }
-    if (meta.kind === 'struct' || meta.kind === 'item') return fitSprite(kitSprite(key, 2, { mat: m }), size);
+    if (meta.kind === 'struct' || meta.kind === 'item') return fitSprite((meta.kind === 'struct' && mapSprite(d, key)) || kitSprite(key, 2, { mat: m }), size);
     if (meta.kind === 'floor' || meta.kind === 'ground') {
       const out = surface(size);
       if (!out) return null;

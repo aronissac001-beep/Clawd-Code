@@ -624,7 +624,7 @@ export function installPipes3(registerArt, entryFor, getState, artMeta, kit) {
       if (boiler) { base.draw(g, b, ctx, st); const q = net(s, vox(b)); dial(g, b.x * T + w * T - 16, b.y * T, q && q.limit > 0 ? needle(q.pressure, q.limit) : boilerNeedle(b)); return; }
       drawPart(g, s, b, look, w, h);
     };
-    const e = { ...base, draw(g, b, ctx, st) { const o = b.def !== d.id && mine.get(b.def); if (o) o.draw(g, b, ctx, st); else draw(g, b, ctx, st); } };
+    const e = { ...base, own: base.own || !!look, draw(g, b, ctx, st) { const o = b.def !== d.id && mine.get(b.def); if (o) o.draw(g, b, ctx, st); else draw(g, b, ctx, st); } };
     mine.set(d.id, e);
     registerArt(m && m.kind === 'struct' ? d.art : d.id, e);
     out.push(d.id);
