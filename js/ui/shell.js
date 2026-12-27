@@ -33,7 +33,6 @@
 // Follow follows a colonist across levels, the alert stack sits above the capsule and the map button moves to
 // the top right (portrait). Long-press Orders reopens the last Orders tool (Recent). A D = 1 colony is unchanged.
 import { colonistThumb } from './thumbs.js';   // v0.8.7: rail portraits
-import { militaryTap, militaryPicking } from './military.js';
 import { SHELL2_ON, openPeople, railMore } from './peopleui.js';
 import { openWorld, warmWorld } from './worldui.js';
 import { h, clear, onTap, icon, Toaster } from './kit.js';
@@ -52,6 +51,7 @@ const lvBadge = (z) => (z === zS
 import { dayOf, seasonOf, clockText, SEASONS, SEASON_NAMES, TPS } from '../game/core/time.js';
 import { step, BusyThrottle, livingCount } from '../game/core/sim.js';
 import { dispatch, on as onEvent } from '../game/core/events.js';
+import { causeWords } from '../game/colony/chronicle.js';
 import { noteSteam } from '../game/world/fluids.js';   // v0.9.7 W10-SHIP
 import { BUS } from '../game/core/bus.js';
 import { FIX } from '../game/core/schema.js';
@@ -77,7 +77,7 @@ import { createTool } from './toolbar.js';
 import { peekContent, contextItems } from './peek.js';
 import { openSubjectSheet, openColony, openMenu, createSheets, selectionPoint } from './sheet.js';
 import { mountGuide } from './guide.js';
-import { chipView, threatWatch, omenLetter, jumpToEdge, foeAt, draftAll, draftedIds, orderDrafted, firstOmen, imminentAdvice, endText } from './threatui.js';
+import { chipView, threatWatch, omenLetter, jumpToEdge, foeAt, draftAll, draftedIds, orderDrafted, firstOmen, imminentAdvice, endText, whenText, threatZ } from './threatui.js';
 import { goalChip } from './goalsui.js';   // v0.9 GOL (hold-wide goals)
 import { alertTracker } from './alerts.js';
 import { openIdle } from './why.js';   // v0.9.6: the idle alert's sheet
@@ -465,7 +465,7 @@ export function mountShell(root, api) {
     if (t.building !== undefined && s.bld[t.building]) return s.bld[t.building].z | 0;
     if (t.animal !== undefined) { const x = s.anim.find((q) => q.id === t.animal); return x ? x.z | 0 : null; }
     if (t.tile) return t.tile.length > 2 ? t.tile[2] | 0 : t.z !== undefined ? t.z | 0 : zS;
-    if (t.threat) return zS;
+    if (t.threat) { const v = chipView(s); return v ? threatZ(v.view) : zS; }
     return null;
   }
   /** An alert in words: what, on which level, and what to do about it. */
@@ -487,7 +487,8 @@ export function mountShell(root, api) {
       // a tile subject (a fire, a rumbling roof, an unburied body): centre on it and show its card
       centerOn((t.tile[0] + 0.5) * TILE, (t.tile[1] + 0.5) * TILE);
       const i = t.tile[1] * W + t.tile[0] + (az !== null ? az * PLANE : 0);
-      select({ kind: 'tile', id: i, tile: i, x: t.tile[0], y: t.tile[1], z: az !== null ? az : undefined });
+      if (t.item !== undefined && s.items[t.item]) select({ kind: 'item', id: t.item, tile: i, x: t.tile[0], y: t.tile[1], z: az !== null ? az : undefined });
+      else select({ kind: 'tile', id: i, tile: i, x: t.tile[0], y: t.tile[1], z: az !== null ? az : undefined });
     }
   }
   /** Alert targets that open a sheet (10.6 "jump to its subject"). */
@@ -498,12 +499,29 @@ export function mountShell(root, api) {
     if (t.open === 'letter') { letters.openNewest(); return; }
     if (t.open === 'demand') { openDemand(ctx, letterHooks); return; }
     if (t.open === 'trade') { openTrade(ctx); return; }
+    if (t.open === 'justice') { openColony(ctx, 'Justice'); return; }
     if (t.open === 'work') { openColony(ctx, $t('shell.work')); return; }
     if (t.open === 'colony') { openColony(ctx, $t('shell.people')); return; }
     if (t.open === 'stock') { openColony(ctx, $t('shell.stock')); return; }
     if (t.open === 'build') { openPanel('build'); }
     if (t.open === 'idle') { openIdle(ctx); }
     if (t.open === 'research') { openColony(ctx, $t('hold.tab.research')); }   // v0.10 TREE
+  }
+  /** Every alert as a row that goes where its icon would: the rail shows three, the rest wait behind "+N". */
+  function openAlerts() {
+    ctx.openSheet($t('shell.needsYou'), (el) => {
+      const list = tracker.list();
+      if (!list.length) el.append(h('p.ec-note', { text: $t('shell.nothingNeedsYou') }));
+      for (const a of list) {
+        const az = alertZ(a), b = h('button.ec-row', { type: 'button', 'data-act': 'alert-row', 'data-alert': a.id || a.icon },
+          h('span', { html: icon(a.icon), 'aria-hidden': 'true', style: { flex: 'none', width: '24px', display: 'inline-flex', color: a.tone === 'bad' ? 'var(--bad-text, #ff8a7a)' : 'var(--brass-hi)' } }),
+          h('span', { style: { display: 'flex', flexDirection: 'column', gap: '2px', flex: '1 1 auto', minWidth: '0' } },
+            h('span.ec-row-n', { text: a.text + (az !== null && !a.text.includes(levelWord(az)) ? ' \u00b7 ' + levelWord(az) : '') }), a.why ? h('span.ec-row-help', { text: a.why }) : null),
+          a.target ? h('span', { html: icon('chev'), 'aria-hidden': 'true', style: { flex: 'none', display: 'inline-flex' } }) : null);
+        onTap(b, () => { closeSheet(); alertGo(a); });
+        el.append(b);
+      }
+    });
   }
   function renderAlerts(force = true) {
     const list = ruin.on ? [] : (api.demo && api.demo.alerts) || tracker.list();
@@ -529,7 +547,7 @@ export function mountShell(root, api) {
     }
     if (list.length > vis.length) {
       const more = h('button.ec-ibtn.ec-alert-more', { type: 'button', 'data-act': 'alerts', 'aria-label': $t('shell.moreAlerts', { n: list.length - vis.length }), text: `+${list.length - vis.length}` });
-      onTap(more, () => toast.show(list.filter((a) => !vis.includes(a)).map((a) => a.text).join('. ')));
+      onTap(more, openAlerts);
       alerts.append(more);
     }
   }
@@ -953,8 +971,6 @@ export function mountShell(root, api) {
       if (mech.tap(wpt)) { loop.poke(); return; }   // v0.10.1 MUI: a wire's up or down mark
       if (ui.tool) { ui.tool.tap(tileZ(wpt.x, wpt.y)); showHint(); renderBar(); loop.poke(); return; }
       if (levels && levels.rulerOpen) { levels.closeRuler(); return; }
-      // Z2.5: a squad's Station or Patrol pick takes the tapped tile on the level shown
-      if (!ui.sheet && militaryPicking() && militaryTap(ctx, tileZ(wpt.x, wpt.y))) { loop.poke(); return; }
       if (ui.panel) { closePanel(); return; }
       if (ui.sheet) { closeSheet(); return; }
       const prev = ui.sel;
@@ -1118,6 +1134,7 @@ export function mountShell(root, api) {
   // downed: pause with the setting on (10.9 auto-pause rules); the C8 'downed' event
   const offSteam = onEvent('steam', (e) => { if (e && e.data) noteSteam(s, e.data.i | 0, e.tick | 0); });   // v0.9.7: steam where water meets magma, from the worker
   const offDowned = onEvent('downed', () => { const st = api.readSettings ? api.readSettings() : {}; if (st.autoPauseDowned && ui.speed > 0) { setSpeed(0); speed.render(); toast.show($t('shell.someoneIsDownPaused'), 'bad'); } });
+  const offDied = onEvent('died', (e) => { const c = e.data && e.data.kind !== 'foe' ? s.col.find((x) => x.id === e.data.id) : null; if (c) toast.show($t('shell.died', { name: c.name, cause: causeWords(e.data.cause) }), 'bad'); });
   const watch = threatWatch(s);
   let letterSpeed = null;
   function onThreat(ev) {
@@ -1132,15 +1149,17 @@ export function mountShell(root, api) {
       setSpeed(0); speed.render();
       audioCue('bell');
       omenLetter(ctx, v, { first: firstOmen(s), onClose: () => { if (letterSpeed !== null && ui.speed === 0) { setSpeed(letterSpeed); speed.render(); } letterSpeed = null; } });
+    } else if (ev.kind === 'sighted') {
+      toast.show($t('shell.sighted', { name: v.name, when: whenText(s, v) }), 'bad');
     } else if (ev.kind === 'imminent') {
       // Imminent drops the game to 1x, or pauses it with the setting on (9.4)
       const pause = !!(api.readSettings && api.readSettings().autoPauseImminent);
       if (pause && ui.speed > 0) { setSpeed(0); speed.render(); }
       else if (ui.speed > 1) { setSpeed(1); speed.render(); }
-      toast.show($t('shell.inHFromThe', { name: v.name, hours: v.hours, v1: v.edge ? v.edge.word : 'edge', v2: imminentAdvice(v) }), 'bad');
+      toast.show($t('shell.inHFromThe', { name: v.name, when: whenText(s, v), v2: imminentAdvice(v) }), 'bad');
     } else if (ev.kind === 'active') {
       if (ui.speed > 1) { setSpeed(1); speed.render(); }
-      toast.show($t('shell.isHereOnThe', { name: v.name, v1: v.onMap || '' }).replace(': on', ' on'), 'bad');
+      toast.show($t('shell.isHereOnThe', { name: v.name }), 'bad');
     } else if (ev.kind === 'end') {
       // another raid still on the map or about to come: say only that this one is over (no "undraft")
       const more = s.raids.some((r) => r.stage === 'active' || r.stage === 'imminent');
@@ -1296,7 +1315,7 @@ export function mountShell(root, api) {
     tileToScreen: (x, y) => { const rc = canvas.getBoundingClientRect(), p = cam.worldToScreen((x + 0.5) * TILE, (y + 0.5) * TILE); return { x: rc.left + p.x, y: rc.top + p.y }; },
     destroy() {
       loop.stop(); if (railRO) railRO.disconnect(); clearInterval(autosave); clearTimeout(warmT); clearInterval(guideT); guide.destroy(); clearTimeout(stockT); r.dispose(); input.reset();
-      letters.destroy(); if (ov) ov.destroy(); if (explain) explain.destroy(); if (labels) labels.destroy(); if (oreKey) oreKey.destroy(); mech.destroy(); { const k = BUS.draw.overlay.indexOf(oreHook); if (k >= 0) BUS.draw.overlay.splice(k, 1); } offDowned(); offSteam(); window.removeEventListener('ec2:settings', onSettings);
+      letters.destroy(); if (ov) ov.destroy(); if (explain) explain.destroy(); if (labels) labels.destroy(); if (oreKey) oreKey.destroy(); mech.destroy(); { const k = BUS.draw.overlay.indexOf(oreHook); if (k >= 0) BUS.draw.overlay.splice(k, 1); } offDowned(); offDied(); offSteam(); window.removeEventListener('ec2:settings', onSettings);
       amb.stop(); for (const ev of ['pointerdown', 'touchend', 'click']) window.removeEventListener(ev, unlockAudio, { capture: true }); document.removeEventListener('visibilitychange', onVis);
       if (levels) levels.destroy();
       { const k = BUS.draw.overlay.indexOf(orderHook); if (k >= 0) BUS.draw.overlay.splice(k, 1); }

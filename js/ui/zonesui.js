@@ -85,7 +85,7 @@ export function zonesPanel(el, ctx, state) {
   );
   el.append(grid);
 }
-const presetIcon = (id) => (id === 'store' ? 'food' : id === 'armoury' ? 'sword' : id === 'dump' ? 'trash' : id === 'raw' ? 'stone' : id === 'goods' ? 'hammer' : id === 'medicine' ? 'heart' : id === 'valuables' ? 'gold' : 'crate');
+export const presetIcon = (id) => (id === 'store' ? 'food' : id === 'armoury' ? 'sword' : id === 'dump' ? 'trash' : id === 'raw' ? 'stone' : id === 'goods' ? 'hammer' : id === 'medicine' ? 'heart' : id === 'valuables' ? 'gold' : 'crate');
 
 function tileCount(s, z) { let n = 0; for (let i = 0; i < s.L.zone.length; i++) if (s.L.zone[i] === z.id) n++; return n; }
 
@@ -199,7 +199,7 @@ function penSheet(el, ctx, z, tiles) {
   const inPen = s.anim.filter((a) => a.pen === z.id);
   const f2 = farm2On();   // v0.8 FARM: rows open the animal sheet (roles); Breed and the cap; pets and working animals
   el.append(h('p.ec-note', { text: `${tiles} tiles${room ? t('zonesui.roomForUsed', { cap: room.cap, used: room.used }) : ''}. Handlers tame farm animals near the hold while a pen has room; fence it so they stay in.` }));
-  el.append(h('h3.ec-sub', { text: inPen.length ? t('zonesui.animals') : t('zonesui.noAnimalsYet') }));
+  el.append(inPen.length ? h('h3.ec-sub', { text: t('zonesui.animals') }) : h('p.ec-note', { text: t('zonesui.noAnimalsYet') }));
   for (const a of inPen) {
     const d = def('animal', a.kind) || { name: a.kind };
     const row = h('button.ec-row', { type: 'button', 'data-act': 'pen-animal' }, h('span.ec-row-n', { text: a.name || d.name }), h('span.ec-row-s', { text: d.name }));
@@ -301,9 +301,9 @@ export function insideToggle(ctx, act = 'area-inside') {
   const s = ctx.s, inside = insideOn(s), safeN = areaCount(s, SAFE_ID);
   // v0.9.0 W7-SHIP: a real switch (the council's switch row), with its help line under the label
   const tog = h('button.ec-row.ec-toggle.ec-swrow' + (inside ? '.on' : ''), { type: 'button', role: 'switch', 'aria-checked': inside ? 'true' : 'false', 'data-act': act },
-    h('span.ec-row-n', null, t('zon2.inside'), h('span.ec-row-help', { text: inside ? t('zon2.insideNow') : safeN ? t('zon2.insideHelp') : t('zon2.insideNeedsSafe') })),
+    h('span.ec-row-n', null, t('zon2.inside'), h('span.ec-row-help', { text: inside ? t('zon2.insideNow') : safeN ? t('zon2.insideHelp') : t('zon2.insideRooms') })),
     h('span.ec-switch', { 'aria-hidden': 'true' }, h('i')));
-  onTap(tog, () => { if (!inside && !safeN) { ctx.toast(t('zon2.insideNeedsSafe'), 'bad'); if (act !== 'area-inside') openAreas(ctx); return; } toggleInside(ctx); ctx.refreshSheet(); });
+  onTap(tog, () => { toggleInside(ctx); ctx.refreshSheet(); });
   return tog;
 }
 /** The Areas sheet. */

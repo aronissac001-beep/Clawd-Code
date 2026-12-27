@@ -564,7 +564,7 @@ body.land.has-peek .ec-guide { display: none; }
 
 .ec-letter-ic { width: 48px; height: 48px; margin: 4px auto 6px; color: var(--ember); }
 .ec-letter-ic .ic { width: 48px; height: 48px; }
-.ec-letter-t { font-size: var(--fs-4); line-height: 1.4; margin: 0 0 10px; color: var(--text); }
+.ec-letter-t { font-size: var(--fs-4); line-height: 1.4; white-space: pre-line; margin: 0 0 10px; color: var(--text); }
 
 .ec-needs { display: flex; flex-direction: column; }
 .ec-need {

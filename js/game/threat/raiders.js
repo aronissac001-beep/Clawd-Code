@@ -319,6 +319,7 @@ export function removeFoe(s, foe) {
 export function escapeFoe(s, foe, name = false) {
   if (foe.raid !== null && stage2()) {
     const live = liveRecord(s, foe.raid);
+    live.got = (live.got | 0) + 1;
     if (foe.st && foe.st.carry) { if (!live.stolen) live.stolen = []; live.stolen.push(foe.st.carry); foe.st.carry = null; }
     if (foe.nem !== null && foe.nem !== undefined) { const n = nemesisById(s, foe.nem); if (n) escaped(s, n); }
     else if (foe.st && (foe.st.lead || foeStats(foe.kind).elite) && (name || foe.hp.hp < foe.hp.max)) makeNemesis(s, foe);
@@ -356,7 +357,7 @@ export function raidsSystem(s) {
     const lg = logicOf(r.inc);
     if (lg && lg.tick) lg.tick(s, r);
     if (stage2()) straggle(s, r, lg);
-    if (!r.members.length && !(lg && lg.holds && lg.holds(s, r))) endRaid(s, r, r.stage === 'retreat' ? 'fled' : 'repelled');
+    if (!r.members.length && !(lg && lg.holds && lg.holds(s, r))) endRaid(s, r, r.stage === 'retreat' && (!stage2() || liveRecord(s, r.id).got) ? 'fled' : 'repelled');   // broken, but nobody got away: beaten all the same
   }
 }
 

@@ -117,7 +117,7 @@ async function run(vp) {
   await page.evaluate(() => { window.__ecUI.shell.select({ kind: 'raid', id: 901 }); });
   await page.waitForTimeout(300);
   const peek = await page.evaluate(() => { const p = document.querySelector('.ec-peek'); return p ? p.textContent : ''; });
-  flow('Z5', 'the raid card names level and cause', /-13 Reach/.test(peek) && /Woken seep/.test(peek), peek.replace(/\s+/g, ' ').slice(0, 140));
+  flow('Z5', 'the raid card names level and cause', /-13 Reach/.test(peek) && /seep/i.test(peek), peek.replace(/\s+/g, ' ').slice(0, 140));
   await screen('raid-peek');
   await reset();
 

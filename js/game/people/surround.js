@@ -19,7 +19,7 @@
 //     hall eaten in (7.11).
 
 import { TICKS_PER_DAY, phaseOf } from '../core/time.js';
-import { W, H, ROOF, idx, tx, ty } from '../core/grid.js';
+import { W, H, PLANE, ROOF, idx, tx, ty, tz } from '../core/grid.js';
 import { bldById } from '../core/state.js';
 import { structDef, hasFlag } from '../core/content.js';
 import { colTile } from '../work/reserve.js';
@@ -78,21 +78,21 @@ function fireNear(s, i, r) {
   return false;
 }
 function plantsNear(s, i, r) {
-  const x = tx(i), y = ty(i);
+  const x = tx(i), y = ty(i), at = tz(i) * PLANE;   // the level they stand on
   let n = 0;
-  for (let yy = Math.max(0, y - r); yy <= Math.min(H - 1, y + r); yy++) for (let xx = Math.max(0, x - r); xx <= Math.min(W - 1, x + r); xx++) if (s.L.plant[yy * W + xx]) n++;
+  for (let yy = Math.max(0, y - r); yy <= Math.min(H - 1, y + r); yy++) for (let xx = Math.max(0, x - r); xx <= Math.min(W - 1, x + r); xx++) if (s.L.plant[at + yy * W + xx]) n++;
   return n;
 }
 function corpseNear(s, i, r) {
-  const x = tx(i), y = ty(i);
-  for (const it of s.items) if (it && it.k === 'corpse' && Math.max(Math.abs(it.x - x), Math.abs(it.y - y)) <= r) return true;
+  const x = tx(i), y = ty(i), z = tz(i);
+  for (const it of s.items) if (it && it.k === 'corpse' && (it.z | 0) === z && Math.max(Math.abs(it.x - x), Math.abs(it.y - y)) <= r) return true;
   return false;
 }
 
 /** Is a named artifact (an item with a name and a maker) lying in room `id`? */
 function artifactIn(s, id) {
   const room = s.rt.room;
-  for (const it of s.items) if (it && it.name && it.maker !== null && it.maker !== undefined && room[it.y * W + it.x] === id) return true;
+  for (const it of s.items) if (it && it.name && it.maker !== null && it.maker !== undefined && room[idx(it.x, it.y, it.z | 0)] === id) return true;
   return false;
 }
 

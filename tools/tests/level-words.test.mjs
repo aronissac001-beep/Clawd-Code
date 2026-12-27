@@ -126,7 +126,7 @@ test('a deep breach, a flood and an ember flow on a fresh hold: chip, alerts, om
   assert.match(by('alert flood')[1], /^Flooding at -3 Outer/);
   assert.match(by('alert ember')[1], /^Ember flowing at -9 Mere/);
   assert.match(by('omen letter')[1], /-13 Reach/);
-  assert.match(by('raid peek')[1], /-13 Reach.*Go to -13 Reach/);
+  assert.match(by('raid peek')[1], /-13 Reach.*Show where/);
 });
 
 test('the section view: compass words, "Turn", and offered once two levels are explored', () => {

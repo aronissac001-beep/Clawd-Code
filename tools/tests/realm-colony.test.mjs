@@ -191,6 +191,20 @@ test('the bound roles take the same goodwill deltas for the same acts as the leg
   assert.equal(pay(M), pay(L));
 });
 
+test('a civ has one goodwill: the liege\'s is the Hearthwatch row, whichever way it is asked for or moved', () => {
+  const R = worldOf(3), [rx, ry] = regionsOf(R)[2], M = hold(R, rx, ry);
+  F.ensureBound(M);
+  for (const f of F.GOODWILL_IDS) {
+    const id = M.realm.bind[f];
+    if (!Number.isInteger(id) || F.factionOfCiv(M, id) !== f) continue;
+    assert.equal(F.civGoodwill(M, id), M.colony.factions[f], f);
+    const was = F.civGoodwill(M, id);
+    assert.equal(F.addGoodwill(M, 'c' + id, -3), Math.max(-100, was - 3));
+    assert.equal(M.colony.factions[f], F.civGoodwill(M, id));
+  }
+  assert.equal(M.realm.stand.length, 0, 'no second number');
+});
+
 test('a realm hold trades deterministically and its state survives a JSON round trip', () => {
   const R = worldOf(4), [rx, ry] = regionsOf(R)[3];
   const a = hold(R, rx, ry), b = hold(R, rx, ry);

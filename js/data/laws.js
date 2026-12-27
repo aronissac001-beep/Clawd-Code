@@ -15,7 +15,7 @@
 //   Lockup room. (Not a row of js/data/offices.js: justice.js keeps the holder in its own record.)
 // CELL_BED: the structure that makes a Lockup (the role is in js/data/rooms.js). G request: add this row to
 //   js/data/structures/housing.js; rooms.js turns the Lockup role on once a `cellbed` structure exists.
-// DATA.thought: the justice thoughts (registered once laws.js is in DATA_FILES; G request).
+// DATA.thought: the justice thoughts.
 
 export const CRIMES = Object.freeze({
   vandalism: { name: 'Vandalism', sev: 1, worse: 'destroyed', verb: 'smashed {what}' },
@@ -97,8 +97,7 @@ export const DATA = {
 // the options its people lean to (ancestries.js `lawLean`). `effects` are integer sizes keyed by LAW_EFFECTS
 // (js/data/schema.js); the logic reads them, the data only sizes them. A change takes force at the next dawn and
 // then waits `cooldownDays`. `vote`: the share of Moot seats a change needs. The rows are registered as kinds
-// `lawCat` and `law` through js/data/city/circles.js (this file stays out of DATA_FILES: its DATA.thought rows are
-// not in the live registry, and registering them would move the legacy hashes).
+// `lawCat` and `law` through js/data/city/circles.js; this file itself registers its thoughts only (DATA, below the tables above).
 // Rule options carry `gov`: who heads the hold, what the Moot may do, how its seats are split.
 // Old saves: today's single Settings > Laws switch maps to the Order category (LAW_LEGACY).
 export const LAW_DATA = Object.freeze({
@@ -160,7 +159,7 @@ export const LAW_DATA = Object.freeze({
     { id: 'gates', cat: 'kin', name: 'The gate', default: 'open', cooldownDays: 56, options: [
       { id: 'open', name: 'Open gates', text: 'Any people may settle here.', backers: ['kin', 'commons'], opposers: [], effects: { migrantsPct: 10, goodwill: 5 } },
       { id: 'kin_first', name: 'Kin first', text: 'The founding people are taken in first; others wait.', backers: ['house'], opposers: ['kin'], effects: { migrantsPct: -10, kinStanding: -10 } },
-      { id: 'closed', name: 'Closed to {people}', text: 'One people is turned away at the gate, and its realm hears of it.', backers: ['watch'], opposers: ['kin'], effects: { migrantsPct: -20, kinStanding: -25, goodwill: -15 } },
+      { id: 'closed', name: 'Closed gates', text: 'Fewer settlers come, the other peoples of the hold resent it, and their realms hear of it.', backers: ['watch'], opposers: ['kin'], effects: { migrantsPct: -20, kinStanding: -25, goodwill: -15 } },
     ] },
     { id: 'trade', cat: 'coin', name: 'Trade at the gate', default: 'free', cooldownDays: 28, options: [
       { id: 'free', name: 'Free trade', text: 'Caravans pay nothing to enter.', backers: ['commons'], opposers: [], effects: { tradePct: 5, goodwill: 5 } },

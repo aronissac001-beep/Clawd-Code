@@ -27,7 +27,7 @@
 
 import { headCount } from '../people/family.js';
 import { TICKS_PER_DAY, TICKS_PER_HOUR, DAYS_PER_YEAR, dayOf, hourOf, yearOf, seasonOf } from '../core/time.js';
-import { W, H, N, TER, ROOF, PLANE, D, zS } from '../core/grid.js';
+import { W, H, N, idx, TER, ROOF, PLANE, D, zS } from '../core/grid.js';
 import { nextU32, hash32 } from '../core/rand.js';
 import { colById } from '../core/state.js';
 import { toPlain, fromPlain } from '../core/schema.js';
@@ -188,7 +188,7 @@ const VERMIN = L({
       if (!it) continue;
       const d = def('item', it.k);
       if (!d || (d.cat !== 'rawfood' && d.cat !== 'meals')) continue;
-      const sb = storeBldAt(s, it.y * W + it.x);
+      const sb = storeBldAt(s, idx(it.x, it.y, it.z | 0));
       if (sb && SAFE_STORES.has(sb.def)) continue;
       const n = Math.ceil(it.n / 5);
       lost += consume(s, it.id, n);
@@ -429,7 +429,7 @@ function openFood(s) {
     if (!it) continue;
     const d = def('item', it.k);
     if (!d || (d.cat !== 'rawfood' && d.cat !== 'meals')) continue;
-    const sb = storeBldAt(s, it.y * W + it.x);
+    const sb = storeBldAt(s, idx(it.x, it.y, it.z | 0));
     if (!sb || !SAFE_STORES.has(sb.def)) n += it.n | 0;
   }
   return n;

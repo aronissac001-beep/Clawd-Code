@@ -84,7 +84,7 @@ export function hospitalPane(el, ctx) {
     if (!hs.length) el.append(h('div.ec-facts', null,
       h('div.ec-fact', null, h('span', { text: t('med.doctors') }), h('b', { text: docs })),
       h('div.ec-fact', null, h('span', { text: t('med.kits') }), h('b', { text: String(kits.kits) }))));
-    el.append(h('h3.ec-sub', { text: waiting.length ? t('med.waiting') : t('med.nobody') }));
+    el.append(waiting.length ? h('h3.ec-sub', { text: t('med.waiting') }) : h('p.ec-note', { text: t('med.nobody') }));
     for (const p of waiting.slice(0, 12)) {
       // v0.8.7: the patient's face beside the row, and a chevron: it opens their Health tab
       const b = h('button.ec-row.ec-med-row', { type: 'button', 'data-act': 'med-patient', 'data-col': String(p.id), style: { display: 'flex', alignItems: 'center', gap: '10px' } },
