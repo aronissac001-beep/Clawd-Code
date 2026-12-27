@@ -133,8 +133,8 @@ export const LAW_DATA = Object.freeze({
       { id: 'harsh', name: 'Harsh justice', text: 'Sentences one step heavier; fewer crimes, and the Commons fear the Watch.', backers: ['watch'], opposers: ['commons'], effects: { sentence: 1, crimePct: -20, commonsStanding: -5, watchStanding: 5 } },
     ] },
     { id: 'curfew', cat: 'order', name: 'Curfew', default: 'off', cooldownDays: 28, options: [
-      { id: 'off', name: 'No curfew', text: 'The halls stay open after dark.', backers: ['commons'], opposers: [], effects: {} },
-      { id: 'on', name: 'Curfew', text: 'Everyone is sent home after dark: fewer crimes, and lower spirits.', backers: ['watch'], opposers: ['commons'], effects: { crimePct: -15, moodAdd: -1 } },
+      { id: 'off', name: 'No curfew', text: 'No rule for the dark hours.', backers: ['commons'], opposers: [], effects: {} },
+      { id: 'on', name: 'Curfew', text: 'A rule of quiet after dark: fewer crimes, and lower spirits.', backers: ['watch'], opposers: ['commons'], effects: { crimePct: -15, moodAdd: -1 } },
     ] },
     { id: 'militia', cat: 'order', name: 'Militia duty', default: 'off', cooldownDays: 28, options: [
       { id: 'off', name: 'No militia duty', text: 'Only the squads drill.', backers: ['guild'], opposers: [], effects: {} },
@@ -156,11 +156,11 @@ export const LAW_DATA = Object.freeze({
     { id: 'faith', cat: 'faith', name: 'Faith', default: 'free', cooldownDays: 56, options: [
       { id: 'free', name: 'Free faith', text: 'The hold favours no creed over another.', backers: ['kin'], opposers: [], effects: {} },
       { id: 'hearth', name: 'Hearth faith', text: 'The hold honours its temples above all: they rise, and the Kin circles sulk.', backers: ['temple'], opposers: ['kin'], effects: { templeStanding: 15, kinStanding: -10 } },
-      { id: 'none', name: 'No creed', text: 'The hold honours no creed: the temples fall far in standing. Shrines already built stay.', backers: ['guild'], opposers: ['temple'], effects: { templeStanding: -30 } },
+      { id: 'none', name: 'No creed', text: 'The hold honours no creed, and the temples fall far in standing. Shrines may still be raised.', backers: ['guild'], opposers: ['temple'], effects: { templeStanding: -30 } },
     ] },
     { id: 'gates', cat: 'kin', name: 'The gate', default: 'open', cooldownDays: 56, options: [
       { id: 'open', name: 'Open gates', text: 'Any people may settle here, and large groups of settlers come a little larger.', backers: ['kin', 'commons'], opposers: [], effects: { migrantsPct: 10, goodwill: 5 } },
-      { id: 'kin_first', name: 'Kin first', text: 'Half of the settlers are of the founding people. Fewer come, and the Kin circles sulk.', backers: ['house'], opposers: ['kin'], effects: { migrantsPct: -10, kinStanding: -10 } },
+      { id: 'kin_first', name: 'Kin first', text: 'About half of the settlers are of the founding people. Fewer come, and the Kin circles sulk.', backers: ['house'], opposers: ['kin'], effects: { migrantsPct: -10, kinStanding: -10 } },
       { id: 'closed', name: 'Closed gates', text: 'Fewer settlers come, the other peoples of the hold resent it, and their realms hear of it.', backers: ['watch'], opposers: ['kin'], effects: { migrantsPct: -20, kinStanding: -25, goodwill: -15 } },
     ] },
     { id: 'trade', cat: 'coin', name: 'Trade at the gate', default: 'free', cooldownDays: 28, options: [

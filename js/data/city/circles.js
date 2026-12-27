@@ -153,7 +153,7 @@ export const DATA = {
     { id: 'watch_militia', family: 'watch', kind: 'law', what: 'militia:on', n: 1, days: 28, weight: 10, text: 'Every able adult should drill.' },
     // the Commons
     { id: 'commons_food', family: 'commons', kind: 'keep', what: 'meal', n: 60, days: 28, weight: 10, text: 'Keep sixty meals in store.' },
-    { id: 'commons_rest', family: 'commons', kind: 'law', what: 'hours:rest', n: 1, days: 28, weight: 15, text: 'One day in seven for rest.' },
+    { id: 'commons_rest', family: 'commons', kind: 'law', what: 'hours:rest', n: 1, days: 28, weight: 15, text: 'An easier week for those who work.' },
     { id: 'commons_tithe', family: 'commons', kind: 'law', what: 'tithe:none', n: 1, days: 28, weight: 15, text: 'No tithe on honest folk.' },
     { id: 'commons_free', family: 'commons', kind: 'law', what: 'hours:free', n: 1, days: 28, weight: 10, text: 'No forced long shifts.' },
     { id: 'commons_hall', family: 'commons', kind: 'build', what: 'dining', tier: 'decent', n: 1, days: 28, weight: 10, text: 'A decent hall to eat in together.' },

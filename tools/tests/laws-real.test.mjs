@@ -103,6 +103,8 @@ test('the Coin laws: prices, levies and goodwill; free trade is worth 5 in 100 f
   assert.equal(leviesOf(s)[0][0], 'tariffs');
   enact(s, 'trade', 'free');
   assert.equal(goodwill(s, 'league'), g0);
+  enact(s, 'trade', 'bans');
+  assert.equal(goodwill(s, 'league'), g0 - 5); assert.equal(holdPricePct(s), -5);
 });
 
 test('the gate: how many settle and who; the word goes round', () => {
@@ -151,4 +153,10 @@ test('no hold moves by its founding laws but by what their rows say; every effec
   const seen = new Set();
   for (const r of LAW_DATA.law) for (const o of r.options) { for (const k of Object.keys(o.effects || {})) seen.add(k); const w = effectWords(o); assert.equal(!!w, Object.keys(o.effects || {}).length > 0); assert.ok(!/council\.fx/.test(w), w); }
   for (const k of seen) assert.ok(LAW_EFFECTS.includes(k));
+  // the sheet says what will move: goodwill and standing by the difference, even where the new option has none of its own
+  const opt = (l, id) => LAW_DATA.law.find((r) => r.id === l).options.find((o) => o.id === id);
+  assert.match(effectWords(opt('trade', 'bans'), opt('trade', 'free')), /goodwill of other peoples -5/);
+  assert.match(effectWords(opt('trade', 'tariffs'), opt('trade', 'free')), /goodwill of other peoples -10/);
+  assert.match(effectWords(opt('trade', 'tariffs'), opt('trade', 'free')), /prices -10 % your way/i);
+  assert.equal(effectWords(opt('trade', 'free'), opt('trade', 'free')), 'Prices +5 % your way');
 });
