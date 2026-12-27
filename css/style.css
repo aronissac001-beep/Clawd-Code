@@ -2807,6 +2807,7 @@ body.land .ec-tiles.ec-tiles-4 .ec-tile-v:not(.txt) { font-size: 18px; letter-sp
 /* a tool's row is a bar like the main one: a word under a sign, and only what is on wears a frame */
 :root[data-era] :is(.ec-tchips.tight, body.land .ec-tchips) .ec-tchip:not(.on) { border-image: none; background: none; }
 .ec-tchips.tighter .ec-tchip.on { padding: 0 5px; }
+body.land .ec-tchips:not(.ec-chipset) > .ec-tchip.on { width: 62px; max-width: 62px; margin-left: -3px; margin-right: -3px; letter-spacing: -0.035em; }   /* sideways: the frame stands clear of the longest word */
 :root[data-era] .ec-alert-more { border: 2px solid color-mix(in srgb, var(--brass) 72%, var(--surface)); border-image: none; border-radius: 14px; }
 .ec-lv-tick { border: 2px solid color-mix(in srgb, var(--brass) 72%, var(--surface)); border-radius: 14px; }
 /* while a tool's own rows or its levels stand at the foot of the map, the lit pause button says it alone */
