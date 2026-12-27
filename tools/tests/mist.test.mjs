@@ -138,7 +138,8 @@ test('a running fountain makes mist; a dry one does not', () => {
 test('render: the fall is drawn on every level it passes, the foam where it lands, nothing elsewhere', async () => {
   const { FluidLayer } = await import('../../js/engine/render/fluids.js');
   const s = fallWorld(); step(s, 480);
-  const g = { fillStyle: '', fillRect() {} };
+  const g = { fillStyle: '', fillRect() {}, drawImage() {} };
+  globalThis.document = { createElement: () => ({ getContext: () => ({ createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }), putImageData() {} }) }) };
   const view = { x0: 0, y0: 0, x1: 32 * 32, y1: 32 * 32 };
   const L = new FluidLayer();
   const at = (z) => { L.draw(g, s, view, z, 1.25); return { falls: L.fx.falls, foam: L.fx.foam, mist: L.fx.mist }; };
