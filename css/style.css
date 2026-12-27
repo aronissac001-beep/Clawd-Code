@@ -82,6 +82,8 @@ body.ec-game #title, body.ec-game #screens { display: none; }
 .ec-title-name { margin: 0; font-size: calc(38px * var(--ts)); line-height: 1.1; color: var(--brass-hi); letter-spacing: 0.05em; font-weight: 700; text-shadow: 0 2px 12px rgba(242, 162, 74, 0.35); }
 .ec-title-sub { margin: 2px 0 0; font-size: var(--fs-4); color: var(--ember); letter-spacing: 0.3em; text-transform: uppercase; }
 .ec-title-pitch { margin: 14px 0 18px; font-size: var(--fs-2); line-height: 1.45; color: var(--dim); }
+.ec-title.sub .ec-title-pitch { display: none; }
+.ec-title.sub .ec-title-head { margin-bottom: 12px; }
 .ec-title-actions { display: flex; flex-direction: column; gap: 10px; }
 .ec-title-status { min-height: 20px; margin: 10px 0 4px; font-size: var(--fs-2); color: var(--dim); }
 .ec-title-more { margin: 2px 0 0; font-size: var(--fs-1); color: var(--faint); }
@@ -110,6 +112,7 @@ body.ec-game #title, body.ec-game #screens { display: none; }
   .ec-title-actions { grid-column: 2; grid-row: 1 / span 2; }
   .ec-title-status { grid-column: 2; margin: 0; min-height: 0; }
   .ec-title-name { font-size: calc(34px * var(--ts)); }
+  .ec-title .ec-title-settings { max-height: max(120px, calc(100svh - 180px)); }
   .ec-title-bg { height: 100%; opacity: 0.5; }
   .ec-title-lights { display: none; }
 }
@@ -332,17 +335,10 @@ body.land .ec-tab.on::before { left: auto; right: 0; top: 25%; bottom: 25%; widt
 .ec-note { font-size: var(--fs-2); color: var(--dim); margin: 8px 0; }
 
 /* toasts, loupe */
-.ec-toasts { position: fixed; left: 0; right: 0; top: calc(var(--sa-t) + var(--top) + var(--rail) + 8px); z-index: 30; display: flex; justify-content: center; pointer-events: none !important; }
-body.rail-hidden:not(.land) .ec-toasts { top: calc(var(--sa-t) + var(--top) + 8px); }
-body.tooling .ec-toasts { top: calc(var(--sa-t) + var(--top) + var(--rail) + 52px); }
-/* the coach card is up (portrait): toasts above the bottom bar and the map button, never over the card */
-body.has-guide:not(.land):not(.tooling):not(.has-sheet):not(.rail-hidden):not(.has-ledger):not(.has-prompt) .ec-toasts { top: auto; bottom: calc(var(--sa-b) + var(--bar) + 60px); }
-/* v0.8.7: with levels the level chip and its arrows hold the bottom right: the toast sits left of them, not over them */
-body.has-levels.has-guide:not(.land):not(.tooling):not(.has-sheet):not(.rail-hidden):not(.has-ledger):not(.has-prompt) .ec-toasts {
-  left: max(var(--sp-2), var(--sa-l)); right: calc(max(var(--sp-2), var(--sa-r)) + 124px * var(--ts) + 8px); justify-content: flex-start; }
-body.has-levels.has-guide:not(.land):not(.tooling):not(.has-sheet):not(.rail-hidden):not(.has-ledger):not(.has-prompt) .ec-toast { max-width: 100%; }
+/* a toast is laid in a free spot of the map by kit.js Toaster, so no rule here says where; it never catches a finger meant for the map */
+.ec-toasts { position: fixed; inset: var(--sa-t) var(--sa-r) var(--sa-b) var(--sa-l); z-index: 30; pointer-events: none !important; }
 .ec-toast {
-  pointer-events: auto; max-width: min(420px, calc(100% - 120px)); min-height: 44px; display: flex; align-items: center; padding: var(--sp-2) 14px; border-radius: var(--r-lg);
+  position: absolute; width: max-content; min-height: 44px; display: flex; align-items: center; padding: var(--sp-2) 14px; border-radius: var(--r-lg);
   background: var(--panel); border: 1px solid var(--line); border-left: 3px solid var(--brass-hi); font-size: var(--fs-2); line-height: 1.3; box-shadow: var(--sh-2);
 }
 .ec-toast.bad { border-color: var(--bad-line); border-left-color: var(--bad); }
@@ -371,7 +367,6 @@ body.land.has-peek:not(.has-panel) .ec-alerts > * { direction: ltr; }
 body.land .ec-mapbtn { bottom: calc(var(--sa-b) + 8px); }
 body.land .ec-minimap { bottom: calc(var(--sa-b) + 60px); }
 body.land .ec-hint { top: calc(var(--sa-t) + var(--top) + 8px); left: calc(var(--sa-l) + (100% - var(--sa-l) - var(--sa-r) - var(--side)) / 2); }
-body.land .ec-toasts { top: calc(var(--sa-t) + var(--top) + 8px); right: calc(var(--sa-r) + var(--side) + 60px); }  /* clear of the alert column (X 2.7) */
 body.land .ec-paused-frame { left: var(--sa-l); right: calc(var(--sa-r) + var(--side)); bottom: var(--sa-b); }
 body.land .ec-bottom {
   left: auto; top: 0; width: calc(var(--sa-r) + var(--side)); height: auto; flex-direction: column; gap: 2px;
@@ -507,13 +502,9 @@ body.land .ec-skill { grid-template-columns: minmax(80px, 1.2fr) 34px 1fr 24px m
 .ec-sheet { background: var(--surface); }
 body.land .ec-grid { grid-template-columns: 1fr 1fr; }
 .ec-card { min-width: 0; }
-body.land.has-peek .ec-toasts, body.land.has-panel .ec-toasts, body.land.has-sheet .ec-toasts { right: calc(var(--sa-r) + var(--side) + var(--panelw) + 60px); }
 body.land.has-peek .ec-hint, body.land.has-panel .ec-hint { left: calc(var(--sa-l) + (100% - var(--sa-l) - var(--sa-r) - var(--side) - var(--panelw)) / 2); }
-body.land.tooling .ec-toasts { top: calc(var(--sa-t) + var(--top) + 64px); }
 body.land .ec-tchip .ec-tchip-l { display: none; }
 body.land .ec-tchip .ic { width: 24px; height: 24px; }
-/* toasts never catch a finger meant for the map (a drag that starts under one still paints) */
-.ec-toast { pointer-events: none !important; }
 /* AJ 1a polish: the tool hint sizes to its text (not to half the screen) and clamps cleanly at 3
    lines (vertical padding as a transparent border, so a 4th line never peeks into it) */
 .ec-hint { width: max-content; -webkit-line-clamp: 3; padding: 0 14px; border: 7px solid transparent; border-left-width: 0; border-right-width: 0; box-shadow: 0 0 0 1px var(--line); }
@@ -601,7 +592,8 @@ body.land.has-peek .ec-guide { display: none; }
 .ec-ledger-x { width: 44px; height: 44px; flex: none; }
 .ec-ledger-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .ec-ledger-t { font-size: var(--fs-4); margin: 6px 0; }
-.ec-ledger-rows { display: flex; flex-direction: column; }
+.ec-ledger-rows { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); column-gap: 8px; }
+.ec-ledger > .ec-act { position: sticky; bottom: -12px; z-index: 1; }
 .ec-ledger-row { display: flex; align-items: center; gap: 10px; min-height: 34px; font-size: var(--fs-2); }
 .ec-ledger-row .ic { width: 20px; height: 20px; color: var(--brass-hi); }
 .ec-ledger-row.bad .ic { color: var(--bad); }
@@ -613,10 +605,6 @@ body.land.has-peek .ec-guide { display: none; }
 /* the dawn chip keeps its place when a peek card hides the rail: it never slides under a second tap on a portrait */
 body.rail-hidden:not(.land) .ec-ledger:not(.small) { top: calc(var(--sa-t) + var(--top) + 8px); }
 body.has-ledger .ec-guide { display: none; }
-/* dawn toasts (Keeper's summary, an envoy left) queue under the dawn chip instead of over it (H-play 6) */
-body.has-ledger:not(.land):not(.has-sheet):not(.tooling) .ec-toasts { top: calc(var(--sa-t) + var(--top) + var(--rail) + 60px); }
-body.has-ledger.rail-hidden:not(.land):not(.has-sheet):not(.tooling) .ec-toasts { top: calc(var(--sa-t) + var(--top) + var(--rail) + 60px); }   /* v0.11 ARC: the dawn chip keeps its place without the rail, so a toast stays under it (it lay over it while someone's card was open) */
-body.land.has-ledger:not(.has-sheet):not(.has-peek):not(.has-panel):not(.tooling) .ec-toasts { top: calc(var(--sa-t) + var(--top) + 60px); }
 body.land .ec-ledger { top: calc(var(--sa-t) + var(--top) + 8px); max-height: calc(100% - var(--sa-t) - var(--top) - var(--sa-b) - 16px); left: auto; right: calc(var(--sa-r) + var(--side) + 8px); width: min(400px, calc(100% - var(--sa-l) - var(--sa-r) - var(--side) - 16px)); margin: 0; }
 /* the Build and Mark panels own their taps: the ledger (z 16) would sit over a panel (z 13) and take them */
 body.has-sheet .ec-ledger, body.tooling .ec-ledger, body.has-panel .ec-ledger { display: none; }
@@ -643,10 +631,6 @@ body.has-prompt .ec-guide, body.has-prompt .ec-ledger { display: none; }
 /* a prompt taller than the view scrolls between a pinned head (close button) and pinned actions */
 .ec-prompt .ec-prompt-head { position: sticky; top: -4px; z-index: 1; background: var(--surface); }
 .ec-prompt .ec-peek-acts { position: sticky; bottom: -12px; z-index: 1; background: var(--surface); padding: 8px 0 12px; margin-bottom: -12px; }
-/* landscape: toasts keep clear of the prompt card on the left */
-body.land.has-prompt .ec-toasts { left: calc(var(--sa-l) + 436px); }
-/* landscape: the coach card holds the top-left, toasts centre in the world to its right */
-body.land.has-guide:not(.tooling):not(.has-peek):not(.has-sheet):not(.has-ledger):not(.has-prompt) .ec-toasts { left: calc(var(--sa-l) + 316px); }
 
 /* ---------- Stage 2 (14.8 row I): Architect badges, help, zones tree, work grid, schedule, research,
    Chronicle, Hold, letters, nemesis and demand cards, trade, settings; left-handed and reduced motion ---------- */
@@ -746,7 +730,7 @@ body.land.has-guide:not(.tooling):not(.has-peek):not(.has-sheet):not(.has-ledger
 .ec-seg-wrap { flex-wrap: wrap; }
 .ec-seg-wrap .ec-seg-b { flex: 1 1 40%; }
 .ec-title-input { min-height: 44px; margin-bottom: 4px; }
-.ec-title-settings { text-align: left; max-height: 60vh; overflow-y: auto; touch-action: pan-y; padding: 0 4px; }
+.ec-title-settings { text-align: left; max-height: max(200px, calc(100svh - 300px)); overflow-y: auto; touch-action: pan-y; padding: 0 4px; }
 .ec-title-actions .ec-title-more { text-align: left; margin: 6px 0 2px; }
 /* bars with long values (wealth 2038/8000): the value column grows */
 .ec-need { grid-template-columns: minmax(84px, 1fr) 2fr minmax(52px, auto); }
@@ -754,9 +738,6 @@ body.land.has-guide:not(.tooling):not(.has-peek):not(.has-sheet):not(.has-ledger
 /* landscape: the work grid fits the 320 pt panel (a narrower name column, 44 pt cells) */
 body.land .ec-wrow { grid-template-columns: 64px repeat(var(--cols), 44px); gap: 2px; }
 body.land .ec-wname .ec-portrait { display: none; }
-/* landscape with a panel, sheet or peek card open: toasts use the world left of the panel, full width */
-body.land.has-peek .ec-toasts, body.land.has-panel .ec-toasts, body.land.has-sheet .ec-toasts { left: calc(var(--sa-l) + 8px) !important; }
-body.land .ec-toast { max-width: min(420px, calc(100% - 16px)); }
 .ec-deed { grid-template-columns: 1fr auto minmax(44px, auto); }
 .ec-deed b { white-space: nowrap; }
 /* segmented controls and the hour grid never push a narrow sheet sideways (landscape panel at 130%) */
@@ -1265,7 +1246,6 @@ body.land .ec-sheet-head > .ec-grab { display: none; }
 body.land.has-sheet .ec-top, body.land.has-sheet .ec-stockstrip { right: calc(var(--sheet-w-land) + var(--sa-r)); }
 body.land.has-sheet .ec-paused-frame { right: calc(var(--sheet-w-land) + var(--sa-r)); }
 body.land.has-sheet .ec-hint { left: calc(var(--sa-l) + (100% - var(--sa-l) - var(--sa-r) - var(--sheet-w-land)) / 2); }
-body.land.has-sheet .ec-toasts { right: calc(var(--sheet-w-land) + var(--sa-r) + 8px); }
 
 /* ---------- W1.4 (EMBERCROWN-WORLD.md 8.1, 8.4, 8.6, 8.7; 11 items 9, 10, 12, 26): compact build cards, the peek
    chevron and the compact landscape peek, the level pill and the level list, the Menu and Settings ---------- */
@@ -1319,7 +1299,8 @@ body.land .ec-peek .ec-peek-acts { gap: 6px; }
 body.land .ec-peek .ec-act { min-width: 0; padding: 0 4px; font-size: var(--fs-1); }
 
 /* the level pill: the band swatch, the number and the band name in one pill (no floating plate) */
-.ec-lv-capsule { width: auto; align-items: flex-end; background: none; box-shadow: none; }
+.ec-lv-capsule { width: auto; align-items: flex-end; background: none; box-shadow: none; pointer-events: none; }   /* the box is wider than its buttons: a tap beside them is the map's */
+.ec-lv-capsule > * { pointer-events: auto; }
 body.land .ec-lv-capsule { align-items: flex-start; }
 .ec-lv-btn { box-shadow: 0 0 0 1px var(--line-soft), var(--sh-1); }
 .ec-lv-chip.ec-lv-pill { width: auto; min-width: 52px; max-width: calc(140px * var(--ts)); height: 52px; display: flex; align-items: center; justify-content: center; gap: 6px;
@@ -1897,7 +1878,7 @@ body.land .ec-ux2-hint { top: calc(var(--sa-t) + var(--top) + 8px); left: calc(v
 .ec-ux2-hint-body p { margin: 0; font-size: var(--fs-1); }
 .ec-ux2-hint-fix { justify-self: start; height: 44px; padding: 0 14px; border-radius: var(--r-md); background: var(--raised); border: 1px solid var(--brass-hi); color: var(--brass-hi); font-weight: 650; font-size: var(--fs-2); }
 .ec-ux2-hint-x { flex: none; width: 44px; height: 44px; display: grid; place-items: center; background: none; border: 0; color: var(--text); }
-body.has-sheet .ec-ux2-hint, body.tooling .ec-ux2-hint { display: none; }
+body.has-sheet .ec-ux2-hint, body.has-panel .ec-ux2-hint, body.tooling .ec-ux2-hint { display: none; }
 /* ---- v0.9.8 ORE: the ore key, the Minerals list, the key card, the Ores ticks on the level control ---- */
 .ec-ore-key { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; margin: 0 0 var(--sp-2); }
 .ec-ore-cell { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 4px 6px; border-radius: var(--r-md); background: var(--raised); border: 1px solid var(--line-soft); }
@@ -2278,8 +2259,6 @@ body.land .ec-ov-end { flex-direction: row-reverse; align-self: center; }
 body.land.has-peek .ec-ov-legend { right: calc(var(--sa-r) + var(--side) + 280px + 16px); max-width: none; }
 body.land.has-peek:has(.ec-peek.ec-mech-peek:not([hidden])) .ec-ov-legend { right: calc(var(--sa-r) + var(--side) + 384px + 16px); }
 body.land.has-peek:has(.ec-peek.ec-mech-peek:not([hidden]) .ec-flow) .ec-ov-legend { right: calc(var(--sa-r) + var(--side) + 424px + 16px); }
-/* 4: a toast by the bottom bar stands above the strip */
-body.ec-ovlg.has-guide:not(.land):not(.tooling):not(.has-sheet):not(.rail-hidden):not(.has-ledger):not(.has-prompt) .ec-toasts { bottom: calc(var(--sa-b) + var(--bar) + 16px + var(--ovlg, 48px)); }
 /* 5: a tall card leaves no room over the level buttons: the alerts stand in a row at the top, not under the top bar */
 body.has-levels.has-peek:not(.land):has(.ec-peek.ec-mech-peek:not([hidden])) .ec-alerts { bottom: auto; top: calc(var(--sa-t) + var(--top) + 8px); flex-direction: row-reverse; }
 body:has(.ec-peek.ec-mech-peek:not([hidden])).has-levels.has-peek:not(.land) .ec-paused-tag { left: calc(50% - 44px); }
