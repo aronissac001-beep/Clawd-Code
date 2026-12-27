@@ -32,6 +32,7 @@ import * as SP from '../sprites.js';
 import { PAL } from '../art/palette.js';
 import { kitSprite, drawScaffold, drawItem, itemDot, fireCold } from './kit.js';
 import { CritterLayer } from './critters.js';
+import { Groves } from './groves.js';
 import { swayFrame, idleFrame } from '../art/critters.js';
 import { caravanAt } from '../../game/work/tradedepot.js';   // v0.8 W3-SHIP: walking caravans (TRADE2)
 import { youthSprite } from '../art/children.js';   // v0.9 KID (children's lives)
@@ -99,9 +100,10 @@ export class EntityLayer {
     this.clu = []; this.cluN = 0;        // strategic clustering scratch (reused)
     this.st = { drawn: 0, sway: 0 };
     this.critters = new CritterLayer();  // W5.5 critters and debris
+    this.groves = new Groves();          // zoomed out: plants in still pictures per block of map
     this.swayOn = false; this.swayT = 0; this.swayDir = 1; this.idleOn = false;
   }
-  setState(s) { this.s = s; this.motion.clear(); this.colAt = new Uint8Array(PLANE); this.critters.reset(); }
+  setState(s) { this.s = s; this.motion.clear(); this.colAt = new Uint8Array(PLANE); this.critters.reset(); this.groves.reset(); }
 
   /** A visitor's drawable stand-in (cached by id): their saved colonist row at the centre of their tile. */
   visitorEnt(v, T) {
@@ -154,15 +156,7 @@ export class EntityLayer {
     const inView = (x, y, pad = 0) => x > view.x0 - pad && x < view.x1 + pad && y > view.y0 - pad && y < view.y1 + pad;
     // a level view (D > 1, levelview.js): only what stands on the view level (6.3 "filtered by z before the y-sort")
     const lz = s.__lvl === undefined ? -1 : s.__lvl, off = (e) => lz >= 0 && (e.z | 0) !== lz;
-    // Plants (per visible tile, from the plant layer).
     const L = s.L, hid = (x, y) => lz >= 0 && !!L.fog && L.roof[y * W + x] !== ROOF.OPEN && !getBit(L.fog, y * W + x);   // roofed and never seen: what stands there is not drawn
-    const tx0 = Math.max(0, Math.floor(view.x0 / T)), tx1 = Math.min(W - 1, Math.floor(view.x1 / T));
-    const ty0 = Math.max(0, Math.floor(view.y0 / T)), ty1 = Math.min(H - 1, Math.floor(view.y1 / T) + 2);
-    for (let ty = ty0; ty <= ty1; ty++) for (let tx = tx0; tx <= tx1; tx++) {
-      const i = ty * W + tx, p = L.plant[i];
-      if (!p) continue;
-      const r = this.rec(); r.k = 'plant'; r.p = p; r.i = i; r.y = (ty + 0.5) * T + 6;
-    }
     // Colonists' tiles (doors stand open under them).
     const colAt = this.colAt;
     for (const c of s.col) { if (off(c)) continue; const tx = Math.floor(c.x / T), ty = Math.floor(c.y / T); if (tx >= 0 && ty >= 0 && tx < W && ty < H) colAt[ty * W + tx] = 1; }
@@ -238,6 +232,32 @@ export class EntityLayer {
       if (strategic) { this.pips.push(f, m, 1); continue; }
       const r = this.rec(); r.k = 'foe'; r.e = f; r.m = m; r.y = lerp(m.py, m.y, ctx.alpha);
     }
+    this.gatherPlants(s, view, ctx, lz, off);
+  }
+
+  /** Plants, per visible tile. Zoomed out they are still pictures (groves.js) wherever nothing else stands among them. */
+  gatherPlants(s, view, ctx, lz, off) {
+    const G = this.groves, K = ctx.kit, still = !!(K && K.treeSprite) && view.z < this.cfg.bands[0].minZoom;
+    const tx0 = Math.max(0, Math.floor(view.x0 / T)), tx1 = Math.min(W - 1, Math.floor(view.x1 / T));
+    const ty0 = Math.max(0, Math.floor(view.y0 / T)), ty1 = Math.min(H - 1, Math.floor(view.y1 / T));
+    G.begin();
+    if (still) {
+      for (const r of this.list) {
+        const e = r.e;
+        if (r.k === 'bld') G.mark(e.x - 1, e.y - 3, e.x + r.w, e.y + r.h);
+        else if (r.k === 'item') G.mark(e.x, e.y - 1, e.x, e.y);
+        else { const x = Math.floor(r.m.x / T), y = Math.floor(r.m.y / T); G.mark(x - 2, y - 3, x + 2, y + 2); }
+      }
+      // whoever stands under a crown makes it fade (underCanopy), pips too
+      for (const list of [s.col, s.foes]) for (const e of list) if (!off(e)) { const x = Math.floor(e.x / T), y = Math.floor(e.y / T); G.mark(x - 2, y - 3, x + 2, y + 2); }
+      G.settle(s, lz, { x0: tx0, y0: ty0, x1: tx1, y1: ty1 }, seasonOf(s.tick), K, (g, i) => this.drawPlant(g, s, { i, p: s.L.plant[i] }, ctx, true));
+    }
+    const xa = Math.max(0, tx0 - 1), xb = Math.min(W - 1, tx1 + 1);   // half a crown leans in from beside the view
+    for (let ty = ty0, yn = Math.min(H - 1, ty1 + 2); ty <= yn; ty++) for (let tx = xa; tx <= xb; tx++) {
+      const i = ty * W + tx, p = s.L.plant[i];
+      if (!p || (still && !G.isLive(tx, ty))) continue;
+      const r = this.rec(); r.k = 'plant'; r.p = p; r.i = i; r.y = (ty + 0.5) * T + 6;
+    }
   }
 
   /** Draw every record in depth order (g in world transform). */
@@ -273,6 +293,7 @@ export class EntityLayer {
         default: break;
       }
     }
+    this.groves.draw(g);
     C.draw(g);
     C.drawDebris(g, view, ctx);
     // clear the colonist tile marks
@@ -313,7 +334,8 @@ export class EntityLayer {
     return !!(A[r + tx] || (tx > 0 && A[r + tx - 1]) || (tx < W - 1 && A[r + tx + 1]));
   }
 
-  drawPlant(g, s, r, ctx) {
+  /** One plant (still: into a picture, where nobody stands beneath it). */
+  drawPlant(g, s, r, ctx, still = false) {
     const i = r.i, tx = i % W, ty = (i / W) | 0, x = (tx + 0.5) * T, y = (ty + 0.5) * T;
     const p = r.p, gr = s.L.growth[i], pd = plantDef(p);
     const kind = pd ? pd.kind : p === PLANT.TREE || p === PLANT.PINE ? 'tree' : 'crop';
@@ -330,14 +352,14 @@ export class EntityLayer {
       const by = kind === 'tree' ? y + 8 : y + 10;
       // a colonist or foe under the canopy (its tile or the row above it): the tree fades, so a fight in
       // the woods stays readable (1b play-test: drafted colonists vanished behind the trees)
-      const under = kind === 'tree' && this.underCanopy(tx, ty);
+      const under = kind === 'tree' && !still && this.underCanopy(tx, ty);
       if (under) g.globalAlpha = 0.45;
       let spd = sp;
       if (sw) this.st.sway++;
       else if (!(kind === 'tree' && K.treeArt) && this.swayOn && st > 0 && ((this.swayT + ((tx * 7 + ty * 13) & 7) * 0.125) | 0) & 1) { spd = swayFrame(sp, this.swayDir); this.st.sway++; }
       g.drawImage(spd.c, x - sp.ax, by - sp.ay, sp.w, sp.h);
       if (under) g.globalAlpha = 1;
-      if (kind === 'tree' && ctx.carve && SP.emisLen()) ctx.occlude(x - sp.w * 0.4, by - sp.ay, x + sp.w * 0.4, y - 4);
+      if (kind === 'tree' && !still && ctx.carve && SP.emisLen()) ctx.occlude(x - sp.w * 0.4, by - sp.ay, x + sp.w * 0.4, y - 4);
       return;
     }
     if (kind === 'tree') {
