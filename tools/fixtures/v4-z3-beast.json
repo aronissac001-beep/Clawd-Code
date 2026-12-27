@@ -178,10 +178,10 @@
  },
  "ms": 270037,
  "rebaselined": {
-  "commit": "e833e38",
-  "dirty": true,
+  "commit": "31a6690",
+  "dirty": false,
   "date": "2026-12-27",
-  "note": "v0.11.0: deeds count toward the modern technologies too (Grow lamps by harvests, Arc works by siege shots); food at 0 to 4 C keeps five times as long",
+  "note": "v0.11.2: wild herds past the wild limit walk off the map every second morning (herds came for months and never left)",
   "hour": {
    "tick": 676229,
    "hash": "3617bb9d5484325f",
@@ -278,7 +278,7 @@
   },
   "day2": {
    "tick": 704429,
-   "hash": "00e675de50d4ab90"
+   "hash": "0b05054a0716cdac"
   },
   "checks": {
    "reloadAtHourSameDayHash": true,
