@@ -34,6 +34,24 @@ export function holdCentre(s) {
 export function centrePlaza(s) { const [x, y, z] = holdCentre(s); return { x: x - 1, y: y - 1, z }; }
 /** Two tiles south of the centre (the old "below the Hearth" spot: a gathering point clear of a fire there). */
 export function holdCentreBelow(s) { const [x, y, z] = holdCentre(s); return [x, y + 2, z]; }
+/** Which side of the hold a tile lies on: 'n', 'ne' ... 'nw', or 'mid' close by the centre. */
+export function sideKey(s, x, y) {
+  const [cx, cy] = holdCentre(s), dx = x - cx, dy = y - cy, ax = Math.abs(dx), ay = Math.abs(dy);
+  if (Math.max(ax, ay) < 4) return 'mid';
+  return (ay * 5 > ax * 2 ? (dy < 0 ? 'n' : 's') : '') + (ax * 5 > ay * 2 ? (dx > 0 ? 'e' : 'w') : '');
+}
+/** Which of several of its kind building b is, for its name: { side, n }, n = 0 when it is the only one on that side, else 1, 2 ...
+ *  in the order they were planned; null when the hold has no other. The cards and the control desk both name by this. */
+export function whichOf(s, b) {
+  let more = false, n = 0, before = 0, side = null;
+  for (const o of s.bld) {
+    if (!o || o === b || o.def !== b.def) continue;
+    more = true;
+    if (side === null) side = sideKey(s, b.x, b.y);
+    if (sideKey(s, o.x, o.y) === side) { n++; if (o.id < b.id) before++; }
+  }
+  return more ? { side, n: n ? before + 1 : 0 } : null;
+}
 /** Write the centre. */
 export function setHoldCentre(s, x, y, z = 0) {
   s.colony.centre = { x: x | 0, y: y | 0, z: z | 0 };

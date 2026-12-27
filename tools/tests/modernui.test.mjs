@@ -32,6 +32,8 @@ const { grantTech } = await import('../../js/game/colony/research.js');
 const { completeBuilding } = await import('../../js/game/work/construct.js');
 const { endOfTickPass } = await import('../../js/game/core/bus.js');
 const { spawn } = await import('../../js/game/work/items.js');
+const { newColonist, WORK_IDS } = await import('../../js/game/core/schema.js');
+const { partName } = await import('../../js/ui/linkui.js');
 const CUR = await import('../../js/game/world/current.js');
 const CTRL = await import('../../js/game/world/control.js');
 const MIX = await import('../../js/game/colony/alchemy.js');
@@ -170,6 +172,30 @@ test('a card: what it does now, its number or its order, and one button for what
   assert.ok(mechPeek(c, k, []).acts.length <= 3);
 });
 
+test('v0.11.1: a canister that nobody brings: the card says why, and one tap helps where it can', () => {
+  fresh('all'); const b = put('chiller', 48, 41), c = { ...shell(), openColony: (tab) => c.log.push(['tab', tab]), select: (x) => c.log.push(['select', x.kind, x.id]), centerOn() {}, setLevel() {} }, key = 'water+ingot.copper';
+  MIX.learnMix(s, key); const row = () => U.modernPeek(c, b, []).body, can = () => row().act('modern-can').textContent, why = () => row().textContent;
+  assert.ok(applyCommand(s, { t: 'load', id: b.id, key }).ok); assert.match(can(), /None in stock/);
+  spawn(s, 'canister', key, 0, 1, 22, 72, { z: zS }); const it = s.items.find((x) => x && x.k === 'canister');
+  const man = newColonist(s.next.col++, { name: 'Ada Pell', x: 60 * 32 + 16, y: 60 * 32 + 16, z: zS }); man.prio.fill(0); s.col.push(man);
+  assert.match(can(), /Nobody does hauling/); assert.doesNotMatch(can(), /On its way/);
+  man.prio[WORK_IDS.indexOf('haul')] = 1; assert.match(can(), /On its way/);
+  it.f = 1; assert.match(can(), /forbidden/); 
+  // the reasons with a button, asked where nothing else is wrong with the machine: a sprayer
+  const y = put('sprayer', 52, 41), jar = put('accumulator', 56, 41), heal = 'water+honey', card = () => U.modernPeek(c, y, []); MIX.learnMix(s, heal);
+  if (!CUR.circuitOf(s, y)) assert.ok(applyCommand(s, { t: 'wire', a: jar.id, b: y.id }).ok); if (!s.colony.current.s.some((q) => q[0] === jar.id)) s.colony.current.s.push([jar.id, 0, 0]); s.colony.current.s.find((q) => q[0] === jar.id)[1] = 36000; CUR.currentStale(s); run(1);
+  assert.ok(applyCommand(s, { t: 'load', id: y.id, key: heal }).ok); spawn(s, 'canister', heal, 0, 1, 23, 72, { z: zS });
+  const hi = s.items.find((x) => x && x.k === 'canister' && x.m === heal), fix = () => card().body.act('modern-fix');
+  assert.match(card().body.act('modern-can').textContent, /On its way/);
+  hi.f = 1; assert.match(card().body.textContent, /is forbidden, so nobody brings it/); tapOn(fix()); assert.ok(!hi.f, 'allowed with one tap'); assert.match(card().body.act('modern-can').textContent, /On its way/);
+  man.prio.fill(0); assert.match(card().body.textContent, /Nobody does Haul work/); tapOn(fix()); assert.deepEqual(c.log.at(-1), ['tab', 'Work']); man.prio[WORK_IDS.indexOf('haul')] = 1;
+  for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (dx || dy) put('wall', 23 + dx, 72 + dy); initRuntime(s);
+  assert.match(card().body.textContent, /no hauler can get to it/); assert.match(fix().textContent, /Show the canister/); tapOn(fix()); assert.deepEqual(c.log.at(-1), ['select', 'item', hi.id]);
+  hi.x = 26; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (dx || dy) put('wall', 52 + dx, 41 + dy); initRuntime(s);
+  assert.match(card().body.act('modern-can').textContent, /Nobody can get to this machine/); assert.match(card().body.textContent, /No hauler can get to it with the canister\. Open a way/);
+  assert.match(U.modernPeek({ ...c, isLand: () => true }, y, []).body.textContent, /Nobody can get to this machine/, 'landscape says it too');
+});
+
 test('a motor: fitted and taken off with one tap, the shaft forgotten while it is on', () => {
   fresh(['electricity', 'motors']);
   const f = put('bellowsfan', 48, 41), c = shell(), p = mechPeek(c, f, [['Details', () => {}, 'details']]);
@@ -239,6 +265,26 @@ test('the setups: a plan in one tap, everything placed, nobody shut in', () => {
     assert.ok(c.log.filter((x) => x[1] === false).length === 0, su.id + ': ' + JSON.stringify(c.log.filter((x) => x[1] === false)));
     if (su.id === 'cold') { const ch = s.bld.find((b) => b && b.def === 'chiller'); assert.ok(got.includes('door') && got.filter((x) => x === 'wall').length >= 14); assert.ok(ch); }
   }
+});
+
+test('v0.11.1: the gas trap goes into a hall or corridor, never by itself into a store or a bedroom', () => {
+  const at = (tl) => { const p = tl.pending.parts[0]; return s.rt.room[zS * PLANE + p.y * W + p.x]; }, plan = () => U.startModernSetup(shell(), 'trap'), roomOf = (x, y) => s.rt.room[zS * PLANE + y * W + x];
+  // the store is the nearest to the middle, the hall behind it, a bedroom between
+  fresh('all'); room(46, 46, 52, 52, [49, 52]); put('shelf', 47, 47); room(56, 46, 62, 52, [59, 52]); put('bed', 57, 47); room(66, 46, 72, 52, [69, 52]); rooms(); initRuntime(s);
+  let tl = plan(); assert.ok(tl.pending, tl.why); assert.equal(at(tl), roomOf(69, 50)); assert.notEqual(roomOf(69, 50), roomOf(49, 50));
+  // a hall that leads on into the hold comes before one that does not, though it is further off
+  room(76, 46, 82, 52, [79, 52]); for (let y = 53; y <= 58; y++) for (let x = 76; x <= 82; x++) if (x === 76 || x === 82 || y === 58) put(x === 79 && y === 58 ? 'door' : 'wall', x, y); initRuntime(s);
+  tl = plan(); assert.equal(at(tl), roomOf(79, 55), 'the room with a way out and a way on');
+  // only stores and bedrooms: it says so, and a tap still puts it there
+  fresh('all'); room(46, 46, 52, 52, [49, 52]); put('shelf', 47, 47); initRuntime(s);
+  tl = plan(); assert.equal(tl.pending, null); assert.match(tl.hintText(), /No hall or corridor opens to the outside\. Tap where you want it\./);
+  tl.tap({ x: 50, y: 48 }); assert.ok(tl.pending, 'the player may'); assert.equal(at(tl), roomOf(50, 48));
+});
+
+test('v0.11.1: two of a kind on one side are told apart, on the card and in the rules alike', () => {
+  fresh('all'); const k = put('controldesk', 48, 60), a = put('heater', 48, 30), b = put('heater', 52, 30), e = put('heater', 70, 50);
+  assert.deepEqual([a, b, e].map((x) => partName(s, x)), ['North electric heater 1', 'North electric heater 2', 'East electric heater']);
+  assert.deepEqual(CTRL.targetsFor(s, k).filter((x) => [a.id, b.id, e.id].includes(x.dst)).sort((p, q) => p.dst - q.dst).map((x) => x.name || x.words), ['The north electric heater 1', 'The north electric heater 2', 'The east electric heater']);
 });
 
 test('the bench: five jobs in machines under the twelve effects, once Chemistry is known', () => {

@@ -295,7 +295,7 @@ export const CHEM_WORDS = F({
     ours: 'It would hurt our own people in the room. Hold the button to spray anyway.', fire: 'It would set the room on fire. Hold the button to spray anyway.', nobody: 'Nobody there needs it.', sprayer: 'That is not a sprayer.',
     dryWall: 'No water comes in by this wall, so there is nothing to seal.',
   }),
-  spray: F({ empty: 'It is empty. Tap Canister to choose a mixture.', ready: 'Ready: {n} sprays of {name} left.', thin: 'Ready: {n} sprays of {name} left. Without current it only reaches {r} tiles.', coming: 'A canister of {name} is on its way.', want: 'It waits for a canister of {name}: there is none in the hold.' }),
+  spray: F({ empty: 'It is empty. Tap Canister to choose a mixture.', ready: 'Ready: {n} sprays of {name} left.', thin: 'Ready: {n} sprays of {name} left. Without current it only reaches {r} tiles.', coming: 'A canister of {name} is on its way.', way: 'It waits for a canister of {name}: nobody can get to the sprayer.', can: 'It waits for a canister of {name}: nobody can get to it.', kept: 'It waits for a canister of {name}: that one is forbidden.', who: 'It waits for a canister of {name}: nobody does hauling.', want: 'It waits for a canister of {name}: there is none in the hold.' }),
   outTitle: 'A chiller has no coolant', outText: 'The chiller at {x}, {y} has used up its coolant and stands still, and the hold has no canister of {name} left. Make one at the Alchemist\'s bench: a chiller is the one machine that cannot do without.',
 });
 

@@ -23,7 +23,7 @@ import {
 import { t as $t } from './strings.js';
 // ---- v0.10.1 MUI (link both ways, valid parts outlined) ----
 import { footprint } from '../game/world/power.js';
-import { holdCentre } from '../game/colony/centre.js';
+import { holdCentre, whichOf } from '../game/colony/centre.js';
 import { PLANE, H, TER_FLOOR } from '../game/core/grid.js';
 import { ghost } from '../game/tools/place.js';
 import { lockedWhy } from './architect.js';
@@ -153,14 +153,11 @@ export function startLinking(ctx, srcId) {
 // ---- v0.10.1 MUI: from the part to its source ----------------------------------------------------------------------
 /** Why source src cannot take target b (null: it can). */
 export const linkRefusal = (s, b, src) => (!b || !src ? 'no' : linkWhy(s, b, src));
-/** "Gate", or "West gate" when the hold has more than one: the side of the hold it stands on. */
+/** "Gate", or "West gate" when the hold has more than one: the side of the hold it stands on. "West gate 2" when that side has more. */
 export function partName(s, b) {
-  const name = nameOf(b);
-  if (!b || !s.bld.some((o) => o && o !== b && o.def === b.def)) return name;
-  const [cx, cy, cz] = holdCentre(s), dx = b.x - cx, dy = b.y - cy;
-  const near = Math.max(Math.abs(dx), Math.abs(dy)) < 4;
-  const side = near ? 'mid' : ['e', 'se', 's', 'sw', 'w', 'nw', 'n', 'ne'][(Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) + 8) % 8];
-  const full = $t('mech2.side.' + side, { name: name.charAt(0).toLowerCase() + name.slice(1) });
+  const name = nameOf(b), w = b ? whichOf(s, b) : null, cz = holdCentre(s)[2];
+  if (!w) return name;
+  const full = $t('mech2.side.' + w.side, { name: name.charAt(0).toLowerCase() + name.slice(1) }) + (w.n ? ' ' + w.n : '');
   return (b.z | 0) === (cz | 0) ? full : $t('mech2.side.level', { name: full, z: levelText(b.z | 0) });
 }
 const cheb = (a, b) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y)) + Math.abs((a.z | 0) - (b.z | 0)) * 6;

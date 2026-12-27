@@ -435,6 +435,20 @@ test('gas the corridor: it sprays when a foe is in and none of ours is, waits wh
   s.tick += 6000 - s.tick % 10; const h = put(s, 'foehorn', 30, 34); assert.ok(applyCommand(s, { t: 'link', bId: b.id, to: h.id }).ok); run(s, 20); at(f, 31, 35); const was = left(); CH.stow(s, b, 'spirit+dimroot'); run(s, 0); at(f, 60, 5); run(s, 20); s.tick += 6000; const n = left(); at(f, 31, 35); run(s, 20); assert.equal(left(), n - 1, `a horn that hears a foe (${was})`);
 });
 
+test('v0.11.1: things and rooms that share a name and a side are numbered, the same after a load; letters stay short', () => {
+  const s = scene('TWINS'), { d } = powered(s), names = (l) => l.map((x) => x.name || x.words);
+  const c1 = put(s, 'chiller', 30, 12), c2 = put(s, 'chiller', 34, 12), c3 = put(s, 'chiller', 52, 32), q = (id) => ({ when: [when('night', 'is')], then: { dst: id, act: 'run' } });
+  assert.equal(C.ruleWords(s, q(c1.id)), 'When it is night, turn on the north chiller 1.'); assert.equal(C.ruleWords(s, q(c2.id)), 'When it is night, turn on the north chiller 2.'); assert.equal(C.ruleWords(s, q(c3.id)), 'When it is night, turn on the east chiller.');
+  const t = names(C.targetsFor(s, d)); assert.equal(new Set(t).size, t.length, 'every machine by a name of its own: ' + t);
+  // two halls in the north, one in the south
+  const r1 = room(s, 24, 14, 29, 19), r2 = room(s, 33, 14, 38, 19), r3 = room(s, 28, 42, 34, 47); initRuntime(s);
+  const temp = (r) => ({ when: [when(`temp:${r.at}`, 'below', 18)], then: { dst: c3.id, act: 'stop' } });
+  assert.deepEqual([r1, r2, r3].map((r) => C.ruleWords(s, temp(r)).slice(0, 27)), ['When the north hall 1 is co', 'When the north hall 2 is co', 'When the south hall is cold']);
+  const src = C.sourcesFor(s, d).map((x) => `${x.name}: ${x.what}`); assert.equal(new Set(src).size, src.length, 'every source by a name of its own: ' + src);
+  // one of them taken away: the other needs no number
+  removeBuilding(s, c1, false); assert.equal(C.ruleWords(s, q(c2.id)), 'When it is night, turn on the north chiller.'); assert.equal(C.ruleWords(s, q(c3.id)), 'When it is night, turn on the east chiller.');
+});
+
 test('save and load: the same rules and the same hash, also half way in a real hold', async () => {
   const s = foundColony({ seed: 'DESK-hold', name: 'Desk Hold', d: 20 });
   for (const t of ['carpentry', 'mechanisms', 'waterworks', 'electricity', 'automatic']) grantTech(s, t);

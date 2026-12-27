@@ -63,7 +63,7 @@ import { netAt, isTank, isValve, isPipeRunner } from './pipes.js';
 import { isPump } from './pumps.js';
 import { skyOpen } from './weather.js';
 import { sendLetter, onChoice } from '../threat/letters.js';
-import { holdCentre } from '../colony/centre.js';
+import { holdCentre, sideKey, whichOf } from '../colony/centre.js';
 import * as M from './mechanisms.js';
 import * as CURRENT from './current.js';
 import * as CLIMATE from './climate.js';
@@ -569,34 +569,35 @@ function onBuilt(s, b) {
 }
 
 // ---- the words ------------------------------------------------------------------------------------------------------------
-const NAMES = new WeakMap();   // s -> { rooms, t, by: Map(role name -> how many) }: how many rooms share a name (the screen's reads only)
+const NAMES = new WeakMap();   // s -> { rooms, t, by: Map(room id -> { name, more, side, n }) }: which rooms share a name (the screen's reads only)
 const roleName = (s, id) => { const i = roomInfo(s, id), r = i && roomRoles().find((q) => q.id === i.role); return (r ? r.name : 'Room').toLowerCase(); };
-function shared(s, name) {
-  let c = NAMES.get(s);
-  if (!c || c.rooms !== s.rt.rooms || Math.abs(s.tick - c.t) > TICKS_PER_HOUR) {
-    c = { rooms: s.rt.rooms, t: s.tick, by: new Map() };
-    for (let id = 1; id < s.rt.rooms.length; id++) if (s.rt.rooms[id]) { const n = roleName(s, id); c.by.set(n, (c.by.get(n) | 0) + 1); }
-    NAMES.set(s, c);
-  }
-  return (c.by.get(name) | 0) > 1;
+/** Room `id` among those of its name: more: there are others, side: where it lies, n: 0 alone on that side, else 1, 2 ... from the top level, north to south. */
+function roomWhich(s, id, name) {
+  let c = NAMES.get(s), e = c && c.by.get(id);
+  if (c && c.rooms === s.rt.rooms && Math.abs(s.tick - c.t) <= TICKS_PER_HOUR && e && e.name === name) return e;
+  const l = [];
+  for (let k = 1; k < s.rt.rooms.length; k++) { const r = s.rt.rooms[k]; if (r) l.push([k, { name: roleName(s, k), more: false, side: sideKey(s, (r.x0 + r.x1) >> 1, (r.y0 + r.y1) >> 1), n: 0 }, r]); }
+  l.sort((p, q) => (q[2].z | 0) - (p[2].z | 0) || p[2].y0 - q[2].y0 || p[2].x0 - q[2].x0 || p[0] - q[0]);
+  const names = new Map(), sides = new Map();
+  for (const [, r] of l) { names.set(r.name, (names.get(r.name) | 0) + 1); const k = r.side + r.name, m = sides.get(k); if (m) m.push(r); else sides.set(k, [r]); }
+  for (const m of sides.values()) if (m.length > 1) m.forEach((r, k) => { r.n = k + 1; });
+  c = { rooms: s.rt.rooms, t: s.tick, by: new Map(l.map(([k, r]) => { r.more = names.get(r.name) > 1; return [k, r]; })) };
+  if (!(e = c.by.get(id)) || e.name !== name) c.by.set(id, (e = { name, more: false, side: 'mid', n: 0 }));
+  NAMES.set(s, c);
+  return e;
 }
-/** Which of several: 'north ', 'inner ' ... from the hold's centre, as the machine cards name them. */
-function sideOf(s, x, y) {
-  const [cx, cy] = holdCentre(s), dx = x - cx, dy = y - cy, ax = Math.abs(dx), ay = Math.abs(dy);
-  if (Math.max(ax, ay) < 4) return WORDS.side.mid;
-  const v = ay * 5 > ax * 2 ? (dy < 0 ? 'n' : 's') : '', h = ax * 5 > ay * 2 ? (dx > 0 ? 'e' : 'w') : '';
-  return WORDS.side[v + h];
-}
-/** 'the chiller', 'the north chiller' when there are more. brief: never look round for more (letters, written inside a tick). */
+/** 'the north chiller 2': its side of the hold and, when that side has more than one, its number. */
+const sided = (w, n) => `the ${WORDS.side[w.side]} ${n}${w.n ? ` ${w.n}` : ''}`;
+/** 'the chiller', 'the north chiller' when there are more, as the machine cards name them. brief: never look round for more (letters, written inside a tick). */
 function thing(s, b, brief = false) {
-  const n = nameOf(b);
-  return !brief && s.bld.some((o) => o && o !== b && o.def === b.def) ? `the ${sideOf(s, b.x, b.y)} ${n}` : `the ${n}`;
+  const n = nameOf(b), w = brief ? null : whichOf(s, b);
+  return w ? sided(w, n) : `the ${n}`;
 }
 function place(s, i, brief = false) {
   const id = s.rt.room ? s.rt.room[i] | 0 : 0;
   if (!id) return WORDS.outdoors;
-  const n = roleName(s, id), p = xyz(i);
-  return !brief && shared(s, n) ? `the ${sideOf(s, p.x, p.y)} ${n}` : `the ${n}`;
+  const n = roleName(s, id), w = brief ? null : roomWhich(s, id, n);
+  return w && w.more ? sided(w, n) : `the ${n}`;
 }
 const goneName = (g) => { const d = g && structDef(g[0]); return d ? `the ${d.name.toLowerCase()} that is gone` : WORDS.gone; };
 const crowdName = (who) => CROWDS[who];

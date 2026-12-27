@@ -11,7 +11,7 @@ import { MirrorSource, applyPatch, applyDiff, layerGeom, diffChunks, packChunks,
 import { MainHost } from '../../js/game/core/simhost.js';
 import { installSim, foundColony, findSite } from '../../js/game/core/setup.js';
 import { applyCommand } from '../../js/game/core/commands.js';
-import { addBuilding } from '../../js/game/core/apply.js';
+import { addBuilding, removeBuilding } from '../../js/game/core/apply.js';
 import { tick } from '../../js/game/core/sim.js';
 import { grantTech } from '../../js/game/colony/research.js';
 import { mixBill } from '../../js/game/colony/alchemy.js';
@@ -22,6 +22,11 @@ import { drain } from '../../js/game/core/events.js';
 import { onRenderDirty } from '../../js/game/world/terrain.js';
 import { saveBlob, loadBlob } from '../../js/game/save/colonysave.js';
 import { pristineOf } from '../../js/game/save/pristine.js';
+import { completeBuilding } from '../../js/game/work/construct.js';
+import { idx } from '../../js/game/core/grid.js';
+import { compOf } from '../../js/game/world/terrain.js';
+import { holdCentre } from '../../js/game/colony/centre.js';
+import { foodCutOff } from '../../js/ui/why.js';
 
 test('chunk diff and apply: plane layers and a flat bitset round trip', () => {
   const w = 40, h = 24, d = 3;   // 40 is not a multiple of 16: edge chunks are narrower
@@ -134,6 +139,26 @@ test('a mirror fed only patches equals its source after 2,000 ticks of a bot for
   // the hold rebuilt from the worker's save blob equals the live mirror (the debug check of F10)
   const t = await loadBlob(await saveBlob(s), { pristine: pristineOf(s) });
   assert.equal(stateHash(t), stateHash(m));
+});
+
+test('v0.11.1: the screen\'s copy knows who can reach what after walls and doors went up', async () => {
+  installSim({ stage: '2' });
+  const s = foundColony({ seed: 'REACH', name: 'Reach', d: 20 }); for (let k = 0; k < 20; k++) tick(s);
+  const [hx, hy, z] = holdCentre(s), m = await loadBlob(await saveBlob(s), { pristine: pristineOf(s) }), src = new MirrorSource(s, { bus: BUS, onRender: onRenderDirty });
+  const post = (full = false) => applyPatch(m, structuredClone(src.collect({ full }).patch), { mark: () => {} }), play = () => { for (let k = 0; k < 20; k++) { tick(s); post(); } };
+  const alike = (why) => { compOf(m, 0, 0); assert.ok(!m.rt.regionGraph.stale, why); assert.deepEqual(m.rt.regionGraph, s.rt.regionGraph, why); };
+  const free = (x, y) => s.rt.occ[idx(x, y, z)] < 0 && s.rt.walkCost[idx(x, y, z)] > 0 && compOf(s, idx(x, y, z), 0) === compOf(s, idx(hx, hy, z), 0);
+  /** The nearest open ground of 7 x 7, not there where the last one was. */
+  const spot = (not) => { for (let r = 4; r < 40; r++) for (let y = hy - r; y <= hy + r; y++) for (let x = hx - r; x <= hx + r; x++) { if (Math.max(Math.abs(x - hx), Math.abs(y - hy)) !== r || (not && Math.max(Math.abs(x - not[0]), Math.abs(y - not[1])) < 8)) continue; let ok = true; for (let q = 0; q < 49 && ok; q++) ok = free(x - 3 + (q % 7), y - 3 + ((q / 7) | 0)); if (ok) return [x, y]; } return null; };
+  const wall = (id, x, y) => completeBuilding(s, addBuilding(s, id, x, y, 0, null, { z }));
+  const box = ([cx, cy]) => { for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) if (Math.max(Math.abs(dx), Math.abs(dy)) === 2) wall(dx === -2 && dy === 0 ? 'door' : 'wall', cx + dx, cy + dy); };
+  const hungry = (x) => { const o = x.col.map((c) => [c, Array.from(c.need)]); for (const [c] of o) c.need.fill(2000); const r = foodCutOff(x); for (const [c, n] of o) n.forEach((v, k) => { c.need[k] = v; }); return r ? r.text : null; };
+  const c = s.col[0], a = spot(null), b = spot(a), stay = () => { c.x = b[0] * 32 + 16; c.y = b[1] * 32 + 16; c.z = z; c.job = null; c.path = null; post(true); };
+  post(true); assert.equal(hungry(m), null); alike('at first');
+  box(a); play(); assert.equal(hungry(m), hungry(s)); alike('a room');
+  stay(); box(b); play(); stay(); assert.equal(hungry(s), null, 'its room has a door'); assert.equal(hungry(m), null, 'no false alarm for whoever is in a new room'); alike('a room round someone');
+  removeBuilding(s, s.bld[s.rt.occ[idx(b[0] - 2, b[1], z)]], false); wall('wall', b[0] - 2, b[1]); play(); stay();
+  assert.match(hungry(s) || '', /cannot reach any food/); assert.equal(hungry(m), hungry(s)); alike('walled in'); assert.equal(stateHash(m), stateHash(s)); src.dispose();
 });
 
 test('MainHost is the main thread path: applyCommand with the log, step and dispatch', () => {

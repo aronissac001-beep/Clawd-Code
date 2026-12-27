@@ -208,6 +208,24 @@ test('a hauler loads it by himself, a day before it runs out he does it again, a
   cmd(s, { t: 'load', id: b.id, key: CLEAN }); removeBuilding(s, b, false); assert.equal(s.colony.chem.l.length, 0, 'it goes with its machine'); run(s, 600);
 });
 
+test('v0.11.1: a canister that nobody brings says why: nobody hauls, no way to the machine, no way to it, forbidden', () => {
+  const s = scene('STUCK'), c = person(s, 10, 10), b = put(s, 'sprayer', 30, 30), say = () => { s.tick++; return K.sprayState(s, b).words; }, HAUL = WORK_IDS.indexOf('haul');
+  A.learnMix(s, HEAL); assert.equal(K.loadStuck(s, b), null, 'it waits for nothing'); cmd(s, { t: 'load', id: b.id, key: HEAL });
+  assert.equal(K.loadStuck(s, b), null, 'none in the hold: that is another matter'); assert.match(say(), /there is none in the hold/);
+  canister(s, HEAL, 1, 5, 5); const it = s.items.find((x) => x && x.k === 'canister');
+  assert.equal(K.loadStuck(s, b), 'who'); c.prio[HAUL] = 1; const h0 = stateHash(s); assert.equal(K.loadStuck(s, b), null); assert.match(say(), /on its way/);
+  it.f = 1; assert.equal(K.loadStuck(s, b), 'kept'); assert.match(say(), /forbidden/); it.f = 0;
+  // walls round the machine, then round the canister
+  const ring = (x, y) => { const l = []; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (dx || dy) l.push(put(s, 'wall', x + dx, y + dy)); initRuntime(s); return l; };
+  const open = (l) => { removeBuilding(s, l[1], false); initRuntime(s); };
+  const w1 = ring(30, 30); assert.equal(K.loadStuck(s, b), 'way'); assert.match(say(), /nobody can get to the sprayer/); assert.equal(run(s, 400, () => K.loadOf(s, b) || (c.job && c.job.type === 'chemload')), -1, 'and nobody sets out');
+  const w2 = ring(5, 5); open(w1); assert.equal(K.loadStuck(s, b), 'can'); assert.match(say(), /nobody can get to it/); open(w2); assert.equal(K.loadStuck(s, b), null);
+  // on its way: also while the hauler has the last one in hand
+  assert.ok(run(s, 3000, () => c.job && c.job.carry && c.job.type === 'chemload') > 0); assert.equal(cans(s, HEAL), 0); assert.ok(K.beingLoaded(s, b)); assert.equal(K.loadStuck(s, b), null); assert.match(say(), /on its way/);
+  assert.ok(run(s, 3000, () => K.loadOf(s, b)) > 0); assert.equal(K.loadStuck(s, b), null); assert.ok(h0);
+  const h1 = stateHash(s); K.loadStuck(s, b, HEAL); K.loadStuck(s, b, SEAL); assert.equal(stateHash(s), h1, 'asking changes nothing');
+});
+
 test('clean: a boiler burns a fifth less and stands a fifth more hours untended', () => {
   const burnt = (key) => {
     const s = scene('BOIL'), b = put(s, 'boiler', 20, 20); setFluid(s, idx(19, 20, Z), FL.SOURCE | 7);
@@ -299,7 +317,7 @@ test('the sprayer: heals its whole room and only that, weaker and longer than a 
   const s = scene('SPRAY'); room(s, 20, 20, 32, 30);
   const b = put(s, 'sprayer', 26, 21), a = person(s, 22, 28), d = person(s, 30, 22), out = person(s, 26, 33);
   assert.match(K.sprayState(s, b).words, /empty/); assert.equal(K.sprayState(s, b).why.fix, 'load'); no(s, { t: 'spray', id: b.id }, /It is empty/);
-  A.learnMix(s, HEAL); cmd(s, { t: 'load', id: b.id, key: HEAL }); assert.match(K.sprayState(s, b).words, /waits for a canister of mild healing water/); canister(s, HEAL); s.tick++; assert.match(K.sprayState(s, b).words, /on its way/);
+  A.learnMix(s, HEAL); cmd(s, { t: 'load', id: b.id, key: HEAL }); assert.match(K.sprayState(s, b).words, /waits for a canister of mild healing water/); canister(s, HEAL); s.tick++; assert.match(K.sprayState(s, b).words, /nobody does hauling/); a.prio[WORK_IDS.indexOf('haul')] = 1; s.tick++; assert.match(K.sprayState(s, b).words, /on its way/); a.prio.fill(0);
   K.stow(s, b, HEAL);
   assert.match(K.sprayState(s, b).words, /20 sprays of mild healing water left\. Without current it only reaches 3 tiles/);
   const near = person(s, 25, 22); cmd(s, { t: 'spray', id: b.id }); assert.ok(F.fxOf(near, 'heal')); assert.ok(!F.fxOf(a, 'heal'), 'three tiles without current');

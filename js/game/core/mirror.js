@@ -30,9 +30,11 @@ export const RECORD_EVERY = 10;          // ticks between two checks of one reco
 export const SLOT_SLICES = 8;            // items and buildings: the whole array is checked over this many posts
 const BLOCK = 4096;                      // flat blocks of a layer that is not plane-shaped (bitsets)
 // not mirrored: the event queue (posted as events), the renderer's own cache, the transient dirty flags, the realm
-// record (an input the main thread already holds) and the region graph (read by the sim's hostile flow and air only)
+// record (an input the main thread already holds) and the region graph (the copy patches its own from the labels when it is
+// asked who can reach what: applyPatch marks the clusters, world/regions.js freshen)
 const RT_SKIP = new Set(['events', 'render', 'dirty', 'realm', 'regionGraph']);
 const RT_WORDS = 600000;                 // the typed arrays of s.rt: at most this many words compared per post (round robin)
+const REACH_LAYERS = new Set(['rt.region', 'rt.regionH', 'L.terrain']);   // their chunks are the region clusters (CHUNK = CLUSTER)
 const SLOW_MS = 0.3;                     // a record whose check takes longer is checked less often (x ms / SLOW_MS, <= 30x)
 const BY_ID = ['col', 'anim', 'foes', 'raids', 'zones'];
 // v0.9.2: colonists are compared 4 levels down (col.hp.wounds[k].age), not 2: every wound ages every 20 ticks, so the
@@ -508,6 +510,7 @@ export function applyPatch(m, p, { mark = null } = {}) {
     let a = host[name];
     if (!a || a.length !== l.len || a.constructor.name !== l.type) { const T = TYPED[l.type] || l.data.constructor; a = host[name] = new T(l.len); }
     unpackChunks(layerGeom(l.len, m.w, m.h), a, l.keys, l.data);
+    if (REACH_LAYERS.has(l.p) && m.rt.regionGraph) { const g = m.rt.regionGraph; if (!g.stale) g.stale = new Set(); for (const k of l.keys) g.stale.add(k); }
   }
   if (p.ev && m.rt && Array.isArray(m.rt.events)) for (const e of p.ev) m.rt.events.push(e);
   let marks = 0;
