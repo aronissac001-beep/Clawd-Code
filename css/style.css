@@ -608,6 +608,7 @@ body.land.has-peek .ec-guide { display: none; }
 body.rail-hidden:not(.land) .ec-ledger:not(.small) { top: calc(var(--sa-t) + var(--top) + 8px); }
 body.has-ledger .ec-guide { display: none; }
 body.land .ec-ledger { top: calc(var(--sa-t) + var(--top) + 8px); max-height: calc(100% - var(--sa-t) - var(--top) - var(--sa-b) - 16px); left: auto; right: calc(var(--sa-r) + var(--side) + 8px); width: min(400px, calc(100% - var(--sa-l) - var(--sa-r) - var(--side) - 16px)); margin: 0; }
+body.land .ec-ledger.small { right: calc(var(--sa-r) + var(--side) + 64px); }   /* the alerts keep their column */
 /* the Build and Mark panels own their taps: the ledger (z 16) would sit over a panel (z 13) and take them */
 body.has-sheet .ec-ledger, body.tooling .ec-ledger, body.has-panel .ec-ledger { display: none; }
 /* landscape: the dawn chip sits where the peek card and panels open; it steps aside for them */
