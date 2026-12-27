@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { MAP, Phone, meet, room, run } from './helpers.ts';
+import { fuzz } from './fuzz.ts';
 import { World } from '../sim/world.ts';
 import { DOOR } from '../sim/world.ts';
 
@@ -119,3 +120,5 @@ test('traffic stays far below 15 KB a second', () => {
   run(r, 1200, (i) => p.forEach((q, k) => q.push(127 * Math.cos(i / 40 + k), 127 * Math.sin(i / 40 + k), true)));
   expect((p[0].bytes - b0) / 60 / 1024).toBeLessThan(5);
 });
+
+test('random actions with random things in hand never break the shift', () => { expect([...fuzz(11, 2500), ...fuzz(12, 2500)]).toEqual([]); }, 60_000);

@@ -763,6 +763,11 @@
   "UplinkClothingConductingGloves",
   "UplinkOutlawHat",
   "UplinkScarfSyndieRed",
-  "UplinkBalloon"
+  "UplinkBalloon",
+  "UplinkHypopen",
+  "UplinkNocturineChemistryBottle",
+  "UplinkChemistryKitBundle",
+  "UplinkAntimovCircuitBoard",
+  "UplinkBinaryTranslatorKey"
  ]
 }

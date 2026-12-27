@@ -5,7 +5,7 @@ import looks from '../content/ours/looks.json' with { type: 'json' };
 import names from '../content/ours/names.json' with { type: 'json' };
 import artCredits from '../content/atlas/credits.json?url';
 import soundCredits from '../content/audio/credits.json?url';
-import guide from '../content/ours/guide.json' with { type: 'json' };
+import { guidebook } from './guide.ts';
 import { applySettings, buzz, glyph, h, settings } from './dom.ts';
 import { portrait } from './atlas.ts';
 import { personLayers } from './view.ts';
@@ -109,7 +109,7 @@ export function settingsScreen(back: () => void) {
   const range = (label: string, k: 'text' | 'volume', min: number, max: number) => h('label', {}, label, h('input', { type: 'range', min, max, step: 0.05, value: settings[k], oninput: (e: Event) => { settings[k] = Number((e.target as HTMLInputElement).value); applySettings(); setVolume(settings.volume); } }));
   screen('', back, 'Settings', range('Text size', 'text', 0.85, 1.5), range('Sound', 'volume', 0, 1), check('left', 'Left-handed', 'Walking pad on the right, hands on the left'), check('reduce', 'Calm motion', 'No shaking, bobbing or spinning'), check('haptics', 'Vibration', 'Small buzz when you press things, where the phone allows it'), check('saver', 'Battery saver', 'Draws 30 frames a second instead of 60'));
 }
-export function help(back: () => void) { screen('', back, 'How to play', h('div', { class: 'guide' }, guide.map((p, i) => h('details', { open: i === 0 }, h('summary', {}, p.title), p.text.map((t) => h('p', {}, t)))))); }
+export function help(back: () => void) { screen('', back, 'How to play', guidebook('start')); }
 
 async function credits() {
   const list = h('div', { class: 'credits' }, h('p', {}, 'Loading…'));

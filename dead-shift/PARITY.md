@@ -5,22 +5,22 @@ What exists compared with Space Station 14. **Done** means finished for its scop
 | System | State | Source | Different or missing |
 |---|---|---|---|
 | Walking and running | done | `mob` movement speed | No acceleration (see DECISIONS) |
-| Airlocks, access, opening and closing | partial | `Entities/Structures/Doors` | Stop without power and can then be pried, or forced by hand. Cell doors bolt; doors can be welded. No wires or crushing |
+| Airlocks, access, opening and closing | partial | `Entities/Structures/Doors`, `Wires` | Bolts, wires, welding, crushing with the safety off, prying, forcing by hand. No emergency access or per-door timers from a console |
 | Hands, bag grid, belt, pockets, clothing | partial | `Item`, `Storage`, `Clothing` | Items cannot be rotated in the grid |
 | Picking up, dropping, throwing | partial | `ThrowingSystem` | Thrown things do no damage |
 | Handing items over | done | `Offer` | Shown as a card to accept or refuse |
 | Lockers and crates, hiding inside | partial | `EntityStorage` | No locks beyond ID access, no welding. Contents are laid out in rows, not a heap, so a finger can choose |
 | Pulling | partial | `PullingSystem` | No grab stages |
 | Slipping | partial | `SlipperySystem` | Knocks down, no injury |
-| Vending machines | partial | `VendingMachine` inventories | Free, no stock refill or hacking |
+| Vending machines | partial | `VendingMachine` inventories | Free. Wires reveal hidden stock, jam or make them spit. No refills |
 | Paper and pens | done | `Paper` | Plain text only, no formatting or stamps |
 | Speech, whisper, radio, emotes | partial | chat ranges | Radio needs its telecoms server powered; the dead talk among themselves. No languages or accents |
 | Sight, darkness, hearing through walls | partial | own system | Sound path is ours |
 | Examine, radial menu, pointing | done | verbs | Only actions that exist |
 | Station map | partial | original | One map, 74 rooms, about the size of a small SS14 station. Lights, stock, litter and tunnel blockages vary each shift |
 | Station editor | partial | own system (SS14 has a mapping mode) | Rooms, doors, windows and furniture by finger; wiring, pipes and fittings are automatic and cannot be placed by hand. No turning or mirroring of rooms. Up to 90 rooms and 1,500 things |
-| Jobs | partial | `Roles/Jobs` | Starting gear, access, slots and spawn points for the imported jobs. Extended access applies below 15 human players, as in SS14. Duties for every department, light ones in science, cargo and command |
-| Crew bots | partial | own system | Senses, fading memory, opinions, needs, moods, 11 traits and 68 quirks drive what they do. They run the power, mend hulls, fight fires, treat patients, cook, serve, farm, clean and patrol. Officers question, search, cuff, charge and jail. No cargo orders. Science, cargo and command have only light routines |
+| Jobs | partial | `Roles/Jobs` | 38 jobs with their starting gear, access and slots, and a working day for each. No job timers, traits or loadouts. Extended access applies below 15 human players, as in SS14 |
+| Crew bots | partial | own system | Every job has a routine with real results, and most need another department. Heads hand out work, the Head of Personnel hires, the Captain sets the alert. Counselling, lending books and visiting fail about half the time, because people walk off. Bots do not repair hacked doors, close open wire panels or rebuild destroyed machines |
 | Conversation | partial | own system | Bots understand common greetings, questions, orders, accusations, threats and trades in English by pattern, and answer from memory. Unusual wording gets a short question back |
 | Online rooms, codes, public list | done | own system |  |
 | Dropped connection, stand-in, return | done | own system |  |
@@ -28,34 +28,44 @@ What exists compared with Space Station 14. **Done** means finished for its scop
 | Prediction, area filtering, delta snapshots | done | own system |  |
 | Lag compensation | done | own system | Blows and shots look back to what the attacker saw, 0.4 s at most |
 | Filter, limits, mute, report, vote-kick, host controls, logs | done | own system | Reports go to the server log only |
-| PDA | partial | `PDA` | Orders and shop, crew, map, notes, guide. No messages or programs |
-| Guidebook | partial | own text | Twenty-three pages |
+| PDA | partial | `PDA` | Orders and shop, crew, news, map, notes, guide. No messages or programs |
+| Guidebook | done | own text | 37 pages, every job, and a searchable list of every mixture |
 | Settings: text size, left-handed, calm motion, vibration, battery saver | done | own system |  |
 | Installable app, offline solo | partial | own system | Built; not tried on a physical phone |
 | Combat toggle, aim stick, swings, alerts, health display | done | own layout | Exact numbers only from a health analyzer |
 | Body target picker | missing |  | SS14 at this commit has none; damage is to the whole body |
 | Gas: pressure, flow, venting, heat | done | `Content.Server/Atmos` | 2,500 L tiles, 101.325 kPa, 293.15 K. Oxygen, nitrogen, carbon dioxide, plasma, tritium, water vapour, ammonia and nitrous oxide only |
 | Fire | partial | plasma and tritium reactions | Burns gas and people. Furniture, walls and items do not burn |
-| Firelocks, fire alarms, air alarms, vents, scrubbers, canisters | partial | `Atmos/Piping` | Real supply and waste networks. Heaters, freezers, pumps, filters and mixers cannot be operated. Pipes cannot be built |
+| Firelocks, fire alarms, air alarms, vents, scrubbers, canisters | partial | `Atmos/Piping` | Real supply and waste networks. Freezers run only at the crystal, on their tile and the ones beside it. Heaters, pumps, filters and mixers cannot be operated. Pipes cannot be built |
 | Breathing, tanks, pressure, temperature | done | `RespiratorSystem`, `BarotraumaSystem`, `TemperatureSystem` | |
-| Power: engine, storage, substations, APCs, devices | partial | `Power` | Networks split and join. The engine is an antimatter one that starts running; other generators are missing |
+| Power: engine, storage, substations, APCs, devices | partial | `Power` | Networks split and join. Antimatter engine, solar panels, portable generators and the crystal (its gas table, decay and output are ours). **Thermoelectric generator, singularity and Tesla are not built.** Solar panels and engines cannot be built by hand. Collectors need no plasma tanks |
 | Damage, critical state, death, stamina, blood | partial | `Damage`, `MobThresholds`, `Stamina`, `Bloodstream` | No rotting, no cloning. The dead can watch others or come back as new crew |
-| Medicine | partial | `Healing`, `HealthAnalyzer`, `Defibrillator` | Packs, gauze, blood, analyzer, defibrillator. No drugs, surgery or cryo |
+| Medicine | partial | `Healing`, `HealthAnalyzer`, `Defibrillator`, `CryoPod` | Packs, gauze, blood, analyzer, defibrillator, drugs, cryo pods. No surgery |
 | Melee and guns | partial | `Weapons` | Rates and damage tested within 5% for 14 weapons. Explosives from the shop work. No wielding or disarming. Revolvers load one round at a time, no speed loaders |
-| Building and repair | partial | `Recipes/Construction` | Girders, walls, reinforced walls, grilles, windows, tables, floors, lattice, cable. No airlocks, machines, boards, pipes or furniture |
-| Wire hacking | missing |  | |
+| Building and repair | partial | `Recipes/Construction` | Girders, walls, reinforced walls, grilles, windows, tables, floors, lattice, cable, machines, computers and doors from boards. No pipes or furniture. Built doors are plain or glass |
+| Wire hacking | partial | `Wires` | Colours laid afresh each round for doors, vending machines, computers and machines. Some SS14 wires are left out |
 | Falling into space | partial | | You drift and need a wall or a push. No jetpacks |
-| Food and drink | partial | `Nutrition`, `Kitchen` | Hunger, thirst, cooking in ovens, drinks machines, vending, drunkenness. A small set of recipes |
-| Botany | partial | `Botany` | Plant, water, harvest. No mutations, pests or fertiliser |
-| Medicine by injection | partial | `Injector` | Single-use pens and pills, with overdoses. No syringes, hyposprays or mixing |
-| Chemistry, science, cargo, silicon | missing |  | Milestone 5 |
+| Food and drink | partial | `Nutrition`, `Kitchen` | Hunger, thirst, 146 recipes in microwaves and ovens, drinks machines, vending, drunkenness |
+| Botany | partial | `Botany` | 72 plants, water, food, weeds, pests, mutagen, fertiliser, cross-pollination, seed extractor, kudzu. Water goes straight in and other reagents soak at 1 unit every 3 seconds. No sentient plants |
+| Medicine by injection | partial | `Injector` | Pens, pills, syringes, hyposprays, the hypopen, overdoses |
+| Chemistry | partial | `Reagents`, `Reactions` | 310 reactions, dispenser, ChemMaster, hotplate, grinder, smoke and foam. No splashing or skin contact, no centrifuge, holy or DNA reactions. Smoke does not block sight, and drowsiness is simplified |
+| Cargo | partial | `CargoProduct`, `CargoBounty` | 139 wares (102 not importable yet), 60 of 73 bounties, department accounts, mail, supply shuttle. The shuttle flies itself on our timing. No fragile, priority or late mail, and no skipping bounties |
+| Salvage | partial | `Salvage` | Magnet offers of rocks and wrecks, 17 ores, drill, ore processor. Rocks are held at the airlock. No expeditions or creatures |
+| Research and lathes | partial | `Research`, `Lathe` | 58 technologies, 423 recipes (16 not yet). No better machine parts, as in SS14 at this commit |
+| Anomalies | partial | `Anomaly` | Scanner, vessels, particles (the emitter aims itself), cores. No flesh, flora, liquid, shadow, tech or santa kinds, and no behaviours |
+| Artifacts | partial | `XenoArch` | Node chains, triggers, points. Many effects missing, no handheld ones |
+| Station AI | partial | `StationAi` | Sees by camera, works doors and machines, laws, 5-minute reserve without power. Laws are shared by the AI and all cyborgs unless emagged |
+| Cyborgs and robotics | partial | `Borgs` | Six kinds with built-in tools, battery, repair, emag, building one in SS14's order. No swapping of modules or cells, no brains from people. One positronic brain in stock |
+| Exosuits | missing |  | No mechs |
+| ID computer, alert levels, news | partial | `IdCardConsole`, `AlertLevel`, `MassMedia` | One held card at a time. A job change also changes the crew list. Alert levels change how the crew behave, not the shuttle's timing or the lights |
+| Bible, instruments, books | partial | `Bible`, `Instruments` | SS14's healing and miss chance; no familiar. Three tunes of our own; no MIDI |
 | Shuttle and round flow | partial | `EmergencyShuttle` settings | Called, recalled, docked for 3 minutes, 1 to 3 minutes of flight, automatic at 120 minutes or 70% dead. One shuttle design. Ours calls itself; no authorising an early launch and no escape pods |
 | Classic and Short Shift | done | own rule | Short halves only the large timers |
 | Traitors | partial | `Traitor` rule, `Objectives` | Head count, delay, 20 telecrystals and objective weights imported. Orders to steal, kill, protect, help, escape and die. No sabotage or station-wide orders, no codeword-only contact |
-| Traitor shop | partial | `uplink_catalog` | 40 of 158 listings. The other 118 need systems that do not exist yet; `content/generated/uplink.json` names them |
+| Traitor shop | partial | `uplink_catalog` | 46 of 159 listings; `content/generated/uplink.json` names the rest. Bots do not buy the newest five |
 | Evidence | partial | `Forensics` | Prints, fibres, blood on clothes and floors, scanner, pad. No DNA, camera footage or door logs |
 | Security | partial | `Cuffs`, `CriminalRecords` | Cuffs, searching, records, cell timers on the doors. No armoury sign-out or trials |
-| Accidents | partial | `events.yml` weights, delays and minimum crew | Meteors, gas leaks, solar flares, power faults, vent clogs, clerical errors, haywire machines, hallucinations. No ion storm, vermin, kudzu, anomalies or immovable rod |
+| Accidents | partial | `events.yml` weights, delays and minimum crew | Meteors, gas leaks, solar flares, power faults, vent clogs, clerical errors, haywire machines, hallucinations. Ion storms, kudzu and anomalies too. No vermin or immovable rod |
 | Explosions | partial | `ExplosionSystem` | Damage by distance, holes in the deck, broken walls. Emagged doors stay open to anyone |
 | Ghosts | partial | own layout | Watch anybody, talk to the dead, return as new crew. No haunting or special roles |
 | Ending | done | own text | Every role, order and result, key moments, statistics, and a line from each bot |

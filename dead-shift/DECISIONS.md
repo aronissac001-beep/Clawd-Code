@@ -53,3 +53,20 @@
 | The way out of the brig opens from inside without a card, and a cell door stays open once its time is up | Prisoners could otherwise never leave, whatever their sentence. SS14 relies on an officer walking them out |
 | A door without power can be forced bare-handed in 15 seconds | SS14 rule (`PryUnpowered`). Without it a blackout locked everybody in |
 | Crew stay on the docked shuttle in thin air and put on a mask | They used to run off it and miss it |
+| The supply shuttle flies itself, 45 seconds a trip | SS14 has somebody pilot it by hand. That needs a second control scheme on a phone |
+| A salvage rock is held against an airlock, with the shuttle gates bolted while nothing is docked, and paired airlock doors take turns | Nobody should have to steer in space by thumb, or empty the bay by accident |
+| Whoever touches a shuttle's doorway when it leaves is put back inside | A shoulder in the gate let people walk through the closing door into space |
+| The particle emitter aims itself at the anomaly; the radio says where anomalies and artifacts turn up; one of each is in the lab at the start | Science must have something to do in the first minute |
+| Artifact, asteroid floor, crystal and collector pictures are our own | SS14's are non-commercial or missing |
+| Laws belong to the station and are shared by the AI and all cyborgs; an emag rewrites one cyborg | One place to look, and one thing to fight over |
+| AI bots open doors for crew who ask, but not the armoury, vault, brig or their own core unless a head asks | A traitor should have to work for those |
+| A cyborg charges by standing beside the charger | Climbing in is one more button |
+| Growing things: water goes straight into a tray, anything else soaks in at one unit every three seconds | SS14's puddle rules would need a second tool |
+| The crystal's gas table, decay and output are ours. One emitter gives about 73 kW and two about 92, for ever if it is kept cold | The brief gives its damage; the rest had to be tuned so it cannot run away by itself |
+| With two emitters and no cooling it starts to crack after about three minutes and takes ten more to break | Long enough for a crew to notice, argue and fail |
+| The ID computer changes the one card in your hand, limited to what your own worn card opens. Anybody may write any job title | SS14's rule, without the two slots. A janitor can be called Captain; no door agrees |
+| Changing a card's job changes the crew list and what a bot does all day | "Hired" should mean something |
+| Alert levels do not change how fast the shuttle comes | SS14's selectable levels all give ten minutes. They change how the crew behave |
+| News goes to PDAs and the crew learn from it, true or not | A newspaper nobody believes is not a weapon |
+| Tunes are three short pieces of ours | SS14 plays MIDI files from the player's device |
+| An action that fails inside never ends the shift, and a test throws thousands of random ones at it | A bot laying a floor tile that had just been taken from its hand stopped a whole shift in testing |

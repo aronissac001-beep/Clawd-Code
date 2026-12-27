@@ -240,7 +240,7 @@ export class Room {
       }
       if (m.i.t === 'say') this.opt.said?.(me.body!.name, m.i.text);
       if (m.i.t === 'last') m.i.text = mask(clean(m.i.text));
-      if (m.i.t === 'set' && m.i.s != null) m.i.s = mask(String(m.i.s).slice(0, 260));
+      if (m.i.t === 'set' && m.i.s != null) m.i.s = mask(String(m.i.s).slice(0, m.i.do === 'publish' ? 2100 : 260));
       if (m.i.t === 'write') m.i.text = mask(String(m.i.text ?? ''));
       // Which moment their screen was showing: blows and shots look back that far, up to a cap.
       if (m.at != null) me.body!.lag = Math.max(0, Math.min(MAX_LAG, Math.round(this.w.tick - Number(m.at)) || 0));

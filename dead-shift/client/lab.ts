@@ -23,11 +23,11 @@ function use(id: string): string {
 }
 const parts = (o: Record<string, number>, cat?: string[]) => Object.entries(o).map(([k, n]) => `${n} ${nameOf(k)}${cat?.includes(k) ? ' (stays)' : ''}`).join(' + ');
 /** The chemistry book: medicines first, then everything else that can be mixed. */
-export function book(): HTMLElement {
+export function book(title = 'Recipe book'): HTMLElement {
   const all = KITCHEN.reactions.filter((r) => Object.keys(r.to).length && !/Foods|Drinks/.test('')).map((r) => ({ r, id: Object.keys(r.to)[0] })).filter((q) => KITCHEN.reagents[q.id]?.fx || !KITCHEN.reagents[q.id]?.thirst).sort((a, b) => (KITCHEN.reagents[b.id]?.med ?? 0) - (KITCHEN.reagents[a.id]?.med ?? 0) || nameOf(a.id).localeCompare(nameOf(b.id)));
   const list = h('ul', {}), find = h('input', { type: 'search', placeholder: 'Search the book', 'aria-label': 'Search the book' }) as HTMLInputElement;
   const fill = () => { const q = find.value.trim().toLowerCase(); list.replaceChildren(...all.filter((x) => !q || nameOf(x.id).toLowerCase().includes(q) || use(x.id).toLowerCase().includes(q)).slice(0, q ? 40 : 24).map(({ r, id }) => h('li', {}, drop(KITCHEN.reagents[id]?.color ?? '#fff'), h('span', {}, h('b', {}, nameOf(id)), h('small', {}, `${parts(r.from, r.cat)}${r.min ? `, heated to ${Math.round(r.min - 273.15)} °C` : ''}. ${use(id)}`))))); };
-  find.oninput = fill; fill(); return h('details', { class: 'book' }, h('summary', {}, 'Recipe book'), find, list);
+  find.oninput = fill; fill(); return h('details', { class: 'book' }, h('summary', {}, title), find, list);
 }
 const mem = { amount: 10, dose: 10, find: '', shelf: '', acct: '', field: '' };
 const WARES = cargo.wares as { id: string; cost: number; cat: string; name: string; desc: string }[];

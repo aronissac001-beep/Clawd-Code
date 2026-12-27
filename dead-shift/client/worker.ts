@@ -14,7 +14,7 @@ export function soloHost(send: (d: string | Uint8Array) => void, plan = '', mode
   const loop = () => {
     const now = performance.now();
     if (now - next > 250) next = now;
-    while (next <= now) { if (!paused) room.tick(); next += 50; }
+    while (next <= now) { next += 50; if (!paused) try { room.tick(); } catch (e) { console.error(e); } /* one bad moment must not end the shift */ }
   };
   const timer = setInterval(loop, 10);
   return {

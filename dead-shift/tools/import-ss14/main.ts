@@ -23,7 +23,7 @@ const skippedComponents = new Map<string, number>();
 const rebrand = (s: unknown) => {
   let t = typeof s === 'string' ? s : '';
   for (const [a, b] of brand.replace) t = t.split(a).join(b);
-  return t;
+  return t.replace(/\b([Aa]) (?=Undersigned)/g, '$1n ');
 };
 
 // ---- entity component translators -----------------------------------------

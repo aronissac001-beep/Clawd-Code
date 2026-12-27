@@ -135,7 +135,7 @@ export function tap(w: World, a: Ent, t: Ent): boolean {
     if ((held.def.cleans || held.def.residue) && wipe(w, a, t, held)) return true;
     if (held.def.fuse?.stick && !held.fuse && !t.holder && !t.def.item && !t.body) return plant(w, a, held, t.x, t.y);
     if (held.def.agent && t.def.idCard && t !== held) { held.access = [...new Set([...(held.access ?? []), ...(t.access ?? [])])]; w.tell(a.id, 'The card quietly copies its access.'); w.sound('id_swipe', a.x, a.y, 0.3, 3); return true; }
-    if (t.def.headset && /^EncryptionKey/.test(held.p)) { const ch = held.p.includes('Syndie') ? 'Syndicate' : held.p.replace(/^EncryptionKey/, ''); if (!Object.hasOwn(CHANNELS, ch)) return false; t.keys = [...new Set([...(t.keys ?? []), ch])]; w.remove(held); b.invVer++; w.sound('click', a.x, a.y, 0.4, 4); w.tell(a.id, `The headset can now hear ${ch === 'Syndicate' ? 'the other side' : ch}.`); return true; }
+    if (t.def.headset && held.def.keyChannels) { const l = held.def.keyChannels.filter((c) => Object.hasOwn(CHANNELS, c)), ch = l[0]; if (!ch) return false; t.keys = [...new Set([...(t.keys ?? []), ...l])]; w.remove(held); b.invVer++; w.sound('click', a.x, a.y, 0.4, 4); w.tell(a.id, `The headset can now hear ${ch === 'Syndicate' ? 'the other side' : ch === 'Binary' ? 'the machines talking among themselves' : l.join(', ')}.`); return true; }
   }
   if (held && !t.holder && (t.door || (!t.body && !t.def.item && !t.locker?.open))) { const did = workThing(w, a, held, t); if (did != null) return did; }
   if (t.door) { if (t.door.state === DOOR.open) return closeDoor(w, t); if (forceable(w, t)) return force(w, a, t); tryDoor(w, t, a); return true; }

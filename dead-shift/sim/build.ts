@@ -66,7 +66,7 @@ export function make(w: World, a: Ent, id: string, x: number, y: number): boolea
   }
   if (!Number.isFinite(x) || !Number.isFinite(y) || !w.inside(tx, ty) || tx < 2 || ty < 2 || tx > w.w - 3 || ty > w.h - 3) return false;
   if (!near(a, tx + 0.5, ty + 0.5)) return no('Too far away.');
-  if (id === 'lattice') return layFloor(w, a, it!, k);
+  if (id === 'lattice') return it?.def.stack?.type === 'MetalRod' ? layFloor(w, a, it, k) : no('That takes a metal rod, in your active hand.');
   const e = edgeOf(r!), wall = w.wallId(k), glass = r!.graph === 'Window';
   const occupied = () => [...w.near(tx + 0.5, ty + 0.5, 0.9)].some((o) => !o.holder && ((o.body && !o.body.inside && Math.abs(o.x - tx - 0.5) < 0.78 && Math.abs(o.y - ty - 0.5) < 0.78) || (!o.def.item && !o.body && Math.floor(o.x) === tx && Math.floor(o.y) === ty && (o.door || o.locker || o.def.layers?.includes('MachineLayer') || o.def.layers?.includes('TableLayer')))));
   const free = () => (wall !== w.wallId(k) ? 'Something changed there.' : !w.floor[k] ? 'It needs a floor to stand on.' : wall && !(glass && /Grille/.test(wall)) ? 'Something is already built there.' : occupied() ? 'Something is in the way.' : null);

@@ -56,7 +56,7 @@ function* carry(m: Mind, who: string): Task {
 }
 /** Fire comes back while something feeds it: shut any open canister near the flames. */
 function* shutValves(m: Mind, x: number, y: number, done: Set<number>): Task {
-  for (const c of m.mem.all(/Canister$/).filter((q) => !done.has(q.id) && Math.hypot(q.x - x, q.y - y) < 5).sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y)).slice(0, 3)) {
+  for (const c of m.mem.all(/^(?!Box|Pill).*Canister$/).filter((q) => !done.has(q.id) && Math.hypot(q.x - x, q.y - y) < 5).sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y)).slice(0, 3)) {
     m.brave = true; const ok = yield* go(m, c.x, c.y, 1.4, true); m.brave = false; if (!ok) continue; const h = m.body.feel().hands.findIndex((q) => !q); if (h >= 0) m.body.act({ t: 'hand', i: h as 0 | 1 }); else yield* free(m);
     m.body.act({ t: 'tap', id: c.id }); yield 4; const p = m.body.panel(); if (p?.kind === 'can') { done.add(c.id); if (p.open) { m.body.act({ t: 'set', id: c.id, do: 'valve' }); yield 4; m.body.act({ t: 'close' }); return true; } } m.body.act({ t: 'close' });
   }

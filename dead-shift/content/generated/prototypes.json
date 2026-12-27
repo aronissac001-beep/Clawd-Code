@@ -7490,7 +7490,7 @@
  "BedsheetSyndie": {
   "id": "BedsheetSyndie",
   "name": "Undersigned bedsheet",
-  "desc": "It has a Undersigned emblem and it has an aura of evil.",
+  "desc": "It has an Undersigned emblem and it has an aura of evil.",
   "sprite": [
    {
     "rsi": "Objects/Misc/bedsheets.rsi",
@@ -20889,6 +20889,103 @@
    "jobs": []
   }
  },
+ "ChemicalSynthesisKit": {
+  "id": "ChemicalSynthesisKit",
+  "name": "chemical synthesis kit",
+  "desc": "A starter kit for the aspiring chemist, includes two vials of vestine for all your criminal needs!",
+  "sprite": [
+   {
+    "rsi": "Objects/Storage/boxes.rsi",
+    "state": "box"
+   },
+   {
+    "rsi": "Objects/Storage/boxes.rsi",
+    "state": "vials"
+   }
+  ],
+  "depth": "Items",
+  "storage": {
+   "grid": [
+    [
+     0,
+     0,
+     3,
+     2
+    ]
+   ],
+   "maxSize": "Small"
+  },
+  "fill": {
+   "type": "all",
+   "children": [
+    {
+     "type": "item",
+     "id": "Beaker",
+     "min": 2,
+     "max": 2
+    },
+    {
+     "type": "item",
+     "id": "Dropper",
+     "min": 1,
+     "max": 1
+    },
+    {
+     "type": "item",
+     "id": "ClothingEyesGlassesChemical",
+     "min": 1,
+     "max": 1
+    },
+    {
+     "type": "item",
+     "id": "Syringe",
+     "min": 1,
+     "max": 1
+    },
+    {
+     "type": "item",
+     "id": "VestineChemistryVial",
+     "min": 2,
+     "max": 2
+    },
+    {
+     "type": "item",
+     "id": "ChemistryEmptyVial",
+     "min": 1,
+     "max": 1
+    }
+   ]
+  },
+  "graph": {
+   "id": "BoxCardboard",
+   "node": "boxcardboard"
+  },
+  "mats": {
+   "Cardboard": 100
+  },
+  "tags": [
+   "BoxCardboard"
+  ],
+  "item": {
+   "size": "Large",
+   "shape": [
+    [
+     0,
+     0,
+     2,
+     2
+    ]
+   ],
+   "sprite": "Objects/Storage/boxes.rsi"
+  },
+  "price": 10,
+  "layers": [],
+  "contraband": {
+   "level": "Syndicate",
+   "depts": [],
+   "jobs": []
+  }
+ },
  "ChemistIDCard": {
   "id": "ChemistIDCard",
   "name": "chemist ID card",
@@ -21755,6 +21852,63 @@
    "max": 30,
    "has": {
     "Left4Zed": 30
+   }
+  },
+  "tags": [
+   "Bottle"
+  ],
+  "mats": {
+   "Glass": 25
+  },
+  "food": {
+   "drink": true,
+   "bite": 5,
+   "delay": 1,
+   "keep": true,
+   "trash": []
+  },
+  "item": {
+   "size": "Tiny",
+   "sprite": "Objects/Specific/Chemistry/beaker.rsi"
+  },
+  "melee": {
+   "damage": {
+    "Blunt": 0
+   },
+   "rate": 1
+  },
+  "price": 0,
+  "hp": {
+   "n": 5,
+   "drops": [
+    {
+     "id": "ShardGlass",
+     "min": 0,
+     "max": 1
+    }
+   ],
+   "sound": "GlassBreak"
+  },
+  "layers": [],
+  "comps": [
+   "FitsInDispenser"
+  ]
+ },
+ "ChemistryBottleNocturine": {
+  "id": "ChemistryBottleNocturine",
+  "name": "bottle",
+  "desc": "A small bottle.",
+  "sprite": [
+   {
+    "rsi": "Objects/Specific/Chemistry/bottle.rsi",
+    "state": "bottle-1"
+   }
+  ],
+  "depth": "Items",
+  "soln": {
+   "max": 30,
+   "has": {
+    "Nocturine": 30
    }
   },
   "tags": [
@@ -89455,6 +89609,39 @@
   },
   "layers": []
  },
+ "EncryptionKeyBinarySyndicate": {
+  "id": "EncryptionKeyBinarySyndicate",
+  "name": "binary translator key",
+  "desc": "An Undersigned encryption key that translates binary signals used by silicons.",
+  "sprite": [
+   {
+    "rsi": "Objects/Devices/encryption_keys.rsi",
+    "state": "crypt_red"
+   },
+   {
+    "rsi": "Objects/Devices/encryption_keys.rsi",
+    "state": "ai_label"
+   }
+  ],
+  "depth": "Items",
+  "keyChannels": [
+   "Binary"
+  ],
+  "price": 1000,
+  "item": {
+   "size": "Small",
+   "sprite": "Objects/Devices/encryption_keys.rsi"
+  },
+  "layers": [],
+  "contraband": {
+   "level": "Syndicate",
+   "depts": [],
+   "jobs": []
+  },
+  "comps": [
+   "EncryptionKey"
+  ]
+ },
  "EncryptionKeyCargo": {
   "id": "EncryptionKeyCargo",
   "name": "cargo encryption key",
@@ -114272,6 +114459,72 @@
    "MachineBoard",
    "Circuitboard"
   ]
+ },
+ "Hypopen": {
+  "id": "Hypopen",
+  "name": "pen",
+  "desc": "A dark ink pen.",
+  "sprite": [
+   {
+    "rsi": "Objects/Misc/pens.rsi",
+    "state": "pen"
+   }
+  ],
+  "depth": "Items",
+  "needle": {
+   "take": [
+    5
+   ],
+   "wait": 0,
+   "per": 0
+  },
+  "price": 75,
+  "useSound": "/Audio/Items/pen_click.ogg",
+  "item": {
+   "size": "Tiny",
+   "heldPrefix": "pen",
+   "sprite": "Objects/Misc/pens.rsi"
+  },
+  "tags": [
+   "Write",
+   "Pen"
+  ],
+  "mats": {
+   "Steel": 25
+  },
+  "layers": [],
+  "soln": {
+   "max": 10,
+   "has": {}
+  },
+  "comps": [
+   "Injector"
+  ]
+ },
+ "HypopenBox": {
+  "id": "HypopenBox",
+  "name": "hypopen box",
+  "desc": "A small box containing a hypopen. Packaging disintegrates when opened, leaving no evidence behind.",
+  "sprite": [
+   {
+    "rsi": "Objects/Storage/penbox.rsi",
+    "state": "hypopen"
+   }
+  ],
+  "depth": "Items",
+  "item": {
+   "size": "Tiny",
+   "sprite": "Objects/Storage/penbox.rsi"
+  },
+  "unwrap": [
+   "Hypopen"
+  ],
+  "layers": [],
+  "contraband": {
+   "level": "Syndicate",
+   "depts": [],
+   "jobs": []
+  }
  },
  "Hypospray": {
   "id": "Hypospray",
@@ -141097,7 +141350,7 @@
  "PlushieNuke": {
   "id": "PlushieNuke",
   "name": "nukie plushie",
-  "desc": "A stuffed toy that resembles a Undersigned nuclear operative. The tag claims operatives to be purely fictitious.",
+  "desc": "A stuffed toy that resembles an Undersigned nuclear operative. The tag claims operatives to be purely fictitious.",
   "sprite": [
    {
     "rsi": "Objects/Fun/Plushies/nukie.rsi",
@@ -155353,7 +155606,7 @@
  "SyndieMiniBomb": {
   "id": "SyndieMiniBomb",
   "name": "Undersigned minibomb",
-  "desc": "A Undersigned-manufactured explosive used to stow destruction and cause chaos.",
+  "desc": "An Undersigned-manufactured explosive used to stow destruction and cause chaos.",
   "sprite": [
    {
     "rsi": "Objects/Weapons/Grenades/syndgrenade.rsi",
@@ -155402,7 +155655,7 @@
  "SyndieTrickyBomb": {
   "id": "SyndieTrickyBomb",
   "name": "Undersigned trickybomb",
-  "desc": "A Undersigned-manufactured explosive used to make an excellent distraction.",
+  "desc": "An Undersigned-manufactured explosive used to make an excellent distraction.",
   "sprite": [
    {
     "rsi": "Objects/Weapons/Grenades/syndgrenade.rsi",
@@ -156352,7 +156605,7 @@
  "TargetSyndicate": {
   "id": "TargetSyndicate",
   "name": "Undersigned target",
-  "desc": "A shooting target. This one is a Undersigned agent.",
+  "desc": "A shooting target. This one is an Undersigned agent.",
   "sprite": [
    {
     "rsi": "Objects/Specific/Security/target.rsi",
@@ -159127,7 +159380,7 @@
  "ToyFigurineFootsoldier": {
   "id": "ToyFigurineFootsoldier",
   "name": "Undersigned footsoldier figure",
-  "desc": "A figurine depicting the outfit of a Undersigned footsoldier.",
+  "desc": "A figurine depicting the outfit of an Undersigned footsoldier.",
   "sprite": [
    {
     "rsi": "Objects/Fun/figurines.rsi",
@@ -163049,6 +163302,64 @@
   "price": 100,
   "tags": [
    "Structure"
+  ]
+ },
+ "VestineChemistryVial": {
+  "id": "VestineChemistryVial",
+  "name": "vial",
+  "desc": "A small vial.",
+  "sprite": [
+   {
+    "rsi": "Objects/Specific/Chemistry/vial.rsi",
+    "state": "icon_empty",
+    "key": "OpenableVisuals.Layer"
+   }
+  ],
+  "depth": "Items",
+  "soln": {
+   "max": 30,
+   "has": {
+    "Vestine": 30
+   }
+  },
+  "tags": [
+   "CentrifugeCompatible"
+  ],
+  "item": {
+   "size": "Tiny",
+   "sprite": "Objects/Specific/Chemistry/vial.rsi"
+  },
+  "price": 100,
+  "hp": {
+   "n": 5,
+   "mod": "FlimsyGlass",
+   "drops": [
+    {
+     "id": "ShardGlass",
+     "min": 0,
+     "max": 1
+    }
+   ]
+  },
+  "mats": {
+   "Glass": 25
+  },
+  "melee": {
+   "damage": {
+    "Blunt": 0
+   },
+   "rate": 1
+  },
+  "food": {
+   "drink": true,
+   "bite": 5,
+   "delay": 1,
+   "keep": true,
+   "trash": []
+  },
+  "layers": [],
+  "comps": [
+   "FitsInDispenser"
   ]
  },
  "VimHarness": {

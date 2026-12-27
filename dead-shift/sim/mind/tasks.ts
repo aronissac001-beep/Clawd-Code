@@ -206,6 +206,7 @@ export function* mendTile(m: Mind, k: number): Task {
   for (let i = 0; i < 9; i++) {
     const t = m.mem.tiles.get(k), floor = t ? t.floor : 'x', wall = t ? t.wall : want, now = wallKindOf(wall || undefined); let re: RegExp, name: string, build = '';
     if (map.floor[k] && !floor) { re = /^PartRodMetal/; name = 'metal rods'; build = 'lattice'; } else if (map.floor[k] && floor === 'Lattice') { re = /^FloorTileItemSteel/; name = 'floor tiles'; }
+    else if (kind === 1 && wall === 'ReinforcedGirder') { re = /^Wirecutter/; name = 'wirecutters'; } // the heavy plate has to come off before steel will do
     else if (kind === 1 && now !== 1) { re = /^SheetSteel/; name = 'steel'; build = now === 3 && /Girder/.test(wall) ? '' : 'girder'; } else if (kind === 2 && now !== 2) { re = /^Sheet(R)?Glass/; name = 'glass'; build = 'window'; } else return true;
     if (build === 'girder' && wall) return false;
     let mat: Item | null = null;

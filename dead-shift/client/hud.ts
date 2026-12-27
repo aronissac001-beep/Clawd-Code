@@ -10,7 +10,7 @@ import { icon, portrait } from './atlas.ts';
 import { $, buzz, glyph, h, settings } from './dom.ts';
 import { keep, store } from './net.ts';
 import type { Shift } from './round.ts';
-import guide from '../content/ours/guide.json' with { type: 'json' };
+import { PAGES as guide, guidebook } from './guide.ts';
 
 type Send = (m: object) => void;
 interface Inv { active: 0 | 1; hands: (ItemView | null)[]; slots: Record<string, ItemView>; ch: string[]; pull: string | null }
@@ -364,7 +364,7 @@ export class Hud {
     const D = MAP.dock; if (D && /called|docked/.test(this.shift.ship.state)) box.append(h('span', { class: 'dock', style: { left: `${((D.in % MAP.w) / MAP.w) * 100}%`, top: `${(Math.floor(D.in / MAP.w) / rows) * 100}%` } }, 'Shuttle'));
     return h('div', {}, box, h('p', { class: 'hint' }, `You are in ${areaAt(this.st.x, this.st.y)?.name ?? 'a doorway'}.`));
   }
-  private guideList() { return h('div', { class: 'guide' }, guide.map((p) => h('details', { open: p.id === this.page }, h('summary', {}, p.title), p.text.map((t) => h('p', {}, t))))); }
+  private guideList() { return guidebook(this.page, this.job); }
   private page = 'start';
   openGuide(id: string) { this.page = id; this.tab = 'Guide'; this.open('pda'); }
   private drawGuide() { this.frame('Guide', this.guideList()); }

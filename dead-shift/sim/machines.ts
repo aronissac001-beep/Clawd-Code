@@ -24,7 +24,7 @@ import { benchRun } from './chem.ts';
 
 const at = (w: World, e: Ent) => w.at(Math.floor(e.x), Math.floor(e.y));
 const STATUSES: Status[] = ['none', 'suspected', 'wanted', 'detained', 'paroled', 'discharged'];
-export const PANELS = /^(APC|SMES|Substation|AirAlarm|AmeController|PortableGenerator)|Canister$|^Computer(Id$|MassMedia|Comms|EmergencyShuttle|CriminalRecords|StationRecords|CargoOrders|SurveillanceCamera|SolarControl|Crystal|RoboticsControl|CargoBounty|ShuttleCargo|ResearchAndDevelopment|AnalysisConsole)|^MachineAPE|^SalvageMagnet|^ResearchAndDevelopmentServer/;
+export const PANELS = /^(APC|SMES|Substation|AirAlarm|AmeController|PortableGenerator)|(?<!Pill)Canister$|^Computer(Id$|MassMedia|Comms|EmergencyShuttle|CriminalRecords|StationRecords|CargoOrders|SurveillanceCamera|SolarControl|Crystal|RoboticsControl|CargoBounty|ShuttleCargo|ResearchAndDevelopment|AnalysisConsole)|^MachineAPE|^SalvageMagnet|^ResearchAndDevelopmentServer/;
 
 /** The floor in front of something fixed to a wall. */
 export function frontOf(w: World, e: Ent): number {
@@ -41,7 +41,7 @@ export function use(w: World, a: Ent, t: Ent, held?: Ent): boolean | null {
   if (held) { const did = feed(w, a, t, held); if (did != null) return did; }
   if (held) { const did = feedGen(w, a, t, held); if (did != null) return did; }
   if (PANELS.test(t.p) || t.def.lathe) {
-    if (/Canister$/.test(t.p) && held?.def.tank && held.air) { // topping a tank up
+    if (t.def.canister && held?.def.tank && held.air) { // topping a tank up
       const room = (1013.25 * held.air.v) / (8.314 * held.air.t) - total(held.air.m); if (room <= 0) return no('The tank is full.');
       pour(t.air!, held.air, Math.min(room, Math.max(0, (pressureOf(t.air!) - pressureOf(held.air)) * held.air.v) / (8.314 * t.air!.t))); w.sound('hiss', t.x, t.y, 0.6); w.tell(a.id, `Tank at ${Math.round(pressureOf(held.air))} kPa.`); return true;
     }
@@ -108,7 +108,7 @@ export function device(w: World, a: Ent, t: Ent, what: string, v: number, s = ''
   if (/^SMES/.test(t.p)) { if (what === 'out') { t.on = t.on === false; return done('output'); } if (what === 'in') { t.valve = t.valve === false; return done('input'); } if (what === 'rate' && Number.isFinite(v)) { t.mode = Math.max(5000, Math.min(150000, Math.round(v))); return done(`charge rate ${t.mode}`); } }
   if (/^AirAlarm/.test(t.p) && what === 'mode' && v >= FILTER && v <= OFF) { if (t.powered === false || locked()) return false; const area = areaOf(w, t); setAlarm(w, area, v | 0); for (const id of w.machines) { const o = w.get(id)!; if (/^AirAlarm/.test(o.p) && areaOf(w, o) === area) w.touch(o); } return done(`air alarm mode ${v}`); }
   if (/^AmeController/.test(t.p)) { if (locked()) return false; if (what === 'on') { t.on = !t.on; w.sound(t.on ? 'power_on' : 'power_off', t.x, t.y, 0.8, 12); return done(t.on ? 'engine on' : 'engine off'); } if (what === 'level' && Number.isFinite(v)) { t.level = Math.max(0, Math.min(6, Math.round(v))); return done(`injecting ${t.level}`); } }
-  if (/Canister$/.test(t.p)) { if (what === 'valve') { t.valve = !t.valve; w.sound('hiss', t.x, t.y, 0.8); return done(t.valve ? 'valve opened' : 'valve shut'); } if (what === 'rate' && Number.isFinite(v)) { t.level = Math.max(10, Math.min(t.def.canister!.max, Math.round(v))); return done(`release ${t.level} kPa`); } }
+  if (t.def.canister) { if (what === 'valve') { t.valve = !t.valve; w.sound('hiss', t.x, t.y, 0.8); return done(t.valve ? 'valve opened' : 'valve shut'); } if (what === 'rate' && Number.isFinite(v)) { t.level = Math.max(10, Math.min(t.def.canister!.max, Math.round(v))); return done(`release ${t.level} kPa`); } }
   return false;
 }
 
@@ -127,7 +127,7 @@ export function panelOf(w: World, e: Ent, a?: Ent): object | null {
   if (/^Substation/.test(e.p)) return { kind: 'sub', pct: pct(), load: Math.round(e.level ?? 0) };
   if (/^AirAlarm/.test(e.p)) { const area = areaOf(w, e), g = gridOf(w), here = g.vents.filter((v) => w.map.area[at(w, v)] === area); return { kind: 'alarm', area: w.map.areas[area - 1]?.name ?? '', ...readAir(w, frontOf(w, e)), mode: alarmMode(w, area), locked: here.some((v) => v.valve), vents: here.filter((v) => /Pump/.test(v.p)).length, up: here.filter((v) => v.on).length }; }
   if (/^AmeController/.test(e.p)) return { kind: 'ame', on: !!e.on, level: e.level ?? 0, fuel: Math.round((e.charge ?? 0) / 10), power: Math.round(enginePower(e)) };
-  if (/Canister$/.test(e.p)) { const n = total(e.air!.m); return { kind: 'can', kpa: Math.round(pressureOf(e.air!)), open: !!e.valve, rate: e.level ?? 101, max: Math.round(e.def.canister!.max), mix: GASES.map((g, i) => [g, Math.round((e.air!.m[i] / (n || 1)) * 100)]).filter(([, v]) => (v as number) > 0) }; }
+  if (e.def.canister) { const n = total(e.air!.m); return { kind: 'can', kpa: Math.round(pressureOf(e.air!)), open: !!e.valve, rate: e.level ?? 101, max: Math.round(e.def.canister!.max), mix: GASES.map((g, i) => [g, Math.round((e.air!.m[i] / (n || 1)) * 100)]).filter(([, v]) => (v as number) > 0) }; }
   const food = foodPanel(w, e); if (food) return food;
   if (e.def.scanner === 'gas') return { kind: 'gas', ...readAir(w, at(w, w.owner(e))) };
   return null;

@@ -2,10 +2,10 @@
 
 Source commit `0dda6d2266d54c45aa5137e77d93f23666045f3d` (2218 files, 22132 prototypes read).
 
-- Imported entities: 3387
+- Imported entities: 3393
 - Imported jobs: 38
 - Imported tiles: 29
-- Entities in the source not imported yet: 7783
+- Entities in the source not imported yet: 7777
 
 ## Warnings
 - plant mutation left out: Sentient
@@ -15,52 +15,52 @@ These exist in the source data and have no behaviour in this build yet.
 
 | Component | Entities |
 |---|---|
-| Clickable | 3371 |
-| InteractionOutline | 3274 |
-| Pullable | 3274 |
-| GravityAffected | 3174 |
-| Animateable | 3011 |
-| Rotatable | 2927 |
-| DamageOnHighSpeedImpact | 2782 |
-| MovedByPressure | 2781 |
-| CollisionWake | 2743 |
-| EmitSoundOnLand | 2727 |
-| DamageExaminable | 2727 |
-| EmitSoundOnCollide | 2726 |
+| Clickable | 3377 |
+| InteractionOutline | 3280 |
+| Pullable | 3280 |
+| GravityAffected | 3180 |
+| Animateable | 3017 |
+| Rotatable | 2933 |
+| DamageOnHighSpeedImpact | 2788 |
+| MovedByPressure | 2787 |
+| CollisionWake | 2749 |
+| EmitSoundOnLand | 2733 |
+| DamageExaminable | 2733 |
+| EmitSoundOnCollide | 2732 |
 | FlavorProfile | 1153 |
-| Injurable | 975 |
-| SpaceGarbage | 586 |
-| RefillableSolution | 549 |
-| InjectableSolution | 545 |
+| Injurable | 977 |
+| SpaceGarbage | 588 |
+| RefillableSolution | 552 |
+| InjectableSolution | 546 |
 | Anchorable | 499 |
-| UseDelay | 354 |
+| UseDelay | 355 |
 | DeviceNetwork | 346 |
 | WirelessNetwork | 324 |
-| DamageOtherOnHit | 306 |
+| DamageOtherOnHit | 308 |
 | GuideHelp | 301 |
-| Spillable | 258 |
-| DamageOnLand | 250 |
+| Spillable | 260 |
+| DamageOnLand | 252 |
 | Speech | 247 |
-| ExaminableSolution | 243 |
+| ExaminableSolution | 246 |
 | PaperLabel | 243 |
 | Paintable | 235 |
 | Weldable | 233 |
-| DrainableSolution | 224 |
-| DrawableSolution | 223 |
-| SolutionTransfer | 222 |
+| DrainableSolution | 226 |
+| DrawableSolution | 225 |
+| SolutionTransfer | 224 |
 | ActivatableUI | 216 |
-| DnaSubstanceTrace | 189 |
-| MixableSolution | 185 |
-| SolutionItemStatus | 185 |
+| DnaSubstanceTrace | 191 |
+| MixableSolution | 187 |
+| SolutionItemStatus | 187 |
 | LightningTarget | 183 |
-| SolutionAppearance | 181 |
+| SolutionAppearance | 183 |
 | PlaceableSurface | 178 |
 | RequireProjectileTarget | 178 |
 | ExtensionCableReceiver | 175 |
 | ContainerAir | 170 |
 | MeleeSound | 167 |
-| TrashOnSolutionEmpty | 165 |
-| SolutionContainerVisuals | 162 |
+| TrashOnSolutionEmpty | 167 |
+| SolutionContainerVisuals | 164 |
 | ResistLocker | 162 |
 | DeviceLinkSink | 145 |
 | StationLimitedNetwork | 144 |
@@ -72,19 +72,19 @@ These exist in the source data and have no behaviour in this build yet.
 | FoodSequenceElement | 139 |
 | Circuitboard | 129 |
 | StationAiWhitelist | 126 |
-| Label | 124 |
+| Label | 126 |
 | SecretStash | 122 |
 | StealTarget | 121 |
 | GroupExamine | 118 |
-| Openable | 113 |
+| Openable | 114 |
 | ExplosionResistance | 111 |
 | EmitSoundOnTrigger | 102 |
 | AnimationPlayer | 98 |
 | ToolOpenable | 97 |
-| Shakeable | 94 |
-| PressurizedSolution | 93 |
-| Sealable | 93 |
-| FitsInDispenser | 89 |
+| Shakeable | 95 |
+| PressurizedSolution | 94 |
+| Sealable | 94 |
+| FitsInDispenser | 91 |
 | PlacementReplacement | 88 |
 | Material | 87 |
 | Airtight | 86 |

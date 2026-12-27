@@ -180,7 +180,7 @@
    "id": "UplinkToolbox",
    "item": "ToolboxSyndicateFilled",
    "name": "Toolbox",
-   "desc": "A full compliment of tools for the mechanically inclined traitor. Includes a pair of insulated combat gloves and a Undersigned gas mask as well.",
+   "desc": "A full compliment of tools for the mechanically inclined traitor. Includes a pair of insulated combat gloves and an Undersigned gas mask as well.",
    "cost": 2,
    "cat": "Disruption"
   },
@@ -244,7 +244,7 @@
    "id": "UplinkBribe",
    "item": "BriefcaseSyndieLobbyingBundleFilled",
    "name": "Lobbying Bundle",
-   "desc": "Thirty thousand unmarked spesos for dubiously-legal investments. Comes with a Undersigned encryption key, insulated combat gloves and flashproof sunglasses. Real or counterfeit? Yes.",
+   "desc": "Thirty thousand unmarked spesos for dubiously-legal investments. Comes with an Undersigned encryption key, insulated combat gloves and flashproof sunglasses. Real or counterfeit? Yes.",
    "cost": 4,
    "cat": "Deception"
   },
@@ -329,6 +329,46 @@
    "desc": "Handed out to the bravest souls who survived the \"atomic twister\" ride at Undersignedland.",
    "cost": 20,
    "cat": "Pointless"
+  },
+  {
+   "id": "UplinkHypopen",
+   "item": "HypopenBox",
+   "name": "Hypopen",
+   "desc": "A chemical hypospray disguised as a pen, capable of instantly injecting up to 10u of reagents. Takes a moment to refill it, so plan accordingly!",
+   "cost": 6,
+   "cat": "Chemicals"
+  },
+  {
+   "id": "UplinkNocturineChemistryBottle",
+   "item": "ChemistryBottleNocturine",
+   "name": "Nocturine Bottle",
+   "desc": "A chemical that puts your target straight to sleep. Frequently bought with the Hypodarts or Hypopen.",
+   "cost": 4,
+   "cat": "Chemicals"
+  },
+  {
+   "id": "UplinkChemistryKitBundle",
+   "item": "ChemicalSynthesisKit",
+   "name": "Chemical Synthesis Kit",
+   "desc": "A starter kit for the aspiring chemist, includes two vials of vestine for all your criminal needs!",
+   "cost": 3,
+   "cat": "Chemicals"
+  },
+  {
+   "id": "UplinkAntimovCircuitBoard",
+   "item": "AntimovCircuitBoard",
+   "name": "Antimov Law Circuit",
+   "desc": "A very dangerous Lawset to use when you want to cause the A.I. to murder all station inhabitants, use with caution.",
+   "cost": 24,
+   "cat": "Disruption"
+  },
+  {
+   "id": "UplinkBinaryTranslatorKey",
+   "item": "EncryptionKeyBinarySyndicate",
+   "name": "Binary Translator Key",
+   "desc": "Lets you tap into the silicons' binary channel. Don't talk on it though, at least not without a voice mask.",
+   "cost": 1,
+   "cat": "Deception"
   }
  ],
  "missing": [
@@ -345,17 +385,13 @@
   "Rifle magazine (.20 rifle)",
   "Ammunition box (.60 antimateriel)",
   "Ammo Bundle",
-  "Hypopen",
   "Hypodart",
-  "Chemical Synthesis Kit",
   "Undersigned Zombie Bundle",
-  "Nocturine Bottle",
   "Undersigned Smokes Packet",
   "Marrowfield Medical Bundle",
   "Adaptive Undersigned ID Card",
   "Stealth Box",
   "Chameleon Projector",
-  "Binary Translator Key",
   "Palimpsest Pen",
   "Decoy Undersigned Bomb",
   "Decoy Undersigned Bomb",
@@ -368,7 +404,6 @@
   "Martyr Cyborg Module",
   "Slipocalypse Clustersoap",
   "Syndi Law Circuit Kit",
-  "Antimov Law Circuit",
   "Surplus Crate",
   "Basic Operative Bundle",
   "Singularity Beacon",

@@ -2017,6 +2017,22 @@
    "name": "hyperzine",
    "color": "#9A040E"
   },
+  "Nocturine": {
+   "rate": 0.5,
+   "fx": [
+    {
+     "k": "speed",
+     "v": 0.65
+    },
+    {
+     "min": 8,
+     "k": "sleep",
+     "v": 9
+    }
+   ],
+   "name": "nocturine",
+   "color": "#128e80"
+  },
   "Epinephrine": {
    "med": 1,
    "rate": 0.5,
@@ -3332,6 +3348,36 @@
    "name": "leporazine",
    "color": "#ff7db5"
   },
+  "Vestine": {
+   "plant": [
+    [
+     "Toxins",
+     10,
+     1,
+     0
+    ]
+   ],
+   "rate": 0.5,
+   "fx": [
+    {
+     "min": 5,
+     "k": "jitter",
+     "v": 2
+    },
+    {
+     "k": "speed",
+     "v": 0.8
+    },
+    {
+     "d": {
+      "Asphyxiation": 1,
+      "Bloodloss": 1
+     }
+    }
+   ],
+   "name": "vestine",
+   "color": "#435166"
+  },
   "Haloperidol": {
    "med": 1,
    "rate": 0.5,
@@ -4248,6 +4294,11 @@
    "name": "carbon dioxide",
    "color": "#66ff33"
   },
+  "Miniozine": {
+   "med": 1,
+   "name": "Miniozine",
+   "color": "#d44e99"
+  },
   "Ragorium": {
    "name": "Ragorium",
    "color": "#b32e35"
@@ -4490,6 +4541,18 @@
    ],
    "name": "sodium polyacrylate",
    "color": "#F0F0F0"
+  },
+  "Tazinide": {
+   "rate": 2,
+   "fx": [
+    {
+     "p": 0.5,
+     "k": "shock",
+     "v": 1
+    }
+   ],
+   "name": "tazinide",
+   "color": "#FDD023"
   },
   "ArtifactGlue": {
    "rate": 0.5,
@@ -6596,6 +6659,19 @@
    "name": "impedrezene",
    "color": "#215263",
    "drunk": 1
+  },
+  "Lexorin": {
+   "rate": 0.5,
+   "fx": [
+    {
+     "d": {
+      "Asphyxiation": 5,
+      "Bloodloss": 5
+     }
+    }
+   ],
+   "name": "lexorin",
+   "color": "#6b0007"
   },
   "Mannitol": {
    "med": 1,
@@ -9065,6 +9141,39 @@
    }
   },
   {
+   "id": "Miniozine",
+   "from": {
+    "Cognizine": 5,
+    "Vestine": 5,
+    "Blood": 5
+   },
+   "to": {
+    "Miniozine": 5
+   }
+  },
+  {
+   "id": "MiniozineSlime",
+   "from": {
+    "Cognizine": 5,
+    "Vestine": 5,
+    "Slime": 5
+   },
+   "to": {
+    "Miniozine": 5
+   }
+  },
+  {
+   "id": "MiniozineSap",
+   "from": {
+    "Cognizine": 5,
+    "Vestine": 5,
+    "Sap": 5
+   },
+   "to": {
+    "Miniozine": 5
+   }
+  },
+  {
    "id": "Ragorium",
    "from": {
     "Lipozine": 5,
@@ -9371,6 +9480,18 @@
    "min": 370
   },
   {
+   "id": "Stimulants",
+   "from": {
+    "Ephedrine": 1,
+    "Vestine": 1,
+    "Oxygen": 2
+   },
+   "to": {
+    "Stimulants": 2
+   },
+   "min": 370
+  },
+  {
    "id": "Ephedrine",
    "from": {
     "Oil": 1,
@@ -9381,6 +9502,17 @@
    "to": {
     "Ephedrine": 4
    }
+  },
+  {
+   "id": "MuteToxin",
+   "from": {
+    "Vestine": 2,
+    "SpaceGlue": 2
+   },
+   "to": {
+    "MuteToxin": 2
+   },
+   "min": 370
   },
   {
    "id": "ChloralHydrate",
@@ -9488,6 +9620,16 @@
    },
    "to": {
     "SodiumPolyacrylate": 4
+   }
+  },
+  {
+   "id": "Tazinide",
+   "from": {
+    "Licoxide": 1,
+    "Vestine": 1
+   },
+   "to": {
+    "Tazinide": 1
    }
   },
   {
@@ -11566,6 +11708,17 @@
    "min": 370
   },
   {
+   "id": "Lexorin",
+   "from": {
+    "HeartbreakerToxin": 1,
+    "Plasma": 1,
+    "Vestine": 1
+   },
+   "to": {
+    "Lexorin": 2
+   }
+  },
+  {
    "id": "Lipozine",
    "from": {
     "TableSalt": 1,
@@ -12226,6 +12379,16 @@
    },
    "to": {
     "Diphenylmethylamine": 3
+   }
+  },
+  {
+   "id": "Nocturine",
+   "from": {
+    "Impedrezene": 2,
+    "Vestine": 1
+   },
+   "to": {
+    "Nocturine": 1
    }
   },
   {

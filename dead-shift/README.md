@@ -1,7 +1,7 @@
 # Dead Shift
 
 A multiplayer space-station game for phone browsers. You take a job on Overdue Station and bots fill the rest of the crew.
-**Status: milestone 4 of 7, "First real round".** A shift now has traitors with orders and a hidden shop, evidence and security, accidents, an evacuation shuttle, ghosts, and an ending that names everybody. Bots play every side by the same rules as people. Chemistry, science, cargo and the other threats are not built yet. See `PARITY.md` for exactly what exists.
+**Status: milestone 5 of 7, "Full departments".** Every job has work that matters: chemistry, cargo and salvage, research, anomalies and artifacts, wire hacking and building machines, a station AI and cyborgs with laws, plant breeding, solar panels and an unstable crystal, hiring, alert levels and a newspaper. Bots do all of it by the same rules as people. Other threats are not built yet. See `PARITY.md` for exactly what exists.
 
 ## Play
 
@@ -46,6 +46,7 @@ In development, `npm run dev` and a solo shift show a **Minds** button: what eac
 | Command | What it covers |
 |---|---|
 | `npm test` | Simulation, rooms, reconnect, information leaks, determinism, cheating input |
+| `node tests/fuzz.ts [seed] [steps]` | Random actions with random things in hand, looking for crashes |
 | `npm run e2e` | After a build. Two phones trade, one drops off for 17 s and returns; touch controls; at 360×640, 390×844 and 844×390. Screenshots go to `shots/` |
 | `npm run e2e:breach` | The milestone 2 playthrough at the three phone sizes, about two and a half minutes: suit up, smash a window, lose the air, get hurt, mend it, refill the room |
 | `node tools/bench-gas.ts` | Gas cost with the whole station on fire |
