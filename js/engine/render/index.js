@@ -377,6 +377,7 @@ export class Renderer {
     this.terrain.setSeason(seasonOf(s.tick));
     this.bakes0 = this.terrain.st.bakes;
     this.terrain.draw(g, view, z, cam.x, cam.y);
+    if (this.terrain.filling) cam.moving = true;   // the ground in view is not all painted: full frame rate until it is, paused too
     this.weather.update(s, this.time);
     ctx.fires = this.weather.fire; ctx.lowDetail = lod.calm;
     this.weather.drawGround(g, s, view, ctx);   // W5.4 puddles, snow cover, footprints, scorched tiles (under the entities)

@@ -354,6 +354,7 @@ export class TerrainLayer {
     this.heldCeiling = 72 * 1048576;
     this.st = { bakes: 0, bakeMs: 0, bakeMax: 0, evictions: 0, patches: 0, patchSkips: 0, patchMs: 0, placeholderRects: 0, blankRects: 0, failed: 0, released: 0,
       phBuilds: 0, phMs: 0, prebakes: 0, uniformRects: 0, scrubFrames: 0, levelSwitches: 0, missing: 0 };
+    this.filling = false;   // the last draw painted a chunk and others in view still wait
   }
 
   /**
@@ -720,6 +721,7 @@ export class TerrainLayer {
         this.st.missing--;
       }
     }
+    this.filling = baked > 0 && this.st.missing > 0;
     // a season (or W7.2 wet-ground) change: one visible chunk a frame rebakes in place (no new chunk waited this frame)
     if (stale >= 0 && !need.length) {
       const cx = keyX(stale), cy = keyY(stale), old = m.get(stale), e = this.bake(this.band, cx, cy);
