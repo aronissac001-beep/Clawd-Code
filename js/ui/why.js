@@ -121,11 +121,11 @@ export function frameWhy(s, b) {
   }
   return null;
 }
-/** Can nobody get to a planned piece (the way in is shut, or there is none yet)? The builders pass it by. */
+/** Can nobody get to a planned piece (the way in is shut, or there is none yet)? The builders pass it by. A wall light takes no tile: not judged. */
 export function cutOff(s, b) {
   const own = footprint(s, b), beside = own.flatMap((i) => [i, i + 1, i - 1, i + W, i - W]).filter((i) => passable(s, i, 0));
   const comps = new Set(s.col.filter((c) => c.hp && !c.hp.dead).map((c) => compOf(s, colTile(c), 0)));
-  return comps.size > 0 && !beside.some((i) => comps.has(compOf(s, i, 0)));
+  return own.length > 0 && comps.size > 0 && !beside.some((i) => comps.has(compOf(s, i, 0)));
 }
 const FOOD_CATS = new Set(['meals', 'rawfood', 'preserved']);
 /**

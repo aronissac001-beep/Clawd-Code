@@ -118,7 +118,8 @@ test('a brazier may not shut the door of a bedroom, and a plan nobody can get to
   atLevelOf(z, () => addBuilding(s, 'brazier', ox + 1, oy + 2, 0, 'wood', { st: 'done' }));
   tick(s);
   assert.ok(cutOff(s, bed));
-  assert.match(nextSteps(s, {}, 99).find((x) => x.id === 'waits').text, /Nobody can get to it/);
+  assert.equal(cutOff(s, atLevelOf(z, () => addBuilding(s, 'wall_torch', ox + 4, oy + 2, 3, null))), false, 'a wall light takes no tile of its own');
+  assert.match(nextSteps(s, {}, 99).find((x) => x.id === 'waits').text, /nobody can get to it/);
 });
 
 test('no step arms a tool for what is not learned yet: fuel for the bloomery comes from known coal', () => {

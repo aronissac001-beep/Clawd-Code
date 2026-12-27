@@ -511,7 +511,8 @@ export function mountShell(root, api) {
     alertKey = key;
     clear(alerts);
     // with levels the stack sits above the capsule: 3 (2 with the peek card, 2 in landscape) plus "+N" (4.1)
-    const vis = list.slice(0, deep ? (ui.landscape || ui.peek ? 2 : 3) : SIZES.alertsVisible);
+    const room = deep ? (ui.landscape || ui.peek ? 2 : 3) : SIZES.alertsVisible, vis = list.slice(0, room), next = list.find((a) => a.id === 'next');
+    if (next && !vis.includes(next) && vis[room - 1].tone !== 'bad') vis[room - 1] = next;   // the crown keeps its place unless something urgent needs it
     const vz = viewZ();
     for (const a of vis) {
       const az = alertZ(a);
@@ -527,7 +528,7 @@ export function mountShell(root, api) {
     }
     if (list.length > vis.length) {
       const more = h('button.ec-ibtn.ec-alert-more', { type: 'button', 'data-act': 'alerts', 'aria-label': $t('shell.moreAlerts', { n: list.length - vis.length }), text: `+${list.length - vis.length}` });
-      onTap(more, () => toast.show(list.slice(vis.length).map((a) => a.text).join('. ')));
+      onTap(more, () => toast.show(list.filter((a) => !vis.includes(a)).map((a) => a.text).join('. ')));
       alerts.append(more);
     }
   }
