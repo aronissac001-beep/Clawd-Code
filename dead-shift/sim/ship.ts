@@ -7,6 +7,8 @@ import type { Dock, MapEntity, StationMap } from './map.ts';
 // Drawn with the way in at the top. # hull, W window, D door, S seat, C console, F first aid, . floor, L light over floor.
 const LARGE = ['  ##WW#D#WW##  ', '##.L...F...L.##', '#S.S.S...S.S.S#', 'W.............W', '#S.S.S.S.S.S.S#', '#S.S.S.S.S.S.S#', 'W..L..C.C..L..W', '##WW##WWW##WW##'];
 const SMALL = ['##W#D#W##', '#S.L.L.S#', 'W.......W', '#S.S.S.S#', '#S..C..S#', '##WWWWW##'];
+/** The supply shuttle: a plain box with room for a dozen crates. */
+const FREIGHT = ['###D###', '#L...L#', '#.....#', '#.....#', '#L...L#', '#######'];
 /** The same hull with its way in further along, nearest the middle first, for docks with something in the way. */
 const variants = (plan: string[]) => { const mid = plan[0].indexOf('D'), blank = plan[0].replace('D', 'W'), out: string[][] = []; for (let i = 0; i < mid; i++) for (const c of i ? [mid - i, mid + i] : [mid]) if (/[#W]/.test(blank[c]) && blank[c - 1] !== ' ' && blank[c + 1] !== ' ' && /[.L]/.test(plan[1][c])) out.push([blank.slice(0, c) + 'D' + blank.slice(c + 1), ...plan.slice(1)]); return out; };
 const RANK = [/^evac/, /^hall/, /^(arrivals|lockers|bar)/, /./];
@@ -26,16 +28,22 @@ const done = new WeakMap<StationMap, StationMap>();
 /** The same station with a shuttle to leave it by. Always gives the same answer for the same map. */
 export function moored(m: StationMap): StationMap {
   if (m.dock) return m; const hit = done.get(m); if (hit) return hit;
-  const { w, h } = m, spot = berth(m); if (!spot) { done.set(m, m); return m; }
+  const spot = berth(m); let out = m; if (spot) { const p = park(m, spot, { id: 'evacShuttle', name: 'Evacuation Shuttle', dept: '', maint: false }); out = { ...p.map, dock: p.dock }; }
+  const bay = freight(out); if (bay) { const p = park(out, bay, { id: 'supplyShuttle', name: 'Supply Shuttle', dept: 'Cargo', maint: false }); out = { ...p.map, supply: p.dock }; if (out.dock) out.dock = { ...out.dock }; }
+  done.set(m, out); return out;
+}
+/** Draws a hull on a new strip of map below the station, with a gate where it will dock. */
+function park(m: StationMap, spot: Berth, name: StationMap['areas'][number]): { map: StationMap; dock: Dock } {
+  const { w, h } = m;
   const { rows, d, gx, gy, sx, sy } = spot, sw = rows[0].length, sh = rows.length, bottom = Math.max(h, sy + sh + 2), top = bottom + 4, H = top + sh + 3, n = w * H, hx = Math.floor((w - sw) / 2);
   const grow = (a: number[]) => { const b = new Array<number>(n).fill(0); for (let i = 0; i < a.length; i++) b[i] = a[i]; return b; };
   const floors = m.floors.slice(), walls = m.walls.slice(), areas = m.areas.slice(), idx = (l: string[], s: string) => { let i = l.indexOf(s); if (i < 0) i = l.push(s) - 1; return i + 1; };
   const floor = grow(m.floor), wall = grow(m.wall), area = grow(m.area), under = grow(m.under), entities = m.entities.slice(), cells: number[] = [];
-  const A = areas.push({ id: 'evacShuttle', name: 'Evacuation Shuttle', dept: '', maint: false }), V = idx(walls, SEALED);
+  const A = areas.push(name), V = idx(walls, SEALED);
   for (let y = bottom; y < bottom + 2; y++) for (let x = 0; x < w; x++) wall[y * w + x] = V;
   let ship = 0; const fy = d === 1 ? -1 : 1, put = (p: string, x: number, y: number, dir = 0) => entities.push({ p, x, y, d: dir, area: A } as MapEntity);
   rows.forEach((r, ry) => [...r].forEach((c, rx) => {
-    if (c === ' ') return; const x = hx + rx, y = top + ry, k = y * w + x; cells.push(k); floor[k] = idx(floors, 'FloorShuttleBlue');
+    if (c === ' ') return; const x = hx + rx, y = top + ry, k = y * w + x; cells.push(k); floor[k] = idx(floors, name.id === 'supplyShuttle' ? 'FloorSteelMini' : 'FloorShuttleBlue');
     if (c === '#') wall[k] = idx(walls, 'WallShuttle'); else if (c === 'W') wall[k] = idx(walls, 'ShuttleWindow'); else if (c === 'D') { ship = k; put('AirlockGlassShuttle', x, y); } else {
       area[k] = A; if (c === 'S') put('ChairPilotSeat', x, y, fy > 0 ? 1 : 0); if (c === 'C') put('ComputerComms', x, y); if (c === 'F') put('MedkitFilled', x, y);
       if (c === 'L') { const s = DIRS.findIndex(([a, b]) => { const q = rows[ry + b]?.[rx + a]; return q === '#' || q === 'W'; }); put('Poweredlight', x, y, [1, 0, 3, 2][Math.max(0, s)]); }
@@ -45,8 +53,18 @@ export function moored(m: StationMap): StationMap {
   if (old < 0) { wall[gate] = 0; floor[gate] ||= idx(floors, 'Plating'); entities.push({ p: 'AirlockExternalGlassLocked', x: gx, y: gy, d } as MapEntity); }
   const [ox, oy] = DIRS[d], in_ = (gy - oy) * w + gx - ox, at = m.areas[m.area[in_] - 1];
   const dock: Dock = { rows: bottom, cells, off: (sy - top) * w + (sx - hx), dx: sx - hx, dy: sy - top, area: A, gate, ship, d, at: at?.name ?? 'the hull', atId: at?.id ?? '', in: in_, small: sw * sh < 100 };
-  const out: StationMap = { ...m, h: H, floors, walls, areas, floor, wall, area, under, entities, dock };
-  done.set(m, out); return out;
+  return { map: { ...m, h: H, floors, walls, areas, floor, wall, area, under, entities }, dock };
+}
+/** An outside door near the cargo consoles with room beyond it. Stations without one have their goods beamed in. */
+function freight(m: StationMap): Berth | null {
+  const { w } = m, h = m.dock?.rows ?? m.h, desk = m.entities.find((e) => e.p === 'ComputerShuttleCargo'); if (!desk) return null; const taken = new Set(m.entities.map((e) => e.y * w + e.x)); for (const c of m.dock?.cells ?? []) taken.add(c + m.dock!.off);
+  const doors = m.entities.filter((e) => /^AirlockExternal/.test(e.p) && e.y * w + e.x !== m.dock?.gate && Math.hypot(e.x - desk.x, e.y - desk.y) < 22).sort((a, b) => Math.hypot(a.x - desk.x, a.y - desk.y) - Math.hypot(b.x - desk.x, b.y - desk.y));
+  for (const e of doors) for (let d = 0; d < 4; d++) {
+    const [ox, oy] = DIRS[d], i = (e.y - oy) * w + e.x - ox, o = (e.y + oy) * w + e.x + ox; if (!m.area[i] || m.wall[i] || m.floor[o] || m.wall[o]) continue;
+    for (const plan of variants(FREIGHT)) { const rows = turned(plan, d); let sx = 0, sy = 0; rows.forEach((s, y) => { const x = s.indexOf('D'); if (x >= 0) { sx = e.x + ox - x; sy = e.y + oy - y; } }); if (sx < 1 || sy < 1 || sx + rows[0].length > w - 1 || sy + rows.length > h - 1) continue;
+      let clear = true; for (let y = 0; y < rows.length && clear; y++) for (let x = 0; x < rows[0].length; x++) { const k = (sy + y) * w + sx + x; if (m.floor[k] || m.wall[k] || taken.has(k)) { clear = false; break; } } if (clear) return { rows, d, gx: e.x, gy: e.y, sx, sy }; }
+  }
+  return null;
 }
 
 interface Berth { rows: string[]; d: number; gx: number; gy: number; sx: number; sy: number }
@@ -72,6 +90,6 @@ function berth(m: StationMap): Berth | null {
 }
 
 /** Moves the shuttle's part of a set of plans to the dock, or back. */
-export function haulPlans(m: { floor: number[] | Uint8Array; wall: number[] | Uint8Array; area: number[] | Uint8Array; dock?: Dock }, out: boolean, home: StationMap) {
-  const d = m.dock ?? home.dock!; for (const c of d.cells) { const a = out ? c : c + d.off, b = out ? c + d.off : c; for (const l of [m.floor, m.wall, m.area]) { l[b] = l[a]; l[a] = 0; } }
+export function haulPlans(m: { floor: number[] | Uint8Array; wall: number[] | Uint8Array; area: number[] | Uint8Array; dock?: Dock }, out: boolean, d: Dock) {
+  for (const c of d.cells) { const a = out ? c : c + d.off, b = out ? c + d.off : c; for (const l of [m.floor, m.wall, m.area]) { l[b] = l[a]; l[a] = 0; } }
 }

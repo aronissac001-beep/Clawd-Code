@@ -653,6 +653,12 @@
    "ive got you",
    "stay with me {first}"
   ],
+  "cargo.ask": ["Cargo, {dept} has put an order in.", "New order for {dept}. No rush. Some rush.", "Cargo: form's in the machine. Please be kind to it."],
+  "cargo.call": ["Shuttle's on its way with the orders.", "Called the supply shuttle.", "Shuttle inbound. Clear the bay."],
+  "cargo.sent": ["Shuttle's off.", "Sent the shuttle back. If you were on it, sorry.", "That's the shuttle away."],
+  "cargo.here": ["{who}, your crate is in {where}.", "Crate for {who}, left in {where}.", "Delivery for {who}. It's in {where}. Sign nothing."],
+  "cargo.bounty": ["Bounty crate's aboard. Send it.", "One bounty, labelled and loaded."],
+  "mail.for": ["Mail for {who}. It's at cargo reception.", "{who}, there's post for you at cargo reception.", "Letter for {who} at cargo reception. It looks boring, if that helps."],
   "pills": [
    "Fresh pills in the medbay fridge.",
    "{n} pills in the fridge. Read the labels, please.",

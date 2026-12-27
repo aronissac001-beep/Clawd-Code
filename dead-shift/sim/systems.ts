@@ -1,4 +1,5 @@
 // Per-tick systems: doors, thrown and dragged things, slipping, and body movement.
+import { cargoTick } from './cargo.ts';
 import { benchTick } from './chem.ts';
 import { C, TILES } from './content.ts';
 import { DT, HALF, PULL_FACTOR, TICK_RATE, slide, wish } from './move.ts';
@@ -29,6 +30,7 @@ export function step(w: World) {
   if (w.tick % TICK_RATE === 13) { alight(w); benchTick(w); }
   if (w.tick % 5 === 3) kitchenTick(w);
   if (w.tick % TICK_RATE === 17) { growTick(w); puddleTick(w); }
+  cargoTick(w);
   if (w.fuses.size) fuseTick(w);
   for (const id of w.bodies) bodyTick(w, w.get(id)!);
   if (w.tick % TICK_RATE === 5) cellTick(w);

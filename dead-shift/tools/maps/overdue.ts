@@ -288,7 +288,7 @@ export const DOORS: [string, number, number][] = [
   ['AirlockEngineeringGlassLocked', 59, 48], ['AirlockEngineeringGlassLocked', 66, 45], ['AirlockMaintLocked', 51, 48], ['AirlockAtmosphericsGlassLocked', 66, 55], ['AirlockEngineeringLocked', 74, 50], ['AirlockChiefEngineerLocked', 59, 54], ['AirlockChiefEngineerLocked', 55, 57], ['AirlockMaintEngiLocked', 51, 60],
   ['AirlockMaintAtmoLocked', 66, 65], ['AirlockEngineeringGlassLocked', 82, 50], ['AirlockEngineeringLocked', 78, 55], ['AirlockMaintEngiLocked', 82, 58], ['AirlockMaintLocked', 49, 45],
   // south
-  ['AirlockMaintLocked', 48, 50], ['AirlockExternalGlassLocked', 36, 55], ['AirlockExternalGlassLocked', 44, 55], ['AirlockCargoGlassLocked', 23, 49], ['AirlockCargoGlassLocked', 20, 45], ['AirlockMaintCargoLocked', 8, 52], ['AirlockQuartermasterLocked', 23, 55], ['AirlockMaintCargoLocked', 20, 57],
+  ['AirlockMaintLocked', 48, 50], ['AirlockExternalGlassLocked', 36, 55], ['AirlockExternalGlassLocked', 44, 55], ['AirlockCargoGlassLocked', 23, 49], ['AirlockCargoGlassLocked', 20, 45], ['AirlockMaintCargoLocked', 8, 52], ['AirlockExternalGlassLocked', 5, 51], ['AirlockQuartermasterLocked', 23, 55], ['AirlockMaintCargoLocked', 20, 57],
   ['AirlockSalvageLocked', 13, 57], ['AirlockMaintSalvageLocked', 17, 60], ['AirlockMaintSalvageLocked', 8, 60], ['AirlockExternalLocked', 12, 63], ['AirlockExternalGlassLocked', 5, 55],
 ];
 

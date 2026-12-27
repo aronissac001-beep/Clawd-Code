@@ -200,11 +200,11 @@ const d = (w: World) => w.map.dock;
 const step = (dir: number, w: number) => [w, -w, 1, -1][dir];
 
 /** Moves the shuttle, its air and everything on it between its parking place and the dock. */
-export function haul(w: World, out: boolean) {
-  const m = w.map.dock!, off = out ? m.off : -m.off, dx = out ? m.dx : -m.dx, dy = out ? m.dy : -m.dy, from = out ? m.cells : m.cells.map((c) => c + m.off), on: Ent[] = [], squashed: Ent[] = [];
+export function haul(w: World, out: boolean, m = w.map.dock!) {
+  const off = out ? m.off : -m.off, dx = out ? m.dx : -m.dx, dy = out ? m.dy : -m.dy, from = out ? m.cells : m.cells.map((c) => c + m.off), on: Ent[] = [], squashed: Ent[] = [];
   for (const k of from) { for (const id of w.on(k % w.w, Math.floor(k / w.w))) on.push(w.get(id)!); for (const id of w.on((k + off) % w.w, Math.floor((k + off) / w.w))) squashed.push(w.get(id)!); }
-  w.shift(from, off); haulPlans(w.map, out, w.map); for (const e of on) { w.moveTo(e, e.x + dx, e.y + dy); if (e.body) { e.body.trail = []; if (e.body.doing) { e.body.doing.x += dx; e.body.doing.y += dy; } } }
+  w.shift(from, off); haulPlans(w.map, out, m); for (const e of on) { w.moveTo(e, e.x + dx, e.y + dy); if (e.body) { e.body.trail = []; if (e.body.doing) { e.body.doing.x += dx; e.body.doing.y += dy; } } }
   // Anybody floating where it comes to rest is scooped up on deck.
   const deck = m.ship + (out ? m.off : 0) + step(m.d, w.w); for (const e of squashed) if (e.body || e.def.item) w.moveTo(e, (deck % w.w) + 0.5, Math.floor(deck / w.w) + 0.5);
-  w.rewire = true; w.hauled++; planOf(w.map).redraw(out);
+  w.rewire = true; w.hauled++; if (m === w.map.supply) w.supplyIn = out; else w.evacIn = out; planOf(w.map).redraw(w.evacIn, w.supplyIn);
 }

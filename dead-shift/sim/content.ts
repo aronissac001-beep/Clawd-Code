@@ -32,7 +32,7 @@ export interface Proto {
   door?: { firelock?: boolean }; vending?: { stock: Record<string, number>; eject: number };
   light?: { radius: number; energy: number; color: string; toggle: boolean; cone?: boolean; on: boolean };
   useSound?: string; paper?: { text: string }; stack?: { type: string; count: number }; seat?: { lying: boolean };
-  price?: number; fill?: FillTable; comps?: string[];
+  price?: number; /** Each, for things in stacks. */ unit?: number; fill?: FillTable; /** What is in an envelope, decided when it is opened. */ gift?: FillTable; comps?: string[];
   telecom?: string[]; hidesFace?: string; suitStore?: boolean; slip?: { stun: number; down: number; force: number };
   hp?: { n: number; mod?: string; drops?: { id: string; min: number; max: number }[]; becomes?: string; sound?: string }; graph?: { id: string; node: string }; weldable?: { time: number };
   armor?: Hurt; pressure?: { high: number; highAdd: number; low: number; lowAdd: number }; insulation?: number; fireproof?: number; speed?: number; insulated?: boolean; hood?: string;

@@ -16,11 +16,11 @@ export const dist = (m: Mind, x: number, y: number) => Math.hypot(m.f.x - x, m.f
 
 /** Walks to within reach of a spot. Doors that will not open, crates and fires all mean finding another way. */
 export function* go(m: Mind, x: number, y: number, r = 1.3, run = false): Task {
-  m.why = ''; for (let i = 0; i < 5; i++) {
+  m.why = ''; let moved = 0; try { for (let i = 0; i < 5; i++) {
     m.f = m.body.feel(); if (m.f.busy) { yield 5; continue; }
     if (dist(m, x, y) <= r && m.way.clear(m.f.x, m.f.y, x, y)) return true;
     if (m.routed === m.t) yield 1; m.routed = m.t; // one route search a tick each, so a hard one never holds up the station
-    const p = m.way.path(m.f.x, m.f.y, x, y, r, m.now, m.brave); if (!p) return false;
+    const p = m.way.path(m.f.x, m.f.y, x, y, r, m.now, m.brave); if (!p || (m.why === 'stuck' && !moved)) { const c = moved ? 0 : yield* shift(m); if (c) { moved = c; m.why = ''; continue; } if (!p) return false; }
     if (m.f.seat && p.length) { m.body.act({ t: 'verb', id: m.f.seat, v: 'sit' }); yield 4; }
     if (!p.length) return true;
     m.route = p; m.run = run; m.arrived = false; while (m.route.length) yield 3; if (m.arrived) continue;
@@ -29,7 +29,12 @@ export function* go(m: Mind, x: number, y: number, r = 1.3, run = false): Task {
     if (m.why === 'dead' || (m.why === 'danger' && (m.f.alerts.some((a) => /lowpress|breath/.test(a)) || (m.brave && (dressed(m) || m.mem.has('shuttle', '', '', 1)?.s === 'docked'))))) { const c = yield* hold(m, /^(Crowbar|JawsOfLife)/); { const W = m.plan.w, k = m.blockedBy, d = m.plan.base[k] === 3; if (d) { m.way.forget(k); const [dx, dy] = [(k % W) + 0.5, Math.floor(k / W) + 0.5]; const id = yield* doorAt(m, dx, dy); if (id) { m.body.act(c ? { t: 'tap', id } : { t: 'verb', id, v: 'force' }); yield* busy(m, 420); yield 12; } } } }
     yield 4;
   }
-  m.f = m.body.feel(); return dist(m, x, y) <= r + 0.2;
+  m.f = m.body.feel(); return dist(m, x, y) <= r + 0.2; } finally { if (moved && m.body.feel().pulling === moved) m.body.act({ t: 'verb', id: moved, v: 'pull' }); }
+}
+/** A crate in the way: take hold of it, so there is room to get past, and let go on the other side. */
+function* shift(m: Mind): Task<number> {
+  if (m.body.feel().pulling) return 0; m.look(); const c = m.mem.all(/^Crate/).filter((t) => dist(m, t.x, t.y) < 1.75 && !(t.s & T.open)).sort((a, b) => dist(m, a.x, a.y) - dist(m, b.x, b.y))[0]; if (!c || !(yield* free(m))) return 0;
+  m.body.act({ t: 'verb', id: c.id, v: 'pull' }); yield 3; m.f = m.body.feel(); if (m.f.pulling !== c.id) return 0; m.way.forget(Math.floor(c.y) * m.plan.w + Math.floor(c.x)); return c.id;
 }
 const dressed = (m: Mind) => /Hardsuit|SuitEmergency/.test(m.f.worn.outer?.p ?? '') && m.f.alerts.includes('internals');
 /** Doors are not in what they track, so they look at the one in front of them. */

@@ -163,7 +163,7 @@ const translators: Record<string, Translate> = {
   Paper: (c, p) => { p.paper = { text: L.get(c.content) ?? '' }; },
   Stack: (c, p) => { p.stack = { type: c.stackType, count: c.count ?? 30 }; },
   Strap: (c, p) => { p.seat = { lying: c.position === 'Down' }; },
-  StaticPrice: (c, p) => { p.price = c.price; },
+  StaticPrice: (c, p) => { p.price = c.price; }, StackPrice: (c, p) => { p.unit = Number(c.price ?? 0); },
   ContainerFill: (c, p) => {
     for (const [slot, list] of Object.entries(c.containers ?? {})) {
       if (slot === 'key_slots' || slot === 'board') { if (slot === 'key_slots') for (const k of list as string[]) need(k); continue; }
@@ -176,7 +176,7 @@ const translators: Record<string, Translate> = {
   },
   EntityTableContainerFill: (c, p) => {
     const t = c.containers?.storagebase ?? c.containers?.entity_storage;
-    if (t) p.fill = table(t);
+    if (t) p.fill = table(t); if (c.containers?.delivery) p.gift = table(c.containers.delivery);
   },
   EntityStorageVisuals: () => {}, ComputerVisuals: () => {}, Sprite: () => {}, Icon: () => {}, IconSmooth: () => {},
   ContainerContainer: () => {}, SolutionContainerManager: () => {}, ItemSlots: () => {}, UserInterface: () => {}, Appearance: () => {}, GenericVisualizer: () => {}, Transform: () => {},
@@ -360,6 +360,21 @@ const jobs = (want.jobs as string[]).map(importJob);
 for (const group of Object.values(want.entities) as string[][]) group.forEach(need);
 for (const id of want.uplink as string[]) { const q = P.get('listing', id); if (q?.productEntity) need(q.productEntity); }
 while (queue.length) importEntity(queue.shift()!);
+// ---- cargo ----------------------------------------------------------------------
+// What can be ordered, what Head Office pays for, and what turns up in the post. Lines that need a system
+// this game does not have yet are left out and named in the report.
+const NOT_YET = /Livestock|Mob|Restock|Singularity|Tesla|Containment|Emitter|Particle|Collector|Instrument|Piano|Church|Minimoog|Lockbox|Anomaly|Borg|Mech|Vehicle|Conveyor|Jetpack|Shuttle|Gyroscope|Thruster|Radiation|Artifact|Bulldog|Exosuit/i;
+const wares: Raw[] = [], notYet: string[] = [];
+for (const f of P.ids('cargoProduct')) {
+  const r = P.get('cargoProduct', f)!; if (r.abstract || !r.product) continue; const c = P.get('entity', r.product); if (!c || (r.group && r.group !== 'market')) { notYet.push(f); continue; }
+  if (NOT_YET.test(r.product) || /instrument|livestock|vending|shuttle/i.test(r.category ?? '')) { notYet.push(f); continue; }
+  need(r.product); wares.push({ id: f, p: r.product, cost: Number(r.cost), cat: ((c) => c[0].toUpperCase() + c.slice(1))(String(r.category ?? 'other').split('-').at(-1)!), name: rebrand(c.name ?? f), desc: rebrand(c.description ?? '') });
+}
+while (queue.length) importEntity(queue.shift()!);
+for (const id of ['MailTeleporter', 'LetterDelivery', 'PackageDelivery', 'PaperCargoBountyManifest', 'SalvageMagnet', 'CrateTrashCart']) if (P.get('entity', id)) need(id); while (queue.length) importEntity(queue.shift()!);
+const bounties: Raw[] = P.ids('cargoBounty').map((id) => ({ ...P.get('cargoBounty', id)!, id })).map((b: Raw) => ({ id: b.id, pay: Number(b.reward), why: rebrand(L.get(b.description) ?? ''), want: (b.entries as Raw[]).map((e) => ({ name: L.get(e.name) ?? e.name, n: Number(e.amount ?? 1), tags: e.whitelist?.tags ?? [], comps: e.whitelist?.components ?? [] })) }));
+const bountyComps = new Set(bounties.flatMap((b) => b.want.flatMap((e: Raw) => e.comps)));
+
 // ---- the kitchen ---------------------------------------------------------------
 // Start from what the station can actually get hold of, then keep adding every meal, slice, dough
 // and crop that can be made from it until nothing new turns up.
@@ -428,7 +443,7 @@ for (let again = true; again;) {
   }
 }
 // Belts and boxes accept some items by component. Keep just the component names they ask about.
-const asked = new Set(Object.values(out).flatMap((p) => p.storage?.whitelistComps ?? []));
+const asked = new Set([...Object.values(out).flatMap((p) => p.storage?.whitelistComps ?? []), ...bountyComps]);
 for (const p of Object.values(out)) {
   const have = Object.keys(P.get('entity', p.id)!.components).filter((c) => asked.has(c));
   if (p.item && have.length) p.comps = have;
@@ -481,6 +496,8 @@ save('prototypes.json', sorted(out));
   save('uplink.json', { items: mine, missing: rest });
 }
 save('jobs.json', jobs);
+{ const can = (e: Raw) => Object.values(out).some((p) => p.item && (e.tags.some((t: string) => p.tags?.includes(t)) || e.comps.some((c: string) => p.comps?.includes(c)))), ok = bounties.filter((b) => b.want.every(can));
+  save('cargo.json', { wares: wares.sort((a, b) => a.cat.localeCompare(b.cat) || a.cost - b.cost), bounties: ok, missing: { wares: notYet, bounties: bounties.filter((b) => !ok.includes(b)).map((b) => b.id) } }); console.log(`cargo: ${wares.length} wares, ${notYet.length} not yet; ${ok.length} of ${bounties.length} bounties`); }
 const sat = (id: string) => { const q = P.get('satiation', id)!, t = q.thresholds; return { rate: -Number(q.baseChangeRate), max: Number(q.maximumValue), steps: Object.values(t).map(Number).sort((a, b) => b - a), slow: Object.values(q.changeModifiers ?? {}).map(Number), start: [Number(t[q.startingValueMinimum] ?? q.startingValueMinimum), Number(t[q.startingValueMaximum] ?? q.startingValueMaximum)] }; };
 save('kitchen.json', { hunger: sat('NormalSatiationHunger'), thirst: sat('NormalSatiationThirst'), reagents, recipes, reactions, plants });
 const blasts = Object.fromEntries(P.ids('explosion').map((id) => { const x = P.get('explosion', id)!; return [id, { damage: Object.fromEntries(Object.entries((x.damagePerIntensity?.types ?? {}) as Raw).map(([k, v]) => [k, Number(v)])), chance: (x.tileBreakChance ?? [0, 1]).map(Number), at: (x.tileBreakIntensity ?? [0, 15]).map(Number), reroll: Number(x.tileBreakRerollReduction ?? 10) }]; }));

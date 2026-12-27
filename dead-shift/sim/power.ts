@@ -52,7 +52,7 @@ function rewire(w: World, g: Grid) {
     if (/^SMES/.test(e.p)) g.smes.push(e); else if (/^Substation/.test(e.p)) g.subs.push(e); else if (/^APC/.test(e.p)) g.apcs.push(e); else if (/^AmeController/.test(e.p)) g.engines.push(e);
     if (/^GasVent/.test(e.p)) g.vents.push(e); if (/^GasMiner/.test(e.p)) g.miners.push(e); if (/^GasOutlet/.test(e.p)) g.outlets.push(e); if (/Recharger/.test(e.p)) g.chargers.push(e);
     if (!e.def.power || /^(SMES|Substation|APC|AmeC)/.test(e.p)) continue;
-    if (w.map.dock && w.map.area[at(w, e)] === w.map.dock.area) { setPower(w, e, true); continue; } // the shuttle runs on its own cells
+    if ([w.map.dock?.area, w.map.supply?.area].includes(w.map.area[at(w, e)]) && w.map.area[at(w, e)]) { setPower(w, e, true); continue; } // the shuttle runs on its own cells
     // SS14 cable extensions reach three tiles from a low-voltage cable to a machine.
     const x = Math.floor(e.x), y = Math.floor(e.y); let best = 99, net = 0; const home = w.map.area[at(w, e)];
     for (let b = -3; b <= 3; b++) for (let a = -3; a <= 3; a++) if (w.inside(x + a, y + b)) { const k = w.at(x + a, y + b), i = g.lv.id[k]; if (!i) continue; const d = Math.hypot(a, b) + (home && w.map.area[k] && w.map.area[k] !== home ? 4 : 0); if (d < best) { best = d; net = i; } }

@@ -118,7 +118,7 @@ export class Mind {
     const darkIn = new Map<string, number>();
     for (const t of p.things) {
       m.see(t); const d = PROTOS[t.p]; if (!d || d.door) continue; const k = Math.floor(t.y) * this.plan.w + Math.floor(t.x);
-      if (!d.item && isSolid(d) && this.plan.base[k]) this.way.learn(k, t.s & T.open ? 1 : 0, this.now + 150);
+      if (!d.item && isSolid(d) && this.plan.base[k]) this.way.learn(k, t.s & T.open ? 1 : /^Crate/.test(t.p) ? 6 : 0, this.now + (/^Crate/.test(t.p) ? 25 : 150));
       if (d.power && !/^(APC|SMES|Sub)/.test(t.p)) { const a = this.placeOf(t.x, t.y); darkIn.set(a, Math.max(darkIn.get(a) ?? 0, t.s & T.dark ? 1 : 2)); }
       if (t.p === 'Puddle') m.note('mess', { x: t.x, y: t.y, area: this.plan.areaAt(t.x, t.y), src: 'saw', s: t.s & T.slick ? 'slippery' : 'small', v: t.id });
     }

@@ -16,12 +16,12 @@ export type Act =
   | 'whereperson' | 'whereplace' | 'whereitem' | 'whodid' | 'whathappened' | 'when' | 'opinion' | 'accuse' | 'question' | 'wantitem'
   | 'follow' | 'come' | 'stop' | 'goto' | 'fix' | 'heal' | 'bring' | 'clean' | 'attackorder' | 'silly' | 'leave' | 'wait' | 'helpme' | 'work' | 'start'
   | 'alibi' | 'whereyou' | 'halt' | 'bribe' | 'blackmail' | 'charm' | 'callshuttle' | 'innocent' | 'tip'
-  | 'fire' | 'breach' | 'noair' | 'hurt' | 'dead' | 'attack' | 'dark' | 'cold' | 'shut' | 'engineon' | 'claim' | 'fixed' | 'clear' | 'hungry' | 'mess' | 'huh' | 'never' | 'unknown';
+  | 'fire' | 'breach' | 'noair' | 'hurt' | 'dead' | 'attack' | 'dark' | 'cold' | 'shut' | 'engineon' | 'claim' | 'fixed' | 'clear' | 'hungry' | 'mail' | 'mess' | 'huh' | 'never' | 'unknown';
 export interface Meant { act: Act; text: string; who: string[]; area: string; item: string; what: string; named: boolean; question: boolean; urgent: boolean }
 
 const ORDER: Act[] = ['follow', 'come', 'stop', 'goto', 'fix', 'heal', 'bring', 'clean', 'attackorder', 'silly', 'leave', 'wait', 'work', 'start'];
 export const isOrder = (a: Act) => ORDER.includes(a);
-export const isNews = (a: Act) => /^(fire|breach|noair|hurt|dead|attack|dark|cold|engineon|claim|fixed|clear|hungry|mess|accuse|tip|alibi)$/.test(a);
+export const isNews = (a: Act) => /^(fire|breach|noair|hurt|dead|attack|dark|cold|engineon|claim|fixed|clear|hungry|mail|mess|accuse|tip|alibi)$/.test(a);
 
 /** Works out what somebody meant. `crew` are the names on the crew list; `me` is the listener. */
 export function understand(raw: string, me: string, speaker: string, crew: string[]): Meant {
@@ -96,6 +96,7 @@ export function understand(raw: string, me: string, speaker: string, crew: strin
   if (has(/\ball clear\b|\bis quiet\b|\bnothing here in\b/)) return mean('clear');
   if (has(/\b(help|need a hand|use a hand|anyone free)\b/) && !has(/\bcant help\b|\bhelp yourselves\b/)) return mean('helpme');
   if (other && has(/\b(did it|is (the )?(traitor|killer|lying|a liar|hiding|suspicious|sus)|keep an eye on|dont trust|stole|has to be|was sneaking|it was)\b/)) return mean('accuse');
+  if (has(/\b(mail|post|letter|parcel|crate|delivery) (is |here )?for\b|\byour (mail|letter|parcel|crate)\b|there's post for\b/)) return mean('mail', /crate/.test(t) ? 'crate' : 'mail');
   if (has(/\b(hungry|starving|thirsty|something to eat|need a drink|got food|kitchen open|bar open)\b/)) return mean('hungry');
   if (has(/\b(puddle|spill|mess|slippery)\b/)) return mean('mess');
   if (has(/\b(good (job|work)|nice (work|one|job)|well done|youre (great|the best|good)|love (it|you|your)|lifesaver)\b/)) return mean('praise');

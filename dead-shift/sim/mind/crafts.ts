@@ -3,6 +3,7 @@
 import { KITCHEN } from '../content.ts';
 import { duty } from './jobs.ts';
 import type { Offer } from './jobs.ts';
+import { lately } from './freight.ts';
 import type { Mind } from './mind.ts';
 import { fetch, find, free, has, hold, part, pick, lying, reach, stow, stowAll } from './tasks.ts';
 import type { Task } from './tasks.ts';
@@ -53,6 +54,6 @@ export function pillGoal(m: Mind, add: Offer) { if (m.can('pills') && [...m.own.
 function* takePills(m: Mind): Task { const f = yield* fridge(m); if (!f || !(yield* read(m, f))) return false; let n = 0; const p = m.body.panel(); if (p?.kind !== 'fridge') return false; for (const [k, c] of (p.stock as [string, number][]).filter(([k]) => /^Pill\|/.test(k)).slice(0, 4)) for (let i = 0; i < Math.min(2, c); i++) { yield* free(m); if (!m.body.act({ t: 'set', id: f, do: k })) break; n++; yield 4; yield* stow(m); } m.body.act({ t: 'close' }); return true; }
 /** Gives somebody the right pill for what ails them, once. A careful medic checks what they have already had. */
 export function* pillFor(m: Mind, who: string, dmg: Record<string, number>, id: number): Task {
-  let best = '', worst = 11; for (const [k, ts] of CURES) { const n = ts.reduce((s, t) => s + (dmg[t] ?? 0), 0); if (n > worst && has(m, /^Pill$/, pillOf(k))) { worst = n; best = k; } } if (!best || m.mem.has('gave', who, best, m.trait('competence') < 25 ? 0.1 : 0.5)) return false;
+  let best = '', worst = 11; for (const [k, ts] of CURES) { const n = ts.reduce((s, t) => s + (dmg[t] ?? 0), 0); if (n > worst && has(m, /^Pill$/, pillOf(k))) { worst = n; best = k; } } if (!best || lately(m, 'gave', who, best, m.trait('competence') < 25 ? 6 : 30)) return false;
   if (!(yield* hold(m, /^Pill$/, pillOf(best))) || !(yield* find(m, who, 1.25))) return false; if (!m.body.act({ t: 'verb', id, v: 'feed' })) return false; yield 65; m.mem.note('gave', { who, what: best, src: 'felt' }); return true;
 }

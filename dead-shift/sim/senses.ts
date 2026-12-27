@@ -104,7 +104,7 @@ export class Senses implements Body {
 }
 /** What the needle on an air tank says, in quarters. */
 const gauge = (e: Ent) => Math.max(0, Math.min(4, Math.ceil((total(e.air!.m) / Object.values(e.def.tank!.moles).reduce((a, b) => a + b, 0)) * 4 - 0.02)));
-const item = (e: Ent): Item => ({ id: e.id, p: e.p, n: e.count ?? 1, on: !!e.on, v: e.def.tank && e.air ? gauge(e) : e.soln && e.def.soln ? Math.ceil((volume(e.soln) / e.def.soln.max) * 4) : 0, name: e.idName ? `${e.idName}'s ID` : e.def.name });
+const item = (e: Ent): Item => ({ id: e.id, p: e.p, n: e.count ?? 1, on: !!e.on, v: e.def.tank && e.air ? gauge(e) : e.soln && e.def.soln ? Math.ceil((volume(e.soln) / e.def.soln.max) * 4) : 0, name: e.idName ? `${e.idName}'s ID` : e.label ? `${e.def.name} (${e.label})` : e.def.name });
 
 /** Rooms with a working light in them, looked over every two seconds and shared by everyone. */
 const lights = new WeakMap<World, { at: number; lit: Set<number>; list: Ent[]; has: Set<number> }>();

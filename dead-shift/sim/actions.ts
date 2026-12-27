@@ -6,6 +6,7 @@ import type { Ent, World } from './world.ts';
 import { dirOf } from './map.ts';
 import { use as useMachine, device } from './machines.ts';
 import { attack, load } from './combat.ts';
+import { openMail, stick } from './cargo.ts';
 import { doseOf, intoPod, isCup, known, listOf, prick } from './chem.ts';
 import { eat, pourInto, slice, tip, tintOf, trayText, useOnThing, volume } from './food.ts';
 import { force, forceable, has, make, take, workFloor, workThing, workTile } from './build.ts';
@@ -121,6 +122,7 @@ export function tap(w: World, a: Ent, t: Ent): boolean {
   }
   if (held && !t.holder && (t.door || (!t.body && !t.def.item && !t.locker?.open))) { const did = workThing(w, a, held, t); if (did != null) return did; }
   if (t.door) { if (t.door.state === DOOR.open) return closeDoor(w, t); if (forceable(w, t)) return force(w, a, t); tryDoor(w, t, a); return true; }
+  if (t.locker && held?.bounty) return stick(w, a, t, held);
   if (t.locker) return tapLocker(w, a, t, held);
   if (/^CryoPod/.test(t.p) && b.pulling) return intoPod(w, a, t);
   if (!t.holder && !t.body) { const did = useMachine(w, a, t, held); if (did != null) return did; }
@@ -391,6 +393,7 @@ function useInHand(w: World, a: Ent, t: Ent): boolean {
   if (w.tick < a.body!.nextUse) return false;
   a.body!.nextUse = w.ticks(0.4);
   const how = t.def.toggle;
+  if (t.post) return openMail(w, a, t);
   if (t.def.unwrap) { const { x, y } = a, ids = t.def.unwrap; w.remove(t); for (const p of ids) if (PROTOS[p]) { const e = w.create(p, x, y), f = freeHand(a); if (f != null) w.put(e, a, HANDS[f]); else w.toFloor(e, x, y); } w.sound('rustle', x, y, 0.4, 5); return true; }
   if (t.def.implant) { return begin(w, a, 'Implanting', 5, () => { if (t.holder !== a.id) return; const m = (a.body!.implants ??= {}); m[t.def.implant!] = (m[t.def.implant!] ?? 0) + 3; w.remove(t); a.body!.invVer++; w.tell(a.id, t.def.implant === 'FreedomImplant' ? 'You feel a small, cold confidence. It will open three pairs of cuffs.' : 'Something small is in there now.'); }); }
   if (t.def.fuse?.stick) { const o = t.def.fuse.options!, i = o.indexOf(t.mode || o[0]); t.mode = o[(i + 1) % o.length]; w.tell(a.id, `Timer: ${t.mode} seconds. Use it on a wall, a door or a machine to plant it.`); w.sound('click', a.x, a.y, 0.3, 3); return true; }

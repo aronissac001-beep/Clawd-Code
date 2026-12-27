@@ -310,7 +310,7 @@ export class Room {
   private nextToWatch(s: Session, d: number) { const l = [...this.w.bodies].filter((id) => id !== s.body && this.w.get(id)!.body!.life.state !== 2); if (!l.length) return 0; const i = l.indexOf(s.watch); return l[i < 0 ? (d > 0 ? 0 : l.length - 1) : (i + d + l.length) % l.length]; }
   /** Where the shuttle is, which is public, and somebody's secret orders, which go to nobody else. */
   private orders(s: Session, me: Ent) {
-    const r = this.round, ship = JSON.stringify({ t: 'ship', state: r.ship, due: Math.round(r.due), at: this.w.map.dock?.atId ?? '', out: r.ship === 'docked' ? 1 : 0, ...(s.watch && { watch: this.w.get(s.watch)?.body?.name }) }); if (ship !== s.shipSent) { s.shipSent = ship; s.conn!.send(ship); }
+    const r = this.round, ship = JSON.stringify({ t: 'ship', state: r.ship, due: Math.round(r.due), at: this.w.map.dock?.atId ?? '', out: r.ship === 'docked' ? 1 : 0, ...(this.w.supplyIn && { sup: 1 }), ...(s.watch && { watch: this.w.get(s.watch)?.body?.name }) }); if (ship !== s.shipSent) { s.shipSent = ship; s.conn!.send(ship); }
     const o = r.roles.get(me.id), role = o ? JSON.stringify({ t: 'role', tc: o.tc, words: o.words, goals: o.goals.map((g) => [g.text, r.done(o, g) ? 1 : 0]), shop: r.shop(o).map((i) => [i.id, i.left]) }) : ''; if (role !== s.roleSent) { s.roleSent = role; s.conn!.send(role || JSON.stringify({ t: 'role', goals: [] })); }
   }
   /** Walls, floors and cables that have changed, once this person can see that they have. */

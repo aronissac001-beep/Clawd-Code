@@ -5,6 +5,7 @@ export interface MapEntity { p: string; x: number; y: number; d?: number; area?:
 export interface Dock { /** Rows of the station proper; the parking strip is below. */ rows: number; cells: number[]; off: number; dx: number; dy: number; area: number; gate: number; ship: number; d: number; at: string; atId: string; in: number; small: boolean }
 export interface StationMap {
   dock?: Dock;
+  /** Where the supply shuttle waits and docks, if the station has a bay for one. */ supply?: Dock;
   id: string; name: string; w: number; h: number;
   floors: string[]; walls: string[]; areas: Area[];
   floor: number[]; wall: number[]; area: number[]; // index + 1 into the lists above, 0 for none

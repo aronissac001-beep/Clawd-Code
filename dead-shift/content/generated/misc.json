@@ -1980,6 +1980,52 @@
     "Heat": 3
    },
    "flat": {}
+  },
+  "LivingLight": {
+   "coef": {
+    "Blunt": 0.8,
+    "Slash": 0.8,
+    "Piercing": 0.7,
+    "Shock": 0,
+    "Cold": 0,
+    "Poison": 0,
+    "Radiation": 0,
+    "Cellular": 0,
+    "Heat": 2.5,
+    "Caustic": 0
+   },
+   "flat": {}
+  },
+  "Moth": {
+   "coef": {
+    "Cold": 0.7,
+    "Heat": 1.2
+   },
+   "flat": {}
+  },
+  "Cockroach": {
+   "coef": {
+    "Blunt": 1,
+    "Slash": 1,
+    "Piercing": 1,
+    "Cold": 1,
+    "Poison": 1,
+    "Cellular": 1,
+    "Radiation": 0,
+    "Caustic": 1
+   },
+   "flat": {}
+  },
+  "Zombie": {
+   "coef": {
+    "Blunt": 0.6,
+    "Piercing": 0.8,
+    "Cold": 0.3,
+    "Heat": 1.25,
+    "Poison": 0,
+    "Radiation": 0
+   },
+   "flat": {}
   }
  },
  "graphs": {

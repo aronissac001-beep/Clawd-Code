@@ -19,13 +19,13 @@ export class Plan {
   /** Doors held open while the shuttle is in, and how often this has been redrawn. */ gates = new Set<number>(); moved = new Set<number>(); ver = 0;
   constructor(m: StationMap) { this.map = m; this.w = m.w; this.h = m.h; this.kind = this.base = new Uint8Array(0); this.redraw(false); }
   /** Works everything out again: the shuttle has come or gone. */
-  redraw(docked: boolean) {
-    const m = this.map, o = m.dock, off = docked && o ? o.off : 0, ship = new Set(o?.cells); this.ver++; if (this.ver > 1 && o) this.moved = new Set([...o.cells, ...o.cells.map((c) => c + o.off)]); this.gates = new Set(docked && o ? [o.gate, o.ship + off] : []); this.readers.clear(); this.shutters.clear(); this.fixtures = []; this.byP.clear(); this.tiles.clear(); this.wants.clear();
+  redraw(docked: boolean, supply = false) {
+    const m = this.map, out = ([[m.dock, docked], [m.supply, supply]] as const).filter(([o]) => o).map(([o, on]) => ({ o: o!, off: on ? o!.off : 0 })), ship = new Map(out.flatMap(({ o, off }) => o.cells.map((c) => [c, off] as const))); this.ver++; if (this.ver > 1) this.moved = new Set(out.flatMap(({ o }) => [...o.cells, ...o.cells.map((c) => c + o.off)])); this.gates = new Set(out.flatMap(({ o, off }) => (off ? [o.gate, o.ship + off] : []))); this.readers.clear(); this.shutters.clear(); this.fixtures = []; this.byP.clear(); this.tiles.clear(); this.wants.clear();
     this.w = m.w; this.h = m.h; const n = m.w * m.h;
     this.kind = Uint8Array.from(m.wall, (v) => wallKindOf(m.walls[v - 1]));
     this.base = Uint8Array.from(m.floor, (f, k) => (f && !this.kind[k] ? 1 : 0));
     for (const e of m.entities) {
-      const d = PROTOS[e.p], from = e.y * m.w + e.x, k = ship.has(from) ? from + off : from; if (!d || d.item) continue;
+      const d = PROTOS[e.p], from = e.y * m.w + e.x, k = from + (ship.get(from) ?? 0); if (!d || d.item) continue;
       if (d.door) { this.base[k] = 3; if (d.door.firelock) this.shutters.add(k); else if (d.reader?.length) { this.readers.set(k, d.reader); const by = [k + 1, k - 1, k + this.w, k - this.w].map((q) => m.areas[m.area[q] - 1]?.id ?? ''); if (by.includes(rules.latch.out) && by.some((a) => rules.latch.inside.includes(a))) this.latches.add(k); } continue; }
       if (isSolid(d) && !/Crate/.test(e.p)) this.base[k] = 0;
       const f = { p: e.p, x: (k % m.w) + 0.5, y: Math.floor(k / m.w) + 0.5, k, area: '' }; f.area = this.areaNear(k); this.fixtures.push(f); this.byP.set(e.p, [...(this.byP.get(e.p) ?? []), f]);

@@ -16,7 +16,7 @@ export function sheetOf(w: World, me: Ent, e: Ent): Record<string, any> | null {
     const l = e.body.life;
     return { id: e.id, p: 'Human', n: w.nameOf(e), kind: 'scan', state: l.state, total: Math.round(wounds(e)), dmg: Object.entries(l.dmg).filter(([, v]) => v >= 0.5).map(([k, v]) => [k, Math.round(v)]), blood: Math.round((l.blood / BLOOD) * 100), bleed: Math.round(l.bleed * 10) / 10, temp: Math.round((l.temp - 273.15) * 10) / 10 };
   }
-  const base = { id: e.id, p: e.p, n: e.def.name }, dev = panelOf(w, e); if (dev) return { ...base, ...dev };
+  const base = { id: e.id, p: e.p, n: e.def.name }, dev = panelOf(w, e, me); if (dev) return { ...base, ...dev };
   const r = w.round, sec = me.body!.cuffs ? false : w.opens(me, e);
   if (/^Computer(Comms|EmergencyShuttle)/.test(e.p) && r) return { ...base, kind: 'comms', ok: sec, state: r.ship, due: Math.ceil(r.due - r.now), why: r.callProblem(), recall: r.canRecall, speak: /Comms/.test(e.p) };
   if (/^Computer(CriminalRecords|StationRecords)/.test(e.p) && r) return { ...base, kind: 'records', ok: sec, l: [...w.bodies].map((i) => w.get(i)!.body!).filter((b) => !r.lost.has(b.name)).map((b) => { const c = r.records.get(b.name); return { n: b.name, j: JOB[b.job]?.name ?? b.job, s: c?.status ?? 'none', ...(sec && { why: c?.why ?? '', by: c?.by ?? '', print: printOf(b.name), dna: dnaOf(b.name) }) }; }).sort((a, b) => a.n.localeCompare(b.n)) };

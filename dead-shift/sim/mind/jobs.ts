@@ -1,5 +1,6 @@
 // The routines of each job. Every one of these does the real work with the real tools, so if it
 // stops, the station feels it.
+import { customer, freight } from './freight.ts';
 import { chemist, pillFor, pillGoal } from './crafts.ts';
 import { PROTOS } from '../content.ts';
 import type { Goal, Mind } from './mind.ts';
@@ -21,7 +22,8 @@ const claim = (m: Mind, what: string, area: string, slots: Record<string, string
 export function duties(m: Mind, add: Offer) {
   const j = m.body.job, d = deptOf(j); shared(m, add);
   if (d === 'Engineering') engineer(m, add, /Atmos/.test(j)); else if (/Medical|Paramedic/.test(j)) medic(m, add); else if (j === 'Chemist') chemist(m, add); else if (j === 'Chef') chef(m, add); else if (j === 'Bartender') bartender(m, add); else if (j === 'Botanist') botanist(m, add); else if (j === 'Janitor') janitor(m, add);
-  else if (d === 'Security') security(m, add);
+  else if (d === 'Security') security(m, add); else if (d === 'Cargo') freight(m, add);
+  customer(m, add);
   post(m, add);
 }
 

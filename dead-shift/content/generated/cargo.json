@@ -1,0 +1,2018 @@
+{
+ "wares": [
+  {
+   "id": "TrackingImplant",
+   "p": "CrateTrackingImplants",
+   "cost": 1000,
+   "cat": "Armory",
+   "name": "tracking implants",
+   "desc": "Contains a handful of tracking implanters. Good for prisoners you'd like to release but still keep track of."
+  },
+  {
+   "id": "TrainingBombs",
+   "p": "CrateTrainingBombs",
+   "cost": 3000,
+   "cat": "Armory",
+   "name": "training bombs",
+   "desc": "Contains three low-yield training bombs for security to learn defusal and safe ordnance disposal, EOD suit not included. Requires Armory access to open."
+  },
+  {
+   "id": "ArmoryMosin",
+   "p": "CrateArmoryMosin",
+   "cost": 3500,
+   "cat": "Armory",
+   "name": "mosin crate",
+   "desc": "Reliable, dirt cheap, and loud as hell. Contains three mosin rifles and 12 speedloaders of .30 rifle ammunition. Requires Armory access to open."
+  },
+  {
+   "id": "ArmoryLaser",
+   "p": "CrateArmoryLaser",
+   "cost": 4800,
+   "cat": "Armory",
+   "name": "lasers crate",
+   "desc": "Contains three standard-issue laser rifles. Requires Armory access to open."
+  },
+  {
+   "id": "ArmoryPistol",
+   "p": "CrateArmoryPistols",
+   "cost": 5200,
+   "cat": "Armory",
+   "name": "pistols crate",
+   "desc": "Contains two standard Brightwell pistols with four mags. Requires Armory access to open."
+  },
+  {
+   "id": "ArmoryShotgun",
+   "p": "CrateArmoryShotgun",
+   "cost": 7000,
+   "cat": "Armory",
+   "name": "shotgun crate",
+   "desc": "For when the enemy absolutely needs to be replaced with lead. Contains two Enforcer Combat Shotguns, and some standard shotgun shells. Requires Armory access to open."
+  },
+  {
+   "id": "SecurityRiot",
+   "p": "CrateSecurityRiot",
+   "cost": 7500,
+   "cat": "Armory",
+   "name": "swat crate",
+   "desc": "Contains two sets of riot armor, helmets, shields, and enforcers loaded with beanbags. Extra ammo is included. Requires Armory access to open."
+  },
+  {
+   "id": "ArmoryRifle",
+   "p": "CrateArmoryRifle",
+   "cost": 8000,
+   "cat": "Armory",
+   "name": "rifle crate",
+   "desc": "Contains two high-powered assault rifles with four mags. Requires Armory access to open."
+  },
+  {
+   "id": "ArmorySmg",
+   "p": "CrateArmorySMG",
+   "cost": 9000,
+   "cat": "Armory",
+   "name": "SMG crate",
+   "desc": "Contains two SMGs with four mags. Requires Armory access to open."
+  },
+  {
+   "id": "AtmosphericsStorage",
+   "p": "StorageCanister",
+   "cost": 210,
+   "cat": "Atmospherics",
+   "name": "storage canister",
+   "desc": "A canister that can contain any type of gas. It can be attached to connector ports using a wrench."
+  },
+  {
+   "id": "AtmosphericsNitrogen",
+   "p": "NitrogenCanister",
+   "cost": 500,
+   "cat": "Atmospherics",
+   "name": "nitrogen canister",
+   "desc": "A canister that can contain any type of gas. This one is supposed to contain nitrogen. It can be attached to connector ports using a wrench."
+  },
+  {
+   "id": "AtmosphericsAir",
+   "p": "AirCanister",
+   "cost": 600,
+   "cat": "Atmospherics",
+   "name": "air canister",
+   "desc": "A canister that can contain any type of gas. This one is supposed to contain air mixture. It can be attached to connector ports using a wrench."
+  },
+  {
+   "id": "AtmosphericsOxygen",
+   "p": "OxygenCanister",
+   "cost": 600,
+   "cat": "Atmospherics",
+   "name": "oxygen canister",
+   "desc": "A canister that can contain any type of gas. This one is supposed to contain oxygen. It can be attached to connector ports using a wrench."
+  },
+  {
+   "id": "AtmosphericsCarbonDioxide",
+   "p": "CarbonDioxideCanister",
+   "cost": 670,
+   "cat": "Atmospherics",
+   "name": "carbon dioxide canister",
+   "desc": "A canister that can contain any type of gas. This one is supposed to contain carbon dioxide. It can be attached to connector ports using a wrench."
+  },
+  {
+   "id": "AirGrenade",
+   "p": "CrateAirGrenade",
+   "cost": 2500,
+   "cat": "Atmospherics",
+   "name": "air grenade crate",
+   "desc": "A crate containing 3 air grenades."
+  },
+  {
+   "id": "AtmosphericsPlasma",
+   "p": "PlasmaCanister",
+   "cost": 4200,
+   "cat": "Atmospherics",
+   "name": "plasma canister",
+   "desc": "A canister that can contain any type of gas. This one is supposed to contain plasma. It can be attached to connector ports using a wrench."
+  },
+  {
+   "id": "CargoMailCart",
+   "p": "MailCart",
+   "cost": 300,
+   "cat": "Cargo",
+   "name": "mail cart",
+   "desc": "Deliver packages with style and efficiency."
+  },
+  {
+   "id": "CargoOreBox",
+   "p": "OreBox",
+   "cost": 500,
+   "cat": "Cargo",
+   "name": "ore box",
+   "desc": "A large storage container for holding unprocessed ores."
+  },
+  {
+   "id": "CargoParcelWrap",
+   "p": "CrateCargoParcelWrap",
+   "cost": 750,
+   "cat": "Cargo",
+   "name": "parcel wrap crate",
+   "desc": "All your parcel wrapping needs in one crate, containing three rolls of parcel wrap."
+  },
+  {
+   "id": "CargoCrusherDagger",
+   "p": "CrateCrusherDagger",
+   "cost": 2500,
+   "cat": "Cargo",
+   "name": "crusher dagger crate",
+   "desc": "Contains 4 crusher daggers for use by salvage."
+  },
+  {
+   "id": "CargoLuxuryHardsuit",
+   "p": "CrateCargoLuxuryHardsuit",
+   "cost": 15000,
+   "cat": "Cargo",
+   "name": "luxury mining hardsuit crate",
+   "desc": "Finally, a hardsuit Quartermasters could call their own. Head Office has heard you, now stop asking."
+  },
+  {
+   "id": "EmergencyInflatablewall",
+   "p": "BoxInflatable",
+   "cost": 500,
+   "cat": "Emergency",
+   "name": "inflatable wall box",
+   "desc": "Inflatable walls are not to be used as floatation devices."
+  },
+  {
+   "id": "EmergencyBiosuit",
+   "p": "CrateGenericBiosuit",
+   "cost": 800,
+   "cat": "Emergency",
+   "name": "emergency bio suit crate",
+   "desc": "Contains 2 biohazard suits to ensure that no disease will distract you from what you're doing there."
+  },
+  {
+   "id": "EmergencyExplosive",
+   "p": "CrateEmergencyExplosive",
+   "cost": 1000,
+   "cat": "Emergency",
+   "name": "bomb suit crate",
+   "desc": "Science gone bonkers? Beeping behind the airlock? Buy now and be the hero the station des... I mean needs! (time not included)"
+  },
+  {
+   "id": "EmergencyEVA",
+   "p": "CrateEmergencyEVA",
+   "cost": 1000,
+   "cat": "Emergency",
+   "name": "emergency pressure suit crate",
+   "desc": "For when the crew needs mass atmospheric protection on a budget. Contains six breath masks, six emergency pressure suits, six oxygen tanks, and six nitrogen tanks."
+  },
+  {
+   "id": "EmergencyFire",
+   "p": "CrateEmergencyFire",
+   "cost": 1500,
+   "cat": "Emergency",
+   "name": "firefighting crate",
+   "desc": "Only you can prevent station fires. Partner up with two firefighter suits, gas masks, flashlights, large oxygen tanks, extinguishers, and hardhats!"
+  },
+  {
+   "id": "EngineeringCableLv",
+   "p": "CrateEngineeringCableLV",
+   "cost": 300,
+   "cat": "Engineering",
+   "name": "LV cable crate",
+   "desc": "3 coils of LV cables."
+  },
+  {
+   "id": "EngineeringCableMv",
+   "p": "CrateEngineeringCableMV",
+   "cost": 300,
+   "cat": "Engineering",
+   "name": "MV cable crate",
+   "desc": "3 coils of MV cables."
+  },
+  {
+   "id": "EngineeringCableHv",
+   "p": "CrateEngineeringCableHV",
+   "cost": 300,
+   "cat": "Engineering",
+   "name": "HV cable crate",
+   "desc": "3 coils of HV cables."
+  },
+  {
+   "id": "EngineeringSpaceHeater",
+   "p": "CrateEngineeringSpaceHeater",
+   "cost": 350,
+   "cat": "Engineering",
+   "name": "space heater crate",
+   "desc": "Contains a space heater for climate control."
+  },
+  {
+   "id": "StationBeaconBundle",
+   "p": "CrateEngineeringStationBeaconBundle",
+   "cost": 500,
+   "cat": "Engineering",
+   "name": "station beacon bundle",
+   "desc": "A crate containing 5 station beacon assemblies for modifying the station map."
+  },
+  {
+   "id": "EngineeringCableBulk",
+   "p": "CrateEngineeringCableBulk",
+   "cost": 600,
+   "cat": "Engineering",
+   "name": "bulk cable crate",
+   "desc": "2 coils each for every cable type."
+  },
+  {
+   "id": "EngineeringRCD",
+   "p": "CrateRCD",
+   "cost": 800,
+   "cat": "Engineering",
+   "name": "RCD crate",
+   "desc": "A crate containing a single rapid construction device."
+  },
+  {
+   "id": "AirlockKit",
+   "p": "CrateAirlockKit",
+   "cost": 1100,
+   "cat": "Engineering",
+   "name": "airlock kit",
+   "desc": "A kit for building 6 airlocks, doesn't include tools."
+  },
+  {
+   "id": "EngineSolar",
+   "p": "CrateEngineeringSolar",
+   "cost": 1250,
+   "cat": "Engineering",
+   "name": "solar assembly crate",
+   "desc": "A kit with solar flatpacks and glass to construct ten solar panels."
+  },
+  {
+   "id": "EngineAmeJar",
+   "p": "CrateEngineeringAMEJar",
+   "cost": 2000,
+   "cat": "Engineering",
+   "name": "antimatter containment jar crate",
+   "desc": "3 antimatter jars, for fuelling an antimatter reactor."
+  },
+  {
+   "id": "EngineeringFoamGrenade",
+   "p": "CrateEngineeringFoamGrenade",
+   "cost": 2500,
+   "cat": "Engineering",
+   "name": "sealant grenade crate",
+   "desc": "5 metal foam sealant grenades."
+  },
+  {
+   "id": "EngineeringRCDAmmo",
+   "p": "CrateRCDAmmo",
+   "cost": 2500,
+   "cat": "Engineering",
+   "name": "compressed matter crate",
+   "desc": "Contains three compressed matter cartridges."
+  },
+  {
+   "id": "EngineeringElectricalSupplies",
+   "p": "CrateEngineeringElectricalSupplies",
+   "cost": 4500,
+   "cat": "Engineering",
+   "name": "electrical supplies crate",
+   "desc": "NT is not responsible for any workplace infighting relating to the insulated gloves included within these crates."
+  },
+  {
+   "id": "FoodMRE",
+   "p": "CrateFoodMRE",
+   "cost": 1400,
+   "cat": "Food",
+   "name": "MRE crate",
+   "desc": "A military style meal fit to feed a whole department."
+  },
+  {
+   "id": "FoodSoftdrinks",
+   "p": "CrateFoodSoftdrinks",
+   "cost": 1500,
+   "cat": "Food",
+   "name": "softdrinks crate",
+   "desc": "A variety of sodas to complement a small party, without having to empty the soda machines. Includes 14 sodas."
+  },
+  {
+   "id": "FoodPizza",
+   "p": "CrateFoodPizza",
+   "cost": 1600,
+   "cat": "Food",
+   "name": "emergency pizza delivery",
+   "desc": "Help do your part to end station hunger by distributing pizza to underfunded departments! Includes 4 pizzas."
+  },
+  {
+   "id": "FoodIceCream",
+   "p": "CrateFoodIceCream",
+   "cost": 2000,
+   "cat": "Food",
+   "name": "ice cream delivery",
+   "desc": "An assortment of ice cream delights for any occasion! Includes 16 frozen treats."
+  },
+  {
+   "id": "FoodSnowcone",
+   "p": "CrateFoodSnowcone",
+   "cost": 2000,
+   "cat": "Food",
+   "name": "snowcone delivery",
+   "desc": "A freezer packed with refreshing snowcones for a hard working crew, or even a lazy one! Includes 16 snowcones."
+  },
+  {
+   "id": "FoodHappyHonkMeals",
+   "p": "CrateFoodHappyHonkBigBite",
+   "cost": 2800,
+   "cat": "Food",
+   "name": "Happy Honk meal delivery",
+   "desc": "Two fully loaded Happy Honk Big Bite burger meals, complete with cheesy fries, a bottle of Space Cola, a slice of apple pie and a toy!"
+  },
+  {
+   "id": "FunPirate",
+   "p": "CrateFunPirate",
+   "cost": 400,
+   "cat": "Fun",
+   "name": "pirate chest",
+   "desc": "A space pirate chest, not for station lubbers."
+  },
+  {
+   "id": "FunSpaceLube",
+   "p": "DrinkSpaceLube",
+   "cost": 450,
+   "cat": "Fun",
+   "name": "space lube tube",
+   "desc": "High performance lubricant intended for maintenance of extremely complex mechanical equipment."
+  },
+  {
+   "id": "FunArtSupplies",
+   "p": "CrayonBox",
+   "cost": 500,
+   "cat": "Fun",
+   "name": "crayon box",
+   "desc": "It's a box of crayons."
+  },
+  {
+   "id": "FunLizardPlushies",
+   "p": "CrateFunLizardPlushieBulk",
+   "cost": 500,
+   "cat": "Fun",
+   "name": "bulk lizard plushie crate",
+   "desc": "A buncha soft lizard plushies. Throw them around and then wonder how you're gonna explain this purchase to NT."
+  },
+  {
+   "id": "FunSharkPlushies",
+   "p": "CrateFunSharkPlushieBulk",
+   "cost": 500,
+   "cat": "Fun",
+   "name": "bulk soft toy shark crate",
+   "desc": "A crate filled with a variety of everyone's favorite finned friend. Rawr!"
+  },
+  {
+   "id": "FunBoxing",
+   "p": "CrateFunBoxing",
+   "cost": 500,
+   "cat": "Fun",
+   "name": "boxing crate",
+   "desc": "Want to set up an underground fight club or host a tournament amongst station crew? This crate is for you!"
+  },
+  {
+   "id": "CrateFunWaterGuns",
+   "p": "CrateFunWaterGuns",
+   "cost": 750,
+   "cat": "Fun",
+   "name": "water gun crate",
+   "desc": "A summer special with a variety of brightly colored water guns. Water not included."
+  },
+  {
+   "id": "FunToyBox",
+   "p": "CrateFunToyBox",
+   "cost": 900,
+   "cat": "Fun",
+   "name": "toy box",
+   "desc": "A box overflowing with fun."
+  },
+  {
+   "id": "FunDartsSet",
+   "p": "CrateFunDartsSet",
+   "cost": 900,
+   "cat": "Fun",
+   "name": "dartboard box set",
+   "desc": "A box with everything you need for a fun game of darts."
+  },
+  {
+   "id": "FunParty",
+   "p": "CrateFunParty",
+   "cost": 1000,
+   "cat": "Fun",
+   "name": "party crate",
+   "desc": "An entire party just waiting for you to open it. Includes party favors, party beverages, and even a cake."
+  },
+  {
+   "id": "FunPlushies",
+   "p": "CrateFunPlushie",
+   "cost": 1000,
+   "cat": "Fun",
+   "name": "plushie crate",
+   "desc": "A buncha soft plushies. Throw them around and then wonder how you're gonna explain this purchase to NT."
+  },
+  {
+   "id": "FunSadTromboneImplants",
+   "p": "CrateFunSadTromboneImplants",
+   "cost": 1000,
+   "cat": "Fun",
+   "name": "sad trombone implants",
+   "desc": "Death's never been so fun before! Implant these to make dying a bit more happy."
+  },
+  {
+   "id": "FunLightImplants",
+   "p": "CrateFunLightImplants",
+   "cost": 1000,
+   "cat": "Fun",
+   "name": "light implants",
+   "desc": "Light up your skin with these implants!"
+  },
+  {
+   "id": "FunBikeHornImplants",
+   "p": "CrateFunBikeHornImplants",
+   "cost": 1000,
+   "cat": "Fun",
+   "name": "bike horn implants",
+   "desc": "A thousand honks a day keeps security officers away!"
+  },
+  {
+   "id": "FunPlants",
+   "p": "CratePlants",
+   "cost": 1000,
+   "cat": "Fun",
+   "name": "plant crate",
+   "desc": "A variety pack of potted plants to spruce up your station!"
+  },
+  {
+   "id": "FunBoardGames",
+   "p": "CrateFunBoardGames",
+   "cost": 1500,
+   "cat": "Fun",
+   "name": "board game crate",
+   "desc": "Game nights have been proven to either decrease boredom or increase murderous rage depending on the game."
+  },
+  {
+   "id": "CrateFunFoamGuns",
+   "p": "CrateFunFoamGuns",
+   "cost": 3000,
+   "cat": "Fun",
+   "name": "Foam Force crate",
+   "desc": "Contains four Foam Force Battle Kits™. It's [REDACTED] or nothing!"
+  },
+  {
+   "id": "FunMysteryFigurines",
+   "p": "CrateFunMysteryFigurines",
+   "cost": 4000,
+   "cat": "Fun",
+   "name": "mystery figure crate",
+   "desc": "A collection of 10 Mystery Figurine boxes. Duplicates non refundable."
+  },
+  {
+   "id": "FunCrateGambling",
+   "p": "CrateCargoGambling",
+   "cost": 10000,
+   "cat": "Fun",
+   "name": "the grand lottery $$$",
+   "desc": "A box containing treasure beyond your greatest imaginations!"
+  },
+  {
+   "id": "HydratedScurret",
+   "p": "CrateFunScurret",
+   "cost": 25000,
+   "cat": "Fun",
+   "name": "hydrated scurret",
+   "desc": "Wait, what?"
+  },
+  {
+   "id": "VirtualSingerOutfits",
+   "p": "CrateVirtualSingerOutfits",
+   "cost": 25000,
+   "cat": "Fun",
+   "name": "virtual singer outfit crate",
+   "desc": "An assortment of various virtual singers’ outfits, perfect for a grand performance! The set also includes signature items."
+  },
+  {
+   "id": "HydroponicsTools",
+   "p": "CrateHydroponicsTools",
+   "cost": 500,
+   "cat": "Hydroponics",
+   "name": "hydroponics equipment crate",
+   "desc": "Supplies for growing a great garden! Contains some spray bottles of plant chemicals, a hatchet, a mini-hoe, scythe, as well as a pair of leather gloves and a botanist's apron."
+  },
+  {
+   "id": "HydroponicsSeedsMedicinal",
+   "p": "CrateHydroponicsSeedsMedicinal",
+   "cost": 600,
+   "cat": "Hydroponics",
+   "name": "medicinal seeds crate",
+   "desc": "The wannabe chemist's dream. The power of medicine is at your fingertips! Requires Hydroponics access to open."
+  },
+  {
+   "id": "HydroponicsSeeds",
+   "p": "CrateHydroponicsSeeds",
+   "cost": 600,
+   "cat": "Hydroponics",
+   "name": "seeds crate",
+   "desc": "Big things have small beginnings. Contains twenty five different seeds."
+  },
+  {
+   "id": "BulkPlantBGone",
+   "p": "CratePlantBGone",
+   "cost": 750,
+   "cat": "Hydroponics",
+   "name": "bulk Plant-B-Gone crate",
+   "desc": "From Monstano. \"Unwanted Weeds, Meet Your Celestial Roundup!\""
+  },
+  {
+   "id": "HydroponicsTray",
+   "p": "CrateHydroponicsTray",
+   "cost": 750,
+   "cat": "Hydroponics",
+   "name": "hydroponics tray crate",
+   "desc": "Contains a hydroponics tray flatpack."
+  },
+  {
+   "id": "HydroponicsSeedsExotic",
+   "p": "CrateHydroponicsSeedsExotic",
+   "cost": 1000,
+   "cat": "Hydroponics",
+   "name": "exotic seeds crate",
+   "desc": "Any entrepreneuring botanist's dream. Contains many different exotic seeds. Requires Hydroponics access to open."
+  },
+  {
+   "id": "JanitorialJanitorialTrolley",
+   "p": "JanitorialTrolley",
+   "cost": 300,
+   "cat": "Janitorial",
+   "name": "janitorial trolley",
+   "desc": "This is the alpha and omega of sanitation."
+  },
+  {
+   "id": "JanitorialCleanerGrenades",
+   "p": "CrateJanitorialCleanerGrenades",
+   "cost": 400,
+   "cat": "Janitorial",
+   "name": "bulk cleanades crate",
+   "desc": "Contains two boxes of cleaner grenades, for those deeply-entrenched stains."
+  },
+  {
+   "id": "JanitorialMousetrapBoxes",
+   "p": "BoxMousetrap",
+   "cost": 500,
+   "cat": "Janitorial",
+   "name": "mousetrap box",
+   "desc": "This box is filled with mousetraps. Try not to get your hand stuck in one."
+  },
+  {
+   "id": "JanitorialLightsReplacement",
+   "p": "CrateJanitorialReplacementLights",
+   "cost": 600,
+   "cat": "Janitorial",
+   "name": "replacement lights crate",
+   "desc": "May the light of Aether shine upon this station! Or at least, the light of twelve fluorescent light tubes and twelve incandescent light bulbs."
+  },
+  {
+   "id": "JanitorialSupplies",
+   "p": "CrateJanitorialSupplies",
+   "cost": 800,
+   "cat": "Janitorial",
+   "name": "janitorial supplies crate",
+   "desc": "Fight back against dirt and grime with Brightwell's Janitorial Essentials(tm)! Contains three buckets, caution signs, and cleaner grenades. Also has a single mop, broom, spray cleaner, wire brush, rag, and trash bag."
+  },
+  {
+   "id": "JanitorialLightsColorful",
+   "p": "CrateJanitorialColorfulLights",
+   "cost": 800,
+   "cat": "Janitorial",
+   "name": "colorful lights crate",
+   "desc": "It's not a party until it's hard to see, a little disorienting, and your ears hurt. Contains twelve light tubes and twelve light bulbs in a variety of colors."
+  },
+  {
+   "id": "JanitorialLightsHoliday",
+   "p": "CrateJanitorialHolidayLights",
+   "cost": 800,
+   "cat": "Janitorial",
+   "name": "holiday lights crate",
+   "desc": "Deck the halls with these festive holiday lights! Contains twelve red light tubes and twelve green light tubes."
+  },
+  {
+   "id": "JanitorialBiosuit",
+   "p": "CrateJanitorBiosuit",
+   "cost": 800,
+   "cat": "Janitorial",
+   "name": "janitor bio suit crate",
+   "desc": "Contains 2 biohazard suits to ensure that no disease will distract you from cleaning."
+  },
+  {
+   "id": "JanitorialBombSuit",
+   "p": "ClosetJanitorBombFilled",
+   "cost": 1000,
+   "cat": "Janitorial",
+   "name": "janitorial bomb suit closet",
+   "desc": "It's a storage unit for janitorial explosion-protective suits."
+  },
+  {
+   "id": "PaperMaterial",
+   "p": "CrateMaterialPaper",
+   "cost": 185,
+   "cat": "Materials",
+   "name": "paper crate",
+   "desc": "90 sheets of paper."
+  },
+  {
+   "id": "CardboardMaterial",
+   "p": "CrateMaterialCardboard",
+   "cost": 330,
+   "cat": "Materials",
+   "name": "cardboard crate",
+   "desc": "90 pieces of cardboard."
+  },
+  {
+   "id": "MaterialCloth",
+   "p": "CrateMaterialCloth",
+   "cost": 600,
+   "cat": "Materials",
+   "name": "cloth crate",
+   "desc": "90 pieces of cloth."
+  },
+  {
+   "id": "MaterialWaterTank",
+   "p": "WaterTankFull",
+   "cost": 1000,
+   "cat": "Materials",
+   "name": "water tank",
+   "desc": "A water tank. It's used to store high amounts of water."
+  },
+  {
+   "id": "MaterialGlass",
+   "p": "CrateMaterialGlass",
+   "cost": 1500,
+   "cat": "Materials",
+   "name": "glass sheet crate",
+   "desc": "90 sheets of glass, packed with care."
+  },
+  {
+   "id": "MaterialSteel",
+   "p": "CrateMaterialSteel",
+   "cost": 1500,
+   "cat": "Materials",
+   "name": "steel sheet crate",
+   "desc": "90 sheets of steel."
+  },
+  {
+   "id": "MaterialPlasma",
+   "p": "CrateMaterialPlasma",
+   "cost": 1500,
+   "cat": "Materials",
+   "name": "solid plasma crate",
+   "desc": "30 sheets of plasma."
+  },
+  {
+   "id": "MaterialFuelTank",
+   "p": "WeldingFuelTankFull",
+   "cost": 1500,
+   "cat": "Materials",
+   "name": "fuel tank",
+   "desc": "A fuel tank. It's used to store high amounts of fuel."
+  },
+  {
+   "id": "MaterialPlasteel",
+   "p": "SheetPlasteel",
+   "cost": 1600,
+   "cat": "Materials",
+   "name": "plasteel",
+   "desc": "A sheet of metal, used often on the station in various applications."
+  },
+  {
+   "id": "MaterialBasic",
+   "p": "CrateMaterialBasicResource",
+   "cost": 1660,
+   "cat": "Materials",
+   "name": "basic sheet crate",
+   "desc": "30 sheets of steel, glass, and plastic."
+  },
+  {
+   "id": "MaterialPlastic",
+   "p": "CrateMaterialPlastic",
+   "cost": 2000,
+   "cat": "Materials",
+   "name": "plastic sheet crate",
+   "desc": "90 sheets of plastic."
+  },
+  {
+   "id": "MaterialSilver",
+   "p": "IngotSilver",
+   "cost": 2580,
+   "cat": "Materials",
+   "name": "silver bar",
+   "desc": "A heavy metal ingot stamped with the Brightwell logo."
+  },
+  {
+   "id": "MaterialBrass",
+   "p": "CrateMaterialBrass",
+   "cost": 3000,
+   "cat": "Materials",
+   "name": "brass crate",
+   "desc": "90 sheets of brass."
+  },
+  {
+   "id": "MaterialGold",
+   "p": "IngotGold",
+   "cost": 3225,
+   "cat": "Materials",
+   "name": "gold bar",
+   "desc": "A heavy metal ingot stamped with the Brightwell logo."
+  },
+  {
+   "id": "MaterialSilo",
+   "p": "CrateMaterialSilo",
+   "cost": 5000,
+   "cat": "Materials",
+   "name": "material silo crate",
+   "desc": "A package including all the materials to create a material silo."
+  },
+  {
+   "id": "EmergencyToxinKit",
+   "p": "CrateEmergencyToxinKit",
+   "cost": 600,
+   "cat": "Medical",
+   "name": "emergency toxin kit",
+   "desc": "Crate filled with a toxin treatment kit."
+  },
+  {
+   "id": "EmergencyO2Kit",
+   "p": "CrateEmergencyO2Kit",
+   "cost": 600,
+   "cat": "Medical",
+   "name": "emergency O2 kit",
+   "desc": "Crate filled with an O2 treatment kit."
+  },
+  {
+   "id": "EmergencyBruteKit",
+   "p": "CrateEmergencyBruteKit",
+   "cost": 600,
+   "cat": "Medical",
+   "name": "emergency brute kit",
+   "desc": "Crate filled with a brute treatment kit."
+  },
+  {
+   "id": "EmergencyBurnKit",
+   "p": "CrateEmergencyBurnKit",
+   "cost": 700,
+   "cat": "Medical",
+   "name": "emergency burn kit",
+   "desc": "Crate filled with a burn treatment kit."
+  },
+  {
+   "id": "MedicalBodybags",
+   "p": "CrateBodyBags",
+   "cost": 700,
+   "cat": "Medical",
+   "name": "body bags crate",
+   "desc": "Contains ten body bags."
+  },
+  {
+   "id": "ChemistryS",
+   "p": "CrateChemistryS",
+   "cost": 750,
+   "cat": "Medical",
+   "name": "chemicals crate (S)",
+   "desc": "Contains chemicals from the S-Block of elements. Requires Chemistry access to open."
+  },
+  {
+   "id": "CrateChemistryD",
+   "p": "CrateChemistryD",
+   "cost": 750,
+   "cat": "Medical",
+   "name": "chemicals crate (D)",
+   "desc": "Contains chemicals from the D-Block of elements. Requires Chemistry access to open."
+  },
+  {
+   "id": "MedicalBiosuit",
+   "p": "CrateVirologyBiosuit",
+   "cost": 800,
+   "cat": "Medical",
+   "name": "virology bio suit crate",
+   "desc": "Contains 2 biohazard suits to ensure that no disease will distract you from treating the crew. Requires Medical access to open."
+  },
+  {
+   "id": "ChemistryP",
+   "p": "CrateChemistryP",
+   "cost": 950,
+   "cat": "Medical",
+   "name": "chemicals crate (P)",
+   "desc": "Contains chemicals from the P-Block of elements. Requires Chemistry access to open."
+  },
+  {
+   "id": "EmergencyAdvancedKit",
+   "p": "CrateEmergencyAdvancedKit",
+   "cost": 1200,
+   "cat": "Medical",
+   "name": "emergency advanced kit",
+   "desc": "Crate filled with an advanced treatment kit."
+  },
+  {
+   "id": "MedicalChemistrySupplies",
+   "p": "CrateChemistrySupplies",
+   "cost": 1750,
+   "cat": "Medical",
+   "name": "chemistry supplies crate",
+   "desc": "A crate containing assorted laboratory glassware, droppers, syringes, and pill canisters. Chemicals sold separately."
+  },
+  {
+   "id": "MedicalSupplies",
+   "p": "CrateMedicalSupplies",
+   "cost": 2400,
+   "cat": "Medical",
+   "name": "medical supplies crate",
+   "desc": "Basic medical supplies."
+  },
+  {
+   "id": "MedicalMindShieldImplants",
+   "p": "CrateMindShieldImplants",
+   "cost": 3000,
+   "cat": "Medical",
+   "name": "MindShield implant crate",
+   "desc": "Crate filled with 3 MindShield implants."
+  },
+  {
+   "id": "FunSpaceGlue",
+   "p": "DrinkSpaceGlue",
+   "cost": 300,
+   "cat": "Other",
+   "name": "space glue tube",
+   "desc": "High performance glue intended for maintenance of extremely complex mechanical equipment. DON'T DRINK!"
+  },
+  {
+   "id": "ScienceBiosuit",
+   "p": "CrateScienceBiosuit",
+   "cost": 800,
+   "cat": "Science",
+   "name": "scientist bio suit crate",
+   "desc": "Contains 2 biohazard suits to ensure that no disease will distract you from doing science. Requires Science access to open."
+  },
+  {
+   "id": "CrewMonitoring",
+   "p": "CrateCrewMonitoring",
+   "cost": 2000,
+   "cat": "Science",
+   "name": "crew monitoring crate",
+   "desc": "Contains a flatpack of a crew monitoring server and a few crew monitoring computers. Requires Science access to open."
+  },
+  {
+   "id": "StationAiCore",
+   "p": "CrateStationAiCore",
+   "cost": 10000,
+   "cat": "Science",
+   "name": "station AI core crate",
+   "desc": "Contains the components for constructing a station AI core. Positronic brain not included. Requires Science access to open."
+  },
+  {
+   "id": "SecurityGenPopCloset",
+   "p": "LockerPrisoner",
+   "cost": 300,
+   "cat": "Security",
+   "name": "prisoner closet",
+   "desc": "It's a secure locker for an inmate's personal belongings during their time in prison."
+  },
+  {
+   "id": "SecurityRestraints",
+   "p": "CrateRestraints",
+   "cost": 1000,
+   "cat": "Security",
+   "name": "restraints crate",
+   "desc": "Contains two boxes each of handcuffs and zipties. Requires Security access to open."
+  },
+  {
+   "id": "SecurityBarrier",
+   "p": "DeployableBarrier",
+   "cost": 1000,
+   "cat": "Security",
+   "name": "deployable barrier",
+   "desc": "A deployable barrier. Swipe your ID card to lock/unlock it."
+  },
+  {
+   "id": "SecurityBiosuit",
+   "p": "CrateSecurityBiosuit",
+   "cost": 1600,
+   "cat": "Security",
+   "name": "security bio suit crate",
+   "desc": "Contains 2 biohazard suits to ensure that no disease will distract you from your duties. Requires Security access to open."
+  },
+  {
+   "id": "SecurityArmor",
+   "p": "CrateSecurityArmor",
+   "cost": 1750,
+   "cat": "Security",
+   "name": "armor crate",
+   "desc": "Contains three standard-issue helmets and three bulletproof vests. Requires Security access to open."
+  },
+  {
+   "id": "SecurityNonlethalThrowables",
+   "p": "CrateSecNonlethalThrowables",
+   "cost": 2500,
+   "cat": "Security",
+   "name": "nonlethal throwables crate",
+   "desc": "Contains one box each of flashbangs, stingers, tear gas grenades, and four bolas. Requires Security access to open."
+  },
+  {
+   "id": "SecurityNonLethal",
+   "p": "CrateSecurityNonlethal",
+   "cost": 4000,
+   "cat": "Security",
+   "name": "nonlethals crate",
+   "desc": "Contains a mix of disablers, stun batons, and flashes. Requires Security access to open."
+  },
+  {
+   "id": "ServiceAnimalCarrier",
+   "p": "PetCarrier",
+   "cost": 500,
+   "cat": "Service",
+   "name": "pet carrier",
+   "desc": "Allows large animals to be carried comfortably. It smells vaguely of toilet water and explosives."
+  },
+  {
+   "id": "ServiceCandles",
+   "p": "CrateCandles",
+   "cost": 500,
+   "cat": "Service",
+   "name": "candles crate",
+   "desc": "Contains 4 boxes of candles, 2 large and 2 small. For atmosphere or something."
+  },
+  {
+   "id": "ServiceBarSupply",
+   "p": "CrateServiceBarSupply",
+   "cost": 750,
+   "cat": "Service",
+   "name": "bartending supplies crate",
+   "desc": "Extra bar supplies, in case the clown was allowed in the bar unsupervised."
+  },
+  {
+   "id": "ServiceCook",
+   "p": "CrateServiceCooking",
+   "cost": 750,
+   "cat": "Service",
+   "name": "kitchen supplies crate",
+   "desc": "Extra kitchen supplies, in case the botanists are absent."
+  },
+  {
+   "id": "ServiceCookGetmore",
+   "p": "CrateServiceGetMore",
+   "cost": 750,
+   "cat": "Service",
+   "name": "Getmore Bakemore crate",
+   "desc": "Getmore branded snacks and baking supplies for the creative chef, all without the need of emptying your station's Getmore machines!"
+  },
+  {
+   "id": "ServiceDinnerware",
+   "p": "CrateServiceDinnerware",
+   "cost": 750,
+   "cat": "Service",
+   "name": "kitchen dinnerware crate",
+   "desc": "Extra kitchen supplies, in case the clown was allowed in the cafeteria unsupervised."
+  },
+  {
+   "id": "ServiceBoozeDispenser",
+   "p": "CrateServiceBoozeDispenser",
+   "cost": 750,
+   "cat": "Service",
+   "name": "booze dispenser refill crate",
+   "desc": "Contains refills for booze dispensers."
+  },
+  {
+   "id": "ServiceSodaDispenser",
+   "p": "CrateServiceSodaDispenser",
+   "cost": 850,
+   "cat": "Service",
+   "name": "soda dispenser refill crate",
+   "desc": "Contains refills for soda dispensers."
+  },
+  {
+   "id": "ServiceCustomSmokable",
+   "p": "CrateServiceCustomSmokable",
+   "cost": 1000,
+   "cat": "Service",
+   "name": "DIY smokeables crate",
+   "desc": "Want to get a little creative with what you use to destroy your lungs? Then this crate is for you! Has everything you need to roll your own cigarettes."
+  },
+  {
+   "id": "ServiceBureaucracy",
+   "p": "CrateServiceBureaucracy",
+   "cost": 1000,
+   "cat": "Service",
+   "name": "bureaucracy crate",
+   "desc": "Several stacks of paper, a few pens and an office toy. What more could you ask for?"
+  },
+  {
+   "id": "ServicePersonnel",
+   "p": "CrateServicePersonnel",
+   "cost": 1000,
+   "cat": "Service",
+   "name": "personnel crate",
+   "desc": "Contains a box of blank ID cards and PDAs."
+  },
+  {
+   "id": "ServiceBooks",
+   "p": "CrateServiceBooks",
+   "cost": 1000,
+   "cat": "Service",
+   "name": "books crate",
+   "desc": "Contains 10 empty books of random appearance."
+  },
+  {
+   "id": "ServiceGuidebooks",
+   "p": "CrateServiceGuidebooks",
+   "cost": 1300,
+   "cat": "Service",
+   "name": "guidebooks crate",
+   "desc": "Contains guidebooks."
+  },
+  {
+   "id": "ServiceSmokeables",
+   "p": "CrateServiceSmokeables",
+   "cost": 1500,
+   "cat": "Service",
+   "name": "smokeables crate",
+   "desc": "Tired of a quick death on the station? Order this crate and chain-smoke your way to a coughy demise!"
+  },
+  {
+   "id": "ServiceTheatre",
+   "p": "CrateServiceTheatre",
+   "cost": 1800,
+   "cat": "Service",
+   "name": "theatrical performances crate",
+   "desc": "Contains a moth cloak, barber scissors, maid uniform, clown and mime attributes, and other performance charms."
+  },
+  {
+   "id": "ServiceFaxMachine",
+   "p": "CrateServiceFaxMachine",
+   "cost": 2000,
+   "cat": "Service",
+   "name": "fax machine crate",
+   "desc": "A fax machine and a screwdriver to set the name with."
+  },
+  {
+   "id": "ServiceFoodCartHot",
+   "p": "FoodCartHot",
+   "cost": 2000,
+   "cat": "Service",
+   "name": "hot food cart",
+   "desc": "Get out there and slang some dogs."
+  },
+  {
+   "id": "ServiceFoodCartCold",
+   "p": "FoodCartCold",
+   "cost": 2000,
+   "cat": "Service",
+   "name": "cold food cart",
+   "desc": "It's the Ice Cream Man! It's the Ice Cream Man!"
+  },
+  {
+   "id": "EvaKit",
+   "p": "CrateEvaKit",
+   "cost": 5000,
+   "cat": "Space",
+   "name": "EVA kit",
+   "desc": "A set consisting of two prestigious EVA suits and helmets. Requires Command or External access to open."
+  }
+ ],
+ "bounties": [
+  {
+   "id": "BountyBaseballBat",
+   "pay": 4000,
+   "why": "",
+   "want": [
+    {
+     "name": "bounty-item-baseball-bat",
+     "n": 5,
+     "tags": [
+      "BaseballBat"
+     ],
+     "comps": []
+    }
+   ]
+  },
+  {
+   "id": "BountyBread",
+   "pay": 2000,
+   "why": "",
+   "want": [
+    {
+     "name": "bounty-item-bread",
+     "n": 1,
+     "tags": [
+      "Bread"
+     ],
+     "comps": []
+    }
+   ]
+  },
+  {
+   "id": "BountyCarrot",
+   "pay": 7500,
+   "why": "",
+   "want": [
+    {
+     "name": "bounty-item-carrot",
+     "n": 10,
+     "tags": [
+      "Carrot"
+     ],
+     "comps": []
+    }
+   ]
+  },
+  {
+   "id": "BountyCarrotFries",
+   "pay": 7000,
+   "why": "",
+   "want": [
+    {
+     "name": "bounty-item-carrot-fries",
+     "n": 3,
+     "tags": [
+      "CarrotFries"
+     ],
+     "comps": []
+    }
+   ]
+  },
+  {
+   "id": "BountyCorn",
+   "pay": 10000,
+   "why": "",
+   "want": [
+    {
+     "name": "bounty-item-corn",
+     "n": 10,
+     "tags": [
+      "Corn"
+     ],
+     "comps": []
+    }
+   ]
+  },
+  {
+   "id": "BountyCrayon",
+   "pay": 1500,
+   "why": "",
+   "want": [
+    {
+     "name": "bounty-item-crayon",
+     "n": 24,
+     "tags": [
+      "Crayon"
+     ],
+     "comps": []
+    }
+   ]
+  },
+  {
+   "id": "BountyDonut",
+   "pay": 6000,
+   "why": "",
+   "want": [
+    {
+     "name": "bounty-item-donut",
+     "n": 10,
+     "tags": [
+      "Donut"
+     ],
+     "comps": []
+    }
+   ]
+  },
+  {
+   "id": "BountyFigurine",
+   "pay": 3500,
+   "why": "",
+   "want": [
+    {
+     "name": "bounty-item-figurine",
+     "n": 5,
+     "tags": [
+      "Figurine"
+     ],
+     "comps": []
+    }
+   ]
+  },
+  {
+   "id": "BountyFlower",
+   "pay": 2000,
+   "why": "",
+   "want": [
+    {
+     "name": "bounty-item-flower",
+     "n": 3,
+     "tags": [
+      "Flower"
+     ],
+     "comps": []
+    }
+   ]
+  },
+  {
+   "id": "BountyGalaxyThistle",
+   "pay": 12000,
+   "why": "",
+   "want": [
+    {
+     "name": "bounty-item-galaxythistle",
+     "n": 10,
+     "tags": [
+      "Galaxythistle"
+     ],
+     "comps": []
+    }
+   ]
+  },
+  {
+   "id": "BountyHandcuffs",
+   "pay": 1000,
+   "why": "",
+   "want": [
+    {
+     "name": "bounty-item-handcuffs",
+     "n": 5,
+     "tags": [],
+     "comps": [
+      "Handcuff"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "BountyInstrument",
+   "pay": 1900,
+   "why": "",
+   "want": [
+    {
+     "name": "bounty-item-instrument",
+     "n": 5,
+     "tags": [],
+     "comps": [
+      "Instrument"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "BountyKnife",
+   "pay": 2000,
+   "why": "",
+   "want": [
+    {
+     "name": "bounty-item-knife",
+     "n": 5,
+     "tags": [
+      "Knife"
+     ],
+     "comps": []
+    }
+   ]
+  },
+  {
+   "id": "BountyLemon",
+   "pay": 10000,
+   "why": "",
+   "want": [
+    {
+     "name": "bounty-item-lemon",
+     "n": 7,
+     "tags": [
+      "Lemon"
+     ],
+     "comps": []
+    }
+   ]
+  },
+  {
+   "id": "BountyLime",
+   "pay": 10000,
+   "why": "",
+   "want": [
+    {
+     "name": "bounty-item-lime",
+     "n": 7,
+     "tags": [
+      "Lime"
+     ],
+     "comps": []
+    }
+   ]
+  },
+  {
+   "id": "BountyMonkeyCube",
+   "pay": 2000,
+   "why": "",
+   "want": [
+    {
+     "name": "bounty-item-monkey-cube",
+     "n": 3,
+     "tags": [
+      "MonkeyCube"
+     ],
+     "comps": []
+    }
+   ]
+  },
+  {
+   "id": "BountyMouse",
+   "pay": 2400,
+   "why": "",
+   "want": [
+    {
+     "name": "bounty-item-mouse",
+     "n": 5,
+     "tags": [
+      "Mouse"
+     ],
+     "comps": []
+    }
+   ]
+  },
+  {
+   "id": "BountyPancake",
+   "pay": 5000,
+   "why": "",
+   "want": [
+    {
+     "name": "bounty-item-pancake",
+     "n": 6,
+     "tags": [
+      "Pancake"
+     ],
+     "comps": []
+    }
+   ]
+  },
+  {
+   "id": "BountyPen",
+   "pay": 8000,
+   "why": "",
+   "want": [
+    {
+     "name": "bounty-item-pen",
+     "n": 5,
+     "tags": [
+      "Pen"
+     ],
+     "comps": []
+    }
+   ]
+  },
+  {
+   "id": "BountyPercussion",
+   "pay": 2500,
+   "why": "",
+   "want": [
+    {
+     "name": "bounty-item-percussion",
+     "n": 4,
+     "tags": [
+      "PercussionInstrument"
+     ],
+     "comps": []
+    }
+   ]
+  },
+  {
+   "id": "BountyPie",
+   "pay": 3141,
+   "why": "",
+   "want": [
+    {
+     "name": "bounty-item-pie",
+     "n": 1,
+     "tags": [
+      "Pie"
+     ],
+     "comps": []
+    }
+   ]
+  },
+  {
+   "id": "BountyRadio",
+   "pay": 6500,
+   "why": "",
+   "want": [
+    {
+     "name": "bounty-item-radio",
+     "n": 7,
+     "tags": [
+      "Radio"
+     ],
+     "comps": [
+      "Headset",
+      "RadioMicrophone"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "BountyShiv",
+   "pay": 4000,
+   "why": "",
+   "want": [
+    {
+     "name": "bounty-item-shiv",
+     "n": 5,
+     "tags": [
+      "Shiv"
+     ],
+     "comps": []
+    }
+   ]
+  },
+  {
+   "id": "BountySoap",
+   "pay": 4000,
+   "why": "",
+   "want": [
+    {
+     "name": "bounty-item-soap",
+     "n": 3,
+     "tags": [
+      "Soap"
+     ],
+     "comps": []
+    }
+   ]
+  },
+  {
+   "id": "BountySoup",
+   "pay": 6000,
+   "why": "",
+   "want": [
+    {
+     "name": "bounty-item-soup",
+     "n": 3,
+     "tags": [
+      "Soup"
+     ],
+     "comps": []
+    }
+   ]
+  },
+  {
+   "id": "BountySpear",
+   "pay": 8000,
+   "why": "",
+   "want": [
+    {
+     "name": "bounty-item-spear",
+     "n": 5,
+     "tags": [
+      "Spear"
+     ],
+     "comps": []
+    }
+   ]
+  },
+  {
+   "id": "BountySyringe",
+   "pay": 5000,
+   "why": "",
+   "want": [
+    {
+     "name": "bounty-item-syringe",
+     "n": 10,
+     "tags": [
+      "Syringe"
+     ],
+     "comps": []
+    }
+   ]
+  },
+  {
+   "id": "BountyTechDisk",
+   "pay": 25000,
+   "why": "",
+   "want": [
+    {
+     "name": "bounty-item-tech-disk",
+     "n": 5,
+     "tags": [],
+     "comps": [
+      "TechnologyDisk"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "BountyToolbox",
+   "pay": 8000,
+   "why": "",
+   "want": [
+    {
+     "name": "bounty-item-toolbox",
+     "n": 6,
+     "tags": [
+      "Toolbox"
+     ],
+     "comps": []
+    }
+   ]
+  },
+  {
+   "id": "BountyTrash",
+   "pay": 500,
+   "why": "",
+   "want": [
+    {
+     "name": "bounty-item-trash",
+     "n": 10,
+     "tags": [
+      "Trash"
+     ],
+     "comps": []
+    }
+   ]
+  },
+  {
+   "id": "BountyOrgans",
+   "pay": 2000,
+   "why": "",
+   "want": [
+    {
+     "name": "bounty-item-organs",
+     "n": 8,
+     "tags": [],
+     "comps": [
+      "Organ"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "BountyLabeler",
+   "pay": 6660,
+   "why": "",
+   "want": [
+    {
+     "name": "bounty-item-labeler",
+     "n": 5,
+     "tags": [],
+     "comps": [
+      "HandLabeler"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "BountyWarmCloth",
+   "pay": 2000,
+   "why": "",
+   "want": [
+    {
+     "name": "bounty-item-warm-cloth",
+     "n": 8,
+     "tags": [
+      "Scarf"
+     ],
+     "comps": [
+      "TemperatureProtection"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "BountyBattery",
+   "pay": 15000,
+   "why": "",
+   "want": [
+    {
+     "name": "bounty-item-battery",
+     "n": 15,
+     "tags": [],
+     "comps": [
+      "Battery"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "BountyLaserGun",
+   "pay": 9600,
+   "why": "",
+   "want": [
+    {
+     "name": "bounty-item-lasergun",
+     "n": 6,
+     "tags": [],
+     "comps": [
+      "BatteryAmmoProvider"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "BountyFood",
+   "pay": 4000,
+   "why": "",
+   "want": [
+    {
+     "name": "bounty-item-food",
+     "n": 30,
+     "tags": [
+      "Meat"
+     ],
+     "comps": []
+    }
+   ]
+  },
+  {
+   "id": "BountyFruit",
+   "pay": 5000,
+   "why": "",
+   "want": [
+    {
+     "name": "bounty-item-fruit",
+     "n": 12,
+     "tags": [
+      "Fruit"
+     ],
+     "comps": []
+    }
+   ]
+  },
+  {
+   "id": "BountyVegetable",
+   "pay": 6000,
+   "why": "",
+   "want": [
+    {
+     "name": "bounty-item-vegetable",
+     "n": 14,
+     "tags": [
+      "Vegetable"
+     ],
+     "comps": []
+    }
+   ]
+  },
+  {
+   "id": "BountyChili",
+   "pay": 5555,
+   "why": "",
+   "want": [
+    {
+     "name": "bounty-item-chili",
+     "n": 3,
+     "tags": [
+      "ChiliBowl"
+     ],
+     "comps": []
+    }
+   ]
+  },
+  {
+   "id": "BountyBedsheet",
+   "pay": 4100,
+   "why": "",
+   "want": [
+    {
+     "name": "bounty-item-bedsheet",
+     "n": 5,
+     "tags": [
+      "Bedsheet"
+     ],
+     "comps": []
+    }
+   ]
+  },
+  {
+   "id": "BountyBandana",
+   "pay": 4000,
+   "why": "",
+   "want": [
+    {
+     "name": "bounty-item-bandana",
+     "n": 7,
+     "tags": [
+      "Bandana"
+     ],
+     "comps": []
+    }
+   ]
+  },
+  {
+   "id": "BountySteak",
+   "pay": 3200,
+   "why": "",
+   "want": [
+    {
+     "name": "bounty-item-steak",
+     "n": 4,
+     "tags": [
+      "Steak"
+     ],
+     "comps": []
+    }
+   ]
+  },
+  {
+   "id": "BountyBanana",
+   "pay": 6009,
+   "why": "",
+   "want": [
+    {
+     "name": "bounty-item-banana",
+     "n": 9,
+     "tags": [
+      "Banana"
+     ],
+     "comps": []
+    }
+   ]
+  },
+  {
+   "id": "BountyBeer",
+   "pay": 3100,
+   "why": "",
+   "want": [
+    {
+     "name": "bounty-item-beer",
+     "n": 6,
+     "tags": [
+      "Beer"
+     ],
+     "comps": []
+    }
+   ]
+  },
+  {
+   "id": "BountyHiVizVest",
+   "pay": 3030,
+   "why": "",
+   "want": [
+    {
+     "name": "bounty-item-hi-viz-vest",
+     "n": 3,
+     "tags": [
+      "HiViz"
+     ],
+     "comps": []
+    }
+   ]
+  },
+  {
+   "id": "BountyMedkitBox",
+   "pay": 2300,
+   "why": "",
+   "want": [
+    {
+     "name": "bounty-item-medkit-box",
+     "n": 4,
+     "tags": [
+      "Medkit"
+     ],
+     "comps": []
+    }
+   ]
+  },
+  {
+   "id": "BountyCardboardBox",
+   "pay": 1500,
+   "why": "",
+   "want": [
+    {
+     "name": "bounty-item-cardboard-box",
+     "n": 12,
+     "tags": [
+      "BoxCardboard"
+     ],
+     "comps": []
+    }
+   ]
+  },
+  {
+   "id": "BountyWine",
+   "pay": 1500,
+   "why": "",
+   "want": [
+    {
+     "name": "bounty-item-wine",
+     "n": 2,
+     "tags": [
+      "Wine"
+     ],
+     "comps": []
+    }
+   ]
+  },
+  {
+   "id": "BountyCottonBoll",
+   "pay": 8600,
+   "why": "",
+   "want": [
+    {
+     "name": "bounty-item-cotton-boll",
+     "n": 9,
+     "tags": [
+      "CottonBoll"
+     ],
+     "comps": []
+    }
+   ]
+  },
+  {
+   "id": "BountyFlashes",
+   "pay": 5500,
+   "why": "",
+   "want": [
+    {
+     "name": "bounty-item-flash",
+     "n": 6,
+     "tags": [],
+     "comps": [
+      "Flash"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "BountySalvageOreGold",
+   "pay": 7500,
+   "why": "",
+   "want": [
+    {
+     "name": "bounty-item-ore-gold",
+     "n": 45,
+     "tags": [
+      "OreGold"
+     ],
+     "comps": []
+    }
+   ]
+  }
+ ],
+ "missing": {
+  "wares": [
+   "EmergencyRadiation",
+   "EngineeringParticleDecelerators",
+   "EngineSingularityGenerator",
+   "EngineSingularityContainment",
+   "EngineSingularityEmitter",
+   "EngineSingularityCollector",
+   "EngineParticleAccelerator",
+   "EngineTeslaGenerator",
+   "EngineTeslaCoil",
+   "EngineTeslaGroundingRod",
+   "FunInstrumentsVariety",
+   "FunInstrumentsBrass",
+   "FunInstrumentsString",
+   "FunInstrumentsWoodwind",
+   "FunInstrumentsKeyedPercussion",
+   "FunInstrumentsSpecial",
+   "FunInstrumentsRandom",
+   "ChurchOrganInstrument",
+   "PianoInstrument",
+   "UprightPianoInstrument",
+   "VibraphoneInstrument",
+   "MarimbaInstrument",
+   "TubaInstrument",
+   "HarpInstrument",
+   "TimpaniInstrument",
+   "TaikoInstrument",
+   "ContrabassInstrument",
+   "MinimoogInstrument",
+   "TomDrumsInstrument",
+   "BigDrumsInstrument",
+   "LivestockBee",
+   "LivestockButterfly",
+   "LivestockCat",
+   "LivestockChicken",
+   "LivestockCrab",
+   "LivestockDuck",
+   "LivestockCorgi",
+   "LivestockPupCorgi",
+   "LivestockCow",
+   "LivestockGoat",
+   "LivestockGoose",
+   "LivestockGorilla",
+   "LivestockMonkeyCube",
+   "LivestockKoboldCube",
+   "LivestockSlimeCube",
+   "LivestockMouse",
+   "LivestockParrot",
+   "LivestockPenguin",
+   "LivestockPig",
+   "LivestockSheep",
+   "LivestockSnake",
+   "LivestockHamster",
+   "LivestockLizard",
+   "LivestockKangaroo",
+   "LivestockMothroach",
+   "CrateLockBoxEngineering",
+   "CrateLockBoxMedical",
+   "CrateLockBoxScience",
+   "CrateLockBoxSecurity",
+   "CrateLockBoxService",
+   "EmergencyRadiationKit",
+   "ArtifactContainer",
+   "HandheldArtifactContainer",
+   "RandomArtifact",
+   "SpaceJetpack",
+   "SpaceMiniJetpack",
+   "SpaceGyroscope",
+   "SpaceThruster",
+   "CrateVendingMachineRestockBooze",
+   "CrateVendingMachineRestockChefvend",
+   "CrateVendingMachineRestockClothes",
+   "CrateVendingMachineRestockAutoDrobe",
+   "CrateVendingMachineRestockDinnerware",
+   "CrateVendingMachineRestockCondimentStation",
+   "CrateVendingMachineRestockEngineering",
+   "CrateVendingMachineRestockGames",
+   "CrateVendingMachineRestockHotDrinks",
+   "CrateVendingMachineRestockMedical",
+   "CrateVendingMachineRestockChemVend",
+   "CrateVendingMachineRestockNutriMax",
+   "CrateVendingMachineRestockPTech",
+   "CrateVendingMachineRestockRobustSoftdrinks",
+   "CrateVendingMachineRestockSalvageEquipment",
+   "CrateVendingMachineRestockSecTech",
+   "CrateVendingMachineRestockSeeds",
+   "CrateVendingMachineRestockSmokes",
+   "CrateVendingMachineRestockVendomat",
+   "CrateVendingMachineRestockRobotics",
+   "CrateVendingMachineRestockTankDispenser",
+   "CrateVendingMachineRestockHappyHonk",
+   "CrateVendingMachineRestockGetmoreChocolateCorp",
+   "CrateVendingMachineRestockChang",
+   "CrateVendingMachineRestockDiscountDans",
+   "CrateVendingMachineRestockDonut",
+   "CargoDoubleEmergencyTank",
+   "CargoSeismicCharge",
+   "CargoCrusher",
+   "CargoSalvageHardsuit",
+   "CargoFulton",
+   "CargoVoidJetpack",
+   "CargoCrusherGlaive",
+   "CargoSupremeSalvagerCloak"
+  ],
+  "bounties": [
+   "BountyArtifact",
+   "BountyBrain",
+   "BountyCarp",
+   "BountyCubanCarp",
+   "BountyLung",
+   "BountyPrisonUniform",
+   "BountyAnomalyCore",
+   "BountyBorgModule",
+   "BountyArtifactFragment",
+   "BountyTorch",
+   "BountyMicrowaveMachineBoard",
+   "BountyRing",
+   "BountyTeethSpaceCarp",
+   "BountySalvageScrap",
+   "BountySalvageOreSilver",
+   "BountyTeethSharkminnow",
+   "BountySalvageOrePlasma",
+   "BountySalvageOreUranium",
+   "BountySalvageOreBananium",
+   "BountyGoliathPlates",
+   "BountyHivelordRemains",
+   "BountySalvageDiamond"
+  ]
+ }
+}

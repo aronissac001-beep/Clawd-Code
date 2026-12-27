@@ -1,8 +1,9 @@
 // Sheets for the departments' own machines: the chemist's bench, the cryo pod, and the rest as they come.
+import cargo from '../content/generated/cargo.json' with { type: 'json' };
 import { KITCHEN } from '../sim/content.ts';
 import { buzz, h } from './dom.ts';
 
-type Kid = Node | string | null | false | undefined; type Send = (m: object) => void;
+type Kid = Node | string | null | false | undefined | Kid[]; type Send = (m: object) => void;
 type Mix = [string, string, string, number][];
 const nameOf = (id: string) => KITCHEN.reagents[id]?.name ?? id;
 const drop = (c: string) => h('i', { class: 'drop', style: { background: c } });
@@ -23,7 +24,8 @@ export function book(): HTMLElement {
   const fill = () => { const q = find.value.trim().toLowerCase(); list.replaceChildren(...all.filter((x) => !q || nameOf(x.id).toLowerCase().includes(q) || use(x.id).toLowerCase().includes(q)).slice(0, q ? 40 : 24).map(({ r, id }) => h('li', {}, drop(KITCHEN.reagents[id]?.color ?? '#fff'), h('span', {}, h('b', {}, nameOf(id)), h('small', {}, `${parts(r.from, r.cat)}${r.min ? `, heated to ${Math.round(r.min - 273.15)} °C` : ''}. ${use(id)}`))))); };
   find.oninput = fill; fill(); return h('details', { class: 'book' }, h('summary', {}, 'Recipe book'), find, list);
 }
-const mem = { amount: 10, dose: 10 };
+const mem = { amount: 10, dose: 10, find: '', shelf: '', acct: '' };
+const WARES = cargo.wares as { id: string; cost: number; cat: string; name: string; desc: string }[];
 const chips = (vals: number[], on: number, pick: (n: number) => void) => h('div', { class: 'chips' }, vals.map((n) => h('button', { class: n === on ? 'on' : '', onclick: () => { buzz(8); pick(n); } }, `${n}u`)));
 /** How much each tap pours at a lab dispenser. */
 export const amounts = (again: () => void) => chips([1, 5, 10, 15, 30, 50], mem.amount, (n) => { mem.amount = n; again(); });
@@ -45,5 +47,26 @@ export function labPanel(u: any, frame: (t: string, ...b: Kid[]) => void, send: 
       u.who && u.blood.length ? h('ul', { class: 'mix' }, u.blood.map(([, n, c, v]: any) => h('li', {}, drop(c), h('span', {}, h('b', {}, n), h('small', {}, `${v} units in the blood`))))) : null,
       h('p', {}, u.cup ? `Dripping from the ${u.cup}: ${u.in.map((q: any) => q[1]).join(', ') || 'nothing'}.` : 'No beaker fitted.'), h('div', { class: 'row' }, u.who ? h('button', { class: 'pill lit', onclick: set('out') }, 'Let them out') : null, u.cup ? h('button', { class: 'pill', onclick: set('eject') }, 'Take the beaker') : null)); return true;
   }
+  if (u.kind === 'orders') {
+    const waiting = u.orders.filter((o: any) => !o.ok), going = u.orders.filter((o: any) => o.ok);
+    const line = (o: any) => h('li', {}, h('span', {}, h('b', {}, `${o.n > 1 ? `${o.n} × ` : ''}${o.name}`), h('small', {}, `${o.by} · ${o.acct} pays ${o.cost}`)), u.can && !o.ok ? [h('button', { class: 'pill lit', onclick: set('ok', o.no) }, 'Approve'), h('button', { class: 'pill', onclick: set('deny', o.no) }, 'Refuse')] : null);
+    frame(u.n, off, h('p', {}, tripText(u)), h('dl', { class: 'bank' }, Object.entries(u.bank).map(([k, n]) => [h('dt', {}, k), h('dd', {}, String(n))]).flat()),
+      waiting.length ? [h('h3', {}, 'Waiting for approval'), h('ul', { class: 'mix' }, waiting.map(line))] : null, going.length ? [h('h3', {}, 'On order'), h('ul', { class: 'mix' }, going.map(line))] : null,
+      h('h3', {}, 'Order something'), shop(u, (id, n) => { buzz(10); send({ t: 'set', id: u.id, do: `ask:${id}`, v: n, s: mem.acct || u.mine }); }));  return true;
+  }
+  if (u.kind === 'bounties') { frame(u.n, off, h('p', { class: 'hint' }, 'Print the label, stick it on a crate that holds everything, and send the crate on the supply shuttle.'), h('ul', { class: 'mix' }, u.jobs.map((j: any) => h('li', {}, h('span', {}, h('b', {}, j.want.map((q: any) => `${q[1]} × ${q[0]}`).join(', ')), h('small', {}, `Pays ${j.pay}. ${j.why}`)), h('button', { class: 'pill', onclick: set('print', j.no) }, 'Label'))))); return true; }
+  if (u.kind === 'supply') {
+    const go = u.ship === 'away' ? 'Call the shuttle' : u.ship === 'docked' ? 'Send it off' : ''; frame(u.n, off, h('p', {}, tripText(u)), h('div', { class: 'read' }, h('p', {}, h('b', {}, String(u.waiting)), h('span', {}, 'crates on order')), h('p', {}, h('b', {}, String(u.aboard)), h('span', {}, 'things aboard')), h('p', {}, h('b', {}, String(u.cash)), h('span', {}, 'in the cargo account'))),
+      u.sold ? h('p', {}, `Last trip: ${u.sold}.`) : null, u.bay ? null : h('p', { class: 'hint' }, 'This station has no berth for the shuttle. Goods arrive around this console, and crates near it are taken away.'), h('p', { class: 'hint' }, 'Anything left aboard is sold when the shuttle leaves.'),
+      go && u.can ? h('div', { class: 'row' }, h('button', { class: 'pill lit', onclick: set('fly') }, go)) : go ? h('p', { class: 'hint' }, 'Only cargo can send it.') : null); return true;
+  }
   return false;
+}
+const tripText = (u: any) => ({ away: 'The supply shuttle is waiting at the depot.', coming: `The supply shuttle arrives in ${u.due} s.`, docked: 'The supply shuttle is docked.', going: 'The supply shuttle is leaving.', depot: 'The supply shuttle is at the depot, unloading.' } as Record<string, string>)[u.ship];
+/** The order catalogue, by shelf or by search. */
+function shop(u: any, ask: (id: string, n: number) => void): HTMLElement {
+  const list = h('ul', { class: 'mix' }), find = h('input', { type: 'search', placeholder: 'Search the catalogue', 'aria-label': 'Search the catalogue', value: mem.find }) as HTMLInputElement, shelf = h('select', { 'aria-label': 'Shelf' }, [...new Set(WARES.map((q) => q.cat))].map((c) => h('option', { value: c, selected: c === mem.shelf }, c))) as HTMLSelectElement;
+  const pays = h('select', { 'aria-label': 'Account' }, Object.keys(u.bank).map((c) => h('option', { value: c, selected: c === (mem.acct || u.mine) }, `${c} pays`))) as HTMLSelectElement;
+  const fill = () => { mem.find = find.value; mem.shelf = shelf.value; const q = mem.find.trim().toLowerCase(); list.replaceChildren(...WARES.filter((w) => (q ? w.name.toLowerCase().includes(q) : w.cat === mem.shelf)).slice(0, 40).map((w) => h('li', {}, h('span', {}, h('b', {}, w.name), h('small', {}, `${w.cost} · ${w.desc}`)), h('button', { class: 'pill', onclick: () => ask(w.id, 1) }, 'Order')))); };
+  find.oninput = fill; shelf.onchange = () => { find.value = ''; fill(); }; pays.onchange = () => { mem.acct = pays.value; }; mem.shelf ||= shelf.value; shelf.value = mem.shelf; fill(); return h('div', { class: 'book shop' }, h('div', { class: 'row' }, shelf, pays), find, list);
 }

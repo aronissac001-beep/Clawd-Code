@@ -9,11 +9,12 @@ import { closeDoor } from './systems.ts';
 import { GASES, pour, pressureOf, total } from './gas.ts';
 import { TICK_RATE } from './move.ts';
 import { dispense, foodPanel, runAppliance, takeOut, useOnThing } from './food.ts';
+import { cargoPanel, cargoRun } from './cargo.ts';
 import { benchRun } from './chem.ts';
 
 const at = (w: World, e: Ent) => w.at(Math.floor(e.x), Math.floor(e.y));
 const STATUSES: Status[] = ['none', 'suspected', 'wanted', 'detained', 'paroled', 'discharged'];
-export const PANELS = /^(APC|SMES|Substation|AirAlarm|AmeController)|Canister$|^Computer(Comms|EmergencyShuttle|CriminalRecords|StationRecords)/;
+export const PANELS = /^(APC|SMES|Substation|AirAlarm|AmeController)|Canister$|^Computer(Comms|EmergencyShuttle|CriminalRecords|StationRecords|CargoOrders|CargoBounty|ShuttleCargo)/;
 
 /** The floor in front of something fixed to a wall. */
 export function frontOf(w: World, e: Ent): number {
@@ -83,6 +84,7 @@ export function device(w: World, a: Ent, t: Ent, what: string, v: number, s = ''
   if (t.def.oven || /ReagentGrinder/.test(t.p)) return runAppliance(w, a, t, what);
   if (/^SmartFridge/.test(t.p)) return takeOut(w, a, t, what);
   if (/^(Booze|Soda|Chem)D/.test(t.p)) return dispense(w, a, t, what, v);
+  { const did = cargoRun(w, a, t, what, v, s); if (did != null) return did; }
   { const did = benchRun(w, a, t, what, v); if (did != null) return did; }
   if (/^APC/.test(t.p) && what === 'breaker') { if (locked()) return false; t.on = t.on === false; w.sound(t.on ? 'power_on' : 'power_off', t.x, t.y, 0.8, 12); return done(t.on ? 'switched on' : 'switched off'); }
   if (/^SMES/.test(t.p)) { if (what === 'out') { t.on = t.on === false; return done('output'); } if (what === 'in') { t.valve = t.valve === false; return done('input'); } if (what === 'rate' && Number.isFinite(v)) { t.mode = Math.max(5000, Math.min(150000, Math.round(v))); return done(`charge rate ${t.mode}`); } }
@@ -93,7 +95,8 @@ export function device(w: World, a: Ent, t: Ent, what: string, v: number, s = ''
 }
 
 /** What a machine's sheet shows. Only sent to someone standing at it. */
-export function panelOf(w: World, e: Ent): object | null {
+export function panelOf(w: World, e: Ent, a?: Ent): object | null {
+  { const c = cargoPanel(w, e, a); if (c) return c; }
   const pct = () => Math.round(((e.charge ?? 0) / e.def.battery!.max) * 100);
   if (/^APC/.test(e.p)) return { kind: 'apc', on: e.on !== false, pct: pct(), load: Math.round(e.level ?? 0), main: e.mode ?? 0, area: w.map.areas[areaOf(w, e) - 1]?.name ?? '' };
   if (/^SMES/.test(e.p)) return { kind: 'smes', in: e.valve !== false, out: e.on !== false, pct: pct(), rate: e.mode ?? 50000, got: Math.round(e.work ?? 0), load: Math.round(e.level ?? 0) };

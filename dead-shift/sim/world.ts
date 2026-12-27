@@ -1,5 +1,7 @@
 // The whole station: entities, the tile grids they live on, and the containers
 // they can be inside. No browser or Node code is allowed in this folder.
+import { newCargo } from './cargo.ts';
+import type { Cargo } from './cargo.ts';
 import { JOB, KITCHEN, PROTOS, SIZES, isSolid, shapeOf } from './content.ts';
 import { CELL_MOLES, Gas, T20, mix } from './gas.ts';
 import type { Mix } from './gas.ts';
@@ -61,7 +63,7 @@ export interface Ent {
   /** Extra radio keys in a headset. */
   keys?: string[];
   /** How hot what it holds is, what is written on the label, and who last mixed in it. */
-  temp?: number; label?: string; touchedBy?: Eid;
+  temp?: number; label?: string; /** A bounty label's number, and whose name is on the envelope. */ bounty?: number; post?: string; touchedBy?: Eid;
 }
 /** One tile's hidden state: what is built on it and under it. */
 export interface Tile { f: number; w: number; g: number; u: number; c: number }
@@ -118,6 +120,7 @@ export class World {
   /** Counts the shuttle's comings and goings, so routes are worked out afresh. */
   hauled = 0;
   machinesOn = new Set<Eid>(); crops = new Set<Eid>(); puddles = new Set<Eid>();
+  cargo: Cargo; /** Which shuttles are at the station. */ evacIn = false; supplyIn = false;
   clouds = new Set<Eid>(); benches = new Set<Eid>(); canisters = new Set<Eid>(); alarms = new Set<Eid>();
   private buckets: (Set<Eid> | undefined)[];
   private nextId = 1;
@@ -126,8 +129,8 @@ export class World {
 
   constructor(map: StationMap, seed: number) {
     // The shuttle moves, so this shift needs its own copy of the plans.
-    if (map.dock) map = { ...map, floor: map.floor.slice(), wall: map.wall.slice(), area: map.area.slice() };
-    this.map = map; this.rng = new Rng(seed); this.w = map.w; this.h = map.h;
+    if (map.dock || map.supply) map = { ...map, floor: map.floor.slice(), wall: map.wall.slice(), area: map.area.slice() };
+    this.map = map; this.rng = new Rng(seed); this.cargo = newCargo(this); this.w = map.w; this.h = map.h;
     const n = map.w * map.h;
     this.solid = new Uint8Array(n); this.buckets = new Array(n);
     this.floor = Uint8Array.from(map.floor); this.wall = Uint8Array.from(map.wall); this.under = Uint8Array.from(map.under);
@@ -361,18 +364,22 @@ export class World {
   where(e: Ent): Ent { const o = this.owner(e); if (o.body?.inside) return this.ents.get(o.body.inside) ?? o; return o; }
 
   // ---- containers ----------------------------------------------------------
-  private fill(t: FillTable, into: Ent, depth = 0) {
-    const r = this.rng;
+  private fill(t: FillTable, into: Ent) { this.roll(t, (id) => this.store(this.create(id, into.x, into.y), into, true)); }
+  /** Rolls a table of things and names what came up. */
+  roll(t: FillTable, got?: (id: string) => void, depth = 0): string[] {
+    const r = this.rng, out: string[] = [], put = got ?? ((id) => { out.push(id); }); this.rollInto(t, put, depth, r); return out;
+  }
+  private rollInto(t: FillTable, put: (id: string) => void, depth: number, r: World['rng']) {
     if (depth > 12 || t.type === 'none' || (t.prob != null && !r.chance(t.prob))) return;
     const rolls = t.rolls ? t.rolls[0] + r.int(t.rolls[1] - t.rolls[0] + 1) : 1;
     for (let i = 0; i < rolls; i++) {
       if ('children' in t) {
-        if (t.type === 'all') for (const c of t.children) this.fill(c, into, depth + 1);
-        else if (t.children.length) this.fill(r.weighted(t.children, (c) => c.weight ?? 1), into, depth + 1);
+        if (t.type === 'all') for (const c of t.children) this.rollInto(c, put, depth + 1, r);
+        else if (t.children.length) this.rollInto(r.weighted(t.children, (c) => c.weight ?? 1), put, depth + 1, r);
       }
       else if (PROTOS[t.id]) {
         const n = (t.min ?? 1) + r.int(Math.max(0, (t.max ?? t.min ?? 1) - (t.min ?? 1)) + 1);
-        for (let j = 0; j < n; j++) this.store(this.create(t.id, into.x, into.y), into, true);
+        for (let j = 0; j < n; j++) put(t.id);
       }
     }
   }
