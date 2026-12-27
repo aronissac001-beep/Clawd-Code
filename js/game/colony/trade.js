@@ -311,9 +311,8 @@ function takeGoods(s, g, n) {
 }
 /** Where traded goods land: the trade post (nearest finished one), else below the hold centre. */
 function dropSpot(s) {
-  for (const b of s.bld) if (b && b.st === 'done' && b.def === 'tradepost') return [b.x + 1, b.y + 3];
-  const [x, y] = holdCentreBelow(s);
-  return [x, y];
+  for (const b of s.bld) if (b && b.st === 'done' && b.def === 'tradepost') return [b.x + 1, b.y + 3, b.z | 0];
+  return holdCentreBelow(s);
 }
 /** The hold's coins: the coin stacks in the stockpiles, plus the coffer when the hold keeps a treasury (C4.4). */
 export const colonyCoins = (s) => haveN(s, { k: 'coins' }) + treasuryCoins(s);
@@ -362,16 +361,16 @@ export function tradeCmd(s, c, auto = false) {
   }
   const eco = econ2On() ? econLists(s, c, v, t) : null;   // v0.9 ECO: the goods' coins at this trade's prices
   if (depotVisit(v)) return depotTradeCmd(s, c, v, t, chk, eco, auto);   // v0.8 TRD
-  const [x, y] = dropSpot(s);
+  const [x, y, z] = dropSpot(s);
   for (const g of c.sell || []) { if (((s.st && s.st.v) | 0) >= 2) noteExport(s, Math.floor(sellPrice(s, t.id, g.k, g.n, visitFaction(s, v), null, g) / 10)); takeGoods(s, g, g.n); noteTradeOut(s, g.k, g.m ?? null, g.n); /* Z2: a Keep mandate broken */ const st = v.stock.find((e) => !e.nm && e.k === g.k && e.m === (g.m ?? null) && qFits(g, e.q)); if (st) st.n += g.n; else v.stock.push({ k: g.k, m: g.m ?? null, q: g.q | 0, n: g.n }); }
   for (const g of c.buy || []) {
     let left = g.n;
-    for (const e of v.stock) { if (left <= 0) break; if (e.k !== g.k || (g.m !== undefined && g.m !== null && e.m !== g.m) || !qFits(g, e.q)) continue; const n = Math.min(left, e.n); e.n -= n; left -= n; spawn(s, e.k, e.m, e.q | 0, n, x, y, e.nm ? { name: e.nm } : {} /* v0.9.9 SRC: a document keeps its title */); }
+    for (const e of v.stock) { if (left <= 0) break; if (e.k !== g.k || (g.m !== undefined && g.m !== null && e.m !== g.m) || !qFits(g, e.q)) continue; const n = Math.min(left, e.n); e.n -= n; left -= n; spawn(s, e.k, e.m, e.q | 0, n, x, y, e.nm ? { name: e.nm, z } : { z } /* v0.9.9 SRC: a document keeps its title */); }
     v.stock = v.stock.filter((e) => e.n > 0);
   }
   const net = chk.getC - chk.payC;
   if (net < 0) takeCoins(s, -net, 'trade');
-  else if (net > 0) { if (treasuryOf(s) && !eco) treasuryIn(s, 'market', net); else spawn(s, 'coins', null, 0, net, x, y); }   // v0.9 ECO: coin stacks
+  else if (net > 0) { if (treasuryOf(s) && !eco) treasuryIn(s, 'market', net); else spawn(s, 'coins', null, 0, net, x, y, { z }); }   // v0.9 ECO: coin stacks
   v.coins -= net;
   if (eco) noteTrade(s, visitFaction(s, v), eco[0], eco[1], Math.max(0, net), Math.max(0, -net), auto);
   addGoodwill(s, visitFaction(s, v), 1);
@@ -388,7 +387,7 @@ export function tradeCmd(s, c, auto = false) {
  *  with no depot), bought goods come off the caravan's lots and land by the depot, a gift is not paid, goodwill by tradeGoodwill. */
 function depotTradeCmd(s, c, v, t, chk, eco = null, auto = false) {
   const fac = visitFaction(s, v), at = v.depot >= 0 ? landing(s, v) : null;
-  const [x, y, z] = at || [...dropSpot(s), 0];
+  const [x, y, z] = at || dropSpot(s);
   for (const g of c.sell || []) {
     if (((s.st && s.st.v) | 0) >= 2) noteExport(s, Math.floor(sellPrice(s, t.id, g.k, g.n, fac, v, g) / 10));
     if (v.depot >= 0) saleTake(s, v, g, g.n); else takeGoods(s, g, g.n);
@@ -484,8 +483,8 @@ export function tradeSystem(s) {
       rec.envoy = null;
       if (haveN(s, { k: e.k }) >= e.n) {
         takeGoods(s, { k: e.k }, e.n);
-        const [x, y] = dropSpot(s);
-        if (def('item', 'coins')) spawn(s, 'coins', null, 0, e.reward, x, y);
+        const [x, y, z] = dropSpot(s);
+        if (def('item', 'coins')) spawn(s, 'coins', null, 0, e.reward, x, y, { z });
         addGoodwill(s, e.faction, 10);
         emit(s, 'letter', { letterId: nextId(s, 'letter'), kind: 'envoyMet', faction: e.faction });
       } else {

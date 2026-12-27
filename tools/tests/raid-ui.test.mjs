@@ -13,6 +13,14 @@ import { roomsPass } from '../../js/game/world/rooms.js';
 import { threatZ, jumpToEdge, draftAll, chipView } from '../../js/ui/threatui.js';
 import { threatViews } from '../../js/game/threat/warnings.js';
 import { EntityLayer } from '../../js/engine/render/entities.js';
+import { kill } from '../../js/game/people/health.js';
+import { corpseOf, graveNames } from '../../js/game/people/death.js';
+import { vaultSpot } from '../../js/game/colony/economy.js';
+import { addBuilding } from '../../js/game/core/apply.js';
+import { completeBuilding } from '../../js/game/work/construct.js';
+import { step } from '../../js/game/core/sim.js';
+import { WORK_IDS } from '../../js/game/core/schema.js';
+import { sendLetter } from '../../js/game/threat/letters.js';
 import { ALERT_RULES } from '../../js/ui/alerts.js';
 import { reportCrime } from '../../js/game/colony/justice.js';
 import { generateColonist, spawnColonist } from '../../js/game/people/colonists.js';
@@ -118,4 +126,28 @@ test('someone who comes back into view is drawn where they stand, not gliding in
   assert.deepEqual([m.px, m.py, m.x, m.y], [420, 300, 420, 300], 'far off');
   m = mv.call(self, 'c1', 440, 300, 200);
   assert.equal(m.px, 440, 'not drawn for a while');
+});
+
+test('in a deep hold the dead lie where they fell and are buried; ransom coins and a trader\'s goods land on the hold\'s level', () => {
+  const s = hold(), c = s.col[2], cz = s.colony.centre.z | 0;
+  assert.ok(cz > 0, 'the hold is not at the bottom');
+  const [x, y, z] = [Math.floor(c.x / TILE), Math.floor(c.y / TILE), c.z | 0];
+  kill(s, c, 'wounds');
+  const body = corpseOf(s, c.id);
+  assert.ok(body && body.z === z && Math.abs(body.x - x) <= 1 && Math.abs(body.y - y) <= 1, JSON.stringify(body));
+  // a grave near the centre: someone carries them there
+  const open = (gx, gy) => [gy, gy + 1, gy + 2].every((yy) => { const i = cz * 16384 + yy * 128 + gx; return s.rt.walkCost[i] > 0 && s.rt.occ[i] < 0 && s.rt.itemAt[i] < 0; });
+  let at = null;
+  for (let r = 3; r < 12 && !at; r++) for (let d = -r; d <= r && !at; d++) if (open(s.colony.centre.x + d, s.colony.centre.y + r)) at = [s.colony.centre.x + d, s.colony.centre.y + r];
+  assert.ok(at, 'room for a grave');
+  const g = addBuilding(s, 'grave', at[0], at[1], 0, null, { z: cz }); completeBuilding(s, g);
+  for (const o of s.col) { o.custom = true; o.prio[WORK_IDS.indexOf('haul')] = 1; }
+  for (let i = 0; i < 14400 && !graveNames(s, g.id).length; i++) { if (s.tick % 600 === 0) s.st.queue.length = 0; step(s); }
+  assert.deepEqual(graveNames(s, g.id), [c.name]);
+  const [, , vz] = vaultSpot(s);
+  assert.equal(vz, cz, 'coins land on the hold\'s level');
+  const coins = () => s.items.reduce((n, it) => n + (it && it.k === 'coins' && it.z === cz ? it.n : 0), 0), had = coins();
+  const l = sendLetter(s, 'choice', { title: 'A captive', text: '', choices: ['Recruit', 'Ransom', 'Release'], deflt: 2, data: { k: 'captive', story: 'deserter', kind: 'reaver', seed: 1 } });
+  assert.equal(applyCommand(s, { t: 'letter', id: l.id, choice: 1 }).ok, true);
+  assert.ok(coins() - had >= 30, 'the ransom lies in the hold');
 });

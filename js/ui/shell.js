@@ -485,7 +485,8 @@ export function mountShell(root, api) {
       // a tile subject (a fire, a rumbling roof, an unburied body): centre on it and show its card
       centerOn((t.tile[0] + 0.5) * TILE, (t.tile[1] + 0.5) * TILE);
       const i = t.tile[1] * W + t.tile[0] + (az !== null ? az * PLANE : 0);
-      select({ kind: 'tile', id: i, tile: i, x: t.tile[0], y: t.tile[1], z: az !== null ? az : undefined });
+      if (t.item !== undefined && s.items[t.item]) select({ kind: 'item', id: t.item, tile: i, x: t.tile[0], y: t.tile[1], z: az !== null ? az : undefined });
+      else select({ kind: 'tile', id: i, tile: i, x: t.tile[0], y: t.tile[1], z: az !== null ? az : undefined });
     }
   }
   /** Alert targets that open a sheet (10.6 "jump to its subject"). */

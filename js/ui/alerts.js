@@ -11,6 +11,7 @@
 import { TICKS_PER_HOUR, TICKS_PER_DAY, START_TICK } from '../game/core/time.js';
 import { FIX, NEED_IDS, WORK_IDS } from '../game/core/schema.js';
 import { W, D, PLANE } from '../game/core/grid.js';
+import { graveReady } from '../game/people/death.js';
 /** A tile target from a voxel index: [x, y] on a D = 1 map, [x, y, z] with levels (the shell jumps to z, 4.3). */
 const tileTarget = (i) => { const p = i % PLANE; return D > 1 ? [p % W, (p / W) | 0, (i / PLANE) | 0] : [i % W, (i / W) | 0]; };
 import { threatChip, threatViews } from '../game/threat/warnings.js';
@@ -298,7 +299,7 @@ export const ALERT_RULES = Object.freeze([
       if (!stage2(s)) return null;
       const it = s.items.find((x) => x && x.k === 'corpse');
       if (!it) return null;
-      return { text: $t('alerts.theDeadLieUnburied'), why: $t('alerts.buildAGraveBuild'), target: { tile: D > 1 ? [it.x, it.y, it.z | 0] : [it.x, it.y] } };
+      return { text: $t('alerts.theDeadLieUnburied'), why: $t('alerts.bury.' + graveReady(s)), target: { item: it.id, tile: D > 1 ? [it.x, it.y, it.z | 0] : [it.x, it.y] } };   // t-keys: alerts.bury.0 alerts.bury.1 alerts.bury.2
     },
   },
   {

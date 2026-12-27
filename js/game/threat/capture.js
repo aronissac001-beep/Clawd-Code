@@ -48,7 +48,7 @@ export function captivesOf(s, raid, live) {
 }
 
 onChoice('captive', (s, l, choice) => {
-  const [x, y] = hearthSpot(s);
+  const [x, y, z] = hearthSpot(s);
   if (choice === 0) {
     const envoy = envoyOf(s); if (envoy) didDeed(s, envoy, 'persuaded');   // the envoy talked them round (Silver Tongue)
     const col = generateColonist(s, {});
@@ -57,6 +57,6 @@ onChoice('captive', (s, l, choice) => {
     if (l.data.story === 'spy') { const t = s.st.spies || (s.st.spies = []); t.push(col.id); }
   } else if (choice === 1) {
     const n = 30 + (nextU32(s, 'story') % 51);
-    if (def('item', 'coins')) spawnItem(s, 'coins', null, 0, n, x, y);
+    if (def('item', 'coins')) spawnItem(s, 'coins', null, 0, n, x, y, { z });
   } else addGoodwill(s, 'hearthwatch', 3);
 });
