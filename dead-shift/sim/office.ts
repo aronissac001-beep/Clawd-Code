@@ -1,7 +1,7 @@
 // The desk jobs' tools: the ID computer, the alert level, the news desk, the Bible and the instruments.
 // Numbers for the Bible and the news desk are SS14's (BibleComponent, NewsWriterComponent, SharedNewsSystem).
 import data from '../content/ours/office.json' with { type: 'json' };
-import { ACCESS, JOB } from './content.ts';
+import { ACCESS, JOB, JOBS } from './content.ts';
 import { clean } from './actions.ts';
 import { heal, hurtBody } from './life.ts';
 import { TICK_RATE } from './move.ts';
@@ -17,7 +17,7 @@ function cardIn(w: World, me: Ent): Ent | undefined {
 }
 /** What the operator's own worn card opens. Nobody can give away more than they have. */
 const mine = (w: World, me: Ent) => new Set(me.body!.chassis ? ACCESS.map((a) => a[0]) : w.wornId(me)?.access ?? []);
-const HIRES = Object.values(JOB).filter((j) => !/^(StationAi|Borg)$/.test(j.id));
+const HIRES = JOBS.filter((j) => !/^(StationAi|Borg)$/.test(j.id));
 
 export function officePanel(w: World, e: Ent, me: Ent): Record<string, any> | null {
   if (/^ComputerId$/.test(e.p)) {
@@ -36,7 +36,7 @@ export function officeRun(w: World, a: Ent, t: Ent, what: string, s: string): bo
       const j = HIRES.find((q) => q.id === s); if (!j) return false; const give = [...j.access, ...(w.short ? j.extra ?? [] : [])]; if (!give.some((q) => have.has(q))) return no('You cannot give what your own card does not have.');
       // Whatever the operator's card does not have is left as it was, on or off.
       c.access = [...new Set([...give.filter((q) => have.has(q)), ...(c.access ?? []).filter((q) => !have.has(q))])].sort(); c.idJob = j.id;
-      const who = [...w.bodies].map((i) => w.get(i)!).find((b) => b.body!.name === c.idName && !b.body!.chassis); if (who) { who.body!.job = j.id; w.crewVer++; w.tell(who.id, `The crew list now has you down as ${j.name}.`); }
+      const who = w.crew().find((b) => b.body!.name === c.idName && !b.body!.chassis); if (who) { who.body!.job = j.id; w.crewVer++; w.tell(who.id, `The crew list now has you down as ${j.name}.`); }
     } else return null;
     w.touch(c); w.touch(t); a.body!.invVer++; w.sound('click', t.x, t.y, 0.5, 6); w.log(a.id, `set ${c.idName ?? 'a card'}: ${what} ${s} (ID computer)`); return true;
   }
@@ -47,7 +47,7 @@ export function officeRun(w: World, a: Ent, t: Ent, what: string, s: string): bo
     w.happenings.push({ k: 'news', who: a.id, name: by, title, text }); w.touch(t); w.sound('page', t.x, t.y, 0.8, 8); w.log(a.id, `published "${title}"`); return true;
   }
   if (/^ComputerComms/.test(t.p) && what === 'alert') {
-    if (!(s in LEVELS) || s === w.alert) return false; if ((t.busyUntil ?? 0) > w.tick) return no('One announcement at a time.'); t.busyUntil = w.ticks(30);
+    if (!(s in LEVELS) || s === 'delta' || s === w.alert) return false; if (w.alert === 'delta') return no('Not while the bomb is counting.'); if ((t.busyUntil ?? 0) > w.tick) return no('One announcement at a time.'); t.busyUntil = w.ticks(30);
     const v = LEVELS[s as Level]; w.alert = s as Level; w.announce(`Alert level ${v.name}`, v.text, v.tone as any, `alert:${s}`); w.touch(t); w.log(a.id, `set the alert to ${s}`); return true;
   }
   return null;

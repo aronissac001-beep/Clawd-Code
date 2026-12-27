@@ -1,0 +1,36 @@
+{
+ "comment": "The Undersigned's operatives and the bomb they bring. Numbers are SS14's (nukeops.yml, NukeopsRuleComponent, NukeComponent); names and words are ours.",
+ "each": 10, "most": 3, "crystals": 40, "loneCrystals": 60,
+ "travel": 30, "ready": 20,
+ "war": { "crystals": 40, "wait": 900, "noShuttle": 1500, "least": 4 },
+ "bomb": { "time": 300, "least": 180, "most": 900, "alarm": 10, "disarm": 30, "cool": 30, "clear": 5, "digits": 6 },
+ "trip": 180,
+ "jobs": {
+  "OperativeLeader": { "name": "Operative Commander", "desc": "Lead the team. Get the disk, arm the bomb, and decide whether to do it quietly." },
+  "OperativeMedic": { "name": "Operative Medic", "desc": "Keep the team on its feet until the bomb is armed." },
+  "Operative": { "name": "Operative", "desc": "Get the disk, arm the bomb, and see that nobody stops it." }
+ },
+ "names": ["Ash", "Bracket", "Cinder", "Ditto", "Ember", "Footnote", "Grommet", "Hyphen", "Invoice", "Jackdaw", "Kestrel", "Ledger", "Magpie", "Nettle", "Ounce", "Proxy", "Quill", "Rook", "Staple", "Tally", "Umber", "Vesper", "Whisk", "Zero"],
+ "titles": { "OperativeLeader": "Commander", "OperativeMedic": "Corpsman", "Operative": "Operative" },
+ "say": {
+  "raider": "You are with the Undersigned, and tonight you are not hiding it. Your boat carries a bomb and a paper with its code. The bomb will only arm with the disk the Captain keeps. Buy what you need, launch from the helm, take the disk, stand the bomb somewhere deep inside the station, and hold it until the clock runs out.",
+  "lone": "You are with the Undersigned, and you have come alone. The code on your paper is for the bomb in the station's vault. It will only arm with the disk the Captain keeps. Take the disk, arm the bomb, and hold it until the clock runs out.",
+  "loneBomb": "You are with the Undersigned, and you have come alone. Your boat carries a bomb and a paper with its code. It will only arm with the disk the Captain keeps. Take the disk, arm the bomb deep inside the station, and hold it until the clock runs out.",
+  "paper": "Burn after reading.\n\nThe code for the {which} is {code}.\n\nPut the disk in, enter the code, bolt it to the floor, arm it. It wants five metres of floor on every side.\n\nThe Undersigned",
+  "war": "The Undersigned have declared war on this station: \"{text}\" Head Office expects them in {min} minutes. No shuttle can be sent through until this is over.",
+  "warText": "We are coming for the disk. Leave it on the desk and nobody has to do any paperwork.",
+  "noShuttle": "Head Office will not send a shuttle into a war. Ask again in {min} minutes.",
+  "armed": "A self-destruct charge has been armed in the {where}. It goes off in {time}. Disarm it, or leave.",
+  "disarmed": "The self-destruct charge has been disarmed. Return to work.",
+  "over": "Head Office no longer detects any operatives aboard. A shuttle has been sent to collect the crew. It docks at the {where} in {min} minutes."
+ },
+ "end": {
+  "boom": ["The Undersigned blew up the station", "The bomb went off aboard. There is no station left to file a report about."],
+  "armed": ["The Undersigned won", "The bomb was still counting when the shuttle left."],
+  "own": ["The Undersigned blew up their own boat", "The bomb went off, but not aboard the station."],
+  "space": ["The bomb went off in empty space", "Nobody will ever explain that light."],
+  "dead": ["The operatives were stopped", "Every last one of them. The disk never left."],
+  "disk": ["The crew got the disk away", "The disk left on the shuttle, and some of the operatives are still looking for it."],
+  "fled": ["The operatives drove the crew out", "The crew left without the disk."]
+ }
+}

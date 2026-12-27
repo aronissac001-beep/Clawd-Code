@@ -1,45 +1,219 @@
 {
  "comment": "What the director may send, and when. Weights, costs, crew counts and delays are from SS14's dynamic_rules.yml, events.yml and the zombie and revolutionary rules; words are ours. Lines are added here only once the thing itself works.",
- "budget": [150, 350],
- "income": [0.05, 0.1],
- "every": [180, 540],
+ "budget": [
+  150,
+  350
+ ],
+ "income": [
+  0.05,
+  0.1
+ ],
+ "every": [
+  180,
+  540
+ ],
  "decide": 60,
  "major": [
-  { "id": "traitor", "name": "Traitors", "weight": 60, "cost": 100, "crew": 5, "from": [240, 420] },
-  { "id": "revolution", "name": "Revolution", "weight": 5, "cost": 200, "crew": 15, "from": [75, 150] },
-  { "id": "zombies", "name": "Outbreak", "weight": 5, "cost": 200, "crew": 20, "from": [600, 900] }
+  {
+   "id": "traitor",
+   "name": "Traitors",
+   "weight": 60,
+   "cost": 100,
+   "crew": 5,
+   "from": [
+    240,
+    420
+   ]
+  },
+  {
+   "id": "nukeops",
+   "name": "Operatives",
+   "weight": 25,
+   "cost": 200,
+   "crew": 20,
+   "from": [
+    0,
+    10
+   ]
+  },
+  {
+   "id": "revolution",
+   "name": "Revolution",
+   "weight": 5,
+   "cost": 200,
+   "crew": 15,
+   "from": [
+    75,
+    150
+   ]
+  },
+  {
+   "id": "zombies",
+   "name": "Outbreak",
+   "weight": 5,
+   "cost": 200,
+   "crew": 20,
+   "from": [
+    600,
+    900
+   ]
+  }
  ],
  "mid": [
-  { "id": "calm", "weight": 30, "from": 0, "crew": 0, "cost": 0 },
-  { "id": "sleepers", "weight": 15, "from": 20, "crew": 5, "cost": 50 },
-  { "id": "ratKing", "weight": 25, "from": 20, "crew": 15, "cost": 50 },
-  { "id": "dragon", "weight": 15, "from": 30, "crew": 15, "cost": 75 },
-  { "id": "outbreak", "weight": 2.5, "from": 45, "crew": 20, "cost": 200 }
+  {
+   "id": "calm",
+   "weight": 30,
+   "from": 0,
+   "crew": 0,
+   "cost": 0
+  },
+  {
+   "id": "sleepers",
+   "weight": 15,
+   "from": 20,
+   "crew": 5,
+   "cost": 50
+  },
+  {
+   "id": "ratKing",
+   "weight": 25,
+   "from": 20,
+   "crew": 15,
+   "cost": 50
+  },
+  {
+   "id": "dragon",
+   "weight": 15,
+   "from": 30,
+   "crew": 15,
+   "cost": 75
+  },
+  {
+   "id": "outbreak",
+   "weight": 2.5,
+   "from": 45,
+   "crew": 20,
+   "cost": 200
+  },
+  {
+   "id": "loneOp",
+   "weight": 15,
+   "from": 45,
+   "crew": 20,
+   "cost": 75
+  }
  ],
- "calm": { "anomaly": 10, "relic": 10, "breaker": 10, "clerical": 15, "leak": 25, "kudzu": 40, "grid": 20, "flare": 10, "vendor": 5, "clog": 15, "visions": 10, "ion": 25, "slimes": 30, "snakes": 30, "spiders": 30, "clowns": 30 },
- "zombie": {
-  "each": 10, "max": 6, "grace": [300, 450], "bitten": 120, "poison": 0.3, "crit": 10, "warn": 0.0166,
-  "bite": { "Slash": 13, "Piercing": 7, "Structural": 10 }, "range": 1.2, "heal": 2, "speed": 0.7, "pry": 2,
-  "chance": 0.75, "least": 0.05, "armour": { "Slash": 0.5, "Piercing": 0.3, "Blunt": 0.1 },
-  "mend": { "Blunt": 0.4, "Slash": 0.2, "Piercing": 0.2, "Heat": 0.02, "Shock": 0.02 }, "mendCrit": 2,
-  "check": 30, "callAt": 0.7, "trip": 300, "skin": "#738250", "eyes": "#f5213d"
+ "calm": {
+  "anomaly": 10,
+  "relic": 10,
+  "breaker": 10,
+  "clerical": 15,
+  "leak": 25,
+  "kudzu": 40,
+  "grid": 20,
+  "flare": 10,
+  "vendor": 5,
+  "clog": 15,
+  "visions": 10,
+  "ion": 25,
+  "slimes": 30,
+  "snakes": 30,
+  "spiders": 30,
+  "clowns": 30
  },
- "revolt": { "each": 15, "max": 3, "check": 20, "trip": 300, "stun": 4 },
+ "zombie": {
+  "each": 10,
+  "max": 6,
+  "grace": [
+   300,
+   450
+  ],
+  "bitten": 120,
+  "poison": 0.3,
+  "crit": 10,
+  "warn": 0.0166,
+  "bite": {
+   "Slash": 13,
+   "Piercing": 7,
+   "Structural": 10
+  },
+  "range": 1.2,
+  "heal": 2,
+  "speed": 0.7,
+  "pry": 2,
+  "chance": 0.75,
+  "least": 0.05,
+  "armour": {
+   "Slash": 0.5,
+   "Piercing": 0.3,
+   "Blunt": 0.1
+  },
+  "mend": {
+   "Blunt": 0.4,
+   "Slash": 0.2,
+   "Piercing": 0.2,
+   "Heat": 0.02,
+   "Shock": 0.02
+  },
+  "mendCrit": 2,
+  "check": 30,
+  "callAt": 0.7,
+  "trip": 300,
+  "skin": "#738250",
+  "eyes": "#f5213d"
+ },
+ "revolt": {
+  "each": 15,
+  "max": 3,
+  "check": 20,
+  "trip": 300,
+  "stun": 4
+ },
  "say": {
   "infected": "You carry something you did not bring on purpose. In a few minutes it will start to eat you, and when it does you will get up again. You can hurry it along from your PDA once it is ready.",
   "zombie": "You are dead, hungry, and not alone. Bite the living until there are none.",
   "headrev": "Head Office has had this coming. Win the crew over: strike somebody with the flash in your bag and they are yours. Security and the heads of staff are shielded against it. Then see that every head of staff is dead, in handcuffs or off the station.",
   "rev": "It all makes sense now. Follow the leaders of the revolution, protect them, and bring down the heads of staff.",
   "freed": "A light goes on. You remember who you work for, and cannot say why you ever thought otherwise.",
-  "sick": ["Your stomach turns.", "Your skin itches and will not stop.", "You feel feverish.", "Everybody smells of food.", "Your joints crack when you move.", "You keep losing the thread of what you were doing."],
+  "sick": [
+   "Your stomach turns.",
+   "Your skin itches and will not stop.",
+   "You feel feverish.",
+   "Everybody smells of food.",
+   "Your joints crack when you move.",
+   "You keep losing the thread of what you were doing."
+  ],
   "alone": "It is very quiet. You may be the last one left.",
   "plague": "Biological scans show most of the station's crew are no longer alive, and are walking about anyway. A shuttle is coming for whoever is left. It docks at the {where} in {min} minutes.",
   "coup": "Head Office can no longer reach any head of staff. A shuttle has been sent to restore order. It docks at the {where} in {min} minutes.",
   "sleepers": "Head Office intercepted a message to somebody on your station. We could not read who it was for."
  },
- "groans": ["Brains...", "Hungry...", "Uuuurgh.", "Hhhhh.", "Mmmmeat...", "Grrrh.", "Come... here...", "Aaaargh.", "Cold...", "Bite...", "Hrrrn."],
+ "groans": [
+  "Brains...",
+  "Hungry...",
+  "Uuuurgh.",
+  "Hhhhh.",
+  "Mmmmeat...",
+  "Grrrh.",
+  "Come... here...",
+  "Aaaargh.",
+  "Cold...",
+  "Bite...",
+  "Hrrrn."
+ ],
  "end": {
-  "zombies": { "none": "The infection was stamped out", "few": "The outbreak was held", "half": "The outbreak took hold", "most": "The dead outnumber the living", "all": "The dead have the station" },
-  "revolution": ["The revolution came to nothing much", "The revolution won", "The revolution was put down", "Nobody is left in charge of either side"]
+  "zombies": {
+   "none": "The infection was stamped out",
+   "few": "The outbreak was held",
+   "half": "The outbreak took hold",
+   "most": "The dead outnumber the living",
+   "all": "The dead have the station"
+  },
+  "revolution": [
+   "The revolution came to nothing much",
+   "The revolution won",
+   "The revolution was put down",
+   "Nobody is left in charge of either side"
+  ]
  }
 }

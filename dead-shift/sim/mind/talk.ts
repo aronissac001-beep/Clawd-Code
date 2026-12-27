@@ -185,6 +185,7 @@ const news = (m: Mind, to: string) => ['dead', 'attack', 'breach', 'fire', 'hurt
 
 /** Called every second or so: urgent reports first, then handovers, then small talk. */
 export function pipeUp(m: Mind) {
+  if (m.orders?.side?.k === 'raider') return; // they did not come to talk
   if (m.f.state || m.f.down || m.speaking) return; if (m.f.offer) return offered(m); if (m.caretaker) return; if (!hushed(m) && alarm(m)) return; if (m.body.kind) return machineTalk(m); if (lead(m)) return;
   if (m.stress > 65 || m.goal?.urgent) return; meet(m); idle(m);
 }
@@ -194,7 +195,7 @@ function alarm(m: Mind): boolean {
   if (m.now - m.spoke < 5) return false;
   for (const [k, acts, ch] of KINDS) for (const f of m.mem.facts.values()) {
     if (f.k !== k || f.told || (f.src !== 'saw' && f.src !== 'felt') || m.now - f.t > 60 || m.now - f.first < 1.5 || f.area === 'rock') continue; f.told = 1; if (k === 'hurt' && f.s !== 'out') continue; if (k === 'fire' && f.what) continue; if ((k === 'hurt' || k === 'dead' || k === 'undead' || k === 'attack') && !known(f.who)) continue;
-    if ((k === 'undead' || k === 'beast') && f.s === 'dead') continue; if (k === 'beast') return m.tell(acts, { what: f.what, where: m.where(f.area) }, { ch: m.radio(...ch.filter((c) => c === 'Common' || m.f.channels.includes(c))), quick: true }); if (k === 'attack' && mate(m, f.who)) continue; if (k === 'attack' && f.who === m.body.name) continue; // nobody turns themselves in
+    if ((k === 'undead' || k === 'beast') && f.s === 'dead') continue; if (k === 'beast') return m.tell(f.who === 'operative' ? ['raid'] : acts, { what: f.what, where: m.where(f.area) }, { ch: m.radio(...ch.filter((c) => c === 'Common' || m.f.channels.includes(c))), quick: true }); if (k === 'attack' && mate(m, f.who)) continue; if (k === 'attack' && f.who === m.body.name) continue; // nobody turns themselves in
     if (k === 'dark' && (m.plan.maint(f.area) || m.dice(0.4))) continue; const friend = f.k === 'attack' && m.mem.of_(f.who).like > 74 && m.trait('honesty') < 50; if (friend) continue;
     const me = f.what === m.body.name; return m.tell(k === 'attack' && me ? ['attack.me'] : acts, { who: f.who, whom: f.what, where: m.where(f.area) }, { ch: m.radio(...ch.filter((c) => c === 'Common' || m.f.channels.includes(c))), quick: true });
   }

@@ -22,8 +22,8 @@ export interface Meant { act: Act; text: string; who: string[]; area: string; it
 const ORDER: Act[] = ['follow', 'come', 'stop', 'goto', 'fix', 'heal', 'bring', 'clean', 'attackorder', 'silly', 'leave', 'wait', 'work', 'start'];
 export const isOrder = (a: Act) => ORDER.includes(a);
 /** Creatures people shout about, by the words they use. */
-const CREATURE = /\b(dragon|rat king|king rat|carps?|shark\w*|spiders?|tarantula|slimes?|snakes?|adder|cobra|bear|kangaroo|burrower)\b/;
-const kindIn = (s: string) => { const m = CREATURE.exec(s)?.[1] ?? ''; return /rat/.test(m) ? 'ratKing' : /shark/.test(m) ? 'shark' : m.replace(/s$/, ''); };
+const CREATURE = /\b(dragon|rat king|king rat|carps?|shark\w*|spiders?|tarantula|slimes?|snakes?|adder|cobra|bear|kangaroo|burrower|operatives?|nuk(?:ie|e op)s?|red suits?)\b/;
+const kindIn = (s: string) => { const m = CREATURE.exec(s)?.[1] ?? ''; return /rat/.test(m) ? 'ratKing' : /shark/.test(m) ? 'shark' : /operat|nuk|red suit/.test(m) ? 'operative' : m.replace(/s$/, ''); };
 const question = (s: string) => /\?|^(who|what|where|when|why|how|is|are|did|do|any)\b/.test(s);
 export const isNews = (a: Act) => /^(beast|fire|breach|noair|hurt|dead|attack|dark|cold|engineon|claim|fixed|clear|hungry|needs|shut|crystal|mail|mess|accuse|tip|alibi|invite|comfort|plea)$/.test(a);
 

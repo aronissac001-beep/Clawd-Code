@@ -4,6 +4,8 @@ import access from '../content/generated/access.json' with { type: 'json' };
 import protoJson from '../content/generated/prototypes.json' with { type: 'json' };
 import jobsJson from '../content/generated/jobs.json' with { type: 'json' };
 import miscJson from '../content/generated/misc.json' with { type: 'json' };
+import rolesJson from '../content/generated/roles.json' with { type: 'json' };
+import raidJson from '../content/ours/raid.json' with { type: 'json' };
 import uplinkJson from '../content/generated/uplink.json' with { type: 'json' };
 import kitchenJson from '../content/generated/kitchen.json' with { type: 'json' };
 import ourThings from '../content/ours/things.json' with { type: 'json' };
@@ -52,7 +54,7 @@ export interface Proto {
   /** Not to be carried about: how serious, and whose departments and jobs may. */
   contraband?: { level: string; depts: string[]; jobs: string[] };
   bomb?: { type: string; total: number; slope: number; max: number; vacuum: boolean }; emp?: { range: number; drain: number; sec: number }; fuse?: { sec: number; beep: number; sound?: string; options?: number[]; stick?: number }; primeSound?: string; /** Goes off when it lands. */ impact?: boolean;
-  emag?: { type: string; charges: number; refill: number }; cuff?: { on: number; off: number; out: number; bonus: number; breaks: boolean }; implant?: string; flash?: { charges: number; wait: number; sec: number; stun: number; wide: number; range: number; slow: number }; agent?: boolean; noSlip?: boolean; pry?: { speed: number; force: boolean }; unwrap?: string[];
+  emag?: { type: string; charges: number; refill: number }; cuff?: { on: number; off: number; out: number; bonus: number; breaks: boolean }; implant?: string; flash?: { charges: number; wait: number; sec: number; stun: number; wide: number; range: number; slow: number }; agent?: boolean; noSlip?: boolean; pry?: { speed: number; force: boolean; powered?: boolean }; unwrap?: string[];
   /** What it leaves on things it touches, whether it hides a fingerprint, and what cleans that off. */
   fibre?: string; gloved?: boolean; residue?: string; cleans?: number; forensic?: 'scan' | 'pad';
   stun?: number; lit?: { damage: Hurt; sound?: string }; toggle?: { on?: string; off?: string; tap?: boolean };
@@ -69,6 +71,8 @@ export interface ChannelDef { id: string; key: string; color: string; longRange:
 export const PROTOS = { ...(protoJson as unknown as Record<string, Proto>) }; for (const [k, v] of Object.entries(ourThings as unknown as Record<string, Proto>)) PROTOS[k] = { ...PROTOS[k], ...v };
 export const JOBS = jobsJson as unknown as JobDef[];
 export const JOB: Record<string, JobDef> = Object.fromEntries(JOBS.map((j) => [j.id, j]));
+/** People who are not on the crew list. They dress for the part, and nothing that lists jobs ever names them. */
+for (const [id, j] of Object.entries(raidJson.jobs)) { const own = rolesJson[id as keyof typeof rolesJson] as unknown as Gear, all = rolesJson.Operative as unknown as Gear; JOB[id] = { id, name: j.name, desc: j.desc, department: '', head: false, weight: 0, access: [], supervisors: '', base: { equipment: { ...all.equipment, ...own.equipment }, back: ['BoxSurvivalSyndicate', ...own.back], hands: own.hands }, gear: [] }; }
 export const TILES = miscJson.tiles as unknown as Record<string, TileDef>;
 export const SIZES = miscJson.sizes as unknown as Record<string, { weight: number; shape: number[][] }>;
 export const CHANNELS = miscJson.channels as unknown as Record<string, ChannelDef>;
@@ -81,7 +85,7 @@ export const C = miscJson.constants;
 export const BLASTS = miscJson.blasts as unknown as Record<string, { damage: Hurt; chance: number[]; at: number[]; reroll: number }>;
 export const WORDS: string[] = Object.values(miscJson.names as unknown as { Adjectives: string[]; Verbs: string[] }).flat();
 /** Something the uplink sells. */
-export interface Listing { id: string; item: string; name: string; desc: string; cost: number; cat: string; stock?: number; jobs?: string[]; depts?: string[] }
+export interface Listing { id: string; item: string; name: string; desc: string; cost: number; cat: string; stock?: number; jobs?: string[]; depts?: string[]; /** 1 only for operatives, -1 for anybody but. */ ops?: number }
 export const UPLINK = uplinkJson as unknown as { items: Listing[]; missing: string[] };
 /** Whether somebody in this job may not have this thing, and how serious that is. */
 export function banned(p: string, job: string): string { const c = PROTOS[p]?.contraband, j = JOB[job]; if (!c || c.jobs.includes(job) || c.depts.includes(j?.department ?? '') || (j?.head && c.depts.includes('Command'))) return ''; return c.level; }

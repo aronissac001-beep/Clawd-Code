@@ -31,12 +31,12 @@ export const VISIONS = data.visions;
 export function eventTick(w: World, r: Round) {
   const ev = r.events, now = w.seconds;
   if (now >= ev.next) {
-    ev.next = now + r.rng.range(L.eventMin, L.eventMax) * ev.scale; const crew = [...w.bodies].filter((id) => w.get(id)!.body!.life.state !== IS_DEAD).length;
+    ev.next = now + r.rng.range(L.eventMin, L.eventMax) * ev.scale; const crew = w.crew().filter((e) => e.body!.life.state !== IS_DEAD).length;
     // Events stop once the shuttle is at the door: that is trouble enough.
     pickOne(w, r, data.list, crew);
   }
   // Rocks keep a slower clock of their own, as in the original.
-  if (now >= ev.rocks) { ev.rocks = now + r.rng.range(L.rockMin, L.rockMax) * ev.scale; pickOne(w, r, ALL.filter((e) => e.sizes && (e.odds == null || r.rng.chance(e.odds))), w.bodies.size); }
+  if (now >= ev.rocks) { ev.rocks = now + r.rng.range(L.rockMin, L.rockMax) * ev.scale; pickOne(w, r, ALL.filter((e) => e.sizes && (e.odds == null || r.rng.chance(e.odds))), w.crew().length); }
   for (const q of [...ev.running]) { if (now >= q.until) { stop(w, r, q); ev.running = ev.running.filter((o) => o !== q); } else run(w, r, q); }
 }
 function pickOne(w: World, r: Round, list: Def[], crew: number) {
@@ -57,7 +57,7 @@ export function startEvent(w: World, r: Round, id: string): boolean {
     case 'flare': { const all = ['Command', 'Engineering', 'Medical', 'Science', 'Security', 'Service', 'Supply']; w.jammed = new Set(['Common', ...g.shuffle(all).slice(0, 2)]); break; }
     case 'clog': for (const v of vents) if (g.chance(0.33)) { const what = g.pick(['Water', 'Blood', 'Milk', 'Cola', 'JuiceTomato', 'SpaceCleaner', 'Coffee', 'Ethanol', 'Water'].filter((x) => x !== 'x')); w.sound('hiss', v.x, v.y, 1, 12); for (let i = 0; i < 4; i++) spill(w, ...scatter(w, v.x, v.y, 1.6), { [what]: 25 }); } break;
     case 'vendor': { const list = g.shuffle([...w.ents.values()].filter((e) => e.stock && e.powered !== false && !e.broken)); for (const e of list.slice(0, Math.max(1, Math.floor(list.length * g.range(0.25, 0.65))))) for (let i = 2 + g.int(4); i > 0; i--) { const have = Object.keys(e.stock!).filter((k) => e.stock![k] > 0); if (!have.length) break; const p = g.pick(have); e.stock![p]--; const t = w.create(p, e.x, e.y + 0.6), a = g.range(0.3, Math.PI - 0.3); t.fly = { vx: Math.cos(a) * 9, vy: Math.sin(a) * 9, left: 4 + g.int(9) }; w.moving.add(t.id); w.sound('throw', e.x, e.y, 0.7); w.touch(e); } break; }
-    case 'clerical': { const names = g.shuffle([...w.bodies].map((i) => w.get(i)!.body!.name)); for (const n of names.slice(0, Math.max(1, Math.round(names.length * g.range(0.0025, 0.1))))) { r.lost.add(n); r.records.delete(n); } break; }
+    case 'clerical': { const names = g.shuffle(w.crew().map((e) => e.body!.name)); for (const n of names.slice(0, Math.max(1, Math.round(names.length * g.range(0.0025, 0.1))))) { r.lost.add(n); r.records.delete(n); } break; }
     case 'ion': if (!ionStorm(w, g)) r.moment('An ion storm passed by and did nothing.'); else r.moment('An ion storm rewrote the laws of the machines.'); break;
     case 'visions': q.who = new Map([...w.bodies].map((i) => [i, w.seconds + g.range(0.1, 60)])); break;
     case 'anomaly': case 'relic': { const at = anywhere(w); if (!at) return false; if (id === 'anomaly') spawnAnomaly(w, ...at); else spawnArtifact(w, ...at); w.announce(def.title!, def.start!.replace('{where}', w.areaAt(...at)?.name ?? 'the station'), 'warn', id, w.areaAt(...at)?.id ?? ''); r.moment(id === 'anomaly' ? 'An anomaly appeared.' : 'An alien artifact arrived.'); return true; }

@@ -12,9 +12,10 @@ Hosting must stay free: keep the server inside a tenth of a processor and 512 MB
 - The rest is in `PARITY.md`, row by row.
 
 ## Milestone 6, "Full threat list"
-1. The other round types, the story director, and rounds led by the AI.
+Built: the director, zombies, revolution, creatures and ghost roles, operatives with the bomb.
+1. Wizard, thief, changeling, hostile cyborgs, the mid-round visitors, and rounds led by the AI.
 2. Smoke that blocks sight, then smoke grenades; the remaining shop items with their threats.
-3. Creatures: vermin, carp, whatever lives on salvage wrecks.
+3. Locker, clerical and greytide events.
 
 ## Known weak spots in the round
 - Traitors finished every objective in 9 of 24 cases (37.5%) over bot-only shifts with seeds 41 to 52. The target is 30 to 55%.

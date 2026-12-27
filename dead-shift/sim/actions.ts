@@ -445,6 +445,8 @@ function useInHand(w: World, a: Ent, t: Ent): boolean {
   if (t.p === 'BoxMouthSwab') { if (!t.rounds) { w.tell(a.id, 'It is empty.'); return false; } t.rounds--; handOver(w, a, w.create('DiseaseSwab', a.x, a.y)); a.body!.invVer++; w.sound('rustle', a.x, a.y, 0.4, 5); return true; }
   if (t.post) return openMail(w, a, t);
   if (t.def.unwrap) { const { x, y } = a, ids = t.def.unwrap; w.remove(t); for (const p of ids) if (PROTOS[p]) { const e = w.create(p, x, y), f = freeHand(a); if (f != null) w.put(e, a, HANDS[f]); else w.toFloor(e, x, y); } w.sound('rustle', x, y, 0.4, 5); return true; }
+  if (/^Pinpointer.*Nuclear/.test(t.p)) { t.on = !t.on; w.sound('click', a.x, a.y, 0.4, 3); a.body!.invVer++; w.tell(a.id, t.on ? 'The needle swings round to the disk.' : 'You switch it off.'); return true; }
+  if (t.p === 'NukeOpsDeclarationOfWar') { a.body!.ui = t.id; w.sound('page', a.x, a.y, 0.3, 4); return true; }
   if (t.def.flash) return flashAll(w, a, t);
   if (t.def.implant === 'MindShieldImplant') return inject(w, a, a, t);
   if (t.def.implant) { return begin(w, a, 'Implanting', 5, () => { if (t.holder !== a.id) return; const m = (a.body!.implants ??= {}); m[t.def.implant!] = (m[t.def.implant!] ?? 0) + 3; w.remove(t); a.body!.invVer++; w.tell(a.id, t.def.implant === 'FreedomImplant' ? 'You feel a small, cold confidence. It will open three pairs of cuffs.' : 'Something small is in there now.'); }); }
@@ -452,7 +454,7 @@ function useInHand(w: World, a: Ent, t: Ent): boolean {
   if (t.def.fuse && (t.def.bomb?.total || t.def.emp)) { if (prime(w, t, a)) w.tell(a.id, `${t.def.fuse.sec} seconds. Throw it!`, 'warn'); return true; }
   if (t.def.forensic) { a.body!.ui = t.id; return true; }
   if (t.def.gun?.mags) { const m = w.get(t.items![0]); if (!m) { w.tell(a.id, 'There is no magazine in it.'); return false; } const f = freeHand(a); if (f != null) w.put(m, a, HANDS[f]); else w.toFloor(m, ...scatter(w, a.x, a.y)); w.sound('mag_out', a.x, a.y, 0.7); a.body!.invVer++; return true; }
-  if (t.def.food && volume(t.soln)) return eat(w, a, a, t);
+  if (t.def.food && t.text == null && volume(t.soln)) return eat(w, a, a, t); // paper can be eaten, but reading it comes first
   if (t.def.tank) return toggleInternals(w, a);
   if (t.def.defib || t.def.scanner === 'health' || t.def.heal) return !!treat(w, a, a, t);
   if (how && (t.def.lit || t.def.tool?.includes('Welding'))) {
@@ -548,7 +550,7 @@ export function verbsFor(w: World, a: Ent, t: Ent): Verb[] {
   if (canPull(t) && t !== a) out.push({ v: 'pull', name: b.pulling === t.id ? 'Let go' : 'Pull' });
   return out;
 }
-export const canPull = (t: Ent) => !t.holder && !t.body?.eye && (!!t.body || !!t.def.item || !!t.locker || (!!t.def.seat && /Chair|Stool/.test(t.p)) || /Canister|Tank|Crate|Scrubber|SpaceHeater|Generator.*Pacman|PottedPlant/.test(t.p));
+export const canPull = (t: Ent) => !t.holder && !t.nuke?.fixed && !t.body?.eye && (!!t.body || !!t.def.item || !!t.locker || (!!t.def.seat && /Chair|Stool/.test(t.p)) || /Canister|Tank|Crate|NuclearBomb|Scrubber|SpaceHeater|Generator.*Pacman|PottedPlant/.test(t.p));
 
 function doVerb(w: World, a: Ent, t: Ent, v: string): boolean {
   if (v === 'ai:follow') return moveEye(w, a, { who: t.body!.name }); if (v.startsWith('ai:')) return aiDo(w, a, t, v);

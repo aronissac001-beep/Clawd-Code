@@ -1,5 +1,6 @@
 // The only bridge between a bot's mind and the station. It reports what a person standing there
 // would perceive, and passes on what the mind wants to do through the same `act` players use.
+import { needle } from './ops.ts';
 import { kindOf, wild } from './beasts.ts';
 import { mayTurn } from './zombie.ts';
 import { CELL, CHASSIS, lawsOf } from './silicon.ts';
@@ -99,7 +100,7 @@ export class Senses implements Body {
     for (const [s, id] of Object.entries(b.slots)) { const t = w.get(id); if (t) worn[s] = item(t); }
     return {
       x: this.at.x, y: this.at.y, hp: l.state === 2 ? 9 : n >= 100 ? 5 : Math.min(4, Math.ceil(n / 25)), tired: l.stam >= 100 || l.stunned ? 3 : l.stam >= 60 ? 2 : l.stam >= 25 ? 1 : 0, state: l.state, down: isDown(w, me), alerts: l.alerts.filter((a) => a !== 'internals').concat(l.internals || b.chassis ? ['internals'] : [], !b.inside && !b.chassis && w.gas.open[w.at(Math.floor(me.x), Math.floor(me.y))] && w.gas.temp[w.at(Math.floor(me.x), Math.floor(me.y))] > 335 && shield(w, me) > 0.3 ? ['swelter'] : []), foe: w.tick - b.hitAt < 160 && !w.get(l.byId ?? 0)?.body?.beast ? l.foe : '', busy: !!b.doing,
-      seat: b.seat, inside: b.inside, pulling: b.pulling, active: b.active, power: b.chassis ? Math.round(((b.power ?? 0) / CELL) * 100) : 100, music: w.playing.size > 0 && music(w, me.x, me.y), combat: b.combat, cuffed: !!b.cuffs, free: b.implants?.FreedomImplant ?? 0, zombie: !!l.zombie, hands: b.hands.map((h) => { const t = w.get(h); return t ? item(t) : null; }), worn, channels: channelsFor(w, me), offer: o ? { from: w.nameOf(o.from), id: o.from.id, item: item(o.item) } : null,
+      seat: b.seat, inside: b.inside, pulling: b.pulling, active: b.active, power: b.chassis ? Math.round(((b.power ?? 0) / CELL) * 100) : 100, music: w.playing.size > 0 && music(w, me.x, me.y), combat: b.combat, cuffed: !!b.cuffs, free: b.implants?.FreedomImplant ?? 0, zombie: !!l.zombie, hands: b.hands.map((h) => { const t = w.get(h); return t ? item(t) : null; }), worn, channels: channelsFor(w, me), offer: o ? { from: w.nameOf(o.from), id: o.from.id, item: item(o.item) } : null, pin: needle(w, me),
     };
   }
   pos(): [number, number] { const e = this.at; return [e.x, e.y]; }
@@ -115,7 +116,7 @@ export class Senses implements Body {
   panel() { const w = this.w, me = this.me, e = w.get(me.body!.ui); return e && canReach(w, me, e) ? sheetOf(w, me, e) : null; }
   get short() { return this.w.round?.mode === 'short'; }
   answerOffer(yes: boolean) { return takeOffer(this.w, this.me, yes); }
-  crew() { return [...this.w.bodies].map((id) => this.w.get(id)!.body!).map((b) => ({ n: b.name, j: b.job })).sort((a, b) => a.n.localeCompare(b.n)); }
+  crew() { return this.w.crew().map((e) => e.body!).map((b) => ({ n: b.name, j: b.job })).sort((a, b) => a.n.localeCompare(b.n)); }
 }
 /** What the needle on an air tank says, in quarters. */
 const gauge = (e: Ent) => Math.max(0, Math.min(4, Math.ceil((total(e.air!.m) / Object.values(e.def.tank!.moles).reduce((a, b) => a + b, 0)) * 4 - 0.02)));

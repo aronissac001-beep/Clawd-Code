@@ -1,6 +1,9 @@
 // One round from first bell to last: who is secretly working for whom, what they are after, the
 // evacuation shuttle, the criminal records, and the story told at the end. Everything here is
 // server knowledge. Room decides which part of it each player may be told.
+import raidData from '../content/ours/raid.json' with { type: 'json' };
+import type { Raid } from './ops.ts';
+import { codes, onBoat, raidOutcome, raidTick } from './ops.ts';
 import { JOB, PROTOS, UPLINK, WORDS } from './content.ts';
 import type { Listing } from './content.ts';
 import { TICK_RATE } from './move.ts';
@@ -22,9 +25,11 @@ import data from '../content/ours/round.json' with { type: 'json' };
 
 export type Mode = 'classic' | 'short';
 export type Goal = { k: 'steal'; item: string; text: string; hard: number } | { k: 'kill' | 'head' | 'keep' | 'help'; who: Eid; name: string; text: string; hard: number } | { k: 'escape' | 'die'; text: string; hard: number };
-export interface Role { id: Eid; name: string; job: string; tc: number; goals: Goal[]; words: string[]; bought: [string, number][]; stock: Record<string, number>; at: number }
+export interface Role { id: Eid; name: string; job: string; tc: number; goals: Goal[]; words: string[]; bought: [string, number][]; stock: Record<string, number>; at: number; /** An operative's account: a shop, and no private orders. */ k?: 'ops' }
 /** Which side somebody has come down on, when it is not a matter of private orders. `n` is whom they brought over. */
-export type Side = 'infected' | 'zombie' | 'headrev' | 'rev';
+export type Side = 'infected' | 'zombie' | 'headrev' | 'rev' | 'raider';
+/** Sides that are really one side: the infected and the dead, the leaders and the led. */
+export const family = (k: Side) => (/rev/.test(k) ? 'rev' : k === 'raider' ? k : 'dead');
 export interface Team { id: Eid; name: string; job: string; k: Side; first: boolean; n: number; at: number }
 export type Status = 'none' | 'suspected' | 'wanted' | 'detained' | 'paroled' | 'discharged';
 export interface RecordCard { status: Status; why: string; by: string; at: number; notes: string[] }
@@ -47,13 +52,13 @@ export class Round {
   ship: Ship = 'idle'; due = 0; since = 0; picked = false; private trip: number = S.trip;
   /** What the director is up to, everybody on a side, and everybody who ever was. */
   story: Story; teams = new Map<Eid, Team>(); past: Team[] = []; skip = new Map<Eid, string[]>();
-  plague = false; warned = false; uprising = false; revWon = false; revLost = false; over: Ending | null = null;
+  plague = false; warned = false; uprising = false; revWon = false; revLost = false; /** The operatives' business, once there is any. */ raid: Raid | null = null; over: Ending | null = null;
   records = new Map<string, RecordCard>(); /** People whose files a clerical error destroyed. */ lost = new Set<string>(); moments: Moment[] = []; stats = new Map<string, Map<string, number>>(); events: Events;
   /** Bodies that belong to the simulation rather than a player, kept up by whoever runs the room. */
   bots = new Set<Eid>(); escaped = new Set<Eid>();
   constructor(w: World, seed: number, mode: Mode = 'classic', threat = '') {
     this.w = w; this.mode = mode; this.rng = new Dice(seed ^ 0x2f6e2b1); const f = this.scale;
-    this.story = newStory(this, threat); this.events = newEvents(this.rng, f); stockScience(w); bar(w);
+    this.story = newStory(this, threat); this.events = newEvents(this.rng, f); stockScience(w); codes(w, seed); bar(w);
   }
   /** Short Shift halves the large timers and nothing else. */
   get scale() { return this.mode === 'short' ? 0.5 : 1; }
@@ -61,12 +66,13 @@ export class Round {
 
   tick() {
     if (this.w.tick % TICK_RATE !== 7 || this.over) return; const now = this.now;
-    direct(this); if (this.over) return; outbreak(this); uprising(this); if (this.over) return;
+    direct(this); if (this.over) return; raidTick(this); if (this.over) return; outbreak(this); uprising(this); if (this.over) return;
     eventTick(this.w, this); this.shuttle(now);
   }
 
   // ---- hidden roles ---------------------------------------------------------------
-  private people() { return [...this.w.bodies].map((id) => this.w.get(id)!); }
+  private people() { return this.w.crew(); }
+  private get agents() { return [...this.roles.values()].filter((r) => !r.k); }
   /** People to carry something, drawn by what each of them asked for. Nobody who is already up to something, and none of the crew who are shielded. */
   choose(count: number, kind: string): Ent[] {
     const list = this.people().filter((e) => e.body!.life.state !== IS_DEAD && !e.body!.chassis && !e.body!.life.zombie && !this.roles.has(e.id) && !this.teams.has(e.id)), got: Ent[] = [], wish = (e: Ent) => (this.skip.get(e.id)?.includes(kind) ? 0 : this.wish.get(e.id) ?? 1);
@@ -75,9 +81,9 @@ export class Round {
     return got;
   }
   /** Somebody is on a side now, and is told so. */
-  join(e: Ent, k: Side, first = false) { const was = this.teams.get(e.id), t: Team = { id: e.id, name: e.body!.name, job: e.body!.job, k, first, n: was?.n ?? 0, at: this.now }; this.teams.set(e.id, t); this.past = this.past.filter((q) => q.id !== e.id || (q.k === 'headrev' || q.k === 'rev') !== (k === 'headrev' || k === 'rev')); this.past.push(t); this.w.happenings.push({ k: 'role', to: e.id }); }
+  join(e: Ent, k: Side, first = false) { const was = this.teams.get(e.id), t: Team = { id: e.id, name: e.body!.name, job: e.body!.job, k, first, n: was?.n ?? 0, at: this.now }; this.teams.set(e.id, t); this.past = this.past.filter((q) => q.id !== e.id || family(q.k) !== family(k)); this.past.push(t); this.w.happenings.push({ k: 'role', to: e.id }); }
   /** Those on the same side they would know about: the first to carry it know each other, and so does the revolution. */
-  mates(id: Eid): string[] { const t = this.teams.get(id); if (!t) return []; const rev = /rev/.test(t.k); return [...this.teams.values()].filter((q) => q.id !== id && (rev ? /rev/.test(q.k) : !/rev/.test(q.k) && (q.k === 'zombie' || q.first))).map((q) => q.name); }
+  mates(id: Eid): string[] { const t = this.teams.get(id); if (!t) return []; const f = family(t.k); return [...this.teams.values()].filter((q) => q.id !== id && family(q.k) === f && (f !== 'dead' || q.k === 'zombie' || q.first)).map((q) => q.name); }
   leave(id: Eid) { this.teams.delete(id); this.w.happenings.push({ k: 'role', to: id }); }
   /** Chooses the traitors from whoever is here, players and bots alike. */
   activate(n?: number): Ent[] {
@@ -90,9 +96,9 @@ export class Round {
   }
   /** Head Office is not the only one who greets late arrivals. */
   lateComer(e: Ent) {
-    if (!this.picked || e.body!.chassis || this.skip.get(e.id)?.includes('traitor')) return; const wish = this.wish.get(e.id) ?? 1, alive = [...this.roles.keys()].filter((i) => this.w.get(i)?.body!.life.state !== IS_DEAD).length, room = Math.max(1, Math.min(T.max, Math.floor(this.w.bodies.size / T.each))) - alive;
+    if (!this.picked || e.body!.chassis || e.body!.guest || this.skip.get(e.id)?.includes('traitor')) return; const wish = this.wish.get(e.id) ?? 1, alive = this.agents.filter((q) => this.w.get(q.id)?.body!.life.state !== IS_DEAD).length, room = Math.max(1, Math.min(T.max, Math.floor(this.w.crew().length / T.each))) - alive;
     if (!wish || (!this.certain && (T.never.includes(e.body!.job) || room <= 0))) return; if (!(this.certain && wish === 2) && !(room > 0 && this.rng.chance(wish === 2 ? 0.6 : 0.2))) return;
-    const r = this.turn(e); r.goals = this.goalsFor(e, [...this.roles.keys()]); this.w.happenings.push({ k: 'role', to: e.id });
+    const r = this.turn(e); r.goals = this.goalsFor(e, this.agents.map((q) => q.id)); this.w.happenings.push({ k: 'role', to: e.id });
   }
   /** Somebody joins the other side. */
   turn(e: Ent, others: Eid[] = [...this.roles.keys()]) {
@@ -144,13 +150,13 @@ export class Round {
   left(id: Eid) {
     this.teams.delete(id); this.skip.delete(id); this.roles.delete(id); this.wish.delete(id); this.bots.delete(id);
     for (const r of this.roles.values()) for (const g of r.goals) if ('who' in g && g.who === id) {
-      const team = g.k === 'keep' || g.k === 'help', list = this.people().filter((e) => e.id !== id && e.id !== r.id && e.body!.life.state !== IS_DEAD && this.roles.has(e.id) === team && (g.k !== 'head' || JOB[e.body!.job]?.head)); const v = list.length ? this.rng.pick(list) : null; if (!v) { r.goals = r.goals.filter((q) => q !== g); continue; }
+      const team = g.k === 'keep' || g.k === 'help', list = this.people().filter((e) => e.id !== id && e.id !== r.id && e.body!.life.state !== IS_DEAD && (this.roles.has(e.id) && !this.roles.get(e.id)!.k) === team && (g.k !== 'head' || JOB[e.body!.job]?.head)); const v = list.length ? this.rng.pick(list) : null; if (!v) { r.goals = r.goals.filter((q) => q !== g); continue; }
       const n = v.body!.name; g.text = g.text.replace(/^(Kill |See to it that )?[^,]*?(?=,| is one)/, (_, a) => `${a ?? ''}${n}`).replace(/, the [^,]+,/, `, the ${JOB[v.body!.job].name},`); g.who = v.id; g.name = n; this.w.happenings.push({ k: 'role', to: r.id });
     }
   }
 
   // ---- the hidden shop --------------------------------------------------------------
-  shop(r: Role): (Listing & { left: number })[] { const j = r.job, dept = JOB[j]?.department; return UPLINK.items.filter((i) => PROTOS[i.item] && (!i.jobs || i.jobs.includes(j)) && (!i.depts || i.depts.includes(dept))).map((i) => ({ ...i, left: i.stock == null ? -1 : i.stock - (r.stock[i.id] ?? 0) })); }
+  shop(r: Role): (Listing & { left: number })[] { const j = r.job, dept = JOB[j]?.department; return UPLINK.items.filter((i) => PROTOS[i.item] && (r.k ? (i.ops ?? 0) >= 0 : (i.ops ?? 0) <= 0) && (!i.jobs || i.jobs.includes(j)) && (!i.depts || i.depts.includes(dept))).map((i) => ({ ...i, left: i.stock == null ? -1 : i.stock - (r.stock[i.id] ?? 0) })); }
   buy(me: Ent, id: string): string {
     const r = this.roles.get(me.id), i = r && this.shop(r).find((q) => q.id === id); if (!r || !i) return 'Nobody answers.'; if (i.cost > r.tc) return 'Not enough telecrystals.'; if (i.left === 0) return 'They have no more of those.';
     r.tc -= i.cost; r.stock[id] = (r.stock[id] ?? 0) + 1; r.bought.push([i.name, i.cost]); const w = this.w, b = me.body!, it = w.create(i.item, me.x, me.y), hand = b.hands[b.active] ? (b.hands[1 - b.active] ? -1 : 1 - b.active) : b.active;
@@ -167,7 +173,7 @@ export class Round {
 
   // ---- the shuttle ---------------------------------------------------------------------
   /** Why the shuttle cannot be called just now, or an empty string. */
-  callProblem() { const wait = L.mayCall * this.scale - this.now; return this.ship === 'called' ? 'It is already on its way.' : this.ship !== 'idle' ? 'Too late for that.' : wait > 0 ? `Head Office will not send a shuttle this early. Ask again in ${Math.ceil(wait / 60)} minutes.` : ''; }
+  callProblem() { if (this.raid && this.raid.noShuttle > this.now) return raidData.say.noShuttle.replace('{min}', String(Math.ceil((this.raid.noShuttle - this.now) / 60))); const wait = L.mayCall * this.scale - this.now; return this.ship === 'called' ? 'It is already on its way.' : this.ship !== 'idle' ? 'Too late for that.' : wait > 0 ? `Head Office will not send a shuttle this early. Ask again in ${Math.ceil(wait / 60)} minutes.` : ''; }
   call(why: string, by = '', o: { trip?: number; say?: string; note?: string } = {}) {
     if (this.ship !== 'idle') return false; this.ship = 'called'; this.trip = o.trip ?? S.trip; this.since = this.now; this.due = this.now + this.trip; const at = this.w.map.dock?.at ?? 'Evacuation Lounge';
     this.w.announce('Evacuation shuttle', fill(o.say ?? data.say.called, { where: at, min: String(Math.round(this.trip / 60)), why }), 'warn', 'called', this.w.map.dock?.atId); this.moment(by ? `${by} called the evacuation shuttle.` : o.note ?? 'The evacuation shuttle was sent without being asked.', true); return true;
@@ -176,7 +182,7 @@ export class Round {
   recall(by: string) { if (!this.canRecall) return false; this.ship = 'idle'; this.w.announce('Evacuation shuttle', data.say.recalled, 'info', 'recalled'); this.moment(`${by} sent the shuttle back.`); return true; }
   private shuttle(now: number) {
     if (this.ship === 'idle') {
-      if (now >= L.autoCall * this.scale) return void this.call(data.say.auto);
+      if (this.raid && this.raid.noShuttle > now) return; if (now >= L.autoCall * this.scale) return void this.call(data.say.auto);
       const all = this.people(), dead = all.filter((e) => e.body!.life.state === IS_DEAD).length; if (all.length >= 3 && dead / all.length >= S.deadShare) this.call(data.say.dead); return;
     }
     if (now < this.due) return;
@@ -193,7 +199,7 @@ export class Round {
     if (m) {
       const p = this.pair(), shut = (d: Ent | undefined, tox: number, toy: number) => { if (!d) return; for (const e of w.doorway(d)) { if (e.body || e.def.item) w.moveTo(e, tox + 0.5, toy + 0.5); } d.bolt = undefined; d.door!.state = DOOR.closed; d.door!.until = 0; w.refreshSolid(d); w.touch(d); };
       const deck = m.ship + m.off + (m.off ? step(m.d, w.w) : 0); shut(p.gate, m.in % w.w, Math.floor(m.in / w.w)); shut(p.ship, deck % w.w, Math.floor(deck / w.w)); if (p.ship) p.ship.bolt = 'shut'; if (p.gate) p.gate.bolt = 'shut'; haul(w, false);
-      for (const e of this.people()) if (this.aboard(e)) { w.sound('ftl_start', e.x, e.y, 0.8, 6); if (!e.body!.seat && !e.body!.inside && e.body!.life.state !== IS_DEAD) { w.fall(e, S.jolt, true); w.tell(e.id, 'The shuttle lurches away. You should have sat down.', 'warn'); } }
+      for (const id of w.bodies) { const e = w.get(id)!; if (!this.aboard(e)) continue; w.sound('ftl_start', e.x, e.y, 0.8, 6); if (!e.body!.seat && !e.body!.inside && e.body!.life.state !== IS_DEAD) { w.fall(e, S.jolt, true); w.tell(e.id, 'The shuttle lurches away. You should have sat down.', 'warn'); } }
     }
     for (const e of this.people()) if (this.away(e) && e.body!.life.state !== IS_DEAD && !e.body!.life.zombie) this.escaped.add(e.id);
     w.announce('Evacuation shuttle', data.say.left, 'info', 'left'); this.moment(`The shuttle left with ${this.escaped.size} aboard.`, true);
@@ -206,8 +212,8 @@ export class Round {
   private sum(key: string) { let n = 0; for (const v of this.stats.get(key)?.values() ?? []) n += v; return n; }
   /** Works out how it all ended. Room adds what each of the crew says about it. */
   finish(): Ending {
-    if (this.over) return this.over; this.ship = 'done'; const w = this.w, all = this.people(), fate = (e: Ent | undefined) => { if (!e) return 'Went home early'; const on = this.escaped.has(e.id); return e.body!.life.zombie ? (e.body!.life.state === IS_DEAD ? 'Died twice' : 'Walks among the dead') : e.body!.life.state === IS_DEAD ? (on ? 'Died on the way home' : 'Died on the station') : on ? (e.body!.cuffs ? 'Left in handcuffs' : 'Got away') : 'Missed the shuttle'; };
-    const traitors = [...this.roles.values()].map((r) => {
+    if (this.over) return this.over; this.ship = 'done'; const w = this.w, all = this.people(), fate = (e: Ent | undefined) => { if (!e) return 'Went home early'; const on = this.escaped.has(e.id) || (!!e.body!.guest && (this.aboard(e) || (onBoat(w, e) && !w.raidIn))); if (e.body!.guest && e.body!.life.state !== IS_DEAD && !e.body!.life.zombie && !on) return 'Left behind'; return e.body!.life.zombie ? (e.body!.life.state === IS_DEAD ? 'Died twice' : 'Walks among the dead') : e.body!.life.state === IS_DEAD ? (on ? 'Died on the way home' : 'Died on the station') : on ? (e.body!.cuffs ? 'Left in handcuffs' : 'Got away') : 'Missed the shuttle'; };
+    const traitors = this.agents.map((r) => {
       const e = w.get(r.id), goals = r.goals.map((g) => ({ text: g.text, done: this.done(r, g) })), did = (k: string) => this.stats.get(k)?.get(r.name) ?? 0;
       const style = Math.round(did('hurt') / 25 + did('kills') * 6 + did('blasts') * 5 + did('emagged') * 3 + did('stolen') * 4 + new Set(r.bought.map((b) => b[0])).size * 2 + goals.filter((g) => g.done).length * 5);
       return { name: r.name, job: JOB[r.job]?.name ?? r.job, bot: this.bots.has(r.id), goals, bought: r.bought.map((b) => b[0]), spent: r.bought.reduce((n, b) => n + b[1], 0), fate: fate(e), won: goals.length > 0 && goals.every((g) => g.done), style };
@@ -216,7 +222,7 @@ export class Round {
     best('kills', (n, v) => `${n} killed ${v === 1 ? 'somebody' : `${v} people`}.`); best('hurt', (n, v) => `${n} did the most harm: ${v} points of it.`, 20); best('healed', (n, v) => `${n} did the most good: ${v} points of damage put right.`, 10);
     best('slips', (n, v) => `${n} slipped over ${v} times.`, 2); best('eaten', (n, v) => `${n} got through ${v} meals.`, 2); best('drunk', (n, v) => `${n} finished ${v} drinks.`, 2); best('denied', (n, v) => `${n} was refused by ${v} doors.`, 3); best('talk', (n, v) => `${n} said the most: ${v} remarks.`, 5); best('vends', (n, v) => `${n} bought ${v} things from machines.`, 3); best('mended', (n, v) => `${n} put ${v} things back together.`, 2);
     const broken = this.sum('broken'); if (broken) facts.push(`${broken} pieces of the station were broken.`); best('bitten', (n, v) => `${n} passed the infection to ${v === 1 ? 'one person' : `${v} people`}.`); if (!all.some((e) => e.body!.life.zombie || e.body!.life.state === IS_DEAD)) facts.push('Nobody died. Head Office suspects a clerical error.');
-    this.over = { time: Math.floor(this.now), mode: this.mode, aboard: this.escaped.size, dead: all.filter((e) => e.body!.life.zombie || e.body!.life.state === IS_DEAD).length, left: all.filter((e) => !this.escaped.has(e.id) && e.body!.life.state !== IS_DEAD && !e.body!.life.zombie).length, traitors, threat: this.plague && this.story.major !== 'revolution' ? 'zombies' : this.story.major, ...(this.plague ? verdict(this) : this.uprising ? outcome(this) : {}),
+    this.over = { time: Math.floor(this.now), mode: this.mode, aboard: this.escaped.size, dead: all.filter((e) => e.body!.life.zombie || e.body!.life.state === IS_DEAD).length, left: all.filter((e) => !this.escaped.has(e.id) && e.body!.life.state !== IS_DEAD && !e.body!.life.zombie).length, traitors, threat: this.raid ? 'nukeops' : this.plague && this.story.major !== 'revolution' ? 'zombies' : this.story.major, ...(this.raid ? raidOutcome(this) : this.plague ? verdict(this) : this.uprising ? outcome(this) : {}),
       sides: this.past.filter((t) => t.first || t.k === 'rev' || t.k === 'headrev').map((t) => ({ name: t.name, job: JOB[t.job]?.name ?? t.job, bot: this.bots.has(t.id), k: t.k, first: t.first, n: t.n, fate: fate(w.get(t.id)) })), moments: this.moments, facts, crew: all.map((e) => ({ name: e.body!.name, job: JOB[e.body!.job]?.name ?? e.body!.job, bot: this.bots.has(e.id), fate: fate(e), line: '' })) };
     w.happenings.push({ k: 'end' }); return this.over;
   }
@@ -226,12 +232,12 @@ const step = (dir: number, w: number) => [w, -w, 1, -1][dir];
 
 /** Moves the shuttle, its air and everything on it between its parking place and the dock. */
 /** A gate with no shuttle behind it stays bolted: it would open onto nothing. */
-export function bar(w: World) { for (const m of [w.map.dock, w.map.supply]) { const d = m && w.doorAt(m.gate % w.w, Math.floor(m.gate / w.w)); if (d) d.bolt = 'shut'; } }
+export function bar(w: World) { for (const m of [w.map.dock, w.map.supply, w.map.raid]) { const d = m && w.doorAt(m.gate % w.w, Math.floor(m.gate / w.w)); if (d) d.bolt = 'shut'; } }
 export function haul(w: World, out: boolean, m = w.map.dock!) {
   const off = out ? m.off : -m.off, dx = out ? m.dx : -m.dx, dy = out ? m.dy : -m.dy, from = out ? m.cells : m.cells.map((c) => c + m.off), on: Ent[] = [], squashed: Ent[] = [];
   for (const k of from) { for (const id of w.on(k % w.w, Math.floor(k / w.w))) on.push(w.get(id)!); for (const id of w.on((k + off) % w.w, Math.floor((k + off) / w.w))) squashed.push(w.get(id)!); }
   w.shift(from, off); haulPlans(w.map, out, m); for (const e of on) { w.moveTo(e, e.x + dx, e.y + dy); if (e.body) { e.body.trail = []; if (e.body.doing) { e.body.doing.x += dx; e.body.doing.y += dy; } } }
   // Anybody floating where it comes to rest is scooped up on deck.
   const deck = m.ship + (out ? m.off : 0) + step(m.d, w.w); for (const e of squashed) if (e.body || e.def.item) w.moveTo(e, (deck % w.w) + 0.5, Math.floor(deck / w.w) + 0.5);
-  w.rewire = true; w.hauled++; if (m === w.map.supply) w.supplyIn = out; else w.evacIn = out; planOf(w.map).redraw(w.evacIn, w.supplyIn);
+  w.rewire = true; w.hauled++; if (m === w.map.supply) w.supplyIn = out; else if (m === w.map.raid) w.raidIn = out; else w.evacIn = out; planOf(w.map).redraw(w.evacIn, w.supplyIn, w.raidIn);
 }

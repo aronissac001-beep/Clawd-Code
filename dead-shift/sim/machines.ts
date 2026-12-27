@@ -1,4 +1,5 @@
 // Machines people can work: breakers, batteries, alarms, canisters, the engine.
+import { bombPanel, bombRun, helmPanel, helmRun, useBomb, warPanel, warRun } from './ops.ts';
 import { CELL, CHASSIS, isBorg, cameras, lawPanel, lensAt, upload, works } from './silicon.ts';
 import { lockPanel, lockRun } from './frame.ts';
 import { wirePanel, wireRun } from './wires.ts';
@@ -24,7 +25,7 @@ import { benchRun } from './chem.ts';
 
 const at = (w: World, e: Ent) => w.at(Math.floor(e.x), Math.floor(e.y));
 const STATUSES: Status[] = ['none', 'suspected', 'wanted', 'detained', 'paroled', 'discharged'];
-export const PANELS = /^(APC|SMES|Substation|AirAlarm|AmeController|PortableGenerator)|(?<!Pill)Canister$|^Computer(Id$|MassMedia|Comms|EmergencyShuttle|CriminalRecords|StationRecords|CargoOrders|SurveillanceCamera|SolarControl|Crystal|RoboticsControl|CargoBounty|ShuttleCargo|ResearchAndDevelopment|AnalysisConsole)|^MachineAPE|^SalvageMagnet|^ResearchAndDevelopmentServer/;
+export const PANELS = /^(APC|SMES|Substation|AirAlarm|AmeController|PortableGenerator)|(?<!Pill)Canister$|^Computer(ShuttleSyndie|Id$|MassMedia|Comms|EmergencyShuttle|CriminalRecords|StationRecords|CargoOrders|SurveillanceCamera|SolarControl|Crystal|RoboticsControl|CargoBounty|ShuttleCargo|ResearchAndDevelopment|AnalysisConsole)|^MachineAPE|^SalvageMagnet|^ResearchAndDevelopmentServer/;
 
 /** The floor in front of something fixed to a wall. */
 export function frontOf(w: World, e: Ent): number {
@@ -37,6 +38,7 @@ const areaOf = (w: World, e: Ent) => w.map.area[frontOf(w, e)] || w.map.area[at(
 export function use(w: World, a: Ent, t: Ent, held?: Ent): boolean | null {
   const b = a.body!, no = (s: string) => { w.tell(a.id, s, 'warn'); return false; };
   if (t.anom) return touchAnomaly(w, a, t, held); if (t.art) return useArtifact(w, a, t, held); { const did = vessel(w, a, t, held); if (did != null) return did; }
+  { const did = useBomb(w, a, t, held); if (did != null) return did; }
   { const did = upload(w, a, t, held); if (did != null) return did; }
   if (held) { const did = feed(w, a, t, held); if (did != null) return did; }
   if (held) { const did = feedGen(w, a, t, held); if (did != null) return did; }
@@ -91,7 +93,7 @@ export function device(w: World, a: Ent, t: Ent, what: string, v: number, s = ''
   }
   if (r && /^ComputerCriminalRecords/.test(t.p)) {
     if (t.powered === false) return false; if (!w.opens(a, t)) { w.sound('deny', t.x, t.y, 0.5); w.tell(a.id, 'Access denied.', 'warn'); return false; }
-    const [name, why = ''] = s.split('\n'); if (!STATUSES.includes(what as Status) || r.lost.has(name) || ![...w.bodies].some((i) => w.get(i)!.body!.name === name)) return false; r.charge(name, what as Status, clean(why, 100), w.nameOf(a)); return done(`set ${name} to ${what}`);
+    const [name, why = ''] = s.split('\n'); if (!STATUSES.includes(what as Status) || r.lost.has(name) || !w.crew().some((e) => e.body!.name === name)) return false; r.charge(name, what as Status, clean(why, 100), w.nameOf(a)); return done(`set ${name} to ${what}`);
   }
   if (t.door && /Brig|Cell/.test(t.p)) {
     if (!w.opens(a, t)) { w.sound('deny', t.x, t.y, 0.5); w.tell(a.id, 'Access denied.', 'warn'); return false; }
@@ -101,7 +103,7 @@ export function device(w: World, a: Ent, t: Ent, what: string, v: number, s = ''
   if (t.def.oven || APPLIANCE.test(t.p)) return runAppliance(w, a, t, what);
   if (/^SmartFridge/.test(t.p)) return takeOut(w, a, t, what);
   if (/^(Booze|Soda|Chem)D/.test(t.p)) return dispense(w, a, t, what, v);
-  { const did = latheRun(w, a, t, what, v) ?? magnetRun(w, a, t, what, v) ?? anomalyRun(w, a, t, what) ?? engineRun(w, a, t, what, v) ?? officeRun(w, a, t, what, s) ?? artifactRun(w, a, t, what); if (did != null) return did; }
+  { const did = bombRun(w, a, t, what, v, s) ?? helmRun(w, a, t, what) ?? warRun(w, a, t, what, clean(s, 160)) ?? latheRun(w, a, t, what, v) ?? magnetRun(w, a, t, what, v) ?? anomalyRun(w, a, t, what) ?? engineRun(w, a, t, what, v) ?? officeRun(w, a, t, what, s) ?? artifactRun(w, a, t, what); if (did != null) return did; }
   { const did = cargoRun(w, a, t, what, v, s); if (did != null) return did; }
   { const did = benchRun(w, a, t, what, v); if (did != null) return did; }
   if (/^APC/.test(t.p) && what === 'breaker') { if (locked()) return false; t.on = t.on === false; w.sound(t.on ? 'power_on' : 'power_off', t.x, t.y, 0.8, 12); return done(t.on ? 'switched on' : 'switched off'); }
@@ -118,7 +120,7 @@ const camPanel = (w: World, e: Ent, a?: Ent): object | null => (/^ComputerSurvei
 /** What a machine's sheet shows. Only sent to someone standing at it. */
 export function panelOf(w: World, e: Ent, a?: Ent): object | null {
   if (a?.body?.wiring === e.id) { const p = wirePanel(w, e); if (p) return p; } { const p = lockPanel(e); if (p) return p; }
-  { const c = lawPanel(w, e) ?? camPanel(w, e, a) ?? borgPanel(w, e) ?? cargoPanel(w, e, a) ?? lathePanel(w, e) ?? magnetPanel(w, e, a) ?? anomalyPanel(w, e, a) ?? artifactPanel(w, e, a); if (c) return c; }
+  { const c = lawPanel(w, e) ?? camPanel(w, e, a) ?? borgPanel(w, e) ?? cargoPanel(w, e, a) ?? lathePanel(w, e) ?? magnetPanel(w, e, a) ?? bombPanel(w, e) ?? helmPanel(w, e) ?? warPanel(w, e) ?? anomalyPanel(w, e, a) ?? artifactPanel(w, e, a); if (c) return c; }
   if (e.p === 'HydroponicsTray') return plantPanel(e);
   const pct = () => Math.round(((e.charge ?? 0) / e.def.battery!.max) * 100);
   { const p = enginePanel(w, e) ?? (a ? officePanel(w, e, a) : null); if (p) return p; }

@@ -116,7 +116,7 @@ const translators: Record<string, Translate> = {
   CleansForensics: (c, p) => { p.cleans = Number(c.cleanDelay ?? 12); },
   ForensicScanner: (_c, p) => { p.forensic = 'scan'; }, ForensicPad: (_c, p) => { p.forensic = 'pad'; },
   SpawnTableOnUse: (c, p) => { const t0 = c.table as Raw, l = (t0?.children ?? [t0]).filter((q: Raw) => q?.id); p.unwrap = l.map((q: Raw) => need(q.id)); },
-  Prying: (c, p) => { p.pry = { speed: Number(c.speedModifier ?? 1), force: !!c.force }; },
+  Prying: (c, p) => { p.pry = { speed: Number(c.speedModifier ?? 1), force: !!c.force, ...(c.pryPowered && { powered: true }) }; },
   ItemToggle: (c, p) => { p.toggle = { on: soundOf(c.soundActivate), off: soundOf(c.soundDeactivate), tap: c.onUse !== false }; },
   // ---- eating, drinking, cooking, growing
   Solution: (c, p) => { const has = Object.fromEntries((c.solution?.reagents ?? []).map((r: Raw) => [r.ReagentId, Number(r.Quantity)])); const n = Object.values(has).reduce((a: number, b) => a + (b as number), 0); if (/^(food|drink|beaker|spray|hypospray|injector)$/.test(c.id ?? 'food')) p.soln = { max: Number(c.solution?.maxVol ?? Math.max(n, 1)), has }; },
@@ -368,6 +368,7 @@ for (const [id, keep] of Object.entries(want.graphs) as [string, string[]][]) {
 const materials = Object.fromEntries(['Steel', 'Plasteel', 'Glass', 'ReinforcedGlass', 'MetalRod', 'Cable', 'CableMV', 'CableHV', 'WoodPlank'].map((id) => { const m = P.get('stack', id); return [id, { name: rebrand(L.get(m?.name) ?? id), max: m?.maxCount ?? 30, spawn: m?.spawn ? need(m.spawn) : undefined }]; }));
 
 const jobs = (want.jobs as string[]).map(importJob);
+const roles = Object.fromEntries(Object.entries((want.roles ?? {}) as Record<string, string>).map(([id, startingGear]) => [id, gearOf({ startingGear })]));
 for (const group of Object.values(want.entities) as string[][]) group.forEach(need);
 for (const id of want.uplink as string[]) { const q = P.get('listing', id); if (q?.productEntity) need(q.productEntity); }
 while (queue.length) importEntity(queue.shift()!);
@@ -533,13 +534,13 @@ save('prototypes.json', sorted(out));
   const cats = Object.fromEntries(P.ids('storeCategory').map((id) => [id, rebrand(L.get(P.get('storeCategory', id)!.name) ?? id)]));
   const listing = (id: string) => { const q = P.get('listing', id)!, item = P.get('entity', q.productEntity); const o = out[q.productEntity], cond = (q.conditions ?? []) as Raw[];
     const jobs = cond.filter((k) => /BuyerJobCondition/.test(k.$type)).flatMap((k) => k.whitelist ?? []), depts = cond.filter((k) => /BuyerDepartmentCondition/.test(k.$type)).flatMap((k) => k.whitelist ?? []);
-    const stock = cond.find((k) => /LimitedStock/.test(k.$type))?.stock; void item;
-    return { id, item: q.productEntity, name: rebrand(L.get(q.name) ?? o?.name ?? id), desc: rebrand(L.get(q.description) ?? o?.desc ?? ''), cost: Number(q.cost?.Telecrystal ?? 0), cat: cats[(q.categories ?? [])[0]] ?? 'Other', ...(stock ? { stock: Number(stock) } : {}), ...(jobs.length ? { jobs } : {}), ...(depts.length ? { depts } : {}) }; };
+    const stock = cond.find((k) => /LimitedStock/.test(k.$type))?.stock; void item; const tag = cond.find((k) => /StoreWhitelistCondition/.test(k.$type)), ops = JSON.stringify(tag?.whitelist ?? '').includes('NukeOpsUplink') ? 1 : JSON.stringify(tag?.blacklist ?? '').includes('NukeOpsUplink') ? -1 : 0;
+    return { id, item: q.productEntity, name: rebrand(L.get(q.name) ?? o?.name ?? id), desc: rebrand(L.get(q.description) ?? o?.desc ?? ''), cost: Number(q.cost?.Telecrystal ?? 0), cat: cats[(q.categories ?? [])[0]] ?? 'Other', ...(stock ? { stock: Number(stock) } : {}), ...(jobs.length ? { jobs } : {}), ...(depts.length ? { depts } : {}), ...(ops ? { ops } : {}) }; };
   const mine = (want.uplink as string[]).filter((id) => { if (P.get('listing', id)) return true; warnings.push(`missing listing ${id}`); return false; }).map(listing);
   const rest = P.ids('listing').filter((id) => id.toLowerCase().startsWith('uplink') && !want.uplink.includes(id)).map((id) => rebrand(L.get(P.get('listing', id)!.name) ?? id));
   save('uplink.json', { items: mine, missing: rest });
 }
-save('jobs.json', jobs);
+save('jobs.json', jobs); save('roles.json', roles);
 { // Wire looms: what each layout has behind it, with the seconds a pulse lasts, and blanks for the dummies.
   const name: Record<string, string> = { PowerWireAction: 'power', LogWireAction: 'log', DoorBoltWireAction: 'bolt', DoorBoltLightWireAction: 'boltlight', DoorTimingWireAction: 'timing', DoorSafetyWireAction: 'safety', AiInteractWireAction: 'ai', AccessWireAction: 'access', VendingMachineContrabandWireAction: 'contraband', VendingMachineEjectItemWireAction: 'eject', AirAlarmPanicWire: 'panic', AiVisionWireAction: 'vision' };
   const looms: Record<string, string[]> = {}, wanted = new Set(Object.values(out).flatMap((p) => p.wires ?? [])); for (const id of wanted) { const l = P.get('wireLayout', id); if (!l) continue; looms[id] = [...(l.wires ?? []).map((q: Raw) => { const n = name[String(q.$type)]; return n ? (n === 'power' && q.pulseTimeout ? `power:${q.pulseTimeout}` : n) : 'dummy'; }), ...new Array(Number(l.dummyWires ?? 0)).fill('dummy')]; } save('wires.json', looms);

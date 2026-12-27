@@ -419,5 +419,8 @@
  ],
  "yip": [
   "Animals/fox_squeak.ogg"
+ ],
+ "nuke_alarm": [
+  "own:klaxon"
  ]
 }

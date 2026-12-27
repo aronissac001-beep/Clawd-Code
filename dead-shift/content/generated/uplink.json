@@ -54,7 +54,8 @@
    "name": "C-20r",
    "desc": "Old faithful: The classic C-20r Submachine Gun.",
    "cost": 14,
-   "cat": "Weaponry"
+   "cat": "Weaponry",
+   "ops": -1
   },
   {
    "id": "UplinkBulldog",
@@ -62,7 +63,8 @@
    "name": "Bulldog",
    "desc": "Lean and mean: Contains the popular Bulldog Shotgun.",
    "cost": 14,
-   "cat": "Weaponry"
+   "cat": "Weaponry",
+   "ops": -1
   },
   {
    "id": "UplinkPistol9mmMagazine",
@@ -110,7 +112,8 @@
    "name": "Explosive Grenade",
    "desc": "A simplistic grenade with a 3.5 second long fuse that is geared towards injuring personnel. Causes minimal hull damage.",
    "cost": 4,
-   "cat": "Explosives"
+   "cat": "Explosives",
+   "ops": 1
   },
   {
    "id": "UplinkSyndieMiniBomb",
@@ -360,7 +363,8 @@
    "name": "Antimov Law Circuit",
    "desc": "A very dangerous Lawset to use when you want to cause the A.I. to murder all station inhabitants, use with caution.",
    "cost": 24,
-   "cat": "Disruption"
+   "cat": "Disruption",
+   "ops": 1
   },
   {
    "id": "UplinkBinaryTranslatorKey",
@@ -369,6 +373,87 @@
    "desc": "Lets you tap into the silicons' binary channel. Don't talk on it though, at least not without a voice mask.",
    "cost": 1,
    "cat": "Deception"
+  },
+  {
+   "id": "UplinkC20RBundle",
+   "item": "ClothingBackpackDuffelSyndicateFilledSMG",
+   "name": "C-20r Bundle",
+   "desc": "Old faithful: The classic C-20r Submachine Gun, bundled with three magazines.",
+   "cost": 17,
+   "cat": "Weaponry",
+   "ops": 1
+  },
+  {
+   "id": "UplinkBulldogBundle",
+   "item": "ClothingBackpackDuffelSyndicateFilledShotgun",
+   "name": "Bulldog Bundle",
+   "desc": "Lean and mean: Contains the popular Bulldog Shotgun, a 12g slug drum, and four 12g buckshot drums.",
+   "cost": 20,
+   "cat": "Weaponry",
+   "ops": 1
+  },
+  {
+   "id": "UplinkEstocBundle",
+   "item": "ClothingBackpackDuffelSyndicateFilledRifle",
+   "name": "Estoc DMR bundle",
+   "desc": "A designated marksman rifle, fitted with a mid-range optic for longer-range combat. Bundled with three rifle magazines (.20 rifle).",
+   "cost": 18,
+   "cat": "Weaponry",
+   "ops": 1
+  },
+  {
+   "id": "UplinkMedsBundle",
+   "item": "ClothingBackpackDuffelSyndicateMedicalBundleFilled",
+   "name": "Marrowfield Medical Bundle",
+   "desc": "An assortment of autoinjectors and combat medkits to cover for every possible situation. Contains an elite compact defibrillator that can be used as a weapon.",
+   "cost": 24,
+   "cat": "Chemicals",
+   "ops": 1
+  },
+  {
+   "id": "UplinkHardsuitSyndieElite",
+   "item": "ClothingBackpackDuffelSyndicateEliteHardsuitBundle",
+   "name": "Undersigned Elite Hardsuit",
+   "desc": "A modified version of the blood-red hardsuit trading some ballistic protection for strong resistance to explosives, energy weapons and the most intense of atmospheric conditions. Used by the truly elite.",
+   "cost": 12,
+   "cat": "Wearables",
+   "ops": 1
+  },
+  {
+   "id": "UplinkClothingOuterHardsuitJuggernaut",
+   "item": "CrateCybersunJuggernautBundle",
+   "name": "Palimpsest Juggernaut Suit",
+   "desc": "Hyper resilient armor made of materials tested in the Tau chromosphere facility. The only thing that's going to be slowing you down is this suit... and disablers.",
+   "cost": 12,
+   "cat": "Wearables",
+   "ops": 1
+  },
+  {
+   "id": "UplinkMicroBombImplanter",
+   "item": "MicroBombImplanter",
+   "name": "Micro Bomb Implanter",
+   "desc": "Explode on death or manual activation with this implant. Destroys the body with all equipment.",
+   "cost": 2,
+   "cat": "Implants",
+   "ops": 1
+  },
+  {
+   "id": "UplinkEshield",
+   "item": "EnergyShield",
+   "name": "Energy Shield",
+   "desc": "An exotic energy shield that reflects almost all laser beams, and provides protection from bullets and other physical attacks. Cannot be repaired.",
+   "cost": 8,
+   "cat": "Weaponry",
+   "ops": 1
+  },
+  {
+   "id": "UplinkGrenadierRig",
+   "item": "ClothingBeltMilitaryWebbingGrenadeFilled",
+   "name": "grenadier chest rig",
+   "desc": "All you need for a loud party: 4 explosive grenades, 2 EMP grenades and 2 minibombs in a chest rig.",
+   "cost": 12,
+   "cat": "Explosives",
+   "ops": 1
   }
  ],
  "missing": [
@@ -388,7 +473,6 @@
   "Hypodart",
   "Undersigned Zombie Bundle",
   "Undersigned Smokes Packet",
-  "Marrowfield Medical Bundle",
   "Adaptive Undersigned ID Card",
   "Stealth Box",
   "Chameleon Projector",
@@ -410,7 +494,6 @@
   "Camera bug",
   "Smoke Grenade",
   "Grenade Penguin",
-  "grenadier chest rig",
   "Exploding pen",
   "Undersigned Bomb",
   "Undersigned Bomb",
@@ -422,7 +505,6 @@
   "DNA Scrambler Implanter",
   "EMP Implanter",
   "Radio Implanter",
-  "Micro Bomb Implanter",
   "Macro Bomb Implanter",
   "Death Acidifier Implant",
   "Uplink Implanter",
@@ -465,13 +547,9 @@
   "Mini Energy Crossbow",
   "Throwing Knives Kit",
   "Gloves of the North Star",
-  "Energy Shield",
   "Rigged Boxing Gloves",
   "Sniper Bundle",
   "Hushpup",
-  "C-20r Bundle",
-  "Bulldog Bundle",
-  "Estoc DMR bundle",
   "China Lake",
   "China Lake Bundle",
   "L6 Saw Bundle",
@@ -481,8 +559,6 @@
   "Blood-red Magboots",
   "Carp Hardsuit",
   "Undersigned Raid Suit",
-  "Undersigned Elite Hardsuit",
-  "Palimpsest Juggernaut Suit",
   "Undersigned Visor",
   "Undersigned backpack"
  ]

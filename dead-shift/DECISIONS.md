@@ -84,3 +84,10 @@
 | The captain or warden empties the armoury onto the floor of the security office when something enormous is aboard | Officers cannot open the armoury, and disablers do nothing to a dragon |
 | The dead choose a creature themselves, first come first served | SS14 raffles them; with a handful of players that is only a wait |
 | The fox borrows a squeak that is free to use | SS14's fox sounds are licensed non-commercial |
+| When an operative is drafted from the crew, the body they had carries on as a bot | SS14 picks them before anybody has spawned; here the shift has already begun |
+| The Undersigned's boat docks at a maintenance airlock cut for it | A boat flown by hand would need free flight, which the map does not have |
+| The squad brings its own bomb; one on their own is given the code to the vault's | SS14's lone operative has to use the station's |
+| Killing a lone operative does not end the shift | One visitor is an incident, a squad is the round |
+| Crew bots know operatives by their red suits | It is what a player would see, and nothing else tells them |
+| Paper that can be eaten is read first when used in the hand | A masked operative could not read the code |
+| Jaws of life open powered doors slowly, and the Undersigned's also force bolts, at SS14's speeds | They did nothing to a door with power |

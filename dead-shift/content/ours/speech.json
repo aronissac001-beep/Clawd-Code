@@ -579,6 +579,17 @@
    "stay out of {where}. {what}. big teeth",
    "can somebody deal with the {what} in {where}"
   ],
+  "raid": [
+   "operatives in {where}!!",
+   "red suits in {where}! theyre shooting!",
+   "operatives! {where}! real guns!",
+   "stay out of {where}, there are operatives"
+  ],
+  "bomb.on": [
+   "im at the bomb in {where}. keep them off me",
+   "disarming it now. cover me",
+   "at the bomb. thirty seconds. somebody watch the door"
+  ],
   "guns": [
    "putting rifles out in {where}. take one",
    "armoury is open. guns on the floor in {where}",

@@ -1,5 +1,6 @@
 // The whole station: entities, the tile grids they live on, and the containers
 // they can be inside. No browser or Node code is allowed in this folder.
+import type { Nuke } from './ops.ts';
 import type { Rift, Wits } from './beasts.ts';
 import type { Level, Story } from './office.ts';
 import { retract, startLaws, wake } from './silicon.ts';
@@ -41,7 +42,7 @@ export interface Look { skin: string; hair: string; hairColor: string; beard: st
 /** A held attack: which way, at whom if anybody was picked, at what spot, and whether it strikes or only takes aim. */
 export interface Aim { a: number; id: Eid; x?: number; y?: number; go: boolean }
 export interface Body {
-  name: string; job: string; look: Look; hands: [Eid, Eid]; active: 0 | 1; slots: Record<string, Eid>;
+  /** Not on the crew list: somebody who came from outside. */ guest?: true; name: string; job: string; look: Look; hands: [Eid, Eid]; active: 0 | 1; slots: Record<string, Eid>;
   /** Made of metal: which kind, what is left in its battery, where the AI is looking, laws of its own, not yet chosen a kind, which camera they are watching. */
   chassis?: string; /** Not a person at all: which creature, what is on its mind, somebody is playing it, when it died, running from something. */ beast?: string; wits?: Wits; played?: boolean; diedBeast?: number; fled?: number; power?: number; eye?: { x: number; y: number }; laws?: Law[]; fresh?: boolean; cam?: Eid;
   downUntil: number; seat: Eid; inside: Eid; pulling: Eid; ui: Eid; wiring?: Eid; resistAt: number; standAt: number;
@@ -75,7 +76,7 @@ export interface Ent {
   bolt?: 'open' | 'shut'; emagged?: boolean; dead?: number; fuse?: Fuse;
   /** Evidence on it, who has opened it, and what a scanner last read. */
   marks?: Marks; uses?: [number, string][]; note?: { of: string; marks: Marks; log?: [number, string][] };
-  /** A cell door's sentence. */ timer?: { until: number; who: string };
+  /** A cell door's sentence. */ timer?: { until: number; who: string }; /** The bomb's insides. */ nuke?: Nuke;
   /** Extra radio keys in a headset. */
   keys?: string[];
   /** How hot what it holds is, what is written on the label, and who last mixed in it. */
@@ -99,7 +100,7 @@ export type Happening =
   | { k: 'boom'; x: number; y: number; r: number }
   | { k: 'took'; who: Eid; from: Eid; item: string } | { k: 'cell'; door: Eid; open: boolean }
   | { k: 'record'; name: string; status: Status; was: Status; why: string; by: string }
-  | { k: 'vision'; to: Eid } | { k: 'role'; to: Eid } | { k: 'end' } | { k: 'offer'; kind: string } | { k: 'rose'; who: Eid } | { k: 'glare'; x: number; y: number; who?: Eid; by?: Eid } | { k: 'laws'; to: Eid } | { k: 'born'; x: number; y: number; by: Eid }
+  | { k: 'vision'; to: Eid } | { k: 'role'; to: Eid } | { k: 'end' } | { k: 'offer'; kind: string } | { k: 'draft'; from: Eid; to: Eid } | { k: 'rose'; who: Eid } | { k: 'glare'; x: number; y: number; who?: Eid; by?: Eid } | { k: 'laws'; to: Eid } | { k: 'born'; x: number; y: number; by: Eid }
   | { k: 'log'; who: Eid; text: string };
 
 export const HANDS = ['hand0', 'hand1'] as const;
@@ -139,7 +140,7 @@ export class World {
   /** Counts the shuttle's comings and goings, so routes are worked out afresh. */
   hauled = 0;
   machinesOn = new Set<Eid>(); crops = new Set<Eid>(); puddles = new Set<Eid>(); /** Kudzu, by the tile it covers. */ vines = new Map<number, Eid>(); cores = new Set<Eid>(); freezers = new Set<Eid>(); sun: Sun;
-  cargo: Cargo; sci: Science = newScience(); shops = new Set<Eid>(); pull: Pull; anomalies = new Set<Eid>(); artifacts = new Set<Eid>(); apes = new Set<Eid>(); /** Which shuttles are at the station. */ evacIn = false; supplyIn = false;
+  cargo: Cargo; sci: Science = newScience(); shops = new Set<Eid>(); pull: Pull; anomalies = new Set<Eid>(); artifacts = new Set<Eid>(); apes = new Set<Eid>(); /** Which shuttles are at the station. */ evacIn = false; supplyIn = false; raidIn = false; /** Every bomb there is, and the disk they want. */ nukes = new Set<Eid>(); disk: Eid = 0;
   /** The alert level, what has been printed, and who is playing what. */ alert: Level = 'green'; news: Story[] = []; newsVer = 0; crewVer = 0; playing = new Set<Eid>();
   clouds = new Set<Eid>(); benches = new Set<Eid>(); canisters = new Set<Eid>(); alarms = new Set<Eid>();
   private buckets: (Set<Eid> | undefined)[];
@@ -150,7 +151,7 @@ export class World {
   /** What the machines are told to do, and when that last changed. */ laws: Law[] = startLaws(); lawVer = 0; seed: number; looms = new Map<string, Wire[]>(); hacked = new Set<number>();
   constructor(map: StationMap, seed: number) {
     // The shuttle moves, so this shift needs its own copy of the plans.
-    if (map.dock || map.supply) map = { ...map, floor: map.floor.slice(), wall: map.wall.slice(), area: map.area.slice() };
+    if (map.dock || map.supply || map.raid) map = { ...map, floor: map.floor.slice(), wall: map.wall.slice(), area: map.area.slice() };
     this.map = map; this.seed = seed; this.rng = new Rng(seed); this.cargo = newCargo(this); this.pull = newPull(this); this.sun = newSun(this); this.w = map.w; this.h = map.h;
     const n = map.w * map.h;
     this.solid = new Uint8Array(n); this.buckets = new Array(n);
@@ -180,6 +181,8 @@ export class World {
   areaAt(x: number, y: number) { const a = this.inside(x | 0, y | 0) ? this.map.area[this.at(x | 0, y | 0)] : 0; return a ? this.map.areas[a - 1] : null; }
   /** Walls, furniture, closed doors and the edge of the map. Open space does not stop anyone. */
   blocked = (tx: number, ty: number): boolean => tx < 1 || ty < 1 || tx >= this.w - 1 || ty >= this.h - 1 || this.wallKind[this.at(tx, ty)] > 0 || this.solid[this.at(tx, ty)] > 0;
+  /** Everybody who works here, dead or alive. Uninvited guests are nobody's crew. */
+  crew(): Ent[] { const l: Ent[] = []; for (const i of this.bodies) { const e = this.ents.get(i)!; if (!e.body!.guest) l.push(e); } return l; }
   wallId(k: number): string | undefined { return this.map.walls[this.wall[k] - 1]; }
   floorId(k: number): string | undefined { return this.map.floors[this.floor[k] - 1]; }
   /** Nothing to stand on or hold within a tile: you float. */
@@ -338,7 +341,7 @@ export class World {
     for (const id of e.items ?? []) { const c = this.ents.get(id); if (c) { c.holder = 0; this.remove(c); } }
     if (e.body) for (const id of [...e.body.hands, ...Object.values(e.body.slots)]) { const c = this.ents.get(id); if (c) { c.holder = 0; this.remove(c); } }
     if (e.holder) this.detach(e);
-    this.ents.delete(e.id); this.bodies.delete(e.id); this.beasts.delete(e.id); this.rifts.delete(e.id); this.doors.delete(e.id); this.moving.delete(e.id); this.fuses.delete(e.id); this.servers.delete(e.id); if (this.machines.delete(e.id)) this.rewire = true;
+    this.ents.delete(e.id); this.bodies.delete(e.id); this.beasts.delete(e.id); this.rifts.delete(e.id); this.nukes.delete(e.id); this.doors.delete(e.id); this.moving.delete(e.id); this.fuses.delete(e.id); this.servers.delete(e.id); if (this.machines.delete(e.id)) this.rewire = true;
     this.track(e);
   }
 

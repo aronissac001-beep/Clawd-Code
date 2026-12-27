@@ -34,7 +34,7 @@ export function scan(w: World, a: Ent, t: Ent, tool: Ent): boolean {
   return begin(w, a, 'Scanning', 3, () => { tool.note = { of: t.body ? w.nameOf(t) : t.def.name, marks: { ...(t.marks ?? {}), ...(t.body?.bloody ? { dna: [...(t.marks?.dna ?? []), ...t.body.bloody] } : {}) }, log: t.uses?.slice(-6) }; a.body!.ui = tool.id; w.sound('scanner', a.x, a.y, 0.6, 7); w.touch(tool); }, t.id);
 }
 /** Whose marks these are, as far as the station's staff files go. */
-export function match(w: World, m: Marks | undefined): string[] { if (!m) return []; const out: string[] = []; for (const id of w.bodies) { const n = w.get(id)!.body!.name; if (m.prints?.includes(printOf(n))) out.push(n); } return out; }
+export function match(w: World, m: Marks | undefined): string[] { if (!m) return []; const out: string[] = []; for (const e of w.crew()) { const n = e.body!.name; if (m.prints?.includes(printOf(n))) out.push(n); } return out; }
 
 // ---- handcuffs ----------------------------------------------------------------------
 export function cuff(w: World, a: Ent, t: Ent, item: Ent): boolean {

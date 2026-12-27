@@ -1969,6 +1969,40 @@
     "Blunt": 5
    }
   },
+  "PlastitaniumMod": {
+   "coef": {
+    "Piercing": 0.7
+   },
+   "flat": {
+    "Blunt": 20,
+    "Slash": 20,
+    "Piercing": 20,
+    "Heat": 20,
+    "Cold": 20,
+    "Shock": 20,
+    "Caustic": 20,
+    "Structural": 9
+   }
+  },
+  "GlassReinforcedPlasmaMod": {
+   "coef": {
+    "Blunt": 1.3,
+    "Piercing": 1.2,
+    "Heat": 0.8,
+    "Cold": 1.3,
+    "Shock": 1.3
+   },
+   "flat": {
+    "Blunt": 8,
+    "Slash": 8,
+    "Piercing": 10,
+    "Heat": 30,
+    "Cold": 20,
+    "Shock": 20,
+    "Caustic": 20,
+    "Structural": 3
+   }
+  },
   "FlimsyGlass": {
    "coef": {
     "Blunt": 1.2,

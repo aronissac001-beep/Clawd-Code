@@ -481,6 +481,12 @@
   "Mobs/Animals/parrot/parrot.rsi": [
    "parrot",
    "dead"
+  ],
+  "Objects/Devices/nuke.rsi": [
+   "nuclearbomb_base",
+   "nuclearbomb_deployed",
+   "nuclearbomb_timing",
+   "nuclearbomb_exploding"
   ]
  },
  "smooth": {
@@ -563,6 +569,14 @@
   "AsteroidRock": [
    "Structures/Walls/stone.rsi",
    "stone"
+  ],
+  "WallPlastitanium": [
+   "Structures/Walls/plastitanium.rsi",
+   "wall"
+  ],
+  "ReinforcedPlasmaWindow": [
+   "Structures/Windows/window-plasma-reinf.rsi",
+   "window"
   ]
  }
 }

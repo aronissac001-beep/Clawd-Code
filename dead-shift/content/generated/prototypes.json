@@ -2156,6 +2156,77 @@
   ],
   "price": 150
  },
+ "AirlockExternalShuttleSyndicateLocked": {
+  "id": "AirlockExternalShuttleSyndicateLocked",
+  "name": "docking airlock",
+  "desc": "Necessary for connecting two space craft together.",
+  "sprite": [
+   {
+    "rsi": "Structures/Doors/Airlocks/Standard/shuttle-syndicate.rsi",
+    "state": "docking-clamp",
+    "offset": [
+     0,
+     -1
+    ]
+   },
+   {
+    "rsi": "Structures/Doors/Airlocks/Standard/shuttle-syndicate.rsi",
+    "state": "closed",
+    "key": "DoorVisualLayers.Base"
+   },
+   {
+    "rsi": "Structures/Doors/Airlocks/Effects/airlock-effects-shuttle.rsi",
+    "state": "closed_unlit",
+    "glow": true,
+    "key": "DoorVisualLayers.BaseUnlit"
+   },
+   {
+    "rsi": "Structures/Doors/Airlocks/Effects/airlock-effects-shuttle.rsi",
+    "state": "welded",
+    "key": "WeldableLayers.BaseWelded"
+   },
+   {
+    "rsi": "Structures/Doors/Airlocks/Effects/airlock-effects-shuttle.rsi",
+    "state": "bolted_unlit",
+    "glow": true,
+    "key": "DoorVisualLayers.BaseBolted"
+   },
+   {
+    "rsi": "Structures/Doors/Airlocks/Effects/airlock-effects-shuttle.rsi",
+    "state": "emergency_unlit",
+    "glow": true,
+    "key": "DoorVisualLayers.BaseEmergencyAccess"
+   }
+  ],
+  "layers": [
+   "AirlockLayer"
+  ],
+  "wires": "Docking",
+  "door": {},
+  "tags": [
+   "ForceNoFixRotations"
+  ],
+  "graph": {
+   "id": "AirlockShuttle",
+   "node": "airlock"
+  },
+  "price": 350,
+  "hp": {
+   "n": 200,
+   "mod": "SteelStaticMod",
+   "sound": "MetalSlam"
+  },
+  "reader": [
+   [
+    "SyndicateAgent"
+   ]
+  ],
+  "power": {
+   "load": 20
+  },
+  "panel": true,
+  "occluder": true
+ },
  "AirlockFreezerLocked": {
   "id": "AirlockFreezerLocked",
   "name": "airlock",
@@ -5022,6 +5093,39 @@
    "ForceNoFixRotations"
   ],
   "price": 150
+ },
+ "AirlossAutoInjector": {
+  "id": "AirlossAutoInjector",
+  "name": "airloss auto-injector",
+  "desc": "A single-dose, non-refillable medipen containing saline and dexalin plus, used to quickly and easily treat blood loss and asphyxiation.",
+  "sprite": [
+   {
+    "rsi": "Objects/Specific/Medical/medipen.rsi",
+    "state": "dexpen",
+    "key": "SolutionContainerLayers.Fill"
+   }
+  ],
+  "depth": "Items",
+  "item": {
+   "size": "Tiny",
+   "sprite": "Objects/Specific/Medical/medipen.rsi"
+  },
+  "soln": {
+   "max": 20,
+   "has": {
+    "Saline": 10,
+    "DexalinPlus": 10
+   }
+  },
+  "inject": true,
+  "mats": {
+   "Plastic": 50
+  },
+  "price": 75,
+  "layers": [],
+  "comps": [
+   "Injector"
+  ]
  },
  "AlertsComputerCircuitboard": {
   "id": "AlertsComputerCircuitboard",
@@ -15551,6 +15655,92 @@
   "price": 5,
   "layers": []
  },
+ "BoxSurvivalSyndicate": {
+  "id": "BoxSurvivalSyndicate",
+  "name": "Undersigned O2 survival box",
+  "desc": "An Undersigned-designed survival box containing an Undersigned gas mask, an extended-capacity emergency oxygen tank, an emergency medipen, an emergency flare, and a bit of food.",
+  "sprite": [
+   {
+    "rsi": "Objects/Storage/boxes.rsi",
+    "state": "internals"
+   },
+   {
+    "rsi": "Objects/Storage/boxes.rsi",
+    "state": "extendedtank"
+   }
+  ],
+  "depth": "Items",
+  "fill": {
+   "type": "all",
+   "children": [
+    {
+     "type": "item",
+     "id": "ClothingMaskGasSyndicate",
+     "min": 1,
+     "max": 1
+    },
+    {
+     "type": "item",
+     "id": "ExtendedEmergencyOxygenTankFilled",
+     "min": 1,
+     "max": 1
+    },
+    {
+     "type": "item",
+     "id": "EmergencyMedipen",
+     "min": 1,
+     "max": 1
+    },
+    {
+     "type": "item",
+     "id": "Flare",
+     "min": 1,
+     "max": 1
+    },
+    {
+     "type": "item",
+     "id": "FoodSnackNutribrick",
+     "min": 1,
+     "max": 1
+    }
+   ]
+  },
+  "graph": {
+   "id": "BoxCardboard",
+   "node": "boxcardboard"
+  },
+  "mats": {
+   "Cardboard": 100
+  },
+  "tags": [
+   "BoxCardboard"
+  ],
+  "item": {
+   "size": "Large",
+   "shape": [
+    [
+     0,
+     0,
+     2,
+     2
+    ]
+   ],
+   "sprite": "Objects/Storage/boxes.rsi"
+  },
+  "storage": {
+   "grid": [
+    [
+     0,
+     0,
+     2,
+     2
+    ]
+   ],
+   "maxSize": "Small"
+  },
+  "price": 10,
+  "layers": []
+ },
  "BoxSyringe": {
   "id": "BoxSyringe",
   "name": "syringe box",
@@ -16240,6 +16430,24 @@
   "item": {
    "size": "Small",
    "sprite": "Objects/Misc/broken_bottle.rsi"
+  },
+  "layers": []
+ },
+ "BrokenEnergyShield": {
+  "id": "BrokenEnergyShield",
+  "name": "broken energy shield",
+  "desc": "Something inside is burned out, it is no longer functional.",
+  "sprite": [
+   {
+    "rsi": "Objects/Weapons/Melee/e_shield.rsi",
+    "state": "eshield-icon"
+   }
+  ],
+  "depth": "Items",
+  "item": {
+   "size": "Small",
+   "heldPrefix": "eshield",
+   "sprite": "Objects/Weapons/Melee/e_shield.rsi"
   },
   "layers": []
  },
@@ -21349,6 +21557,63 @@
    "FitsInDispenser"
   ]
  },
+ "ChemistryBottleEphedrine": {
+  "id": "ChemistryBottleEphedrine",
+  "name": "bottle",
+  "desc": "A small bottle.",
+  "sprite": [
+   {
+    "rsi": "Objects/Specific/Chemistry/bottle.rsi",
+    "state": "bottle-1"
+   }
+  ],
+  "depth": "Items",
+  "soln": {
+   "max": 30,
+   "has": {
+    "Ephedrine": 30
+   }
+  },
+  "tags": [
+   "Bottle"
+  ],
+  "mats": {
+   "Glass": 25
+  },
+  "food": {
+   "drink": true,
+   "bite": 5,
+   "delay": 1,
+   "keep": true,
+   "trash": []
+  },
+  "item": {
+   "size": "Tiny",
+   "sprite": "Objects/Specific/Chemistry/beaker.rsi"
+  },
+  "melee": {
+   "damage": {
+    "Blunt": 0
+   },
+   "rate": 1
+  },
+  "price": 0,
+  "hp": {
+   "n": 5,
+   "drops": [
+    {
+     "id": "ShardGlass",
+     "min": 0,
+     "max": 1
+    }
+   ],
+   "sound": "GlassBreak"
+  },
+  "layers": [],
+  "comps": [
+   "FitsInDispenser"
+  ]
+ },
  "ChemistryBottleEpinephrine": {
   "id": "ChemistryBottleEpinephrine",
   "name": "bottle",
@@ -21934,6 +22199,63 @@
    "max": 30,
    "has": {
     "Nocturine": 30
+   }
+  },
+  "tags": [
+   "Bottle"
+  ],
+  "mats": {
+   "Glass": 25
+  },
+  "food": {
+   "drink": true,
+   "bite": 5,
+   "delay": 1,
+   "keep": true,
+   "trash": []
+  },
+  "item": {
+   "size": "Tiny",
+   "sprite": "Objects/Specific/Chemistry/beaker.rsi"
+  },
+  "melee": {
+   "damage": {
+    "Blunt": 0
+   },
+   "rate": 1
+  },
+  "price": 0,
+  "hp": {
+   "n": 5,
+   "drops": [
+    {
+     "id": "ShardGlass",
+     "min": 0,
+     "max": 1
+    }
+   ],
+   "sound": "GlassBreak"
+  },
+  "layers": [],
+  "comps": [
+   "FitsInDispenser"
+  ]
+ },
+ "ChemistryBottleOmnizine": {
+  "id": "ChemistryBottleOmnizine",
+  "name": "bottle",
+  "desc": "A small bottle.",
+  "sprite": [
+   {
+    "rsi": "Objects/Specific/Chemistry/bottle.rsi",
+    "state": "bottle-1"
+   }
+  ],
+  "depth": "Items",
+  "soln": {
+   "max": 30,
+   "has": {
+    "Omnizine": 30
    }
   },
   "tags": [
@@ -30949,6 +31271,308 @@
    "jobs": []
   }
  },
+ "ClothingBackpackDuffelSyndicateEliteHardsuitBundle": {
+  "id": "ClothingBackpackDuffelSyndicateEliteHardsuitBundle",
+  "name": "Undersigned elite hardsuit bundle",
+  "desc": "Contains the Undersigned's elite hardsuit, which comes with some more stuff in it.",
+  "sprite": [
+   {
+    "rsi": "Clothing/Back/Duffels/syndicate.rsi",
+    "state": "icon"
+   }
+  ],
+  "depth": "Items",
+  "fill": {
+   "type": "all",
+   "children": [
+    {
+     "type": "item",
+     "id": "ClothingOuterHardsuitSyndieElite",
+     "min": 1,
+     "max": 1
+    },
+    {
+     "type": "all",
+     "children": [
+      {
+       "type": "all",
+       "children": [
+        {
+         "type": "item",
+         "id": "ClothingMaskGasSyndicate",
+         "min": 1,
+         "max": 1
+        },
+        {
+         "type": "item",
+         "id": "ClothingHandsGlovesCombat",
+         "min": 1,
+         "max": 1
+        },
+        {
+         "type": "item",
+         "id": "DoubleEmergencyOxygenTankFilled",
+         "min": 1,
+         "max": 1
+        },
+        {
+         "type": "item",
+         "id": "DoubleEmergencyNitrogenTankFilled",
+         "min": 1,
+         "max": 1
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "tags": [
+   "Backpack"
+  ],
+  "storage": {
+   "grid": [
+    [
+     0,
+     0,
+     8,
+     4
+    ]
+   ],
+   "maxSize": "Huge",
+   "blacklistTags": [
+    "TrashBag",
+    "TrashBagHolding"
+   ]
+  },
+  "speed": 0.9,
+  "item": {
+   "size": "Colossal",
+   "sprite": "Clothing/Back/Duffels/syndicate.rsi"
+  },
+  "clothing": {
+   "slots": [
+    "back"
+   ],
+   "sprite": "Clothing/Back/Duffels/syndicate.rsi",
+   "quickEquip": false
+  },
+  "price": 10,
+  "layers": [],
+  "armor": {},
+  "contraband": {
+   "level": "Syndicate",
+   "depts": [],
+   "jobs": []
+  }
+ },
+ "ClothingBackpackDuffelSyndicateFilledRifle": {
+  "id": "ClothingBackpackDuffelSyndicateFilledRifle",
+  "name": "Estoc DMR bundle",
+  "desc": "For medium-range sharpshooting, the Estoc DMR. Bundled with three magazines.",
+  "sprite": [
+   {
+    "rsi": "Clothing/Back/Duffels/syndicate.rsi",
+    "state": "icon"
+   }
+  ],
+  "depth": "Items",
+  "fill": {
+   "type": "all",
+   "children": [
+    {
+     "type": "item",
+     "id": "WeaponRifleEstoc",
+     "min": 1,
+     "max": 1
+    },
+    {
+     "type": "item",
+     "id": "MagazineRifle",
+     "min": 2,
+     "max": 2
+    }
+   ]
+  },
+  "tags": [
+   "Backpack"
+  ],
+  "storage": {
+   "grid": [
+    [
+     0,
+     0,
+     8,
+     4
+    ]
+   ],
+   "maxSize": "Huge",
+   "blacklistTags": [
+    "TrashBag",
+    "TrashBagHolding"
+   ]
+  },
+  "speed": 0.9,
+  "item": {
+   "size": "Colossal",
+   "sprite": "Clothing/Back/Duffels/syndicate.rsi"
+  },
+  "clothing": {
+   "slots": [
+    "back"
+   ],
+   "sprite": "Clothing/Back/Duffels/syndicate.rsi",
+   "quickEquip": false
+  },
+  "price": 10,
+  "layers": [],
+  "armor": {},
+  "contraband": {
+   "level": "Syndicate",
+   "depts": [],
+   "jobs": []
+  }
+ },
+ "ClothingBackpackDuffelSyndicateFilledSMG": {
+  "id": "ClothingBackpackDuffelSyndicateFilledSMG",
+  "name": "C-20r bundle",
+  "desc": "Old faithful: The classic C-20r Submachine Gun, bundled with three magazines.",
+  "sprite": [
+   {
+    "rsi": "Clothing/Back/Duffels/syndicate.rsi",
+    "state": "icon"
+   }
+  ],
+  "depth": "Items",
+  "fill": {
+   "type": "all",
+   "children": [
+    {
+     "type": "item",
+     "id": "WeaponSubMachineGunC20r",
+     "min": 1,
+     "max": 1
+    },
+    {
+     "type": "item",
+     "id": "MagazinePistolSubMachineGun",
+     "min": 2,
+     "max": 2
+    }
+   ]
+  },
+  "tags": [
+   "Backpack"
+  ],
+  "storage": {
+   "grid": [
+    [
+     0,
+     0,
+     8,
+     4
+    ]
+   ],
+   "maxSize": "Huge",
+   "blacklistTags": [
+    "TrashBag",
+    "TrashBagHolding"
+   ]
+  },
+  "speed": 0.9,
+  "item": {
+   "size": "Colossal",
+   "sprite": "Clothing/Back/Duffels/syndicate.rsi"
+  },
+  "clothing": {
+   "slots": [
+    "back"
+   ],
+   "sprite": "Clothing/Back/Duffels/syndicate.rsi",
+   "quickEquip": false
+  },
+  "price": 10,
+  "layers": [],
+  "armor": {},
+  "contraband": {
+   "level": "Syndicate",
+   "depts": [],
+   "jobs": []
+  }
+ },
+ "ClothingBackpackDuffelSyndicateFilledShotgun": {
+  "id": "ClothingBackpackDuffelSyndicateFilledShotgun",
+  "name": "Bulldog bundle",
+  "desc": "Lean and mean: Contains the popular Bulldog Shotgun, a 12g slug drum, and four 12g buckshot drums.",
+  "sprite": [
+   {
+    "rsi": "Clothing/Back/Duffels/syndicate.rsi",
+    "state": "icon"
+   }
+  ],
+  "depth": "Items",
+  "fill": {
+   "type": "all",
+   "children": [
+    {
+     "type": "item",
+     "id": "WeaponShotgunBulldog",
+     "min": 1,
+     "max": 1
+    },
+    {
+     "type": "item",
+     "id": "MagazineShotgun",
+     "min": 3,
+     "max": 3
+    },
+    {
+     "type": "item",
+     "id": "MagazineShotgunSlug",
+     "min": 1,
+     "max": 1
+    }
+   ]
+  },
+  "tags": [
+   "Backpack"
+  ],
+  "storage": {
+   "grid": [
+    [
+     0,
+     0,
+     8,
+     4
+    ]
+   ],
+   "maxSize": "Huge",
+   "blacklistTags": [
+    "TrashBag",
+    "TrashBagHolding"
+   ]
+  },
+  "speed": 0.9,
+  "item": {
+   "size": "Colossal",
+   "sprite": "Clothing/Back/Duffels/syndicate.rsi"
+  },
+  "clothing": {
+   "slots": [
+    "back"
+   ],
+   "sprite": "Clothing/Back/Duffels/syndicate.rsi",
+   "quickEquip": false
+  },
+  "price": 10,
+  "layers": [],
+  "armor": {},
+  "contraband": {
+   "level": "Syndicate",
+   "depts": [],
+   "jobs": []
+  }
+ },
  "ClothingBackpackDuffelSyndicateHardsuitBundle": {
   "id": "ClothingBackpackDuffelSyndicateHardsuitBundle",
   "name": "Undersigned hardsuit bundle",
@@ -31035,6 +31659,105 @@
    "sprite": "Clothing/Back/Duffels/syndicate.rsi",
    "quickEquip": false
   },
+  "price": 10,
+  "layers": [],
+  "armor": {},
+  "contraband": {
+   "level": "Syndicate",
+   "depts": [],
+   "jobs": []
+  }
+ },
+ "ClothingBackpackDuffelSyndicateMedicalBundleFilled": {
+  "id": "ClothingBackpackDuffelSyndicateMedicalBundleFilled",
+  "name": "medical bundle",
+  "desc": "All you need to get your comrades back in the fight.",
+  "sprite": [
+   {
+    "rsi": "Clothing/Back/Duffels/syndicate.rsi",
+    "state": "icon-med"
+   }
+  ],
+  "depth": "Items",
+  "fill": {
+   "type": "all",
+   "children": [
+    {
+     "type": "item",
+     "id": "DefibrillatorSyndicate",
+     "min": 1,
+     "max": 1
+    },
+    {
+     "type": "item",
+     "id": "MedkitCombatFilled",
+     "min": 4,
+     "max": 4
+    },
+    {
+     "type": "item",
+     "id": "Tourniquet",
+     "min": 4,
+     "max": 4
+    },
+    {
+     "type": "item",
+     "id": "CombatMedipen",
+     "min": 4,
+     "max": 4
+    },
+    {
+     "type": "item",
+     "id": "PunctAutoInjector",
+     "min": 4,
+     "max": 4
+    },
+    {
+     "type": "item",
+     "id": "PyraAutoInjector",
+     "min": 4,
+     "max": 4
+    },
+    {
+     "type": "item",
+     "id": "AirlossAutoInjector",
+     "min": 4,
+     "max": 4
+    }
+   ]
+  },
+  "tags": [
+   "Backpack"
+  ],
+  "item": {
+   "size": "Colossal",
+   "heldPrefix": "med",
+   "sprite": "Clothing/Back/Duffels/syndicate.rsi"
+  },
+  "clothing": {
+   "slots": [
+    "back"
+   ],
+   "sprite": "Clothing/Back/Duffels/syndicate.rsi",
+   "quickEquip": false,
+   "prefix": "med"
+  },
+  "storage": {
+   "grid": [
+    [
+     0,
+     0,
+     8,
+     4
+    ]
+   ],
+   "maxSize": "Huge",
+   "blacklistTags": [
+    "TrashBag",
+    "TrashBagHolding"
+   ]
+  },
+  "speed": 0.9,
   "price": 10,
   "layers": [],
   "armor": {},
@@ -33867,6 +34590,170 @@
    "jobs": []
   }
  },
+ "ClothingBeltMilitaryWebbingGrenadeFilled": {
+  "id": "ClothingBeltMilitaryWebbingGrenadeFilled",
+  "name": "grenadier chest rig",
+  "desc": "A set of tactical webbing worn by Undersigned boarding parties.",
+  "sprite": [
+   {
+    "rsi": "Clothing/Belt/militarywebbing.rsi",
+    "state": "icon"
+   }
+  ],
+  "depth": "Items",
+  "item": {
+   "size": "Ginormous",
+   "shape": [
+    [
+     0,
+     0,
+     7,
+     1
+    ]
+   ],
+   "sprite": "Clothing/Belt/militarywebbing.rsi"
+  },
+  "storage": {
+   "grid": [
+    [
+     0,
+     0,
+     7,
+     1
+    ]
+   ],
+   "maxSize": "Normal"
+  },
+  "fill": {
+   "type": "all",
+   "children": [
+    {
+     "type": "item",
+     "id": "ExGrenade",
+     "min": 4,
+     "max": 4
+    },
+    {
+     "type": "item",
+     "id": "SyndieMiniBomb",
+     "min": 2,
+     "max": 2
+    },
+    {
+     "type": "item",
+     "id": "EmpGrenade",
+     "min": 2,
+     "max": 2
+    }
+   ]
+  },
+  "clothing": {
+   "slots": [
+    "belt"
+   ],
+   "sprite": "Clothing/Belt/militarywebbing.rsi",
+   "quickEquip": false
+  },
+  "price": 500,
+  "mats": {
+   "Cloth": 50
+  },
+  "tags": [
+   "WhitelistChameleon"
+  ],
+  "layers": [],
+  "armor": {},
+  "contraband": {
+   "level": "Syndicate",
+   "depts": [],
+   "jobs": []
+  }
+ },
+ "ClothingBeltMilitaryWebbingMedFilled": {
+  "id": "ClothingBeltMilitaryWebbingMedFilled",
+  "name": "medical chest rig",
+  "desc": "A set of tactical webbing worn by Gallows Row Marauder medic operatives.",
+  "sprite": [
+   {
+    "rsi": "Clothing/Belt/militarywebbingmed.rsi",
+    "state": "icon"
+   }
+  ],
+  "depth": "Items",
+  "fill": {
+   "type": "all",
+   "children": [
+    {
+     "type": "item",
+     "id": "ChemistryBottleEpinephrine",
+     "min": 2,
+     "max": 2
+    },
+    {
+     "type": "item",
+     "id": "ChemistryBottleEphedrine",
+     "min": 2,
+     "max": 2
+    },
+    {
+     "type": "item",
+     "id": "ChemistryBottleOmnizine",
+     "min": 1,
+     "max": 1
+    },
+    {
+     "type": "item",
+     "id": "MedkitCombatFilled",
+     "min": 1,
+     "max": 1
+    }
+   ]
+  },
+  "clothing": {
+   "slots": [
+    "belt"
+   ],
+   "sprite": "Clothing/Belt/militarywebbingmed.rsi",
+   "quickEquip": false
+  },
+  "price": 500,
+  "storage": {
+   "grid": [
+    [
+     0,
+     0,
+     7,
+     1
+    ]
+   ],
+   "maxSize": "Normal"
+  },
+  "item": {
+   "size": "Ginormous",
+   "shape": [
+    [
+     0,
+     0,
+     7,
+     1
+    ]
+   ],
+   "sprite": "Clothing/Belt/militarywebbingmed.rsi"
+  },
+  "mats": {
+   "Cloth": 50
+  },
+  "tags": [
+   "WhitelistChameleon"
+  ],
+  "layers": [],
+  "armor": {},
+  "contraband": {
+   "level": "Syndicate",
+   "depts": [],
+   "jobs": []
+  }
+ },
  "ClothingBeltPlantFilled": {
   "id": "ClothingBeltPlantFilled",
   "name": "botanical belt",
@@ -35610,6 +36497,74 @@
    "depts": [
     "Security"
    ],
+   "jobs": []
+  }
+ },
+ "ClothingEyesHudSyndicate": {
+  "id": "ClothingEyesHudSyndicate",
+  "name": "Undersigned visor",
+  "desc": "The Undersigned's professional head-up display, designed for better detection of humanoids and their subsequent elimination.",
+  "sprite": [
+   {
+    "rsi": "Clothing/Eyes/Hud/synd.rsi",
+    "state": "icon"
+   }
+  ],
+  "depth": "Items",
+  "clothing": {
+   "slots": [
+    "eyes"
+   ],
+   "sprite": "Clothing/Eyes/Hud/synd.rsi",
+   "quickEquip": true
+  },
+  "tags": [
+   "PetWearable",
+   "WhitelistChameleon"
+  ],
+  "item": {
+   "size": "Small",
+   "sprite": "Clothing/Eyes/Hud/synd.rsi"
+  },
+  "price": 10,
+  "layers": [],
+  "contraband": {
+   "level": "Syndicate",
+   "depts": [],
+   "jobs": []
+  }
+ },
+ "ClothingEyesHudSyndicateAgent": {
+  "id": "ClothingEyesHudSyndicateAgent",
+  "name": "Undersigned medical visor",
+  "desc": "The Undersigned Corpsman's professional heads-up display, designed for quick diagnosis of their team's status.",
+  "sprite": [
+   {
+    "rsi": "Clothing/Eyes/Hud/syndagent.rsi",
+    "state": "icon"
+   }
+  ],
+  "depth": "Items",
+  "clothing": {
+   "slots": [
+    "eyes"
+   ],
+   "sprite": "Clothing/Eyes/Hud/syndagent.rsi",
+   "quickEquip": true
+  },
+  "tags": [
+   "PetWearable",
+   "WhitelistChameleon"
+  ],
+  "item": {
+   "size": "Small",
+   "sprite": "Clothing/Eyes/Hud/syndagent.rsi"
+  },
+  "price": 10,
+  "layers": [],
+  "contraband": {
+   "level": "Syndicate",
+   "depts": [],
    "jobs": []
   }
  },
@@ -42996,6 +43951,71 @@
    "start": 600
   }
  },
+ "ClothingHeadHelmetHardsuitCybersun": {
+  "id": "ClothingHeadHelmetHardsuitCybersun",
+  "name": "cybersun juggernaut helmet",
+  "desc": "Made of compressed red matter, this helmet was designed in the Tau chromosphere facility.",
+  "sprite": [
+   {
+    "rsi": "Clothing/Head/Hardsuits/cybersun.rsi",
+    "state": "icon"
+   },
+   {
+    "rsi": "Clothing/Head/Hardsuits/cybersun.rsi",
+    "state": "icon-unshaded",
+    "glow": true
+   }
+  ],
+  "light": {
+   "radius": 5,
+   "energy": 4,
+   "color": "red",
+   "toggle": true,
+   "cone": true,
+   "on": false
+  },
+  "pressure": {
+   "high": 0.3,
+   "highAdd": 0,
+   "low": 1000,
+   "lowAdd": 0
+  },
+  "armor": {
+   "Blunt": 0.9,
+   "Slash": 0.9,
+   "Piercing": 0.9,
+   "Heat": 0.9
+  },
+  "tags": [
+   "WhitelistChameleon"
+  ],
+  "breath": true,
+  "clothing": {
+   "slots": [
+    "head"
+   ],
+   "sprite": "Clothing/Head/Hardsuits/cybersun.rsi",
+   "quickEquip": false,
+   "prefix": "off",
+   "visuals": {
+    "head": [
+     {
+      "state": "equipped-head"
+     },
+     {
+      "state": "equipped-head-unshaded",
+      "shader": "unshaded"
+     }
+    ]
+   }
+  },
+  "hidesFace": "full",
+  "insulation": 0.6,
+  "battery": {
+   "max": 600,
+   "start": 600
+  }
+ },
  "ClothingHeadHelmetHardsuitEngineering": {
   "id": "ClothingHeadHelmetHardsuitEngineering",
   "name": "engineering hardsuit helmet",
@@ -43439,6 +44459,202 @@
     ]
    }
   },
+  "hidesFace": "full",
+  "insulation": 0.6,
+  "battery": {
+   "max": 600,
+   "start": 600
+  }
+ },
+ "ClothingHeadHelmetHardsuitSyndieCommander": {
+  "id": "ClothingHeadHelmetHardsuitSyndieCommander",
+  "name": "Undersigned commander helmet",
+  "desc": "A bulked up version of the blood-red hardsuit's helmet, purpose-built for the commander of an Undersigned operative squad. Has significantly improved armor for those deadly front-lines firefights.",
+  "sprite": [
+   {
+    "rsi": "Clothing/Head/Hardsuits/syndiecommander.rsi",
+    "state": "icon"
+   },
+   {
+    "rsi": "Clothing/Head/Hardsuits/syndiecommander.rsi",
+    "state": "icon-unshaded",
+    "glow": true
+   }
+  ],
+  "light": {
+   "radius": 5,
+   "energy": 2.5,
+   "color": "green",
+   "toggle": true,
+   "cone": true,
+   "on": false
+  },
+  "pressure": {
+   "high": 0.08,
+   "highAdd": 0,
+   "low": 1000,
+   "lowAdd": 0
+  },
+  "armor": {
+   "Blunt": 0.9,
+   "Slash": 0.9,
+   "Piercing": 0.9,
+   "Heat": 0.9
+  },
+  "tags": [
+   "WhitelistChameleon"
+  ],
+  "breath": true,
+  "clothing": {
+   "slots": [
+    "head"
+   ],
+   "sprite": "Clothing/Head/Hardsuits/syndiecommander.rsi",
+   "quickEquip": false,
+   "prefix": "off",
+   "visuals": {
+    "head": [
+     {
+      "state": "equipped-head"
+     },
+     {
+      "state": "equipped-head-unshaded",
+      "shader": "unshaded"
+     }
+    ]
+   }
+  },
+  "hidesFace": "full",
+  "insulation": 0.6,
+  "battery": {
+   "max": 600,
+   "start": 600
+  }
+ },
+ "ClothingHeadHelmetHardsuitSyndieElite": {
+  "id": "ClothingHeadHelmetHardsuitSyndieElite",
+  "name": "Undersigned elite helmet",
+  "desc": "An elite version of the blood-red hardsuit's helmet, with improved radiation resistance and fireproofing. Property of Gallows Row Marauders.",
+  "sprite": [
+   {
+    "rsi": "Clothing/Head/Hardsuits/syndieelite.rsi",
+    "state": "icon"
+   },
+   {
+    "rsi": "Clothing/Head/Hardsuits/syndieelite.rsi",
+    "state": "icon-unshaded",
+    "glow": true
+   }
+  ],
+  "light": {
+   "radius": 5,
+   "energy": 2.5,
+   "color": "red",
+   "toggle": true,
+   "cone": true,
+   "on": false
+  },
+  "pressure": {
+   "high": 0.08,
+   "highAdd": 0,
+   "low": 1000,
+   "lowAdd": 0
+  },
+  "fireproof": 0.2,
+  "armor": {
+   "Blunt": 0.9,
+   "Slash": 0.9,
+   "Piercing": 0.9,
+   "Heat": 0.9
+  },
+  "tags": [
+   "WhitelistChameleon"
+  ],
+  "insulation": 0.6,
+  "breath": true,
+  "clothing": {
+   "slots": [
+    "head"
+   ],
+   "sprite": "Clothing/Head/Hardsuits/syndieelite.rsi",
+   "quickEquip": false,
+   "prefix": "off",
+   "visuals": {
+    "head": [
+     {
+      "state": "equipped-head"
+     },
+     {
+      "state": "equipped-head-unshaded",
+      "shader": "unshaded"
+     }
+    ]
+   }
+  },
+  "hidesFace": "full",
+  "battery": {
+   "max": 600,
+   "start": 600
+  }
+ },
+ "ClothingHeadHelmetHardsuitSyndieMedic": {
+  "id": "ClothingHeadHelmetHardsuitSyndieMedic",
+  "name": "blood-red medic hardsuit helmet",
+  "desc": "An advanced red hardsuit helmet specifically designed for field medic operations.",
+  "sprite": [
+   {
+    "rsi": "Clothing/Head/Hardsuits/syndiemedic.rsi",
+    "state": "icon"
+   },
+   {
+    "rsi": "Clothing/Head/Hardsuits/syndiemedic.rsi",
+    "state": "icon-unshaded",
+    "glow": true
+   }
+  ],
+  "light": {
+   "radius": 5,
+   "energy": 2.5,
+   "color": "green",
+   "toggle": true,
+   "cone": true,
+   "on": false
+  },
+  "pressure": {
+   "high": 0.08,
+   "highAdd": 0,
+   "low": 1000,
+   "lowAdd": 0
+  },
+  "armor": {
+   "Blunt": 0.9,
+   "Slash": 0.9,
+   "Piercing": 0.9,
+   "Heat": 0.9
+  },
+  "breath": true,
+  "clothing": {
+   "slots": [
+    "head"
+   ],
+   "sprite": "Clothing/Head/Hardsuits/syndiemedic.rsi",
+   "quickEquip": false,
+   "prefix": "off",
+   "visuals": {
+    "head": [
+     {
+      "state": "equipped-head"
+     },
+     {
+      "state": "equipped-head-unshaded",
+      "shader": "unshaded"
+     }
+    ]
+   }
+  },
+  "tags": [
+   "WhitelistChameleon"
+  ],
   "hidesFace": "full",
   "insulation": 0.6,
   "battery": {
@@ -44463,6 +45679,46 @@
    "depts": [
     "Command"
    ],
+   "jobs": []
+  },
+  "comps": [
+   "Headset"
+  ]
+ },
+ "ClothingHeadsetAltSyndicate": {
+  "id": "ClothingHeadsetAltSyndicate",
+  "name": "blood-red over-ear headset",
+  "desc": "An updated, modular Undersigned intercom that fits over the head and takes encryption keys (there are 5 key slots.).",
+  "sprite": [
+   {
+    "rsi": "Clothing/Ears/Headsets/syndicate.rsi",
+    "state": "icon_alt"
+   }
+  ],
+  "depth": "Items",
+  "headset": [
+   "Syndicate"
+  ],
+  "clothing": {
+   "slots": [
+    "ears"
+   ],
+   "sprite": "Clothing/Ears/Headsets/syndicate.rsi",
+   "quickEquip": true,
+   "prefix": "alt"
+  },
+  "item": {
+   "size": "Small",
+   "sprite": "Clothing/Ears/Headsets/syndicate.rsi"
+  },
+  "tags": [
+   "WhitelistChameleon"
+  ],
+  "price": 10,
+  "layers": [],
+  "contraband": {
+   "level": "Syndicate",
+   "depts": [],
    "jobs": []
   },
   "comps": [
@@ -51148,6 +52404,71 @@
    "Geiger"
   ]
  },
+ "ClothingOuterHardsuitJuggernaut": {
+  "id": "ClothingOuterHardsuitJuggernaut",
+  "name": "cybersun juggernaut suit",
+  "desc": "A suit made by the cutting edge R&D department at cybersun to be hyper resilient.",
+  "sprite": [
+   {
+    "rsi": "Clothing/OuterClothing/Hardsuits/cybersun.rsi",
+    "state": "icon"
+   }
+  ],
+  "depth": "Items",
+  "clothing": {
+   "slots": [
+    "outer"
+   ],
+   "sprite": "Clothing/OuterClothing/Hardsuits/cybersun.rsi",
+   "quickEquip": true
+  },
+  "pressure": {
+   "high": 0.2,
+   "highAdd": 0,
+   "low": 1000,
+   "lowAdd": 0
+  },
+  "armor": {
+   "Blunt": 0.2,
+   "Slash": 0.2,
+   "Piercing": 0.2,
+   "Heat": 0.2,
+   "Radiation": 0.2,
+   "Caustic": 0.2
+  },
+  "speed": 0.65,
+  "hood": "ClothingHeadHelmetHardsuitCybersun",
+  "tags": [
+   "MonkeyWearable",
+   "Hardsuit",
+   "WhitelistChameleon"
+  ],
+  "item": {
+   "size": "Ginormous",
+   "shape": [
+    [
+     0,
+     0,
+     4,
+     5
+    ]
+   ],
+   "sprite": "Clothing/OuterClothing/Hardsuits/cybersun.rsi"
+  },
+  "price": 10,
+  "layers": [],
+  "insulation": 0.05,
+  "suitStore": true,
+  "contraband": {
+   "level": "Syndicate",
+   "depts": [],
+   "jobs": []
+  },
+  "comps": [
+   "TemperatureProtection",
+   "Geiger"
+  ]
+ },
  "ClothingOuterHardsuitLuxury": {
   "id": "ClothingOuterHardsuitLuxury",
   "name": "luxury mining hardsuit",
@@ -51515,6 +52836,199 @@
    "WhitelistChameleon",
    "ScurretWearable"
   ],
+  "price": 5000,
+  "layers": [],
+  "insulation": 0.05,
+  "suitStore": true,
+  "contraband": {
+   "level": "Syndicate",
+   "depts": [],
+   "jobs": []
+  },
+  "comps": [
+   "TemperatureProtection",
+   "Geiger"
+  ]
+ },
+ "ClothingOuterHardsuitSyndieCommander": {
+  "id": "ClothingOuterHardsuitSyndieCommander",
+  "name": "Undersigned commander hardsuit",
+  "desc": "A bulked up version of the blood-red hardsuit, purpose-built for the commander of an Undersigned operative squad. Has significantly improved armor for those deadly front-lines firefights.",
+  "sprite": [
+   {
+    "rsi": "Clothing/OuterClothing/Hardsuits/syndiecommander.rsi",
+    "state": "icon"
+   }
+  ],
+  "depth": "Items",
+  "clothing": {
+   "slots": [
+    "outer"
+   ],
+   "sprite": "Clothing/OuterClothing/Hardsuits/syndiecommander.rsi",
+   "quickEquip": true
+  },
+  "pressure": {
+   "high": 0.05,
+   "highAdd": 0,
+   "low": 1000,
+   "lowAdd": 0
+  },
+  "armor": {
+   "Blunt": 0.4,
+   "Slash": 0.4,
+   "Piercing": 0.3,
+   "Heat": 0.5,
+   "Radiation": 0.25,
+   "Caustic": 0.4
+  },
+  "speed": 0.9,
+  "hood": "ClothingHeadHelmetHardsuitSyndieCommander",
+  "tags": [
+   "Hardsuit",
+   "WhitelistChameleon"
+  ],
+  "item": {
+   "size": "Ginormous",
+   "shape": [
+    [
+     0,
+     0,
+     4,
+     5
+    ]
+   ],
+   "sprite": "Clothing/OuterClothing/Hardsuits/syndiecommander.rsi"
+  },
+  "price": 10,
+  "layers": [],
+  "insulation": 0.05,
+  "suitStore": true,
+  "contraband": {
+   "level": "Syndicate",
+   "depts": [],
+   "jobs": []
+  },
+  "comps": [
+   "TemperatureProtection",
+   "Geiger"
+  ]
+ },
+ "ClothingOuterHardsuitSyndieElite": {
+  "id": "ClothingOuterHardsuitSyndieElite",
+  "name": "Undersigned elite hardsuit",
+  "desc": "An elite version of the blood-red hardsuit, with improved radiation resistance and fireproofing. Property of Gallows Row Marauders.",
+  "sprite": [
+   {
+    "rsi": "Clothing/OuterClothing/Hardsuits/syndieelite.rsi",
+    "state": "icon"
+   }
+  ],
+  "depth": "Items",
+  "clothing": {
+   "slots": [
+    "outer"
+   ],
+   "sprite": "Clothing/OuterClothing/Hardsuits/syndieelite.rsi",
+   "quickEquip": true
+  },
+  "pressure": {
+   "high": 0.02,
+   "highAdd": 0,
+   "low": 1000,
+   "lowAdd": 0
+  },
+  "fireproof": 0.8,
+  "armor": {
+   "Blunt": 0.6,
+   "Slash": 0.6,
+   "Piercing": 0.6,
+   "Heat": 0.2,
+   "Radiation": 0.01,
+   "Caustic": 0.5
+  },
+  "item": {
+   "size": "Huge",
+   "shape": [
+    [
+     0,
+     0,
+     3,
+     3
+    ]
+   ],
+   "sprite": "Clothing/OuterClothing/Hardsuits/syndieelite.rsi"
+  },
+  "speed": 0.9,
+  "hood": "ClothingHeadHelmetHardsuitSyndieElite",
+  "tags": [
+   "Hardsuit",
+   "WhitelistChameleon"
+  ],
+  "insulation": 0.01,
+  "price": 10,
+  "layers": [],
+  "suitStore": true,
+  "contraband": {
+   "level": "Syndicate",
+   "depts": [],
+   "jobs": []
+  },
+  "comps": [
+   "TemperatureProtection",
+   "Geiger"
+  ]
+ },
+ "ClothingOuterHardsuitSyndieMedic": {
+  "id": "ClothingOuterHardsuitSyndieMedic",
+  "name": "blood-red medic hardsuit",
+  "desc": "A heavily armored and agile advanced hardsuit specifically designed for field medic operations.",
+  "sprite": [
+   {
+    "rsi": "Clothing/OuterClothing/Hardsuits/syndiemedic.rsi",
+    "state": "icon"
+   }
+  ],
+  "depth": "Items",
+  "clothing": {
+   "slots": [
+    "outer"
+   ],
+   "sprite": "Clothing/OuterClothing/Hardsuits/syndiemedic.rsi",
+   "quickEquip": true
+  },
+  "hood": "ClothingHeadHelmetHardsuitSyndieMedic",
+  "tags": [
+   "Hardsuit",
+   "WhitelistChameleon"
+  ],
+  "item": {
+   "size": "Huge",
+   "shape": [
+    [
+     0,
+     0,
+     3,
+     3
+    ]
+   ],
+   "sprite": "Clothing/OuterClothing/Hardsuits/syndiemedic.rsi"
+  },
+  "pressure": {
+   "high": 0.05,
+   "highAdd": 0,
+   "low": 1000,
+   "lowAdd": 0
+  },
+  "armor": {
+   "Blunt": 0.5,
+   "Slash": 0.5,
+   "Piercing": 0.5,
+   "Heat": 0.5,
+   "Radiation": 0.5,
+   "Caustic": 0.5
+  },
+  "speed": 0.9,
   "price": 5000,
   "layers": [],
   "insulation": 0.05,
@@ -55153,6 +56667,74 @@
   "layers": [],
   "toggle": {
    "tap": false
+  }
+ },
+ "ClothingShoesBootsMagSyndie": {
+  "id": "ClothingShoesBootsMagSyndie",
+  "name": "blood-red magboots",
+  "desc": "Reverse-engineered from ERT magboots, they have a heavy magnetic pull and integrated thrusters. It can hold 0.75 L of gas.",
+  "sprite": [
+   {
+    "rsi": "Clothing/Shoes/Boots/magboots-syndicate.rsi",
+    "state": "icon",
+    "key": "ToggleableVisuals.Layer"
+   }
+  ],
+  "depth": "Items",
+  "clothing": {
+   "slots": [
+    "shoes"
+   ],
+   "sprite": "Clothing/Shoes/Boots/magboots-syndicate.rsi",
+   "quickEquip": false
+  },
+  "speed": 0.9,
+  "tank": {
+   "volume": 0.75,
+   "moles": {
+    "Oxygen": 0.153853429,
+    "Nitrogen": 0.153853429
+   },
+   "out": 42.6
+  },
+  "item": {
+   "size": "Normal",
+   "sprite": "Clothing/Shoes/Boots/magboots-syndicate.rsi"
+  },
+  "price": 1500,
+  "tags": [
+   "WhitelistChameleon"
+  ],
+  "soln": {
+   "max": 30,
+   "has": {
+    "Fiber": 30
+   }
+  },
+  "layers": [],
+  "toggle": {
+   "tap": false
+  },
+  "bomb": {
+   "type": "Minibomb",
+   "total": 0,
+   "slope": 1,
+   "max": 20,
+   "vacuum": true
+  },
+  "melee": {
+   "damage": {
+    "Blunt": 10
+   },
+   "rate": 0.8
+  },
+  "mats": {
+   "Steel": 185
+  },
+  "contraband": {
+   "level": "Syndicate",
+   "depts": [],
+   "jobs": []
   }
  },
  "ClothingShoesBootsMoon": {
@@ -66053,6 +67635,61 @@
    "Structure"
   ]
  },
+ "ComputerShuttleSyndie": {
+  "id": "ComputerShuttleSyndie",
+  "name": "Undersigned shuttle console",
+  "desc": "Used to pilot an Undersigned shuttle.",
+  "sprite": [
+   {
+    "rsi": "Structures/Machines/computers.rsi",
+    "state": "computer"
+   },
+   {
+    "rsi": "Structures/Machines/computers.rsi",
+    "state": "generic_keyboard"
+   },
+   {
+    "rsi": "Structures/Machines/computers.rsi",
+    "state": "syndishuttle",
+    "glow": true
+   },
+   {
+    "rsi": "Structures/Machines/computers.rsi",
+    "state": "syndie_key",
+    "glow": true
+   }
+  ],
+  "depth": "Objects",
+  "tags": [
+   "Syndicate"
+  ],
+  "light": {
+   "radius": 1.5,
+   "energy": 4,
+   "color": "#c94242",
+   "toggle": false,
+   "cone": true,
+   "on": false
+  },
+  "graph": {
+   "id": "Computer",
+   "node": "computer"
+  },
+  "power": {
+   "load": 50
+  },
+  "panel": true,
+  "wires": "Computer",
+  "hp": {
+   "n": 100,
+   "mod": "GlassReinforcedMod",
+   "becomes": "monitorBroken",
+   "sound": "GlassBreak"
+  },
+  "layers": [
+   "MachineLayer"
+  ]
+ },
  "ComputerSolarControl": {
   "id": "ComputerSolarControl",
   "name": "solar control computer",
@@ -68957,6 +70594,90 @@
    "id": "WeaponCrusherDagger",
    "min": 4,
    "max": 4
+  },
+  "hp": {
+   "n": 60,
+   "mod": "SteelMod",
+   "sound": "MetalBreak"
+  },
+  "graph": {
+   "id": "CrateGenericSteel",
+   "node": "crategenericsteel"
+  },
+  "layers": [
+   "MachineLayer"
+  ],
+  "locker": {
+   "base": "base",
+   "closed": "closed",
+   "open": "open",
+   "capacity": 30
+  },
+  "price": 75,
+  "tags": [
+   "Structure"
+  ]
+ },
+ "CrateCybersunJuggernautBundle": {
+  "id": "CrateCybersunJuggernautBundle",
+  "name": "Palimpsest juggernaut bundle",
+  "desc": "Contains everything except a big gun to go postal.",
+  "sprite": [
+   {
+    "rsi": "Structures/Storage/Crates/syndicate.rsi",
+    "state": "base",
+    "key": "StorageVisualLayers.Base"
+   },
+   {
+    "rsi": "Structures/Storage/Crates/syndicate.rsi",
+    "state": "closed",
+    "key": "StorageVisualLayers.Door"
+   }
+  ],
+  "fill": {
+   "type": "all",
+   "children": [
+    {
+     "type": "item",
+     "id": "ClothingOuterHardsuitJuggernaut",
+     "min": 1,
+     "max": 1
+    },
+    {
+     "type": "all",
+     "children": [
+      {
+       "type": "all",
+       "children": [
+        {
+         "type": "item",
+         "id": "ClothingMaskGasSyndicate",
+         "min": 1,
+         "max": 1
+        },
+        {
+         "type": "item",
+         "id": "ClothingHandsGlovesCombat",
+         "min": 1,
+         "max": 1
+        },
+        {
+         "type": "item",
+         "id": "DoubleEmergencyOxygenTankFilled",
+         "min": 1,
+         "max": 1
+        },
+        {
+         "type": "item",
+         "id": "DoubleEmergencyNitrogenTankFilled",
+         "min": 1,
+         "max": 1
+        }
+       ]
+      }
+     ]
+    }
+   ]
   },
   "hp": {
    "n": 60,
@@ -81215,6 +82936,39 @@
    "BalloonPopper"
   ]
  },
+ "DeathAcidifierImplanter": {
+  "id": "DeathAcidifierImplanter",
+  "name": "death acidifier implanter",
+  "desc": "A compact disposable syringe exclusively designed for the injection of subdermal implants. Make sure to scrub it with soap to remove residual DNA after use!",
+  "sprite": [
+   {
+    "rsi": "Objects/Specific/Medical/syndi_implanter.rsi",
+    "state": "implanter0",
+    "key": "implantFull"
+   },
+   {
+    "rsi": "Objects/Specific/Medical/syndi_implanter.rsi",
+    "state": "implanter1",
+    "key": "implantOnly"
+   }
+  ],
+  "depth": "Items",
+  "implant": "DeathAcidifierImplant",
+  "item": {
+   "size": "Small",
+   "heldPrefix": "implanter",
+   "sprite": "Objects/Specific/Medical/syndi_implanter.rsi"
+  },
+  "tags": [
+   "SmeltingImmune"
+  ],
+  "layers": [],
+  "contraband": {
+   "level": "Syndicate",
+   "depts": [],
+   "jobs": []
+  }
+ },
  "DeathNettle": {
   "id": "DeathNettle",
   "name": "death nettle",
@@ -81380,6 +83134,60 @@
   },
   "price": 30,
   "layers": []
+ },
+ "DefibrillatorSyndicate": {
+  "id": "DefibrillatorSyndicate",
+  "name": "interdyne defibrillator",
+  "desc": "Doubles as a self-defense weapon against war-crime inclined tiders.",
+  "sprite": [
+   {
+    "rsi": "Objects/Specific/Medical/defibsyndi.rsi",
+    "state": "icon"
+   },
+   {
+    "rsi": "Objects/Specific/Medical/defibsyndi.rsi",
+    "state": "ready",
+    "glow": true,
+    "key": "PowerDeviceVisualLayers.Powered"
+   }
+  ],
+  "depth": "Items",
+  "melee": {
+   "damage": {
+    "Blunt": 8
+   },
+   "rate": 1
+  },
+  "lit": {
+   "damage": {
+    "Blunt": 8,
+    "Shock": 16
+   },
+   "sound": "/Audio/Items/Defib/defib_zap.ogg"
+  },
+  "item": {
+   "size": "Normal",
+   "sprite": "Objects/Specific/Medical/defibsyndi.rsi"
+  },
+  "defib": {
+   "heal": {
+    "Asphyxiation": -40
+   },
+   "delay": 5,
+   "wait": 6
+  },
+  "toggle": {
+   "on": "/Audio/Items/Defib/defib_safety_on.ogg",
+   "off": "/Audio/Items/Defib/defib_safety_off.ogg",
+   "tap": true
+  },
+  "price": 30,
+  "layers": [],
+  "contraband": {
+   "level": "Syndicate",
+   "depts": [],
+   "jobs": []
+  }
  },
  "DeployableBarrier": {
   "id": "DeployableBarrier",
@@ -90100,6 +91908,53 @@
   "unwrap": [
    "EnergyDagger"
   ],
+  "layers": [],
+  "contraband": {
+   "level": "Syndicate",
+   "depts": [],
+   "jobs": []
+  }
+ },
+ "EnergyShield": {
+  "id": "EnergyShield",
+  "name": "energy shield",
+  "desc": "Exotic energy shield, when folded, can even fit in your pocket.",
+  "sprite": [
+   {
+    "rsi": "Objects/Weapons/Melee/e_shield.rsi",
+    "state": "eshield-icon"
+   }
+  ],
+  "depth": "Items",
+  "toggle": {
+   "on": "/Audio/Weapons/ebladeon.ogg",
+   "off": "/Audio/Weapons/ebladeoff.ogg",
+   "tap": true
+  },
+  "item": {
+   "size": "Small",
+   "heldPrefix": "eshield",
+   "sprite": "Objects/Weapons/Melee/e_shield.rsi"
+  },
+  "light": {
+   "radius": 1.5,
+   "energy": 2,
+   "color": "blue",
+   "toggle": true,
+   "on": false
+  },
+  "hp": {
+   "n": 125,
+   "drops": [
+    {
+     "id": "BrokenEnergyShield",
+     "min": 1,
+     "max": 1
+    }
+   ],
+   "sound": "GlassBreak"
+  },
+  "price": 350,
   "layers": [],
   "contraband": {
    "level": "Syndicate",
@@ -116192,7 +118047,8 @@
   ],
   "pry": {
    "speed": 1.5,
-   "force": false
+   "force": false,
+   "powered": true
   },
   "melee": {
    "damage": {
@@ -126215,6 +128071,49 @@
    "BallisticAmmoProvider"
   ]
  },
+ "MagazineShotgunSlug": {
+  "id": "MagazineShotgunSlug",
+  "name": "ammo drum (.50 slug)",
+  "desc": "A large drum magazine used by some military-grade automatic shotguns. Intended to hold long-ranged slug ammunition.",
+  "sprite": [
+   {
+    "rsi": "Objects/Weapons/Guns/Ammunition/Magazine/Shotgun/m12.rsi",
+    "state": "slug",
+    "key": "GunVisualLayers.Base"
+   },
+   {
+    "rsi": "Objects/Weapons/Guns/Ammunition/Magazine/Shotgun/m12.rsi",
+    "state": "mag-1",
+    "key": "GunVisualLayers.Mag"
+   }
+  ],
+  "depth": "Items",
+  "ammo": {
+   "cap": 8,
+   "proto": "ShellShotgunSlug",
+   "tags": [
+    "ShellShotgun"
+   ]
+  },
+  "item": {
+   "size": "Small",
+   "sprite": "Objects/Weapons/Guns/Ammunition/Magazine/Shotgun/m12.rsi"
+  },
+  "tags": [
+   "MagazineShotgun"
+  ],
+  "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Security"
+   ],
+   "jobs": []
+  },
+  "comps": [
+   "BallisticAmmoProvider"
+  ]
+ },
  "Magic9Ball": {
   "id": "Magic9Ball",
   "name": "magic 9 ball",
@@ -128659,6 +130558,39 @@
    "SmokeOnTrigger"
   ]
  },
+ "MicroBombImplanter": {
+  "id": "MicroBombImplanter",
+  "name": "micro-bomb implanter",
+  "desc": "A compact disposable syringe exclusively designed for the injection of subdermal implants. Make sure to scrub it with soap to remove residual DNA after use!",
+  "sprite": [
+   {
+    "rsi": "Objects/Specific/Medical/syndi_implanter.rsi",
+    "state": "implanter0",
+    "key": "implantFull"
+   },
+   {
+    "rsi": "Objects/Specific/Medical/syndi_implanter.rsi",
+    "state": "implanter1",
+    "key": "implantOnly"
+   }
+  ],
+  "depth": "Items",
+  "implant": "MicroBombImplant",
+  "item": {
+   "size": "Small",
+   "heldPrefix": "implanter",
+   "sprite": "Objects/Specific/Medical/syndi_implanter.rsi"
+  },
+  "tags": [
+   "SmeltingImmune"
+  ],
+  "layers": [],
+  "contraband": {
+   "level": "Syndicate",
+   "depts": [],
+   "jobs": []
+  }
+ },
  "MicroManipulatorStockPart": {
   "id": "MicroManipulatorStockPart",
   "name": "modular machine part",
@@ -131060,6 +132992,57 @@
    "jobs": []
   }
  },
+ "NukeCodePaper": {
+  "id": "NukeCodePaper",
+  "name": "nuclear authentication codes",
+  "desc": "A piece of white paper.",
+  "sprite": [
+   {
+    "rsi": "Objects/Misc/bureaucracy.rsi",
+    "state": "paper"
+   }
+  ],
+  "depth": "Items",
+  "paper": {
+   "text": ""
+  },
+  "tags": [
+   "Document",
+   "Paper"
+  ],
+  "hp": {
+   "n": 15,
+   "mod": "Wood",
+   "drops": [
+    {
+     "id": "Ash",
+     "min": 1,
+     "max": 1
+    }
+   ]
+  },
+  "layers": [],
+  "food": {
+   "drink": false,
+   "bite": 5,
+   "delay": 7,
+   "keep": false,
+   "trash": []
+  },
+  "soln": {
+   "max": 2.5,
+   "has": {
+    "Fiber": 1.25
+   }
+  },
+  "item": {
+   "size": "Tiny",
+   "sprite": "Objects/Misc/bureaucracy.rsi"
+  },
+  "comps": [
+   "Paper"
+  ]
+ },
  "NukeDisk": {
   "id": "NukeDisk",
   "name": "nuclear authentication disk",
@@ -131113,6 +133096,33 @@
    "depts": [
     "Command"
    ],
+   "jobs": []
+  }
+ },
+ "NukeOpsDeclarationOfWar": {
+  "id": "NukeOpsDeclarationOfWar",
+  "name": "war declarator",
+  "desc": "Use to send a declaration of hostilities to the target, delaying your shuttle departure while they prepare for your assault. Such a brazen move will attract the attention of powerful benefactors within the Undersigned, who will supply your team with a massive amount of bonus telecrystals. Must be used at start of mission, or your benefactors will lose interest.",
+  "sprite": [
+   {
+    "rsi": "Objects/Devices/declaration_of_war.rsi",
+    "state": "declarator"
+   }
+  ],
+  "depth": "Items",
+  "item": {
+   "size": "Small",
+   "sprite": "Objects/Devices/declaration_of_war.rsi"
+  },
+  "reader": [
+   [
+    "NuclearOperative"
+   ]
+  ],
+  "layers": [],
+  "contraband": {
+   "level": "Syndicate",
+   "depts": [],
    "jobs": []
   }
  },
@@ -138821,6 +140831,29 @@
    "jobs": []
   }
  },
+ "PinpointerSyndicateNuclear": {
+  "id": "PinpointerSyndicateNuclear",
+  "name": "Undersigned pinpointer",
+  "desc": "A handheld tracking device produced by the Undersigned for their nuclear operatives. Keep upright to retain accuracy.",
+  "sprite": [
+   {
+    "rsi": "Objects/Devices/pinpointer.rsi",
+    "state": "pinpointer-syndicate",
+    "key": "PinpointerLayers.Base"
+   }
+  ],
+  "depth": "Items",
+  "item": {
+   "size": "Small",
+   "sprite": "Objects/Devices/pinpointer.rsi"
+  },
+  "layers": [],
+  "contraband": {
+   "level": "Syndicate",
+   "depts": [],
+   "jobs": []
+  }
+ },
  "PipeBomb": {
   "id": "PipeBomb",
   "name": "pipe bomb",
@@ -145817,6 +147850,40 @@
    "Seed"
   ]
  },
+ "PunctAutoInjector": {
+  "id": "PunctAutoInjector",
+  "name": "puncturase auto-injector",
+  "desc": "A single-dose, non-refillable medipen containing puncturase and tranexamic acid, used to quickly and easily treat puncture wounds. Commonly used as a combat medicine.",
+  "sprite": [
+   {
+    "rsi": "Objects/Specific/Medical/medipen.rsi",
+    "state": "punctpen",
+    "key": "SolutionContainerLayers.Fill"
+   }
+  ],
+  "depth": "Items",
+  "item": {
+   "size": "Tiny",
+   "sprite": "Objects/Specific/Medical/medipen.rsi"
+  },
+  "soln": {
+   "max": 20,
+   "has": {
+    "Puncturase": 12,
+    "TranexamicAcid": 5,
+    "Nothing": 3
+   }
+  },
+  "inject": true,
+  "mats": {
+   "Plastic": 50
+  },
+  "price": 75,
+  "layers": [],
+  "comps": [
+   "Injector"
+  ]
+ },
  "PushHorn": {
   "id": "PushHorn",
   "name": "push horn",
@@ -145840,6 +147907,39 @@
    "quickEquip": false
   },
   "layers": []
+ },
+ "PyraAutoInjector": {
+  "id": "PyraAutoInjector",
+  "name": "pyrazine auto-injector",
+  "desc": "A single-dose, non-refillable medipen containing pyrazine and dermaline, used to quickly and easily treat thermal burns. Commonly used as a combat medicine.",
+  "sprite": [
+   {
+    "rsi": "Objects/Specific/Medical/medipen.rsi",
+    "state": "pyrapen",
+    "key": "SolutionContainerLayers.Fill"
+   }
+  ],
+  "depth": "Items",
+  "item": {
+   "size": "Tiny",
+   "sprite": "Objects/Specific/Medical/medipen.rsi"
+  },
+  "soln": {
+   "max": 20,
+   "has": {
+    "Pyrazine": 10,
+    "Dermaline": 10
+   }
+  },
+  "inject": true,
+  "mats": {
+   "Plastic": 50
+  },
+  "price": 75,
+  "layers": [],
+  "comps": [
+   "Injector"
+  ]
  },
  "PyrottonBol": {
   "id": "PyrottonBol",
@@ -146889,6 +148989,49 @@
   "tags": [
    "Structure"
   ]
+ },
+ "ReinforcedPlasmaWindow": {
+  "id": "ReinforcedPlasmaWindow",
+  "name": "reinforced plasma window",
+  "desc": "Don't smudge up the glass down there.",
+  "sprite": [
+   {
+    "rsi": "Structures/Windows/window-plasma-reinf.rsi",
+    "state": "full"
+   }
+  ],
+  "hp": {
+   "n": 120,
+   "mod": "GlassReinforcedPlasmaMod",
+   "drops": [
+    {
+     "id": "ShardGlassPlasma",
+     "min": 1,
+     "max": 2
+    },
+    {
+     "id": "PartRodMetal",
+     "min": 1,
+     "max": 2
+    }
+   ],
+   "sound": "WindowShatter"
+  },
+  "graph": {
+   "id": "Window",
+   "node": "reinforcedPlasmaWindow"
+  },
+  "price": 132,
+  "tags": [
+   "ForceFixRotations",
+   "Window"
+  ],
+  "layers": [
+   "GlassLayer"
+  ],
+  "weldable": {
+   "time": 1
+  }
  },
  "ReinforcedWindow": {
   "id": "ReinforcedWindow",
@@ -148970,6 +151113,47 @@
    "SurgeryTool"
   ],
   "layers": [],
+  "comps": [
+   "Utensil"
+  ]
+ },
+ "SawAdvanced": {
+  "id": "SawAdvanced",
+  "name": "advanced circular saw",
+  "desc": "Marrowfield's state-of-the-art surgical saw. Guaranteed to stay spotless and sterile, no matter how messy the job.",
+  "sprite": [
+   {
+    "rsi": "Objects/Specific/Medical/Surgery/saw.rsi",
+    "state": "advanced"
+   }
+  ],
+  "depth": "Items",
+  "item": {
+   "size": "Normal",
+   "heldPrefix": "advanced",
+   "sprite": "Objects/Specific/Medical/Surgery/saw.rsi"
+  },
+  "melee": {
+   "damage": {
+    "Slash": 15
+   },
+   "rate": 1.5,
+   "sound": "/Audio/Items/drill_hit.ogg"
+  },
+  "tool": [
+   "Sawing",
+   "Slicing"
+  ],
+  "price": 20,
+  "tags": [
+   "SurgeryTool"
+  ],
+  "layers": [],
+  "contraband": {
+   "level": "Syndicate",
+   "depts": [],
+   "jobs": []
+  },
   "comps": [
    "Utensil"
   ]
@@ -155974,6 +158158,91 @@
    "Structure"
   ]
  },
+ "SuitStorageSyndie": {
+  "id": "SuitStorageSyndie",
+  "name": "suit storage unit",
+  "desc": "A fancy hi-tech storage unit made for storing space suits.",
+  "sprite": [
+   {
+    "rsi": "Structures/Storage/SuitStorage/generic.rsi",
+    "state": "base"
+   },
+   {
+    "rsi": "Structures/Storage/SuitStorage/generic.rsi",
+    "state": "door",
+    "key": "StorageVisualLayers.Door"
+   },
+   {
+    "rsi": "Structures/Storage/SuitStorage/effects.rsi",
+    "state": "locked",
+    "glow": true,
+    "key": "LockVisualLayers.Lock"
+   }
+  ],
+  "fill": {
+   "type": "all",
+   "children": [
+    {
+     "type": "all",
+     "children": [
+      {
+       "type": "item",
+       "id": "OxygenTankFilled",
+       "min": 1,
+       "max": 1
+      },
+      {
+       "type": "item",
+       "id": "ClothingOuterHardsuitSyndie",
+       "min": 1,
+       "max": 1
+      },
+      {
+       "type": "item",
+       "id": "ClothingShoesBootsMagSyndie",
+       "min": 1,
+       "max": 1
+      },
+      {
+       "type": "item",
+       "id": "ClothingMaskGasSyndicate",
+       "min": 1,
+       "max": 1
+      }
+     ]
+    }
+   ]
+  },
+  "reader": [],
+  "lock": {
+   "locked": true
+  },
+  "price": 80,
+  "layers": [
+   "MachineLayer"
+  ],
+  "locker": {
+   "base": "base",
+   "closed": "door",
+   "open": "base",
+   "capacity": 30
+  },
+  "hp": {
+   "n": 140,
+   "mod": "PlasteelMod",
+   "drops": [
+    {
+     "id": "SheetPlasteel1",
+     "min": 0,
+     "max": 2
+    }
+   ],
+   "sound": "MetalBreak"
+  },
+  "tags": [
+   "Structure"
+  ]
+ },
  "SunflowerSeeds": {
   "id": "SunflowerSeeds",
   "name": "packet of sunflower seeds",
@@ -156624,6 +158893,358 @@
    "Utensil"
   ]
  },
+ "SyndiCommanderIDCard": {
+  "id": "SyndiCommanderIDCard",
+  "name": "Undersigned commander ID card",
+  "desc": "A card necessary to access various areas aboard the station.",
+  "sprite": [
+   {
+    "rsi": "Objects/Misc/id_cards.rsi",
+    "state": "black"
+   },
+   {
+    "rsi": "Objects/Misc/id_cards.rsi",
+    "state": "stripe_top",
+    "color": "#e80c0c"
+   },
+   {
+    "rsi": "Objects/Misc/id_cards.rsi",
+    "state": "stripe_bottom",
+    "color": "#960606"
+   },
+   {
+    "rsi": "Interface/Misc/job_icons.rsi",
+    "state": "SyndicateCommander",
+    "offset": [
+     -0.09375,
+     0.0625
+    ]
+   }
+  ],
+  "depth": "Items",
+  "idCard": {},
+  "item": {
+   "size": "Small",
+   "heldPrefix": "black",
+   "sprite": "Objects/Misc/id_cards.rsi"
+  },
+  "access": [
+   "NuclearOperative",
+   "SyndicateAgent"
+  ],
+  "clothing": {
+   "slots": [
+    "id"
+   ],
+   "sprite": "Objects/Misc/id_cards.rsi",
+   "quickEquip": true
+  },
+  "tags": [
+   "DoorBumpOpener",
+   "WhitelistChameleon",
+   "WhitelistChameleonIdCard"
+  ],
+  "price": 10,
+  "layers": [],
+  "contraband": {
+   "level": "Syndicate",
+   "depts": [],
+   "jobs": []
+  }
+ },
+ "SyndiCommanderPDA": {
+  "id": "SyndiCommanderPDA",
+  "name": "Undersigned commander PDA",
+  "desc": "So what are we, some kind of Nukie squad?",
+  "sprite": [
+   {
+    "rsi": "Objects/Devices/pda.rsi",
+    "state": "pda-syndi-commander",
+    "key": "PdaVisualLayers.Base"
+   }
+  ],
+  "depth": "Items",
+  "pda": {
+   "idCard": "SyndiCommanderIDCard"
+  },
+  "item": {
+   "size": "Small",
+   "sprite": "Objects/Devices/pda.rsi"
+  },
+  "clothing": {
+   "slots": [
+    "id",
+    "belt"
+   ],
+   "sprite": "Objects/Devices/pda.rsi",
+   "quickEquip": false
+  },
+  "light": {
+   "radius": 1.7,
+   "energy": 1,
+   "color": "#ffffff",
+   "toggle": true,
+   "on": false
+  },
+  "tags": [
+   "DoorBumpOpener",
+   "WhitelistChameleon",
+   "WhitelistChameleonPDA"
+  ],
+  "layers": [],
+  "contraband": {
+   "level": "Syndicate",
+   "depts": [],
+   "jobs": []
+  }
+ },
+ "SyndiCorpsmanIDCard": {
+  "id": "SyndiCorpsmanIDCard",
+  "name": "Undersigned corpsman ID card",
+  "desc": "A card necessary to access various areas aboard the station.",
+  "sprite": [
+   {
+    "rsi": "Objects/Misc/id_cards.rsi",
+    "state": "black"
+   },
+   {
+    "rsi": "Objects/Misc/id_cards.rsi",
+    "state": "stripe_top",
+    "color": "#e80c0c"
+   },
+   {
+    "rsi": "Objects/Misc/id_cards.rsi",
+    "state": "stripe_bottom",
+    "color": "#960606"
+   },
+   {
+    "rsi": "Interface/Misc/job_icons.rsi",
+    "state": "SyndicateCorpsman",
+    "offset": [
+     -0.09375,
+     0.0625
+    ]
+   }
+  ],
+  "depth": "Items",
+  "idCard": {},
+  "item": {
+   "size": "Small",
+   "heldPrefix": "black",
+   "sprite": "Objects/Misc/id_cards.rsi"
+  },
+  "access": [
+   "NuclearOperative",
+   "SyndicateAgent"
+  ],
+  "clothing": {
+   "slots": [
+    "id"
+   ],
+   "sprite": "Objects/Misc/id_cards.rsi",
+   "quickEquip": true
+  },
+  "tags": [
+   "DoorBumpOpener",
+   "WhitelistChameleon",
+   "WhitelistChameleonIdCard"
+  ],
+  "price": 10,
+  "layers": [],
+  "contraband": {
+   "level": "Syndicate",
+   "depts": [],
+   "jobs": []
+  }
+ },
+ "SyndiCorpsmanPDA": {
+  "id": "SyndiCorpsmanPDA",
+  "name": "Undersigned corpsman PDA",
+  "desc": "Commander... I need to cook!",
+  "sprite": [
+   {
+    "rsi": "Objects/Devices/pda.rsi",
+    "state": "pda-syndi-corpsman",
+    "key": "PdaVisualLayers.Base"
+   }
+  ],
+  "depth": "Items",
+  "pda": {
+   "idCard": "SyndiCorpsmanIDCard"
+  },
+  "item": {
+   "size": "Small",
+   "sprite": "Objects/Devices/pda.rsi"
+  },
+  "clothing": {
+   "slots": [
+    "id",
+    "belt"
+   ],
+   "sprite": "Objects/Devices/pda.rsi",
+   "quickEquip": false
+  },
+  "light": {
+   "radius": 1.7,
+   "energy": 1,
+   "color": "#ffffff",
+   "toggle": true,
+   "on": false
+  },
+  "tags": [
+   "DoorBumpOpener",
+   "WhitelistChameleon",
+   "WhitelistChameleonPDA"
+  ],
+  "layers": [],
+  "contraband": {
+   "level": "Syndicate",
+   "depts": [],
+   "jobs": []
+  }
+ },
+ "SyndiHypo": {
+  "id": "SyndiHypo",
+  "name": "gorlex hypospray",
+  "desc": "A sterile injector for rapid administration of drugs. Reverse-engineered from Brightwell designs, Palimpsest produces these in limited quantities for Gallows Row Marauders' corpsmen.",
+  "sprite": [
+   {
+    "rsi": "Objects/Specific/Medical/syndihypo.rsi",
+    "state": "hypo",
+    "key": "SolutionContainerLayers.Base"
+   }
+  ],
+  "depth": "Items",
+  "item": {
+   "size": "Small",
+   "sprite": "Objects/Specific/Medical/syndihypo.rsi"
+  },
+  "needle": {
+   "take": [
+    5
+   ],
+   "wait": 0,
+   "per": 0
+  },
+  "soln": {
+   "max": 20,
+   "has": {}
+  },
+  "layers": [],
+  "contraband": {
+   "level": "Syndicate",
+   "depts": [],
+   "jobs": []
+  },
+  "comps": [
+   "Injector"
+  ]
+ },
+ "SyndiOperativeIDCard": {
+  "id": "SyndiOperativeIDCard",
+  "name": "Undersigned operative ID card",
+  "desc": "A card necessary to access various areas aboard the station.",
+  "sprite": [
+   {
+    "rsi": "Objects/Misc/id_cards.rsi",
+    "state": "black"
+   },
+   {
+    "rsi": "Objects/Misc/id_cards.rsi",
+    "state": "stripe_top",
+    "color": "#e80c0c"
+   },
+   {
+    "rsi": "Objects/Misc/id_cards.rsi",
+    "state": "stripe_bottom",
+    "color": "#960606"
+   },
+   {
+    "rsi": "Interface/Misc/job_icons.rsi",
+    "state": "SyndicateOperative",
+    "offset": [
+     -0.09375,
+     0.0625
+    ]
+   }
+  ],
+  "depth": "Items",
+  "idCard": {},
+  "item": {
+   "size": "Small",
+   "heldPrefix": "black",
+   "sprite": "Objects/Misc/id_cards.rsi"
+  },
+  "access": [
+   "NuclearOperative",
+   "SyndicateAgent"
+  ],
+  "clothing": {
+   "slots": [
+    "id"
+   ],
+   "sprite": "Objects/Misc/id_cards.rsi",
+   "quickEquip": true
+  },
+  "tags": [
+   "DoorBumpOpener",
+   "WhitelistChameleon",
+   "WhitelistChameleonIdCard"
+  ],
+  "price": 10,
+  "layers": [],
+  "contraband": {
+   "level": "Syndicate",
+   "depts": [],
+   "jobs": []
+  }
+ },
+ "SyndiOperativePDA": {
+  "id": "SyndiOperativePDA",
+  "name": "Undersigned operative PDA",
+  "desc": "Death to Head Office!",
+  "sprite": [
+   {
+    "rsi": "Objects/Devices/pda.rsi",
+    "state": "pda-syndi-operative",
+    "key": "PdaVisualLayers.Base"
+   }
+  ],
+  "depth": "Items",
+  "pda": {
+   "idCard": "SyndiOperativeIDCard"
+  },
+  "item": {
+   "size": "Small",
+   "sprite": "Objects/Devices/pda.rsi"
+  },
+  "clothing": {
+   "slots": [
+    "id",
+    "belt"
+   ],
+   "sprite": "Objects/Devices/pda.rsi",
+   "quickEquip": false
+  },
+  "light": {
+   "radius": 1.7,
+   "energy": 1,
+   "color": "#ffffff",
+   "toggle": true,
+   "on": false
+  },
+  "tags": [
+   "DoorBumpOpener",
+   "WhitelistChameleon",
+   "WhitelistChameleonPDA"
+  ],
+  "layers": [],
+  "contraband": {
+   "level": "Syndicate",
+   "depts": [],
+   "jobs": []
+  }
+ },
  "SyndicateBusinessCard": {
   "id": "SyndicateBusinessCard",
   "name": "Undersigned business card",
@@ -156697,7 +159318,8 @@
   },
   "pry": {
    "speed": 3,
-   "force": true
+   "force": true,
+   "powered": true
   },
   "melee": {
    "damage": {
@@ -156770,7 +159392,7 @@
  "SyndieHandyFlag": {
   "id": "SyndieHandyFlag",
   "name": "Undersigned handheld flag",
-  "desc": "For truly rebellious patriots. Death to NT!",
+  "desc": "For truly rebellious patriots. Death to Head Office!",
   "sprite": [
    {
     "rsi": "Objects/Misc/Handy_Flags/syndie_handy_flag.rsi",
@@ -164641,6 +167263,37 @@
   ],
   "layers": []
  },
+ "WallPlastitanium": {
+  "id": "WallPlastitanium",
+  "name": "plastitanium wall",
+  "desc": "Keeps the air in and the greytide out.",
+  "sprite": [
+   {
+    "rsi": "Structures/Walls/plastitanium.rsi",
+    "state": "full"
+   }
+  ],
+  "depth": "Walls",
+  "hp": {
+   "n": 350,
+   "mod": "PlastitaniumMod",
+   "drops": [
+    {
+     "id": "Girder",
+     "min": 1,
+     "max": 1
+    }
+   ]
+  },
+  "layers": [
+   "WallLayer"
+  ],
+  "tags": [
+   "SmeltingImmune"
+  ],
+  "occluder": true,
+  "price": 75
+ },
  "WallReinforced": {
   "id": "WallReinforced",
   "name": "reinforced wall",
@@ -167573,6 +170226,67 @@
    "depts": [
     "Security"
    ],
+   "jobs": []
+  }
+ },
+ "WeaponRifleEstoc": {
+  "id": "WeaponRifleEstoc",
+  "name": "Estoc DMR",
+  "desc": "A designated marksman rifle firing in 3-round bursts. The Estoc was designed as the Lecter’s long-range counterpart, equipped with an extended 20-inch barrel and telescopic sight.\nFeeds from .20 rifle magazines.",
+  "sprite": [
+   {
+    "rsi": "Objects/Weapons/Guns/Rifles/estoc.rsi",
+    "state": "base",
+    "key": "GunVisualLayers.Base"
+   },
+   {
+    "rsi": "Objects/Weapons/Guns/Rifles/estoc.rsi",
+    "state": "mag-0",
+    "key": "GunVisualLayers.Mag"
+   }
+  ],
+  "depth": "Items",
+  "item": {
+   "size": "Huge",
+   "shape": [
+    [
+     0,
+     0,
+     4,
+     2
+    ]
+   ],
+   "sprite": "Objects/Weapons/Guns/Rifles/estoc.rsi"
+  },
+  "clothing": {
+   "slots": [
+    "back",
+    "suitstorage"
+   ],
+   "sprite": "Objects/Weapons/Guns/Rifles/estoc.rsi",
+   "quickEquip": false
+  },
+  "gun": {
+   "rate": 5,
+   "mode": "Burst",
+   "burst": 3,
+   "burstRate": 14,
+   "min": 21,
+   "max": 32,
+   "up": 0.5,
+   "down": 4,
+   "speed": 25,
+   "sound": "/Audio/Weapons/Guns/Gunshots/estocshot.ogg",
+   "mags": [
+    "MagazineRifle"
+   ],
+   "mag": "MagazineRifle"
+  },
+  "price": 500,
+  "layers": [],
+  "contraband": {
+   "level": "Syndicate",
+   "depts": [],
    "jobs": []
   }
  },

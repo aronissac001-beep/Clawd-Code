@@ -16,6 +16,7 @@ export const SIDES: Record<string, { call: string; you: string; tag: string }> =
   infected: { call: 'Something is wrong with you', you: 'You are infected.', tag: 'Carried it aboard' }, zombie: { call: 'You got up again', you: 'You are one of the dead.', tag: 'Dead' },
   headrev: { call: 'The revolution starts with you', you: 'You lead the revolution.', tag: 'Led the revolution' }, rev: { call: 'You see it now', you: 'You are with the revolution.', tag: 'Won over' },
 };
+SIDES.raider = { call: 'You work for the Undersigned', you: 'You are an operative.', tag: 'Came for the disk' };
 SIDES.beast = { call: 'Something else entirely', you: 'You are not crew any more.', tag: '' };
 const mmss = (s: number) => `${Math.floor(Math.max(0, s) / 60)}:${String(Math.floor(Math.max(0, s)) % 60).padStart(2, '0')}`;
 interface Ware { id: string; item: string; name: string; desc: string; cost: number; cat: string }
@@ -23,7 +24,7 @@ const WARES = new Map((uplink.items as Ware[]).map((i) => [i.id, i]));
 
 /** What this device has been told about the round. Nothing here is known to anybody else. */
 export class Shift {
-  ship: { state: string; due: number; at: string; out: number; watch?: string; sup?: number; free?: [string, string, string, number][]; alert?: string } = { state: 'idle', due: 0, at: '', out: 0 };
+  ship: { state: string; due: number; at: string; out: number; watch?: string; sup?: number; raid?: number; free?: [string, string, string, number][]; alert?: string } = { state: 'idle', due: 0, at: '', out: 0 };
   role: Role | null = null; ended: any = null; private cat = ''; private who = ''; private why = ''; private asked = false; private said = '';
   clear() { this.ship = { state: 'idle', due: 0, at: '', out: 0 }; this.role = null; this.ended = null; this.asked = false; document.querySelector('#end')?.remove(); }
 
@@ -50,10 +51,10 @@ export class Shift {
     const s = r?.side; if (s) {
       out.push(h('p', { class: 'secret' }, h('b', {}, SIDES[s.k]?.you ?? ''), ' Nobody else can see this page.'), h('p', {}, s.text), s.k === 'headrev' ? h('p', { class: 'hint' }, s.n ? `Won over by you: ${s.n}.` : 'Nobody has been won over yet.') : null,
         s.mates.length ? h('h3', {}, 'With you') : null, s.mates.length ? h('ul', { class: 'mates' }, s.mates.map((n) => h('li', {}, n))) : null, s.ready ? h('button', { class: 'wide main', onclick: () => { buzz(30); send({ t: 'turn' }); } }, 'Let it happen') : null);
-      if (!r!.goals.length) return out;
+      if (!r!.goals.length && !r!.shop.length) return out;
     }
-    if (!r?.goals.length) return [h('h3', {}, J?.name ?? job), h('p', {}, J?.desc ?? ''), h('p', { class: 'hint' }, 'Do your job, look after the crew, and be on the shuttle when it leaves.')];
-    out.push(h('p', { class: 'secret' }, h('b', {}, 'You work for the Undersigned.'), ' Nobody else can see this page.'),
+    if (!r?.goals.length && !r?.shop.length) return [h('h3', {}, J?.name ?? job), h('p', {}, J?.desc ?? ''), h('p', { class: 'hint' }, 'Do your job, look after the crew, and be on the shuttle when it leaves.')];
+    if (r.goals.length) out.push(h('p', { class: 'secret' }, h('b', {}, 'You work for the Undersigned.'), ' Nobody else can see this page.'),
       h('ul', { class: 'goals' }, r.goals.map(([t, done]) => h('li', { class: done ? 'done' : '' }, t))),
       r.words.length ? h('p', { class: 'hint' }, `Others like you know these words: ${r.words.join(', ')}. Work one into a chat and listen for an answer.`) : null);
     const cats = [...new Set(r.shop.map(([id]) => WARES.get(id)?.cat ?? ''))].filter(Boolean); if (!cats.includes(this.cat)) this.cat = cats[0];
@@ -81,7 +82,7 @@ export class Shift {
       frame(u.n, h('p', { class: 'big' }, st), ...(!u.ok ? [no] : [
         u.state === 'idle' && (u.why ? h('p', { class: 'hint' }, u.why) : h('div', { class: 'stack' }, why, h('button', { class: 'wide warn', onclick: () => { set('call', { s: this.why })(); this.why = ''; } }, 'Call the evacuation shuttle'))),
         u.recall && h('button', { class: 'wide', onclick: set('recall') }, 'Send it back'),
-        u.speak && h('div', {}, h('p', { class: 'hint' }, `Alert level: ${LEVELS[u.alert as Level]?.name ?? ''}`), h('div', { class: 'row' }, (Object.keys(LEVELS) as Level[]).filter((l) => l !== u.alert).map((l) => h('button', { class: 'pill level', style: { '--c': LEVELS[l].color }, onclick: set('alert', { s: l }) }, LEVELS[l].name)))),
+        u.speak && h('div', {}, h('p', { class: 'hint' }, `Alert level: ${LEVELS[u.alert as Level]?.name ?? ''}`), h('div', { class: 'row' }, (Object.keys(LEVELS) as Level[]).filter((l) => l !== u.alert && l !== 'delta').map((l) => h('button', { class: 'pill level', style: { '--c': LEVELS[l].color }, onclick: set('alert', { s: l }) }, LEVELS[l].name)))),
         u.speak && h('div', { class: 'stack' }, say, h('button', { class: 'wide', onclick: () => { set('speak', { s: this.said })(); this.said = ''; say.value = ''; } }, 'Announce it'))])); return true;
     }
     if (u.kind === 'idcard') {
@@ -126,6 +127,7 @@ export class Shift {
     const go = h('button', { class: 'wide main', onclick: () => { this.asked = true; go.disabled = true; go.textContent = 'Waiting for the others…'; next(); } }, 'Next shift');
     const el = h('section', { id: 'end', role: 'dialog', 'aria-label': 'How the shift ended' }, h('div', { class: 'panel' },
       h('h1', {}, head), h('p', { class: 'sub' }, sub), m.text ? h('p', {}, m.text) : null,
+      !me && side ? h('div', { class: 'mine bad' }, h('b', {}, 'You were an operative.'), h('p', {}, `${side.fate}. You were ${side.name}.`)) : null,
       me && h('div', { class: `mine${mine || side ? ' bad' : ''}` }, h('b', {}, side && !mine ? SIDES[side.k]?.you.replace('are', 'were').replace('lead', 'led') : mine ? (mine.won ? 'You did it' : 'You were one of them') : me.fate), h('p', {}, mine ? `${me.fate}.` : `You were ${me.name}, ${me.job}.`)),
       ...S.filter((t) => t.k !== 'rev').map((t) => h('article', {}, h('header', {}, h('b', {}, t.name), h('span', {}, `${t.job}${t.bot ? ', stand-in' : ''}`), h('em', {}, t.first && /infected|zombie/.test(t.k) ? SIDES.infected.tag : SIDES[t.k]?.tag ?? '')), h('p', { class: 'hint' }, `${t.fate}.${t.k === 'headrev' ? ` Won over ${t.n === 1 ? 'one person' : `${t.n || 'nobody'}${t.n ? ' people' : ''}`}.` : ''}`))),
       revs.length ? h('article', {}, h('header', {}, h('b', {}, 'Won over')), h('p', {}, revs.map((t) => t.name).join(', '))) : null,

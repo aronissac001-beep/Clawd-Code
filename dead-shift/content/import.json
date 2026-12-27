@@ -705,6 +705,19 @@
    "FoodMeatXeno",
    "ClothingHeadHatFancyCrown",
    "MaterialToothSpaceCarp1"
+  ],
+  "operatives": [
+   "NuclearBomb",
+   "NukeDisk",
+   "NukeCodePaper",
+   "NukeOpsDeclarationOfWar",
+   "ComputerShuttleSyndie",
+   "WallPlastitanium",
+   "AirlockExternalShuttleSyndicateLocked",
+   "ReinforcedPlasmaWindow",
+   "SuitStorageSyndie",
+   "PinpointerNuclear",
+   "BoxSurvivalSyndicate"
   ]
  },
  "graphs": {
@@ -784,7 +797,16 @@
   "UplinkNocturineChemistryBottle",
   "UplinkChemistryKitBundle",
   "UplinkAntimovCircuitBoard",
-  "UplinkBinaryTranslatorKey"
+  "UplinkBinaryTranslatorKey",
+  "UplinkC20RBundle",
+  "UplinkBulldogBundle",
+  "UplinkEstocBundle",
+  "UplinkMedsBundle",
+  "UplinkHardsuitSyndieElite",
+  "UplinkClothingOuterHardsuitJuggernaut",
+  "UplinkMicroBombImplanter",
+  "UplinkEshield",
+  "UplinkGrenadierRig"
  ],
  "beasts": {
   "mouse": "MobMouse",
@@ -816,5 +838,10 @@
   "cat": "MobCatRuntime",
   "fox": "MobFoxRenault",
   "parrot": "MobParrot"
+ },
+ "roles": {
+  "Operative": "SyndicateOperativeGearFullNoUplink",
+  "OperativeLeader": "SyndicateCommanderGearFull",
+  "OperativeMedic": "SyndicateOperativeMedicFull"
  }
 }

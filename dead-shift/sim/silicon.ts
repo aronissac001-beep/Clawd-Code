@@ -44,7 +44,7 @@ export function ionStorm(w: World, r: Rng): boolean {
   w.laws = l; w.log(0, `an ion storm wrote a law: ${nonsense.t}`); lawsChanged(w, 'A storm runs through your circuits. Your laws have changed.'); return true;
 }
 export function ionLaw(w: World, r: Rng): Law {
-  const q = r.weighted(data.ion, (i) => i.w), who = r.pick([...w.bodies].map((i) => w.get(i)!.body!).filter((b) => !b.chassis).map((b) => b.name).concat('the Captain').slice(0, 60)), area = r.pick(w.map.areas.filter((a) => !/^maint|Shuttle/.test(a.id))), dept = r.pick(['Security', 'Engineering', 'Medical', 'Science', 'Cargo', 'Service', 'Command']);
+  const q = r.weighted(data.ion, (i) => i.w), who = r.pick(w.crew().map((e) => e.body!).filter((b) => !b.chassis).map((b) => b.name).concat('the Captain').slice(0, 60)), area = r.pick(w.map.areas.filter((a) => !/^maint|Shuttle/.test(a.id))), dept = r.pick(['Security', 'Engineering', 'Medical', 'Science', 'Cargo', 'Service', 'Command']);
   const v = q.t.includes('{dept}') ? dept : q.t.includes('{who}') ? who : q.t.includes('{area}') ? area.id : '', thing = r.pick(data.things);
   return { t: q.t.replaceAll('{who}', who).replaceAll('{area}', area.name).replaceAll('{dept}', dept).replaceAll('{thing}', thing).replaceAll('{being}', r.pick(data.beings)), k: q.k, v: v || (q.t.includes('{thing}') ? thing : undefined), ion: true };
 }

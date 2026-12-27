@@ -148,11 +148,13 @@ export function workThing(w: World, a: Ent, it: Ent, t: Ent): boolean | null {
   { const did = workFrame(w, a, it, t) ?? workPanel(w, a, it, t); if (did != null) return did; }
   if (t.door) {
     if (has(it, 'Prying')) {
-      if (t.bolt) { w.tell(a.id, 'Bolted. It will not move.', 'warn'); return false; }
+      const jaws = it.def.pry, live = t.powered !== false; if (t.bolt && !jaws?.force) { w.tell(a.id, 'Bolted. It will not move.', 'warn'); return false; }
       const fl = t.def.door!.firelock; if (t.welded) { w.tell(a.id, 'It is welded shut.', 'warn'); return true; }
-      if (t.powered !== false && !fl) return null;
-      return begin(w, a, t.door.state === DOOR.open ? 'Prying it shut' : 'Prying it open', 1, () => {
-        const open = t.door!.state === DOOR.open; t.door!.state = open ? DOOR.closing : DOOR.opening; t.door!.until = w.ticks(0.4); t.busyUntil = w.ticks(fl ? 5 : 0); w.refreshSolid(t); w.sound('metal_hit', t.x, t.y, 0.8, 12); w.log(a.id, `pried ${open ? 'shut' : 'open'} the ${t.def.name}`);
+      if (live && !fl && !jaws?.powered) return null;
+      const shut = t.door.state === DOOR.open; return begin(w, a, shut ? 'Prying it shut' : 'Prying it open', fl ? 1 : (1.5 * (live ? 9 : 1) * (t.bolt ? 3 : 1)) / (jaws?.speed ?? 1), () => { // SS14: nine times slower against a live motor, three times slower against bolts
+
+        const open = t.door!.state === DOOR.open || t.door!.state === DOOR.opening; if (open !== shut) return; // somebody else got there first
+        t.door!.state = open ? DOOR.closing : DOOR.opening; t.door!.until = w.ticks(0.4); t.busyUntil = w.ticks(fl ? 5 : 0); w.refreshSolid(t); w.sound('metal_hit', t.x, t.y, 0.8, 12); w.log(a.id, `pried ${open ? 'shut' : 'open'} the ${t.def.name}`);
       }, t.id, 'crowbar');
     }
     if (has(it, 'Welding') && t.door.state === DOOR.closed) return begin(w, a, t.welded ? 'Cutting the weld' : 'Welding it shut', 3, () => { if (t.door!.state !== DOOR.closed) return; t.welded = !t.welded; w.sound('welder', t.x, t.y, 0.6); w.log(a.id, `${t.welded ? 'welded' : 'unwelded'} the ${t.def.name}`); }, t.id, 'welder');

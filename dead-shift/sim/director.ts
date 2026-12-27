@@ -1,6 +1,7 @@
 // The director: a budget of trouble, spent by weight on whatever the crew is big enough for.
 // It picks what kind of shift this is, then something more every few minutes. It works on the
 // same numbers for players and stand-ins, and never says a word about what it chose.
+import { muster } from './ops.ts';
 import { floorIn, outside, spawnBeast } from './beasts.ts';
 import { LEVELS } from './office.ts';
 import data from '../content/ours/threats.json' with { type: 'json' };
@@ -15,13 +16,13 @@ export interface Story { money: number; income: number; next: number; used: Set<
 export function newStory(r: Round, force = ''): Story {
   const g = r.rng; return { money: g.range(data.budget[0], data.budget[1]), income: g.range(data.income[0], data.income[1]), next: g.range(data.every[0], data.every[1]) * r.scale, used: new Set(), major: '', at: 0, begun: false, force };
 }
-const crewOf = (r: Round) => [...r.w.bodies].filter((id) => r.w.get(id)!.body!.life.state !== IS_DEAD).length;
+const crewOf = (r: Round) => r.w.crew().filter((e) => e.body!.life.state !== IS_DEAD).length;
 
 /** Once a second. */
 export function direct(r: Round) {
   const d = r.story, now = r.now; d.money += d.income;
   if (!d.major && now >= data.decide * r.scale) decide(r);
-  if (d.major && !d.begun && now >= d.at) { d.begun = true; begin(r, d.major); }
+  if (d.major && !d.begun && now >= d.at) { d.begun = true; if (!begin(r, d.major) && d.major === 'nukeops') begin(r, (d.major = 'traitor')); }
   if (now < d.next) return; d.next = now + r.rng.range(data.every[0], data.every[1]) * r.scale;
   if (r.ship === 'docked' || r.ship === 'flight' || (r.ship === 'called' && !r.canRecall)) return; // too late to be worth starting anything
   const n = crewOf(r), may = data.mid.filter((m) => m.cost <= d.money && n >= m.crew && now >= m.from * 60 * r.scale && !d.used.has(m.id)); if (!may.length || d.force === 'calm') return;
@@ -40,6 +41,8 @@ export function begin(r: Round, id: string): boolean {
   switch (id) {
     case 'ratKing': { const l = r.w.map.areas.filter((a) => a.maint && !/^(rock|solar)/.test(a.id)); for (const a of r.rng.shuffle(l)) { const at = floorIn(r.w, a.id, r.rng); if (!at) continue; const e = spawnBeast(r.w, 'ratKing', ...at); for (let i = 0; i < 3; i++) spawnBeast(r.w, 'mouse', at[0], at[1]); r.moment(`${e.body!.name}, king of the rats, moved in.`, true); r.w.happenings.push({ k: 'offer', kind: 'ratKing' }); return true; } return false; }
     case 'dragon': { const at = outside(r.w, r.rng), e = spawnBeast(r.w, 'dragon', ...at); r.w.sound('roar', at[0], at[1], 1, 60); r.moment(`${e.body!.name} the space dragon found the station.`, true); r.w.happenings.push({ k: 'offer', kind: 'dragon' }); return true; }
+    case 'nukeops': return muster(r);
+    case 'loneOp': if (!muster(r, true)) return false; r.w.happenings.push({ k: 'offer', kind: 'raider' }); return true;
     case 'traitor': r.activate(); return true;
     case 'sleepers': { const l = r.activate(1 + r.rng.int(2)); if (!l.length) return false; r.w.announce('Communications', data.say.sleepers, 'warn', 'sleepers'); if (r.w.alert === 'green') { r.w.alert = 'blue'; r.w.announce(`Alert level ${LEVELS.blue.name}`, LEVELS.blue.text, LEVELS.blue.tone as 'warn', 'alert:blue'); } r.moment('Head Office caught a message to sleeping agents.', true); return true; }
     case 'zombies': case 'outbreak': { const count = id === 'outbreak' ? 1 + r.rng.int(3) : Math.max(1, Math.min(Z.max, Math.floor(n / Z.each))), l = r.choose(count, 'zombies'); for (const e of l) { infect(r.w, e, r.rng.range(Z.grace[0], Z.grace[1]) * r.scale, true); r.join(e, 'infected', true); } if (l.length) r.plague = true; return l.length > 0; }

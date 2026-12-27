@@ -10,6 +10,8 @@ const LARGE = ['  ##WW#D#WW##  ', '##.L...F...L.##', '#S.S.S...S.S.S#', 'W......
 const SMALL = ['##W#D#W##', '#S.L.L.S#', 'W.......W', '#S.S.S.S#', '#S..C..S#', '##WWWWW##'];
 /** The supply shuttle: a plain box with room for a dozen crates. */
 const FREIGHT = ['###D###', '#L...L#', '#.....#', '#.....#', '#L...L#', '#######'];
+/** The Undersigned's own boat: seats, a bomb in the middle, the codes on the floor and the helm at the back. */
+const RAIDER = [['##W#D#W##', '#L..F..L#', '#S.....S#', '#S..B..S#', '#S..P..T#', '#L..C..L#', '###WWW###'], ['##WDW##', '#L.F.L#', '#S...S#', '#S.B.S#', '#S.P.T#', '#L.C.L#', '##WWW##']];
 const hullOf = (m: StationMap, s: Berth) => s.rows.flatMap((r, y) => [...r].flatMap((c, x) => (c === ' ' ? [] : [(s.sy + y) * m.w + s.sx + x])));
 /** The same hull with its way in further along, nearest the middle first, for docks with something in the way. */
 const variants = (plan: string[]) => { const mid = plan[0].indexOf('D'), blank = plan[0].replace('D', 'W'), out: string[][] = []; for (let i = 0; i < mid; i++) for (const c of i ? [mid - i, mid + i] : [mid]) if (/[#W]/.test(blank[c]) && blank[c - 1] !== ' ' && blank[c + 1] !== ' ' && /[.L]/.test(plan[1][c])) out.push([blank.slice(0, c) + 'D' + blank.slice(c + 1), ...plan.slice(1)]); return out; };
@@ -34,6 +36,7 @@ export function moored(m: StationMap): StationMap {
   const spot = berth(m); let out = m; const field = yard(m, new Set(spot ? hullOf(m, spot) : [])); if (field) out = { ...field.map, yard: field.yard };
   if (spot) { const p = park(out, spot, { id: 'evacShuttle', name: 'Evacuation Shuttle', dept: '', maint: false }); out = { ...p.map, dock: p.dock }; }
   const bay = freight(out); if (bay) { const p = park(out, bay, { id: 'supplyShuttle', name: 'Supply Shuttle', dept: 'Cargo', maint: false }); out = { ...p.map, supply: p.dock }; if (out.dock) out.dock = { ...out.dock }; }
+  const lair = raider(out); if (lair) { const p = park(out, lair, { id: 'raider', name: 'Unmarked Shuttle', dept: '', maint: false }); out = { ...p.map, raid: p.dock }; }
   if (!out.floors.includes(SAND)) out = { ...out, floors: [...out.floors, ...[SAND, 'Plating', 'PlatingDamaged'].filter((f) => !out.floors.includes(f))], walls: [...out.walls, ROCK, ...Object.values(ROCKS)] };
   done.set(m, out); return out;
 }
@@ -48,9 +51,9 @@ function park(m: StationMap, spot: Berth, name: StationMap['areas'][number]): { 
   for (let y = bottom; y < bottom + 2; y++) for (let x = 0; x < w; x++) wall[y * w + x] = V;
   let ship = 0; const fy = d === 1 ? -1 : 1, put = (p: string, x: number, y: number, dir = 0) => entities.push({ p, x, y, d: dir, area: A } as MapEntity);
   rows.forEach((r, ry) => [...r].forEach((c, rx) => {
-    if (c === ' ') return; const x = hx + rx, y = top + ry, k = y * w + x; cells.push(k); floor[k] = idx(floors, name.id === 'supplyShuttle' ? 'FloorSteelMini' : 'FloorShuttleBlue');
-    if (c === '#') wall[k] = idx(walls, 'WallShuttle'); else if (c === 'W') wall[k] = idx(walls, 'ShuttleWindow'); else if (c === 'D') { ship = k; put('AirlockGlassShuttle', x, y); } else {
-      area[k] = A; if (c === 'S') put('ChairPilotSeat', x, y, fy > 0 ? 1 : 0); if (c === 'C') put('ComputerComms', x, y); if (c === 'F') put('MedkitFilled', x, y);
+    if (c === ' ') return; const x = hx + rx, y = top + ry, k = y * w + x; cells.push(k); floor[k] = idx(floors, { supplyShuttle: 'FloorSteelMini', raider: 'FloorDark' }[name.id] ?? 'FloorShuttleBlue');
+    if (c === '#') wall[k] = idx(walls, name.id === 'raider' ? 'WallPlastitanium' : 'WallShuttle'); else if (c === 'W') wall[k] = idx(walls, name.id === 'raider' ? 'ReinforcedPlasmaWindow' : 'ShuttleWindow'); else if (c === 'D') { ship = k; put(name.id === 'raider' ? 'AirlockExternalShuttleSyndicateLocked' : 'AirlockGlassShuttle', x, y); } else {
+      area[k] = A; if (c === 'S') put('ChairPilotSeat', x, y, fy > 0 ? 1 : 0); if (c === 'C') put(name.id === 'raider' ? 'ComputerShuttleSyndie' : 'ComputerComms', x, y); if (c === 'B') put('NuclearBomb', x, y); if (c === 'P') put('NukeCodePaper', x, y); if (c === 'T') put('SuitStorageSyndie', x, y); if (c === 'F') put('MedkitFilled', x, y);
       if (c === 'L') { const s = DIRS.findIndex(([a, b]) => { const q = rows[ry + b]?.[rx + a]; return q === '#' || q === 'W'; }); put('Poweredlight', x, y, [1, 0, 3, 2][Math.max(0, s)]); }
     }
   }));
@@ -68,6 +71,20 @@ function freight(m: StationMap): Berth | null {
     const [ox, oy] = DIRS[d], i = (e.y - oy) * w + e.x - ox, o = (e.y + oy) * w + e.x + ox; if (!m.area[i] || m.wall[i] || m.floor[o] || m.wall[o]) continue;
     for (const plan of variants(FREIGHT)) { const rows = turned(plan, d); let sx = 0, sy = 0; rows.forEach((s, y) => { const x = s.indexOf('D'); if (x >= 0) { sx = e.x + ox - x; sy = e.y + oy - y; } }); if (sx < 1 || sy < 1 || sx + rows[0].length > w - 1 || sy + rows.length > h - 1) continue;
       let clear = true; for (let y = 0; y < rows.length && clear; y++) for (let x = 0; x < rows[0].length; x++) { const k = (sy + y) * w + sx + x; if (m.floor[k] || m.wall[k] || taken.has(k)) { clear = false; break; } } if (clear) return { rows, d, gx: e.x, gy: e.y, sx, sy }; }
+  }
+  return null;
+}
+
+/** Where uninvited guests tie up: an outside door nobody watches, as far from the evacuation lounge as it can be, or a stretch of quiet hull with a new door cut in it. */
+function raider(m: StationMap): Berth | null {
+  const { w } = m, h = m.dock?.rows ?? m.supply?.rows ?? m.h, taken = new Set(m.entities.map((e) => e.y * w + e.x)); for (const d of [m.dock, m.supply]) for (const c of d?.cells ?? []) taken.add(c + d!.off); for (const c of m.yard?.cells ?? []) taken.add(c);
+  const used = [m.dock?.gate, m.supply?.gate, m.yard?.gate], far = (k: number) => (m.dock ? Math.hypot((k % w) - (m.dock.gate % w), Math.floor(k / w) - Math.floor(m.dock.gate / w)) : 0), doors = new Set(m.entities.filter((e) => /^AirlockExternal/.test(e.p)).map((e) => e.y * w + e.x)), list: { k: number; d: number; cost: number }[] = [];
+  for (let k = 0; k < w * h; k++) { const x = k % w, y = Math.floor(k / w), door = doors.has(k); if (x < 2 || y < 2 || x > w - 3 || y > h - 3 || used.includes(k) || (door ? false : wallKindOf(m.walls[m.wall[k] - 1]) !== 1 || taken.has(k))) continue;
+    for (let d = 0; d < 4; d++) { const [ox, oy] = DIRS[d], i = k - oy * w - ox, o = k + oy * w + ox, a = m.area[i]; if (!a || !m.floor[i] || m.wall[i] || m.floor[o] || m.wall[o] || (!door && (!m.areas[a - 1].maint || taken.has(i)))) continue; list.push({ k, d, cost: (door ? 0 : 500) + (m.areas[a - 1].maint ? 0 : 60) - far(k) }); } }
+  list.sort((a, b) => a.cost - b.cost || a.k - b.k);
+  for (const c of list) for (const plan of RAIDER) for (const v of variants(plan)) {
+    const rows = turned(v, c.d), [ox, oy] = DIRS[c.d]; let sx = 0, sy = 0; rows.forEach((s, y) => { const x = s.indexOf('D'); if (x >= 0) { sx = (c.k % w) + ox - x; sy = Math.floor(c.k / w) + oy - y; } }); if (sx < 1 || sy < 1 || sx + rows[0].length > w - 1 || sy + rows.length > h - 1) continue;
+    let clear = true; for (let y = 0; y < rows.length && clear; y++) for (let x = 0; x < rows[0].length; x++) { const k = (sy + y) * w + sx + x; if (m.floor[k] || m.wall[k] || taken.has(k)) { clear = false; break; } } if (clear) return { rows, d: c.d, gx: c.k % w, gy: Math.floor(c.k / w), sx, sy };
   }
   return null;
 }

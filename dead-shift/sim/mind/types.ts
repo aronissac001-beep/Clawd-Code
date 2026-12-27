@@ -23,13 +23,13 @@ export interface Percepts { people: SeenPerson[]; beasts: SeenBeast[]; things: S
 /** How it feels to be this body right now: what a player reads off their own screen. */
 export interface Feel {
   x: number; y: number; hp: number; tired: number; state: 0 | 1 | 2; down: boolean; alerts: string[]; foe: string; busy: boolean; seat: number; inside: number; pulling: number; /** What is left in a machine's battery, in per cent. */ power: number; active: 0 | 1; /** Somebody is playing within earshot. */ music: boolean; combat: boolean; cuffed: boolean; free: number; /** What they are now. */ zombie: boolean;
-  hands: (Item | null)[]; worn: Record<string, Item>; channels: string[]; offer: { from: string; id: number; item: Item } | null;
+  hands: (Item | null)[]; worn: Record<string, Item>; channels: string[]; offer: { from: string; id: number; item: Item } | null; /** Which way a pinpointer points, and which of four marks its needle is on. */ pin: { a: number; d: 0 | 1 | 2 | 3 } | null;
 }
 export interface Heard { from: number; name: string; text: string; ch: string; near: boolean }
 export interface Scan { name: string; state: number; total: number; dmg: Record<string, number>; blood: number; bleed: number }
 
 /** What the other side wants of somebody. Goals carry only what a player reads on their own screen. */
-export interface Orders { tc: number; words: string[]; goals: { k: string; item: string; who: string; done: boolean }[]; shop: { id: string; item: string; cost: number; left: number }[]; /** Whose side they have come down on, who else is on it as far as they were told, and for how long. */ side?: { k: 'infected' | 'zombie' | 'headrev' | 'rev'; mates: string[]; /** Who leads it. */ lead: string[]; ready: boolean; age: number } }
+export interface Orders { tc: number; words: string[]; goals: { k: string; item: string; who: string; done: boolean }[]; shop: { id: string; item: string; cost: number; left: number }[]; /** Whose side they have come down on, who else is on it as far as they were told, and for how long. */ side?: { k: 'infected' | 'zombie' | 'headrev' | 'rev' | 'raider'; mates: string[]; /** Who leads it. */ lead: string[]; ready: boolean; age: number } }
 
 /** Everything a mind may do. Each of these goes through the same rules as a player's tap. */
 export interface Body {

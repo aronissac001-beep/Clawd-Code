@@ -32,7 +32,7 @@ test('nobody else is ever told who the traitor is', () => {
 test('the shop: 20 crystals, honest change, no credit, and nothing for the loyal', () => {
   const { r, a, b } = two(), o = turn(r, a), dear = r.round.shop(o).filter((i) => i.cost > 0 && i.cost <= 20).sort((x, y) => y.cost - x.cost); expect(o.tc).toBe(20);
   a.act({ t: 'buy', id: dear[0].id }); run(r, 2); expect(o.tc).toBe(20 - dear[0].cost); const has = [...r.w.ents.values()].some((e) => e.p === dear[0].item); expect(has).toBe(true);
-  const over = r.round.shop(o).find((i) => i.cost > 20)!; o.tc = 20; expect(r.round.buy(a.me, over.id)).not.toBe(''); expect(o.tc).toBe(20);
+  o.tc = dear[0].cost - 1; expect(r.round.buy(a.me, dear[0].id)).not.toBe(''); expect(o.tc).toBe(dear[0].cost - 1);
   o.tc = 0; expect(r.round.buy(a.me, dear[1].id)).not.toBe(''); expect(r.round.buy(b.me, dear[1].id)).not.toBe('');
 });
 

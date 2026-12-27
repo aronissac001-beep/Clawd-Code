@@ -1,5 +1,6 @@
 // One bot's mind: senses in, memory, needs, a choice of what to do, a plan to do it, and
 // reflexes that interrupt all of that. It can reach nothing but its Body (see types.ts).
+import { redSuit } from './sides.ts';
 import { PROTOS, isSolid } from '../content.ts';
 import rules from '../../content/ours/round.json' with { type: 'json' };
 import { wallKindOf } from '../map.ts';
@@ -115,7 +116,7 @@ export class Mind {
       if (q.zombie) { // whoever that was, it is not them any more
         if (this.f.zombie) continue; const a = this.plan.areaAt(q.x, q.y) || this.area, f = m.note('undead', { who: q.name, x: q.x, y: q.y, area: a, src: 'saw', s: q.dead ? 'dead' : q.out ? 'out' : 'up', v: q.id }); if (f.n === 1) this.shock(30); for (const k of ['dead', 'hurt', 'person', 'wanted']) { const o = m.has(k, q.name, '', 0); if (o) m.drop(o); } continue;
       }
-      const area = this.plan.areaAt(q.x, q.y); if (this.f.zombie) { m.met(q, area, 'warm'); continue; } eye(this, q, area); const doing = q.dead ? 'dead' : q.out ? 'out cold' : q.down ? 'on the floor' : q.holds[0] ? `holding ${PROTOS[q.holds[0]]?.name ?? 'something'}` : q.seated ? 'sitting' : 'walking about';
+      const area = this.plan.areaAt(q.x, q.y); if (this.f.zombie) { m.met(q, area, 'warm'); continue; } if (redSuit(q) && this.orders?.side?.k !== 'raider') { m.met(q, area, 'armed'); if (!q.dead && !q.out) { const f = m.note('beast', { who: 'operative', what: 'operative', x: q.x, y: q.y, area, src: 'saw', s: 'up', v: q.id }); if (f.n === 1) this.shock(30); } continue; } eye(this, q, area); const doing = q.dead ? 'dead' : q.out ? 'out cold' : q.down ? 'on the floor' : q.holds[0] ? `holding ${PROTOS[q.holds[0]]?.name ?? 'something'}` : q.seated ? 'sitting' : 'walking about';
       if (q.name !== 'Someone' && q.name !== 'Unknown') m.met(q, area, doing);
       if (q.metal) { if (q.dead || q.out || q.dented) m.note('scrap', { who: q.name, x: q.x, y: q.y, area, src: 'saw', s: q.dead || q.out ? 'out' : 'dented' }); else { const s = m.has('scrap', q.name, '', 1); if (s) m.drop(s); } continue; }
       if (q.dead) { const f = m.note('dead', { who: q.name, x: q.x, y: q.y, area, src: 'saw', v: q.id }); if (f.n === 1) { this.shock(25); overBody(this, q); } const h = m.has('hurt', q.name); if (h) m.drop(h); }
@@ -126,6 +127,7 @@ export class Mind {
     this.beasts = p.beasts; for (const q of p.beasts) if (q.wild && !this.f.zombie) { const f = m.note('beast', { who: q.kind, what: q.what, x: q.x, y: q.y, area: this.plan.areaAt(q.x, q.y) || this.area, src: 'saw', s: q.dead ? 'dead' : 'up', v: q.id }); if (f.n === 1 && !q.dead) this.shock(q.tough > 150 ? 26 : 12); }
     const darkIn = new Map<string, number>();
     for (const t of p.things) {
+      const was = m.things.get(t.id); if (was && !PROTOS[t.p]?.item && (Math.floor(was.x) !== Math.floor(t.x) || Math.floor(was.y) !== Math.floor(t.y))) this.way.forget(Math.floor(was.y) * this.plan.w + Math.floor(was.x)); // it was moved, so where it stood is clear
       m.see(t); const d = PROTOS[t.p]; if (!d || d.door) continue; const k = Math.floor(t.y) * this.plan.w + Math.floor(t.x);
       if (!d.item && isSolid(d) && this.plan.base[k]) this.way.learn(k, t.s & T.open ? 1 : /^Crate/.test(t.p) ? 6 : 0, this.now + (/^Crate/.test(t.p) ? 25 : 150));
       if (d.power && !/^(APC|SMES|Sub)/.test(t.p)) { const a = this.placeOf(t.x, t.y); darkIn.set(a, Math.max(darkIn.get(a) ?? 0, t.s & T.dark ? 1 : 2)); }

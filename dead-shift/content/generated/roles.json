@@ -1,0 +1,58 @@
+{
+ "Operative": {
+  "equipment": {
+   "jumpsuit": "ClothingUniformJumpsuitOperative",
+   "back": "ClothingBackpackDuffelSyndicate",
+   "mask": "ClothingMaskGasSyndicate",
+   "eyes": "ClothingEyesHudSyndicate",
+   "ears": "ClothingHeadsetAltSyndicate",
+   "gloves": "ClothingHandsGlovesCombat",
+   "outer": "ClothingOuterHardsuitSyndie",
+   "shoes": "ClothingShoesBootsMagSyndie",
+   "id": "SyndiOperativePDA",
+   "pocket2": "PlushieCarp",
+   "belt": "ClothingBeltMilitaryWebbing"
+  },
+  "back": [
+   "WeaponPistolViper",
+   "PinpointerSyndicateNuclear",
+   "DeathAcidifierImplanter"
+  ],
+  "hands": []
+ },
+ "OperativeLeader": {
+  "equipment": {
+   "id": "SyndiCommanderPDA",
+   "neck": "SyndicateWhistle",
+   "outer": "ClothingOuterHardsuitSyndieCommander"
+  },
+  "back": [
+   "WeaponPistolViper",
+   "PinpointerSyndicateNuclear",
+   "DeathAcidifierImplanter"
+  ],
+  "hands": [
+   "NukeOpsDeclarationOfWar"
+  ]
+ },
+ "OperativeMedic": {
+  "equipment": {
+   "eyes": "ClothingEyesHudSyndicateAgent",
+   "outer": "ClothingOuterHardsuitSyndieMedic",
+   "id": "SyndiCorpsmanPDA",
+   "belt": "ClothingBeltMilitaryWebbingMedFilled"
+  },
+  "back": [
+   "SyndiHypo",
+   "SawAdvanced",
+   "Cautery",
+   "CombatKnife",
+   "WeaponPistolViper",
+   "PinpointerSyndicateNuclear",
+   "HandheldHealthAnalyzer",
+   "CombatMedipen",
+   "DeathAcidifierImplanter"
+  ],
+  "hands": []
+ }
+}

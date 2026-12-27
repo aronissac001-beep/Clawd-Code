@@ -25,7 +25,7 @@ export function* go(m: Mind, x: number, y: number, r = 1.3, run = false): Task {
     if (!p.length) return true;
     m.route = p; m.run = run; m.arrived = false; while (m.route.length) yield 3; if (m.arrived) continue;
     if (m.f.zombie && /locked|dead|danger/.test(m.why)) { const W = m.plan.w, k = m.blockedBy, id = yield* doorAt(m, (k % W) + 0.5, Math.floor(k / W) + 0.5); if (id) { m.body.act({ t: 'tap', id }); yield* busy(m); yield 10; m.way.forget(k); } continue; }
-    if (m.why === 'locked' && m.way.burgle) { const W = m.plan.w, k = m.blockedBy, [dx, dy] = [(k % W) + 0.5, Math.floor(k / W) + 0.5], c = yield* hold(m, /^(AccessBreaker|SyndicateJawsOfLife)/); if (c) { const id = yield* doorAt(m, dx, dy); if (id) { m.body.act({ t: 'tap', id }); yield* busy(m); yield 14; m.way.forget(k); m.way.broken.add(k); yield* stow(m, false); } } }
+    if (m.why === 'locked' && m.way.burgle) { const W = m.plan.w, k = m.blockedBy, [dx, dy] = [(k % W) + 0.5, Math.floor(k / W) + 0.5], c = (yield* hold(m, /^SyndicateJawsOfLife/)) ?? (yield* hold(m, /^AccessBreaker/)); if (c) { const id = yield* doorAt(m, dx, dy); if (id) { m.body.act({ t: 'tap', id }); yield* busy(m); yield 14; m.way.forget(k); m.way.broken.add(k); yield* stow(m, false); } } }
     // Forcing a shutter lets the air out for everybody: only to get out of bad air, or dressed for it.
     if (m.why === 'dead' || (m.why === 'danger' && (m.f.alerts.some((a) => /lowpress|breath|swelter|fire/.test(a)) || (m.brave && (dressed(m) || m.mem.has('shuttle', '', '', 1)?.s === 'docked'))))) yield* force(m);
     yield 4;
@@ -45,7 +45,7 @@ const dressed = (m: Mind) => /Hardsuit|SuitEmergency/.test(m.f.worn.outer?.p ?? 
 /** Doors are not in what they track, so they look at the one in front of them. */
 function* doorAt(m: Mind, x: number, y: number): Task<number> { yield 2; return m.body.door(x, y); }
 export function* goTo(m: Mind, area: string, run = false): Task {
-  area = m.plan.real(area); const t = m.plan.tiles.get(area); if (!t || (!m.brave && m.area !== area && m.mem.of('fire', 30).some((f) => f.area === area && m.now - f.t < 120))) return false; if (m.area === area && !run) return true;
+  if (area === 'raider' && m.orders?.side?.k !== 'raider') return false; area = m.plan.real(area); const t = m.plan.tiles.get(area); if (!t || (!m.brave && m.area !== area && m.mem.of('fire', 30).some((f) => f.area === area && m.now - f.t < 120))) return false; if (m.area === area && !run) return true;
   for (let i = 0; i < 4; i++) { const k = m.r.pick(t); if (m.way.risky(k, m.now)) continue; if (yield* go(m, (k % m.plan.w) + 0.5, Math.floor(k / m.plan.w) + 0.5, 0.7, run)) return true; if (m.why === 'locked') return false; }
   return false;
 }
@@ -75,6 +75,7 @@ export function* free(m: Mind): Task {
 /** Puts what is in use away in the backpack, or on the belt, or down. */
 export function* stow(m: Mind, dropIt = true): Task {
   m.f = m.body.feel(); const i = active(m); if (!i) return true; const mine = (p: string) => !!m.orders?.goals.some((g) => g.item === p) || m.got.includes(p) || (m.got.length > 0 && PROTOS[p]?.contraband?.level === 'Syndicate'), prize = mine(i.p); if (prize) dropIt = false; const bag = [m.f.worn.belt, m.f.worn.back].filter((b): b is Item => !!b && !!PROTOS[b.p]?.storage);
+  if (PROTOS[i.p]?.gun && PROTOS[i.p].clothing?.slots.includes('suitstorage') && m.f.worn.outer && !m.f.worn.suitstorage && m.body.act({ t: 'move', id: i.id, to: { k: 'slot', s: 'suitstorage' } })) { yield 4; return true; }
   if (!/Trash$|^Eggshells|^TrashBanana/.test(i.p) || !dropIt) for (const b of bag) if (m.body.act({ t: 'move', id: i.id, to: { k: 'store', id: b.id } })) { m.own.set(i.id, { ...i, in: b.id }); yield 4; return true; }
   // What they were sent to steal, or bought for it, goes in a pocket if the bag is full, and nowhere else.
   if (prize) for (const s of ['pocket1', 'pocket2']) { const old = m.f.worn[s]; if (old && mine(old.p)) continue; if (old) { m.body.act({ t: 'move', id: old.id, to: { k: 'floor', x: m.f.x, y: m.f.y } }); yield 3; } if (m.body.act({ t: 'move', id: i.id, to: { k: 'slot', s } })) { yield 4; return true; } }

@@ -1,5 +1,6 @@
 // What to do next. Everything somebody could do is given a score from their needs, duty, orders,
 // friends, grudges and fears, weighed by who they are. Each points at the memories behind it.
+import { defuse, raid } from './raid.ts';
 import { horde, sides } from './sides.ts';
 import { level } from './duties.ts';
 import { chassis, overhead } from './silicon.ts';
@@ -20,7 +21,7 @@ const bad = (m: Mind, a: string) => [...m.mem.facts.values()].some((f) => (HOT.t
 /** The shuttle is at the dock. The last minute and a half, or once aboard, is no time for chores: get on, stay on, and keep breathing. */
 export function goals(m: Mind): Goal[] {
   if (m.f.zombie) return wants(m); const all = wants(m), ship = m.mem.has('shuttle', '', '', 5), on = m.area === 'evacShuttle'; if (ship?.s !== 'docked' || m.body.kind === 'ai' || !(on || m.now - ship.t > 85)) return all;
-  return all.filter((g) => /^(aboard|evac|dead|flee|tank|comply|escape|plot|avoid|fight)/.test(g.id) || (!on && /^(slip|bolt|run|carry|drag)/.test(g.id)));
+  return all.filter((g) => /^(aboard|evac|dead|raid|flee|tank|comply|escape|plot|avoid|fight)/.test(g.id) || (!on && /^(slip|bolt|run|carry|drag)/.test(g.id)));
 }
 function wants(m: Mind): Goal[] {
   const out: Goal[] = [], n = m.nature, t = n.trait, al = m.f.alerts, mem = m.mem;
@@ -36,6 +37,7 @@ function wants(m: Mind): Goal[] {
   };
   const need = (what: string) => mem.note('need', { what, src: 'felt' });
   if (m.f.zombie) { horde(m, add as Offer); return out; }
+  if (m.orders?.side?.k === 'raider') { raid(m, add as Offer); return out; }
   if (m.body.kind === 'ai') { overhead(m, add as Offer); return out; }
   danger(m, add, need); if (m.body.kind) { chassis(m, add as Offer); shift(m, add); if (m.caretaker) return out; orders(m, add); duties(m, add); return out; }
   if (m.f.hp >= 2 || al.includes('bleed') || al.includes('bleeding')) heal(m, add, need);
@@ -43,7 +45,7 @@ function wants(m: Mind): Goal[] {
   const starving = al.includes('starving'), peckish = al.includes('peckish') || starving, parched = al.includes('parched'), thirsty = al.includes('thirsty') || parched;
   if (peckish || m.now > m.appetite) add({ id: 'eat', name: 'Get something to eat', score: starving ? 86 : peckish ? 64 : 47, why: starving ? 'starving' : 'hungry', cites: [need('hungry')], kind: 'eat', run: (m) => part(m, 'Eat', eat(m)), cool: 60 });
   if (thirsty || m.now > m.thirst) add({ id: 'drink', name: 'Get something to drink', score: parched ? 88 : thirsty ? 66 : 46, why: parched ? 'parched' : 'thirsty', cites: [need('thirsty')], kind: 'eat', run: (m) => part(m, 'Drink', drink(m)), cool: 60 });
-  sides(m, add as Offer); shift(m, add); if (m.f.cuffed) return out; tank(m, add, need);
+  sides(m, add as Offer); defuse(m, add as Offer); shift(m, add); if (m.f.cuffed) return out; tank(m, add, need);
   if (m.caretaker) { caretake(m, add, need); return out; }
   orders(m, add); duties(m, add); people(m, add, need); habits(m, add, need); return out;
 }
@@ -150,7 +152,7 @@ function* chat(m: Mind, who: string): Task { if (!(yield* find(m, who, 1.9))) re
 function* hangout(m: Mind): Task { const open = SOCIAL.filter((a) => !m.nature.shuns(a) && !bad(m, a)); const known = m.mem.of('person', 30).filter((f) => open.includes(f.area)).map((f) => f.area); const a = known.length && m.dice(0.7) ? m.r.pick(known) : m.r.pick(open.length ? open : SOCIAL); if (!(yield* goTo(m, a))) return false; if (m.dice(0.6)) yield* sit(m); m.lonely = Math.max(0, m.lonely - 30); yield* pause(m, m.r.range(20, 50)); return true; }
 function* rest(m: Mind): Task { m.rested = m.now; if (!seat(m) || m.dice(0.4)) yield* goTo(m, m.r.pick(SOCIAL.filter((a) => !bad(m, a)))); const ok = yield* sit(m, /./); yield* pause(m, m.r.range(20, 45) * (1.6 - m.trait('diligence') / 100)); m.rested = m.now; m.stress = Math.max(5, m.stress - 12); return ok; }
 function* look(m: Mind, area: string): Task {
-  if (area) { if (!(yield* goTo(m, area))) return false; } else { const list = [...m.plan.tiles.keys()].filter((q) => !bad(m, q) && !/^(engine|crystal|solar|vault|ai|armoury|pod|arrivalsShuttle)/.test(q) && (!m.plan.maint(q) || m.trait('bravery') + m.trait('curiosity') > 120) && !m.nature.shuns(q)); let ok = false; for (let i = 0; i < 4 && !ok; i++) ok = yield* goTo(m, m.r.pick(list)); if (!ok) return false; }
+  if (area) { if (!(yield* goTo(m, area))) return false; } else { const list = [...m.plan.tiles.keys()].filter((q) => !bad(m, q) && !/^(engine|crystal|solar|vault|ai|armoury|pod|arrivalsShuttle|raider)/.test(q) && (!m.plan.maint(q) || m.trait('bravery') + m.trait('curiosity') > 120) && !m.nature.shuns(q)); let ok = false; for (let i = 0; i < 4 && !ok; i++) ok = yield* goTo(m, m.r.pick(list)); if (!ok) return false; }
   m.look(); const p = m.here.find((q) => !q.dead); if (p && m.dice(0.5)) m.body.examine(p.id); yield* pause(m, m.r.range(3, 9)); return true; }
 function* words(m: Mind, who: string): Task { if (!(yield* find(m, who, 2))) return false; m.tell(['insult'], { who }, { to: who }); m.mem.feel(who, { grudge: -18 }); yield* pause(m, 6); return true; }
 function* watch(m: Mind, who: string): Task { const end = m.now + 25; while (m.now < end) { m.look(); const p = seeing(m, who); if (!p) break; if (Math.hypot(p.x - m.f.x, p.y - m.f.y) > 6) yield* go(m, p.x, p.y, 5); m.body.examine(p.id); yield 40; } return true; }

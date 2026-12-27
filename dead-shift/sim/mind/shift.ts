@@ -83,8 +83,8 @@ function tattle(m: Mind) {
 
 /** Command send for the shuttle when the station is past saving, or the shift has gone on long enough. */
 function boss(m: Mind, add: Add) {
-  if (!/^(Captain|HeadOfPersonnel|HeadOfSecurity)$/.test(m.body.job) || m.mem.has('shuttle', '', '', 1)?.s === 'called' || m.mem.has('shuttle', '', '', 1)?.s === 'docked' || m.now < 900 && !m.mem.of('beast', 45).some((f) => f.who === 'dragon')) return;
-  const dead = m.mem.of('dead', 20).length, holes = m.mem.of('breach', 30).length, up = m.mem.of('undead', 30).length, bad = up * 14 + dead * 9 + holes * 6 + m.mem.of('fire', 30).length * 5 + (m.mem.of('beast', 45).some((f) => f.who === 'dragon' && f.s !== 'dead') ? 24 : 0), late = Math.max(0, m.now / 60 - (m.body.short ? 32 : 62)), order = m.mem.has('asked', '', 'shuttle'); const n = bad + late * 3 + (order ? 45 : 0) - m.trait('bravery') / 10; if (n < 30) return;
+  if (!/^(Captain|HeadOfPersonnel|HeadOfSecurity)$/.test(m.body.job) || m.mem.has('shuttle', '', '', 1)?.s === 'called' || m.mem.has('shuttle', '', '', 1)?.s === 'docked' || m.now < 900 && !m.mem.of('beast', 45).some((f) => /dragon|operative/.test(f.who)) && !m.mem.has('event', '', 'bomb', 0)) return;
+  const dead = m.mem.of('dead', 20).length, holes = m.mem.of('breach', 30).length, up = m.mem.of('undead', 30).length, bad = up * 14 + dead * 9 + holes * 6 + m.mem.of('fire', 30).length * 5 + (m.mem.of('beast', 45).some((f) => /dragon|operative/.test(f.who) && f.s !== 'dead') ? 24 : 0) + (m.mem.has('event', '', 'bomb', 0) && m.now - m.mem.has('event', '', 'bomb', 0)!.t < 400 ? 60 : 0), late = Math.max(0, m.now / 60 - (m.body.short ? 32 : 62)), order = m.mem.has('asked', '', 'shuttle'); const n = bad + late * 3 + (order ? 45 : 0) - m.trait('bravery') / 10; if (n < 30) return;
   add({ id: 'callshuttle', name: 'Call the shuttle', score: 60 + Math.min(40, n / 2), why: up > 1 ? 'the dead are walking' : dead > 2 ? 'too many are dead' : holes > 2 ? 'the hull is coming apart' : order ? `${order.by} asked` : 'it has been a long shift', cites: [m.mem.of('dead', 20)[0] ?? order ?? m.mem.note('job', { what: m.body.job, src: 'read', by: 'the clock' })], run: (m) => part(m, 'Call the shuttle', (function* (): Task {
     const id = (yield* reach(m, /^ComputerComms/)) || (yield* reach(m, /^ComputerEmergencyShuttle/)); if (!id) return false; m.body.act({ t: 'tap', id }); yield 10; const s = m.body.panel(); if (s?.kind !== 'comms' || !s.ok || s.why) return false; yield* pause(m, 3); return m.body.act({ t: 'set', id, do: 'call', s: up > 1 ? 'the dead are walking' : dead > 2 ? 'too many of us are dead' : holes > 2 ? 'the hull is coming apart' : 'end of shift' });
   })()), cool: 240 });
@@ -187,13 +187,13 @@ function* shopping(m: Mind): Task {
     if (PROTOS[it.p]?.unwrap || PROTOS[it.p]?.implant) { yield* hold(m, it.id); m.body.act({ t: 'use' }); yield 4; yield* busy(m); m.f = m.body.feel(); } if (active(m)) yield* stow(m, false); yield 6; }
   m.orders = m.body.orders(); m.searched = false; return true;
 }
-const eyes = (m: Mind, but: string) => m.here.filter((p) => p.name !== but && !mate(m, p.name) && !p.dead && !p.out);
+const eyes = (m: Mind, but: string) => m.orders?.side?.k === 'raider' ? [] : m.here.filter((p) => p.name !== but && !mate(m, p.name) && !p.dead && !p.out);
 /** Goes in where they should not be able to. The door remembers nothing useful; a witness might. */
 function* sneak(m: Mind, area: string, x: number, y: number): Task { m.way.burgle = has(m, KEYS); try { for (let i = 0; i < 4; i++) { if (yield* go(m, x, y, 1.3)) return true; if (!m.way.burgle) return false; yield* pause(m, 3); } } finally { m.way.burgle = false; } void area; return false; }
 function* steal(m: Mind, item: string): Task { const ok = yield* theft(m, item); if (!m.mem.has('shuttle', '', '', 1) || !/^(hall|evac)/.test(m.area)) yield* slipOut(m); return ok; }
 /** The door may have shut behind them: whoever broke in can break out. */
 function* slipOut(m: Mind): Task { m.rummage(); m.way.burgle = has(m, KEYS); try { return (yield* goTo(m, 'hallN')) || (yield* goTo(m, 'hallS')); } finally { m.way.burgle = false; } }
-function* theft(m: Mind, item: string): Task {
+export function* theft(m: Mind, item: string): Task {
   const re = new RegExp(`^${item}$`), done = function* (): Task { yield* stow(m, false); m.orders = m.body.orders(); m.tellLater('alibi'); m.count('thefts'); return true; }, fail = (why: string) => { no(m, why); m.fails.set(item, (m.fails.get(item) ?? 0) + 1); return false; };
   const loose = lying(m, re)[0]; if (loose) { if (yield* pick(m, loose)) return yield* done(); }
   for (const f of m.plan.sources(re).filter((f) => !m.missed.has(-f.k))) {

@@ -259,6 +259,27 @@
   ]
  },
  {
+  "id": "operatives",
+  "title": "Operatives and the bomb",
+  "about": [
+   "NuclearBomb",
+   "NukeDisk",
+   "NukeCodePaper",
+   "NukeOps",
+   "SyndicateNuclear"
+  ],
+  "text": [
+   "Sometimes the Undersigned do not bother with secrets. They send a team in blood-red suits, on a boat of their own, with a bomb.",
+   "The bomb needs the authentication disk the Captain keeps. Without the disk it is a very heavy paperweight. Keep the disk moving, keep it guarded, and keep it out of an unlocked locker. Their pinpointers always point at it.",
+   "To arm it they need the disk, the code, and bolts in solid floor with five metres of floor on every side. Then the whole station hears where it is, and how long is left.",
+   "Anybody can disarm it. Tap the bomb, press Disarm it, and keep still for thirty seconds. Take friends, because the operatives will be standing next to it.",
+   "Pistols and batons do little against those suits. The armoury has guns that work.",
+   "They may declare war first. Then everybody gets time to prepare, they get more to spend, and no shuttle comes until it is over.",
+   "If you are one of them: buy what you need from the Role page of your PDA, read the paper with the code, and launch from the helm. The needle at the edge of your screen points at the disk. Drag the bomb ashore, bolt it down, arm it, and get back to the boat before the clock runs out.",
+   "Now and then one comes alone. Their code may be for the bomb in the station's own vault."
+  ]
+ },
+ {
   "id": "dead",
   "title": "When the dead walk",
   "about": [

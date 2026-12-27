@@ -75,4 +75,5 @@ What exists compared with Space Station 14. **Done** means finished for its scop
 | Sleeper agents | done | `SleeperAgents` | One or two late traitors, announced, alert goes to blue |
 | Opting in | done | own | Never, by chance or ask, and each hidden part can be refused |
 | Creatures | partial | SS14's `Mobs/NPCs`, `Player/dragon`, `pests`, `events` | Vermin, vent hordes, salvage fauna, carp, rat king, dragon with rifts, four pets, animals that wake up. 29 kinds. Fewer species than SS14; the crew's defence against a dragon is weaker than good players' |
-| Operatives, wizard, thief, changeling, xenoborgs, ninja, revenant and other visitors | missing |  | Milestone 6, later slices |
+| Operatives | partial | `NukeopsRule`, `LoneOpsSpawn`, `NukeSystem`, `WarDeclarator` | Boat, helm, bomb with disk, code and bolts, pinpointer, war, shop, commander, corpsman and operatives, five endings, and the lone operative. No reinforcement or cyborg purchases; the boat has one mooring |
+| Wizard, thief, changeling, xenoborgs, ninja, revenant and other visitors | missing |  | Milestone 6, later slices |

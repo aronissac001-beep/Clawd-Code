@@ -1853,6 +1853,40 @@
    "name": "mindbreaker toxin",
    "color": "#77b58e"
   },
+  "Omnizine": {
+   "med": 1,
+   "rate": 0.5,
+   "fx": [
+    {
+     "g": {
+      "Burn": -2,
+      "Toxin": -2,
+      "Airloss": -2,
+      "Brute": -2
+     }
+    }
+   ],
+   "name": "omnizine",
+   "color": "#fcf7f9"
+  },
+  "TranexamicAcid": {
+   "med": 1,
+   "rate": 0.5,
+   "fx": [
+    {
+     "k": "bleed",
+     "v": -1.5
+    },
+    {
+     "min": 15,
+     "d": {
+      "Bloodloss": 3
+     }
+    }
+   ],
+   "name": "tranexamic acid",
+   "color": "#ba7d7d"
+  },
   "JuiceBanana": {
    "plant": [
     [
@@ -2000,40 +2034,6 @@
    ],
    "name": "ichor",
    "color": "#f4692e"
-  },
-  "Omnizine": {
-   "med": 1,
-   "rate": 0.5,
-   "fx": [
-    {
-     "g": {
-      "Burn": -2,
-      "Toxin": -2,
-      "Airloss": -2,
-      "Brute": -2
-     }
-    }
-   ],
-   "name": "omnizine",
-   "color": "#fcf7f9"
-  },
-  "TranexamicAcid": {
-   "med": 1,
-   "rate": 0.5,
-   "fx": [
-    {
-     "k": "bleed",
-     "v": -1.5
-    },
-    {
-     "min": 15,
-     "d": {
-      "Bloodloss": 3
-     }
-    }
-   ],
-   "name": "tranexamic acid",
-   "color": "#ba7d7d"
   },
   "Stimulants": {
    "rate": 0.5,
@@ -3443,6 +3443,92 @@
    ],
    "name": "vestine",
    "color": "#435166"
+  },
+  "Puncturase": {
+   "med": 1,
+   "rate": 0.25,
+   "fx": [
+    {
+     "d": {
+      "Piercing": -2.5,
+      "Radiation": 0.05
+     }
+    },
+    {
+     "min": 12,
+     "d": {
+      "Blunt": 3
+     }
+    }
+   ],
+   "name": "puncturase",
+   "color": "#b9bf93"
+  },
+  "Pyrazine": {
+   "med": 1,
+   "rate": 0.1,
+   "fx": [
+    {
+     "d": {
+      "Heat": -1
+     }
+    },
+    {
+     "min": 20,
+     "d": {
+      "Slash": 0.5,
+      "Piercing": 0.5
+     }
+    },
+    {
+     "min": 15,
+     "p": 0.1,
+     "k": "vomit",
+     "v": 1
+    },
+    {
+     "min": 20,
+     "p": 0.2,
+     "k": "emote",
+     "v": 1,
+     "say": "Scream"
+    }
+   ],
+   "name": "pyrazine",
+   "color": "#aa4308"
+  },
+  "DexalinPlus": {
+   "med": 1,
+   "rate": 0.5,
+   "fx": [
+    {
+     "d": {
+      "Asphyxiation": -3.5,
+      "Bloodloss": -3
+     }
+    },
+    {
+     "with": [
+      [
+       "HeartbreakerToxin",
+       1,
+       1000000000
+      ]
+     ],
+     "k": "adjust",
+     "v": -3,
+     "to": "HeartbreakerToxin"
+    },
+    {
+     "min": 25,
+     "d": {
+      "Asphyxiation": 5,
+      "Cold": 3
+     }
+    }
+   ],
+   "name": "dexalin plus",
+   "color": "#4da0bd"
   },
   "Haloperidol": {
    "med": 1,
@@ -6664,39 +6750,6 @@
    "name": "doxarubixadone",
    "color": "#32cd32"
   },
-  "DexalinPlus": {
-   "med": 1,
-   "rate": 0.5,
-   "fx": [
-    {
-     "d": {
-      "Asphyxiation": -3.5,
-      "Bloodloss": -3
-     }
-    },
-    {
-     "with": [
-      [
-       "HeartbreakerToxin",
-       1,
-       1000000000
-      ]
-     ],
-     "k": "adjust",
-     "v": -3,
-     "to": "HeartbreakerToxin"
-    },
-    {
-     "min": 25,
-     "d": {
-      "Asphyxiation": 5,
-      "Cold": 3
-     }
-    }
-   ],
-   "name": "dexalin plus",
-   "color": "#4da0bd"
-  },
   "Synaptizine": {
    "med": 1,
    "rate": 0.5,
@@ -6839,26 +6892,6 @@
    "name": "lacerinol",
    "color": "#283332"
   },
-  "Puncturase": {
-   "med": 1,
-   "rate": 0.25,
-   "fx": [
-    {
-     "d": {
-      "Piercing": -2.5,
-      "Radiation": 0.05
-     }
-    },
-    {
-     "min": 12,
-     "d": {
-      "Blunt": 3
-     }
-    }
-   ],
-   "name": "puncturase",
-   "color": "#b9bf93"
-  },
   "Bruizine": {
    "med": 1,
    "rate": 0.25,
@@ -6899,39 +6932,6 @@
    ],
    "name": "diphenhydramine",
    "color": "#64ffe6"
-  },
-  "Pyrazine": {
-   "med": 1,
-   "rate": 0.1,
-   "fx": [
-    {
-     "d": {
-      "Heat": -1
-     }
-    },
-    {
-     "min": 20,
-     "d": {
-      "Slash": 0.5,
-      "Piercing": 0.5
-     }
-    },
-    {
-     "min": 15,
-     "p": 0.1,
-     "k": "vomit",
-     "v": 1
-    },
-    {
-     "min": 20,
-     "p": 0.2,
-     "k": "emote",
-     "v": 1,
-     "say": "Scream"
-    }
-   ],
-   "name": "pyrazine",
-   "color": "#aa4308"
   },
   "Insuzine": {
    "med": 1,

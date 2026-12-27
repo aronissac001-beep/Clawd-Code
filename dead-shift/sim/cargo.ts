@@ -86,7 +86,7 @@ export function cargoTick(w: World) {
 // ---- mail ----------------------------------------------------------------------------------
 /** Letters turn up at the mail teleporter, each for somebody aboard. */
 function post(w: World) {
-  const box = [...w.machines].map((id) => w.get(id)!).find((e) => e && /MailTeleporter/.test(e.p) && e.powered !== false); if (!box) return; const people = [...w.bodies].map((id) => w.get(id)!).filter((e) => e.body!.life.state !== 2 && e.body!.name); if (!people.length) return;
+  const box = [...w.machines].map((id) => w.get(id)!).find((e) => e && /MailTeleporter/.test(e.p) && e.powered !== false); if (!box) return; const people = w.crew().filter((e) => e.body!.life.state !== 2 && e.body!.name); if (!people.length) return;
   for (let i = Math.max(1, Math.floor(people.length / rules.peoplePerLetter)); i > 0; i--) { const to = w.rng.pick(people), big = w.rng.chance(0.25), e = w.create(big ? 'PackageDelivery' : 'LetterDelivery', ...scatter(w, box.x, box.y + 0.8, 0.35)); e.label = `for ${to.body!.name}, ${JOB[to.body!.job]?.name ?? to.body!.job}`; e.post = to.body!.name; }
   w.sound('mag_in', box.x, box.y, 0.7, 9);
 }

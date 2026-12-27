@@ -52,6 +52,7 @@ const VOICES: Record<string, [number, number, Voice]> = { // seconds, low-pass 0
   gust: [1.5, 0.09, (t, n) => Math.sin((t / 1.5) * Math.PI) * n() * (1.7 + 0.6 * Math.sin(t * 9))],
   charge: [0.9, 0.5, (t) => Math.min(1, t / 0.1) * Math.min(1, (0.9 - t) / 0.05) * Math.sin(2 * Math.PI * (260 * t + 420 * t * t)) * 0.32],
   siren: [1.4, 0.5, (t) => Math.min(1, t / 0.02) * Math.min(1, (1.4 - t) / 0.05) * saw(((t * 2.2) % 1 < 0.5 ? 620 : 480) * t) * 0.28],
+  klaxon: [0.9, 0.6, (t) => Math.min(1, t / 0.01) * Math.min(1, (0.9 - t) / 0.06) * (saw(311 * t) * 0.24 + saw((t < 0.45 ? 466 : 370) * t) * 0.24)],
   announce: [1.5, 0.5, (t) => [[0, 523], [0.22, 659], [0.44, 784]].reduce((a, [s, f]) => a + (t > s ? env(t - s, 0.01, 0.32) * (Math.sin(2 * Math.PI * f * t) * 0.3 + Math.sin(4 * Math.PI * f * t) * 0.08) : 0), 0)],
   alert: [1.6, 0.4, (t) => Math.min(1, t / 0.02) * Math.min(1, (1.6 - t) / 0.08) * (((t * 2.5) % 1) < 0.6 ? 1 : 0.15) * (saw(392 * t) * 0.18 + saw(466 * t) * 0.16)],
   briefing: [2.6, 0.3, (t, n) => [[0, 98], [0.55, 92.5], [1.1, 73.4]].reduce((a, [s, f]) => a + (t > s ? env(t - s, 0.02, 0.6) * (saw(f * t) * 0.24 + Math.sin(2 * Math.PI * f * 2 * t) * 0.16) : 0), 0) + env(t, 0.5, 0.5) * n() * 0.12],
