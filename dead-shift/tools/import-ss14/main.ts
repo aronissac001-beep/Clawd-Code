@@ -176,6 +176,7 @@ const translators: Record<string, Translate> = {
   ResearchDisk: (c, p) => { p.points = Number(c.points ?? 1000); },
   Stack: (c, p) => { p.stack = { type: c.stackType, count: c.count ?? 30 }; },
   Strap: (c, p) => { p.seat = { lying: c.position === 'Down' }; },
+  Material: (_c, p) => { (p as Raw).raw = true; },
   StaticPrice: (c, p) => { p.price = c.price; }, StackPrice: (c, p) => { p.unit = Number(c.price ?? 0); },
   ContainerFill: (c, p) => {
     for (const [slot, list] of Object.entries(c.containers ?? {})) {
@@ -534,6 +535,8 @@ const gen = join(root, 'content/generated');
 mkdirSync(gen, { recursive: true });
 const save = (name: string, data: unknown) => writeFileSync(join(gen, name), JSON.stringify(data, null, 1) + '\n');
 const sorted = <T,>(o: Record<string, T>) => Object.fromEntries(Object.entries(o).sort(([a], [b]) => (a < b ? -1 : 1)));
+// PricingSystem: a thing that is a raw material is worth what it is made of, and never its stack price as well.
+for (const p of Object.values(out) as Raw[]) if (p.raw) { delete p.raw; const n = Object.entries((p.mats ?? {}) as Record<string, number>).reduce((a, [k, v]) => a + v * Number(P.get('material', k)?.price ?? 0), 0); if (n) p.unit = Math.round(n * 1000) / 1000; else delete p.unit; }
 save('prototypes.json', sorted(out));
 // The hidden shop, with the makers' own prices. Words can be numbered lists in their data.
 {

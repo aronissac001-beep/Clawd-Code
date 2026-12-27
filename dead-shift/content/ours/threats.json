@@ -111,6 +111,26 @@
     0,
     10
    ]
+  },
+  {
+   "id": "sworn",
+   "odds": 0.15,
+   "cost": 60,
+   "crew": 10,
+   "from": [
+    240,
+    420
+   ]
+  },
+  {
+   "id": "rogue",
+   "odds": 0.1,
+   "cost": 100,
+   "crew": 15,
+   "from": [
+    300,
+    600
+   ]
   }
  ],
  "mid": [
@@ -204,6 +224,13 @@
    "from": 30,
    "crew": 20,
    "cost": 45
+  },
+  {
+   "id": "pirates",
+   "weight": 15,
+   "from": 20,
+   "crew": 15,
+   "cost": 75
   }
  ],
  "calm": {

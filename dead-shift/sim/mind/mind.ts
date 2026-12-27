@@ -144,7 +144,7 @@ export class Mind {
       if (e.k === 'told') { this.toast = e.text; this.toastAt = this.now; }
       else if (e.k === 'news' || e.k === 'record' || e.k === 'orders' || e.k === 'took' || e.k === 'cell') aware(this, e);
       else if (e.k === 'hit' && e.id !== this.body.id) {
-        if (!e.by || e.by === e.who) continue; const area = this.area, f = m.note('attack', { who: e.by, what: e.who, x, y, area, src: 'saw' }); if (f.n === 1) this.shock(18);
+        if (!e.by || e.by === e.who || (this.mem.has('event', '', 'doom', 0) && this.crew.some((q) => q.n === e.who && q.j === 'StationAi'))) continue; const area = this.area, f = m.note('attack', { who: e.by, what: e.who, x, y, area, src: 'saw' }); if (f.n === 1) this.shock(18);
         const o = m.of_(e.who); m.feel(e.by, { trust: -14, suspect: 18, fear: 22 - this.trait('bravery') / 6, like: o.like > 60 ? -20 : -8 });
       }
       else if (e.k === 'noise' && /explosion|glass_break|smash|gunshot|shotgun|metal_break|wind/.test(e.s)) { m.note('noise', { what: e.s, x: e.x, y: e.y, area: this.placeOf(e.x, e.y), src: 'heard', sure: 70 }); if (this.nature.has('jumpy')) this.shock(12); }

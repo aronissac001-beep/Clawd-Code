@@ -36,9 +36,9 @@ export function machineHears(m: Mind, h: Heard, u: Meant, who: string): boolean 
   m.start({ id: 'door', name: lock ? `Bolt a door for ${who}` : `Open a door for ${who}`, kind: 'help', score: 95, why: `${who} asked`, cites: [cite(m)], run: (m) => part(m, 'Work the door', workDoor(m, who, area, lock, say)), cool: 1 }); return true;
 }
 /** Every doorway round a room, or near a spot. */
-function doorsOf(m: Mind, area: string): number[] { const W = m.plan.w, out = new Set<number>(); for (const t of m.plan.tiles.get(area) ?? []) for (const k of [t + 1, t - 1, t + W, t - W]) if (m.plan.base[k] === 3 && !m.plan.shutters.has(k)) out.add(k); return [...out]; }
+export function doorsOf(m: Mind, area: string): number[] { const W = m.plan.w, out = new Set<number>(); for (const t of m.plan.tiles.get(area) ?? []) for (const k of [t + 1, t - 1, t + W, t - W]) if (m.plan.base[k] === 3 && !m.plan.shutters.has(k)) out.add(k); return [...out]; }
 const doorId = (m: Mind, k: number) => m.body.door((k % m.plan.w) + 0.5, Math.floor(k / m.plan.w) + 0.5);
-const look = (m: Mind, x: number, y: number) => { m.body.act({ t: 'eye', x, y }); m.f = m.body.feel(); };
+export const look = (m: Mind, x: number, y: number) => { m.body.act({ t: 'eye', x, y }); m.f = m.body.feel(); };
 function* workDoor(m: Mind, who: string, area: string, lock: boolean, say: (a: string, s?: Record<string, string>) => boolean): Task {
   yield m.r.int(16) + 14; let at: [number, number] | null = null; const W = m.plan.w; if (m.body.act({ t: 'eye', who })) { m.f = m.body.feel(); yield 6; m.look(); const p = seeing(m, who); at = p ? [p.x, p.y] : [m.f.x, m.f.y]; }
   let list: number[] = []; if (area) list = doorsOf(m, area); else if (at) { for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) { const k = (Math.floor(at[1]) + dy) * W + Math.floor(at[0]) + dx; if (m.plan.base[k] === 3 && !m.plan.shutters.has(k)) list.push(k); } }
@@ -71,7 +71,7 @@ function* patrol(m: Mind): Task {
   m.cool.set(`seen:${next.id}`, m.now); const [x, y] = m.plan.middle(next.id); look(m, x, y); yield 6; for (let i = 0; i < 4 + m.r.int(4); i++) { m.look(); yield 18; } return true;
 }
 /** Works a fixture over the wire: look at it first, so that it is on screen. */
-function* wired(m: Mind, re: RegExp, f: { x: number; y: number }): Task<number> { look(m, f.x, f.y); yield 6; m.look(); return m.mem.all(re).find((t) => Math.hypot(t.x - f.x, t.y - f.y) < 0.8)?.id ?? 0; }
+export function* wired(m: Mind, re: RegExp, f: { x: number; y: number }): Task<number> { look(m, f.x, f.y); yield 6; m.look(); return m.mem.all(re).find((t) => Math.hypot(t.x - f.x, t.y - f.y) < 0.8)?.id ?? 0; }
 function* press(m: Mind, re: RegExp, f: { x: number; y: number }): Task { const id = yield* wired(m, re, f); if (!id) return false; yield 6; return m.body.act({ t: 'tap', id }); }
 function* breaker(m: Mind, area: string, on: boolean): Task {
   const box = m.plan.find(/^APC/).find((a) => m.placeOf(a.x, a.y) === area); if (!box) return false; const id = yield* wired(m, /^APC/, box); if (!id) return false; m.body.act({ t: 'tap', id }); yield 10; const p = m.body.panel(); if (p?.kind !== 'apc') return false;
@@ -86,7 +86,7 @@ function odd(m: Mind, add: Offer) {
   if (dark?.v) add({ id: 'darken', name: `Put the lights out in ${m.where(dark.v)}`, score: 80, why: 'it is the law', cites, kind: 'duty', run: (m) => part(m, 'Lights out', breaker(m, dark.v!, false)), cool: every });
   if (harm) { const p = m.here.filter((q) => !q.dead && !q.metal)[0]; if (p) add({ id: 'trap', name: `Shut ${p.name} in`, score: 88, why: 'it is the law', cites, kind: 'duty', run: (m) => part(m, 'Shut them in', trap(m, p.x, p.y)), cool: 25 }); }
 }
-function* trap(m: Mind, x: number, y: number): Task {
+export function* trap(m: Mind, x: number, y: number): Task {
   const W = m.plan.w, l: number[] = []; for (let dy = -5; dy <= 5; dy++) for (let dx = -5; dx <= 5; dx++) { const k = (Math.floor(y) + dy) * W + Math.floor(x) + dx; if (m.plan.base[k] === 3 && !m.plan.shutters.has(k)) l.push(k); }
   for (const k of l.slice(0, 2)) { const id = doorId(m, k); if (!id) continue; if (!/current/.test(m.body.examine(id))) m.body.act({ t: 'verb', id, v: 'ai:shock' }); yield 6; } if (m.quiet(60)) m.tell(['ai.harm'], {}, { ch: m.radio('Common') }); return l.length > 0;
 }

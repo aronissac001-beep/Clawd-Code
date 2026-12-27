@@ -50,7 +50,8 @@
   "Supply",
   "Syndicate",
   "Binary",
-  "Xenoborg"
+  "Xenoborg",
+  "Freelance"
  ],
  "datasets": [
   "Adjectives",
@@ -765,6 +766,17 @@
    "NocturineHypo",
    "XenoborgRadioJammer",
    "XenoborgAccessBreaker"
+  ],
+  "pirates": [
+   "ClothingOuterHardsuitPirateEVA",
+   "ClothingOuterHardsuitPirateCap",
+   "ClothingHeadHelmetHardsuitPirateEVA",
+   "ClothingHeadHelmetHardsuitPirateCap",
+   "EnergyCutlass",
+   "ClothingHeadsetFreelance",
+   "WeaponRevolverPirate",
+   "PiratePDA",
+   "PirateIDCard"
   ]
  },
  "graphs": {

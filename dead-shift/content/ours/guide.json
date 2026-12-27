@@ -296,6 +296,33 @@
   ]
  },
  {
+  "id": "pirates",
+  "title": "Pirates",
+  "about": [
+   "AppraisalTool",
+   "EnergyCutlass",
+   "WeaponRevolverPirate"
+  ],
+  "text": [
+   "Sometimes a vessel nobody knows asks for money. Anybody who can use a communications computer can pay. The message says how much and how long.",
+   "If nobody pays, they come. They want things that sell: lockers with something in them, gold, medicine, weapons. They also like cargo computers, because the station's accounts are behind them. That takes half a minute and makes a lot of noise.",
+   "Lock up what you can, then stand between them and their boat. They are not here to kill everybody. They will shoot whoever is in the way."
+  ]
+ },
+ {
+  "id": "rogue",
+  "title": "When the AI is wrong",
+  "about": [
+   "APCBasic"
+  ],
+  "text": [
+   "The AI follows its laws. If it does not, it will not say so.",
+   "Look closely at a breaker box. One with a flat blue display that is slow to answer the buttons has somebody else in it. Cut the AI wire behind its panel and the box is lost to it.",
+   "Machines that howl are about to explode. Step back. If every door bolts at once, wait a minute.",
+   "If a countdown is announced, go to the core. The doors to it will open for anybody. It has braced itself, so bring friends and something heavy, or switch off its power and hope there is time."
+  ]
+ },
+ {
   "id": "changelings",
   "title": "Changelings",
   "about": [

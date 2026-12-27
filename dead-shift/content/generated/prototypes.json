@@ -7298,7 +7298,8 @@
   "grind": {},
   "hp": {
    "n": 50
-  }
+  },
+  "unit": 20
  },
  "BarSpoon": {
   "id": "BarSpoon",
@@ -44523,6 +44524,122 @@
    "charge": 2
   }
  },
+ "ClothingHeadHelmetHardsuitPirateCap": {
+  "id": "ClothingHeadHelmetHardsuitPirateCap",
+  "name": "pirate captain's hardsuit helmet",
+  "desc": "A special hardsuit helmet, made for the captain of a pirate ship.",
+  "sprite": [
+   {
+    "rsi": "Clothing/Head/Hardsuits/piratecaptainhelm.rsi",
+    "state": "icon"
+   },
+   {
+    "rsi": "Clothing/Head/Hardsuits/piratecaptainhelm.rsi",
+    "state": "icon-unshaded",
+    "glow": true
+   }
+  ],
+  "light": {
+   "radius": 7,
+   "energy": 3,
+   "color": "#f3ea9c",
+   "toggle": true,
+   "cone": true,
+   "on": false
+  },
+  "pressure": {
+   "high": 0.3,
+   "highAdd": 0,
+   "low": 1000,
+   "lowAdd": 0
+  },
+  "armor": {
+   "Blunt": 0.9,
+   "Slash": 0.9,
+   "Piercing": 0.9,
+   "Heat": 0.9
+  },
+  "breath": true,
+  "clothing": {
+   "slots": [
+    "head"
+   ],
+   "sprite": "Clothing/Head/Hardsuits/piratecaptainhelm.rsi",
+   "quickEquip": false,
+   "prefix": "off",
+   "visuals": {
+    "head": [
+     {
+      "state": "equipped-head"
+     },
+     {
+      "state": "equipped-head-unshaded",
+      "shader": "unshaded"
+     }
+    ]
+   }
+  },
+  "tags": [
+   "WhitelistChameleon"
+  ],
+  "hidesFace": "full",
+  "insulation": 0.6,
+  "battery": {
+   "max": 600,
+   "start": 600
+  },
+  "refill": {
+   "charge": 2
+  }
+ },
+ "ClothingHeadHelmetHardsuitPirateEVA": {
+  "id": "ClothingHeadHelmetHardsuitPirateEVA",
+  "name": "deep space EVA helmet",
+  "desc": "A deep space EVA helmet, very heavy but provides good protection.",
+  "sprite": [
+   {
+    "rsi": "Clothing/Head/Hardsuits/pirateeva.rsi",
+    "state": "icon"
+   }
+  ],
+  "pressure": {
+   "high": 0.3,
+   "highAdd": 0,
+   "low": 1000,
+   "lowAdd": 0
+  },
+  "breath": true,
+  "clothing": {
+   "slots": [
+    "head"
+   ],
+   "sprite": "Clothing/Head/Hardsuits/pirateeva.rsi",
+   "quickEquip": false,
+   "visuals": {
+    "head": [
+     {
+      "state": "equipped-head"
+     },
+     {
+      "state": "equipped-head-unshaded",
+      "shader": "unshaded"
+     }
+    ]
+   }
+  },
+  "armor": {
+   "Blunt": 0.9,
+   "Slash": 0.9,
+   "Piercing": 0.95,
+   "Heat": 0.9,
+   "Radiation": 0.25
+  },
+  "tags": [
+   "WhitelistChameleon"
+  ],
+  "hidesFace": "full",
+  "insulation": 0.6
+ },
  "ClothingHeadHelmetHardsuitRd": {
   "id": "ClothingHeadHelmetHardsuitRd",
   "name": "experimental research hardsuit helmet",
@@ -46416,6 +46533,40 @@
   "item": {
    "size": "Small",
    "sprite": "Clothing/Ears/Headsets/engineering.rsi"
+  },
+  "tags": [
+   "WhitelistChameleon"
+  ],
+  "price": 10,
+  "layers": [],
+  "comps": [
+   "Headset"
+  ]
+ },
+ "ClothingHeadsetFreelance": {
+  "id": "ClothingHeadsetFreelance",
+  "name": "freelancer headset",
+  "desc": "This is used by a roaming group of freelancers.",
+  "sprite": [
+   {
+    "rsi": "Clothing/Ears/Headsets/freelance.rsi",
+    "state": "icon"
+   }
+  ],
+  "depth": "Items",
+  "clothing": {
+   "slots": [
+    "ears"
+   ],
+   "sprite": "Clothing/Ears/Headsets/freelance.rsi",
+   "quickEquip": true
+  },
+  "headset": [
+   "Freelance"
+  ],
+  "item": {
+   "size": "Small",
+   "sprite": "Clothing/Ears/Headsets/freelance.rsi"
   },
   "tags": [
    "WhitelistChameleon"
@@ -53089,6 +53240,132 @@
   "layers": [],
   "insulation": 0.05,
   "suitStore": true,
+  "comps": [
+   "TemperatureProtection",
+   "Geiger"
+  ]
+ },
+ "ClothingOuterHardsuitPirateCap": {
+  "id": "ClothingOuterHardsuitPirateCap",
+  "name": "pirate captain's hardsuit",
+  "desc": "An ancient armored hardsuit, perfect for defending against space scurvy and toolbox-wielding scallywags.",
+  "sprite": [
+   {
+    "rsi": "Clothing/OuterClothing/Hardsuits/piratecaptain.rsi",
+    "state": "icon"
+   }
+  ],
+  "depth": "Items",
+  "item": {
+   "size": "Huge",
+   "shape": [
+    [
+     0,
+     0,
+     3,
+     3
+    ]
+   ],
+   "sprite": "Clothing/OuterClothing/Hardsuits/piratecaptain.rsi"
+  },
+  "clothing": {
+   "slots": [
+    "outer"
+   ],
+   "sprite": "Clothing/OuterClothing/Hardsuits/piratecaptain.rsi",
+   "quickEquip": true
+  },
+  "pressure": {
+   "high": 0.02,
+   "highAdd": 0,
+   "low": 1000,
+   "lowAdd": 0
+  },
+  "armor": {
+   "Blunt": 0.7,
+   "Slash": 0.8,
+   "Piercing": 0.85,
+   "Heat": 0.4,
+   "Caustic": 0.75
+  },
+  "speed": 0.8,
+  "hood": "ClothingHeadHelmetHardsuitPirateCap",
+  "price": 0,
+  "tags": [
+   "Hardsuit",
+   "WhitelistChameleon"
+  ],
+  "layers": [],
+  "insulation": 0.05,
+  "suitStore": true,
+  "contraband": {
+   "level": "Major",
+   "depts": [],
+   "jobs": []
+  },
+  "comps": [
+   "TemperatureProtection",
+   "Geiger"
+  ]
+ },
+ "ClothingOuterHardsuitPirateEVA": {
+  "id": "ClothingOuterHardsuitPirateEVA",
+  "name": "deep space EVA suit",
+  "desc": "A heavy space suit that provides some basic protection from the cold harsh realities of deep space.",
+  "sprite": [
+   {
+    "rsi": "Clothing/OuterClothing/Hardsuits/pirateeva.rsi",
+    "state": "icon"
+   }
+  ],
+  "depth": "Items",
+  "item": {
+   "size": "Huge",
+   "shape": [
+    [
+     0,
+     0,
+     3,
+     3
+    ]
+   ],
+   "sprite": "Clothing/OuterClothing/Hardsuits/pirateeva.rsi"
+  },
+  "clothing": {
+   "slots": [
+    "outer"
+   ],
+   "sprite": "Clothing/OuterClothing/Hardsuits/pirateeva.rsi",
+   "quickEquip": true
+  },
+  "armor": {
+   "Blunt": 0.8,
+   "Slash": 0.8,
+   "Piercing": 0.9,
+   "Heat": 0.4,
+   "Caustic": 0.75
+  },
+  "speed": 0.6,
+  "hood": "ClothingHeadHelmetHardsuitPirateEVA",
+  "price": 0,
+  "pressure": {
+   "high": 0.3,
+   "highAdd": 0,
+   "low": 1000,
+   "lowAdd": 0
+  },
+  "tags": [
+   "Hardsuit",
+   "WhitelistChameleon"
+  ],
+  "layers": [],
+  "insulation": 0.05,
+  "suitStore": true,
+  "contraband": {
+   "level": "Major",
+   "depts": [],
+   "jobs": []
+  },
   "comps": [
    "TemperatureProtection",
    "Geiger"
@@ -67183,7 +67460,8 @@
   "grind": {},
   "hp": {
    "n": 50
-  }
+  },
+  "unit": 10
  },
  "CocoaSeeds": {
   "id": "CocoaSeeds",
@@ -84315,7 +84593,8 @@
   "layers": [],
   "hp": {
    "n": 50
-  }
+  },
+  "unit": 50
  },
  "DiceBag": {
   "id": "DiceBag",
@@ -92515,6 +92794,33 @@
    "EncryptionKey"
   ]
  },
+ "EncryptionKeyFreelance": {
+  "id": "EncryptionKeyFreelance",
+  "name": "freelancer encryption key",
+  "desc": "An encryption key used by freelancers, who may or may not have an affiliation. It looks like it's worn out.",
+  "sprite": [
+   {
+    "rsi": "Objects/Devices/encryption_keys.rsi",
+    "state": "crypt_rusted"
+   },
+   {
+    "rsi": "Objects/Devices/encryption_keys.rsi",
+    "state": "pirate_label"
+   }
+  ],
+  "depth": "Items",
+  "keyChannels": [
+   "Freelance"
+  ],
+  "item": {
+   "size": "Small",
+   "sprite": "Objects/Devices/encryption_keys.rsi"
+  },
+  "layers": [],
+  "comps": [
+   "EncryptionKey"
+  ]
+ },
  "EncryptionKeyMedical": {
   "id": "EncryptionKeyMedical",
   "name": "medical encryption key",
@@ -92739,6 +93045,53 @@
   "comps": [
    "EncryptionKey"
   ]
+ },
+ "EnergyCutlass": {
+  "id": "EnergyCutlass",
+  "name": "energy cutlass",
+  "desc": "An exotic energy weapon.",
+  "sprite": [
+   {
+    "rsi": "Objects/Weapons/Melee/e_cutlass.rsi",
+    "state": "e_cutlass"
+   }
+  ],
+  "depth": "Items",
+  "lit": {
+   "damage": {
+    "Slash": 10,
+    "Heat": 12
+   },
+   "sound": "/Audio/Weapons/eblade1.ogg"
+  },
+  "item": {
+   "size": "Small",
+   "sprite": "Objects/Weapons/Melee/e_cutlass.rsi"
+  },
+  "toggle": {
+   "on": "/Audio/Weapons/ebladeon.ogg",
+   "off": "/Audio/Weapons/ebladeoff.ogg",
+   "tap": true
+  },
+  "light": {
+   "radius": 2,
+   "energy": 2,
+   "color": "white",
+   "toggle": true,
+   "on": false
+  },
+  "melee": {
+   "damage": {
+    "Blunt": 4.5
+   },
+   "rate": 1
+  },
+  "layers": [],
+  "contraband": {
+   "level": "Major",
+   "depts": [],
+   "jobs": []
+  }
  },
  "EnergyDagger": {
   "id": "EnergyDagger",
@@ -104825,7 +105178,8 @@
    "trash": []
   },
   "price": 0,
-  "cook": "FoodMeatCooked"
+  "cook": "FoodMeatCooked",
+  "unit": 15
  },
  "FoodMeatBear": {
   "id": "FoodMeatBear",
@@ -104885,7 +105239,8 @@
    "trash": []
   },
   "price": 0,
-  "cook": "FoodMeatBearCooked"
+  "cook": "FoodMeatBearCooked",
+  "unit": 15
  },
  "FoodMeatBearCooked": {
   "id": "FoodMeatBearCooked",
@@ -104945,7 +105300,8 @@
    "keep": false,
    "trash": []
   },
-  "price": 0
+  "price": 0,
+  "unit": 15
  },
  "FoodMeatBearCutlet": {
   "id": "FoodMeatBearCutlet",
@@ -104997,7 +105353,8 @@
    "trash": []
   },
   "price": 0,
-  "cook": "FoodMeatBearCutletCooked"
+  "cook": "FoodMeatBearCutletCooked",
+  "unit": 15
  },
  "FoodMeatBearCutletCooked": {
   "id": "FoodMeatBearCutletCooked",
@@ -105047,7 +105404,8 @@
    "keep": false,
    "trash": []
   },
-  "price": 0
+  "price": 0,
+  "unit": 15
  },
  "FoodMeatChicken": {
   "id": "FoodMeatChicken",
@@ -105107,7 +105465,8 @@
    "trash": []
   },
   "price": 0,
-  "cook": "FoodMeatChickenCooked"
+  "cook": "FoodMeatChickenCooked",
+  "unit": 15
  },
  "FoodMeatChickenCooked": {
   "id": "FoodMeatChickenCooked",
@@ -105165,7 +105524,8 @@
    "keep": false,
    "trash": []
   },
-  "price": 0
+  "price": 0,
+  "unit": 15
  },
  "FoodMeatChickenCutlet": {
   "id": "FoodMeatChickenCutlet",
@@ -105213,7 +105573,8 @@
    "trash": []
   },
   "price": 0,
-  "cook": "FoodMeatChickenCutletCooked"
+  "cook": "FoodMeatChickenCutletCooked",
+  "unit": 15
  },
  "FoodMeatChickenCutletCooked": {
   "id": "FoodMeatChickenCutletCooked",
@@ -105259,7 +105620,8 @@
    "keep": false,
    "trash": []
   },
-  "price": 0
+  "price": 0,
+  "unit": 15
  },
  "FoodMeatCooked": {
   "id": "FoodMeatCooked",
@@ -105318,7 +105680,8 @@
    "keep": false,
    "trash": []
   },
-  "price": 0
+  "price": 0,
+  "unit": 15
  },
  "FoodMeatCutlet": {
   "id": "FoodMeatCutlet",
@@ -105365,7 +105728,8 @@
    "trash": []
   },
   "price": 0,
-  "cook": "FoodMeatCutletCooked"
+  "cook": "FoodMeatCutletCooked",
+  "unit": 15
  },
  "FoodMeatCutletCooked": {
   "id": "FoodMeatCutletCooked",
@@ -105410,7 +105774,8 @@
    "keep": false,
    "trash": []
   },
-  "price": 0
+  "price": 0,
+  "unit": 15
  },
  "FoodMeatDragon": {
   "id": "FoodMeatDragon",
@@ -105478,7 +105843,8 @@
    "trash": []
   },
   "price": 0,
-  "cook": "FoodMeatDragonCooked"
+  "cook": "FoodMeatDragonCooked",
+  "unit": 15
  },
  "FoodMeatDragonCooked": {
   "id": "FoodMeatDragonCooked",
@@ -105538,7 +105904,8 @@
    "keep": false,
    "trash": []
   },
-  "price": 0
+  "price": 0,
+  "unit": 15
  },
  "FoodMeatDragonCutlet": {
   "id": "FoodMeatDragonCutlet",
@@ -105589,7 +105956,8 @@
    "trash": []
   },
   "price": 0,
-  "cook": "FoodMeatDragonCutletCooked"
+  "cook": "FoodMeatDragonCutletCooked",
+  "unit": 15
  },
  "FoodMeatDragonCutletCooked": {
   "id": "FoodMeatDragonCutletCooked",
@@ -105635,7 +106003,8 @@
    "keep": false,
    "trash": []
   },
-  "price": 0
+  "price": 0,
+  "unit": 15
  },
  "FoodMeatFish": {
   "id": "FoodMeatFish",
@@ -105688,7 +106057,8 @@
    "keep": false,
    "trash": []
   },
-  "price": 0
+  "price": 0,
+  "unit": 15
  },
  "FoodMeatMeatball": {
   "id": "FoodMeatMeatball",
@@ -105734,7 +106104,8 @@
    "trash": []
   },
   "price": 0,
-  "cook": "FoodMeatMeatballCooked"
+  "cook": "FoodMeatMeatballCooked",
+  "unit": 15
  },
  "FoodMeatMeatballCooked": {
   "id": "FoodMeatMeatballCooked",
@@ -105779,7 +106150,8 @@
    "keep": false,
    "trash": []
   },
-  "price": 0
+  "price": 0,
+  "unit": 15
  },
  "FoodMeatRat": {
   "id": "FoodMeatRat",
@@ -105834,7 +106206,8 @@
    "keep": false,
    "trash": []
   },
-  "price": 0
+  "price": 0,
+  "unit": 15
  },
  "FoodMeatSlime": {
   "id": "FoodMeatSlime",
@@ -105887,7 +106260,8 @@
    "keep": false,
    "trash": []
   },
-  "price": 0
+  "price": 0,
+  "unit": 15
  },
  "FoodMeatSnailCooked": {
   "id": "FoodMeatSnailCooked",
@@ -105936,7 +106310,8 @@
    "keep": false,
    "trash": []
   },
-  "price": 0
+  "price": 0,
+  "unit": 15
  },
  "FoodMeatSnake": {
   "id": "FoodMeatSnake",
@@ -105985,7 +106360,8 @@
    "keep": false,
    "trash": []
   },
-  "price": 0
+  "price": 0,
+  "unit": 15
  },
  "FoodMeatSpider": {
   "id": "FoodMeatSpider",
@@ -106041,7 +106417,8 @@
    "keep": false,
    "trash": []
   },
-  "price": 0
+  "price": 0,
+  "unit": 15
  },
  "FoodMeatSpiderCutlet": {
   "id": "FoodMeatSpiderCutlet",
@@ -106088,7 +106465,8 @@
    "trash": []
   },
   "price": 0,
-  "cook": "FoodMeatSpiderCutletCooked"
+  "cook": "FoodMeatSpiderCutletCooked",
+  "unit": 15
  },
  "FoodMeatSpiderCutletCooked": {
   "id": "FoodMeatSpiderCutletCooked",
@@ -106133,7 +106511,8 @@
    "keep": false,
    "trash": []
   },
-  "price": 0
+  "price": 0,
+  "unit": 15
  },
  "FoodMeatTomato": {
   "id": "FoodMeatTomato",
@@ -106189,7 +106568,8 @@
    "delay": 1,
    "keep": false,
    "trash": []
-  }
+  },
+  "unit": 15
  },
  "FoodMeatTomatoCutlet": {
   "id": "FoodMeatTomatoCutlet",
@@ -106231,7 +106611,8 @@
    "delay": 1,
    "keep": false,
    "trash": []
-  }
+  },
+  "unit": 15
  },
  "FoodMeatWheat": {
   "id": "FoodMeatWheat",
@@ -106270,7 +106651,8 @@
    "keep": false,
    "trash": []
   },
-  "price": 0
+  "price": 0,
+  "unit": 15
  },
  "FoodMeatXeno": {
   "id": "FoodMeatXeno",
@@ -106323,7 +106705,8 @@
    "keep": false,
    "trash": []
   },
-  "price": 0
+  "price": 0,
+  "unit": 15
  },
  "FoodMeatXenoCutlet": {
   "id": "FoodMeatXenoCutlet",
@@ -106368,7 +106751,8 @@
    "trash": []
   },
   "price": 0,
-  "cook": "FoodMeatXenoCutletCooked"
+  "cook": "FoodMeatXenoCutletCooked",
+  "unit": 15
  },
  "FoodMeatXenoCutletCooked": {
   "id": "FoodMeatXenoCutletCooked",
@@ -106413,7 +106797,8 @@
    "keep": false,
    "trash": []
   },
-  "price": 0
+  "price": 0,
+  "unit": 15
  },
  "FoodMimana": {
   "id": "FoodMimana",
@@ -116394,7 +116779,8 @@
   "grind": {},
   "hp": {
    "n": 50
-  }
+  },
+  "unit": 20
  },
  "GoldOre1": {
   "id": "GoldOre1",
@@ -116427,7 +116813,8 @@
   "grind": {},
   "hp": {
    "n": 50
-  }
+  },
+  "unit": 20
  },
  "GoldenAppleSeeds": {
   "id": "GoldenAppleSeeds",
@@ -118792,7 +119179,8 @@
   "hp": {
    "n": 50,
    "mod": "Metallic"
-  }
+  },
+  "unit": 75
  },
  "IngotGold1": {
   "id": "IngotGold1",
@@ -118827,7 +119215,8 @@
   "hp": {
    "n": 50,
    "mod": "Metallic"
-  }
+  },
+  "unit": 75
  },
  "IngotSilver": {
   "id": "IngotSilver",
@@ -118862,7 +119251,8 @@
   "hp": {
    "n": 50,
    "mod": "Metallic"
-  }
+  },
+  "unit": 60
  },
  "IngotSilver1": {
   "id": "IngotSilver1",
@@ -118897,7 +119287,8 @@
   "hp": {
    "n": 50,
    "mod": "Metallic"
-  }
+  },
+  "unit": 60
  },
  "Intellicard": {
   "id": "Intellicard",
@@ -129620,7 +130011,8 @@
   "hp": {
    "n": 50
   },
-  "price": 0
+  "price": 0,
+  "unit": 150
  },
  "MaterialCardboard": {
   "id": "MaterialCardboard",
@@ -129653,7 +130045,8 @@
   "layers": [],
   "hp": {
    "n": 50
-  }
+  },
+  "unit": 2.5
  },
  "MaterialCardboard1": {
   "id": "MaterialCardboard1",
@@ -129686,7 +130079,8 @@
   "layers": [],
   "hp": {
    "n": 50
-  }
+  },
+  "unit": 2.5
  },
  "MaterialCardboard10": {
   "id": "MaterialCardboard10",
@@ -129719,7 +130113,8 @@
   "layers": [],
   "hp": {
    "n": 50
-  }
+  },
+  "unit": 2.5
  },
  "MaterialCloth": {
   "id": "MaterialCloth",
@@ -129773,7 +130168,8 @@
   "hp": {
    "n": 50
   },
-  "price": 0
+  "price": 0,
+  "unit": 5
  },
  "MaterialCloth1": {
   "id": "MaterialCloth1",
@@ -129827,7 +130223,8 @@
   "hp": {
    "n": 50
   },
-  "price": 0
+  "price": 0,
+  "unit": 5
  },
  "MaterialCloth10": {
   "id": "MaterialCloth10",
@@ -129881,7 +130278,8 @@
   "hp": {
    "n": 50
   },
-  "price": 0
+  "price": 0,
+  "unit": 5
  },
  "MaterialCotton1": {
   "id": "MaterialCotton1",
@@ -129917,7 +130315,8 @@
   "hp": {
    "n": 50
   },
-  "price": 0
+  "price": 0,
+  "unit": 1
  },
  "MaterialDiamond1": {
   "id": "MaterialDiamond1",
@@ -129951,7 +130350,8 @@
   "layers": [],
   "hp": {
    "n": 50
-  }
+  },
+  "unit": 2000
  },
  "MaterialDurathread1": {
   "id": "MaterialDurathread1",
@@ -129991,7 +130391,8 @@
   "hp": {
    "n": 50
   },
-  "price": 0
+  "price": 0,
+  "unit": 35
  },
  "MaterialGunpowder": {
   "id": "MaterialGunpowder",
@@ -130097,7 +130498,8 @@
   "layers": [],
   "hp": {
    "n": 50
-  }
+  },
+  "unit": 5
  },
  "MaterialSiloMachineCircuitboard": {
   "id": "MaterialSiloMachineCircuitboard",
@@ -130152,7 +130554,6 @@
    "size": "Normal",
    "sprite": "Objects/Materials/Mob/carptooth.rsi"
   },
-  "unit": 50,
   "tags": [
    "ToothSpaceCarp"
   ],
@@ -130195,7 +130596,8 @@
   "layers": [],
   "hp": {
    "n": 50
-  }
+  },
+  "unit": 10
  },
  "MaterialWoodPlank1": {
   "id": "MaterialWoodPlank1",
@@ -130230,7 +130632,8 @@
   "layers": [],
   "hp": {
    "n": 50
-  }
+  },
+  "unit": 10
  },
  "MaterialWoodPlank10": {
   "id": "MaterialWoodPlank10",
@@ -130265,7 +130668,8 @@
   "layers": [],
   "hp": {
    "n": 50
-  }
+  },
+  "unit": 10
  },
  "MaterialXenoborgCrystal": {
   "id": "MaterialXenoborgCrystal",
@@ -130302,7 +130706,8 @@
    "level": "HighlyIllegal",
    "depts": [],
    "jobs": []
-  }
+  },
+  "unit": 200
  },
  "MaterialXenoborgCrystal1": {
   "id": "MaterialXenoborgCrystal1",
@@ -130339,7 +130744,8 @@
    "level": "HighlyIllegal",
    "depts": [],
    "jobs": []
-  }
+  },
+  "unit": 200
  },
  "MeatwheatBushel": {
   "id": "MeatwheatBushel",
@@ -142318,6 +142724,98 @@
    "jobs": []
   }
  },
+ "PirateIDCard": {
+  "id": "PirateIDCard",
+  "name": "pirate ID card",
+  "desc": "A card necessary to access various areas aboard the station.",
+  "sprite": [
+   {
+    "rsi": "Objects/Misc/id_cards.rsi",
+    "state": "pirate"
+   },
+   {
+    "rsi": "Interface/Misc/job_icons.rsi",
+    "state": "Pirate",
+    "offset": [
+     -0.09375,
+     0.0625
+    ]
+   }
+  ],
+  "depth": "Items",
+  "item": {
+   "size": "Small",
+   "heldPrefix": "orange",
+   "sprite": "Objects/Misc/id_cards.rsi"
+  },
+  "idCard": {},
+  "clothing": {
+   "slots": [
+    "id"
+   ],
+   "sprite": "Objects/Misc/id_cards.rsi",
+   "quickEquip": true
+  },
+  "access": [],
+  "tags": [
+   "DoorBumpOpener",
+   "WhitelistChameleon",
+   "WhitelistChameleonIdCard"
+  ],
+  "price": 10,
+  "layers": [],
+  "contraband": {
+   "level": "Major",
+   "depts": [],
+   "jobs": []
+  }
+ },
+ "PiratePDA": {
+  "id": "PiratePDA",
+  "name": "pirate PDA",
+  "desc": "Yargh!",
+  "sprite": [
+   {
+    "rsi": "Objects/Devices/pda.rsi",
+    "state": "pda-pirate",
+    "key": "PdaVisualLayers.Base"
+   }
+  ],
+  "depth": "Items",
+  "pda": {
+   "idCard": "PirateIDCard"
+  },
+  "contraband": {
+   "level": "Major",
+   "depts": [],
+   "jobs": []
+  },
+  "item": {
+   "size": "Small",
+   "sprite": "Objects/Devices/pda.rsi"
+  },
+  "clothing": {
+   "slots": [
+    "id",
+    "belt"
+   ],
+   "sprite": "Objects/Devices/pda.rsi",
+   "quickEquip": false
+  },
+  "light": {
+   "radius": 1.7,
+   "energy": 1,
+   "color": "#ffffff",
+   "toggle": true,
+   "on": false
+  },
+  "tags": [
+   "DoorBumpOpener",
+   "WhitelistChameleon",
+   "WhitelistChameleonPDA"
+  ],
+  "layers": []
+ },
  "Pitcher": {
   "id": "Pitcher",
   "name": "metal pitcher",
@@ -142624,7 +143122,8 @@
   "grind": {},
   "hp": {
    "n": 50
-  }
+  },
+  "unit": 20
  },
  "PlasmaTankFilled": {
   "id": "PlasmaTankFilled",
@@ -152261,7 +152760,8 @@
   "grind": {},
   "hp": {
    "n": 50
-  }
+  },
+  "unit": 7.5
  },
  "SalvageHumanCorpse": {
   "id": "SalvageHumanCorpse",
@@ -153648,7 +154148,8 @@
   "hp": {
    "n": 50,
    "mod": "Metallic"
-  }
+  },
+  "unit": 30
  },
  "SheetBrass1": {
   "id": "SheetBrass1",
@@ -153685,7 +154186,8 @@
   "hp": {
    "n": 50,
    "mod": "Metallic"
-  }
+  },
+  "unit": 30
  },
  "SheetGlass": {
   "id": "SheetGlass",
@@ -153733,7 +154235,8 @@
   ],
   "price": 0,
   "grind": {},
-  "layers": []
+  "layers": [],
+  "unit": 15
  },
  "SheetGlass1": {
   "id": "SheetGlass1",
@@ -153781,7 +154284,8 @@
   ],
   "price": 0,
   "grind": {},
-  "layers": []
+  "layers": [],
+  "unit": 15
  },
  "SheetGlass10": {
   "id": "SheetGlass10",
@@ -153829,7 +154333,8 @@
   ],
   "price": 0,
   "grind": {},
-  "layers": []
+  "layers": [],
+  "unit": 15
  },
  "SheetPGlass1": {
   "id": "SheetPGlass1",
@@ -153877,7 +154382,8 @@
   ],
   "price": 0,
   "grind": {},
-  "layers": []
+  "layers": [],
+  "unit": 50
  },
  "SheetPaper": {
   "id": "SheetPaper",
@@ -153912,7 +154418,8 @@
   "layers": [],
   "hp": {
    "n": 50
-  }
+  },
+  "unit": 1
  },
  "SheetPaper1": {
   "id": "SheetPaper1",
@@ -153947,7 +154454,8 @@
   "layers": [],
   "hp": {
    "n": 50
-  }
+  },
+  "unit": 1
  },
  "SheetPlasma": {
   "id": "SheetPlasma",
@@ -153982,7 +154490,8 @@
   "layers": [],
   "hp": {
    "n": 50
-  }
+  },
+  "unit": 35
  },
  "SheetPlasma1": {
   "id": "SheetPlasma1",
@@ -154017,7 +154526,8 @@
   "layers": [],
   "hp": {
    "n": 50
-  }
+  },
+  "unit": 35
  },
  "SheetPlasteel": {
   "id": "SheetPlasteel",
@@ -154054,7 +154564,8 @@
   "hp": {
    "n": 50,
    "mod": "Metallic"
-  }
+  },
+  "unit": 50
  },
  "SheetPlasteel1": {
   "id": "SheetPlasteel1",
@@ -154091,7 +154602,8 @@
   "hp": {
    "n": 50,
    "mod": "Metallic"
-  }
+  },
+  "unit": 50
  },
  "SheetPlasteel10": {
   "id": "SheetPlasteel10",
@@ -154128,7 +154640,8 @@
   "hp": {
    "n": 50,
    "mod": "Metallic"
-  }
+  },
+  "unit": 50
  },
  "SheetPlastic": {
   "id": "SheetPlastic",
@@ -154164,7 +154677,8 @@
   "layers": [],
   "hp": {
    "n": 50
-  }
+  },
+  "unit": 20
  },
  "SheetPlastic1": {
   "id": "SheetPlastic1",
@@ -154200,7 +154714,8 @@
   "layers": [],
   "hp": {
    "n": 50
-  }
+  },
+  "unit": 20
  },
  "SheetPlastic10": {
   "id": "SheetPlastic10",
@@ -154236,7 +154751,8 @@
   "layers": [],
   "hp": {
    "n": 50
-  }
+  },
+  "unit": 20
  },
  "SheetRGlass": {
   "id": "SheetRGlass",
@@ -154284,7 +154800,8 @@
   ],
   "price": 0,
   "grind": {},
-  "layers": []
+  "layers": [],
+  "unit": 22.5
  },
  "SheetRGlass1": {
   "id": "SheetRGlass1",
@@ -154332,7 +154849,8 @@
   ],
   "price": 0,
   "grind": {},
-  "layers": []
+  "layers": [],
+  "unit": 22.5
  },
  "SheetRPGlass1": {
   "id": "SheetRPGlass1",
@@ -154380,7 +154898,8 @@
   ],
   "price": 0,
   "grind": {},
-  "layers": []
+  "layers": [],
+  "unit": 57.5
  },
  "SheetSteel": {
   "id": "SheetSteel",
@@ -154417,7 +154936,8 @@
   "hp": {
    "n": 50,
    "mod": "Metallic"
-  }
+  },
+  "unit": 15
  },
  "SheetSteel1": {
   "id": "SheetSteel1",
@@ -154454,7 +154974,8 @@
   "hp": {
    "n": 50,
    "mod": "Metallic"
-  }
+  },
+  "unit": 15
  },
  "SheetSteel10": {
   "id": "SheetSteel10",
@@ -154491,7 +155012,8 @@
   "hp": {
    "n": 50,
    "mod": "Metallic"
-  }
+  },
+  "unit": 15
  },
  "SheetUranium": {
   "id": "SheetUranium",
@@ -154533,7 +155055,8 @@
   "layers": [],
   "hp": {
    "n": 50
-  }
+  },
+  "unit": 85
  },
  "SheetUranium1": {
   "id": "SheetUranium1",
@@ -154575,7 +155098,8 @@
   "layers": [],
   "hp": {
    "n": 50
-  }
+  },
+  "unit": 85
  },
  "SheetifierMachineCircuitboard": {
   "id": "SheetifierMachineCircuitboard",
@@ -156075,7 +156599,8 @@
   "grind": {},
   "hp": {
    "n": 50
-  }
+  },
+  "unit": 15
  },
  "SingularityHammer": {
   "id": "SingularityHammer",
@@ -157229,7 +157754,8 @@
    "type": "Credit",
    "count": 1
   },
-  "layers": []
+  "layers": [],
+  "unit": 1
  },
  "SpaceCash10": {
   "id": "SpaceCash10",
@@ -157263,7 +157789,8 @@
    "Credit": 1
   },
   "price": 0,
-  "layers": []
+  "layers": [],
+  "unit": 1
  },
  "SpaceCash100": {
   "id": "SpaceCash100",
@@ -157297,7 +157824,8 @@
    "Credit": 1
   },
   "price": 0,
-  "layers": []
+  "layers": [],
+  "unit": 1
  },
  "SpaceCash1000": {
   "id": "SpaceCash1000",
@@ -157331,7 +157859,8 @@
    "Credit": 1
   },
   "price": 0,
-  "layers": []
+  "layers": [],
+  "unit": 1
  },
  "SpaceCash10000": {
   "id": "SpaceCash10000",
@@ -157365,7 +157894,8 @@
    "Credit": 1
   },
   "price": 0,
-  "layers": []
+  "layers": [],
+  "unit": 1
  },
  "SpaceCash1000000": {
   "id": "SpaceCash1000000",
@@ -157399,7 +157929,8 @@
    "Credit": 1
   },
   "price": 0,
-  "layers": []
+  "layers": [],
+  "unit": 1
  },
  "SpaceCash2500": {
   "id": "SpaceCash2500",
@@ -157433,7 +157964,8 @@
    "Credit": 1
   },
   "price": 0,
-  "layers": []
+  "layers": [],
+  "unit": 1
  },
  "SpaceCash30000": {
   "id": "SpaceCash30000",
@@ -157467,7 +157999,8 @@
    "Credit": 1
   },
   "price": 0,
-  "layers": []
+  "layers": [],
+  "unit": 1
  },
  "SpaceCash500": {
   "id": "SpaceCash500",
@@ -157501,7 +158034,8 @@
    "Credit": 1
   },
   "price": 0,
-  "layers": []
+  "layers": [],
+  "unit": 1
  },
  "SpaceCash5000": {
   "id": "SpaceCash5000",
@@ -157535,7 +158069,8 @@
    "Credit": 1
   },
   "price": 0,
-  "layers": []
+  "layers": [],
+  "unit": 1
  },
  "SpaceHeater": {
   "id": "SpaceHeater",
@@ -157659,7 +158194,8 @@
   "grind": {},
   "hp": {
    "n": 50
-  }
+  },
+  "unit": 7.5
  },
  "SpacemansTrumpetSeeds": {
   "id": "SpacemansTrumpetSeeds",
@@ -158890,7 +159426,8 @@
   "grind": {},
   "hp": {
    "n": 50
-  }
+  },
+  "unit": 5
  },
  "SteelcapSeeds": {
   "id": "SteelcapSeeds",
@@ -166984,7 +167521,8 @@
   "grind": {},
   "hp": {
    "n": 50
-  }
+  },
+  "unit": 20
  },
  "UtilityKnife": {
   "id": "UtilityKnife",
@@ -171834,6 +172372,74 @@
     "SpeedLoaderMagnum"
    ]
   },
+  "price": 500,
+  "layers": [],
+  "contraband": {
+   "level": "Major",
+   "depts": [],
+   "jobs": []
+  }
+ },
+ "WeaponRevolverPirate": {
+  "id": "WeaponRevolverPirate",
+  "name": "pirate revolver",
+  "desc": "A crude single-action revolver handmade by a space pirate. Old and covered in rust, it somehow still works. Loads 5 rounds of .45 magnum.",
+  "sprite": [
+   {
+    "rsi": "Objects/Weapons/Guns/Revolvers/pirate_revolver.rsi",
+    "state": "icon"
+   }
+  ],
+  "depth": "Items",
+  "clothing": {
+   "slots": [
+    "suitstorage",
+    "belt"
+   ],
+   "sprite": "Objects/Weapons/Guns/Revolvers/pirate_revolver.rsi",
+   "quickEquip": false
+  },
+  "item": {
+   "size": "Small",
+   "shape": [
+    [
+     0,
+     0,
+     1,
+     0
+    ],
+    [
+     0,
+     1,
+     0,
+     1
+    ]
+   ],
+   "sprite": "Objects/Weapons/Guns/Revolvers/pirate_revolver.rsi"
+  },
+  "gun": {
+   "rate": 1,
+   "mode": "SemiAuto",
+   "burst": 3,
+   "burstRate": 8,
+   "min": 0,
+   "max": 2,
+   "up": 0.5,
+   "down": 4,
+   "speed": 25,
+   "sound": "/Audio/Weapons/Guns/Gunshots/revolver.ogg"
+  },
+  "ammo": {
+   "cap": 5,
+   "proto": "CartridgeMagnum",
+   "tags": [
+    "CartridgeMagnum",
+    "SpeedLoaderMagnum"
+   ]
+  },
+  "tags": [
+   "Sidearm"
+  ],
   "price": 500,
   "layers": [],
   "contraband": {

@@ -106,3 +106,8 @@
 | Bots know xenoborgs by their make, the way they know operatives by their suits | It is what a player would see |
 | Xenoborg bots hunt as a pack, start with what is nearest and fall back when outnumbered two to one | One at a time they were shut down within three minutes |
 | Guns and vessels that refill themselves in SS14 now do so here | The advanced laser, the captain's laser and the energy magnum had been left without it |
+| Pirates, the rogue AI and the sworn pair are written from how such roles behave; no tgstation code was read | The licence. All their odds, costs and times are mine |
+| Pirates want 3,000 credits' worth each, counted at cargo prices, ask for 35% of the accounts and wait four minutes | A locker or two each, or the accounts; measured against about 60,000 credits' worth aboard |
+| The AI's core takes 12% of a blow during its countdown | At full strength the head of security ended it alone in twenty seconds |
+| A countdown stops only when the core is dead or flat | Critical is something it can mend |
+| Raw materials are worth what SS14 says they are made of | They had been worth nothing at the cargo shuttle |

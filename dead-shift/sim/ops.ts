@@ -33,7 +33,7 @@ export const operatives = (r: Round) => [...r.teams.values()].filter((t) => t.k 
 // ---- who they are ------------------------------------------------------------------------------
 /** Brings the team, or one person on their own. False when the station has nowhere for their boat to go. */
 export function muster(r: Round, lone = false): boolean {
-  const w = r.w, m = w.map.raid; if (!m || r.raid || r.hive) return false; const g = r.rng, n = w.crew().filter((e) => e.body!.life.state !== IS_DEAD).length;
+  const w = r.w, m = w.map.raid; if (!m || r.raid || r.hive || r.loot) return false; const g = r.rng, n = w.crew().filter((e) => e.body!.life.state !== IS_DEAD).length;
   const jobs = lone ? ['Operative'] : ['OperativeLeader', 'OperativeMedic', ...Array(Math.max(1, Math.min(data.most, Math.floor(n / data.each)))).fill('Operative')], picks = lone ? [] : r.choose(jobs.length, 'nukeops');
   r.raid = { lone, boat: 'away', due: 0, war: 0, hold: 0, noShuttle: 0, blast: null, end: '', beaten: false };
   const own = bombs(w).find((e) => onBoat(w, e)), theirs = bombs(w).find((e) => !onBoat(w, e)), use = lone && theirs ? theirs : own; if (use === theirs && own) w.remove(own);
@@ -58,12 +58,12 @@ export function sail(r: Round, q: Craft, say = ['Their boat tied up at the ', 'T
   else if (q.boat === 'leaving') { bolt(w, 'shut'); haul(w, false, m); q.boat = 'away'; w.sound('ftl_start', x, y, 0.8, 14); r.moment(say[1]); }
 }
 export function helmPanel(w: World, e: Ent): object | null {
-  if (e.p !== 'ComputerShuttleSyndie') return null; const r = w.round, q = r?.raid ?? r?.hive; if (!r || !q) return { kind: 'helm', at: 'away', left: 0, hold: 0 };
-  return { kind: 'helm', at: q.boat, left: q.due ? Math.max(0, Math.ceil(q.due - r.now)) : 0, hold: Math.max(0, Math.ceil(q.hold - r.now)), to: w.map.raid?.at ?? '', ...(r.hive && { hive: 1 }) };
+  if (e.p !== 'ComputerShuttleSyndie') return null; const r = w.round, q = r?.raid ?? r?.hive ?? r?.loot; if (!r || !q) return { kind: 'helm', at: 'away', left: 0, hold: 0 };
+  return { kind: 'helm', at: q.boat, left: q.due ? Math.max(0, Math.ceil(q.due - r.now)) : 0, hold: Math.max(0, Math.ceil(q.hold - r.now)), to: w.map.raid?.at ?? '', ...(r.hive && { hive: 1 }), ...(!r.raid && !r.hive && r.loot && { n: 'Helm', loot: r.loot.got, goal: r.loot.goal }) };
 }
 export function helmRun(w: World, a: Ent, t: Ent, what: string): boolean | null {
-  if (t.p !== 'ComputerShuttleSyndie' || what !== 'go') return null; const r = w.round, q = r?.raid ?? r?.hive, no = (s: string) => { w.tell(a.id, s, 'warn'); w.sound('deny', t.x, t.y, 0.4); return false; }; if (!r || !q) return false;
-  if (r.teams.get(a.id)?.k !== (r.hive ? 'xeno' : 'raider')) return no('It asks for a password.'); if (q.due) return no('Already under way.'); if (q.hold > r.now) return no(`You gave them your word. ${Math.ceil((q.hold - r.now) / 60)} more minutes.`);
+  if (t.p !== 'ComputerShuttleSyndie' || what !== 'go') return null; const r = w.round, q = r?.raid ?? r?.hive ?? r?.loot, no = (s: string) => { w.tell(a.id, s, 'warn'); w.sound('deny', t.x, t.y, 0.4); return false; }; if (!r || !q) return false;
+  if (r.teams.get(a.id)?.k !== (r.raid ? 'raider' : r.hive ? 'xeno' : 'pirate')) return no('It asks for a password.'); if (q.due) return no('Already under way.'); if (q.hold > r.now) return no(`You gave them your word. ${Math.ceil((q.hold - r.now) / 60)} more minutes.`);
   if (q.boat === 'docked' || q.boat === 'away') { q.boat = q.boat === 'away' ? 'going' : 'leaving'; q.due = r.now + (q.boat === 'going' ? data.travel : 10); w.sound('ftl_start', t.x, t.y, 0.8, 10); w.log(a.id, q.boat === 'going' ? 'launched the boat' : 'cast off'); w.touch(t); return true; } return false;
 }
 

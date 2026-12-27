@@ -2,10 +2,10 @@
 
 Source commit `0dda6d2266d54c45aa5137e77d93f23666045f3d` (2218 files, 22132 prototypes read).
 
-- Imported entities: 3509
+- Imported entities: 3519
 - Imported jobs: 38
 - Imported tiles: 29
-- Entities in the source not imported yet: 7661
+- Entities in the source not imported yet: 7651
 
 ## Warnings
 - plant mutation left out: Sentient
@@ -15,40 +15,40 @@ These exist in the source data and have no behaviour in this build yet.
 
 | Component | Entities |
 |---|---|
-| Clickable | 3491 |
-| InteractionOutline | 3392 |
-| Pullable | 3387 |
-| GravityAffected | 3287 |
-| Animateable | 3119 |
-| Rotatable | 3034 |
-| DamageOnHighSpeedImpact | 2886 |
-| MovedByPressure | 2885 |
-| CollisionWake | 2846 |
-| EmitSoundOnLand | 2830 |
-| DamageExaminable | 2830 |
-| EmitSoundOnCollide | 2829 |
-| FlavorProfile | 1210 |
+| Clickable | 3501 |
+| InteractionOutline | 3402 |
+| Pullable | 3395 |
+| GravityAffected | 3295 |
+| Animateable | 3127 |
+| Rotatable | 3042 |
+| DamageOnHighSpeedImpact | 2894 |
+| MovedByPressure | 2893 |
+| CollisionWake | 2854 |
+| EmitSoundOnLand | 2838 |
+| DamageExaminable | 2838 |
+| EmitSoundOnCollide | 2837 |
+| FlavorProfile | 1214 |
 | Injurable | 998 |
 | SpaceGarbage | 615 |
 | RefillableSolution | 577 |
 | InjectableSolution | 568 |
 | Anchorable | 509 |
-| UseDelay | 374 |
-| DeviceNetwork | 351 |
-| WirelessNetwork | 329 |
+| UseDelay | 376 |
+| DeviceNetwork | 352 |
+| WirelessNetwork | 330 |
 | DamageOtherOnHit | 314 |
-| GuideHelp | 309 |
+| GuideHelp | 310 |
 | Spillable | 265 |
 | DamageOnLand | 255 |
+| Speech | 253 |
 | ExaminableSolution | 253 |
-| Speech | 252 |
 | PaperLabel | 244 |
 | Paintable | 237 |
 | Weldable | 236 |
 | DrainableSolution | 228 |
 | DrawableSolution | 227 |
+| ActivatableUI | 226 |
 | SolutionTransfer | 226 |
-| ActivatableUI | 225 |
 | DnaSubstanceTrace | 193 |
 | MixableSolution | 189 |
 | SolutionItemStatus | 189 |
@@ -62,7 +62,7 @@ These exist in the source data and have no behaviour in this build yet.
 | SolutionContainerVisuals | 171 |
 | MeleeSound | 170 |
 | ResistLocker | 164 |
-| HideLayerClothing | 150 |
+| HideLayerClothing | 154 |
 | WiresVisuals | 148 |
 | DeviceLinkSink | 146 |
 | StationLimitedNetwork | 144 |
@@ -70,15 +70,14 @@ These exist in the source data and have no behaviour in this build yet.
 | FoodSequenceElement | 144 |
 | Electrified | 143 |
 | SuitSensor | 143 |
-| GroupExamine | 134 |
+| GroupExamine | 138 |
+| StealTarget | 129 |
 | Circuitboard | 129 |
-| StealTarget | 128 |
 | StationAiWhitelist | 128 |
 | Label | 128 |
-| ExplosionResistance | 122 |
+| ExplosionResistance | 124 |
 | SecretStash | 122 |
 | Openable | 114 |
-| Material | 103 |
 | EmitSoundOnTrigger | 103 |
 | AnimationPlayer | 101 |
 | ToolOpenable | 97 |
@@ -87,14 +86,14 @@ These exist in the source data and have no behaviour in this build yet.
 | Sealable | 94 |
 | FitsInDispenser | 93 |
 | PlacementReplacement | 91 |
+| Reflect | 91 |
 | Airtight | 90 |
-| Reflect | 90 |
 | StructureAlignerPylon | 88 |
 | BlockWeather | 88 |
+| ProtectedFromStepTriggers | 86 |
+| Input | 86 |
 | MagazineVisuals | 86 |
 | RadiationBlocker | 85 |
-| Input | 85 |
-| ProtectedFromStepTriggers | 84 |
 | ToolRefinableSolution | 84 |
 | RCDDeconstructable | 83 |
 | WallMount | 78 |
@@ -102,7 +101,7 @@ These exist in the source data and have no behaviour in this build yet.
 | TileFrictionModifier | 78 |
 | Produce | 77 |
 | PotencyVisuals | 77 |
-| TypingIndicator | 73 |
+| TypingIndicator | 74 |
 | Reactive | 73 |
 | NavMapDoor | 71 |
 | WiresPanelSecurity | 71 |
@@ -114,24 +113,24 @@ These exist in the source data and have no behaviour in this build yet.
 | LayerChangeOnWeld | 69 |
 | DoorSignalControl | 69 |
 | EntityEffectOnDeviceOverload | 69 |
+| HeldSpeedModifier | 68 |
 | UseDelayOnTrigger | 67 |
 | UseDelayTriggerCondition | 67 |
-| HeldSpeedModifier | 66 |
 | ActivatableUIRequiresPower | 66 |
 | TriggerOnActivate | 66 |
 | TriggerOnSignal | 66 |
-| SentienceTarget | 63 |
+| SentienceTarget | 64 |
 | Foldable | 63 |
+| ToggleableVisuals | 63 |
 | LockVisuals | 63 |
+| IngestionBlocker | 62 |
 | SpeakOnTrigger | 62 |
-| ToggleableVisuals | 61 |
 | SolutionManager | 61 |
-| IngestionBlocker | 60 |
 | ZombificationResistance | 57 |
 | FoldableClothing | 56 |
 | LitOnPowered | 55 |
+| DamageOnInteractProtection | 54 |
 | AmbientSound | 53 |
-| DamageOnInteractProtection | 52 |
 | MultiHandedItem | 52 |
 | TimedDespawn | 52 |
 | ExtinguishableSetCollisionWake | 51 |
@@ -141,30 +140,30 @@ These exist in the source data and have no behaviour in this build yet.
 | TemperatureDamage | 48 |
 | AtmosExposed | 48 |
 | Temperature | 48 |
-| BlockMovement | 46 |
+| BlockMovement | 47 |
 | Actions | 46 |
 | Examiner | 43 |
 | Reflective | 43 |
 | FlyBySound | 43 |
+| AmmoCounter | 42 |
 | PowerCellSlot | 42 |
 | ItemMapper | 41 |
-| AmmoCounter | 41 |
 | BadFood | 41 |
+| StationRecordKeyStorage | 41 |
+| PdaBorderColor | 40 |
+| PdaVisuals | 40 |
+| Ringer | 40 |
+| RingerUplink | 40 |
+| CartridgeLoader | 40 |
+| RemoteStore | 40 |
 | PaperVisuals | 40 |
-| StationRecordKeyStorage | 40 |
-| PdaBorderColor | 39 |
-| PdaVisuals | 39 |
-| Ringer | 39 |
-| RingerUplink | 39 |
-| CartridgeLoader | 39 |
-| RemoteStore | 39 |
 | PowerState | 39 |
+| ItemToggleExaminableStatus | 37 |
 | AtmosDevice | 36 |
-| ItemToggleExaminableStatus | 36 |
 | NodeContainer | 35 |
+| LightBehaviour | 35 |
 | Wieldable | 35 |
 | BurnStateVisuals | 35 |
-| LightBehaviour | 34 |
 | Flammable | 34 |
 | Smokable | 34 |
 | SpriteFade | 33 |
@@ -173,19 +172,19 @@ These exist in the source data and have no behaviour in this build yet.
 | ActiveRadio | 32 |
 | FireVisuals | 32 |
 | Cigar | 32 |
-| EncryptionKeyHolder | 30 |
+| EncryptionKeyHolder | 31 |
 | ActionGrant | 30 |
 | SpentAmmoVisuals | 30 |
 | IntrinsicRadioReceiver | 28 |
 | StepTrigger | 26 |
 | RandomSprite | 25 |
 | Eye | 25 |
+| IgnitionSource | 25 |
 | MaxPressureVisuals | 24 |
 | Utensil | 24 |
 | UIPowerState | 24 |
 | EmitSoundOnUIOpen | 24 |
 | IntrinsicRadioTransmitter | 24 |
-| IgnitionSource | 24 |
 | Computer | 23 |
 | Vocalizer | 22 |
 | VocalizerRequiresPower | 22 |
@@ -207,17 +206,18 @@ These exist in the source data and have no behaviour in this build yet.
 | FloorTile | 18 |
 | Mask | 18 |
 | Stamp | 18 |
+| ComponentToggler | 18 |
 | DisarmMalus | 18 |
 | Execution | 18 |
 | DatasetVocalizer | 18 |
+| ItemToggleSize | 18 |
 | BatteryAmmoProvider | 18 |
 | Alerts | 18 |
 | Perishable | 18 |
 | CombatMode | 18 |
-| ComponentToggler | 17 |
+| Geiger | 17 |
 | EmbeddableProjectile | 17 |
 | SpeakOnUIClosed | 17 |
-| ItemToggleSize | 17 |
 | ToggleCellDraw | 17 |
 | PowerCellDraw | 17 |
 | MobMover | 17 |
@@ -229,16 +229,15 @@ These exist in the source data and have no behaviour in this build yet.
 | NpcFactionMember | 17 |
 | ThrowingAngle | 16 |
 | RadiationReceiver | 16 |
+| ItemToggleHot | 16 |
 | DeleteOnTrigger | 16 |
 | BatteryVisuals | 16 |
 | MobCollision | 16 |
 | LagCompensation | 16 |
 | TriggerOnUse | 16 |
 | ReplacementAccent | 16 |
-| Geiger | 15 |
 | DeviceNetworkRequiresPower | 15 |
 | WiredNetwork | 15 |
-| ItemToggleHot | 15 |
 | Stamina | 15 |
 | StatusEffects | 15 |
 | HTN | 15 |
@@ -321,6 +320,7 @@ These exist in the source data and have no behaviour in this build yet.
 | CollideOnAnchor | 9 |
 | Visibility | 9 |
 | PacifismAllowedGun | 9 |
+| ItemToggleActiveSound | 9 |
 | TabletopGame | 9 |
 | HitscanBasicVisuals | 9 |
 | HitscanAmmo | 9 |
@@ -342,7 +342,6 @@ These exist in the source data and have no behaviour in this build yet.
 | TriggerOnStepTrigger | 8 |
 | CustomSpriteAmmoCounter | 8 |
 | MeleeChemicalInjector | 8 |
-| ItemToggleActiveSound | 8 |
 | DoorRemote | 8 |
 | Prayable | 7 |
 | DeviceList | 7 |
@@ -420,6 +419,7 @@ These exist in the source data and have no behaviour in this build yet.
 | ExaminableBattery | 4 |
 | Charger | 4 |
 | Shovel | 4 |
+| EnergySword | 4 |
 | ToggleableGhostRole | 4 |
 | ItemActionGrant | 4 |
 | SmokeOnTrigger | 4 |
@@ -456,7 +456,6 @@ These exist in the source data and have no behaviour in this build yet.
 | RadioSpeaker | 3 |
 | EntityStorageLayingDownOverride | 3 |
 | BotanySampleTaker | 3 |
-| EnergySword | 3 |
 | Cable | 3 |
 | CableVisualizer | 3 |
 | CableVis | 3 |

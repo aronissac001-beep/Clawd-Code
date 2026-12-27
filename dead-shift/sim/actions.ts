@@ -1,5 +1,7 @@
 // What a person can do. Players and bots both come through here, and every rule
 // (reach, line of sight, hands, access) is checked here and nowhere else.
+import { canDrain, drain } from './pirates.ts';
+import { drawn } from './rogue.ts';
 import { convert, maker, morsel } from './xeno.ts';
 import { use } from './gifts.ts';
 import { jammed } from './blast.ts';
@@ -102,7 +104,7 @@ export function act(w: World, a: Ent, it: Intent): boolean {
     if (it.t === 'eye') return moveEye(w, a, it); if (it.t === 'chassis') return choose(w, a, String(it.s));
     if (it.t === 'laws') { numbered(lawsOf(w, a)).forEach(([n, t], i) => { if (i < 12) say(w, a, it.ch ?? 'local', `${n}. ${t}`); }); return true; }
     if (flat(a)) { w.tell(a.id, 'No power.', 'warn'); return false; }
-    if (b.eye && !/^(tap|verb|set|point)$/.test(it.t)) return false;
+    if (b.eye && !/^(tap|verb|set|point|buy)$/.test(it.t)) return false;
   }
   if (b.cuffs && !(it.t === 'point' || (it.t === 'verb' && it.v === 'examine') || it.t === 'swap' || (it.t === 'tap' && (w.get(it.id)?.def.seat || (w.get(it.id)?.door && !w.get(it.id)!.def.reader?.length))))) { if (it.t !== 'hand' && it.t !== 'aim') w.tell(a.id, 'Your hands are cuffed.'); return false; }
   switch (it.t) {
@@ -544,7 +546,7 @@ export function verbsFor(w: World, a: Ent, t: Ent): Verb[] {
     if (t.locker.open && Math.hypot(a.x - t.x, a.y - t.y) < REACH && !/Crate/.test(t.p)) out.push({ v: 'hide', name: 'Hide inside' });
   }
   { const v = morsel(w, a, t); if (v) out.push({ v: 'convert', name: `Put ${v.body!.name} in` }); }
-  if (t.stock) out.push({ v: 'shop', name: 'Browse' });
+  if (t.stock) out.push({ v: 'shop', name: 'Browse' }); if (canDrain(w, a, t)) out.push({ v: 'drain', name: 'Empty the accounts' });
   if (t.def.tank && w.owner(t) === a) out.push({ v: 'air', name: b.life.internals ? 'Stop using air' : 'Breathe from it' });
   if (t.def.hood && t.slot === 'outer' && t.holder === a.id) out.push({ v: 'hood', name: b.slots.head ? 'Lower helmet' : 'Raise helmet' });
   if (t.body && held) { if (held.def.heal) out.push({ v: 'treat', name: `Use ${held.def.name}` }); if (held.def.scanner === 'health') out.push({ v: 'treat', name: 'Scan' }); if (held.def.defib) out.push({ v: 'treat', name: 'Defibrillate' }); }
@@ -579,7 +581,7 @@ function doVerb(w: World, a: Ent, t: Ent, v: string): boolean {
     case 'treat': return !!held && !!treat(w, a, t, held);
     case 'hood': { const h = w.get(b.slots.head); if (!h) hood(w, a, t, 'outer'); else if (h.mode === 7) w.remove(h); else { w.tell(a.id, 'Take off what is on your head first.'); return false; } w.sound('equip', a.x, a.y, 0.4, 6); return true; }
     case 'search': b.ui = t.id; touchMark(w, a, t); return true;
-    case 'cell': b.ui = t.id; return true;
+    case 'cell': b.ui = t.id; return true; case 'drain': return drain(w, a, t);
     case 'cuff': return !!held?.def.cuff && cuff(w, a, t, held);
     case 'force': return force(w, a, t);
     case 'uncuff': return uncuff(w, a, t);
@@ -651,7 +653,7 @@ export function describe(w: World, a: Ent, t: Ent): string {
   if (t.broken) lines.push('It is broken.');
   if (t.powered === false && t.def.power) lines.push('It has no power.');
   if (t.loom?.open) lines.push('Its wiring panel is open.'); if (/Frame$|^AirlockAssembly$/.test(t.p)) lines.push(nextFor(w, t)); if (t.def.board) lines.push(`Goes in a ${t.def.board.screen ? 'computer' : 'machine'} frame.`);
-  if (t.door) lines.push(t.door.state === DOOR.closed ? 'It is closed.' : ''); if (t.bolt === 'shut') lines.push('Its bolts are down.'); if (t.live) lines.push('The handle hums with current.');
+  if (t.door) lines.push(t.door.state === DOOR.closed ? 'It is closed.' : ''); if (t.bolt === 'shut') lines.push('Its bolts are down.'); if (t.live) lines.push('The handle hums with current.'); if (drawn(w, t)) lines.push('Its display is a flat blue, and it does not answer the buttons at once.');
   if (t.welded) lines.push('It is welded shut.');
   if (t.hurt && t.def.hp) lines.push(t.hurt > t.def.hp.n * 0.6 ? 'It is nearly wrecked.' : t.hurt > t.def.hp.n * 0.25 ? 'It is badly damaged.' : 'It is scratched and dented.');
   if (t.def.melee) { const d = Object.entries(t.on && t.def.lit ? t.def.lit.damage : t.def.melee.damage).filter(([, v]) => v); if (d.length) lines.push(`Hits for ${d.map(([k, v]) => `${v} ${k.toLowerCase()}`).join(', ')}.`); }
@@ -675,9 +677,9 @@ export function clean(s: unknown, max = MAX_SAY, lines = false): string {
   if (!lines) t = t.replace(/\s+/g, ' ');
   return [...t.trim()].slice(0, max).join('');
 }
-export function channelsFor(w: World, a: Ent): string[] { if (a.body!.beast) return []; if (a.body!.chassis) return flat(a) ? [] : maker(a) ? [maker(a) === 'xeno' ? 'Xenoborg' : 'Syndicate'] : a.body!.eye ? Object.keys(CHANNELS).filter((c) => c !== 'Syndicate' && c !== 'Xenoborg') : ['Common', ...(CHASSIS[a.body!.chassis]?.radio ? [CHASSIS[a.body!.chassis].radio!] : []), 'Science', 'Binary']; const h = w.get(a.body!.slots.ears); return !h || (h.dead ?? 0) > w.tick ? [] : h.keys ? [...(h.def.headset ?? []), ...h.keys] : h.def.headset ?? []; }
+export function channelsFor(w: World, a: Ent): string[] { if (a.body!.beast) return []; if (a.body!.chassis) return flat(a) ? [] : maker(a) ? [maker(a) === 'xeno' ? 'Xenoborg' : 'Syndicate'] : a.body!.eye ? Object.keys(CHANNELS).filter((c) => !/^(Syndicate|Xenoborg|Freelance)$/.test(c)) : ['Common', ...(CHASSIS[a.body!.chassis]?.radio ? [CHASSIS[a.body!.chassis].radio!] : []), 'Science', 'Binary']; const h = w.get(a.body!.slots.ears); return !h || (h.dead ?? 0) > w.tick ? [] : h.keys ? [...(h.def.headset ?? []), ...h.keys] : h.def.headset ?? []; }
 /** A department's channel only works while a telecoms server is running it. */
-export const channelUp = (w: World, ch: string) => ch === 'Syndicate' || ch === 'Binary' || ch === 'Xenoborg' || !w.jammed.has(ch) && [...w.servers].some((id) => { const e = w.get(id)!; return e.powered !== false && e.def.telecom!.includes(ch); });
+export const channelUp = (w: World, ch: string) => ch === 'Syndicate' || ch === 'Binary' || ch === 'Xenoborg' || ch === 'Freelance' || !w.jammed.has(ch) && [...w.servers].some((id) => { const e = w.get(id)!; return e.powered !== false && e.def.telecom!.includes(ch); });
 
 /** Drink thickens the tongue: SS14's slurred accent, for anyone. */
 function slur(w: World, a: Ent, t: string): string { const d = a.body!.life.drunk; return d < 20 ? t : [...t].map((c) => (w.rng.chance(Math.min(0.3, d / 700)) ? (({ s: 'sh', S: 'Sh', o: 'oo', a: 'ah', u: 'oo', c: 'k' }) as Record<string, string>)[c] ?? c + c.toLowerCase() : c)).join('').slice(0, MAX_SAY); }

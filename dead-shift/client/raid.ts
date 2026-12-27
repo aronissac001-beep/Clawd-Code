@@ -21,7 +21,7 @@ export function raidPanel(u: any, frame: (t: string, ...b: Kid[]) => void, send:
   }
   if (u.kind === 'helm') {
     const say = u.at === 'going' ? `Closing on the ${u.to}. ${u.left} s.` : u.at === 'leaving' ? `Casting off in ${u.left} s.` : u.at === 'docked' ? `Tied up at the ${u.to}.` : u.hold ? `You gave them your word: ${mmss(u.hold)} left.` : 'Holding out of sight of the station.';
-    frame(u.n, h('p', { class: 'big' }, say), u.at === 'away' || u.at === 'docked' ? h('button', { class: `wide${u.at === 'away' ? ' warn' : ''}`, disabled: !!u.hold, onclick: set('go') }, u.at === 'away' ? 'Launch' : 'Cast off') : null, h('p', { class: 'hint' }, u.at === 'away' ? u.hive ? 'The core needs bodies, and the station has them.' : 'Make sure everybody has what they need. Buy it from the Role page of your PDA.' : 'Whoever is not aboard stays behind.')); return true;
+    frame(u.n, h('p', { class: 'big' }, say), u.goal ? h('p', {}, `Aboard so far: ${u.loot} credits' worth, of ${u.goal}.`) : null, u.at === 'away' || u.at === 'docked' ? h('button', { class: `wide${u.at === 'away' ? ' warn' : ''}`, disabled: !!u.hold, onclick: set('go') }, u.at === 'away' ? 'Launch' : 'Cast off') : null, h('p', { class: 'hint' }, u.at === 'away' ? u.hive ? 'The core needs bodies, and the station has them.' : u.goal ? 'Carry it, drag it, or empty the accounts at a cargo computer.' : 'Make sure everybody has what they need. Buy it from the Role page of your PDA.' : 'Whoever is not aboard stays behind.')); return true;
   }
   if (u.kind === 'core') {
     if (u.no) { frame(u.n, h('p', { class: 'big' }, 'It does not answer to you.')); return true; }

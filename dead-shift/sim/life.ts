@@ -52,7 +52,7 @@ export function hurtBody(w: World, e: Ent, d: Hurt, o: HurtOpt = {}): number {
   const b = e.body!, l = b.life; if (b.beast === 'revenant') return wisp(w, e, d); if (b.phase && b.phase > w.tick) return 0;
   if (o.by?.body?.mild && o.by !== e && !l.zombie) { w.tell(o.by.id, visitors.say.harm, 'warn'); return 0; } if (b.cloak && !o.quiet) uncover(w, e);
   if (b.bones) d = Object.fromEntries(Object.entries(d).map(([k, v]) => [k, v * ((visitors.skeleton.mod as Hurt)[k] ?? 1)]));
-  const metal = !!b.chassis; if (metal) d = Object.fromEntries(Object.entries(d).filter(([k]) => METAL.has(k)));
+  const metal = !!b.chassis; if (metal) d = Object.fromEntries(Object.entries(d).filter(([k]) => METAL.has(k)).map(([k, v]) => [k, v * (b.shell ?? 1)]));
   if (l.zombie) d = Object.fromEntries(Object.entries(d).map(([k, v]) => [k, v * (MODS.Zombie?.coef[k] ?? 1)]));
   const k = kindOf(e); if (k?.mod) d = Object.fromEntries(Object.entries(d).map(([q, v]) => [q, v * (MODS[k.mod!]?.coef[q] ?? 1)]));
   const got = o.armour === false ? d : armoured(w, e, d); let n = 0, bleed = 0;

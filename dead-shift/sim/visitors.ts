@@ -19,7 +19,7 @@ const T = data.thief, L = data.ling, N = data.ninja;
 const alive = (e: Ent | undefined) => !!e?.body && e.body.life.state !== IS_DEAD && !e.body.life.zombie;
 const crewOf = (r: Round) => r.w.crew().filter(alive);
 
-function cast(r: Round, e: Ent, k: Kind, goals: Goal[], tc = 0): Role {
+export function cast(r: Round, e: Ent, k: Kind, goals: Goal[], tc = 0): Role {
   const o: Role = { id: e.id, name: e.body!.name, job: e.body!.job, tc, goals, words: [], bought: [], stock: {}, tally: {}, at: r.now, k }; r.roles.set(e.id, o); r.w.log(e.id, `became the ${KIND[k].title.toLowerCase()}`); r.w.happenings.push({ k: 'role', to: e.id }); return o;
 }
 const escape = (hard = 1.3): Goal => ({ k: 'escape', hard, text: 'Leave on the evacuation shuttle, alive and not in cuffs.' });
@@ -48,8 +48,17 @@ function hoard(w: World, o: Role): Ent[] {
   if (me?.body) for (const i of [...me.body.hands, ...Object.values(me.body.slots)]) add(i, 0); const b = w.get(o.beacon ?? 0); if (b) { const at = w.where(b); for (const q of w.near(at.x, at.y, T.range)) if (!q.body && Math.hypot(q.x - at.x, q.y - at.y) <= T.range && !(b.holder && q === w.owner(b))) add(q.id, 0); } return [...new Set(out)];
 }
 
+// ---- the sworn pair --------------------------------------------------------------------------------
+/** Two of the crew with one set of orders between them: what either does counts for both. */
+export function swear(r: Round): boolean {
+  const l = r.choose(2, 'sworn'); if (l.length < 2) return false; const g = r.rng, out: Goal[] = [], pool = crewOf(r).filter((e) => !l.includes(e) && !e.body!.chassis && !r.roles.has(e.id));
+  const v = pool.length ? g.pick(pool) : null; if (v) { const n = v.body!.name; out.push({ k: 'head', who: v.id, name: n, hard: 2, text: `See to it that ${n}, the ${JOB[v.body!.job].name}, is dead when the shift ends.` }); }
+  const s = r.prize(l.map((e) => e.body!.job)); if (s) out.push({ k: 'steal', item: s.item, hard: s.hard, text: `Steal ${s.name}. Either of you may be holding it when the shift ends.` });
+  for (const e of l) { const o = cast(r, e, 'sworn', [...out.map((q) => ({ ...q })), { k: 'escape', hard: 1.5, text: 'Leave on the evacuation shuttle together, both alive and neither in cuffs.' }]); o.with = l.filter((q) => q !== e).map((q) => q.id); } return true;
+}
+
 // ---- those who come later ----------------------------------------------------------------------------
-const anyLook = (r: Round): Look => { const g = r.rng, body = g.chance(0.5) ? 'm' as const : 'f' as const; return { body, skin: g.pick(looks.skin), hair: g.pick(body === 'm' ? looks.hair_m : looks.hair_f), hairColor: g.pick(looks.hairColor), beard: '', eyes: g.pick(looks.eyes) }; };
+export const anyLook = (r: Round): Look => { const g = r.rng, body = g.chance(0.5) ? 'm' as const : 'f' as const; return { body, skin: g.pick(looks.skin), hair: g.pick(body === 'm' ? looks.hair_m : looks.hair_f), hairColor: g.pick(looks.hairColor), beard: '', eyes: g.pick(looks.eyes) }; };
 const dark = (r: Round): [number, number] | null => { for (const a of r.rng.shuffle(r.w.map.areas.filter((q) => q.maint && !/^(rock|solar)/.test(q.id)))) { const at = floorIn(r.w, a.id, r.rng); if (at && ![...r.w.bodies].some((i) => { const e = r.w.get(i)!; return Math.hypot(e.x - at[0], e.y - at[1]) < 7; })) return at; } return null; };
 /** Early on, somebody from the crew list turns out to be them. Later it is whoever is dead and willing. */
 function arrive(r: Round, pull: boolean, k: Kind, name: string, job: string, look: Look, at: [number, number]): Ent { const e = r.w.spawnBody(name, job, look, ...at); e.body!.guest = true; r.w.happenings.push({ k: 'draft', from: pull ? r.choose(1, k)[0]?.id ?? 0 : 0, to: e.id }); if (!pull && KIND[k].ghost) r.w.happenings.push({ k: 'offer', kind: k }); return e; }

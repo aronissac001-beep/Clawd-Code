@@ -13,7 +13,7 @@ const LEVELS = office.levels;
 type Level = keyof typeof LEVELS;
 type Send = (m: object) => void;
 type Kid = Node | string | null | false;
-export interface Role { /** Neither crew nor the Undersigned's: which kind. */ k?: string; tc: number; words: string[]; goals: [string, number][]; shop: [string, number][]; /** Whose side they are on, and who else is, as far as they have been told. */ side?: { k: string; text: string; mates: string[]; n?: number; ready?: number } }
+export interface Role { /** Neither crew nor the Undersigned's: which kind. */ k?: string; /** Whoever shares these orders. */ with?: string[]; tc: number; words: string[]; goals: [string, number][]; shop: [string, number][]; /** Whose side they are on, and who else is, as far as they have been told. */ side?: { k: string; text: string; mates: string[]; n?: number; ready?: number } }
 /** What each side calls itself, on the card that breaks the news and on the page in the PDA. */
 export const SIDES: Record<string, { call: string; you: string; tag: string }> = {
   infected: { call: 'Something is wrong with you', you: 'You are infected.', tag: 'Carried it aboard' }, zombie: { call: 'You got up again', you: 'You are one of the dead.', tag: 'Dead' },
@@ -21,13 +21,13 @@ export const SIDES: Record<string, { call: string; you: string; tag: string }> =
 };
 SIDES.raider = { call: 'You work for the Undersigned', you: 'You are an operative.', tag: 'Came for the disk' };
 SIDES.xeno = { call: 'You are something else now', you: 'You are a xenoborg.', tag: 'Served the core' }; SIDES.stray = { call: 'You were made for war', you: 'You are an assault cyborg.', tag: 'Came out of a wreck' };
-SIDES.beast = { call: 'Something else entirely', you: 'You are not crew any more.', tag: '' };
+SIDES.pirate = { call: 'You go where the money is', you: 'You are a pirate.', tag: 'Came for the money' }; SIDES.beast = { call: 'Something else entirely', you: 'You are not crew any more.', tag: '' };
 const mmss = (s: number) => `${Math.floor(Math.max(0, s) / 60)}:${String(Math.floor(Math.max(0, s)) % 60).padStart(2, '0')}`;
 interface Ware { id: string; item: string; name: string; desc: string; cost: number; cat: string }
 const WARES = new Map((uplink.items as Ware[]).map((i) => [i.id, i])); for (const i of visitors.wares as unknown as (Ware & { items?: string[]; for: string })[]) WARES.set(i.id, { ...i, item: i.items?.[0] ?? '' });
 export const KIND = visitors.kinds as Record<string, { call: string; you: string; tag: string; title: string; ghost?: string; coin: string[]; text: string }>;
 /** How one of them looks on the card that offers the part. */
-export const stranger = (k: string) => { const j = (visitors.jobs as unknown as Record<string, { equipment: Record<string, string>; sets?: string[][] }>)[({ wizard: 'Wizard', ninja: 'Ninja', ling: 'Stranger', skeleton: 'Skeleton', clone: 'Stranger' } as Record<string, string>)[k]], [outer, head] = j?.sets?.[0] ?? []; return personLayers({ n: '', l: { body: 'm', skin: '#dda77c', hair: k === 'skeleton' || k === 'ninja' ? '' : 'messy', hairColor: '#40291b', beard: k === 'wizard' ? 'fullbeard' : '', eyes: '#3a2a1c' }, w: { ...j?.equipment, ...(outer && { outer, head }) }, h: [], ...(k === 'skeleton' && { bn: 1 }) } as Person); };
+export const stranger = (k: string) => { const j = (visitors.jobs as unknown as Record<string, { equipment: Record<string, string>; sets?: string[][] }>)[({ wizard: 'Wizard', ninja: 'Ninja', ling: 'Stranger', skeleton: 'Skeleton', clone: 'Stranger', pirate: 'PirateCaptain' } as Record<string, string>)[k]], [outer, head] = j?.sets?.[0] ?? []; return personLayers({ n: '', l: { body: 'm', skin: '#dda77c', hair: k === 'skeleton' || k === 'ninja' ? '' : 'messy', hairColor: '#40291b', beard: k === 'wizard' ? 'fullbeard' : '', eyes: '#3a2a1c' }, w: { ...j?.equipment, ...(outer && { outer, head }) }, h: [], ...(k === 'skeleton' && { bn: 1 }) } as Person); };
 
 /** What this device has been told about the round. Nothing here is known to anybody else. */
 export class Shift {
@@ -56,11 +56,11 @@ export class Shift {
     const J = JOB[job], r = this.role;
     const out: Kid[] = [];
     const s = r?.side; if (s) {
-      out.push(h('p', { class: 'secret' }, h('b', {}, SIDES[s.k]?.you ?? ''), ' Nobody else can see this page.'), h('p', {}, s.text), s.k === 'headrev' ? h('p', { class: 'hint' }, s.n ? `Won over by you: ${s.n}.` : 'Nobody has been won over yet.') : null,
+      out.push(h('p', { class: 'secret' }, h('b', {}, SIDES[s.k]?.you ?? ''), ' Nobody else can see this page.'), s.text ? h('p', {}, s.text) : null, s.k === 'headrev' ? h('p', { class: 'hint' }, s.n ? `Won over by you: ${s.n}.` : 'Nobody has been won over yet.') : null,
         s.mates.length ? h('h3', {}, 'With you') : null, s.mates.length ? h('ul', { class: 'mates' }, s.mates.map((n) => h('li', {}, n))) : null, s.ready ? h('button', { class: 'wide main', onclick: () => { buzz(30); send({ t: 'turn' }); } }, 'Let it happen') : null);
       if (!r!.goals.length && !r!.shop.length) return out;
     }
-    const v = KIND[r?.k ?? '']; if (v) out.push(h('p', { class: 'secret' }, h('b', {}, v.you), ' Nobody else can see this page.'), h('p', {}, v.text));
+    const v = KIND[r?.k ?? '']; if (v) out.push(...(s ? [] : [h('p', { class: 'secret' }, h('b', {}, v.you), ' Nobody else can see this page.')]), h('p', {}, v.text), ...(r?.with?.length ? [h('h3', {}, 'Sworn to you'), h('ul', { class: 'mates' }, r.with.map((n) => h('li', {}, n)))] : []));
     if (!r?.goals.length && !r?.shop.length) return v ? out : [h('h3', {}, J?.name ?? job), h('p', {}, J?.desc ?? ''), h('p', { class: 'hint' }, 'Do your job, look after the crew, and be on the shuttle when it leaves.')];
     if (r.goals.length) out.push(v ? h('h3', {}, 'What you are after') : h('p', { class: 'secret' }, h('b', {}, 'You work for the Undersigned.'), ' Nobody else can see this page.'),
       h('ul', { class: 'goals' }, r.goals.map(([t, done]) => h('li', { class: done ? 'done' : '' }, t))),
@@ -88,7 +88,7 @@ export class Shift {
     if (u.kind === 'comms') {
       const left = Math.max(0, Math.round(this.ship.due - now)), st = { idle: 'The shuttle is at Head Office.', called: `The shuttle arrives in ${mmss(left)}.`, docked: `The shuttle is here. It leaves in ${mmss(left)}.`, flight: 'The shuttle has left.', done: 'The shift is over.' }[u.state as string] ?? '';
       const why = h('input', { maxLength: 120, placeholder: 'Reason (optional)', 'aria-label': 'Reason', value: this.why, oninput: () => { this.why = why.value; } }), say = h('input', { maxLength: 200, placeholder: 'Announcement to the whole station', 'aria-label': 'Announcement', value: this.said, oninput: () => { this.said = say.value; } });
-      frame(u.n, h('p', { class: 'big' }, st), ...(!u.ok ? [no] : [
+      frame(u.n, h('p', { class: 'big' }, st), u.ransom ? h('div', { class: 'stack' }, h('p', {}, h('b', {}, `Pirates want ${u.ransom.ask} credits.`), ` They will wait ${mmss(u.ransom.left)}. The station has ${Math.floor(u.ransom.have)}, all accounts together.`), u.ok ? h('button', { class: 'wide warn', disabled: u.ransom.have < u.ransom.ask, onclick: set('ransom') }, 'Pay them') : null) : null, ...(!u.ok ? [no] : [
         u.state === 'idle' && (u.why ? h('p', { class: 'hint' }, u.why) : h('div', { class: 'stack' }, why, h('button', { class: 'wide warn', onclick: () => { set('call', { s: this.why })(); this.why = ''; } }, 'Call the evacuation shuttle'))),
         u.recall && h('button', { class: 'wide', onclick: set('recall') }, 'Send it back'),
         u.speak && h('div', {}, h('p', { class: 'hint' }, `Alert level: ${LEVELS[u.alert as Level]?.name ?? ''}`), h('div', { class: 'row' }, (Object.keys(LEVELS) as Level[]).filter((l) => l !== u.alert && l !== 'delta').map((l) => h('button', { class: 'pill level', style: { '--c': LEVELS[l].color }, onclick: set('alert', { s: l }) }, LEVELS[l].name)))),

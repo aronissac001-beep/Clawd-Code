@@ -50,6 +50,5 @@ Refused because the licence is not CC0, CC-BY or CC-BY-SA:
 Named by content but not in the source art:
 
 - Mobs/Elemental/living_light/luminous_object.rsi#normal-unshaded
-- Mobs/Silicon/Chassis/derelict.rsi
 - Objects/Weapons/Guns/SMGs/wt550.rsi#normal-unshaded
 - own

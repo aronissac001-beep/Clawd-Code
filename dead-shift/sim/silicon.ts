@@ -1,6 +1,7 @@
 // The station's AI, its cyborgs and the laws they are given. Both are ordinary bodies with a `chassis`: they talk,
 // use machines and get hurt through the same rules as everybody else, and this file holds only what is different
 // about being made of metal. Laws are data that anyone with the right board, or bad weather, can change.
+import { canDraw, draw } from './rogue.ts';
 import data from '../content/ours/laws.json' with { type: 'json' };
 import { PROTOS } from './content.ts';
 import { TICK_RATE } from './move.ts';
@@ -148,12 +149,13 @@ const own = new WeakMap<Ent, Lens>();
 export function onCamera(w: World, x: number, y: number): boolean { const k = w.at(Math.floor(x), Math.floor(y)); for (const l of lens(w).values()) if (Math.abs(l.x - x) < RANGE + 1 && Math.abs(l.y - y) < RANGE + 1 && works(w, l.e) && scan(w, l).has(k)) return true; return false; }
 const WIRED = /^(APC|SMES|Substation|AirAlarm|FireAlarm|Computer|SurveillanceCamera|Intercom)/;
 /** Can the AI work this from where it is? On camera, wired up, and with nobody having cut its line. */
-export function remote(w: World, a: Ent, t: Ent): boolean { return !t.holder && !t.body && !flat(a) && (!!t.door || WIRED.test(t.p)) && !out(w, t, 'ai') && onCamera(w, t.x, t.y + 0.01); }
+export function remote(w: World, a: Ent, t: Ent): boolean { return !t.holder && !t.body && !flat(a) && (!!t.door || WIRED.test(t.p)) && !out(w, t, 'ai') && !w.round?.rogue?.freed.has(t.id) && onCamera(w, t.x, t.y + 0.01); }
 export function aiVerbs(w: World, a: Ent, t: Ent): { v: string; name: string }[] {
+  if (canDraw(w, a, t) && remote(w, a, t)) return [{ v: 'ai:draw', name: 'Draw it in' }];
   if (!t.door || !remote(w, a, t)) return []; const shut = t.door.state === DOOR.closed; return [{ v: 'ai:open', name: shut ? 'Open' : 'Close' }, ...(t.def.door!.firelock ? [] : [{ v: 'ai:bolt', name: t.bolt === 'shut' ? 'Raise the bolts' : 'Drop the bolts' }, { v: 'ai:shock', name: t.live ? 'Stop the current' : 'Electrify' }])];
 }
 export function aiDo(w: World, a: Ent, t: Ent, v: string): boolean {
-  if (!t.door) return false; const no = (s: string) => { w.tell(a.id, s, 'warn'); return false; }; if (!remote(w, a, t)) return no(out(w, t, 'ai') ? 'Your line to it has been cut.' : 'You cannot reach that from here.'); if (t.powered === false) return no('It has no power.');
+  const no = (s: string) => { w.tell(a.id, s, 'warn'); return false; }; if (v === 'ai:draw') return remote(w, a, t) ? draw(w, a, t) : no('You cannot reach that from here.'); if (!t.door) return false; if (!remote(w, a, t)) return no(out(w, t, 'ai') ? 'Your line to it has been cut.' : 'You cannot reach that from here.'); if (t.powered === false) return no('It has no power.');
   if (v === 'ai:open') { if (t.welded) return no('It is welded shut.'); if (t.bolt) return no('It is bolted.'); if (t.door.state === DOOR.closed) openDoor(w, t); else if (t.door.state === DOOR.open) closeDoor(w, t); else return false; w.log(a.id, `worked the ${t.def.name} from afar`); return true; }
   if (v === 'ai:bolt') { const down = t.bolt !== 'shut'; if (!bolt(w, t, down)) return no('The bolts do not answer.'); w.log(a.id, `${down ? 'bolted' : 'unbolted'} the ${t.def.name}`); return true; }
   if (v === 'ai:shock') { t.live = !t.live; w.touch(t); w.sound('sparks', t.x, t.y, 0.4, 6); w.log(a.id, `${t.live ? 'electrified' : 'made safe'} the ${t.def.name}`); return true; } return false;

@@ -61,7 +61,7 @@ function learn(m: Mind, u: Meant, h: Heard, who: string, radio: boolean) {
     case 'hurt': { const v = u.who.find((n) => n !== who) ?? who; if (v && v !== m.body.name) note('hurt', { who: v, s: /out|down|dying|unconscious/.test(u.text) ? 'out' : '' }); break; }
     case 'shut': if (subject && u.area) { note('hurt', { who: subject, s: 'out' }); note('shut', { who: subject }); } break;
     case 'dead': if (subject && subject !== who) note('dead', { who: subject }); break;
-    case 'attack': { const l = u.who, by = /attacked|is attacking|hit|shot|stabbed/.test(u.text) ? l.find((n) => n !== who) ?? '' : ''; note('attack', { who: by, what: l.find((n) => n !== by) ?? who }); if (by && by !== m.body.name) m.mem.feel(by, { suspect: base * 0.28, trust: -base * 0.12, fear: base * 0.1 }); break; }
+    case 'attack': { const l = u.who; if (m.mem.has('event', '', 'doom', 0) && m.crew.some((q) => q.j === 'StationAi' && l.includes(q.n))) break; const by = /attacked|is attacking|hit|shot|stabbed/.test(u.text) ? l.find((n) => n !== who) ?? '' : ''; note('attack', { who: by, what: l.find((n) => n !== by) ?? who }); if (by && by !== m.body.name) m.mem.feel(by, { suspect: base * 0.28, trust: -base * 0.12, fear: base * 0.1 }); break; }
     case 'accuse': if (subject && subject !== who && subject !== m.body.name) { const like = m.mem.of_(subject).like; note('accuse', { who: subject, what: u.what, sure: base * (like > 70 ? 0.5 : 0.9) }); m.mem.feel(subject, { suspect: (base * 0.3 * (0.5 + m.trait('paranoia') / 100)) * (like > 70 ? 0.4 : 1), trust: -base * 0.08 }); } break;
     case 'tip': { if (!subject || subject === who || subject === m.body.name) break; const saw = m.mem.has('person', subject, '', 60), wrong = saw?.src === 'saw' && !!area && saw.area !== area && m.now - saw.t < 45; note(u.what, { who: subject, what: u.what === 'near' ? 'a body' : u.text.match(/(?:with|has|have|stole|took) an? ([\w' -]+?)(?: in| off|,|\?|$)/)?.[1] ?? 'something', sure: wrong ? 12 : base * 0.85, s: u.what === 'contraband' ? 'Syndicate' : '' }); if (wrong) m.mem.feel(who, { trust: -12, suspect: 8 }); else m.mem.feel(subject, { suspect: base * 0.22 }); break; }
     case 'alibi': { if (!who || !u.area) break; const mine = m.asked && m.asked.who === who && m.now - m.asked.t < 25, saw = m.mem.has('person', who, '', 8), since = m.asked?.area ? m.mem.of('person', 1).find((f) => f.who === who && f.area === m.asked!.area) : undefined; if (!mine) { m.mem.note('alibi', { who, src: 'told', by: who, area: u.area, s: '' }); break; } // checked against what they saw themselves
@@ -185,7 +185,7 @@ const news = (m: Mind, to: string) => ['dead', 'attack', 'breach', 'fire', 'hurt
 
 /** Called every second or so: urgent reports first, then handovers, then small talk. */
 export function pipeUp(m: Mind) {
-  if (m.orders?.side?.k === 'raider') return; // they did not come to talk
+  if (/^(raider|pirate)$/.test(m.orders?.side?.k ?? '')) return; // they did not come to talk
   if (m.f.state || m.f.down || m.speaking) return; if (m.f.offer) return offered(m); if (m.caretaker) return; if (!hushed(m) && alarm(m)) return; if (m.body.kind) return machineTalk(m); if (lead(m)) return;
   if (m.stress > 65 || m.goal?.urgent) return; meet(m); idle(m);
 }
@@ -195,7 +195,7 @@ function alarm(m: Mind): boolean {
   if (m.now - m.spoke < 5) return false;
   for (const [k, acts, ch] of KINDS) for (const f of m.mem.facts.values()) {
     if (f.k !== k || f.told || (f.src !== 'saw' && f.src !== 'felt') || m.now - f.t > 60 || m.now - f.first < 1.5 || f.area === 'rock') continue; f.told = 1; if (k === 'hurt' && f.s !== 'out') continue; if (k === 'fire' && f.what) continue; if ((k === 'hurt' || k === 'dead' || k === 'undead' || k === 'attack') && !known(f.who)) continue;
-    if ((k === 'undead' || k === 'beast') && f.s === 'dead') continue; if (k === 'beast') return m.tell(f.who === 'operative' ? ['raid'] : f.who === 'cyborg' ? ['hive'] : acts, { what: f.what, where: m.where(f.area) }, { ch: m.radio(...ch.filter((c) => c === 'Common' || m.f.channels.includes(c))), quick: true }); if (k === 'attack' && mate(m, f.who)) continue; if (k === 'attack' && f.who === m.body.name) continue; // nobody turns themselves in
+    if ((k === 'undead' || k === 'beast') && f.s === 'dead') continue; if (k === 'beast') return m.tell(f.who === 'operative' ? ['raid'] : f.who === 'cyborg' ? ['hive'] : f.who === 'pirate' ? ['pirates'] : acts, { what: f.what, where: m.where(f.area) }, { ch: m.radio(...ch.filter((c) => c === 'Common' || m.f.channels.includes(c))), quick: true }); if (k === 'attack' && mate(m, f.who)) continue; if (k === 'attack' && f.who === m.body.name) continue; // nobody turns themselves in
     if (k === 'dark' && (m.plan.maint(f.area) || m.dice(0.4))) continue; const friend = f.k === 'attack' && m.mem.of_(f.who).like > 74 && m.trait('honesty') < 50; if (friend) continue;
     const me = f.what === m.body.name; return m.tell(k === 'attack' && me ? ['attack.me'] : acts, { who: f.who, whom: f.what, where: m.where(f.area) }, { ch: m.radio(...ch.filter((c) => c === 'Common' || m.f.channels.includes(c))), quick: true });
   }

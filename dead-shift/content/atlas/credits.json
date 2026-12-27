@@ -1281,6 +1281,14 @@
  },
  {
   "licence": "CC-BY-SA-3.0",
+  "by": "Made by brainfood1183 (Github) for ss14",
+  "files": [
+   "Clothing/Head/Hats/piratetricord.rsi",
+   "Objects/Weapons/Melee/e_cutlass.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
   "by": "Taken from tgstation at commit https://github.com/tgstation/tgstation/commit/3d1a0a5b367a080c42fba0e85ce0382b2cbcb284 . Inhands were made for SS14 and available under the same license.",
   "files": [
    "Clothing/Head/Misc/shrine-maidens-wig.rsi",
@@ -1341,6 +1349,14 @@
   "files": [
    "Clothing/OuterClothing/Coats/damedanecoat.rsi",
    "Clothing/Shoes/Misc/damedaneshoes.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
+  "by": "Made by brainfood1183 (Github) for ss14. Vox state made by Flareguy for SS14. Tail sprites by Tiniest Shark (github).",
+  "files": [
+   "Clothing/OuterClothing/Hardsuits/piratecaptain.rsi",
+   "Clothing/OuterClothing/Hardsuits/pirateeva.rsi"
   ]
  },
  {
@@ -3057,13 +3073,6 @@
  },
  {
   "licence": "CC-BY-SA-3.0",
-  "by": "Made by brainfood1183 (Github) for ss14",
-  "files": [
-   "Clothing/Head/Hats/piratetricord.rsi"
-  ]
- },
- {
-  "licence": "CC-BY-SA-3.0",
   "by": "Taken from tgstation at commit https://github.com/tgstation/tgstation/commit/4f6190e2895e09116663ef282d3ce1d8b35c032e , edited by Alekshhh",
   "files": [
    "Clothing/Head/Hats/plaguedoctor.rsi"
@@ -3246,6 +3255,20 @@
  },
  {
   "licence": "CC-BY-SA-3.0",
+  "by": "Made by brainfood1183 (github) for ss14. Vox states by Flareguy for Space Station 14. Flashlight and Reptilian state sprites by TiniestShark (github).",
+  "files": [
+   "Clothing/Head/Hardsuits/piratecaptainhelm.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
+  "by": "Made by brainfood1183 (github) for ss14. Vox state by Flareguy for Space Station 14",
+  "files": [
+   "Clothing/Head/Hardsuits/pirateeva.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
   "by": "Taken from tgstation at commit https://github.com/tgstation/tgstation/commit/4f6190e2895e09116663ef282d3ce1d8b35c032e. Vox states made by Flareguy for SS14. Vulpkanin and Reptilian states by TiniestShark (Github).",
   "files": [
    "Clothing/Head/Hardsuits/rd.rsi"
@@ -3354,6 +3377,13 @@
   "by": "Sprite recoloured from Freelance Headsets by Entvari (Github). Sprite modified by PursuitInAshes (Github) for SS14, original sprite taken from tgstation at commit https://github.com/tgstation/tgstation/commit/f8f4aeda930fcd0805ca4cc76d9bc9412a5b3428",
   "files": [
    "Clothing/Ears/Headsets/wizard.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
+  "by": "Sprite modified by PursuitInAshes (Github) for SS14, original sprite taken from tgstation at commit https://github.com/tgstation/tgstation/commit/f8f4aeda930fcd0805ca4cc76d9bc9412a5b3428",
+  "files": [
+   "Clothing/Ears/Headsets/freelance.rsi"
   ]
  },
  {
@@ -7246,6 +7276,13 @@
   "by": "Taken from tgstation at https://github.com/tgstation/tgstation/pull/27386/commits/4814da0f8e0d88f430c8b335e541e0a7734755a2 backpack sprite by Peptide (copy of pulse rifle), backpack sling sprite edited by Boaz1111, wield sprites by RiceMar1244",
   "files": [
    "Objects/Weapons/Guns/Battery/pulse_carbine.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
+  "by": "Taken/modified from cev-eris at https://github.com/discordia-space/CEV-Eris/raw/b1d5664161441b32f599a986e4fb8393cfd87324/icons/obj/guns/projectile/artwork_revolver.dmi",
+  "files": [
+   "Objects/Weapons/Guns/Revolvers/pirate_revolver.rsi"
   ]
  },
  {

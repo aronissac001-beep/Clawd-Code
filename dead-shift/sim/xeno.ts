@@ -30,7 +30,7 @@ const crew = (w: World) => w.crew().filter((e) => e.body!.life.state !== IS_DEAD
 // ---- arriving ----------------------------------------------------------------------------------
 /** The ship is the unmarked shuttle with its insides changed: a core where the bomb was, and two chargers. */
 export function hive(r: Round): boolean {
-  const w = r.w, m = w.map.raid; if (!m || r.raid || r.hive) return false; const picks = r.choose(data.team.length, 'xenoborgs'); let at: [number, number] | null = null; const pads: [number, number][] = [];
+  const w = r.w, m = w.map.raid; if (!m || r.raid || r.hive || r.loot) return false; const picks = r.choose(data.team.length, 'xenoborgs'); let at: [number, number] | null = null; const pads: [number, number][] = [];
   for (const e of [...w.ents.values()]) { if (e.holder || !onBoat(w, e)) continue; if (e.p === 'NuclearBomb') { at = [e.x, e.y]; w.nukes.delete(e.id); w.remove(e); } else if (/^SuitStorage/.test(e.p)) { for (const i of [...(e.items ?? [])]) { const q = w.get(i); if (q) w.remove(q); } pads.push([e.x, e.y]); w.remove(e); } else if (/^(NukeCodePaper|Medkit)/.test(e.p)) { if (/^Med/.test(e.p)) pads.push([e.x, e.y]); for (const i of [...(e.items ?? [])]) { const q = w.get(i); if (q) w.remove(q); } w.remove(e); } }
   if (!at) return false; const core = w.create('MothershipCore', ...at); for (const p of pads) w.create('BorgCharger', ...p);
   r.hive = { core: core.id, crystals: data.crystals, steel: data.steel, next: data.team[1], made: 0, most: 0, rigs: new Set(), forced: false, quiet: false, lost: false, boat: 'away', due: 0, hold: 0 };

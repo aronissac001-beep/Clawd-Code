@@ -30,7 +30,7 @@ export interface Heard { from: number; name: string; text: string; ch: string; n
 export interface Scan { name: string; state: number; total: number; dmg: Record<string, number>; blood: number; bleed: number }
 
 /** What the other side wants of somebody. Goals carry only what a player reads on their own screen. */
-export interface Orders { /** Neither crew nor the Undersigned's: which kind. */ k?: string; tc: number; words: string[]; goals: { k: string; item: string; who: string; at: string; done: boolean }[]; shop: { id: string; item: string; cost: number; left: number }[]; /** Whose side they have come down on, who else is on it as far as they were told, and for how long. */ side?: { k: 'infected' | 'zombie' | 'headrev' | 'rev' | 'raider' | 'xeno' | 'stray'; mates: string[]; /** Who leads it. */ lead: string[]; ready: boolean; age: number } }
+export interface Orders { /** Neither crew nor the Undersigned's: which kind. */ k?: string; /** Whoever shares their orders. */ with?: string[]; tc: number; words: string[]; goals: { k: string; item: string; who: string; at: string; done: boolean }[]; shop: { id: string; item: string; cost: number; left: number }[]; /** Whose side they have come down on, who else is on it as far as they were told, and for how long. */ side?: { k: 'infected' | 'zombie' | 'headrev' | 'rev' | 'raider' | 'xeno' | 'stray' | 'pirate'; mates: string[]; /** Who leads it. */ lead: string[]; ready: boolean; age: number } }
 
 /** Everything a mind may do. Each of these goes through the same rules as a player's tap. */
 export interface Body {

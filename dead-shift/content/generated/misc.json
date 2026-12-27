@@ -600,6 +600,12 @@
    "key": "x",
    "color": "#2288ff",
    "longRange": true
+  },
+  "Freelance": {
+   "id": "Freelance",
+   "key": "f",
+   "color": "#f6ce64",
+   "longRange": true
   }
  },
  "departments": {

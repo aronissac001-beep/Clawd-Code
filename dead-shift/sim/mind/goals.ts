@@ -1,5 +1,7 @@
 // What to do next. Everything somebody could do is given a score from their needs, duty, orders,
 // friends, grudges and fears, weighed by who they are. Each points at the memories behind it.
+import { barter, swag } from './pirates.ts';
+import { scheming, smash } from './rogue.ts';
 import { alien, swarm } from './xeno.ts';
 import { instinct, lodger } from './visitors.ts';
 import { defuse, raid } from './raid.ts';
@@ -40,16 +42,16 @@ function wants(m: Mind): Goal[] {
   const need = (what: string) => mem.note('need', { what, src: 'felt' });
   if (m.f.zombie) { horde(m, add as Offer); return out; }
   if (alien(m)) { swarm(m, add as Offer); return out; }
-  if (m.orders?.side?.k === 'raider') { raid(m, add as Offer); return out; }
+  if (m.orders?.side?.k === 'raider') { raid(m, add as Offer); return out; } if (m.orders?.side?.k === 'pirate') { swag(m, add as Offer); return out; }
   instinct(m); if (/^(Wizard|Ninja|Skeleton|Stranger)$/.test(m.body.job)) { danger(m, add, need); if (m.f.hp >= 2 || al.includes('bleed')) heal(m, add, need); shift(m, add); lodger(m, add as Offer); return out; }
-  if (m.body.kind === 'ai') { overhead(m, add as Offer); return out; }
+  if (m.body.kind === 'ai') { if (m.orders?.k === 'rogue') scheming(m, add as Offer); overhead(m, add as Offer); return out; }
   danger(m, add, need); if (m.body.kind) { chassis(m, add as Offer); shift(m, add); if (m.caretaker) return out; orders(m, add); duties(m, add); return out; }
   if (m.f.hp >= 2 || al.includes('bleed') || al.includes('bleeding')) heal(m, add, need);
   // Hunger and thirst come from the body; an appetite comes from the clock on the wall.
   const starving = al.includes('starving'), peckish = al.includes('peckish') || starving, parched = al.includes('parched'), thirsty = al.includes('thirsty') || parched;
   if (peckish || m.now > m.appetite) add({ id: 'eat', name: 'Get something to eat', score: starving ? 86 : peckish ? 64 : 47, why: starving ? 'starving' : 'hungry', cites: [need('hungry')], kind: 'eat', run: (m) => part(m, 'Eat', eat(m)), cool: 60 });
   if (thirsty || m.now > m.thirst) add({ id: 'drink', name: 'Get something to drink', score: parched ? 88 : thirsty ? 66 : 46, why: parched ? 'parched' : 'thirsty', cites: [need('thirsty')], kind: 'eat', run: (m) => part(m, 'Drink', drink(m)), cool: 60 });
-  sides(m, add as Offer); defuse(m, add as Offer); shift(m, add); if (m.f.cuffed) return out; tank(m, add, need);
+  sides(m, add as Offer); defuse(m, add as Offer); smash(m, add as Offer); barter(m, add as Offer); shift(m, add); if (m.f.cuffed) return out; tank(m, add, need);
   if (m.caretaker) { caretake(m, add, need); return out; }
   orders(m, add); duties(m, add); people(m, add, need); habits(m, add, need); return out;
 }

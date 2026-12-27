@@ -585,6 +585,27 @@
    "theres xenoborgs in {where}, they drag people off",
    "stay out of {where}, hostile cyborgs"
   ],
+  "pirates": [
+   "pirates in {where}!!",
+   "pirates! {where}! theyre taking everything!",
+   "somebody is robbing us in {where}. actual pirates",
+   "pirates in {where}, hide the good stuff"
+  ],
+  "pay.pirates": [
+   "Paying them. It is only money.",
+   "I have paid the pirates. Do not tell cargo.",
+   "Done. They have their credits and we have our teeth."
+  ],
+  "pay.never": [
+   "Nobody is paying anybody. Arm yourselves.",
+   "They get nothing. Security, be ready at the docks.",
+   "We do not pay pirates. Lock up anything you like."
+  ],
+  "ai.core": [
+   "im at the core. hitting it",
+   "breaking the ai now, come and help",
+   "at the core. bring something heavy"
+  ],
   "raid": [
    "operatives in {where}!!",
    "red suits in {where}! theyre shooting!",

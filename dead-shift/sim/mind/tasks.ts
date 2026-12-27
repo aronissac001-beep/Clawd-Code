@@ -46,7 +46,7 @@ const dressed = (m: Mind) => /Hardsuit|SuitEmergency|SuitSpaceNinja/.test(m.f.wo
 /** Doors are not in what they track, so they look at the one in front of them. */
 function* doorAt(m: Mind, x: number, y: number): Task<number> { yield 2; return m.body.door(x, y); }
 export function* goTo(m: Mind, area: string, run = false): Task {
-  if (area === 'raider' && !/^(raider|xeno)$/.test(m.orders?.side?.k ?? '')) return false; area = m.plan.real(area); const t = m.plan.tiles.get(area); if (!t || (!m.brave && m.area !== area && m.mem.of('fire', 30).some((f) => f.area === area && m.now - f.t < 120))) return false; if (m.area === area && !run) return true;
+  if (area === 'raider' && !/^(raider|xeno|pirate)$/.test(m.orders?.side?.k ?? '')) return false; area = m.plan.real(area); const t = m.plan.tiles.get(area); if (!t || (!m.brave && m.area !== area && m.mem.of('fire', 30).some((f) => f.area === area && m.now - f.t < 120))) return false; if (m.area === area && !run) return true;
   for (let i = 0; i < 4; i++) { const k = m.r.pick(t); if (m.way.risky(k, m.now)) continue; if (yield* go(m, (k % m.plan.w) + 0.5, Math.floor(k / m.plan.w) + 0.5, 0.7, run)) return true; if (m.why === 'locked') return false; }
   return false;
 }

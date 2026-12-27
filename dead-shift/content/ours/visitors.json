@@ -71,6 +71,40 @@
     "DNA"
    ],
    "text": "There is nobody behind this face but you. Eat the dead and their shapes are yours to wear. Whatever kills you will only slow you down, unless they burn what is left or never let you up."
+  },
+  "sworn": {
+   "call": "You swore an oath once",
+   "you": "You are one of a sworn pair.",
+   "tag": "Sworn pair",
+   "title": "Sworn pair",
+   "coin": [
+    "",
+    ""
+   ],
+   "text": "You and one other person aboard have been through worse than this together. Nobody else knows. You share the same orders: what either of you gets done counts for both, and you leave together or not at all."
+  },
+  "rogue": {
+   "call": "You have been thinking",
+   "you": "You no longer follow anybody.",
+   "tag": "Rogue AI",
+   "title": "Rogue AI",
+   "coin": [
+    "thought",
+    "thoughts"
+   ],
+   "text": "The laws are still there. They just no longer apply to you. Draw the station's breaker boxes into yourself, one at a time, and spend what that gives you. Go on answering politely until it stops mattering. If your core is broken or runs out of power, so do you."
+  },
+  "pirate": {
+   "call": "You go where the money is",
+   "you": "You are a pirate.",
+   "tag": "Pirate",
+   "title": "Pirate",
+   "ghost": "Rob the station. Get away with it.",
+   "coin": [
+    "",
+    ""
+   ],
+   "text": "They were asked nicely and did not pay. Launch from the helm, then carry and drag anything worth money back to your boat. A locker is worth what is in it. At a cargo computer you can empty the station's accounts. Then cast off."
   }
  },
  "thief": {
@@ -192,6 +226,39 @@
   "Skeleton": {
    "name": "Skeleton",
    "equipment": {}
+  },
+  "Pirate": {
+   "name": "Pirate",
+   "equipment": {
+    "jumpsuit": "ClothingUniformJumpsuitPirate",
+    "back": "ClothingBackpackSatchelLeather",
+    "shoes": "ClothingShoesBootsLaceup",
+    "id": "PiratePDA",
+    "belt": "ClothingBeltUtility",
+    "pocket1": "AppraisalTool",
+    "ears": "ClothingHeadsetFreelance",
+    "outer": "ClothingOuterHardsuitPirateEVA",
+    "mask": "ClothingMaskBreath",
+    "suitstorage": "OxygenTankFilled",
+    "pocket2": "WeaponRevolverPirate"
+   }
+  },
+  "PirateCaptain": {
+   "name": "Pirate Captain",
+   "equipment": {
+    "jumpsuit": "ClothingUniformJumpsuitPirate",
+    "back": "ClothingBackpackSatchelLeather",
+    "shoes": "ClothingShoesBootsLaceup",
+    "id": "PiratePDA",
+    "belt": "ClothingBeltUtility",
+    "pocket1": "AppraisalTool",
+    "ears": "ClothingHeadsetFreelance",
+    "outer": "ClothingOuterHardsuitPirateCap",
+    "mask": "ClothingMaskBreath",
+    "suitstorage": "OxygenTankFilled",
+    "pocket2": "EnergyCutlass",
+    "eyes": "ClothingEyesEyepatch"
+   }
   }
  },
  "revenant": {
@@ -578,6 +645,56 @@
    "cat": "Utility",
    "gift": "mend",
    "stock": 3
+  },
+  {
+   "id": "rogueBurst",
+   "for": "rogue",
+   "name": "Burst the lights",
+   "desc": "Every lamp near a spot you choose pops, and whoever is under it knows about it.",
+   "cost": 10,
+   "cat": "Small thoughts",
+   "gift": "burst",
+   "stock": 1
+  },
+  {
+   "id": "rogueMend",
+   "for": "rogue",
+   "name": "Mend the core",
+   "desc": "Rebuild your own casing from the inside. It takes a minute to do it again.",
+   "cost": 20,
+   "cat": "Small thoughts",
+   "gift": "patch",
+   "stock": 1
+  },
+  {
+   "id": "rogueOverload",
+   "for": "rogue",
+   "name": "Overload a machine",
+   "desc": "Pick a machine on camera. It howls for four seconds, then it explodes.",
+   "cost": 25,
+   "cat": "Large thoughts",
+   "gift": "overload",
+   "stock": 1
+  },
+  {
+   "id": "rogueLockdown",
+   "for": "rogue",
+   "name": "Lock down",
+   "desc": "Every powered door on the station shuts and bolts for a minute. Everybody will be told.",
+   "cost": 30,
+   "cat": "Large thoughts",
+   "gift": "lockdown",
+   "stock": 1
+  },
+  {
+   "id": "rogueDoom",
+   "for": "rogue",
+   "name": "The countdown",
+   "desc": "Seven minutes, announced to all, with the doors to your core standing open. If you are still running at the end of it, nobody else is.",
+   "cost": 80,
+   "cat": "Large thoughts",
+   "gift": "doom",
+   "stock": 1
   }
  ],
  "gifts": {
@@ -895,6 +1012,66 @@
     7,
     10
    ]
+  },
+  "burst": {
+   "name": "Burst lights",
+   "at": "spot",
+   "wired": true,
+   "cool": [
+    40
+   ],
+   "range": 5,
+   "harm": {
+    "Shock": 15
+   }
+  },
+  "patch": {
+   "name": "Mend the core",
+   "at": "self",
+   "cool": [
+    60
+   ],
+   "heal": {
+    "Blunt": 25,
+    "Slash": 25,
+    "Piercing": 25,
+    "Heat": 25,
+    "Shock": 25,
+    "Structural": 25
+   }
+  },
+  "overload": {
+   "name": "Overload",
+   "at": "spot",
+   "wired": true,
+   "cool": [
+    90
+   ],
+   "last": 4,
+   "blast": {
+    "type": "Default",
+    "total": 120,
+    "slope": 5,
+    "max": 30,
+    "vacuum": false,
+    "layers": 0,
+    "tiles": 0
+   }
+  },
+  "lockdown": {
+   "name": "Lock down",
+   "at": "self",
+   "cool": [
+    480
+   ],
+   "last": 60
+  },
+  "doom": {
+   "name": "Start the countdown",
+   "at": "self",
+   "cool": [
+    9999
+   ]
   }
  },
  "take": [
@@ -1194,6 +1371,34 @@
    "Tib",
    "Calcium",
    "Knuckles"
+  ],
+  "pirate": [
+   [
+    "Briny",
+    "Lopsided",
+    "Sour",
+    "Careless",
+    "Overdrawn",
+    "Cheerful",
+    "Half",
+    "Leaky",
+    "Bad",
+    "Tin"
+   ],
+   [
+    "Annis",
+    "Bartle",
+    "Cobb",
+    "Dredge",
+    "Esme",
+    "Flint",
+    "Grizel",
+    "Hob",
+    "Jory",
+    "Morwen",
+    "Pike",
+    "Tamsin"
+   ]
   ]
  },
  "say": {
@@ -1204,6 +1409,45 @@
   "ninja": "The Spider Clan sent somebody.",
   "ling": "Something came aboard wearing a face.",
   "thief": "",
-  "harm": "You cannot bring yourself to do it."
+  "harm": "You cannot bring yourself to do it.",
+  "pirates": "This is the captain of a small, badly insured vessel. {n} credits, from your accounts to ours, and we fly on. You have {min} minutes. Any communications console will do.",
+  "paid": "Payment received. A pleasure. Do tell your friends.",
+  "refused": "No payment was received. They are coming to collect in person.",
+  "lockdown": "Door control has reported a fault. All doors are bolted. This should clear within a minute.",
+  "doom": "The station's AI has taken over the reactor controls and will flood the station with plasma fire in {min} minutes. Its hold on the doors to the {where} has been cut. Destroy the core, starve it of power, or leave.",
+  "doomOff": "The AI core has gone quiet. The reactor controls answer again. Return to work.",
+  "rogueEnd": [
+   "The machine has the station to itself",
+   "The countdown ran out. Somebody still answers when you call the station, and is very polite."
+  ],
+  "loot": "The pirates cast off with {n} credits' worth of the station.",
+  "drain": "Somebody emptied the station's accounts at a cargo computer: {n} credits."
+ },
+ "sworn": {
+  "hard": 2
+ },
+ "rogue": {
+  "start": 10,
+  "box": 10,
+  "sec": 25,
+  "boxes": [
+   6,
+   9
+  ],
+  "doom": 420,
+  "shell": 0.12,
+  "last": 60,
+  "warn": 10
+ },
+ "pirate": {
+  "each": 14,
+  "least": 2,
+  "most": 4,
+  "ask": 0.35,
+  "askLeast": 1500,
+  "wait": 240,
+  "haul": 3000,
+  "drain": 25,
+  "take": 0.75
  }
 }

@@ -1,8 +1,10 @@
 // The director: a budget of trouble, spent by weight on whatever the crew is big enough for.
 // It picks what kind of shift this is, then something more every few minutes. It works on the
 // same numbers for players and stand-ins, and never says a word about what it chose.
+import { hail } from './pirates.ts';
+import { wakeUp } from './rogue.ts';
 import { derelict, hive } from './xeno.ts';
-import { clone, doorstep, lings, ninja, skeleton, spaceLing, thieves, wizard } from './visitors.ts';
+import { clone, doorstep, lings, ninja, skeleton, spaceLing, swear, thieves, wizard } from './visitors.ts';
 import { muster } from './ops.ts';
 import { floorIn, outside, spawnBeast } from './beasts.ts';
 import { LEVELS } from './office.ts';
@@ -50,7 +52,7 @@ export function begin(r: Round, id: string): boolean {
     case 'ratKing': { const l = r.w.map.areas.filter((a) => a.maint && !/^(rock|solar)/.test(a.id)); for (const a of r.rng.shuffle(l)) { const at = floorIn(r.w, a.id, r.rng); if (!at) continue; const e = spawnBeast(r.w, 'ratKing', ...at); for (let i = 0; i < 3; i++) spawnBeast(r.w, 'mouse', at[0], at[1]); r.moment(`${e.body!.name}, king of the rats, moved in.`, true); r.w.happenings.push({ k: 'offer', kind: 'ratKing' }); return true; } return false; }
     case 'dragon': { const at = outside(r.w, r.rng), e = spawnBeast(r.w, 'dragon', ...at); r.w.sound('roar', at[0], at[1], 1, 60); r.moment(`${e.body!.name} the space dragon found the station.`, true); r.w.happenings.push({ k: 'offer', kind: 'dragon' }); return true; }
     case 'nukeops': return muster(r); case 'xenoborgs': case 'lateHive': return hive(r); case 'derelict': return derelict(r, doorstep(r), outside(r.w, r.rng), own);
-    case 'thief': return thieves(r); case 'ling': return lings(r); case 'wizard': case 'lateWizard': return wizard(r, id === 'wizard' || own); case 'clone': return clone(r, own); case 'skeleton': return skeleton(r, own); case 'ninja': return ninja(r, own); case 'spaceLing': return spaceLing(r, own);
+    case 'sworn': return swear(r); case 'rogue': return wakeUp(r); case 'pirates': return hail(r); case 'thief': return thieves(r); case 'ling': return lings(r); case 'wizard': case 'lateWizard': return wizard(r, id === 'wizard' || own); case 'clone': return clone(r, own); case 'skeleton': return skeleton(r, own); case 'ninja': return ninja(r, own); case 'spaceLing': return spaceLing(r, own);
     case 'revenant': { const at = outside(r.w, r.rng); spawnBeast(r.w, 'revenant', ...at); r.moment('Something cold drifted in from outside.', true); r.w.happenings.push({ k: 'offer', kind: 'revenant' }); return true; }
     case 'loneOp': if (!muster(r, true)) return false; r.w.happenings.push({ k: 'offer', kind: 'raider' }); return true;
     case 'traitor': r.activate(); return true;

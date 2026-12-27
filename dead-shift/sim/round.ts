@@ -1,6 +1,10 @@
 // One round from first bell to last: who is secretly working for whom, what they are after, the
 // evacuation shuttle, the criminal records, and the story told at the end. Everything here is
 // server knowledge. Room decides which part of it each player may be told.
+import type { Loot } from './pirates.ts';
+import { lootOutcome, lootTick } from './pirates.ts';
+import type { Rogue } from './rogue.ts';
+import { rogueOutcome, rogueTick } from './rogue.ts';
 import type { Hive } from './xeno.ts';
 import { hiveOutcome, hiveTick } from './xeno.ts';
 import { KIND, deliver, met, stockOf } from './visitors.ts';
@@ -31,11 +35,11 @@ export type Mode = 'classic' | 'short';
 export type Goal = { k: 'steal'; item: string; text: string; hard: number } | { k: 'kill' | 'head' | 'keep' | 'help'; who: Eid; name: string; text: string; hard: number } | { k: 'escape' | 'die' | 'live' | 'chaos'; text: string; hard: number }
   /** What people from elsewhere want: things kept, somebody's pet, something done a number of times, few enough killed, or to leave as somebody else. */
   | { k: 'take'; item: string; n: number; text: string; hard: number } | { k: 'pet' | 'face'; who: Eid; name: string; text: string; hard: number } | { k: 'tally'; what: string; n: number; at?: string; text: string; hard: number } | { k: 'spare'; n: number; text: string; hard: number };
-export interface Role { id: Eid; name: string; job: string; tc: number; goals: Goal[]; words: string[]; bought: [string, number][]; stock: Record<string, number>; at: number; /** What has been counted so far, and where they keep their takings. */ tally: Record<string, number>; beacon?: Eid; /** An operative's account: a shop, and no private orders. Or somebody from sim/visitors.ts. */ k?: 'ops' | Kind }
+export interface Role { id: Eid; name: string; job: string; tc: number; goals: Goal[]; words: string[]; bought: [string, number][]; stock: Record<string, number>; at: number; /** What has been counted so far, and where they keep their takings. */ tally: Record<string, number>; beacon?: Eid; /** Whoever shares these orders. */ with?: Eid[]; /** An operative's account: a shop, and no private orders. Or somebody from sim/visitors.ts. */ k?: 'ops' | Kind }
 /** Which side somebody has come down on, when it is not a matter of private orders. `n` is whom they brought over. */
-export type Side = 'infected' | 'zombie' | 'headrev' | 'rev' | 'raider' | 'xeno' | 'stray';
+export type Side = 'infected' | 'zombie' | 'headrev' | 'rev' | 'raider' | 'xeno' | 'stray' | 'pirate';
 /** Sides that are really one side: the infected and the dead, the leaders and the led. */
-export const family = (k: Side) => (/rev/.test(k) ? 'rev' : /^(raider|xeno|stray)$/.test(k) ? k : 'dead');
+export const family = (k: Side) => (/rev/.test(k) ? 'rev' : /^(raider|xeno|stray|pirate)$/.test(k) ? k : 'dead');
 export interface Team { id: Eid; name: string; job: string; k: Side; first: boolean; n: number; at: number }
 export type Status = 'none' | 'suspected' | 'wanted' | 'detained' | 'paroled' | 'discharged';
 export interface RecordCard { status: Status; why: string; by: string; at: number; notes: string[] }
@@ -58,7 +62,7 @@ export class Round {
   ship: Ship = 'idle'; due = 0; since = 0; picked = false; private trip: number = S.trip;
   /** What the director is up to, everybody on a side, and everybody who ever was. */
   story: Story; teams = new Map<Eid, Team>(); past: Team[] = []; skip = new Map<Eid, string[]>();
-  plague = false; warned = false; uprising = false; revWon = false; revLost = false; /** The operatives' business, once there is any. */ raid: Raid | null = null; /** The mothership's, once there is one. */ hive: Hive | null = null; over: Ending | null = null;
+  plague = false; warned = false; uprising = false; revWon = false; revLost = false; /** The operatives' business, once there is any. */ raid: Raid | null = null; /** The mothership's, once there is one. */ hive: Hive | null = null; /** Pirates, from the moment they ask. */ loot: Loot | null = null; /** The AI, once it has stopped listening. */ rogue: Rogue | null = null; over: Ending | null = null;
   records = new Map<string, RecordCard>(); /** People whose files a clerical error destroyed. */ lost = new Set<string>(); moments: Moment[] = []; stats = new Map<string, Map<string, number>>(); events: Events;
   /** Bodies that belong to the simulation rather than a player, kept up by whoever runs the room. */
   slots: Record<string, number> | null = null; bots = new Set<Eid>(); escaped = new Set<Eid>();
@@ -72,7 +76,7 @@ export class Round {
 
   tick() {
     if (this.w.tick % TICK_RATE !== 7 || this.over) return; const now = this.now;
-    direct(this); if (this.over) return; raidTick(this); hiveTick(this); if (this.over) return; outbreak(this); uprising(this); if (this.over) return;
+    direct(this); if (this.over) return; raidTick(this); hiveTick(this); lootTick(this); rogueTick(this); if (this.over) return; outbreak(this); uprising(this); if (this.over) return;
     eventTick(this.w, this); this.shuttle(now);
   }
 
@@ -112,6 +116,8 @@ export class Round {
     this.w.log(e.id, 'was activated as a traitor'); return r;
   }
   private exists(item: string) { for (const e of this.w.ents.values()) if (e.p === item) return true; return false; }
+  /** Something aboard worth stealing that none of these jobs already look after. */
+  prize(jobs: string[]) { const l = data.steal.filter((s) => !jobs.includes(s.owner) && this.exists(s.item)); return l.length ? this.rng.weighted(l, (q) => q.weight) : null; }
   /** SS14: groups and their members are drawn by weight until the difficulty is used up. */
   private goalsFor(e: Ent, team: Eid[]): Goal[] {
     const r = this.rng, out: Goal[] = [], job = e.body!.job, D = data; let left: number = T.maxDifficulty, stolen = 0;
@@ -145,8 +151,8 @@ export class Round {
     const w = this.w, me = w.get(r.id), gone = this.ship === 'flight' || this.ship === 'done';
     const v = met(this, r, g, gone, (e) => this.away(e)); if (v !== undefined) return v;
     switch (g.k) {
-      case 'steal': return !!me && this.carries(me, g.item);
-      case 'escape': return !!me && me.body!.life.state !== IS_DEAD && !me.body!.cuffs && gone && this.away(me);
+      case 'steal': return [r.id, ...(r.with ?? [])].some((i) => { const e = w.get(i); return !!e && this.carries(e, g.item); });
+      case 'escape': return gone && [r.id, ...(r.with ?? [])].every((i) => { const e = w.get(i); return !!e && e.body!.life.state !== IS_DEAD && !e.body!.cuffs && this.away(e); });
       case 'die': return !me || me.body!.life.state === IS_DEAD;
       case 'keep': { const t = w.get(g.who); return !!t && t.body!.life.state !== IS_DEAD; }
       case 'help': { const o = this.roles.get(g.who); if (!o || deep) return false; const n = o.goals.filter((q) => this.done(o, q, 1)).length; return n * 2 >= o.goals.length; }
@@ -155,7 +161,7 @@ export class Round {
   }
   /** Somebody leaves the shift for good; nobody is left hunting a ghost. */
   left(id: Eid) {
-    this.teams.delete(id); this.skip.delete(id); this.roles.delete(id); this.wish.delete(id); this.bots.delete(id);
+    this.teams.delete(id); this.skip.delete(id); this.roles.delete(id); for (const r of this.roles.values()) if (r.with?.includes(id)) { r.with = r.with.filter((q) => q !== id); this.w.happenings.push({ k: 'role', to: r.id }); } this.wish.delete(id); this.bots.delete(id);
     for (const r of this.roles.values()) for (const g of r.goals) if ('who' in g && g.who === id) {
       if (g.k === 'pet' || g.k === 'face' || (r.k === 'clone' && g.name === r.name)) { r.goals = r.goals.filter((q) => q !== g); this.w.happenings.push({ k: 'role', to: r.id }); continue; }
       const team = g.k === 'keep' || g.k === 'help', list = this.people().filter((e) => e.id !== id && e.id !== r.id && e.body!.life.state !== IS_DEAD && (this.roles.has(e.id) && !this.roles.get(e.id)!.k) === team && (g.k !== 'head' || JOB[e.body!.job]?.head)); const v = list.length ? this.rng.pick(list) : null; if (!v) { r.goals = r.goals.filter((q) => q !== g); continue; }
@@ -230,7 +236,7 @@ export class Round {
     best('kills', (n, v) => `${n} killed ${v === 1 ? 'somebody' : `${v} people`}.`); best('hurt', (n, v) => `${n} did the most harm: ${v} points of it.`, 20); best('healed', (n, v) => `${n} did the most good: ${v} points of damage put right.`, 10);
     best('slips', (n, v) => `${n} slipped over ${v} times.`, 2); best('eaten', (n, v) => `${n} got through ${v} meals.`, 2); best('drunk', (n, v) => `${n} finished ${v} drinks.`, 2); best('denied', (n, v) => `${n} was refused by ${v} doors.`, 3); best('talk', (n, v) => `${n} said the most: ${v} remarks.`, 5); best('vends', (n, v) => `${n} bought ${v} things from machines.`, 3); best('mended', (n, v) => `${n} put ${v} things back together.`, 2);
     const broken = this.sum('broken'); if (broken) facts.push(`${broken} pieces of the station were broken.`); best('bitten', (n, v) => `${n} passed the infection to ${v === 1 ? 'one person' : `${v} people`}.`); if (!all.some((e) => e.body!.life.zombie || e.body!.life.state === IS_DEAD)) facts.push('Nobody died. Head Office suspects a clerical error.');
-    this.over = { time: Math.floor(this.now), mode: this.mode, aboard: this.escaped.size, dead: all.filter((e) => e.body!.life.zombie || e.body!.life.state === IS_DEAD).length, left: all.filter((e) => !this.escaped.has(e.id) && e.body!.life.state !== IS_DEAD && !e.body!.life.zombie).length, traitors, threat: this.raid ? 'nukeops' : this.hive ? 'xenoborgs' : this.plague && this.story.major !== 'revolution' ? 'zombies' : this.story.major, ...(this.raid ? raidOutcome(this) : this.hive ? hiveOutcome(this) : this.plague ? verdict(this) : this.uprising ? outcome(this) : {}),
+    this.over = { time: Math.floor(this.now), mode: this.mode, aboard: this.escaped.size, dead: all.filter((e) => e.body!.life.zombie || e.body!.life.state === IS_DEAD).length, left: all.filter((e) => !this.escaped.has(e.id) && e.body!.life.state !== IS_DEAD && !e.body!.life.zombie).length, traitors, threat: this.raid ? 'nukeops' : this.hive ? 'xenoborgs' : this.plague && this.story.major !== 'revolution' ? 'zombies' : this.story.major, ...(this.raid ? raidOutcome(this) : this.hive ? hiveOutcome(this) : this.plague ? verdict(this) : this.uprising ? outcome(this) : (rogueOutcome(this) ?? ((/^(none|)$/.test(this.story.major) && lootOutcome(this)) || {}))),
       sides: this.past.filter((t) => t.first || t.k === 'rev' || t.k === 'headrev').map((t) => ({ name: t.name, job: JOB[t.job]?.name ?? t.job, bot: this.bots.has(t.id), k: t.k, first: t.first, n: t.n, fate: fate(w.get(t.id)) })), moments: this.moments, facts, crew: all.map((e) => ({ name: e.body!.name, job: JOB[e.body!.job]?.name ?? e.body!.job, bot: this.bots.has(e.id), fate: fate(e), line: '' })) };
     w.happenings.push({ k: 'end' }); return this.over;
   }

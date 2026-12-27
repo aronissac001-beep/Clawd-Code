@@ -291,10 +291,6 @@
    "ai_unpowered",
    "ai_empty"
   ],
-  "Mobs/Silicon/Chassis/derelict.rsi": [
-   "derelict",
-   "derelict_e"
-  ],
   "Mobs/Silicon/Chassis/synd_sec.rsi": [
    "synd_sec",
    "synd_sec_e",
@@ -302,6 +298,8 @@
   ],
   "Mobs/Silicon/Chassis/robot.rsi": [
    "robot",
+   "derelict",
+   "derelict_e",
    "robot_e",
    "robot_e_r",
    "robot_l"

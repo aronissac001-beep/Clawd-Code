@@ -1,6 +1,7 @@
 // What some people can do that nobody else can: spells, a suit full of tricks, a body that is not
 // really a person's. Every gift goes through `use`, which checks that they have it, that it is
 // ready and paid for, and that it can reach. Numbers are SS14's, in content/ours/visitors.json.
+import { scheme } from './rogue.ts';
 import xeno from '../content/ours/xeno.json' with { type: 'json' };
 import data from '../content/ours/visitors.json' with { type: 'json' };
 import type { Hurt } from './content.ts';
@@ -22,7 +23,8 @@ export interface Gifts {
   /** What powers them, if anything does: a suit's battery, or chemicals. */ juice: number; most: number; gain: number;
   /** The thing that comes when called. */ own: Eid; forms: Form[]; /** When they get up again. */ stasis: number;
 }
-interface Def { name: string; at: 'self' | 'spot' | 'body' | 'touch' | 'toggle' | 'form'; cool: number[]; juice?: number; robe?: boolean; say?: string; dead?: boolean; range?: number; last?: number | number[]; blast?: { type: string; total: number; slope: number; max: number; vacuum: boolean; layers: number; tiles: number }; heat?: number; speed?: number; units?: number; drain?: number; sec?: number; harm?: Hurt; stamina?: number; chem?: Record<string, number>; heal?: Hurt; times?: number[]; upkeep?: number[] }
+export type GiftDef = Def;
+interface Def { /** Done down the wires, wherever the AI is looking. */ wired?: boolean; name: string; at: 'self' | 'spot' | 'body' | 'touch' | 'toggle' | 'form'; cool: number[]; juice?: number; robe?: boolean; say?: string; dead?: boolean; range?: number; last?: number | number[]; blast?: { type: string; total: number; slope: number; max: number; vacuum: boolean; layers: number; tiles: number }; heat?: number; speed?: number; units?: number; drain?: number; sec?: number; harm?: Hurt; stamina?: number; chem?: Record<string, number>; heal?: Hurt; times?: number[]; upkeep?: number[] }
 export const GIFTS = data.gifts as unknown as Record<string, Def>;
 const N = data.ninja, L = data.ling;
 
@@ -49,6 +51,7 @@ export function use(w: World, a: Ent, id: string, x = NaN, y = NaN): boolean {
   if ((g.ready[key] ?? 0) > w.tick) return no(`Not yet. ${Math.ceil((g.ready[key] - w.tick) / TICK_RATE)} seconds.`);
   if (g.kind === 'ninja' && !suited(w, a)) return no('That is the suit\'s doing, and you are not wearing it.');
   if (g.kind === 'ninja' && b.cuffs) return no('Your hands are cuffed.');
+  if (g.kind === 'rogue') { if (!scheme(w, a, g, key, D, x, y, no)) return false; g.ready[key] = w.ticks(by(D.cool, 1)); w.log(a.id, `used ${D.name.toLowerCase()}`); return true; }
   if (D.robe && !robed(w, a)) return no('It does not work without the robe and the hat.');
   if (D.say && b.life.mute > w.tick) return no('No sound comes out, and nothing happens.');
   if (D.juice && g.juice < D.juice) return no(g.kind === 'ninja' ? 'The suit\'s battery is too low.' : 'You have not got the chemicals for it.');

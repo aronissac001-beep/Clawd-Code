@@ -99,6 +99,7 @@ details{background:#1e2826;border-radius:12px;padding:0 14px}details[open]{paddi
 
 /* what only they can do: a strip of buttons that scrolls sideways when there are many */
 #gifts{display:flex;gap:6px;max-width:min(calc(100vw - 20px - var(--sl) - var(--sr)),430px);overflow-x:auto;touch-action:pan-x;scrollbar-width:none;padding:3px;overscroll-behavior:contain}#gifts:empty{display:none}#gifts::-webkit-scrollbar{display:none}
+.core #gifts{margin-bottom:92px}@media (orientation:landscape) and (max-height:520px){.core #gifts{margin-bottom:0}}
 #gifts .pill{position:relative;flex:none;min-height:46px;max-width:112px;padding:4px 12px;font-size:.88em;line-height:1.05;white-space:normal}#gifts .aimed{box-shadow:inset 0 -3px 0 var(--teal)}#gifts .hot{background:var(--paper);color:var(--ink)}#gifts .wait{color:var(--dim)}#gifts .wait small{position:absolute;inset:0;display:grid;place-items:center;font:600 20px var(--sign);color:var(--paper);text-shadow:0 0 4px #000,0 0 4px #000}
 #gifts .hot.wait{color:#8a8f88}#gifts .hot.wait small{color:var(--ink);text-shadow:0 0 4px var(--paper),0 0 4px var(--paper)}
 .gauge{position:relative;flex:none;min-width:58px;padding:0 11px;font-size:.88em;height:46px;border-radius:12px;background:#0e1413cc;box-shadow:inset 0 0 0 1px var(--edge);overflow:hidden;display:grid;place-items:center;font-weight:600}.gauge i{position:absolute;left:0;top:0;bottom:0;background:var(--teal);opacity:.5}.gauge b{position:relative;text-shadow:0 0 3px #000}.gauge.warn{background:var(--red);padding:0 10px;font-size:.85em}
