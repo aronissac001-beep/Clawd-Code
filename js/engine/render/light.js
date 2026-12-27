@@ -106,7 +106,7 @@ export class LightLayer {
     this.c = null; this.g = null; this.img = null; this.px = null;
     this.ppt = cfg.lightPixelPpt || cfg.lightPxPerTile;
     this.s = null; this.real = null;
-    this.amb = -1; this.ambOverride = null;
+    this.stale = true; this.ambOverride = null;   // stale: the whole texture is to be made again
     this.look = -1;            // the grade look of the texture (-1: the setAmbient override)
     this.sky = NIGHT_RGB;      // open-sky darkness colour of the look
     this.floor = 0;            // least open-sky darkness alpha of the look
@@ -140,13 +140,13 @@ export class LightLayer {
     this.pt = new Float64Array(36);     // the nine points of a tile: r, g, b, a each
     this.tileA = new Uint8Array(PLANE); // max alpha written for each tile (a fully lit view skips the draw)
     this.prev = { light: new Uint8Array(PLANE), roof: new Uint8Array(PLANE), ter: new Uint8Array(PLANE), fog: new Uint8Array(s.L.fog.length), known: new Uint8Array(s.L.known ? s.L.known.length : 0), op: new Uint8Array(PLANE), tick: -1 };
-    this.amb = -1; this.look = -1;
+    this.stale = true; this.look = -1;
     this.flickerOnN = 0; this.flickerBlkN = 0;
   }
   /** Force the ambient sky level (debug scenes); null returns to the clock. */
-  setAmbient(v) { this.ambOverride = v; this.amb = -1; }
+  setAmbient(v) { this.ambOverride = v; this.stale = true; }
   markTile(i) { if (this.dirtyMark && !this.dirtyMark[i]) { this.dirtyMark[i] = 1; this.dirty.push(i); } }
-  markAll() { this.amb = -1; }
+  markAll() { this.stale = true; }
   /** Mark the tiles within r of tile i. */
   markNear(i, r) {
     const cx = i % W, cy = (i / W) | 0;
@@ -336,21 +336,20 @@ export class LightLayer {
     this.tileA[i] = this.curA;
   }
 
-  /** Bring the texture up to date with s (cheap when nothing changed). */
+  /** Bring the texture up to date with s. A still frame is a few whole-number reads: no work, no allocation. */
   update(s) {
-    // the sky level and colour: the grade look (W5.3), or the debug override at the old quantised steps
-    const look = this.ambOverride !== null ? -1 : gradeOf(s);
-    const q = look < 0 ? Math.round(this.ambOverride * AMB_STEPS) / AMB_STEPS : GRADE_LOOKS[look].amb;
     // the ruin of a fallen hold ("The Hearth goes cold"): every fire is out, so no tile keeps its firelight
-    const cold = isFallen(s);
-    if (cold !== this.cold) { this.cold = cold; this.amb = -1; }
-    const full = q !== this.amb || look !== this.look;
-    if (!full && this.prev.tick === s.tick && !this.dirty.length) return false; // a still frame: no work, no allocation
+    const look = this.ambOverride !== null ? -1 : gradeOf(s), cold = isFallen(s), full = this.stale || look !== this.look || cold !== this.cold;
+    return full || this.prev.tick !== s.tick || this.dirty.length > 0 ? this.refresh(s, look, cold, full) : false;
+  }
+  refresh(s, look, cold, full) {
+    // the sky level and colour: the grade look (W5.3), or the debug override at the old quantised steps
+    const q = look < 0 ? Math.round(this.ambOverride * AMB_STEPS) / AMB_STEPS : GRADE_LOOKS[look].amb;
     const t0 = performance.now();
     const P = this.prev, L = s.L, light = cold ? null : s.rt.light, occ = s.rt.occ, chg = this.chg;
     if (full) {
       if (look !== this.look && this.look >= 0 && look >= 0) this.grades++;
-      this.amb = q; this.look = look;
+      this.stale = false; this.cold = cold; this.look = look;
       this.sky = look < 0 ? NIGHT_RGB : GRADE_LOOKS[look].rgb; this.floor = look < 0 ? 0 : GRADE_LOOKS[look].floor;
       const moved = [];
       for (let i = 0; i < PLANE; i++) { const op = this.opaque(s, i) ? 1 : 0; if (op !== P.op[i]) { P.op[i] = op; if (this.src.size) moved.push(i); } }
