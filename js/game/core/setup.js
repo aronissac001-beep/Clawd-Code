@@ -53,6 +53,7 @@ import { installWork } from '../work/index.js';
 import { setMover } from '../work/jobs.js';
 import { spawn as spawnItem, putAt, forEachItem, inStockpile, stackTile, take } from '../work/items.js';
 import { installPeople } from '../people/index.js';
+import { ensureMedHooks, med2On } from '../people/disease.js';
 import { startingBand, spawnColonist, generateColonist, coverBandRoles } from '../people/colonists.js';
 import { spawnAnimal } from '../animals/spawn.js';
 import { BREED } from '../animals/breeding.js';
@@ -108,6 +109,9 @@ export function installSim({ stage = '1a', reset = false, checks = false } = {})
   installAnimals({ ai: at('2'), giver: at('2') });
   // Stage 2.9 (EMBERCROWN-FORTRESS.md 1.3): the hourly fall check, from 1b (when colonists can be downed and die)
   if (at('1b')) installFall();
+  // the work, walking and hauling rules of the wounded, the folk and the armoured hold from the first tick (they used to come in
+  // during it: a hold opened on a fresh page walked one tick without them, and went its own way from there)
+  if (at('1b') && med2On()) ensureMedHooks();
   installed = { stage, checks, removeChecks };
   return installed;
 }
