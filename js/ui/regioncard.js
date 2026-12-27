@@ -25,7 +25,7 @@
 // t-keys: card.size.opt.* card.why.* card.cls.* card.soil.* card.ore.* card.oreName.* card.river.* card.cav.* card.front.* card.side.* card.nb.* card.season.* card.geo.*
 import { h, clear, onTap } from './kit.js';
 import { t, list } from './strings.js';
-import { PAL, KIN, BAYER4 } from '../engine/art/palette.js';
+import { PAL, KIN } from '../engine/art/palette.js';
 import { biomeArt, glyphSheet } from '../engine/art/atlas.js';
 import { previewSurface, PREVIEW_KEYS } from '../game/world/mapgen3.js';
 import * as GRID from '../game/core/grid.js';
@@ -97,7 +97,7 @@ function paintThumb(cv, cell) {
   const art = biomeArt(cell.sea ? 0 : cell.biome), r = art.r;
   g.fillStyle = r[2]; g.fillRect(0, 0, TH, TH);
   g.fillStyle = r[1];
-  for (let y = 0; y < TH; y++) for (let x = 0; x < TH; x++) if (BAYER4[(y & 3) * 4 + (x & 3)] < 3) g.fillRect(x, y, 1, 1);
+  for (const [x, y, w] of [[2, 4, 7], [15, 8, 6], [6, 16, 8], [18, 19, 5]]) { g.fillRect(x + 1, y, w - 2, 1); g.fillRect(x, y + 1, w, 2); g.fillRect(x + 1, y + 3, w - 2, 1); }   // a few low patches, as on the drawn ground
   if (cell.side) {   // a shade on the massif side
     g.fillStyle = r[0];
     const s = cell.side, k = 4;

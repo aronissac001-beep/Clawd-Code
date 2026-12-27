@@ -110,11 +110,12 @@ async function runVp(browser, srv, which, vp) {
     const rows = await page.evaluate(() => [...document.querySelectorAll('.ec-start-row')].map((b) => ({ id: b.dataset.id, off: b.disabled, text: b.innerText.replace(/\s+/g, ' ').trim() })));
     if (st0) await screen('band-start');
     const want = [['murrow_warren', 'Murrow'], ['tarn_shore', 'Tarnfolk'], ['wendrel_drovers', 'Wendrel']];
-    const pre = await dbg((d) => !d.realm.tables.civs.some((c) => ['murrow', 'tarnfolk', 'wendrel'].includes(c.people)));
-    const reasons = want.map(([id, p]) => { const r = rows.find((x) => x.id === id); return !!(r && r.off && r.text.includes(`No ${p} live in this world: create a new world to found as ${p}`)); });
-    flow('P1', 'the band sheet: Liege, Start, Party, Supplies; 8 presets; the new-people starts off with the reason in a pre-W4 world',
-      opened && st0 && st0.seg === 'start' && tabs.join(',') === 'Liege,Start,Party,Supplies' && rows.length === 8 && pre && reasons.every(Boolean) && rows.some((r) => r.id === 'hearthwatch' && !r.off),
-      `region ${at ? `(${at.rx}, ${at.ry}), ${at.civs} civ(s) in reach` : 'none'}; tabs ${tabs.join(',')}; ${rows.length} starts, ${rows.filter((r) => r.off).length} off; pre-W4 world ${pre}; reasons ${reasons.map(Number).join('')}: "${(rows.find((r) => r.id === 'murrow_warren') || {}).text || ''}"`);
+    // a people that lives nowhere in this world cannot be founded as, and the row says why; one that lives here never says so
+    const here = await dbg((d) => ['murrow', 'tarnfolk', 'wendrel'].map((q) => d.realm.tables.civs.some((c) => c.people === q)));
+    const reasons = want.map(([id, p], k) => { const r = rows.find((x) => x.id === id), says = !!r && r.text.includes(`No ${p} live in this world: create a new world to found as ${p}`); return !!r && (here[k] ? !says : r.off && says); });
+    flow('P1', 'the band sheet: Liege, Start, Party, Supplies; 8 presets; a start whose people lives nowhere in the world is off and says why',
+      opened && st0 && st0.seg === 'start' && tabs.join(',') === 'Liege,Start,Party,Supplies' && rows.length === 8 && reasons.every(Boolean) && rows.some((r) => r.id === 'hearthwatch' && !r.off),
+      `region ${at ? `(${at.rx}, ${at.ry}), ${at.civs} civ(s) in reach` : 'none'}; tabs ${tabs.join(',')}; ${rows.length} starts, ${rows.filter((r) => r.off).length} off; peoples here ${here.map(Number).join('')}; rows right ${reasons.map(Number).join('')}: "${(rows.find((r) => r.id === 'murrow_warren') || {}).text || ''}"`);
   }
   // P2: Liege
   {
