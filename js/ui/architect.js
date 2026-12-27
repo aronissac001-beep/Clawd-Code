@@ -241,7 +241,7 @@ export function buildCard(label, o) {
 
 function defCard(ctx, d, info = null) {
   if (d.id === 'bridge' && bridges2On()) return bridgeCard(ctx);   // v0.8 BRG: the Bridge card starts the bridge tool
-  return buildCard(d.name, { thumb: cardArt(d), chips: costChips(ctx.s, d), ic: defIcon(d), cost: emberBadge(d) ? `${emberBadge(d)} \u00b7 ${costText(d)}` : costText(d), locked: lockedWhy(ctx.s, d), badge: tierBadge(d), act: 'build-' + d.id, text: d.text, toast: ctx.toast,
+  return buildCard(d.name, { thumb: cardArt(d), chips: costChips(ctx.s, d), ic: defIcon(d), cost: [emberBadge(d) || siteBadge(d), costText(d)].filter(Boolean).join(' \u00b7 '), locked: lockedWhy(ctx.s, d), badge: tierBadge(d), act: 'build-' + d.id, text: d.text, toast: ctx.toast,
     info: info ? () => info(d) : null, onPick: () => ctx.startTool({ kind: 'place', def: d.id }) });
 }
 // ---- v0.8 BRG (bridges over water): while BRIDGES2 is on the Bridge card drags a whole bridge (js/game/tools/bridgetool.js) ----
@@ -262,6 +262,7 @@ function infoCard(ctx, d, close) {
   const tb = tierBadge(d);
   if (tb) chips.push(pill(tb, 'warn', 'crown'));
   if (emberBadge(d)) chips.push(pill(t('gem.nextToEmber'), 'warn', 'flame'), pill(t('gem.noFuel'), 'good'));   // v0.8 GEM
+  if (siteBadge(d)) chips.push(pill(siteBadge(d), 'warn', 'map'));
   if (locked) chips.push(pill(locked, 'bad', 'lock'));
   const x = h('button.ec-act', { type: 'button', 'data-act': 'build-info-close', text: t('mx.bi.close') });
   onTap(x, close);
@@ -353,3 +354,6 @@ export function ordersPanel(el, ctx) {
 // on its card ("Next to an ember pool", ahead of the cost) and on its info card with "No fuel". Placing it
 // elsewhere: the ghost is red with the same reason (js/game/work/addons.js emberPlaceWhy through the place check).
 const emberBadge = (d) => (d && d.needs && d.needs.includes('emberPool') ? t('gem.nextToEmber') : null);
+// v0.12.0: the same for what lives off the land beside it (addons.js sitePlaceWhy).
+const SITE = { riverEdge: () => t('gem.byWater'), shore: () => t('gem.byShore'), rockFace: () => t('gem.byRock') };
+const siteBadge = (d) => { const k = d && d.needs ? d.needs.find((n) => SITE[n]) : null; return k ? SITE[k]() : null; };

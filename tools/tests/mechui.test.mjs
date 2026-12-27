@@ -148,3 +148,9 @@ test('the overlay and the Machines group', () => {
   void all;
 });
 test('every word has a row', () => { assert.deepEqual(missingKeys().filter((k) => /^mech2|linkui/.test(k)), []); });
+test('v0.12.0: the wheel offered beside a machine is one that can stand near it: a water wheel only by water', () => {
+  fresh(); for (const x of ['waterworks', 'windmills']) if (all('tech').some((t) => t.id === x)) grantTech(s, x);
+  const ids = MU.wheelDefs(s); assert.equal(ids[0], 'waterwheel'); assert.ok(ids.length > 1, ids.join(' '));
+  const g = put('gearbox', 50, 50); assert.equal(MU.wheelFor(s, g), ids[1], 'no water anywhere near');
+  s.L.terrain[zS * PLANE + 52 * W + 58] = TER.SHALLOW; assert.equal(MU.wheelFor(s, g), 'waterwheel', 'a pond eight tiles off');
+});

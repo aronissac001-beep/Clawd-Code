@@ -2620,7 +2620,7 @@ export const EN = Object.freeze({
   'gem.gemNone': '{name} (none now)',
   'gem.noGems': 'No cut gems yet: cut rough gems at the jeweller first.',
   'gem.noGoods': 'No weapon, armour, furniture or art piece can take a gem now.',
-  'gem.nextToEmber': 'Next to an ember pool',
+  'gem.nextToEmber': 'Next to an ember pool', 'gem.byWater': 'Beside water', 'gem.byShore': 'Near a shore', 'gem.byRock': 'Near rock',
   'gem.noFuel': 'No fuel',
   // ---- v0.8 W1-SHIP (glue): iteminfo.js the setting line ----
   'ship.setWith': 'Set with',

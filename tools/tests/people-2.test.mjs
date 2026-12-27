@@ -435,6 +435,12 @@ test('health: Ember Hands stops a dying colonist bleeding once a day; big wounds
   const put = () => { a.x = (spot % 128) * 32 + 16; a.y = Math.floor(spot / 128) * 32 + 16; a.job = null; a.path = null; a.need[3] = 0; };
   for (let k = 0; k < (PEOPLE.warmth.frostEveryH + 1) * TICKS_PER_HOUR && !a.hp.dead; k++) { put(); s.rt.res = rebuildFromJobs(s); tick(s); }
   assert.ok(a.hp.wounds.some((w) => w.kind === 'frost'), 'a frost wound');
+  // v0.12.0: days of it numb the limbs, and never take one for good
+  setWeather(s, 'coldsnap', 400);
+  for (let k = 0; k < 40 * PEOPLE.warmth.frostEveryH * TICKS_PER_HOUR && !a.hp.dead && a.hp.parts.slice(2).some((v) => v > 1); k++) { a.hp.blood = F(100); a.need[0] = F(80); put(); s.rt.res = rebuildFromJobs(s); tick(s); }
+  assert.ok(!a.hp.dead); assert.deepEqual(a.hp.parts.slice(2), [1, 1, 1, 1], 'numb, not gone'); const n = a.hp.wounds.length;
+  for (let k = 0; k < 2 * PEOPLE.warmth.frostEveryH * TICKS_PER_HOUR; k++) { a.hp.blood = F(100); a.need[0] = F(80); put(); s.rt.res = rebuildFromJobs(s); tick(s); }
+  assert.equal(a.hp.wounds.length, n, 'a numb limb takes no more'); assert.deepEqual(a.hp.parts.slice(2), [1, 1, 1, 1]);
 });
 test('ageing: a year every 40 days; frailty from 65 slows work; old age can end a life after 80', () => {
   const s = colony();

@@ -24,7 +24,8 @@ test('H-sys 4: a destroyed limb takes no new wounds, and healStep keeps one woun
   // an older save: dozens of frost wounds on the lost arm
   for (let k = 0; k < 30; k++) c.hp.wounds.push({ part: PART.larm, kind: 'frost', dmg: 1, bleed: 0, tended: 1, infected: 0, age: 0 });
   healStep(c);
-  assert.equal(c.hp.wounds.filter((w) => w.part === PART.larm).length, 1);
+  assert.ok(c.hp.wounds.filter((w) => w.part === PART.larm).length <= 1);
+  assert.equal(c.hp.parts[PART.larm], 1, 'v0.12.0: frost alone took it, so it comes back');
   assert.ok(!c.hp.dead);
 });
 
