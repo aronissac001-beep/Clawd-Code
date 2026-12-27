@@ -57,3 +57,15 @@ test('a turned piece fills its turned place: nothing cut off, nothing left out',
   }
   assert.deepEqual(bad, []);
 });
+
+test('a stone piece is drawn in stone whatever was carried to it first, and a card shows what its cost says', async () => {
+  const { madeOf } = await import('../../js/ui/thumbs.js'), row = (id) => all('structure').find((d) => d.id === id);
+  const px = (key, mat) => { const c = KIT.kitSprite(key, 2, { mat }).c; return Buffer.from(c.getContext('2d').getImageData(0, 0, c.width, c.height).data).toString('base64'); };
+  for (const key of ['struct.mason', 'struct.quarry', 'struct.campfire']) assert.ok(px(key, 'wood') === px(key, null), key);
+  assert.deepEqual(['f_planks', 'rwall', 'f_brick'].map((id) => madeOf(row(id))), ['wood', 'granite', 'brick']);
+});
+test('the selection frame goes up round what stands over its tile', () => {
+  const over = (def) => KIT.standsOver({ def, rot: 0 });
+  assert.ok(over('waterclock') > 16 && over('keep') > 16 && over('wall') > 0, 'tall pieces');
+  assert.equal(over('f_planks'), 0); assert.equal(over('nothing'), 0);
+});

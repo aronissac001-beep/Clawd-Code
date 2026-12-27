@@ -281,7 +281,7 @@ function peekBody(ctx, sel) {
     if (rw) sub = `${sub} · ${rw}`;
     const tv = rw ? tavPeek(ctx, rid) : null;   // T.5: a tavern's room: its name and Open (or Make tavern)
     if (tv && tv.sub) sub = `${sub} · ${tv.sub}`;
-    const bth = defThumb(d, 40);
+    const bth = defThumb(d, 40, b.mat);
     const head = h('div.ec-peek-head', null, bth ? h('span.ec-peek-ic.ec-peek-art', null, bth) : h('span.ec-peek-ic', { html: icon(defIcon(d)) }),
       h('div.ec-peek-txt', null, h('div.ec-peek-name', null, h('b', { text: bldName(b, d) })), h('div.ec-peek-sub', { text: sub })));
     const acts = [];

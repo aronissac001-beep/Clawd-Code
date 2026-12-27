@@ -661,7 +661,7 @@ export function mountShell(root, api) {
       const b = sel.kind === 'building' && sel.id !== undefined ? s.bld[sel.id] : null;
       const rect = footRect(sel.x, sel.y, b ? footprint(s, b) : null);
       if (deep) rect.z = b ? b.z | 0 : sel.z !== undefined ? sel.z : sel.tile !== undefined ? (sel.tile / PLANE) | 0 : viewZ();
-      r.setOverlay('preview', { rect, ok: true, sel: true });
+      r.setOverlay('preview', { rect, ok: true, sel: true, b });
     }
     else r.setOverlay('preview', null);
     r.setOverlay('zones', ui.panel === 'zones' || (ui.panel === 'mark' && ui.markSeg === 'zones') || (ui.tool && ui.tool.overlay === 'zones') ? true : sel && sel.kind === 'zone' ? sel.id : !!(ov && ov.zonesOn && ov.zonesOn()));

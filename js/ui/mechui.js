@@ -74,11 +74,15 @@ const valueText = (senses, n) => t('mech2.v.' + senses, { n });
 export const actsFor = (s, b) => sensorActs(s, b);
 /** What a sensor tells its targets to do: a valve opens or closes, the rest run or stop. */
 const actWord = (ts, a) => { const k = ts.length && ts.every((x) => flowFam(x.def) === 'valve') ? { run: 'open', stop: 'close' }[a] || a : a; return t('mech2.act.' + (has('mech2.act.' + k) ? k : 'close')); };   // v0.10.2 FUI
+/** The kind of thing a target is, for its words: a door, a bridge, a sluice, a machine or a bell. */
+function famOf(b) {
+  const d = structDef(b.def);
+  return flowFam(b.def) || (hasFlag(d, 'liftbridge') ? 'bridge' : hasFlag(d, 'floodgate') ? 'sluice' : hasFlag(d, 'pump') || hasFlag(d, 'fan') || hasFlag(d, 'light') ? 'machine' : b.def === 'alarmbell' ? 'bell' : 'door');
+}
 /** The words of what a lever, gate or machine does now. */
 export function stateWord(s, b) {
-  const d = structDef(b.def), m = b.def === 'alarmbell' ? (safe(() => bellRinging(s, b)) ? 2 : 0) : mechState(s, b.id);
-  const fam = flowFam(b.def) || (hasFlag(d, 'liftbridge') ? 'bridge' : hasFlag(d, 'floodgate') ? 'sluice' : hasFlag(d, 'pump') || hasFlag(d, 'fan') || hasFlag(d, 'light') ? 'machine' : b.def === 'alarmbell' ? 'bell' : 'door');
-  return t(`mech2.st.${fam}.${m === 1 ? 'open' : m === 2 ? 'lock' : 'closed'}`);
+  const m = b.def === 'alarmbell' ? (safe(() => bellRinging(s, b)) ? 2 : 0) : mechState(s, b.id);
+  return t(`mech2.st.${famOf(b)}.${m === 1 ? 'open' : m === 2 ? 'lock' : 'closed'}`);
 }
 /** A lever's positions, in the words of what it works: [[mode, word]]. */
 export function leverModes(s, b) {
@@ -252,7 +256,8 @@ export function mechPeek(ctx, b, acts) {
   if (pw && !(flow && (out.length > 1 || flow.piped || kind === 'target')) && !['power', 'wheel', 'axle', 'shaft'].includes(fixes)) out.push([t(pw.joined ? 'mech2.fix.wheel' : 'mech2.fix.axle'), () => (pw.joined ? placeWheel(ctx) : place(ctx, 'axle')), 'mech-wheel']);
   for (const id of ['bills', 'details', 'upgrade', 'copy']) { const a = keep(id); if (a && out.length < 3 && !a[3]) out.push(a); }
   if ((flow || modern) && out.length > 3) out.length = 3;
-  const sub = flow && flow.sub ? flow.sub : kind === 'power' && pw ? t('mech2.now.is', { st: t(pw.make > 0 ? 'mech2.st.machine.open' : 'mech2.st.machine.lock') }) : st && st.now ? st.now : kind === 'lever' ? t('mech2.now.is', { st: (st.modes.find((x) => x[0] === st.mode) || ['', ''])[1] }) : null;
+  const halted = kind === 'target' && why && fixes !== 'control' && famOf(b) === 'machine';   // no water, no power: it stands, whatever its lever says
+  const sub = flow && flow.sub ? flow.sub : kind === 'power' && pw ? t('mech2.now.is', { st: t(pw.make > 0 ? 'mech2.st.machine.open' : 'mech2.st.machine.lock') }) : halted ? t('mech2.now.is', { st: t('mech2.st.machine.lock') }) : st && st.now ? st.now : kind === 'lever' ? t('mech2.now.is', { st: (st.modes.find((x) => x[0] === st.mode) || ['', ''])[1] }) : null;
   return { sub, body: body.children.length ? body : null, acts: out };
 }
 

@@ -8,7 +8,7 @@
 //   'rooms'   true | false | roomId (outline every room from s.rt.room in its role's colour, or one room
 //             brighter and the rest faint; Stage 2 roles from B's roomInfo, cached for 2 s)
 //   'preview' { tiles: [i...], ok: [bool...] } | { rect: {x0,y0,x1,y1}, ok } | null (stamp, carve, place); a rect with
-//             sel: true is the selection's frame (one outline round the footprint, the object left visible)
+//             sel: true is the selection's frame (one outline round the footprint, and up round the building b that stands on it)
 //   'stripes' [i...] | null (support plan: orange stripes on tiles whose mining would leave a roof unsupported)
 //   'path'    [i...] | null (order line / route preview)
 //   'chunks'  true | false (debug: chunk borders of the active band)
@@ -246,8 +246,8 @@ export class OverlayLayer {
       };
       if (pv.tiles) for (let j = 0; j < pv.tiles.length; j++) { const i = pv.tiles[j]; if (s.__lvl === undefined) tile(i, pv.ok ? pv.ok[j] !== false : true); else if (onLv(i)) tile(i % PLANE, pv.ok ? pv.ok[j] !== false : true); }
       else if (pv.rect && pv.sel) {
-        // a selection (v0.4.9): one frame round the footprint (no fill: it draws over the darkness), the bench left visible
-        const r = pv.rect, x = Math.max(0, r.x0) * T, y = Math.max(0, r.y0) * T, w = (Math.min(W - 1, r.x1) + 1) * T - x, h = (Math.min(H - 1, r.y1) + 1) * T - y;
+        // a selection (v0.4.9): one frame round the footprint and what stands up out of it (no fill: it draws over the darkness), the bench left visible
+        const r = pv.rect, x = Math.max(0, r.x0) * T, y = Math.max(0, r.y0) * T - (pv.b && K && K.standsOver ? K.standsOver(pv.b) : 0), w = (Math.min(W - 1, r.x1) + 1) * T - x, h = (Math.min(H - 1, r.y1) + 1) * T - y;
         const lw = Math.max(2, Math.round(k) * 2);
         g.fillStyle = PAL.flame; g.fillRect(x, y, w, lw); g.fillRect(x, y + h - lw, w, lw); g.fillRect(x, y, lw, h); g.fillRect(x + w - lw, y, lw, h);
       }

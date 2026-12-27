@@ -47,20 +47,23 @@ const keyOf = (d) => {
   return d.art && m ? d.art : artMeta(d.id) ? d.id : null;
 };
 
-/** A size x size canvas of a structure def's art (one tile of a floor or ground), or null. */
-export function defThumb(d, size = 44) {
+/** What a def is made of when its cost says so: a plank floor is wood, a reinforced wall is stone. */
+export const madeOf = (d) => { const c = (d && d.cost) || {}; return c.wood ? 'wood' : c.brick ? 'brick' : c.block ? 'granite' : null; };
+
+/** A size x size canvas of a structure def's art (one tile of a floor or ground), or null. mat: the material of the one built. */
+export function defThumb(d, size = 44, mat = null) {
   try {
     const key = keyOf(d);
     if (!key) return null;
-    const meta = artMeta(key);
+    const meta = artMeta(key), m = mat || (meta.tint === 'mat' || meta.kind === 'floor' ? madeOf(d) : null);
     if (meta.kind === 'ext') { const out = surface(size); return out && paintWallLightThumb(out.g, key, size) ? out.c : null; }
-    if (meta.kind === 'struct' || meta.kind === 'item') return fitSprite(kitSprite(key, 2, {}), size);
+    if (meta.kind === 'struct' || meta.kind === 'item') return fitSprite(kitSprite(key, 2, { mat: m }), size);
     if (meta.kind === 'floor' || meta.kind === 'ground') {
       const out = surface(size);
       if (!out) return null;
       const inset = 6, k = (size - inset * 2) / TILE;
       out.g.save(); out.g.translate(inset, inset); out.g.scale(k, k);
-      drawArt(out.g, key, 0, 0, { tx: 0, ty: 0 });
+      drawArt(out.g, key, 0, 0, { tx: 0, ty: 0, mat: m || undefined });
       out.g.restore();
       return out.c;
     }

@@ -185,3 +185,7 @@ test('words: every reason of pipes.js has a row, the guide is short, and nothing
   for (const a of GUIDE.articles.filter((q) => ['rule.air2', 'rule.pipes', 'rule.steam'].includes(q.id))) assert.ok(a.text.split(/\s+/).length < 170, `${a.id}: ${a.text.split(/\s+/).length} words`);
   assert.deepEqual(missingKeys ? [...missingKeys()].filter((k) => /flow3|pressure/.test(k)) : [], []); assert.ok(structDef('pump')); void peekFor;
 });
+test('a pump with no water, or a screw pump with no power, is not called running', () => {
+  fresh();
+  for (const [id, x] of [['pump', 40], ['screwpump', 50]]) assert.match(mechPeek(shell(), put(id, x, 60), []).sub, /stopped/, id);
+});

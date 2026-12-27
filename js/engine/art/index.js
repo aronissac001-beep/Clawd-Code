@@ -105,7 +105,8 @@ function famFor(meta, mat) {
 /** The palette ramp a key draws with for material mat. */
 function rampFor(meta, mat) {
   const fam = famFor(meta, mat);
-  if (meta.tint === 'mat' || ((meta.tint === 'wood' || meta.tint === 'stone') && mat)) return rampOf(mat, fam);
+  // a stone piece stays stone when the first thing carried to it was wood (a mason's bench, a quarry)
+  if (meta.tint === 'mat' || (meta.tint === 'wood' && mat) || (meta.tint === 'stone' && mat && familyOf(mat, 'stone') !== 'wood')) return rampOf(mat, fam);
   return fam === 'stone' ? RAMP.granite : fam === 'metal' ? RAMP.iron : RAMP.wood;
 }
 
@@ -255,6 +256,19 @@ export function entryFor(defId, key, getState) {
       if (flameAt && !o.cold) { const [fw, fh] = footOf(key, o.rot); fo.W = fw * T; fo.H = fh * T; const [fx, fy, fr] = flameAt(fo); flame(g, x + fx, y + fy, fr, ctx.time || 0, !!ctx.reduceMotion); }
     },
   };
+}
+/** How far building b's picture stands up over the top of its footprint, in world units (the selection frame goes round it). */
+const STANDS = new Map();
+export function standsOver(b) {
+  const d = CONTENT.get('structure', b.def), key = d && ART[d.art] ? d.art : `struct.${b.def}`;
+  if (!ART[key] || ART[key].kind !== 'struct') return 0;
+  const id = `${key}:${b.rot & 1}`, was = STANDS.get(id);
+  if (was !== undefined) return was;
+  const sp = kitSprite(key, 2, { rot: b.rot | 0 }), c = sp.c, a = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+  let k = 3; while (k < a.length && a[k] < 128) k += 4;
+  const up = Math.max(0, sp.ay - ((k >> 2) / c.width | 0) * NPX);
+  STANDS.set(id, up);
+  return up;
 }
 // ---- smoke anchors (W5.6, EMBERCROWN-WORLD.md 6.5 "Chimney smoke"): where a lit flue lets its smoke out, beside
 // FLAME_AT. A row [fx, fy, dx, dy] puts the flue at (fx * W + dx, fy * H + dy) world units from the footprint's
