@@ -40,7 +40,7 @@ export function muster(r: Round, lone = false): boolean {
   jobs.forEach((job, i) => {
     const k = deck.splice(g.int(deck.length), 1)[0], body = g.chance(0.5) ? 'm' as const : 'f' as const, look: Look = { body, skin: g.pick(looks.skin), hair: g.pick(body === 'm' ? looks.hair_m : looks.hair_f), hairColor: g.pick(looks.hairColor), beard: '', eyes: g.pick(looks.eyes) };
     const e = w.spawnBody(`${data.titles[job as keyof typeof data.titles]} ${names[i]}`, job, look, (k % w.w) + 0.5, Math.floor(k / w.w) + 0.5); e.body!.guest = true;
-    r.roles.set(e.id, { id: e.id, name: e.body!.name, job, tc: lone ? data.loneCrystals : data.crystals, goals: [], words: [], bought: [], stock: {}, at: r.now, k: 'ops' }); r.join(e, 'raider', true); w.happenings.push({ k: 'draft', from: picks[i]?.id ?? 0, to: e.id });
+    r.roles.set(e.id, { id: e.id, name: e.body!.name, job, tc: lone ? data.loneCrystals : data.crystals, goals: [], words: [], bought: [], stock: {}, tally: {}, at: r.now, k: 'ops' }); r.join(e, 'raider', true); w.happenings.push({ k: 'draft', from: picks[i]?.id ?? 0, to: e.id });
   });
   bolt(w, 'shut'); r.moment(lone ? 'A lone operative was sent to the station.' : 'The Undersigned sent a team.', true); return true;
 }

@@ -2076,6 +2076,12 @@
     "Poison": 0.8
    },
    "flat": {}
+  },
+  "ManifestedSpirit": {
+   "coef": {
+    "Holy": 2
+   },
+   "flat": {}
   }
  },
  "graphs": {

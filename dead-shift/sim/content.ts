@@ -5,6 +5,7 @@ import protoJson from '../content/generated/prototypes.json' with { type: 'json'
 import jobsJson from '../content/generated/jobs.json' with { type: 'json' };
 import miscJson from '../content/generated/misc.json' with { type: 'json' };
 import rolesJson from '../content/generated/roles.json' with { type: 'json' };
+import visitJson from '../content/ours/visitors.json' with { type: 'json' };
 import raidJson from '../content/ours/raid.json' with { type: 'json' };
 import uplinkJson from '../content/generated/uplink.json' with { type: 'json' };
 import kitchenJson from '../content/generated/kitchen.json' with { type: 'json' };
@@ -32,7 +33,7 @@ export interface Proto {
   tool?: string[]; melee?: { damage: Hurt; rate: number; range?: number; angle?: number; heavyRate?: number; heavyDamage?: number; heavyStamina?: number; stamina?: number; sound?: string; swing?: string };
   tags?: string[]; headset?: string[]; keyChannels?: string[];
   idCard?: { job?: string }; access?: string[]; pda?: { idCard?: string };
-  reader?: string[][]; locker?: { base: string; closed: string; open: string; baseOpen?: string; capacity?: number }; lock?: { locked: boolean };
+  reader?: string[][]; locker?: { base: string; closed: string; open: string; baseOpen?: string; capacity?: number; /** Slides out: what is in it lies this many tiles south, and the thing itself stays in the way. */ tray?: number }; /** Seconds it takes to turn what is inside to ash. */ burns?: number; lock?: { locked: boolean };
   door?: { firelock?: boolean }; vending?: { stock: Record<string, number>; eject: number; banned?: Record<string, number> }; wires?: string; panel?: boolean; board?: { makes: string; stacks: Record<string, number>; tags: Record<string, [number, string]>; screen?: boolean };
   light?: { radius: number; energy: number; color: string; toggle: boolean; cone?: boolean; on: boolean };
   useSound?: string; paper?: { text: string }; stack?: { type: string; count: number }; seat?: { lying: boolean };
@@ -73,6 +74,7 @@ export const JOBS = jobsJson as unknown as JobDef[];
 export const JOB: Record<string, JobDef> = Object.fromEntries(JOBS.map((j) => [j.id, j]));
 /** People who are not on the crew list. They dress for the part, and nothing that lists jobs ever names them. */
 for (const [id, j] of Object.entries(raidJson.jobs)) { const own = rolesJson[id as keyof typeof rolesJson] as unknown as Gear, all = rolesJson.Operative as unknown as Gear; JOB[id] = { id, name: j.name, desc: j.desc, department: '', head: false, weight: 0, access: [], supervisors: '', base: { equipment: { ...all.equipment, ...own.equipment }, back: ['BoxSurvivalSyndicate', ...own.back], hands: own.hands }, gear: [] }; }
+for (const [id, j] of Object.entries(visitJson.jobs as Record<string, { name: string; equipment: Record<string, string> }>)) JOB[id] = { id, name: j.name, desc: '', department: '', head: false, weight: 0, access: [], supervisors: '', base: { equipment: j.equipment, back: [], hands: [] }, gear: [] };
 export const TILES = miscJson.tiles as unknown as Record<string, TileDef>;
 export const SIZES = miscJson.sizes as unknown as Record<string, { weight: number; shape: number[][] }>;
 export const CHANNELS = miscJson.channels as unknown as Record<string, ChannelDef>;
@@ -111,7 +113,7 @@ export function shapeOf(p: Proto): number[][] {
 }
 export const weightOf = (p: Proto) => SIZES[p.item?.size ?? 'Small']?.weight ?? TINY;
 
-const SOLID = new Set(['MachineLayer', 'TableLayer', 'WallLayer', 'GlassLayer', 'MidImpassable', 'BulletImpassable', 'HalfWallLayer']);
+const SOLID = new Set(['SpecialWallLayer', 'MachineLayer', 'TableLayer', 'WallLayer', 'GlassLayer', 'MidImpassable', 'BulletImpassable', 'HalfWallLayer']);
 /** Furniture and machines that a person cannot walk through. Doors are handled on their own. */
 export const isSolid = (p: Proto | undefined) => !!p && !p.item && !p.door && !/^Gas(Vent|Outlet)/.test(p.id) && (p.layers ?? []).some((l) => SOLID.has(l));
 /** Tops you can put things down on. */

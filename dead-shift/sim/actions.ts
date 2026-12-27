@@ -1,5 +1,7 @@
 // What a person can do. Players and bots both come through here, and every rule
 // (reach, line of sight, hands, access) is checked here and nowhere else.
+import { use } from './gifts.ts';
+import { jammed } from './blast.ts';
 import { butcher, called, kindOf, noise, paw, power, wild } from './beasts.ts';
 import threats from '../content/ours/threats.json' with { type: 'json' };
 import { pry, turnSelf, undead } from './zombie.ts';
@@ -23,7 +25,7 @@ import { cuff, emag, loose, resist, scan, strip, touchMark, uncuff, wipe } from 
 import { prime } from './blast.ts';
 import { bless, plays, strike } from './office.ts';
 import { ALIVE, IN_CRIT, IS_DEAD, begin, die, heal, hurtBody, putOut, revive, roll, toggleInternals, wounds } from './life.ts';
-import { closeDoor, closeLocker, isDown, letGo, openLocker, scatter, stand, tryDoor } from './systems.ts';
+import { closeDoor, closeLocker, cremate, isDown, letGo, openLocker, scatter, stand, tryDoor } from './systems.ts';
 
 export type Place = { k: 'hand'; i: 0 | 1 } | { k: 'slot'; s: string } | { k: 'store'; id: number } | { k: 'floor'; x: number; y: number };
 export type Intent =
@@ -75,6 +77,7 @@ const freeHand = (a: Ent) => (!a.body!.hands[a.body!.active] ? a.body!.active : 
 /** Runs one intent. Returns true if it did something. */
 export function act(w: World, a: Ent, it: Intent): boolean {
   const b = a.body!;
+  if (it.t === 'power' && b.gifts) return use(w, a, String(it.s), Number(it.x ?? NaN), Number(it.y ?? NaN));
   if (b.life.state === IS_DEAD) return false;
   if (it.t === 'turn') return turnSelf(w, a);
   if (b.life.state === IN_CRIT) { // SS14: one last whisper, or let go
@@ -314,9 +317,9 @@ function throwItem(w: World, a: Ent, x: number, y: number): boolean {
 }
 
 function tapLocker(w: World, a: Ent, l: Ent, held?: Ent): boolean {
-  if (a.body!.inside === l.id && l.locker!.locked) return false;
+  if (a.body!.inside === l.id && l.locker!.locked) return false; if (l.pyre) { w.tell(a.id, 'It will not open until it has finished.', 'warn'); return false; }
   if (l.locker!.open) {
-    if (held && Math.floor(a.x) !== Math.floor(l.x)) return dropItem(w, a, held, l.x + w.rng.range(-0.2, 0.2), l.y + w.rng.range(-0.1, 0.2));
+    if (held && Math.floor(a.x) !== Math.floor(l.x)) return dropItem(w, a, held, l.x + w.rng.range(-0.2, 0.2), l.y + (l.def.locker!.tray ?? 0) + w.rng.range(-0.1, 0.2));
     closeLocker(w, l); return true;
   }
   if (l.locker!.locked) {
@@ -445,6 +448,7 @@ function useInHand(w: World, a: Ent, t: Ent): boolean {
   if (t.p === 'BoxMouthSwab') { if (!t.rounds) { w.tell(a.id, 'It is empty.'); return false; } t.rounds--; handOver(w, a, w.create('DiseaseSwab', a.x, a.y)); a.body!.invVer++; w.sound('rustle', a.x, a.y, 0.4, 5); return true; }
   if (t.post) return openMail(w, a, t);
   if (t.def.unwrap) { const { x, y } = a, ids = t.def.unwrap; w.remove(t); for (const p of ids) if (PROTOS[p]) { const e = w.create(p, x, y), f = freeHand(a); if (f != null) w.put(e, a, HANDS[f]); else w.toFloor(e, x, y); } w.sound('rustle', x, y, 0.4, 5); return true; }
+  if (/Jammer$/.test(t.p)) { t.on = !t.on; if (t.on) w.jammers.add(t.id); else w.jammers.delete(t.id); w.sound('click', a.x, a.y, 0.4, 3); a.body!.invVer++; w.tell(a.id, t.on ? 'Nobody within a few steps can use a radio now.' : 'You switch it off.'); return true; }
   if (/^Pinpointer.*Nuclear/.test(t.p)) { t.on = !t.on; w.sound('click', a.x, a.y, 0.4, 3); a.body!.invVer++; w.tell(a.id, t.on ? 'The needle swings round to the disk.' : 'You switch it off.'); return true; }
   if (t.p === 'NukeOpsDeclarationOfWar') { a.body!.ui = t.id; w.sound('page', a.x, a.y, 0.3, 4); return true; }
   if (t.def.flash) return flashAll(w, a, t);
@@ -535,6 +539,7 @@ export function verbsFor(w: World, a: Ent, t: Ent): Verb[] {
   if (t.locker) {
     out.push({ v: 'locker', name: t.locker.open ? 'Close' : 'Open' });
     if (t.def.lock && !t.locker.open) out.push({ v: 'lock', name: t.locker.locked ? 'Unlock' : 'Lock' });
+    if (t.def.burns && !t.locker.open && !t.pyre) out.push({ v: 'cremate', name: 'Cremate' });
     if (t.locker.open && Math.hypot(a.x - t.x, a.y - t.y) < REACH && !/Crate/.test(t.p)) out.push({ v: 'hide', name: 'Hide inside' });
   }
   if (t.stock) out.push({ v: 'shop', name: 'Browse' });
@@ -586,7 +591,7 @@ function doVerb(w: World, a: Ent, t: Ent, v: string): boolean {
     case 'lock':
       if (!w.opens(a, t)) { w.sound('deny', t.x, t.y, 0.5); w.tell(a.id, 'Your ID does not work on it.', 'warn'); return false; }
       t.locker!.locked = !t.locker!.locked; w.sound(t.locker!.locked ? 'lock_on' : 'lock_off', t.x, t.y, 0.5); return true;
-    case 'hide': w.moveTo(a, t.x, t.y); closeLocker(w, t); return true;
+    case 'hide': w.moveTo(a, t.x, t.y + (t.def.locker!.tray ?? 0)); closeLocker(w, t); return true; case 'cremate': return cremate(w, a, t);
     case 'sit': return sit(w, a, t);
     case 'place': return !!held && dropItem(w, a, held, t.x + w.rng.range(-0.2, 0.2), t.y + w.rng.range(-0.2, 0.1));
     case 'offer': return !!held && offer(w, a, t, held);
@@ -681,6 +686,7 @@ function say(w: World, a: Ent, ch: string, raw: string): boolean {
   if (ch === 'emote') return emote(w, a, text);
   if (ch !== 'local' && ch !== 'whisper') {
     if (!Object.hasOwn(CHANNELS, ch) || !channelsFor(w, a).includes(ch)) { w.tell(a.id, 'Your headset does not have that channel.', 'warn'); return false; }
+    if (jammed(w, a)) { w.tell(a.id, 'Only a loud hiss.', 'warn'); return false; }
     if (!channelUp(w, ch)) { w.tell(a.id, 'Only static. Telecoms must be down.', 'warn'); return false; }
   }
   const radio = ch !== 'local' && ch !== 'whisper';

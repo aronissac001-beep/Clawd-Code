@@ -12,6 +12,7 @@ import { icon, portrait } from './atlas.ts';
 import { $, buzz, glyph, h, settings } from './dom.ts';
 import { keep, store } from './net.ts';
 import type { Shift } from './round.ts';
+import { KIND, stranger } from './round.ts';
 import { PAGES as guide, guidebook } from './guide.ts';
 
 type Send = (m: object) => void;
@@ -26,6 +27,10 @@ function powers(b: any, go: (s: string) => void): HTMLElement[] {
   const line = b.k === 'ratKing' ? `Fed ${Math.round(b.food / 2)}%` : b.k === 'dragon' ? (b.weak ? 'Weakened' : b.left != null ? `Open a rift within ${Math.floor(b.left / 60)}:${String(b.left % 60).padStart(2, '0')}` : b.tears.length ? `Rifts: ${b.tears.map((n: number) => (n >= 100 ? 'open' : `${n}%`)).join(', ')}` : 'No rift yet') : '';
   return [...(line ? [h('span', { class: 'gauge' }, line)] : []), ...(b.pw as [string, string][]).map(([id, name]) => h('button', { class: `pill${id === b.order ? ' hot' : ''}`, disabled: (id === 'army' && b.food < b.cost[0]) || (id === 'domain' && b.food < b.cost[1]), onclick: () => go(id) }, name))];
 }
+/** What this body alone can do. Tapping one either does it, or waits for a tap on the station. */
+interface Gift { l: [string, string, string, number, number][]; j?: number; m?: number; f?: string[]; up?: number; bare?: number }
+const AIMED: Record<string, string> = { spot: 'Tap where.', body: 'Tap somebody.', touch: 'Tap somebody next to you.' };
+const secs = (t: number) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 export class Hud {
   root: HTMLElement; private send: Send; private st: State; private shift: Shift; now: () => number = () => 0;
   inv: Inv = { active: 0, hands: [null, null], slots: {}, ch: [], pull: null };
@@ -47,7 +52,7 @@ export class Hud {
       h('div', { id: 'stick' }, h('i')),
       h('div', { id: 'pad' },
         h('div', { id: 'side' }, btn('b-fight', 'fight', 'Combat mode', () => this.fight()), btn('b-chat', 'chat', 'Talk', () => this.toggle('chat')), btn('b-bag', 'bag', 'Bag and clothes', () => this.openBag())),
-        h('div', { id: 'cards' }), h('div', { id: 'quick' }), h('div', { id: 'aim', role: 'button', 'aria-label': 'Aim. Gun: push a little to aim, all the way to fire. Otherwise: hold to hit, flick for a wide swing' }, h('i'), h('span')),
+        h('div', { id: 'cards' }), h('div', { id: 'gifts' }), h('div', { id: 'quick' }), h('div', { id: 'aim', role: 'button', 'aria-label': 'Aim. Gun: push a little to aim, all the way to fire. Otherwise: hold to hit, flick for a wide swing' }, h('i'), h('span')),
         h('div', { id: 'acts' }, btn('b-swap', 'swap', 'Swap hands', () => send({ t: 'swap' })), btn('b-use', 'use', 'Use in hand', () => send({ t: 'use' })), btn('b-drop', 'drop', 'Drop', () => this.drop()), btn('b-throw', 'throw', 'Throw', () => this.setThrow(!this.throwing))),
         h('div', { id: 'hands' })),
       h('section', { id: 'sheet', hidden: true }), h('div', { id: 'radial', hidden: true }));
@@ -60,10 +65,21 @@ export class Hud {
   // ---- how you feel ----------------------------------------------------------------
   combat = false; gun: [number, number, number] | null = null; placing = ''; private felt = ''; private mine: any = {}; private job2: { from: number; until: number } | null = null;
   fight() { this.send({ t: 'combat', on: !this.combat }); }
+  /** Waiting for a tap to say where, or at whom. */
+  casting = ''; private bar: { b: HTMLElement; at: number; s: HTMLElement }[] = []; private barAt = -1;
+  cast(id: string, how = '') { this.casting = id; if (id) { this.setThrow(false); this.casting = id; } for (const b of document.querySelectorAll<HTMLElement>('#gifts button')) b.classList.toggle('hot', !!id && b.dataset.id === id); document.querySelector('#toasts .aim')?.remove(); if (id) this.toast(id === 'gloves' ? 'Tap a person, a door or a machine next to you.' : AIMED[how], 'aim'); }
+  private gifts(g: Gift) {
+    this.bar = []; this.barAt = -1; const l: Node[] = []; if (g.m) l.push(h('span', { class: 'gauge' }, h('i', { style: { width: `${Math.round((g.j! / g.m) * 100)}%` } }), h('b', {}, String(g.j)))); if (g.bare) l.push(h('span', { class: 'gauge warn' }, 'No robe or hat'));
+    for (const [id, name, at, ready, on] of g.l) { const s = h('small', {}), b = h('button', { class: `pill${on || this.casting === id ? ' hot' : ''}`, 'data-id': id, 'aria-pressed': at === 'toggle' ? String(!!on) : undefined, onclick: () => { buzz(10); if (AIMED[at]) this.cast(this.casting === id ? '' : id, at); else if (at === 'form') this.shapes(g.f ?? []); else { this.cast(''); this.send({ t: 'power', s: id }); } } }, name, s); if (AIMED[at]) b.classList.add('aimed'); l.push(b); this.bar.push({ b, at: ready, s }); } return l;
+  }
+  private shapes(f: string[]) { if (f.length < 2) return this.toast('You only have your own shape so far.'); this.card('shapes', h('div', {}, h('b', {}, 'Whose shape?'), h('div', { class: 'row' }, f.map((n) => h('button', { class: 'pill', onclick: () => { buzz(12); this.card('shapes'); this.send({ t: 'power', s: `become:${n}` }); } }, n)), h('button', { class: 'pill', onclick: () => this.card('shapes') }, 'Not now')))); }
+  /** Counts the waits down on the buttons themselves. */
+  private cooling(tick: number) { const n = Math.floor(tick / 5); if (n === this.barAt) return; this.barAt = n; for (const { b, at, s } of this.bar) { const left = Math.ceil((at - tick) / 20), t = left > 0 && left < 9999 ? String(left) : ''; if (s.textContent !== t) { s.textContent = t; b.classList.toggle('wait', !!t); } } }
   place2(id: string) { this.placing = id; document.querySelector('#toasts .aim')?.remove(); if (id) this.toast('Tap the spot to build on.', 'aim'); }
   struck() { buzz(30); const v = $('#veil'); v.classList.remove('hit'); void v.offsetWidth; v.classList.add('hit'); }
   /** How far along the current job is, drawn over your head. */
   progress(tick: number, [x, y]: [number, number]) {
+    if (this.bar.length) this.cooling(tick);
     const el = $('#work'), j = this.job2; if (!j) { if (!el.hidden) el.hidden = true; return; }
     el.hidden = false; el.style.transform = `translate(${Math.round(x)}px,${Math.round(y)}px)`; (el.querySelector('b') as HTMLElement).style.width = `${Math.max(0, Math.min(100, ((tick - j.from) / (j.until - j.from)) * 100))}%`;
   }
@@ -73,7 +89,7 @@ export class Hud {
     $('#aim span').textContent = this.gun ? 'Aim' : 'Hit';
     if (JSON.stringify(was.gun) !== JSON.stringify(m.gun)) this.drawHands();
     if (this.sheet === 'build' && JSON.stringify(was.make) !== JSON.stringify(m.make)) this.draw();
-    const key = JSON.stringify([m.hp, m.st, m.dead, m.al, m.pale, m.air, !!m.make, m.cuffs, m.free, m.shut, m.si, m.bat, m.fresh, m.pin, m.bt]); if (key === this.felt) return; this.felt = key;
+    const key = JSON.stringify([m.hp, m.st, m.dead, m.al, m.pale, m.air, !!m.make, m.cuffs, m.free, m.shut, m.si, m.bat, m.fresh, m.pin, m.bt, m.gf]); if (key === this.felt) return; this.felt = key;
     const A = 'Interface/Alerts/', pic = (k: string) => portrait([{ key: A + k }]), al = new Set<string>(m.al);
     const words = ['Healthy', 'Lightly hurt', 'Hurt', 'Badly hurt', 'Barely standing'];
     $('#health').replaceChildren(pic(m.dead === 2 ? 'human_dead.rsi#dead' : m.dead ? 'human_critical.rsi#critical' : `human_alive.rsi#health${Math.min(4, m.hp)}`)); $('#health').setAttribute('aria-label', m.dead === 2 ? 'Dead' : m.dead ? 'Critical' : words[Math.min(4, m.hp)]);
@@ -102,14 +118,21 @@ export class Hud {
     document.body.classList.toggle('machine', !!m.si); document.body.classList.toggle('beast', !!m.bt); if (m.pin && !m.dead) $('#quick').append(needle(m.pin)); if (m.bt && !m.dead) $('#quick').append(...powers(m.bt, (s) => { buzz(10); this.send({ t: 'power', s }); })); document.body.classList.toggle('core', m.si === 'ai');
     if (m.si && m.dead !== 2) $('#quick').prepend(q('Laws', () => this.toggle('laws')), ...(m.si === 'ai' ? [q('Go to', () => this.toggle('watch')), q('Core', () => this.send({ t: 'eye' }))] : []));
     if (!!was.fresh !== !!m.fresh) this.card('fresh', m.fresh ? h('div', {}, h('b', {}, 'What kind of cyborg are you?'), h('p', {}, 'Choose once. The tools are built in.'), h('div', { class: 'kinds' }, Object.entries(CHASSIS).filter(([k]) => k !== 'robot').map(([k, c]) => h('button', { onclick: () => { buzz(12); this.send({ t: 'chassis', s: k }); } }, portrait(personLayers({ n: '', c: k } as Person)), h('b', {}, c.name), h('small', {}, c.does))))) : '');
-    if (was.dead !== m.dead) this.mortal(m.dead);
+    const g = m.gf as Gift | undefined; $('#gifts').replaceChildren(...(g && !m.dead ? this.gifts(g) : m.bt?.rv && !m.dead ? this.spirit(m.bt.rv) : [])); if (!g?.l.some((q) => q[0] === this.casting) && this.casting) this.cast('');
+    if (was.dead !== m.dead || (m.dead && was.gf?.up !== g?.up)) this.mortal(m.dead);
+  }
+  /** The revenant: what it has to spend, and what it could learn. */
+  private spirit(r: { ess: number; max: number; got: number; total: number; goal: number; vis: number; tr: [string, string, number, number][] }) {
+    this.bar = []; this.barAt = -1; return [h('span', { class: 'gauge' }, h('i', { style: { width: `${Math.round((r.ess / r.max) * 100)}%` } }), h('b', {}, `Essence ${r.ess}`)), h('span', { class: 'gauge' }, `Drunk ${r.total} of ${r.goal}`), ...(r.vis ? [h('span', { class: 'gauge warn' }, 'They can see you')] : []), h('button', { class: 'pill hot', onclick: () => { buzz(12); this.send({ t: 'power', s: 'harvest' }); } }, 'Harvest'),
+      ...r.tr.map(([id, name, cost, ready]) => { const s = h('small', {}), b = h('button', { class: 'pill', disabled: cost < 0 ? r.got < -cost : r.ess <= cost, onclick: () => { buzz(12); this.send({ t: 'power', s: id }); } }, cost < 0 ? `Learn ${name.toLowerCase()} (${-cost})` : `${name} (${cost})`, s); this.bar.push({ b, at: ready, s }); return b; })];
   }
   private mortal(d: number) {
+    const g = this.mine.gf as Gift | undefined; if (d === 2 && g?.up) { this.card('mortal', h('div', {}, h('b', {}, 'Growing back'), h('p', {}, `You will get up in ${secs(Math.max(1, (g.up - this.st.tick) / 20))}, unless they burn the body first. Until then you look as dead as anybody.`))); return; }
     document.body.classList.toggle('dead', d === 2); document.body.classList.toggle('crit', d === 1); this.card('mortal'); if (!d) return; this.close(); buzz([60, 40, 120]);
     if (d === 1) {
       const say = h('input', { maxLength: 30, placeholder: 'Last words', 'aria-label': 'Last words' });
       this.card('mortal', h('div', {}, h('b', {}, 'You are dying'), h('p', {}, 'You cannot move. Whisper one last thing, or hold on: someone may still reach you.'), h('div', { class: 'row' }, say, h('button', { class: 'pill warn', onclick: () => { this.send({ t: 'last', text: say.value }); } }, 'Give up'))));
-    } else this.card('mortal', h('div', {}, h('b', {}, 'You are dead'), h('p', {}, 'You can stay with your body in case someone brings you back, or start again as somebody new. Only the dead hear you now.'), h('div', { class: 'row' }, h('button', { class: 'pill', onclick: () => { this.card('mortal'); this.ghost(); } }, 'Stay'), h('button', { class: 'main', onclick: () => this.ask({ t: 'rejoin' }) }, 'New crew member'), h('button', { class: 'pill take', hidden: !this.shift.ship.free?.length, onclick: () => { this.card('mortal'); this.ghost(); this.come(); } }, 'Come back as…'))));
+    } else this.card('mortal', h('div', {}, h('b', {}, 'You are dead'), h('p', {}, 'You can stay with your body in case someone brings you back, or start again as somebody new. Only the dead hear you now.'), h('div', { class: 'row' }, h('button', { class: 'pill', onclick: () => { this.card('mortal'); this.ghost(); } }, 'Stay'), g?.l.some((q) => q[0] === 'stasis') ? h('button', { class: 'main', onclick: () => { buzz(20); this.send({ t: 'power', s: 'stasis' }); } }, 'Regenerate') : null, h('button', { class: g ? 'pill' : 'main', onclick: () => this.ask({ t: 'rejoin' }) }, 'New crew member'), h('button', { class: 'pill take', hidden: !this.shift.ship.free?.length, onclick: () => { this.card('mortal'); this.ghost(); this.come(); } }, 'Come back as…'))));
   }
   laws: [string, string][] = [];
   setLaws(l: [string, string][]) { const was = this.laws; this.laws = l; if (this.sheet === 'laws') this.draw(); else if (was.length && JSON.stringify(was) !== JSON.stringify(l)) { buzz([40, 60, 40]); this.open('laws'); } }
@@ -144,7 +167,7 @@ export class Hud {
     $<HTMLButtonElement>('#b-drop').disabled = !full && !pull;
   }
   private drop() { this.send({ t: 'drop' }); }
-  setThrow(on: boolean) { this.throwing = on; $('#b-throw').classList.toggle('on', on); this.onThrow(on); document.querySelector('#toasts .aim')?.remove(); if (on) this.toast('Tap where to throw it.', 'aim'); }
+  setThrow(on: boolean) { this.throwing = on; if (on && this.casting) this.cast(''); $('#b-throw').classList.toggle('on', on); this.onThrow(on); document.querySelector('#toasts .aim')?.remove(); if (on) this.toast('Tap where to throw it.', 'aim'); }
 
   // ---- dragging, and tapping instead of dragging --------------------------------------
   private find(id: number): ItemView | null { return [...this.inv.hands, ...Object.values(this.inv.slots), ...(this.ui?.items ?? [])].find((i) => i?.id === id) ?? null; }
@@ -207,14 +230,14 @@ export class Hud {
   /** What one of the dead could be instead. */
   private come() {
     const l = this.shift.ship.free ?? []; this.menuOf = JSON.stringify(l); if (!l.length) return this.card('come');
-    this.card('come', h('div', {}, h('b', {}, 'Come back as'), h('p', {}, 'What you knew before is behind you.'), h('div', { class: 'kinds roles' }, l.map(([k, n, what, c]) => h('button', { onclick: () => { buzz(12); this.card('come'); this.ask({ t: 'take', k }); } }, k === 'borg' ? portrait(personLayers({ n: '', c: 'robot' } as Person)) : portrait(personLayers({ n: '', bt: k } as Person)), h('b', {}, n[0].toUpperCase() + n.slice(1), c > 1 ? h('i', {}, ` ×${c}`) : null), h('small', {}, what)))), h('button', { class: 'pill', onclick: () => this.card('come') }, 'Not now')));
+    this.card('come', h('div', {}, h('b', {}, 'Come back as'), h('p', {}, 'What you knew before is behind you.'), h('div', { class: 'kinds roles' }, l.map(([k, n, what, c]) => h('button', { onclick: () => { buzz(12); this.card('come'); this.ask({ t: 'take', k }); } }, k === 'borg' ? portrait(personLayers({ n: '', c: 'robot' } as Person)) : KIND[k] ? portrait(stranger(k)) : portrait(personLayers({ n: '', bt: k } as Person)), h('b', {}, n[0].toUpperCase() + n.slice(1), c > 1 ? h('i', {}, ` ×${c}`) : null), h('small', {}, what)))), h('button', { class: 'pill', onclick: () => this.card('come') }, 'Not now')));
   }
   watching(name = '') { for (const t of document.querySelectorAll<HTMLElement>('.take')) t.hidden = !this.shift.ship.free?.length; if (this.menuOf && document.querySelector('#come') && this.menuOf !== JSON.stringify(this.shift.ship.free ?? [])) this.come(); const e = document.querySelector('#watched'); if (e) e.textContent = name || 'Your body'; }
   newRole() { $('#b-pda').classList.toggle('secret', !!this.shift.role); if (this.sheet === 'pda' && this.tab === 'Job') this.drawPda(); }
   /** The call comes: you are one of them. */
   hired() {
-    const s = this.shift.role?.side, orders = !!this.shift.role?.goals.length; buzz([30, 80, 30, 80, 200]); this.close(); this.card('ghost-bar');
-    this.card('hired', h('div', {}, h('b', {}, s ? SIDES[s.k].call : 'The Undersigned have a job for you'), h('p', {}, s ? s.text : 'You are a traitor. Your orders and a shop are in your PDA, and only you can see them.'), h('div', { class: 'row' }, h('button', { class: 'main', onclick: () => { this.card('hired'); this.tab = 'Job'; this.open('pda'); } }, s && !orders ? 'Read more' : 'Read the orders'), h('button', { class: 'pill', onclick: () => this.card('hired') }, 'Later'))));
+    const s = this.shift.role?.side, v = KIND[this.shift.role?.k ?? ''], orders = !!this.shift.role?.goals.length; buzz([30, 80, 30, 80, 200]); this.close(); this.card('ghost-bar');
+    this.card('hired', h('div', {}, h('b', {}, s ? SIDES[s.k].call : v ? v.call : 'The Undersigned have a job for you'), h('p', {}, s ? s.text : v ? v.text : 'You are a traitor. Your orders and a shop are in your PDA, and only you can see them.'), h('div', { class: 'row' }, h('button', { class: 'main', onclick: () => { this.card('hired'); this.tab = 'Job'; this.open('pda'); } }, v && this.shift.role?.shop.length ? 'Choose what you need' : (s || v) && !orders ? 'Read more' : 'Read the orders'), h('button', { class: 'pill', onclick: () => this.card('hired') }, 'Later'))));
   }
   private frame(title: Node | string, ...body: (Node | string | null)[]) {
     $('#sheet').replaceChildren(h('header', {}, h('h2', {}, title), h('button', { class: 'round flat', 'aria-label': 'Close', onclick: () => this.close() }, glyph('close'))), h('div', { class: 'body' }, ...body));

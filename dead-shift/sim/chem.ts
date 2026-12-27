@@ -60,11 +60,11 @@ export function cloud(w: World, x: number, y: number, kind: string, s: Soln, uni
   const first = w.at(Math.floor(x), Math.floor(y)), most = Math.max(1, Math.min(60, Math.ceil(units / 2.5))), seen = new Set([first]), open = [first], spots: number[] = [];
   while (open.length && spots.length < most) { const k = open.shift()!; spots.push(k); for (const d of [1, -1, w.w, -w.w]) { const n = k + d, nx = n % w.w, ny = Math.floor(n / w.w); if (!seen.has(n) && w.inside(nx, ny) && !w.wallAt(nx, ny) && w.floorAt(nx, ny) && !(w.doorAt(nx, ny) && w.doorAt(nx, ny)!.door!.state !== 2)) { seen.add(n); open.push(n); } } }
   w.sound(kind === 'Foam' ? 'spray' : 'smoke', x, y, 1, 14);
-  for (const k of spots) { const e = w.create(kind, (k % w.w) + 0.5, Math.floor(k / w.w) + 0.5); e.still = true; e.soln = {}; for (const r in s) e.soln[r] = s[r] / spots.length; e.busyUntil = w.ticks(secs + w.rng.range(0, 2)); w.clouds.add(e.id); }
+  for (const k of spots) { const e = w.create(kind, (k % w.w) + 0.5, Math.floor(k / w.w) + 0.5); e.still = true; e.soln = {}; for (const r in s) e.soln[r] = s[r] / spots.length; e.busyUntil = w.ticks(secs + w.rng.range(0, 2)); w.clouds.add(e.id); if (kind === 'Smoke') w.haze(k, 1); }
 }
 function smokeTick(w: World) {
   for (const id of w.clouds) {
-    const c = w.get(id); if (!c || c.busyUntil! <= w.tick) { w.clouds.delete(id); if (c) { if (c.p === 'Foam') spill(w, c.x, c.y, { ...c.soln, Water: 5 }); w.remove(c); } continue; }
+    const c = w.get(id); if (!c || c.busyUntil! <= w.tick) { w.clouds.delete(id); if (c) { if (c.p === 'Foam') spill(w, c.x, c.y, { ...c.soln, Water: 5 }); else if (c.p === 'Smoke') w.haze(w.at(Math.floor(c.x), Math.floor(c.y)), -1); w.remove(c); } continue; }
     for (const b of w.near(c.x, c.y, 0.75)) { if (!b.body || b.body.life.state === 2) continue; const l = b.body.life, breath = c.p === 'Foam' || !(l.internals || w.get(b.body.slots.mask)?.def.breath); if (!breath || volume(c.soln) < 0.05) continue; pourInto(c.soln!, l.chem, Math.max(0.5, volume(c.soln) / 8)); if (c.p === 'Foam' && w.rng.chance(0.25) && !w.get(b.body.slots.shoes)?.def.noSlip) w.fall(b, 2); }
   }
 }

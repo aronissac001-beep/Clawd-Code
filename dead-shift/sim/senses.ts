@@ -1,5 +1,6 @@
 // The only bridge between a bot's mind and the station. It reports what a person standing there
 // would perceive, and passes on what the mind wants to do through the same `act` players use.
+import { roundsIn } from './combat.ts';
 import { needle } from './ops.ts';
 import { kindOf, wild } from './beasts.ts';
 import { mayTurn } from './zombie.ts';
@@ -60,7 +61,7 @@ export class Senses implements Body {
   aware(ev: Event) { if (this.events.length < 24) this.events.push(ev); }
   /** One line about their shift, for the end of it. */
   account() { return this.mind.account(); }
-  orders() { const r = this.w.round, o = r?.roles.get(this.id), t = r?.teams.get(this.id), side = r && t ? { k: t.k, mates: r.mates(this.id), lead: /rev/.test(t.k) ? [...r.teams.values()].filter((q) => q.k === 'headrev').map((q) => q.name) : [], ready: mayTurn(this.w, this.me), age: r.now - t.at } : undefined; return !r || (!o && !side) ? null : !o ? { tc: 0, words: [], goals: [], shop: [], side } : { side, tc: o.tc, words: o.words, goals: o.goals.map((g) => ({ k: g.k, item: 'item' in g ? g.item : '', who: 'name' in g ? g.name : '', done: r.done(o, g) })), shop: r.shop(o).map((i) => ({ id: i.id, item: i.item, cost: i.cost, left: i.left })) }; }
+  orders() { const r = this.w.round, o = r?.roles.get(this.id), t = r?.teams.get(this.id), side = r && t ? { k: t.k, mates: r.mates(this.id), lead: /rev/.test(t.k) ? [...r.teams.values()].filter((q) => q.k === 'headrev').map((q) => q.name) : [], ready: mayTurn(this.w, this.me), age: r.now - t.at } : undefined; return !r || (!o && !side) ? null : !o ? { tc: 0, words: [], goals: [], shop: [], side } : { side, ...(o.k && o.k !== 'ops' && { k: o.k }), tc: o.tc, words: o.words, goals: o.goals.map((g) => ({ k: g.k, item: 'item' in g ? g.item : 'what' in g ? g.what : '', who: 'name' in g ? g.name : '', at: ('at' in g && g.at) || '', done: r.done(o, g) })), shop: r.shop(o).map((i) => ({ id: i.id, item: i.item, cost: i.cost, left: i.left })) }; }
   told(text: string) { if (this.events.length < 20) this.events.push({ k: 'told', text }); }
   private sees(x: number, y: number) { this.view.update(this.w, this.me); return this.view.tile(Math.floor(x), Math.floor(y)); }
 
@@ -97,10 +98,10 @@ export class Senses implements Body {
   }
   feel(): Feel {
     const w = this.w, me = this.me, b = me.body!, l = b.life, n = wounds(me) * (b.chassis ? 0.6 : 1), worn: Record<string, Item> = {}, o = offerTo(w, this.id);
-    for (const [s, id] of Object.entries(b.slots)) { const t = w.get(id); if (t) worn[s] = item(t); }
+    for (const [s, id] of Object.entries(b.slots)) { const t = w.get(id); if (t) worn[s] = item(w, t); }
     return {
       x: this.at.x, y: this.at.y, hp: l.state === 2 ? 9 : n >= 100 ? 5 : Math.min(4, Math.ceil(n / 25)), tired: l.stam >= 100 || l.stunned ? 3 : l.stam >= 60 ? 2 : l.stam >= 25 ? 1 : 0, state: l.state, down: isDown(w, me), alerts: l.alerts.filter((a) => a !== 'internals').concat(l.internals || b.chassis ? ['internals'] : [], !b.inside && !b.chassis && w.gas.open[w.at(Math.floor(me.x), Math.floor(me.y))] && w.gas.temp[w.at(Math.floor(me.x), Math.floor(me.y))] > 335 && shield(w, me) > 0.3 ? ['swelter'] : []), foe: w.tick - b.hitAt < 160 && !w.get(l.byId ?? 0)?.body?.beast ? l.foe : '', busy: !!b.doing,
-      seat: b.seat, inside: b.inside, pulling: b.pulling, active: b.active, power: b.chassis ? Math.round(((b.power ?? 0) / CELL) * 100) : 100, music: w.playing.size > 0 && music(w, me.x, me.y), combat: b.combat, cuffed: !!b.cuffs, free: b.implants?.FreedomImplant ?? 0, zombie: !!l.zombie, hands: b.hands.map((h) => { const t = w.get(h); return t ? item(t) : null; }), worn, channels: channelsFor(w, me), offer: o ? { from: w.nameOf(o.from), id: o.from.id, item: item(o.item) } : null, pin: needle(w, me),
+      seat: b.seat, inside: b.inside, pulling: b.pulling, active: b.active, power: b.chassis ? Math.round(((b.power ?? 0) / CELL) * 100) : 100, music: w.playing.size > 0 && music(w, me.x, me.y), combat: b.combat, cuffed: !!b.cuffs, free: b.implants?.FreedomImplant ?? 0, zombie: !!l.zombie, gifts: (b.gifts?.has ?? []).map((id) => ({ id, ready: (b.gifts!.ready[id] ?? 0) <= w.tick, on: !!b.gifts!.on[id] })), juice: b.gifts?.juice ?? 0, forms: b.gifts?.forms.map((q) => q.name) ?? [], guise: b.guise?.name ?? '', up: b.gifts?.stasis ?? 0, hands: b.hands.map((h) => { const t = w.get(h); return t ? item(w, t) : null; }), worn, channels: channelsFor(w, me), offer: o ? { from: w.nameOf(o.from), id: o.from.id, item: item(w, o.item) } : null, pin: needle(w, me),
     };
   }
   pos(): [number, number] { const e = this.at; return [e.x, e.y]; }
@@ -111,7 +112,7 @@ export class Senses implements Body {
   open(id: number): Item[] | null {
     const w = this.w, t = w.get(id), me = this.me; if (!t || !canReach(w, me, t)) return null;
     if (t.stock) { if (!act(w, me, { t: 'verb', id, v: 'shop' })) return null; return Object.entries(t.stock).map(([p, n]) => ({ id: 0, p, n, on: false, v: 0, name: PROTOS[p]?.name ?? p })); }
-    if (!t.def.storage || !verbsFor(w, me, t).some((v) => v.v === 'openBag')) return null; act(w, me, { t: 'verb', id, v: 'openBag' }); return t.items!.map((i) => item(w.get(i)!));
+    if (!t.def.storage || !verbsFor(w, me, t).some((v) => v.v === 'openBag')) return null; act(w, me, { t: 'verb', id, v: 'openBag' }); return t.items!.map((i) => item(w, w.get(i)!));
   }
   panel() { const w = this.w, me = this.me, e = w.get(me.body!.ui); return e && canReach(w, me, e) ? sheetOf(w, me, e) : null; }
   get short() { return this.w.round?.mode === 'short'; }
@@ -120,7 +121,7 @@ export class Senses implements Body {
 }
 /** What the needle on an air tank says, in quarters. */
 const gauge = (e: Ent) => Math.max(0, Math.min(4, Math.ceil((total(e.air!.m) / Object.values(e.def.tank!.moles).reduce((a, b) => a + b, 0)) * 4 - 0.02)));
-const item = (e: Ent): Item => ({ id: e.id, p: e.p, n: e.count ?? 1, on: !!e.on, v: e.def.tank && e.air ? gauge(e) : e.soln && e.def.soln ? Math.ceil((volume(e.soln) / e.def.soln.max) * 4) : 0, name: e.idName ? `${e.idName}'s ID` : e.label ? `${e.def.name} (${e.label})` : e.def.name });
+const item = (w: World, e: Ent): Item => ({ id: e.id, p: e.p, n: e.count ?? 1, on: !!e.on, v: e.def.tank && e.air ? gauge(e) : e.soln && e.def.soln ? Math.ceil((volume(e.soln) / e.def.soln.max) * 4) : e.def.gun ? roundsIn(w, e) : e.def.ammo ? (e.rounds ?? 0) : 0, name: e.idName ? `${e.idName}'s ID` : e.label ? `${e.def.name} (${e.label})` : e.def.name });
 
 /** Rooms with a working light in them, looked over every two seconds and shared by everyone. */
 const lights = new WeakMap<World, { at: number; lit: Set<number>; list: Ent[]; has: Set<number> }>();

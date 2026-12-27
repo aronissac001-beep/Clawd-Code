@@ -1413,5 +1413,25 @@
     0
    ]
   ]
+ },
+ "revenant": {
+  "id": "MobRevenant",
+  "name": "revenant",
+  "desc": "A spooky ghostie.",
+  "walk": 6,
+  "run": 6,
+  "bite": {},
+  "rate": 1,
+  "slow": [],
+  "mod": "ManifestedSpirit",
+  "vacuum": true,
+  "drops": [],
+  "pics": [
+   [
+    "Mobs/Ghosts/revenant.rsi#active",
+    0
+   ]
+  ],
+  "deadPics": []
  }
 }

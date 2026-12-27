@@ -300,11 +300,15 @@ function importEntity(id: string) {
   if (p.item && e.components.Transform?.anchored) delete p.item;
   const vis = e.components.EntityStorageVisuals;
   const stateAt = (part: string) => p.sprite!.find((l) => l.key?.includes(`StorageVisualLayers.${part}`))?.state;
-  if (p.locker && !vis) delete p.locker; // body bags, morgue trays: opened by their own system, not built yet
-  if (p.locker && vis) p.locker = { base: vis.stateBaseClosed ?? stateAt('Base') ?? p.sprite![0]?.state ?? 'generic', closed: vis.stateDoorClosed ?? stateAt('Door') ?? 'generic_door', open: vis.stateDoorOpen ?? 'generic_open', baseOpen: vis.stateBaseOpen, capacity: e.components.EntityStorage?.capacity ?? 30 };
+  const tray = p.locker && e.components.Morgue ? 'morgue' : p.locker && e.components.Crematorium ? 'crema' : null;
+  if (p.locker && !vis && !tray) delete p.locker; // body bags: opened by their own system, not built yet
+  if (p.locker && tray) {
+    p.locker = { base: `${tray}_closed`, closed: '', open: `${tray}_tray`, baseOpen: `${tray}_open`, capacity: e.components.EntityStorage?.capacity ?? 1, tray: 1 }; const rsi = p.sprite![0].rsi;
+    p.sprite = [{ rsi, state: `${tray}_closed`, key: 'StorageVisualLayers.Base' }, { rsi, state: `${tray}_tray`, key: 'StorageVisualLayers.Door', offset: [0, -1] }, ...(tray === 'crema' ? [{ rsi, state: 'crema_active_light', key: 'Cooking', glow: true }] : [])]; if (tray === 'crema') p.burns = Number(e.components.Crematorium.cookTime ?? 5);
+  } else if (p.locker && vis) p.locker = { base: vis.stateBaseClosed ?? stateAt('Base') ?? p.sprite![0]?.state ?? 'generic', closed: vis.stateDoorClosed ?? stateAt('Door') ?? 'generic_door', open: vis.stateDoorOpen ?? 'generic_open', baseOpen: vis.stateBaseOpen, capacity: e.components.EntityStorage?.capacity ?? 30 };
   if (p.clothing) p.clothing.sprite = cleanRsi(p.clothing.sprite ?? e.components.Sprite?.sprite ?? '');
   if (p.item) p.item.sprite = cleanRsi(p.item.sprite ?? e.components.Sprite?.sprite ?? '');
-  for (const l of p.sprite!) if (p.locker && l.key?.includes('StorageVisualLayers')) l.state = l.key.includes('Door') ? p.locker.closed : p.locker.base;
+  for (const l of p.sprite!) if (p.locker && !tray && l.key?.includes('StorageVisualLayers')) l.state = l.key.includes('Door') ? p.locker.closed : p.locker.base;
 }
 
 // ---- jobs ------------------------------------------------------------------
@@ -447,7 +451,7 @@ function reagent(id: string) {
   reagents[id] = { ...(r.group === 'Medicine' && { med: 1 }), ...(r.specificHeat && r.specificHeat !== 1 && { heat: Number(r.specificHeat) }), ...(plant.length && { plant }), ...(fx.length && { rate: Number(blood?.metabolismRate ?? 0.5), fx }), name: rebrand(L.get(r.name) ?? id), color: r.color ?? '#ffffff', ...(per('Hunger') && { hunger: per('Hunger') }), ...(per('Thirst') && { thirst: per('Thirst') }), ...(/Drunk|"Ethanol"/.test(JSON.stringify(r.metabolisms ?? {})) || id === 'Ethanol' ? { drunk: 1 } : {}), ...(r.slipData && { slip: 1 }), ...(poison && { toxin: poison / Math.max(rate, 0.1) }) };
 }
 const heatInto = (id: string): string | undefined => { const c = P.get('entity', id)?.components.Construction, g = c && P.get('constructionGraph', c.graph); if (!g) return; const n = (g.graph as Raw[]).find((x) => x.node === c.node), e = n?.edges?.find((x: Raw) => x.steps?.length === 1 && x.steps[0].minTemperature); const to = e && (g.graph as Raw[]).find((x) => x.node === e.to); return to?.entity; };
-reagent('Blood'); reagent('ZombieBlood'); reagent('AmbuzolPlus'); reagent('Water');
+reagent('Blood'); reagent('ZombieBlood'); reagent('AmbuzolPlus'); reagent('Water'); for (const id of (JSON.parse(readFileSync('content/import.json', 'utf8')).reagents ?? []) as string[]) reagent(id);
 const recipes: { id: string; to: string; time: number; solids: Record<string, number>; reagents: Record<string, number> }[] = [];
 const reactions: Raw[] = [];
 const plants: Record<string, object> = {};

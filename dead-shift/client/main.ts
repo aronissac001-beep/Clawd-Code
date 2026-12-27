@@ -69,7 +69,7 @@ function message(m: any) {
     case 'welcome': welcome(m); break;
     case 'news': shift.news = m.l; break;
     case 'ship': if (!!m.out !== !!shift.ship.out || !!m.sup !== !!shift.ship.sup || !!m.raid !== !!shift.ship.raid) haul(!!m.out, !!m.sup, !!m.raid); shift.ship = m; hud?.watching(m.watch); break;
-    case 'role': shift.role = m.goals.length || m.side ? m : null; hud?.newRole(); break;
+    case 'role': shift.role = m.goals.length || m.side || m.k ? m : null; hud?.newRole(); break;
     case 'activated': hud?.hired(); break;
     case 'end': shift.end(m, () => ask({ t: 'next' }), () => leave()); break;
     case 'reset': shift.clear(); haul(false); hud = null; playing = false; $('#hud').replaceChildren(); $('#hud').hidden = true; st.reset(0); view.menu = true; break;
@@ -88,7 +88,7 @@ function message(m: any) {
     case 'see': view.show(st, m.l); for (const e of m.l) if (e[0] === 's' && e[1] === st.me) view.cooling(1000 / ((PROTOS[e[4]]?.melee?.rate ?? 1) * (e[3] ? 0.8 : 1)), performance.now()); if (m.l.some((e: any) => e[0] === 'h' && e[1] === st.me && e[2] !== 'Drip')) hud?.struck(); break;
     case 'laws': hud?.setLaws(m.l); break;
     case 'cover': view.covered(m.m ? m : null); break;
-    case 'me': st.floating = m.si === 'ai' || !!m.desk; st.me2 = m; hud?.feel(m); break;
+    case 'me': st.floating = m.si === 'ai' || !!m.desk || !!m.ph || m.bt?.k === 'revenant'; st.me2 = m; hud?.feel(m); break;
     case 'point': view.ping(m.x, m.y, 0xff5a3c); break;
     case 'muted': hud?.toast(m.names.length ? `Muted: ${m.names.join(', ')}` : 'Nobody is muted.'); break;
   }
@@ -156,7 +156,7 @@ function listen(c: HTMLElement) {
     wakeAudio(); if (!playing || !hud) return;
     e.preventDefault(); (document.activeElement as HTMLElement)?.blur?.();
     hud.closeRadial();
-    if (hud.combat && !hud.throwing && !hud.placing && !(hud.sheet && innerWidth < innerHeight)) {
+    if (hud.combat && !hud.throwing && !hud.placing && !hud.casting && !(hud.sheet && innerWidth < innerHeight)) {
       if (e.button === 2) { const [x, y] = view.toWorld(e.clientX, e.clientY); blow({ t: 'swing', a: Math.atan2(y - st.y, x - st.x) }); return; }
       const move = e.pointerType !== 'mouse' && !stick && (settings.left ? e.clientX > innerWidth * 0.5 : e.clientX < innerWidth * 0.5) && !target(e.clientX, e.clientY)?.human; // touching a person is always a blow
       if (!move && e.button === 0) { if (strike) return; try { c.setPointerCapture(e.pointerId); } catch { /* gone already */ } hit(e.clientX, e.clientY, e.pointerId); return; }
@@ -247,6 +247,7 @@ function tap(px: number, py: number) {
   if (!hud) return; tapped++;
   const [x, y] = view.toWorld(px, py), held = !!hud.inv.hands[hud.inv.active];
   if (hud.throwing) { act({ t: 'throw', x, y }); hud.setThrow(false); view.ping(x, y); return; }
+  if (hud.casting) { const t = target(px, py), p = t?.human && hud.casting !== 'blink' && hud.casting !== 'dash' ? view.place(t.id) : null, s = hud.casting; act({ t: 'power', s, x: p?.[0] ?? x, y: p?.[1] ?? y }); buzz(12); view.ping(p?.[0] ?? x, p?.[1] ?? y, 0xc9a4ff); if (s !== 'star') hud.cast(''); return; }
   if (hud.placing) { act({ t: 'build', id: hud.placing, x, y }); view.ping(Math.floor(x) + 0.5, Math.floor(y) + 0.5, 0x7fd0c4); hud.place2(''); return; }
   if (hud.sheet && hud.sheet !== 'bag' && innerWidth < innerHeight) { hud.close(); return; }
   if (hud.combat) { hit(px, py); return; }

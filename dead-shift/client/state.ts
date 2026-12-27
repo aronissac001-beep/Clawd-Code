@@ -15,7 +15,7 @@ const HOME = moored(mapJson as unknown as StationMap);
 export let MAP = HOME;
 export const HUMAN = { id: 'Human', name: 'person', desc: '', sprite: [] } as Proto;
 
-export interface Person { /** Not a person: which creature. */ bt?: string; /** The colour it came in. */ tc?: string; n: string; l: { body: 'm' | 'f'; skin: string; hair: string; hairColor: string; beard: string; eyes: string }; w: Record<string, string>; cuf?: 1; bl?: 1; h: ([string, number] | 0)[]; lit?: string; /** A machine: which chassis, and whether it is dead or flat. */ c?: string; d?: number }
+export interface Person { /** Hard to make out, and nothing but bones. */ ck?: 1; bn?: 1; /** Not a person: which creature. */ bt?: string; /** The colour it came in. */ tc?: string; n: string; l: { body: 'm' | 'f'; skin: string; hair: string; hairColor: string; beard: string; eyes: string }; w: Record<string, string>; cuf?: 1; bl?: 1; h: ([string, number] | 0)[]; lit?: string; /** A machine: which chassis, and whether it is dead or flat. */ c?: string; d?: number }
 export interface Thing {
   id: number; p: string; def: Proto; human: boolean; x: number; y: number; state: number; stateAt: number;
   extra: any; extraVer: number; path: { t: number; x: number; y: number }[]; solidAt: number; born: number;
@@ -70,12 +70,12 @@ export class State {
     }
   }
   private mark(t: Thing, gone = false) {
-    const k = Math.floor(t.y) * MAP.w + Math.floor(t.x);
+    const k = Math.floor(t.y) * MAP.w + Math.floor(t.x); if (t.p === 'Smoke') { if (wallKind[k] !== 1) { const v = gone ? 0 : 1; if (this.dark[k] !== v) { this.dark[k] = v; this.sightVer++; } } return; }
     if (t.def.door) {
       const st = t.state & 3, v = !gone && t.def.occluder !== false && (st === 0 || st === 3) ? 1 : 0;
       if (this.dark[k] !== v && wallKind[k] !== 1) { this.dark[k] = v; this.sightVer++; }
     }
-    const solid = !gone && (t.def.door ? !doorOpen(t.state) : !(t.state & S.pulled) && !(t.def.locker && t.state & S.open) && isSolid(t.def));
+    const solid = !gone && (t.def.door ? !doorOpen(t.state) : !(t.state & S.pulled) && !(t.def.locker && !t.def.locker.tray && t.state & S.open) && isSolid(t.def));
     const now = solid ? k : -1;
     if (t.solidAt === now) return;
     if (t.solidAt >= 0) this.solid[t.solidAt]--;

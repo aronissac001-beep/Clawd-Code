@@ -1,9 +1,13 @@
 // Things that go off: fuses, explosions with SS14's falloff, and electromagnetic pulses.
+import visitors from '../content/ours/visitors.json' with { type: 'json' };
+import { cloud } from './chem.ts';
 import { BLASTS } from './content.ts';
 import { breakTile, hurtThing, hurtTile } from './combat.ts';
 import { hurtBody } from './life.ts';
 import type { Eid, Ent, World } from './world.ts';
 
+/** A jammer switched on within reach swallows whatever goes through the air. */
+export const jammed = (w: World, a: { x: number; y: number }) => { for (const id of w.jammers) { const e = w.get(id); if (!e) { w.jammers.delete(id); continue; } if (!e.on) continue; const o = w.where(e); if (Math.hypot(o.x - a.x, o.y - a.y) < visitors.jammer.range) return true; } return false; };
 export interface Fuse { at: number; by: Eid; next: number; beep: number }
 
 /** Sets a fuse running. Timers come with the item. */
@@ -21,6 +25,8 @@ export function fuseTick(w: World) {
 /** An item does what it was made to do, wherever it is by now. */
 export function goOff(w: World, e: Ent, by: Eid) {
   const o = w.where(e), x = o.x, y = o.y, d = e.def, who = w.get(by); w.remove(e);
+  if (e.p === 'SmokeGrenade') cloud(w, x, y, 'Smoke', {}, 125, 30);
+  if (e.p === 'SpiderCharge' && who?.body) { const r = w.round?.roles.get(by), g = r?.goals.find((q) => q.k === 'tally' && q.what === 'charge'); if (r && g?.k === 'tally' && w.areaAt(x, y)?.id === g.at) r.tally.charge = 1; }
   if (d.emp) pulse(w, x, y, d.emp.range, d.emp.drain, d.emp.sec, by);
   if (d.bomb && d.bomb.total > 0) explode(w, x, y, d.bomb, who);
 }
@@ -55,7 +61,7 @@ export function explode(w: World, x: number, y: number, b: { type: string; total
   }
   if (b.type === 'Minibomb' || b.type === 'DemolitionCharge') w.gas.ignite(start, 700, 50, false);
 }
-const PRECIOUS = /NukeDisk$|IDCard|PDA|Hypospray|HandTeleporter|Magnum|AntiqueLaser/;
+export const PRECIOUS = /NukeDisk$|IDCard|PDA|Hypospray|HandTeleporter|Magnum|AntiqueLaser/;
 const hpOf = (w: World, k: number, door?: Ent) => { const id = w.wallId(k); return id ? wallHp(id) : door?.def.hp?.n ?? 100; };
 const wallHp = (id: string) => HP[id] ?? 150; const HP: Record<string, number> = { WallSolid: 200, WallReinforced: 460, WallShuttle: 460, Window: 25, ReinforcedWindow: 75, ShuttleWindow: 100, Grille: 40, Girder: 100, GrilleBroken: 10 };
 /** Straight lines between the points of the table. */

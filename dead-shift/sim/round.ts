@@ -1,6 +1,8 @@
 // One round from first bell to last: who is secretly working for whom, what they are after, the
 // evacuation shuttle, the criminal records, and the story told at the end. Everything here is
 // server knowledge. Room decides which part of it each player may be told.
+import { KIND, deliver, met, stockOf } from './visitors.ts';
+import type { Kind } from './visitors.ts';
 import raidData from '../content/ours/raid.json' with { type: 'json' };
 import type { Raid } from './ops.ts';
 import { codes, onBoat, raidOutcome, raidTick } from './ops.ts';
@@ -24,8 +26,10 @@ import type { Events } from './events.ts';
 import data from '../content/ours/round.json' with { type: 'json' };
 
 export type Mode = 'classic' | 'short';
-export type Goal = { k: 'steal'; item: string; text: string; hard: number } | { k: 'kill' | 'head' | 'keep' | 'help'; who: Eid; name: string; text: string; hard: number } | { k: 'escape' | 'die'; text: string; hard: number };
-export interface Role { id: Eid; name: string; job: string; tc: number; goals: Goal[]; words: string[]; bought: [string, number][]; stock: Record<string, number>; at: number; /** An operative's account: a shop, and no private orders. */ k?: 'ops' }
+export type Goal = { k: 'steal'; item: string; text: string; hard: number } | { k: 'kill' | 'head' | 'keep' | 'help'; who: Eid; name: string; text: string; hard: number } | { k: 'escape' | 'die' | 'live' | 'chaos'; text: string; hard: number }
+  /** What people from elsewhere want: things kept, somebody's pet, something done a number of times, few enough killed, or to leave as somebody else. */
+  | { k: 'take'; item: string; n: number; text: string; hard: number } | { k: 'pet' | 'face'; who: Eid; name: string; text: string; hard: number } | { k: 'tally'; what: string; n: number; at?: string; text: string; hard: number } | { k: 'spare'; n: number; text: string; hard: number };
+export interface Role { id: Eid; name: string; job: string; tc: number; goals: Goal[]; words: string[]; bought: [string, number][]; stock: Record<string, number>; at: number; /** What has been counted so far, and where they keep their takings. */ tally: Record<string, number>; beacon?: Eid; /** An operative's account: a shop, and no private orders. Or somebody from sim/visitors.ts. */ k?: 'ops' | Kind }
 /** Which side somebody has come down on, when it is not a matter of private orders. `n` is whom they brought over. */
 export type Side = 'infected' | 'zombie' | 'headrev' | 'rev' | 'raider';
 /** Sides that are really one side: the infected and the dead, the leaders and the led. */
@@ -37,7 +41,7 @@ export interface Moment { t: number; text: string; big: boolean }
 export type Ship = 'idle' | 'called' | 'docked' | 'flight' | 'done';
 export interface Ending {
   time: number; aboard: number; left: number; dead: number; mode: Mode;
-  traitors: { name: string; job: string; bot: boolean; goals: { text: string; done: boolean }[]; bought: string[]; spent: number; fate: string; won: boolean; style: number }[];
+  traitors: { id: Eid; k?: Kind; name: string; job: string; bot: boolean; goals: { text: string; done: boolean }[]; bought: string[]; spent: number; fate: string; won: boolean; style: number }[];
   /** What kind of trouble it was, how that went, and who was on which side. */
   threat: string; head?: string; text?: string; sides: { name: string; job: string; bot: boolean; k: Side; first: boolean; n: number; fate: string }[];
   moments: Moment[]; facts: string[]; crew: { name: string; job: string; bot: boolean; fate: string; line: string }[];
@@ -55,7 +59,7 @@ export class Round {
   plague = false; warned = false; uprising = false; revWon = false; revLost = false; /** The operatives' business, once there is any. */ raid: Raid | null = null; over: Ending | null = null;
   records = new Map<string, RecordCard>(); /** People whose files a clerical error destroyed. */ lost = new Set<string>(); moments: Moment[] = []; stats = new Map<string, Map<string, number>>(); events: Events;
   /** Bodies that belong to the simulation rather than a player, kept up by whoever runs the room. */
-  bots = new Set<Eid>(); escaped = new Set<Eid>();
+  slots: Record<string, number> | null = null; bots = new Set<Eid>(); escaped = new Set<Eid>();
   constructor(w: World, seed: number, mode: Mode = 'classic', threat = '') {
     this.w = w; this.mode = mode; this.rng = new Dice(seed ^ 0x2f6e2b1); const f = this.scale;
     this.story = newStory(this, threat); this.events = newEvents(this.rng, f); stockScience(w); codes(w, seed); bar(w);
@@ -102,7 +106,7 @@ export class Round {
   }
   /** Somebody joins the other side. */
   turn(e: Ent, others: Eid[] = [...this.roles.keys()]) {
-    const b = e.body!, r: Role = { id: e.id, name: b.name, job: b.job, tc: T.crystals, goals: [], words: this.words, bought: [], stock: {}, at: this.now }; this.roles.set(e.id, r); void others;
+    const b = e.body!, r: Role = { id: e.id, name: b.name, job: b.job, tc: T.crystals, goals: [], words: this.words, bought: [], stock: {}, tally: {}, at: this.now }; this.roles.set(e.id, r); void others;
     this.w.log(e.id, 'was activated as a traitor'); return r;
   }
   private exists(item: string) { for (const e of this.w.ents.values()) if (e.p === item) return true; return false; }
@@ -137,29 +141,31 @@ export class Round {
   private away(e: Ent) { return d(this.w) ? this.aboard(e) : this.w.areaAt(e.x, e.y)?.id === 'evac'; }
   done(r: Role, g: Goal, deep = 0): boolean {
     const w = this.w, me = w.get(r.id), gone = this.ship === 'flight' || this.ship === 'done';
+    const v = met(this, r, g, gone, (e) => this.away(e)); if (v !== undefined) return v;
     switch (g.k) {
       case 'steal': return !!me && this.carries(me, g.item);
       case 'escape': return !!me && me.body!.life.state !== IS_DEAD && !me.body!.cuffs && gone && this.away(me);
       case 'die': return !me || me.body!.life.state === IS_DEAD;
       case 'keep': { const t = w.get(g.who); return !!t && t.body!.life.state !== IS_DEAD; }
       case 'help': { const o = this.roles.get(g.who); if (!o || deep) return false; const n = o.goals.filter((q) => this.done(o, q, 1)).length; return n * 2 >= o.goals.length; }
-      default: { const t = w.get(g.who), dead = !t || t.body!.life.state === IS_DEAD; return dead || (g.k === 'kill' && gone && !this.away(t!)); }
-    }
+      case 'kill': case 'head': { const t = w.get(g.who), dead = !t || t.body!.life.state === IS_DEAD; return dead || (g.k === 'kill' && gone && !this.away(t!)); }
+    } return false;
   }
   /** Somebody leaves the shift for good; nobody is left hunting a ghost. */
   left(id: Eid) {
     this.teams.delete(id); this.skip.delete(id); this.roles.delete(id); this.wish.delete(id); this.bots.delete(id);
     for (const r of this.roles.values()) for (const g of r.goals) if ('who' in g && g.who === id) {
+      if (g.k === 'pet' || g.k === 'face' || (r.k === 'clone' && g.name === r.name)) { r.goals = r.goals.filter((q) => q !== g); this.w.happenings.push({ k: 'role', to: r.id }); continue; }
       const team = g.k === 'keep' || g.k === 'help', list = this.people().filter((e) => e.id !== id && e.id !== r.id && e.body!.life.state !== IS_DEAD && (this.roles.has(e.id) && !this.roles.get(e.id)!.k) === team && (g.k !== 'head' || JOB[e.body!.job]?.head)); const v = list.length ? this.rng.pick(list) : null; if (!v) { r.goals = r.goals.filter((q) => q !== g); continue; }
       const n = v.body!.name; g.text = g.text.replace(/^(Kill |See to it that )?[^,]*?(?=,| is one)/, (_, a) => `${a ?? ''}${n}`).replace(/, the [^,]+,/, `, the ${JOB[v.body!.job].name},`); g.who = v.id; g.name = n; this.w.happenings.push({ k: 'role', to: r.id });
     }
   }
 
   // ---- the hidden shop --------------------------------------------------------------
-  shop(r: Role): (Listing & { left: number })[] { const j = r.job, dept = JOB[j]?.department; return UPLINK.items.filter((i) => PROTOS[i.item] && (r.k ? (i.ops ?? 0) >= 0 : (i.ops ?? 0) <= 0) && (!i.jobs || i.jobs.includes(j)) && (!i.depts || i.depts.includes(dept))).map((i) => ({ ...i, left: i.stock == null ? -1 : i.stock - (r.stock[i.id] ?? 0) })); }
+  shop(r: Role): (Listing & { left: number })[] { if (r.k && r.k !== 'ops') return stockOf(r); const j = r.job, dept = JOB[j]?.department; return UPLINK.items.filter((i) => PROTOS[i.item] && (r.k ? (i.ops ?? 0) >= 0 : (i.ops ?? 0) <= 0) && (!i.jobs || i.jobs.includes(j)) && (!i.depts || i.depts.includes(dept))).map((i) => ({ ...i, left: i.stock == null ? -1 : i.stock - (r.stock[i.id] ?? 0) })); }
   buy(me: Ent, id: string): string {
-    const r = this.roles.get(me.id), i = r && this.shop(r).find((q) => q.id === id); if (!r || !i) return 'Nobody answers.'; if (i.cost > r.tc) return 'Not enough telecrystals.'; if (i.left === 0) return 'They have no more of those.';
-    r.tc -= i.cost; r.stock[id] = (r.stock[id] ?? 0) + 1; r.bought.push([i.name, i.cost]); const w = this.w, b = me.body!, it = w.create(i.item, me.x, me.y), hand = b.hands[b.active] ? (b.hands[1 - b.active] ? -1 : 1 - b.active) : b.active;
+    const r = this.roles.get(me.id), i = r && this.shop(r).find((q) => q.id === id); if (!r || !i) return 'Nobody answers.'; if (i.cost > r.tc) return r.k && r.k !== 'ops' ? `Not enough ${KIND[r.k].coin[1] ?? KIND[r.k].coin[0]}.` : 'Not enough telecrystals.'; if (i.left === 0) return 'They have no more of those.';
+    r.tc -= i.cost; r.stock[id] = (r.stock[id] ?? 0) + 1; r.bought.push([i.name, i.cost]); if (r.k && r.k !== 'ops') { deliver(this.w, me, r.k, id); this.w.log(me.id, `chose ${i.name} for ${i.cost}`); return ''; } const w = this.w, b = me.body!, it = w.create(i.item, me.x, me.y), hand = b.hands[b.active] ? (b.hands[1 - b.active] ? -1 : 1 - b.active) : b.active;
     const bag = w.get(b.slots.back); if (hand >= 0) w.put(it, me, `hand${hand}`); else if (!(bag && w.store(it, bag))) w.toFloor(it, me.x, me.y);
     w.sound('pickup', me.x, me.y, 0.25, 3); w.log(me.id, `bought ${i.name} for ${i.cost}`); return '';
   }
@@ -213,10 +219,10 @@ export class Round {
   /** Works out how it all ended. Room adds what each of the crew says about it. */
   finish(): Ending {
     if (this.over) return this.over; this.ship = 'done'; const w = this.w, all = this.people(), fate = (e: Ent | undefined) => { if (!e) return 'Went home early'; const on = this.escaped.has(e.id) || (!!e.body!.guest && (this.aboard(e) || (onBoat(w, e) && !w.raidIn))); if (e.body!.guest && e.body!.life.state !== IS_DEAD && !e.body!.life.zombie && !on) return 'Left behind'; return e.body!.life.zombie ? (e.body!.life.state === IS_DEAD ? 'Died twice' : 'Walks among the dead') : e.body!.life.state === IS_DEAD ? (on ? 'Died on the way home' : 'Died on the station') : on ? (e.body!.cuffs ? 'Left in handcuffs' : 'Got away') : 'Missed the shuttle'; };
-    const traitors = this.agents.map((r) => {
+    const traitors = [...this.roles.values()].filter((r) => r.k !== 'ops').map((r) => {
       const e = w.get(r.id), goals = r.goals.map((g) => ({ text: g.text, done: this.done(r, g) })), did = (k: string) => this.stats.get(k)?.get(r.name) ?? 0;
       const style = Math.round(did('hurt') / 25 + did('kills') * 6 + did('blasts') * 5 + did('emagged') * 3 + did('stolen') * 4 + new Set(r.bought.map((b) => b[0])).size * 2 + goals.filter((g) => g.done).length * 5);
-      return { name: r.name, job: JOB[r.job]?.name ?? r.job, bot: this.bots.has(r.id), goals, bought: r.bought.map((b) => b[0]), spent: r.bought.reduce((n, b) => n + b[1], 0), fate: fate(e), won: goals.length > 0 && goals.every((g) => g.done), style };
+      return { id: r.id, ...(r.k && { k: r.k as Kind }), name: r.name, job: JOB[r.job]?.name ?? r.job, bot: this.bots.has(r.id), goals, bought: r.bought.map((b) => b[0]), spent: r.bought.reduce((n, b) => n + b[1], 0), fate: fate(e), won: goals.length > 0 && goals.every((g) => g.done), style };
     });
     const facts: string[] = [], best = (k: string, say: (n: string, v: number) => string, min = 1) => { const m = this.most(k); if (m && m[1] >= min) facts.push(say(m[0], Math.round(m[1]))); };
     best('kills', (n, v) => `${n} killed ${v === 1 ? 'somebody' : `${v} people`}.`); best('hurt', (n, v) => `${n} did the most harm: ${v} points of it.`, 20); best('healed', (n, v) => `${n} did the most good: ${v} points of damage put right.`, 10);

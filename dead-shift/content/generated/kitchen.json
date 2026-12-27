@@ -108,6 +108,18 @@
    "thirst": 8,
    "slip": 1
   },
+  "Lead": {
+   "rate": 0.03,
+   "fx": [
+    {
+     "d": {
+      "Poison": 0.6
+     }
+    }
+   ],
+   "name": "lead",
+   "color": "#5C6274"
+  },
   "ApotheosoticEnzymes": {
    "med": 1,
    "rate": 0.5,
@@ -8641,6 +8653,16 @@
    "reagents": {}
   },
   {
+   "id": "RecipeGhostBurger",
+   "to": "FoodBurgerGhost",
+   "time": 10,
+   "solids": {
+    "FoodBreadBun": 1,
+    "Ectoplasm": 1
+   },
+   "reagents": {}
+  },
+  {
    "id": "RecipeJellyBurger",
    "to": "FoodBurgerJelly",
    "time": 10,
@@ -8721,6 +8743,16 @@
     "FoodBreadBun": 1,
     "FoodCheeseSlice": 1,
     "FoodSoybeans": 2
+   },
+   "reagents": {}
+  },
+  {
+   "id": "RecipeSpellBurger",
+   "to": "FoodBurgerSpell",
+   "time": 10,
+   "solids": {
+    "FoodBreadBun": 1,
+    "ClothingHeadHatWizardBlue": 1
    },
    "reagents": {}
   },

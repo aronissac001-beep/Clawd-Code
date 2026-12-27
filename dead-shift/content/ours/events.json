@@ -203,6 +203,34 @@
    "crew": 0,
    "sec": 1,
    "again": 999
+  },
+  {
+   "id": "locker",
+   "weight": 2,
+   "from": 0,
+   "crew": 1,
+   "sec": 1,
+   "again": 0
+  },
+  {
+   "id": "bureau",
+   "weight": 3,
+   "from": 0,
+   "crew": 25,
+   "sec": 1,
+   "again": 0,
+   "title": "Staff office",
+   "start": "A clerical slip at Head Office has changed how many of each job this station may hire. Please do not write in about it."
+  },
+  {
+   "id": "greytide",
+   "weight": 5,
+   "from": 0,
+   "crew": 25,
+   "sec": 1,
+   "again": 20,
+   "title": "Station security desk",
+   "start": "Hostile code was found in the access control of the station's doors. Some of them can no longer be trusted. Check on your departments."
   }
  ],
  "source": [
@@ -334,5 +362,51 @@
    "start": "Meteors are on course for the station. Keep away from outer walls.",
    "end": "The meteors have passed. Please go back to work, and mind the gaps."
   }
- ]
+ ],
+ "groups": {
+  "Cargo": [
+   "Quartermaster",
+   "Salvage",
+   "Cargo"
+  ],
+  "Command": [
+   "Captain",
+   "Command",
+   "ChiefEngineer",
+   "ChiefMedicalOfficer",
+   "Cryogenics",
+   "HeadOfPersonnel",
+   "HeadOfSecurity",
+   "Quartermaster",
+   "ResearchDirector"
+  ],
+  "Engineering": [
+   "ChiefEngineer",
+   "Engineering",
+   "Atmospherics"
+  ],
+  "Research": [
+   "ResearchDirector",
+   "Research"
+  ],
+  "Security": [
+   "HeadOfSecurity",
+   "Security",
+   "Armory",
+   "Brig",
+   "Detective",
+   "Cryogenics"
+  ],
+  "Service": [
+   "HeadOfPersonnel",
+   "Bar",
+   "Kitchen",
+   "Hydroponics",
+   "Service",
+   "Janitor",
+   "Theatre",
+   "Chapel",
+   "Lawyer"
+  ]
+ }
 }

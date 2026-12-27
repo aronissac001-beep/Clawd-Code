@@ -25,6 +25,7 @@ export function* go(m: Mind, x: number, y: number, r = 1.3, run = false): Task {
     if (!p.length) return true;
     m.route = p; m.run = run; m.arrived = false; while (m.route.length) yield 3; if (m.arrived) continue;
     if (m.f.zombie && /locked|dead|danger/.test(m.why)) { const W = m.plan.w, k = m.blockedBy, id = yield* doorAt(m, (k % W) + 0.5, Math.floor(k / W) + 0.5); if (id) { m.body.act({ t: 'tap', id }); yield* busy(m); yield 10; m.way.forget(k); } continue; }
+    if (m.why === 'locked' && m.way.burgle && m.f.gifts.some((g) => /^(gloves|knock)$/.test(g.id))) { const W = m.plan.w, k = m.blockedBy, id = m.f.gifts.some((g) => g.id === 'gloves') ? 'gloves' : 'knock'; for (let j = 0; j < 60; j++) { m.f = m.body.feel(); if (m.f.gifts.find((g) => g.id === id)?.ready) break; yield 5; } m.body.act({ t: 'power', s: id, x: (k % W) + 0.5, y: Math.floor(k / W) + 0.5 }); yield 12; m.way.forget(k); m.way.broken.add(k); continue; }
     if (m.why === 'locked' && m.way.burgle) { const W = m.plan.w, k = m.blockedBy, [dx, dy] = [(k % W) + 0.5, Math.floor(k / W) + 0.5], c = (yield* hold(m, /^SyndicateJawsOfLife/)) ?? (yield* hold(m, /^AccessBreaker/)); if (c) { const id = yield* doorAt(m, dx, dy); if (id) { m.body.act({ t: 'tap', id }); yield* busy(m); yield 14; m.way.forget(k); m.way.broken.add(k); yield* stow(m, false); } } }
     // Forcing a shutter lets the air out for everybody: only to get out of bad air, or dressed for it.
     if (m.why === 'dead' || (m.why === 'danger' && (m.f.alerts.some((a) => /lowpress|breath|swelter|fire/.test(a)) || (m.brave && (dressed(m) || m.mem.has('shuttle', '', '', 1)?.s === 'docked'))))) yield* force(m);
@@ -41,7 +42,7 @@ function* shift(m: Mind): Task<number> {
   if (m.body.feel().pulling) return 0; m.look(); const c = m.mem.all(/^Crate/).filter((t) => dist(m, t.x, t.y) < 1.75 && !(t.s & T.open)).sort((a, b) => dist(m, a.x, a.y) - dist(m, b.x, b.y))[0]; if (!c || !(yield* free(m))) return 0;
   m.body.act({ t: 'verb', id: c.id, v: 'pull' }); yield 3; m.f = m.body.feel(); if (m.f.pulling !== c.id) return 0; m.way.forget(Math.floor(c.y) * m.plan.w + Math.floor(c.x)); return c.id;
 }
-const dressed = (m: Mind) => /Hardsuit|SuitEmergency/.test(m.f.worn.outer?.p ?? '') && m.f.alerts.includes('internals');
+const dressed = (m: Mind) => /Hardsuit|SuitEmergency|SuitSpaceNinja/.test(m.f.worn.outer?.p ?? '') && m.f.alerts.includes('internals');
 /** Doors are not in what they track, so they look at the one in front of them. */
 function* doorAt(m: Mind, x: number, y: number): Task<number> { yield 2; return m.body.door(x, y); }
 export function* goTo(m: Mind, area: string, run = false): Task {

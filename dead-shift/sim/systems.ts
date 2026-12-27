@@ -1,4 +1,5 @@
 // Per-tick systems: doors, thrown and dragged things, slipping, and body movement.
+import { giftTick } from './gifts.ts';
 import { beastTick, kindOf, speeds, swallowed } from './beasts.ts';
 import { musicTick } from './office.ts';
 import { flat, siliconTick } from './silicon.ts';
@@ -16,10 +17,10 @@ import type { MoveInput } from './move.ts';
 import { DIRS, dirOf } from './map.ts';
 import { DOOR } from './world.ts';
 import type { Ent, World } from './world.ts';
-import { carryOn, limp, live, stopDoing } from './life.ts';
+import { IS_DEAD, carryOn, die, limp, live, stopDoing } from './life.ts';
 import { firelocks, pipeTick, powerTick } from './power.ts';
 import { shotTick } from './combat.ts';
-import { fuseTick, goOff } from './blast.ts';
+import { PRECIOUS, fuseTick, goOff } from './blast.ts';
 import { alight } from './machines.ts';
 import { kitchenTick, puddleTick, slick } from './food.ts';
 import { coreTick, freezeTick } from './engines.ts';
@@ -47,6 +48,7 @@ export function step(w: World) {
   for (const id of w.bodies) bodyTick(w, w.get(id)!);
   for (const id of w.beasts) bodyTick(w, w.get(id)!);
   if (w.beasts.size || w.rifts.size || w.flames.length) beastTick(w);
+  if (w.gifted.size || w.fleeting.size) giftTick(w); if (w.pyres.size) pyreTick(w);
   if (w.tick % TICK_RATE === 5) cellTick(w);
   w.round?.tick();
 }
@@ -222,7 +224,7 @@ export function walk(w: World, e: Ent, i: MoveInput) {
   if (!vx && !vy) return;
   if (!w.floorAt(Math.floor(e.x), Math.floor(e.y))) { b.driftX = vx; b.driftY = vy; }
   const x0 = e.x, y0 = e.y, m = { x: e.x, y: e.y };
-  const bump = slide(m, vx, vy, w.blocked);
+  const bump = slide(m, vx, vy, (b.phase ?? 0) > w.tick || b.beast === 'revenant' ? (tx, ty) => !w.inside(tx, ty) : w.blocked);
   e.dir = dirOf(i.dx, i.dy, e.dir);
   w.moveTo(e, m.x, m.y);
   if (bump) { const d = w.doorAt(bump[0], bump[1]); if (d) tryDoor(w, d, e); }
@@ -292,29 +294,48 @@ function bodyTick(w: World, e: Ent) {
 
 // ---- lockers ---------------------------------------------------------------
 export function openLocker(w: World, l: Ent) {
-  l.locker!.open = true;
+  if (l.pyre) return; const ty = l.y + (l.def.locker!.tray ?? 0); l.locker!.open = true;
   // Laid out side by side rather than in a heap, so a fingertip can choose one.
   const list = [...l.items!], cols = Math.ceil(Math.sqrt(list.length)), rows = Math.ceil(list.length / cols), gap = (n: number) => (n > 1 ? Math.min(0.46, 0.9 / n) : 0);
-  list.forEach((id, i) => w.toFloor(w.get(id)!, l.x + ((i % cols) - (cols - 1) / 2) * gap(cols), l.y + (Math.floor(i / cols) - (rows - 1) / 2) * gap(rows)));
-  for (const id of w.bodies) { const b = w.get(id)!; if (b.body!.inside === l.id) { b.body!.inside = 0; b.body!.resistAt = 0; } }
+  list.forEach((id, i) => w.toFloor(w.get(id)!, l.x + ((i % cols) - (cols - 1) / 2) * gap(cols), ty + (Math.floor(i / cols) - (rows - 1) / 2) * gap(rows)));
+  for (const id of w.bodies) { const b = w.get(id)!; if (b.body!.inside === l.id) { b.body!.inside = 0; b.body!.resistAt = 0; if (ty !== l.y) w.moveTo(b, l.x, ty); } }
   w.refreshSolid(l);
   w.sound('locker_open', l.x, l.y, 0.6);
+}
+/** One of those lockers. Everything in it is in another one now, and so is the habit. */
+function warp(w: World, l: Ent) {
+  const who = [...w.bodies, ...w.beasts].map((i) => w.get(i)!).filter((e) => e.body!.inside === l.id); if (!who.length && !l.items?.length) return; const to = [...w.ents.values()].filter((e) => e !== l && e.locker && !e.locker.open && !e.holder && !e.welded && !/Crate/.test(e.p)); if (!to.length) return; const t = w.rng.pick(to);
+  for (const e of who) { e.body!.inside = t.id; e.body!.trail = []; w.moveTo(e, t.x, t.y); w.tell(e.id, 'Everything folds. This is not the same locker.'); } for (const i of [...(l.items ?? [])]) { const e = w.get(i); if (e) w.put(e, t, 'store'); } l.locker!.warp = false; t.locker!.warp = true; w.sound('blink', l.x, l.y, 0.6, 8); w.sound('blink', t.x, t.y, 0.6, 8);
 }
 export function closeLocker(w: World, l: Ent) {
   l.locker!.open = false;
   let room = (l.def.locker!.capacity ?? 30) - l.items!.length;
-  const tx = Math.floor(l.x), ty = Math.floor(l.y);
-  for (const id of [...w.on(tx, ty)]) {
+  const tray = l.def.locker!.tray ?? 0, tx = Math.floor(l.x), ty = Math.floor(l.y + tray), found = [...w.on(tx, ty)]; if (tray) found.sort((a, b) => +!!w.get(b)!.body - +!!w.get(a)!.body);
+  for (const id of found) {
     const e = w.get(id)!;
     if (e === l || room <= 0) continue;
-    if (e.body && !e.body.seat && Math.hypot(e.x - l.x, e.y - l.y) < 0.45) { if (e.body.pulling) letGo(w, e); e.body.inside = l.id; w.moveTo(e, l.x, l.y); room--; }
+    if (e.body && !e.body.seat && (tray ? true : Math.hypot(e.x - l.x, e.y - l.y) < 0.45) && !e.body.inside && !e.body.eye) { if (e.body.pulling) letGo(w, e); e.body.inside = l.id; w.moveTo(e, l.x, l.y); room--; }
     else if (e.def.item && !e.fly) { w.put(e, l, 'store'); room--; }
   }
   w.refreshSolid(l);
-  w.sound('locker_close', l.x, l.y, 0.6);
+  w.sound('locker_close', l.x, l.y, 0.6); if (l.locker!.warp) warp(w, l);
 }
+/** Five seconds, and then there is only ash. Whoever is in there goes with it, alive or not. */
+export function cremate(w: World, a: Ent, l: Ent): boolean {
+  if (l.pyre || l.locker!.open) return false; if (!l.items!.length && ![...w.bodies, ...w.beasts].some((i) => w.get(i)!.body!.inside === l.id)) { w.tell(a.id, 'There is nothing in it.'); return false; }
+  l.pyre = [w.ticks(l.def.burns!), a.id]; l.on = true; w.pyres.add(l.id); w.sound('burning', l.x, l.y, 0.8, 10); w.touch(l); w.log(a.id, `lit the ${l.def.name}`); return true;
+}
+function burnt(w: World, l: Ent) {
+  const by = l.pyre![1]; l.pyre = undefined; l.on = false; w.pyres.delete(l.id); w.touch(l); let n = 0; const spill = (e: Ent) => { for (const i of [...(e.items ?? [])]) { const q = w.get(i); if (q) spill(q); } if (PRECIOUS.test(e.p)) w.toFloor(e, l.x, l.y + 1); else w.remove(e); };
+  for (const i of [...l.items!]) { const e = w.get(i); if (e) { spill(e); n++; } }
+  for (const i of [...w.bodies, ...w.beasts]) { const e = w.get(i), b = e?.body; if (!e || !b || b.inside !== l.id) continue; n++;
+    if (b.life.state !== IS_DEAD) { b.life.byId = by; b.life.hurtAt = w.tick; b.life.by = w.get(by)?.body?.name ?? 'the fire'; b.life.dmg.Heat = (b.life.dmg.Heat ?? 0) + 400; die(w, e); }
+    for (const q of [...b.hands, ...Object.values(b.slots)]) { const it = w.get(q); if (it) spill(it); } b.ash = true; b.inside = -1; b.lookVer++; b.invVer++; w.round?.moment(`${b.name} was cremated.`); }
+  if (n) w.create('Ash', l.x, l.y + 0.9); openLocker(w, l); w.sound('ding', l.x, l.y, 0.7, 8);
+}
+export function pyreTick(w: World) { for (const id of w.pyres) { const l = w.get(id); if (!l?.pyre) w.pyres.delete(id); else if (w.tick >= l.pyre[0]) burnt(w, l); } }
 function struggle(w: World, e: Ent) {
-  const b = e.body!, l = w.get(b.inside)!;
+  const b = e.body!, l = w.get(b.inside)!; if (l.pyre) return;
   if (!l.locker!.locked) return openLocker(w, l);
   if (!b.resistAt) { b.resistAt = w.ticks(RESIST_SECONDS); w.tell(e.id, `It is locked. Forcing it open will take about ${RESIST_SECONDS / 60} minutes. Shouting may be quicker.`, 'warn'); }
   if (w.tick % (TICK_RATE * 2) === 0) w.sound('locker_bang', l.x, l.y, 0.8, 12);

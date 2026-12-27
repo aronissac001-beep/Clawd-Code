@@ -496,5 +496,77 @@
   "license": "CC0-1.0",
   "by": "Modified from 'Video Game Squeak' by freesound user 'Breviceps'. The original audio was converted from WAV to OGG format",
   "source": "https://freesound.org/people/Breviceps/sounds/468442/"
+ },
+ {
+  "file": "Audio/Magic/forcewall.ogg",
+  "license": "CC-BY-SA-3.0",
+  "by": "\"forcewall.ogg\", \"knock.ogg\", \"blink.ogg\", \"ethereal_enter.ogg\", and \"ethereal_exit.ogg\" by Citadel Station 13",
+  "source": "https://github.com/Citadel-Station-13/Citadel-Station-13/commit/35a1723e98a60f375df590ca572cc90f1bb80bd5"
+ },
+ {
+  "file": "Audio/Magic/knock.ogg",
+  "license": "CC-BY-SA-3.0",
+  "by": "\"forcewall.ogg\", \"knock.ogg\", \"blink.ogg\", \"ethereal_enter.ogg\", and \"ethereal_exit.ogg\" by Citadel Station 13",
+  "source": "https://github.com/Citadel-Station-13/Citadel-Station-13/commit/35a1723e98a60f375df590ca572cc90f1bb80bd5"
+ },
+ {
+  "file": "Audio/Magic/ethereal_enter.ogg",
+  "license": "CC-BY-SA-3.0",
+  "by": "\"forcewall.ogg\", \"knock.ogg\", \"blink.ogg\", \"ethereal_enter.ogg\", and \"ethereal_exit.ogg\" by Citadel Station 13",
+  "source": "https://github.com/Citadel-Station-13/Citadel-Station-13/commit/35a1723e98a60f375df590ca572cc90f1bb80bd5"
+ },
+ {
+  "file": "Audio/Magic/ethereal_exit.ogg",
+  "license": "CC-BY-SA-3.0",
+  "by": "\"forcewall.ogg\", \"knock.ogg\", \"blink.ogg\", \"ethereal_enter.ogg\", and \"ethereal_exit.ogg\" by Citadel Station 13",
+  "source": "https://github.com/Citadel-Station-13/Citadel-Station-13/commit/35a1723e98a60f375df590ca572cc90f1bb80bd5"
+ },
+ {
+  "file": "Audio/Magic/blink.ogg",
+  "license": "CC-BY-SA-3.0",
+  "by": "\"forcewall.ogg\", \"knock.ogg\", \"blink.ogg\", \"ethereal_enter.ogg\", and \"ethereal_exit.ogg\" by Citadel Station 13",
+  "source": "https://github.com/Citadel-Station-13/Citadel-Station-13/commit/35a1723e98a60f375df590ca572cc90f1bb80bd5"
+ },
+ {
+  "file": "Audio/Magic/disintegrate.ogg",
+  "license": "CC-BY-SA-3.0",
+  "by": "\"disintegrate.ogg\" by /tg/station",
+  "source": "https://github.com/tgstation/tgstation/commit/6fde7a49fcd56d6edb844cd31a04ce026065de8b"
+ },
+ {
+  "file": "Audio/Magic/fireball.ogg",
+  "license": "CC-BY-SA-3.0",
+  "by": "\"fireball.ogg\" by /tg/station",
+  "source": "https://github.com/tgstation/tgstation/commit/906fb0682bab6a0975b45036001c54f021f58ae7"
+ },
+ {
+  "file": "Audio/Effects/Changeling/devour_consume.ogg",
+  "license": "CC-BY-SA-3.0",
+  "by": "Made by @DarkIcedCoffee on Discord for SS14, utilizing sounds from jedg and reg7783 on freesound.",
+  "source": "https://youtu.be/iviCUO2xH_E"
+ },
+ {
+  "file": "Audio/Effects/Changeling/changeling_transform.ogg",
+  "license": "CC-BY-SA-3.0",
+  "by": "Made by @DarkIcedCoffee on Discord for SS14",
+  "source": "https://youtu.be/iviCUO2xH_E"
+ },
+ {
+  "file": "Audio/Effects/Changeling/recovery1.ogg",
+  "license": "CC-BY-SA-3.0",
+  "by": "Made by Carrionamita using sounds recorded by deltanedas, freesound.org cc0, and Citadel Station",
+  "source": "https://github.com/Citadel-Station-13/Citadel-Station-13-RP/tree/cc701aedb633d83eae8339a8b3712ad8ad99cca0/sound"
+ },
+ {
+  "file": "Audio/Effects/Changeling/armblade1.ogg",
+  "license": "CC-BY-SA-3.0",
+  "by": "Made by Carrionamita using sounds taken from TG Station and freesound.org cc0",
+  "source": "https://github.com/tgstation/tgstation/commit/9863748c999a0e38e514d7cf9d328add520dde07"
+ },
+ {
+  "file": "Audio/Effects/Changeling/armblade2.ogg",
+  "license": "CC-BY-SA-3.0",
+  "by": "Made by Carrionamita using sounds taken from TG Station and freesound.org cc0",
+  "source": "https://github.com/tgstation/tgstation/commit/9863748c999a0e38e514d7cf9d328add520dde07"
  }
 ]

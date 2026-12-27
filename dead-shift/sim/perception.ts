@@ -1,4 +1,6 @@
 // What one person can see and hear. Nothing outside this file decides what a client is told about the world.
+import { hides } from './gifts.ts';
+import { unseen } from './revenant.ts';
 import { covered } from './silicon.ts';
 import { HALF } from './move.ts';
 import type { Ent, World } from './world.ts';
@@ -10,12 +12,13 @@ const SIN = Float64Array.from({ length: RAYS }, (_, i) => Math.sin((i / RAYS) * 
 
 export class View {
   seen = new Uint8Array(SPAN * SPAN);
-  ox = 0; oy = 0;
+  ox = 0; oy = 0; private w!: World;
   tiles: number[] = []; // world tile indexes in view
-  private key = ''; private place = '';
+  private key = ''; private place = ''; private from = { x: 0, y: 0 };
 
   /** Recomputes the visible tiles if the viewer or any door has moved. */
   update(w: World, e: Ent) {
+    this.w = w; this.from.x = e.body!.eye?.x ?? e.x; this.from.y = e.body!.eye?.y ?? e.y;
     if (e.body!.eye) return this.watch(w, e, e.body!.eye);
     const key = `${e.x.toFixed(2)},${e.y.toFixed(2)},${w.sightVer},${e.body!.inside}`;
     if (key === this.key) return;
@@ -61,7 +64,7 @@ export class View {
   /** People can lean out past a corner, so any tile they touch counts. */
   sees(t: Ent): boolean {
     if (!t.body) return this.tile(Math.floor(t.x), Math.floor(t.y));
-    if (t.body.inside) return false;
+    if (t.body.inside || ((t.body.cloak || t.body.phase) && hides(this.w, this.from, t)) || unseen(this.w, t)) return false;
     for (const ax of [-HALF, HALF]) for (const ay of [-HALF, HALF]) if (this.tile(Math.floor(t.x + ax), Math.floor(t.y + ay))) return true;
     return false;
   }

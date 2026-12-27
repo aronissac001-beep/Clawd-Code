@@ -1,4 +1,5 @@
 // The online host: serves the built client, keeps the list of shifts, and passes socket messages to rooms.
+import { THREATS } from '../sim/director.ts';
 import { createServer } from 'node:http';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { createReadStream, existsSync, mkdirSync, readFileSync, statSync, createWriteStream } from 'node:fs';
@@ -69,7 +70,7 @@ const http = createServer((q, r) => {
     q.on('end', () => {
       let m: any = {}; try { m = JSON.parse(body || '{}') ?? {}; } catch { /* defaults */ }
       const plan = typeof m.station === 'string' ? m.station : '', crew = process.env.EMPTY_STATION === '1' ? 0 : plan ? undefined : Math.max(12, Math.min(40, Math.round(Number(m.crew)) || 24));
-      const o = { isPublic: m.public === true, name: mask(clean(m.name, 32)) || 'Unnamed shift', mode: m.mode === 'short' ? 'short' as const : 'classic' as const, threat: ['traitor', 'revolution', 'zombies', 'calm'].includes(m.threat) ? m.threat as string : '', ...(crew != null && { crew }) };
+      const o = { isPublic: m.public === true, name: mask(clean(m.name, 32)) || 'Unnamed shift', mode: m.mode === 'short' ? 'short' as const : 'classic' as const, threat: [...THREATS, 'calm'].includes(m.threat) ? m.threat as string : '', ...(crew != null && { crew }) };
       let code = ''; try { code = openRoom(o, plan); } catch (e) { return json(r, 400, { error: plan ? (e as Error).message.slice(0, 120) : 'That did not work.' }); }
       json(r, 200, { code });
     });

@@ -1,4 +1,5 @@
 // Fighting: swings, shots and what they hit. SS14 rules; bots and players use the same calls.
+import { hammered, uncover } from './gifts.ts';
 import { kindOf, stung } from './beasts.ts';
 import { Z, bitten, undead } from './zombie.ts';
 import { flashAt } from './revolt.ts';
@@ -50,7 +51,7 @@ function strike(w: World, a: Ent, t: Ent, s: ReturnType<typeof swingOf>, f = 1) 
   if (t.body) {
     const got = hurtBody(w, t, d, { by: a, stamina: s.stun + (d.Blunt ?? 0) * (s.item?.def.melee?.stamina ?? 0.5) });
     if (got > 0) bloodMark(w, a, s.item, t); if (undead(a) && !kt) bitten(w, a, t); if (ka && got > 0) stung(w, a, t);
-    if (s.stun && s.item) spend(w, a, s.item, 50);
+    if (s.stun && s.item) spend(w, a, s.item, 50); if (s.item && /^(Mjollnir|SingularityHammer)$/.test(s.item.p)) hammered(w, a, t, s.item);
     if (s.item?.on && d.Heat && t.body.life.burning === false && /Lighter|Welder/.test(s.item.p) && w.gas.fire[at(t, w)]) setAlight(w, t, 1);
     w.sound(s.stun ? 'stun' : s.sound, t.x, t.y, 0.8); w.log(a.id, `hit ${t.body.name} with ${s.item ? `the ${s.item.def.name}` : undead(a) ? 'their teeth' : ka ? 'its teeth' : 'their fists'} (${Math.round(got)})`);
   } else hurtThing(w, t, d, a);
@@ -71,7 +72,7 @@ export function inReach(w: World, a: Ent, ang: number): Ent | undefined {
 const turn = (d: number) => Math.atan2(Math.sin(d), Math.cos(d));
 /** What a tap or a held finger means in a fight: shoot, strike or swing. One that comes too soon waits its turn instead of being lost. */
 export function attack(w: World, a: Ent, o: { id: number; x: number; y: number; wide: boolean }): boolean {
-  const b = a.body!; let t = o.id ? w.get(o.id) : undefined; if (t === a || t?.holder) t = undefined;
+  const b = a.body!; if (b.cloak) uncover(w, a); let t = o.id ? w.get(o.id) : undefined; if (t === a || t?.holder) t = undefined;
   const [x, y] = t ? seenAt(t, b.lag) : [o.x, o.y]; if (!Number.isFinite(x) || !Number.isFinite(y) || b.inside) return false;
   const ang = Math.atan2(y - a.y, x - a.x), gun = w.get(b.hands[b.active])?.def.gun;
   if (w.tick < b.nextUse) { b.queued = { a: ang, id: t?.id ?? 0, x, y, wide: o.wide, until: b.nextUse + 2 }; return true; }
@@ -225,12 +226,13 @@ function fly(w: World, s: World['shots'][number], dt: number): boolean {
   for (let i = 0; i < n; i++) {
     s.x += (s.vx * dt) / n; s.y += (s.vy * dt) / n; const tx = Math.floor(s.x), ty = Math.floor(s.y);
     if (!w.inside(tx, ty)) return true;
+    if (w.fleeting.size) for (const q of w.on(tx, ty)) if (w.get(q)!.p === 'WallForce') return true;
     const kind = w.wallAt(tx, ty), k = w.at(tx, ty);
     if (kind === 1 || kind === 2 || (kind === 3 && w.rng.chance(0.08))) { hurtTile(w, k, s.damage, w.get(s.by)); return true; }
     for (const id of w.anomalies) { const q = w.get(id); if (q && s.part && Math.hypot(q.x - s.x, q.y - s.y) < 0.5) { struck(w, q, s.part, w.get(s.by)); return true; } }
     for (const id of w.artifacts) { const q = w.get(id); if (q && Math.hypot(q.x - s.x, q.y - s.y) < 0.45) { if (s.part) poke(w, q, 'particle'); else { if (s.stamina) poke(w, q, 'stamina'); bruise(w, q, s.damage, w.get(s.by), Math.hypot(s.vx, s.vy) > 300); } return true; } }
     const d = w.doorAt(tx, ty); if (d && (d.door!.state === DOOR.closed || d.door!.state === DOOR.closing)) { hurtThing(w, d, s.damage, w.get(s.by)); return true; }
-    for (const t of w.near(s.x, s.y, 0.5 + s.lag * 0.25)) if (t.body && t.id !== s.by && over(t, s) && !t.body.inside && (t.id === s.at || (t.body.downUntil <= w.tick && t.body.life.state === 0))) {
+    for (const t of w.near(s.x, s.y, 0.5 + s.lag * 0.25)) if (t.body && t.id !== s.by && over(t, s) && !t.body.inside && !((t.body.phase ?? 0) > w.tick) && t.body.beast !== 'revenant' && (t.id === s.at || (t.body.downUntil <= w.tick && t.body.life.state === 0))) {
       hurtBody(w, t, s.damage, { by: w.get(s.by), stamina: s.stamina }); w.sound(s.stamina ? 'sear' : 'bullet_hit', t.x, t.y, 0.8); w.log(s.by, `shot ${t.body.name}`); return true;
     } else if (!t.body && !t.holder && !t.def.item && t.locker && !t.locker.open && Math.floor(t.x) === tx && Math.floor(t.y) === ty) { hurtThing(w, t, s.damage, w.get(s.by)); return true; }
   }

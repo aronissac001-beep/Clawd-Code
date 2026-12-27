@@ -487,6 +487,44 @@
    "nuclearbomb_deployed",
    "nuclearbomb_timing",
    "nuclearbomb_exploding"
+  ],
+  "Mobs/Species/Skeleton/parts.rsi": [
+   "torso_m",
+   "torso_f",
+   "l_arm",
+   "r_arm",
+   "l_hand",
+   "r_hand",
+   "l_leg",
+   "r_leg",
+   "l_foot",
+   "r_foot",
+   "head"
+  ],
+  "Mobs/Silicon/Chassis/xenoborg_engi.rsi": [
+   "xenoborg_engi",
+   "xenoborg_engi_e"
+  ],
+  "Mobs/Silicon/Chassis/xenoborg_heavy.rsi": [
+   "xenoborg_heavy",
+   "xenoborg_heavy_e"
+  ],
+  "Mobs/Silicon/Chassis/xenoborg_scout.rsi": [
+   "xenoborg_scout",
+   "xenoborg_scout_e"
+  ],
+  "Mobs/Silicon/Chassis/xenoborg_stealth.rsi": [
+   "xenoborg_stealth",
+   "xenoborg_stealth_e"
+  ],
+  "Objects/Weapons/Guns/Projectiles/magic.rsi": [
+   "fireball"
+  ],
+  "Mobs/Ghosts/revenant.rsi": [
+   "active",
+   "idle",
+   "harvesting",
+   "stunned"
   ]
  },
  "smooth": {

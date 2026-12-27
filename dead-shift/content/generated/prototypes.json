@@ -6358,6 +6358,44 @@
   ],
   "layers": []
  },
+ "Armblade": {
+  "id": "Armblade",
+  "name": "armblade",
+  "desc": "A grotesque blade made out of bone and flesh that can pry open doors and cleaves through people as a hot knife through butter.",
+  "sprite": [
+   {
+    "rsi": "Objects/Weapons/Melee/armblade.rsi",
+    "state": "icon"
+   }
+  ],
+  "depth": "Items",
+  "tool": [
+   "Slicing"
+  ],
+  "melee": {
+   "damage": {
+    "Slash": 10,
+    "Piercing": 10,
+    "Caustic": 5,
+    "Structural": 12
+   },
+   "rate": 1,
+   "sound": "AlienClaw"
+  },
+  "item": {
+   "size": "Normal",
+   "sprite": "Objects/Weapons/Melee/armblade.rsi"
+  },
+  "pry": {
+   "speed": 1.5,
+   "force": false,
+   "powered": true
+  },
+  "layers": [],
+  "comps": [
+   "Prying"
+  ]
+ },
  "ArtifactAnalyzerMachineCircuitboard": {
   "id": "ArtifactAnalyzerMachineCircuitboard",
   "name": "artifact analyzer machine board",
@@ -18577,6 +18615,54 @@
    "WhitelistChameleonPDA"
   ],
   "layers": []
+ },
+ "CaptainSabre": {
+  "id": "CaptainSabre",
+  "name": "captain's sabre",
+  "desc": "A ceremonial weapon belonging to the captain of the station.",
+  "sprite": [
+   {
+    "rsi": "Objects/Weapons/Melee/captain_sabre.rsi",
+    "state": "icon"
+   }
+  ],
+  "depth": "Items",
+  "melee": {
+   "damage": {
+    "Slash": 17
+   },
+   "rate": 1.5,
+   "sound": "/Audio/Weapons/bladeslice.ogg"
+  },
+  "item": {
+   "size": "Normal",
+   "shape": [
+    [
+     0,
+     0,
+     0,
+     3
+    ]
+   ],
+   "sprite": "Objects/Weapons/Melee/captain_sabre.rsi"
+  },
+  "tags": [
+   "CaptainSabre"
+  ],
+  "tool": [
+   "Slicing"
+  ],
+  "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Command"
+   ],
+   "jobs": []
+  },
+  "comps": [
+   "Utensil"
+  ]
  },
  "CarbonDioxideCanister": {
   "id": "CarbonDioxideCanister",
@@ -33417,6 +33503,68 @@
   "layers": [],
   "armor": {}
  },
+ "ClothingBackpackSatchelNinja": {
+  "id": "ClothingBackpackSatchelNinja",
+  "name": "spider clan satchel",
+  "desc": "A robust satchel for stashing your loot.",
+  "sprite": [
+   {
+    "rsi": "Clothing/Back/Satchels/ninja.rsi",
+    "state": "icon"
+   }
+  ],
+  "depth": "Items",
+  "storage": {
+   "grid": [
+    [
+     0,
+     0,
+     1,
+     3
+    ],
+    [
+     3,
+     0,
+     6,
+     3
+    ],
+    [
+     8,
+     0,
+     9,
+     3
+    ]
+   ],
+   "maxSize": "Huge",
+   "blacklistTags": [
+    "TrashBag",
+    "TrashBagHolding"
+   ]
+  },
+  "item": {
+   "size": "Colossal",
+   "sprite": "Clothing/Back/Satchels/ninja.rsi"
+  },
+  "clothing": {
+   "slots": [
+    "back"
+   ],
+   "sprite": "Clothing/Back/Satchels/ninja.rsi",
+   "quickEquip": false
+  },
+  "tags": [
+   "WhitelistChameleon",
+   "Backpack"
+  ],
+  "price": 10,
+  "layers": [],
+  "armor": {},
+  "contraband": {
+   "level": "HighlyIllegal",
+   "depts": [],
+   "jobs": []
+  }
+ },
  "ClothingBackpackSatchelSalvage": {
   "id": "ClothingBackpackSatchelSalvage",
   "name": "salvage satchel",
@@ -36568,6 +36716,40 @@
    "jobs": []
   }
  },
+ "ClothingEyesVisorNinja": {
+  "id": "ClothingEyesVisorNinja",
+  "name": "ninja visor",
+  "desc": "An advanced visor protecting a ninja's eyes from flashing lights.",
+  "sprite": [
+   {
+    "rsi": "Clothing/Eyes/Glasses/ninjavisor.rsi",
+    "state": "icon"
+   }
+  ],
+  "depth": "Items",
+  "clothing": {
+   "slots": [
+    "eyes"
+   ],
+   "sprite": "Clothing/Eyes/Glasses/ninjavisor.rsi",
+   "quickEquip": true
+  },
+  "flashproof": true,
+  "item": {
+   "size": "Small",
+   "sprite": "Clothing/Eyes/Glasses/ninjavisor.rsi"
+  },
+  "tags": [
+   "WhitelistChameleon"
+  ],
+  "price": 10,
+  "layers": [],
+  "contraband": {
+   "level": "HighlyIllegal",
+   "depts": [],
+   "jobs": []
+  }
+ },
  "ClothingHandsGlovesBoxingBlue": {
   "id": "ClothingHandsGlovesBoxingBlue",
   "name": "blue boxing gloves",
@@ -38004,6 +38186,53 @@
   },
   "price": 10,
   "layers": []
+ },
+ "ClothingHandsGlovesSpaceNinja": {
+  "id": "ClothingHandsGlovesSpaceNinja",
+  "name": "space ninja gloves",
+  "desc": "These black nano-enhanced gloves insulate from electricity and provide fire resistance.",
+  "sprite": [
+   {
+    "rsi": "Clothing/Hands/Gloves/spaceninja.rsi",
+    "state": "icon",
+    "key": "ToggleableVisuals.Layer"
+   }
+  ],
+  "depth": "Items",
+  "clothing": {
+   "slots": [
+    "gloves"
+   ],
+   "sprite": "Clothing/Hands/Gloves/spaceninja.rsi",
+   "quickEquip": true
+  },
+  "insulated": true,
+  "fibre": "insulative nanomachine",
+  "gloved": true,
+  "item": {
+   "size": "Small",
+   "sprite": "Clothing/Hands/Gloves/spaceninja.rsi"
+  },
+  "soln": {
+   "max": 15,
+   "has": {
+    "Fiber": 15
+   }
+  },
+  "tags": [
+   "ClothMade",
+   "WhitelistChameleon"
+  ],
+  "price": 10,
+  "layers": [],
+  "toggle": {
+   "tap": false
+  },
+  "contraband": {
+   "level": "HighlyIllegal",
+   "depts": [],
+   "jobs": []
+  }
  },
  "ClothingHandsKnuckleDusters": {
   "id": "ClothingHandsKnuckleDusters",
@@ -43320,6 +43549,50 @@
   "price": 10,
   "layers": []
  },
+ "ClothingHeadHatWizardBlue": {
+  "id": "ClothingHeadHatWizardBlue",
+  "name": "blue wizard hat",
+  "desc": "A strange-looking blue hat that most certainly belongs to a powerful magic-user.",
+  "sprite": [
+   {
+    "rsi": "Clothing/Head/Hats/wizard_blue.rsi",
+    "state": "icon"
+   }
+  ],
+  "depth": "Items",
+  "clothing": {
+   "slots": [
+    "head"
+   ],
+   "sprite": "Clothing/Head/Hats/wizard_blue.rsi",
+   "quickEquip": true
+  },
+  "tags": [
+   "PetWearable",
+   "CorgiWearable",
+   "ClothMade",
+   "Recyclable",
+   "HamsterWearable",
+   "WhitelistChameleon"
+  ],
+  "item": {
+   "size": "Small",
+   "sprite": "Clothing/Head/Hats/wizard_blue.rsi"
+  },
+  "soln": {
+   "max": 15,
+   "has": {
+    "Fiber": 15
+   }
+  },
+  "price": 10,
+  "layers": [],
+  "contraband": {
+   "level": "Magical",
+   "depts": [],
+   "jobs": []
+  }
+ },
  "ClothingHeadHatWizardFake": {
   "id": "ClothingHeadHatWizardFake",
   "name": "fake wizard hat",
@@ -43354,6 +43627,88 @@
   ],
   "price": 10,
   "layers": []
+ },
+ "ClothingHeadHatWizardRed": {
+  "id": "ClothingHeadHatWizardRed",
+  "name": "red wizard hat",
+  "desc": "A strange-looking red hat that most certainly belongs to a powerful magic-user.",
+  "sprite": [
+   {
+    "rsi": "Clothing/Head/Hats/wizard_red.rsi",
+    "state": "icon"
+   }
+  ],
+  "depth": "Items",
+  "clothing": {
+   "slots": [
+    "head"
+   ],
+   "sprite": "Clothing/Head/Hats/wizard_red.rsi",
+   "quickEquip": true
+  },
+  "tags": [
+   "PetWearable",
+   "ClothMade",
+   "WhitelistChameleon"
+  ],
+  "item": {
+   "size": "Small",
+   "sprite": "Clothing/Head/Hats/wizard_red.rsi"
+  },
+  "soln": {
+   "max": 15,
+   "has": {
+    "Fiber": 15
+   }
+  },
+  "price": 10,
+  "layers": [],
+  "contraband": {
+   "level": "Magical",
+   "depts": [],
+   "jobs": []
+  }
+ },
+ "ClothingHeadHatWizardViolet": {
+  "id": "ClothingHeadHatWizardViolet",
+  "name": "violet wizard hat",
+  "desc": "A strange-looking violet hat that most certainly belongs to a powerful magic-user.",
+  "sprite": [
+   {
+    "rsi": "Clothing/Head/Hats/wizard_violet.rsi",
+    "state": "icon"
+   }
+  ],
+  "depth": "Items",
+  "clothing": {
+   "slots": [
+    "head"
+   ],
+   "sprite": "Clothing/Head/Hats/wizard_violet.rsi",
+   "quickEquip": true
+  },
+  "tags": [
+   "PetWearable",
+   "ClothMade",
+   "WhitelistChameleon"
+  ],
+  "item": {
+   "size": "Small",
+   "sprite": "Clothing/Head/Hats/wizard_violet.rsi"
+  },
+  "soln": {
+   "max": 15,
+   "has": {
+    "Fiber": 15
+   }
+  },
+  "price": 10,
+  "layers": [],
+  "contraband": {
+   "level": "Magical",
+   "depts": [],
+   "jobs": []
+  }
  },
  "ClothingHeadHatYellowsoft": {
   "id": "ClothingHeadHatYellowsoft",
@@ -44750,6 +45105,57 @@
    "jobs": []
   }
  },
+ "ClothingHeadHelmetSpaceNinja": {
+  "id": "ClothingHeadHelmetSpaceNinja",
+  "name": "space ninja helmet",
+  "desc": "What may appear to be a simple black garment is in fact a highly sophisticated nano-weave helmet. Standard issue ninja gear.",
+  "sprite": [
+   {
+    "rsi": "Clothing/Head/Helmets/spaceninja.rsi",
+    "state": "icon"
+   }
+  ],
+  "depth": "Items",
+  "clothing": {
+   "slots": [
+    "head"
+   ],
+   "sprite": "Clothing/Head/Helmets/spaceninja.rsi",
+   "quickEquip": true
+  },
+  "tags": [
+   "WhitelistChameleon"
+  ],
+  "hidesFace": "full",
+  "breath": true,
+  "item": {
+   "size": "Normal",
+   "sprite": "Clothing/Head/Helmets/spaceninja.rsi"
+  },
+  "pressure": {
+   "high": 0.6,
+   "highAdd": 0,
+   "low": 1000,
+   "lowAdd": 0
+  },
+  "soln": {
+   "max": 15,
+   "has": {
+    "Fiber": 15
+   }
+  },
+  "price": 10,
+  "layers": [],
+  "insulation": 0.6,
+  "contraband": {
+   "level": "HighlyIllegal",
+   "depts": [],
+   "jobs": []
+  },
+  "comps": [
+   "TemperatureProtection"
+  ]
+ },
  "ClothingHeadHelmetSyndicate": {
   "id": "ClothingHeadHelmetSyndicate",
   "name": "Undersigned EVA helmet",
@@ -45725,6 +46131,53 @@
    "Headset"
   ]
  },
+ "ClothingHeadsetAltWizard": {
+  "id": "ClothingHeadsetAltWizard",
+  "name": "wizard's over-ear headset",
+  "desc": "An updated, modular intercom that fits over the head. Takes encryption keys.",
+  "sprite": [
+   {
+    "rsi": "Clothing/Ears/Headsets/wizard.rsi",
+    "state": "icon_alt"
+   }
+  ],
+  "depth": "Items",
+  "headset": [
+   "Common",
+   "Command",
+   "Engineering",
+   "Medical",
+   "Science",
+   "Security",
+   "Service",
+   "Supply"
+  ],
+  "clothing": {
+   "slots": [
+    "ears"
+   ],
+   "sprite": "Clothing/Ears/Headsets/wizard.rsi",
+   "quickEquip": true,
+   "prefix": "alt"
+  },
+  "item": {
+   "size": "Small",
+   "sprite": "Clothing/Ears/Headsets/wizard.rsi"
+  },
+  "tags": [
+   "WhitelistChameleon"
+  ],
+  "price": 10,
+  "layers": [],
+  "contraband": {
+   "level": "Magical",
+   "depts": [],
+   "jobs": []
+  },
+  "comps": [
+   "Headset"
+  ]
+ },
  "ClothingHeadsetCE": {
   "id": "ClothingHeadsetCE",
   "name": "ce headset",
@@ -45994,6 +46447,45 @@
   ],
   "price": 10,
   "layers": [],
+  "comps": [
+   "Headset"
+  ]
+ },
+ "ClothingHeadsetNinja": {
+  "id": "ClothingHeadsetNinja",
+  "name": "green headset",
+  "desc": "Who could refuse to wear this stylish black and green headset?",
+  "sprite": [
+   {
+    "rsi": "Clothing/Ears/Headsets/ninja.rsi",
+    "state": "icon"
+   }
+  ],
+  "depth": "Items",
+  "clothing": {
+   "slots": [
+    "ears"
+   ],
+   "sprite": "Clothing/Ears/Headsets/ninja.rsi",
+   "quickEquip": true
+  },
+  "headset": [
+   "Common"
+  ],
+  "item": {
+   "size": "Small",
+   "sprite": "Clothing/Ears/Headsets/ninja.rsi"
+  },
+  "tags": [
+   "WhitelistChameleon"
+  ],
+  "price": 10,
+  "layers": [],
+  "contraband": {
+   "level": "HighlyIllegal",
+   "depts": [],
+   "jobs": []
+  },
   "comps": [
    "Headset"
   ]
@@ -46948,6 +47440,36 @@
    "sprite": "Clothing/Mask/neckgaiter.rsi"
   },
   "price": 25,
+  "layers": []
+ },
+ "ClothingMaskNinja": {
+  "id": "ClothingMaskNinja",
+  "name": "ninja mask",
+  "desc": "A close-fitting nano-enhanced mask that acts both as an air filter and a post-modern fashion statement.",
+  "sprite": [
+   {
+    "rsi": "Clothing/Mask/ninja.rsi",
+    "state": "icon"
+   }
+  ],
+  "depth": "Items",
+  "clothing": {
+   "slots": [
+    "mask"
+   ],
+   "sprite": "Clothing/Mask/ninja.rsi",
+   "quickEquip": true
+  },
+  "item": {
+   "size": "Small",
+   "sprite": "Clothing/Mask/ninja.rsi"
+  },
+  "breath": true,
+  "hidesFace": "full",
+  "price": 25,
+  "tags": [
+   "WhitelistChameleon"
+  ],
   "layers": []
  },
  "ClothingMaskPlague": {
@@ -53852,6 +54374,60 @@
   "price": 10,
   "layers": []
  },
+ "ClothingOuterSuitSpaceNinja": {
+  "id": "ClothingOuterSuitSpaceNinja",
+  "name": "space ninja suit",
+  "desc": "This black technologically advanced, cybernetically-enhanced suit provides many abilities like invisibility or teleportation.",
+  "sprite": [
+   {
+    "rsi": "Clothing/OuterClothing/Suits/spaceninja.rsi",
+    "state": "icon"
+   }
+  ],
+  "depth": "Items",
+  "clothing": {
+   "slots": [
+    "outer"
+   ],
+   "sprite": "Clothing/OuterClothing/Suits/spaceninja.rsi",
+   "quickEquip": true
+  },
+  "pressure": {
+   "high": 0.6,
+   "highAdd": 0,
+   "low": 1000,
+   "lowAdd": 0
+  },
+  "armor": {
+   "Blunt": 0.8,
+   "Slash": 0.8,
+   "Piercing": 0.8,
+   "Heat": 0.8
+  },
+  "item": {
+   "size": "Huge",
+   "sprite": "Clothing/OuterClothing/Suits/spaceninja.rsi"
+  },
+  "speed": 0.9,
+  "tags": [
+   "WhitelistChameleon"
+  ],
+  "price": 10,
+  "layers": [],
+  "insulation": 0.05,
+  "suitStore": true,
+  "toggle": {
+   "tap": false
+  },
+  "contraband": {
+   "level": "HighlyIllegal",
+   "depts": [],
+   "jobs": []
+  },
+  "comps": [
+   "TemperatureProtection"
+  ]
+ },
  "ClothingOuterSuitWitchRobes": {
   "id": "ClothingOuterSuitWitchRobes",
   "name": "witch robes",
@@ -55937,6 +56513,41 @@
    "TemperatureProtection"
   ]
  },
+ "ClothingOuterWizardBlue": {
+  "id": "ClothingOuterWizardBlue",
+  "name": "blue wizard robes",
+  "desc": "A bizarre gem-encrusted blue robe that radiates magical energies.",
+  "sprite": [
+   {
+    "rsi": "Clothing/OuterClothing/Misc/wizard_blue.rsi",
+    "state": "icon"
+   }
+  ],
+  "depth": "Items",
+  "clothing": {
+   "slots": [
+    "outer"
+   ],
+   "sprite": "Clothing/OuterClothing/Misc/wizard_blue.rsi",
+   "quickEquip": true
+  },
+  "tags": [
+   "CorgiWearable",
+   "WhitelistChameleon"
+  ],
+  "item": {
+   "size": "Normal",
+   "sprite": "Clothing/OuterClothing/Misc/wizard_blue.rsi"
+  },
+  "price": 10,
+  "layers": [],
+  "suitStore": true,
+  "contraband": {
+   "level": "Magical",
+   "depts": [],
+   "jobs": []
+  }
+ },
  "ClothingOuterWizardFake": {
   "id": "ClothingOuterWizardFake",
   "name": "fake wizard robes",
@@ -55964,6 +56575,74 @@
   ],
   "price": 10,
   "layers": []
+ },
+ "ClothingOuterWizardRed": {
+  "id": "ClothingOuterWizardRed",
+  "name": "red wizard robes",
+  "desc": "Strange-looking, red, hat-wear that most certainly belongs to a real magic user.",
+  "sprite": [
+   {
+    "rsi": "Clothing/OuterClothing/Misc/wizard_red.rsi",
+    "state": "icon"
+   }
+  ],
+  "depth": "Items",
+  "clothing": {
+   "slots": [
+    "outer"
+   ],
+   "sprite": "Clothing/OuterClothing/Misc/wizard_red.rsi",
+   "quickEquip": true
+  },
+  "tags": [
+   "WhitelistChameleon"
+  ],
+  "item": {
+   "size": "Normal",
+   "sprite": "Clothing/OuterClothing/Misc/wizard_red.rsi"
+  },
+  "price": 10,
+  "layers": [],
+  "suitStore": true,
+  "contraband": {
+   "level": "Magical",
+   "depts": [],
+   "jobs": []
+  }
+ },
+ "ClothingOuterWizardViolet": {
+  "id": "ClothingOuterWizardViolet",
+  "name": "violet wizard robes",
+  "desc": "A bizarre gem-encrusted violet robe that radiates magical energies.",
+  "sprite": [
+   {
+    "rsi": "Clothing/OuterClothing/Misc/wizard_violet.rsi",
+    "state": "icon"
+   }
+  ],
+  "depth": "Items",
+  "clothing": {
+   "slots": [
+    "outer"
+   ],
+   "sprite": "Clothing/OuterClothing/Misc/wizard_violet.rsi",
+   "quickEquip": true
+  },
+  "tags": [
+   "WhitelistChameleon"
+  ],
+  "item": {
+   "size": "Normal",
+   "sprite": "Clothing/OuterClothing/Misc/wizard_violet.rsi"
+  },
+  "price": 10,
+  "layers": [],
+  "suitStore": true,
+  "contraband": {
+   "level": "Magical",
+   "depts": [],
+   "jobs": []
+  }
  },
  "ClothingRandomSpawner": {
   "id": "ClothingRandomSpawner",
@@ -58630,6 +59309,58 @@
   ],
   "price": 10,
   "layers": []
+ },
+ "ClothingShoesSpaceNinja": {
+  "id": "ClothingShoesSpaceNinja",
+  "name": "space ninja shoes",
+  "desc": "A pair of nano-enhanced boots with built-in magnetic suction cups.",
+  "sprite": [
+   {
+    "rsi": "Clothing/Shoes/Specific/spaceninja.rsi",
+    "state": "icon"
+   }
+  ],
+  "depth": "Items",
+  "clothing": {
+   "slots": [
+    "shoes"
+   ],
+   "sprite": "Clothing/Shoes/Specific/spaceninja.rsi",
+   "quickEquip": true
+  },
+  "noSlip": true,
+  "speed": 1.3,
+  "slice": [
+   {
+    "id": "MaterialCloth1",
+    "n": 1
+   }
+  ],
+  "mats": {
+   "Cloth": 50
+  },
+  "item": {
+   "size": "Normal",
+   "sprite": "Clothing/Shoes/Specific/spaceninja.rsi"
+  },
+  "soln": {
+   "max": 30,
+   "has": {
+    "Fiber": 30
+   }
+  },
+  "tags": [
+   "ClothMade",
+   "Recyclable",
+   "WhitelistChameleon"
+  ],
+  "price": 10,
+  "layers": [],
+  "contraband": {
+   "level": "HighlyIllegal",
+   "depts": [],
+   "jobs": []
+  }
  },
  "ClothingUnderSocksBee": {
   "id": "ClothingUnderSocksBee",
@@ -64728,6 +65459,51 @@
   "item": {
    "size": "Normal",
    "sprite": "Clothing/Uniforms/Jumpsuits/Command/nanotrasen.rsi"
+  },
+  "price": 10,
+  "layers": []
+ },
+ "ClothingUniformJumpsuitNinja": {
+  "id": "ClothingUniformJumpsuitNinja",
+  "name": "ninja jumpsuit",
+  "desc": "Comfortable ninja suit, for convenience when relaxing and when you need to practice.",
+  "sprite": [
+   {
+    "rsi": "Clothing/Uniforms/Jumpsuits/Special/ninja.rsi",
+    "state": "icon"
+   }
+  ],
+  "depth": "Items",
+  "clothing": {
+   "slots": [
+    "jumpsuit"
+   ],
+   "sprite": "Clothing/Uniforms/Jumpsuits/Special/ninja.rsi",
+   "quickEquip": true
+  },
+  "slice": [
+   {
+    "id": "MaterialCloth1",
+    "n": 3
+   }
+  ],
+  "mats": {
+   "Cloth": 150
+  },
+  "soln": {
+   "max": 30,
+   "has": {
+    "Fiber": 30
+   }
+  },
+  "tags": [
+   "ClothMade",
+   "Recyclable",
+   "WhitelistChameleon"
+  ],
+  "item": {
+   "size": "Normal",
+   "sprite": "Clothing/Uniforms/Jumpsuits/Special/ninja.rsi"
   },
   "price": 10,
   "layers": []
@@ -82092,6 +82868,57 @@
   },
   "layers": []
  },
+ "Crematorium": {
+  "id": "Crematorium",
+  "name": "crematorium",
+  "desc": "A human incinerator. Works well on barbecue nights.",
+  "sprite": [
+   {
+    "rsi": "Structures/Storage/morgue.rsi",
+    "state": "crema_closed",
+    "key": "StorageVisualLayers.Base"
+   },
+   {
+    "rsi": "Structures/Storage/morgue.rsi",
+    "state": "crema_tray",
+    "key": "StorageVisualLayers.Door",
+    "offset": [
+     0,
+     -1
+    ]
+   },
+   {
+    "rsi": "Structures/Storage/morgue.rsi",
+    "state": "crema_active_light",
+    "key": "Cooking",
+    "glow": true
+   }
+  ],
+  "layers": [
+   "MachineLayer"
+  ],
+  "locker": {
+   "base": "crema_closed",
+   "closed": "",
+   "open": "crema_tray",
+   "baseOpen": "crema_open",
+   "capacity": 1,
+   "tray": 1
+  },
+  "hp": {
+   "n": 100,
+   "mod": "SteelMod",
+   "drops": [
+    {
+     "id": "MachineFrameDestroyed",
+     "min": 1,
+     "max": 1
+    }
+   ],
+   "sound": "MetalBreak"
+  },
+  "burns": 5
+ },
  "CrewMonitoringComputerFlatpack": {
   "id": "CrewMonitoringComputerFlatpack",
   "name": "crew monitoring computer flatpack",
@@ -90795,6 +91622,34 @@
    "Injector"
   ]
  },
+ "Ectoplasm": {
+  "id": "Ectoplasm",
+  "name": "ectoplasm",
+  "desc": "Much less deadly in this form.",
+  "sprite": [
+   {
+    "rsi": "Mobs/Ghosts/revenant.rsi",
+    "state": "ectoplasm"
+   }
+  ],
+  "depth": "Items",
+  "tags": [
+   "Trash",
+   "Ectoplasm"
+  ],
+  "soln": {
+   "max": 15,
+   "has": {
+    "Fresium": 15
+   }
+  },
+  "item": {
+   "size": "Tiny",
+   "sprite": "Mobs/Ghosts/revenant.rsi"
+  },
+  "grind": {},
+  "layers": []
+ },
  "EggBoxBroken": {
   "id": "EggBoxBroken",
   "name": "egg carton",
@@ -91915,6 +92770,57 @@
    "jobs": []
   }
  },
+ "EnergyKatana": {
+  "id": "EnergyKatana",
+  "name": "energy katana",
+  "desc": "A katana infused with strong energy.",
+  "sprite": [
+   {
+    "rsi": "Objects/Weapons/Melee/energykatana.rsi",
+    "state": "icon"
+   }
+  ],
+  "depth": "Items",
+  "melee": {
+   "damage": {
+    "Slash": 25
+   },
+   "rate": 1,
+   "sound": "/Audio/Weapons/bladeslice.ogg"
+  },
+  "item": {
+   "size": "Normal",
+   "shape": [
+    [
+     0,
+     0,
+     0,
+     3
+    ]
+   ],
+   "sprite": "Objects/Weapons/Melee/energykatana.rsi"
+  },
+  "clothing": {
+   "slots": [
+    "back",
+    "belt"
+   ],
+   "sprite": "Objects/Weapons/Melee/energykatana.rsi",
+   "quickEquip": true
+  },
+  "contraband": {
+   "level": "HighlyIllegal",
+   "depts": [],
+   "jobs": []
+  },
+  "tool": [
+   "Slicing"
+  ],
+  "layers": [],
+  "comps": [
+   "Utensil"
+  ]
+ },
  "EnergyShield": {
   "id": "EnergyShield",
   "name": "energy shield",
@@ -92808,6 +93714,76 @@
   "layers": [],
   "comps": [
    "Circuitboard"
+  ]
+ },
+ "FireAxe": {
+  "id": "FireAxe",
+  "name": "fireaxe",
+  "desc": "Truly, the weapon of a madman. Who would think to fight fire with an axe?",
+  "sprite": [
+   {
+    "rsi": "Objects/Weapons/Melee/fireaxe.rsi",
+    "state": "icon"
+   }
+  ],
+  "depth": "Items",
+  "tags": [
+   "FireAxe"
+  ],
+  "melee": {
+   "damage": {
+    "Blunt": 5,
+    "Slash": 10,
+    "Structural": 3
+   },
+   "rate": 0.75,
+   "sound": "MetalThud"
+  },
+  "item": {
+   "size": "Ginormous",
+   "shape": [
+    [
+     1,
+     0,
+     2,
+     5
+    ],
+    [
+     0,
+     0,
+     0,
+     2
+    ]
+   ],
+   "sprite": "Objects/Weapons/Melee/fireaxe.rsi"
+  },
+  "clothing": {
+   "slots": [
+    "back",
+    "suitstorage"
+   ],
+   "sprite": "Objects/Weapons/Melee/fireaxe.rsi",
+   "quickEquip": false
+  },
+  "tool": [
+   "Prying",
+   "Slicing",
+   "Sawing"
+  ],
+  "pry": {
+   "speed": 1,
+   "force": false
+  },
+  "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Engineering"
+   ],
+   "jobs": []
+  },
+  "comps": [
+   "Prying"
   ]
  },
  "FireExtinguisher": {
@@ -97324,6 +98300,44 @@
   },
   "price": 0
  },
+ "FoodBurgerGhost": {
+  "id": "FoodBurgerGhost",
+  "name": "ghost burger",
+  "desc": "Too spooky!",
+  "sprite": [
+   {
+    "rsi": "Objects/Consumable/Food/burger.rsi",
+    "state": "ghost"
+   }
+  ],
+  "depth": "Items",
+  "item": {
+   "size": "Normal",
+   "sprite": "Objects/Consumable/Food/burger.rsi"
+  },
+  "soln": {
+   "max": 35,
+   "has": {
+    "Nutriment": 10,
+    "Vitamin": 10,
+    "Fresium": 15
+   }
+  },
+  "tags": [
+   "ClothMade",
+   "FinishedMeal",
+   "Meat"
+  ],
+  "layers": [],
+  "food": {
+   "drink": false,
+   "bite": 5,
+   "delay": 1,
+   "keep": false,
+   "trash": []
+  },
+  "price": 0
+ },
  "FoodBurgerJelly": {
   "id": "FoodBurgerJelly",
   "name": "jelly burger",
@@ -97722,6 +98736,50 @@
     "Nutriment": 37,
     "Protein": 8,
     "Vitamin": 5
+   }
+  },
+  "tags": [
+   "FinishedMeal"
+  ],
+  "layers": [],
+  "food": {
+   "drink": false,
+   "bite": 5,
+   "delay": 1,
+   "keep": false,
+   "trash": []
+  },
+  "price": 0
+ },
+ "FoodBurgerSpell": {
+  "id": "FoodBurgerSpell",
+  "name": "spell burger",
+  "desc": "This is absolutely Ei Nath.",
+  "sprite": [
+   {
+    "rsi": "Objects/Consumable/Food/burger.rsi",
+    "state": "spell"
+   }
+  ],
+  "depth": "Items",
+  "item": {
+   "size": "Normal",
+   "shape": [
+    [
+     0,
+     0,
+     1,
+     1
+    ]
+   ],
+   "sprite": "Objects/Consumable/Food/burger.rsi"
+  },
+  "soln": {
+   "max": 50,
+   "has": {
+    "Nutriment": 30,
+    "Protein": 10,
+    "Vitamin": 10
    }
   },
   "tags": [
@@ -130995,6 +132053,50 @@
   ],
   "layers": []
  },
+ "Mjollnir": {
+  "id": "Mjollnir",
+  "name": "Mjollnir",
+  "desc": "A weapon worthy of a god, able to strike with the force of a lightning bolt. It crackles with barely contained energy.",
+  "sprite": [
+   {
+    "rsi": "Objects/Weapons/Melee/mjollnir.rsi",
+    "state": "icon"
+   }
+  ],
+  "depth": "Items",
+  "melee": {
+   "damage": {
+    "Blunt": 5,
+    "Structural": 5
+   },
+   "rate": 1,
+   "sound": "/Audio/Effects/tesla_consume.ogg"
+  },
+  "item": {
+   "size": "Ginormous",
+   "shape": [
+    [
+     0,
+     0,
+     3,
+     1
+    ],
+    [
+     1,
+     2,
+     2,
+     5
+    ]
+   ],
+   "sprite": "Objects/Weapons/Melee/mjollnir.rsi"
+  },
+  "layers": [],
+  "contraband": {
+   "level": "Magical",
+   "depts": [],
+   "jobs": []
+  }
+ },
  "MobCockroach": {
   "id": "MobCockroach",
   "name": "cockroach",
@@ -132135,12 +133237,29 @@
    {
     "rsi": "Structures/Storage/morgue.rsi",
     "state": "morgue_closed",
-    "key": "MorgueVisualLayers.Base"
+    "key": "StorageVisualLayers.Base"
+   },
+   {
+    "rsi": "Structures/Storage/morgue.rsi",
+    "state": "morgue_tray",
+    "key": "StorageVisualLayers.Door",
+    "offset": [
+     0,
+     -1
+    ]
    }
   ],
   "layers": [
    "MachineLayer"
   ],
+  "locker": {
+   "base": "morgue_closed",
+   "closed": "",
+   "open": "morgue_tray",
+   "baseOpen": "morgue_open",
+   "capacity": 1,
+   "tray": 1
+  },
   "price": 200,
   "hp": {
    "n": 100,
@@ -148325,6 +149444,32 @@
    "RadioMicrophone"
   ]
  },
+ "RadioJammer": {
+  "id": "RadioJammer",
+  "name": "radio jammer",
+  "desc": "This device will disrupt any nearby outgoing and incoming radio communication as well as suit sensors when activated.",
+  "sprite": [
+   {
+    "rsi": "Objects/Devices/jammer.rsi",
+    "state": "jammer"
+   }
+  ],
+  "depth": "Items",
+  "price": 1500,
+  "toggle": {
+   "tap": true
+  },
+  "item": {
+   "size": "Small",
+   "sprite": "Objects/Devices/jammer.rsi"
+  },
+  "layers": [],
+  "contraband": {
+   "level": "Syndicate",
+   "depts": [],
+   "jobs": []
+  }
+ },
  "RagItem": {
   "id": "RagItem",
   "name": "damp rag",
@@ -151088,6 +152233,28 @@
    "sprite": "Objects/Fun/Tabletop/Battlemaps/sandbm.rsi"
   },
   "layers": []
+ },
+ "SatchelThief": {
+  "id": "SatchelThief",
+  "name": "undetermined thieving satchel",
+  "desc": "This is where your favorite thief's supplies lie. Folded for your convenience.",
+  "sprite": [
+   {
+    "rsi": "Clothing/Back/Satchels/smuggler.rsi",
+    "state": "folded"
+   }
+  ],
+  "depth": "Items",
+  "item": {
+   "size": "Small",
+   "sprite": "Clothing/Back/Satchels/smuggler.rsi"
+  },
+  "layers": [],
+  "contraband": {
+   "level": "Minor",
+   "depts": [],
+   "jobs": []
+  }
  },
  "Saw": {
   "id": "Saw",
@@ -154618,6 +155785,49 @@
    "n": 50
   }
  },
+ "SingularityHammer": {
+  "id": "SingularityHammer",
+  "name": "Singularity Hammer",
+  "desc": "The pinnacle of close combat technology, the hammer harnesses the power of a miniaturized singularity to deal crushing blows.",
+  "sprite": [
+   {
+    "rsi": "Objects/Weapons/Melee/singularityhammer.rsi",
+    "state": "icon"
+   }
+  ],
+  "depth": "Items",
+  "melee": {
+   "damage": {
+    "Blunt": 5
+   },
+   "rate": 1,
+   "sound": "/Audio/Effects/radpulse5.ogg"
+  },
+  "item": {
+   "size": "Ginormous",
+   "shape": [
+    [
+     0,
+     0,
+     3,
+     1
+    ],
+    [
+     1,
+     2,
+     2,
+     5
+    ]
+   ],
+   "sprite": "Objects/Weapons/Melee/singularityhammer.rsi"
+  },
+  "layers": [],
+  "contraband": {
+   "level": "Magical",
+   "depts": [],
+   "jobs": []
+  }
+ },
  "SingularityToy": {
   "id": "SingularityToy",
   "name": "singuloth-brand toy",
@@ -154856,6 +156066,52 @@
    "HideContextMenu"
   ],
   "layers": []
+ },
+ "SmokeGrenade": {
+  "id": "SmokeGrenade",
+  "name": "smoke grenade",
+  "desc": "A tactical grenade that releases a large, long-lasting cloud of smoke when used.",
+  "sprite": [
+   {
+    "rsi": "Objects/Weapons/Grenades/smoke.rsi",
+    "state": "icon",
+    "key": "TriggerVisualLayers.Base"
+   }
+  ],
+  "depth": "Items",
+  "primeSound": "/Audio/Items/smoke_grenade_prime.ogg",
+  "hp": {
+   "n": 45
+  },
+  "fuse": {
+   "sec": 3,
+   "beep": 1
+  },
+  "item": {
+   "size": "Small",
+   "sprite": "Objects/Weapons/Grenades/smoke.rsi"
+  },
+  "clothing": {
+   "slots": [
+    "belt"
+   ],
+   "sprite": "Objects/Weapons/Grenades/smoke.rsi",
+   "quickEquip": false
+  },
+  "tags": [
+   "HandGrenade"
+  ],
+  "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Security"
+   ],
+   "jobs": []
+  },
+  "comps": [
+   "SmokeOnTrigger"
+  ]
  },
  "SmokingPipe": {
   "id": "SmokingPipe",
@@ -156507,6 +157763,47 @@
   "comps": [
    "BallisticAmmoProvider"
   ]
+ },
+ "SpiderCharge": {
+  "id": "SpiderCharge",
+  "name": "spider clan charge",
+  "desc": "A modified C-4 charge supplied to you by the Spider Clan. Its explosive power has been juiced up, but only works in one specific area.",
+  "sprite": [
+   {
+    "rsi": "Objects/Weapons/Bombs/spidercharge.rsi",
+    "state": "icon"
+   }
+  ],
+  "depth": "Items",
+  "item": {
+   "size": "Small",
+   "sprite": "Objects/Weapons/Bombs/spidercharge.rsi"
+  },
+  "fuse": {
+   "sec": 10,
+   "beep": 1,
+   "sound": "/Audio/Machines/Nuke/general_beep.ogg",
+   "options": [
+    5,
+    10,
+    30,
+    60
+   ],
+   "stick": 5
+  },
+  "bomb": {
+   "type": "DemolitionCharge",
+   "total": 360,
+   "slope": 10,
+   "max": 120,
+   "vacuum": true
+  },
+  "layers": [],
+  "contraband": {
+   "level": "HighlyIllegal",
+   "depts": [],
+   "jobs": []
+  }
  },
  "Spoon": {
   "id": "Spoon",
@@ -161669,6 +162966,29 @@
    "Circuitboard"
   ]
  },
+ "ThiefBeacon": {
+  "id": "ThiefBeacon",
+  "name": "thieving beacon",
+  "desc": "A device that will teleport everything around it to the thief's vault at the end of the shift.",
+  "sprite": [
+   {
+    "rsi": "Objects/Tools/thief_beacon.rsi",
+    "state": "extraction_point",
+    "key": "foldedLayer"
+   }
+  ],
+  "depth": "SmallObjects",
+  "item": {
+   "size": "Normal",
+   "sprite": "Objects/Tools/thief_beacon.rsi"
+  },
+  "layers": [],
+  "contraband": {
+   "level": "Minor",
+   "depts": [],
+   "jobs": []
+  }
+ },
  "Throngler": {
   "id": "Throngler",
   "name": "throngler",
@@ -161726,6 +163046,29 @@
  "ThrowingStar": {
   "id": "ThrowingStar",
   "name": "throwing star",
+  "desc": "An ancient weapon still used to this day, due to its ease of lodging itself into its victim's body parts.",
+  "sprite": [
+   {
+    "rsi": "Objects/Weapons/Throwable/throwing_star.rsi",
+    "state": "icon",
+    "key": "base"
+   }
+  ],
+  "depth": "Items",
+  "layers": [],
+  "item": {
+   "size": "Small",
+   "sprite": "Objects/Weapons/Throwable/throwing_star.rsi"
+  },
+  "contraband": {
+   "level": "Minor",
+   "depts": [],
+   "jobs": []
+  }
+ },
+ "ThrowingStarNinja": {
+  "id": "ThrowingStarNinja",
+  "name": "ninja throwing star",
   "desc": "An ancient weapon still used to this day, due to its ease of lodging itself into its victim's body parts.",
   "sprite": [
    {
@@ -167262,6 +168605,20 @@
    "VoiceTrigger"
   ],
   "layers": []
+ },
+ "WallForce": {
+  "id": "WallForce",
+  "name": "force wall",
+  "desc": "",
+  "sprite": [
+   {
+    "rsi": "Structures/Magic/forcewall.rsi",
+    "state": "forcewall"
+   }
+  ],
+  "layers": [
+   "SpecialWallLayer"
+  ]
  },
  "WallPlastitanium": {
   "id": "WallPlastitanium",

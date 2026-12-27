@@ -1,5 +1,8 @@
 // What keeps a person alive, and what stops them. Every number is SS14's; the constants
 // below name the prototype or component they come from. Bots and players share all of it.
+import visitors from '../content/ours/visitors.json' with { type: 'json' };
+import { uncover } from './gifts.ts';
+import { wisp } from './revenant.ts';
 import { called, felled, kindOf, noise, riled } from './beasts.ts';
 import { METAL, SCRAP } from './silicon.ts';
 import { KITCHEN, MODS } from './content.ts';
@@ -46,13 +49,15 @@ const BLEEDS: Hurt = { Blunt: 0.08, Slash: 0.25, Piercing: 0.2, Heat: -0.5 };
 export interface HurtOpt { by?: Ent; armour?: boolean; quiet?: boolean; jolt?: boolean; stamina?: number }
 /** The only way anybody gets hurt. Returns the damage that got through. */
 export function hurtBody(w: World, e: Ent, d: Hurt, o: HurtOpt = {}): number {
-  const b = e.body!, l = b.life;
+  const b = e.body!, l = b.life; if (b.beast === 'revenant') return wisp(w, e, d); if (b.phase && b.phase > w.tick) return 0;
+  if (o.by?.body?.mild && o.by !== e && !l.zombie) { w.tell(o.by.id, visitors.say.harm, 'warn'); return 0; } if (b.cloak && !o.quiet) uncover(w, e);
+  if (b.bones) d = Object.fromEntries(Object.entries(d).map(([k, v]) => [k, v * ((visitors.skeleton.mod as Hurt)[k] ?? 1)]));
   const metal = !!b.chassis; if (metal) d = Object.fromEntries(Object.entries(d).filter(([k]) => METAL.has(k)));
   if (l.zombie) d = Object.fromEntries(Object.entries(d).map(([k, v]) => [k, v * (MODS.Zombie?.coef[k] ?? 1)]));
   const k = kindOf(e); if (k?.mod) d = Object.fromEntries(Object.entries(d).map(([q, v]) => [q, v * (MODS[k.mod!]?.coef[q] ?? 1)]));
   const got = o.armour === false ? d : armoured(w, e, d); let n = 0, bleed = 0;
   for (const k in got) { const v = got[k]; if (!v || k === 'Structural') continue; // flesh is not a wall
-    l.dmg[k] = Math.max(0, (l.dmg[k] ?? 0) + v); if (v > 0) { n += v; bleed += metal || l.zombie ? 0 : v * (BLEEDS[k] ?? 0); } }
+    l.dmg[k] = Math.max(0, (l.dmg[k] ?? 0) + v); if (v > 0) { n += v; bleed += metal || l.zombie || b.bones ? 0 : v * (BLEEDS[k] ?? 0); } }
   if (n > 0) {
     l.hurtAt = w.tick;
     if (o.by?.body && o.by !== e && !o.quiet) { l.byId = o.by.id; if (kindOf(e)) riled(w, e, o.by); else w.round?.count('hurt', o.by.id, n); }
@@ -96,7 +101,7 @@ export function die(w: World, e: Ent) {
   w.log(e.id, `died (${Object.entries(l.dmg).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([k, v]) => `${k} ${Math.round(v)}`).join(', ')}${l.by ? `; last hurt by ${l.by}` : ''})`);
 }
 export function revive(w: World, e: Ent): boolean {
-  const l = e.body!.life; if (l.state !== IS_DEAD || e.body!.beast || wounds(e) >= (e.body!.chassis ? CRIT : DEAD)) return false;
+  const l = e.body!.life; if (l.state !== IS_DEAD || e.body!.ash || e.body!.beast || wounds(e) >= (e.body!.chassis ? CRIT : DEAD)) return false;
   l.state = wounds(e) >= CRIT ? IN_CRIT : ALIVE; l.breath = 5; l.burning = false; l.fire = 0; l.bleed = Math.min(l.bleed, 2); e.body!.lookVer++; w.log(e.id, 'was brought back'); return true;
 }
 
@@ -228,7 +233,7 @@ export function live(w: World, e: Ent) {
     digest(w, e, l, (a, on) => flag(l, a, on));
     flag(l, 'fire', l.burning); flag(l, 'breath', l.choking); flag(l, 'bleed', l.bleed > 0.5); flag(l, 'blood', l.blood < BLOOD * 0.9); flag(l, 'nogravity', w.adrift(e.x, e.y)); flag(l, 'internals', l.internals);
   }
-  if (t % (2 * TICK_RATE) === 0) breathe(w, e);
+  if (b.bones) { l.bleed = 0; l.food = Math.max(l.food, 60); l.water = Math.max(l.water, 60); return; } if (t % (2 * TICK_RATE) === 0) breathe(w, e);
   if (t % (3 * TICK_RATE) === 0) {
     if (l.bleed > 0) { l.blood = Math.max(0, l.blood - l.bleed); spill(w, e.x, e.y, { Blood: l.bleed }); l.bleed = Math.max(0, l.bleed - 0.33); w.happenings.push({ k: 'hit', id: e.id, kind: 'Drip' }); }
     else l.blood = Math.min(BLOOD, l.blood + 1);

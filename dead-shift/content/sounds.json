@@ -422,5 +422,37 @@
  ],
  "nuke_alarm": [
   "own:klaxon"
+ ],
+ "forcewall": [
+  "Magic/forcewall.ogg"
+ ],
+ "knock": [
+  "Magic/knock.ogg"
+ ],
+ "ethereal": [
+  "Magic/ethereal_enter.ogg",
+  "Magic/ethereal_exit.ogg"
+ ],
+ "blink": [
+  "Magic/blink.ogg"
+ ],
+ "smite": [
+  "Magic/disintegrate.ogg"
+ ],
+ "fireball": [
+  "Magic/fireball.ogg"
+ ],
+ "devour": [
+  "Effects/Changeling/devour_consume.ogg"
+ ],
+ "becoming": [
+  "Effects/Changeling/changeling_transform.ogg"
+ ],
+ "recover": [
+  "Effects/Changeling/recovery1.ogg"
+ ],
+ "armblade": [
+  "Effects/Changeling/armblade1.ogg",
+  "Effects/Changeling/armblade2.ogg"
  ]
 }

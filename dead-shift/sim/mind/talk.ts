@@ -12,7 +12,7 @@ import { PROTOS } from '../content.ts';
 import { sly } from './shift.ts';
 
 /** Told to stop: most people stop. Somebody with a bag full of trouble may not. */
-const bolt = (m: Mind) => sly(m) && m.got.length > 0 && (m.trait('bravery') + m.trait('paranoia')) / 2 + (m.bloodyAt ? 25 : 0) > 62;
+const bolt = (m: Mind) => /^(wizard|ninja)$/.test(m.orders?.k ?? '') || sly(m) && m.got.length > 0 && (m.trait('bravery') + m.trait('paranoia')) / 2 + (m.bloodyAt ? 25 : 0) > 62;
 
 export const HEAD: Record<string, string> = { ChiefEngineer: 'Engineering', ChiefMedicalOfficer: 'Medical', HeadOfSecurity: 'Security', Warden: 'Security', ResearchDirector: 'Science', Quartermaster: 'Cargo', HeadOfPersonnel: 'Service', Captain: '*' };
 const boss = (m: Mind, who: string) => { const j = HEAD[jobOf(m, who)]; return j === '*' || (!!j && j === deptOf(m.body.job)); };

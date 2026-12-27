@@ -57,6 +57,39 @@
     600,
     900
    ]
+  },
+  {
+   "id": "wizard",
+   "name": "Wizard",
+   "weight": 5,
+   "cost": 150,
+   "crew": 10,
+   "from": [
+    0,
+    10
+   ]
+  }
+ ],
+ "side": [
+  {
+   "id": "thief",
+   "odds": 0.5,
+   "cost": 75,
+   "crew": 5,
+   "from": [
+    0,
+    30
+   ]
+  },
+  {
+   "id": "ling",
+   "odds": 0.25,
+   "cost": 75,
+   "crew": 20,
+   "from": [
+    240,
+    420
+   ]
   }
  ],
  "mid": [
@@ -101,6 +134,48 @@
    "from": 45,
    "crew": 20,
    "cost": 75
+  },
+  {
+   "id": "skeleton",
+   "weight": 25,
+   "from": 20,
+   "crew": 10,
+   "cost": 50
+  },
+  {
+   "id": "clone",
+   "weight": 25,
+   "from": 20,
+   "crew": 15,
+   "cost": 75
+  },
+  {
+   "id": "ninja",
+   "weight": 20,
+   "from": 30,
+   "crew": 30,
+   "cost": 75
+  },
+  {
+   "id": "spaceLing",
+   "weight": 25,
+   "from": 30,
+   "crew": 15,
+   "cost": 75
+  },
+  {
+   "id": "lateWizard",
+   "weight": 10,
+   "from": 45,
+   "crew": 20,
+   "cost": 150
+  },
+  {
+   "id": "revenant",
+   "weight": 7.5,
+   "from": 45,
+   "crew": 20,
+   "cost": 75
   }
  ],
  "calm": {
@@ -119,7 +194,10 @@
   "slimes": 30,
   "snakes": 30,
   "spiders": 30,
-  "clowns": 30
+  "clowns": 30,
+  "locker": 10,
+  "bureau": 10,
+  "greytide": 25
  },
  "zombie": {
   "each": 10,

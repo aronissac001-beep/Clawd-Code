@@ -67,6 +67,7 @@ What exists compared with Space Station 14. **Done** means finished for its scop
 | Security | partial | `Cuffs`, `CriminalRecords` | Cuffs, searching, records, cell timers on the doors. No armoury sign-out or trials |
 | Accidents | partial | `events.yml` weights, delays and minimum crew | Meteors, gas leaks, solar flares, power faults, vent clogs, clerical errors, haywire machines, hallucinations. Ion storms, kudzu and anomalies too. No vermin or immovable rod |
 | Explosions | partial | `ExplosionSystem` | Damage by distance, holes in the deck, broken walls. Emagged doors stay open to anyone |
+| Morgue and crematorium | done | `Morgue`, `Crematorium` | The drawer light does not say whether anyone is still in there. The crew do not use either |
 | Ghosts | partial | own layout | Watch anybody, talk to the dead, return as new crew, or take over a cyborg, an animal that can think, a rat, the rat king or a space dragon. First come, first served, where SS14 holds a raffle. No haunting |
 | Ending | done | own text | Every role, order and result, key moments, statistics, and a line from each bot |
 | Story director | partial | `dynamic_rules.yml`, `events.yml` | Budget 150 to 350, income, weights, costs, minimum crew and 3 to 9 minute picks. It can only choose threats that are built |
@@ -76,4 +77,10 @@ What exists compared with Space Station 14. **Done** means finished for its scop
 | Opting in | done | own | Never, by chance or ask, and each hidden part can be refused |
 | Creatures | partial | SS14's `Mobs/NPCs`, `Player/dragon`, `pests`, `events` | Vermin, vent hordes, salvage fauna, carp, rat king, dragon with rifts, four pets, animals that wake up. 29 kinds. Fewer species than SS14; the crew's defence against a dragon is weaker than good players' |
 | Operatives | partial | `NukeopsRule`, `LoneOpsSpawn`, `NukeSystem`, `WarDeclarator` | Boat, helm, bomb with disk, code and bolts, pinpointer, war, shop, commander, corpsman and operatives, five endings, and the lone operative. No reinforcement or cyborg purchases; the boat has one mooring |
-| Wizard, thief, changeling, xenoborgs, ninja, revenant and other visitors | missing |  | Milestone 6, later slices |
+| Wizard | partial | `Wizard` rule, spellbook | Two starts, 10 points, 14 choices, robe and voice needed. No rod form, mind swap, cluwne, spider form, wands, staffs, or summoning ghosts, guns or magic |
+| Ninja | partial | `NinjaSpawn`, `SpaceNinjaSystem` | Suit, gloves, katana, stars, cloak, spider charge and five errands. No choice of the call's threat by hand |
+| Thief | partial | `Thief` rule, `StealConditionSystem` | Beacon, six sets, light fingers, pacifism, 18 kinds of loot and the pets. No structures to steal |
+| Changeling | partial | `Changeling` rules and catalogue | Devour, shapes, regeneration, arm blade, five stings, camouflage, acid, recovery. No horror form, flesh clothing, voice mimicry, fake mindshield, last resort, night vision or flesh tomb. Added: extraction sting |
+| Paradox clone, skeleton, revenant | partial | `ParadoxCloneSpawn`, `ClosetSkeleton`, `RevenantSpawn` | The revenant has harvest, defile, overload and malfunction; no blight |
+| Bluespace locker, clerical errors, greytide virus | done | `events.yml` |  |
+| Xenoborgs, derelict cyborgs | missing |  | Milestone 6, next slice |

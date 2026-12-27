@@ -1,5 +1,6 @@
 // What to do next. Everything somebody could do is given a score from their needs, duty, orders,
 // friends, grudges and fears, weighed by who they are. Each points at the memories behind it.
+import { instinct, lodger } from './visitors.ts';
 import { defuse, raid } from './raid.ts';
 import { horde, sides } from './sides.ts';
 import { level } from './duties.ts';
@@ -38,6 +39,7 @@ function wants(m: Mind): Goal[] {
   const need = (what: string) => mem.note('need', { what, src: 'felt' });
   if (m.f.zombie) { horde(m, add as Offer); return out; }
   if (m.orders?.side?.k === 'raider') { raid(m, add as Offer); return out; }
+  instinct(m); if (/^(Wizard|Ninja|Skeleton|Stranger)$/.test(m.body.job)) { danger(m, add, need); if (m.f.hp >= 2 || al.includes('bleed')) heal(m, add, need); shift(m, add); lodger(m, add as Offer); return out; }
   if (m.body.kind === 'ai') { overhead(m, add as Offer); return out; }
   danger(m, add, need); if (m.body.kind) { chassis(m, add as Offer); shift(m, add); if (m.caretaker) return out; orders(m, add); duties(m, add); return out; }
   if (m.f.hp >= 2 || al.includes('bleed') || al.includes('bleeding')) heal(m, add, need);
@@ -55,7 +57,7 @@ const ORDERED: Record<string, string> = { start: 'engine', heal: 'treat', clean:
 // ---- staying alive -------------------------------------------------------------------------
 function danger(m: Mind, add: Add, need: Need) {
   const t = m.nature.trait, al = m.f.alerts, sealed = al.includes('internals'); const here = m.mem.of('noair', 40).find((f) => f.area === m.area && m.now - f.t < 12), fire = [0, 1, -1, m.plan.w, -m.plan.w].some((o) => m.way.risky(Math.floor(m.f.y) * m.plan.w + Math.floor(m.f.x) + o, m.now));
-  const bare = (al.includes('lowpressure') || al.includes('lowpressure2') || al.includes('cold')) && !/Hardsuit|SuitEmergency/.test(m.f.worn.outer?.p ?? '');
+  const bare = (al.includes('lowpressure') || al.includes('lowpressure2') || al.includes('cold')) && !/Hardsuit|SuitEmergency|SuitSpaceNinja/.test(m.f.worn.outer?.p ?? '');
   // Heat that is felt, or a blaze across the room, is reason enough to leave; those fighting it stay while they can.
   const near = m.mem.of('fire', 60).find((f) => f.src === 'saw' && f.v >= 4 && m.now - f.t < 4 && Math.hypot(f.x - m.f.x, f.y - m.f.y) < 9), fighting = !!m.goal?.id.startsWith('fire') && m.f.hp < 2;
   if ((al.includes('swelter') || near) && !fighting && !(here && !sealed) && !fire) add({ id: 'flee', name: 'Get out of here', score: 124, why: 'the fire is close', cites: [near ?? m.mem.of('fire', 20)[0] ?? need('too hot')], kind: 'safety', urgent: true, run: (m) => part(m, 'Run for it', flee(m)), cool: 1 });

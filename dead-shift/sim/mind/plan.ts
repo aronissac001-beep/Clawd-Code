@@ -53,6 +53,8 @@ export class Plan {
   }
   middle(id: string): [number, number] { const t = this.tiles.get(id); if (!t?.length) return [this.w / 2, this.h / 2]; let x = 0, y = 0; for (const k of t) { x += k % this.w; y += Math.floor(k / this.w); } return [x / t.length + 0.5, y / t.length + 0.5]; }
   find(re: RegExp): Fixture[] { const out: Fixture[] = []; for (const [p, l] of this.byP) if (re.test(p)) out.push(...l); return out; }
+  /** Rooms where a thing of this sort lies about at the start of any shift. */
+  usual(re: RegExp): string[] { return [...new Set(this.map.entities.filter((e) => PROTOS[e.p]?.item && re.test(e.p)).map((e) => this.areaAt(e.x + 0.5, e.y + 0.5)))].filter(Boolean); }
   /** Places the makers' catalogue says should hold a thing: shops, lockers, kits. */
   private wants = new Map<string, Fixture[]>();
   sources(re: RegExp): Fixture[] {

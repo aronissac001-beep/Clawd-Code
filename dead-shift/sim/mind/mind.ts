@@ -68,7 +68,7 @@ export class Mind {
   tick(t: number) {
     this.t = t; this.now = this.mem.now = t / HZ; const beat = t + this.body.id;
     if (!this.f || beat % 10 === 0) {
-      this.f = this.body.feel(); if (this.f.state) { this.halt(); this.here = []; this.beasts = []; return; }
+      this.f = this.body.feel(); if (this.f.state) { if (!this.f.up && this.f.gifts.some((g) => g.id === 'stasis') && this.dice(0.2)) this.body.act({ t: 'power', s: 'stasis' }); this.halt(); this.here = []; this.beasts = []; return; }
       if (this.first) this.arrive();
       if (beat % 20 === 0 || this.stress > 45 || this.here.length > 1) this.look();
       if (!this.f.zombie && this.reflex()) return;
@@ -186,7 +186,7 @@ export class Mind {
       const n = this.mem.note('noair', { area: this.area, x: f.x, y: f.y, src: 'felt' }); n.s = al.includes('lowpressure2') || al.includes('toxin') ? 'bad' : 'thin'; if (n.n === 1) this.shock(20);
       if (!al.includes('internals') && this.now - this.maskAt > 12) { this.maskAt = this.now; this.dress(); }
       if (n.n > 1 && this.now - n.t > 1) n.t = this.now;
-    } else if (al.includes('internals') && !this.brave && this.now - this.maskAt > 25 && !/^(breach|air|fire)/.test(this.goal?.id ?? '')) { this.maskAt = this.now; this.body.act({ t: 'internals' }); }
+    } else if (al.includes('internals') && !this.brave && this.orders?.k !== 'ninja' && this.now - this.maskAt > 25 && !/^(breach|air|fire)/.test(this.goal?.id ?? '')) { this.maskAt = this.now; this.body.act({ t: 'internals' }); }
     if (!air && !al.includes('internals') && this.t % 40 < 10) { const n = this.mem.of('noair', 1).find((q) => q.area === this.area && this.now - q.t > 8); if (n && !f.alerts.includes('cold')) this.mem.drop(n); }
     if (f.foe && this.now - this.hitSeen > 3) {
       this.hitSeen = this.now; const w = this.mem.note('attack', { who: f.foe, what: this.body.name, x: f.x, y: f.y, area: this.area, src: 'felt' }); this.shock(w.n === 1 ? 25 : 8);

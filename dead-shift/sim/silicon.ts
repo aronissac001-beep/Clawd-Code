@@ -79,7 +79,8 @@ export function restock(w: World, e: Ent) {
 }
 /** Built-in tools never leave: let go of one and it folds back in. Returns true if it did. */
 export function retract(w: World, it: Ent): boolean {
-  const e = w.get(it.fixed!), bag = e?.body && w.get(e.body.slots.back); if (!e?.body || !bag || it === bag || it.slot === 'store') return !!e?.body && it.holder !== 0; const at = w.fit(it, bag); if (!at) return true; w.detach(it); Object.assign(it, at); w.put(it, bag, 'store'); e.body.invVer++; e.body.lookVer++; return true;
+  const o = w.get(it.fixed!); if (o?.body && !o.body.chassis) return it.holder !== 0; // part of an arm
+  const e = o, bag = e?.body && w.get(e.body.slots.back); if (!e?.body || !bag || it === bag || it.slot === 'store') return !!e?.body && it.holder !== 0; const at = w.fit(it, bag); if (!at) return true; w.detach(it); Object.assign(it, at); w.put(it, bag, 'store'); e.body.invVer++; e.body.lookVer++; return true;
 }
 /** A welder closes dents and cable replaces burnt wiring: ten points a second. Nobody can do their own back. */
 export function mend(w: World, a: Ent, t: Ent, it: Ent): boolean | null {

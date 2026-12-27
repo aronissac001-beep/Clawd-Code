@@ -428,6 +428,8 @@
    "CratePlastic",
    "CrateHydroponics",
    "Morgue",
+   "Crematorium",
+   "Ash",
    "CrateSalvageEquipment",
    "CrateSalvageAssortedGoodies"
   ],
@@ -718,6 +720,40 @@
    "SuitStorageSyndie",
    "PinpointerNuclear",
    "BoxSurvivalSyndicate"
+  ],
+  "visitors": [
+   "ThiefBeacon",
+   "Mjollnir",
+   "SingularityHammer",
+   "WallForce",
+   "ClothingHeadHatWizardBlue",
+   "ClothingHeadHatWizardRed",
+   "ClothingHeadHatWizardViolet",
+   "ClothingOuterWizardBlue",
+   "ClothingOuterWizardRed",
+   "ClothingOuterWizardViolet",
+   "ClothingUniformJumpsuitColorDarkBlue",
+   "ClothingShoesSandalsBrown",
+   "ClothingHeadsetAltWizard",
+   "ClothingUniformJumpsuitNinja",
+   "ClothingBackpackSatchelNinja",
+   "ClothingMaskNinja",
+   "ClothingHeadHelmetSpaceNinja",
+   "ClothingEyesVisorNinja",
+   "ClothingHandsGlovesSpaceNinja",
+   "ClothingOuterSuitSpaceNinja",
+   "ClothingShoesSpaceNinja",
+   "ClothingHeadsetNinja",
+   "SpiderCharge",
+   "EnergyKatana",
+   "ThrowingStarNinja",
+   "FireAxe",
+   "SmokeGrenade",
+   "RadioJammer",
+   "CaptainSabre",
+   "Ectoplasm",
+   "Armblade",
+   "SatchelThief"
   ]
  },
  "graphs": {
@@ -837,11 +873,15 @@
   "corgi": "MobCorgiIan",
   "cat": "MobCatRuntime",
   "fox": "MobFoxRenault",
-  "parrot": "MobParrot"
+  "parrot": "MobParrot",
+  "revenant": "MobRevenant"
  },
  "roles": {
   "Operative": "SyndicateOperativeGearFullNoUplink",
   "OperativeLeader": "SyndicateCommanderGearFull",
   "OperativeMedic": "SyndicateOperativeMedicFull"
- }
+ },
+ "reagents": [
+  "Lead"
+ ]
 }

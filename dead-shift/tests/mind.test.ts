@@ -57,7 +57,7 @@ test('a casualty behind a door the medics cannot open is called in, and brought 
 }, 60_000);
 
 // ---- who they are ------------------------------------------------------------------
-const FEEL: Feel = { x: 40.5, y: 45.5, hp: 0, tired: 0, state: 0, down: false, alerts: [], foe: '', busy: false, seat: 0, inside: 0, pulling: 0, power: 100, active: 0, music: false, combat: false, cuffed: false, free: 0, zombie: false, hands: [null, null], worn: {}, channels: ['Common', 'Engineering'], offer: null, pin: null };
+const FEEL: Feel = { x: 40.5, y: 45.5, hp: 0, tired: 0, state: 0, down: false, alerts: [], foe: '', busy: false, seat: 0, inside: 0, pulling: 0, power: 100, active: 0, music: false, combat: false, cuffed: false, free: 0, zombie: false, gifts: [], juice: 0, forms: [], guise: '', up: 0, hands: [null, null], worn: {}, channels: ['Common', 'Engineering'], offer: null, pin: null };
 function someone(job: string, set: Partial<Record<Trait, number>>, feel: Partial<Feel> = {}) {
   const body: Body = { id: 7, name: 'Test Person', job, access: [], kind: '', laws: () => [], sense: () => ({ people: [], beasts: [], things: [], gone: [], tiles: [], fire: [], events: [], lit: true }), feel: () => ({ ...FEEL, ...feel }), pos: () => [40.5, 45.5], act: () => true, walk: () => {}, door: () => 0, examine: () => '', open: () => null, panel: () => null, answerOffer: () => true, orders: () => null, short: false, crew: () => [{ n: 'Test Person', j: job }, { n: 'Ada Quill', j: 'Captain' }, { n: 'Bo Reed', j: 'Chef' }] };
   const m = new Mind(body, planOf(MAP), 5); for (const t of TRAITS) m.nature.trait[t] = set[t] ?? 50; m.nature.quirks.length = 0; m.nature.fear = 'needles'; m.tick(400); m.cool.clear(); m.halt(); return m;

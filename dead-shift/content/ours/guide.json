@@ -280,6 +280,63 @@
   ]
  },
  {
+  "id": "changelings",
+  "title": "Changelings",
+  "about": [
+   "Armblade"
+  ],
+  "text": [
+   "One or more of the crew may not be who they were. A changeling eats the dead, and can then look like anyone it has eaten.",
+   "It can grow a blade out of its arm, silence or blind you with a touch, and slip out of handcuffs.",
+   "Killing one is only the start. It can lie there and regenerate, and get up a minute or so later. Do not leave the body alone. The crematorium in the chapel ends it.",
+   "A face is not proof. Ask something only the real person would know, and look for bodies that have been half eaten.",
+   "If you are one: Devour works on somebody dead beside you, and needs you to stand still for twelve seconds. Extract takes a shape from the living without killing them. Change shape is slow and people will see it."
+  ]
+ },
+ {
+  "id": "thieves",
+  "title": "Thieves",
+  "about": [
+   "ThiefBeacon"
+  ],
+  "text": [
+   "A thief wants things, not blood. They cannot kill, and their hands are quick: you may not notice what left your pocket.",
+   "They leave a beacon somewhere out of the way and pile things beside it. Find the pile and you have found the thief's whole evening.",
+   "If you are one: open the Role page and pick two sets. Put the beacon down somewhere quiet. Anything beside it when the shift ends counts as yours, animals included, and so does whatever you carry."
+  ]
+ },
+ {
+  "id": "wizards",
+  "title": "Wizards and ninjas",
+  "about": [
+   "ClothingOuterWizardBlue",
+   "ClothingHeadHatWizardBlue",
+   "EnergyKatana",
+   "ClothingOuterSuitSpaceNinja",
+   "Mjollnir",
+   "SingularityHammer"
+  ],
+  "text": [
+   "A wizard in robe and hat has come to be remembered. Listen for the words: most spells are spoken aloud. Take the hat or the robe and the strongest of them stop working. Silence stops the spoken ones.",
+   "Do not stand in a group near one, and do not fight at arm's length. Shoot, and take turns.",
+   "A ninja has an errand list instead: doors, research, a charge, a message. The suit hides them from more than two steps away. Hit them once and it drops. Every trick runs on the suit's battery, which they refill from the station's power.",
+   "If you are either of these: buttons with a line under them want a target. Press the button, then tap where or whom."
+  ]
+ },
+ {
+  "id": "strangers",
+  "title": "Revenants and other company",
+  "about": [
+   "Ectoplasm"
+  ],
+  "text": [
+   "A revenant is an angry thing that nobody can see. It drinks what is left in the dead and the sleeping, and pays for tricks with it: broken lights, open lockers, dying machines. For a few seconds after each trick it is solid. That is when to hit it.",
+   "Do not leave bodies lying about. One shut in a morgue drawer is out of its reach.",
+   "Sometimes a second copy of somebody turns up. One of the two belongs here. Both will say it is them.",
+   "A skeleton may climb out of a locker. It has no orders at all. Some are good company."
+  ]
+ },
+ {
   "id": "dead",
   "title": "When the dead walk",
   "about": [

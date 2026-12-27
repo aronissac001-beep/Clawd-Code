@@ -66,8 +66,9 @@ export function personLayers(e: Person): Layer[] {
   if (e.c === 'ai') return [{ key: 'Mobs/Silicon/station_ai.rsi#base' }, { key: `Mobs/Silicon/station_ai.rsi#${e.d === 1 ? 'ai_dead' : e.d ? 'ai_unpowered' : 'ai'}`, glow: !e.d }];
   if (e.c) { const k = `Mobs/Silicon/Chassis/${e.c}.rsi#${e.c}`; return [{ key: k }, ...(e.d ? [] : [{ key: `${k}_e`, glow: true }])]; }
   const l = e.l, sex = l.body, out: Layer[] = [];
-  for (const p of [`torso_${sex}`, `head_${sex}`, 'r_arm', 'l_arm', 'r_leg', 'l_leg', 'l_foot', 'r_foot', 'l_hand', 'r_hand']) out.push({ key: `${PARTS}#${p}`, color: l.skin });
-  out.push({ key: 'Mobs/Customization/eyes.rsi#eyes', color: l.eyes });
+  if (e.bn) { for (const p of ['torso_m', 'head_m', 'r_arm', 'l_arm', 'r_leg', 'l_leg', 'l_foot', 'r_foot', 'l_hand', 'r_hand']) out.push({ key: `Mobs/Species/Skeleton/parts.rsi#${strip(`Mobs/Species/Skeleton/parts.rsi#${p}`) ? p : p.replace('_m', '')}` }); }
+  else for (const p of [`torso_${sex}`, `head_${sex}`, 'r_arm', 'l_arm', 'r_leg', 'l_leg', 'l_foot', 'r_foot', 'l_hand', 'r_hand']) out.push({ key: `${PARTS}#${p}`, color: l.skin });
+  if (!e.bn) out.push({ key: 'Mobs/Customization/eyes.rsi#eyes', color: l.eyes });
   for (const [slot, place] of WEAR) if (e.w[slot]) out.push(...worn(e.w[slot], slot, place));
   if (l.beard) out.push({ key: `Mobs/Customization/human_facial_hair.rsi#${l.beard}`, color: l.hairColor });
   if (l.hair) out.push({ key: `Mobs/Customization/human_hair.rsi#${l.hair}`, color: l.hairColor });
@@ -237,6 +238,8 @@ export class View {
         const [, x, y, a, d, kind] = m, g = new Graphics(), dx = Math.cos(a), dy = Math.sin(a);
         if (kind === 3) { g.moveTo(x, y).lineTo(x + dx * d, y + dy * d).stroke({ color: 0xff6a55, width: 0.09, cap: 'round' }).moveTo(x, y).lineTo(x + dx * d, y + dy * d).stroke({ color: 0xffe0d5, width: 0.035 }); this.effect(g, 0.2, (f) => { g.alpha = 1 - f; }); }
         else if (kind === 4) { for (let i = 0; i < 7; i++) g.circle(x + dx * (0.6 + i * 0.45) + Math.sin(i * 9) * 0.2, y + dy * (0.6 + i * 0.45) + Math.cos(i * 7) * 0.2, 0.16 + i * 0.045).fill({ color: 0xdfe9ea, alpha: 0.55 }); this.effect(g, 0.6, (f) => { g.alpha = 1 - f; }); }
+        else if (kind >= 5) { const ball = kind === 5; let px = x, py = y, age = 0; if (ball) g.circle(0, 0, 0.34).fill({ color: 0xff7a22, alpha: 0.4 }).circle(0, 0, 0.22).fill({ color: 0xffb347, alpha: 0.9 }).circle(0.03, 0, 0.11).fill(0xfff3c4); else for (let i = 0; i < 4; i++) g.poly([0, -0.035, 0.17, 0, 0, 0.035].map((v, j) => { const q = (i * Math.PI) / 2, xs = [0, 0.17, 0], ys = [-0.035, 0, 0.035], n = j >> 1; return j % 2 ? xs[n] * Math.sin(q) + ys[n] * Math.cos(q) : xs[n] * Math.cos(q) - ys[n] * Math.sin(q); })).fill(0xc8d2d6); g.position.set(x, y);
+          this.effect(g, 2.5, (_, dt) => { age += dt; px += dx * d * dt; py += dy * d * dt; g.position.set(px, py); g.rotation = ball ? a : age * 20; if (wallAt(Math.floor(px), Math.floor(py)) % 3 || st.opaque(Math.floor(px), Math.floor(py))) return true; for (const t of st.things.values()) if (t.human && t.id !== st.me && age > 0.08 && Math.hypot(t.x - px, t.y - py) < 0.4) return true; }); }
         else { let px = x, py = y; g.moveTo(-0.25, 0).lineTo(0.1, 0).stroke({ color: kind === 2 ? 0x74c8ff : 0xffd98a, width: 0.075, cap: 'round' }); g.rotation = a; g.position.set(x, y);
           this.effect(g, 0.9, (_, dt) => { px += dx * 30 * dt; py += dy * 30 * dt; g.position.set(px, py); if (wallAt(Math.floor(px), Math.floor(py)) % 3 || st.opaque(Math.floor(px), Math.floor(py))) return true; for (const t of st.things.values()) if (t.human && !(t.state & S.down) && t.id !== st.me && Math.hypot(t.x - px, t.y - py) < 0.35 && Math.hypot(px - x, py - y) > 0.8) return true; }); }
       }
@@ -280,7 +283,7 @@ export class View {
       if (/Weld|Bolted|Emergency|Pipe\b|MaintenancePanel/.test(k)) return;
       let state = l.state, id: string | undefined;
       if (/DoorVisualLayers.Base$/.test(k)) id = 'door'; else if (/DoorVisualLayers.BaseUnlit$/.test(k)) id = 'doorlight';
-      else if (/StorageVisualLayers.Door/.test(k)) id = 'lid'; else if (/StorageVisualLayers.Base/.test(k) && d.locker?.baseOpen) id = 'case'; else if (/LockVisualLayers/.test(k)) id = 'lock';
+      else if (/StorageVisualLayers.Door/.test(k)) id = 'lid'; else if (/StorageVisualLayers.Base/.test(k) && d.locker?.baseOpen) id = 'case'; else if (/LockVisualLayers/.test(k)) id = 'lock'; else if (k === 'Cooking') id = 'glow';
       else if (/PoweredLightLayers.Glow/.test(k)) id = 'glow'; else if (/PoweredLightLayers.Base/.test(k)) id = 'tube';
       else if (k === 'airAlarmState') id = 'alarm'; else if (l.glow) id = 'screen';
       if (d.id === 'GasVentPump' && state === 'vent_off') state = 'vent_out';
@@ -385,7 +388,7 @@ export class View {
         const [ux, uy] = [[off[0], -off[1]], [-off[0], off[1]], [-off[1], -off[0]], [off[1], off[0]]][dir];
         a.box.position.set(x + ux, y + uy); a.glow.position.copyFrom(a.box.position);
       }
-      if (a.alpha < 1) a.alpha = Math.min(1, a.alpha + dt * 8); a.box.alpha = a.alpha;
+      if (a.alpha < 1) a.alpha = Math.min(1, a.alpha + dt * 8); a.box.alpha = t.human && (t.extra as Person | null)?.ck ? a.alpha * 0.5 : a.alpha;
       if (this.plain) this.dropLamp(a); else this.light(a, t, st, x, y);
     }
     this.lightPic.visible = !this.plain; if (!this.plain) this.drawLight(st, x0, y0, x1, y1, self);

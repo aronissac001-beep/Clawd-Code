@@ -1,5 +1,7 @@
 // The whole station: entities, the tile grids they live on, and the containers
 // they can be inside. No browser or Node code is allowed in this folder.
+import type { Form, Gifts } from './gifts.ts';
+import type { Ghost } from './revenant.ts';
 import type { Nuke } from './ops.ts';
 import type { Rift, Wits } from './beasts.ts';
 import type { Level, Story } from './office.ts';
@@ -45,6 +47,8 @@ export interface Body {
   /** Not on the crew list: somebody who came from outside. */ guest?: true; name: string; job: string; look: Look; hands: [Eid, Eid]; active: 0 | 1; slots: Record<string, Eid>;
   /** Made of metal: which kind, what is left in its battery, where the AI is looking, laws of its own, not yet chosen a kind, which camera they are watching. */
   chassis?: string; /** Not a person at all: which creature, what is on its mind, somebody is playing it, when it died, running from something. */ beast?: string; wits?: Wits; played?: boolean; diedBeast?: number; fled?: number; power?: number; eye?: { x: number; y: number }; laws?: Law[]; fresh?: boolean; cam?: Eid;
+  /** What only they can do; not to be seen from afar; out of the world until; the face they wear; cannot do harm; nothing but bones; already eaten. */
+  gifts?: Gifts; cloak?: boolean; phase?: number; guise?: Form; mild?: boolean; bones?: boolean; eaten?: boolean; /** Cremated. */ ash?: boolean; ghost?: Ghost;
   downUntil: number; seat: Eid; inside: Eid; pulling: Eid; ui: Eid; wiring?: Eid; resistAt: number; standAt: number;
   slideX: number; slideY: number; slideUntil: number; stepped: number; lookVer: number; invVer: number; nextUse: number;
   /** Handcuffs in place, whose blood is on them, and what is under their skin. */
@@ -60,12 +64,12 @@ export const DOOR = { closed: 0, opening: 1, open: 2, closing: 3 } as const;
 export interface Ent {
   id: Eid; p: string; def: Proto; x: number; y: number; dir: number;
   holder: Eid; slot: string; gx: number; gy: number; rot: number;
-  body?: Body; door?: DoorState; rift?: Rift; locker?: { open: boolean; locked: boolean };
+  body?: Body; door?: DoorState; rift?: Rift; locker?: { open: boolean; locked: boolean; /** What goes in here comes out of another. */ warp?: boolean };
   /** Built into this body and not to be parted from it; a door the AI has put current through. */ fixed?: Eid; live?: boolean; items?: Eid[]; loom?: Loom; hidden?: Record<string, number>; parts?: Record<string, number>; reader?: string[][]; stock?: Record<string, number>; busyUntil?: number;
   on?: boolean; broken?: boolean; text?: string; count?: number; idName?: string; idJob?: string; access?: string[];
   fly?: { vx: number; vy: number; left: number }; pulledBy?: Eid; color?: string; still?: boolean;
   /** Damage taken so far, and how far along its next building step is. */
-  hurt?: number; work?: number;
+  hurt?: number; work?: number; /** Burning until then, and by whose hand. */ pyre?: [number, Eid];
   /** False when a machine that needs power has none. */
   powered?: boolean; charge?: number; air?: Mix; valve?: boolean; mode?: number; level?: number; welded?: boolean;
   /** Rounds left in a magazine or tube. */
@@ -114,7 +118,8 @@ export class World {
   ents = new Map<Eid, Ent>();
   bodies = new Set<Eid>();
   /** Animals and worse, never counted among the crew; tears in space; and fire on its way somewhere. */
-  beasts = new Set<Eid>(); rifts = new Set<Eid>(); flames: { x: number; y: number; vx: number; vy: number; at: number; left: number; by: Eid }[] = [];
+  beasts = new Set<Eid>(); rifts = new Set<Eid>(); flames: { x: number; y: number; vx: number; vy: number; at: number; left: number; by: Eid; ball?: boolean }[] = [];
+  jammers = new Set<Eid>(); /** Those with gifts, and things that will not be here long. */ gifted = new Set<Eid>(); fleeting = new Map<Eid, number>(); /** Fires with a door on. */ pyres = new Set<Eid>();
   doors = new Set<Eid>();
   moving = new Set<Eid>(); // thrown or dragged things
   servers = new Set<Eid>();
@@ -195,7 +200,7 @@ export class World {
     if (t.under !== undefined && t.under !== this.under[k]) { this.under[k] = t.under; this.rewire = true; }
     if (t.floor !== undefined) { this.floor[k] = t.floor ? this.map.floors.indexOf(t.floor) + 1 : 0; this.gas.setSpace(k, !this.floor[k] || t.floor === 'Lattice'); }
     const now = this.wallKind[k];
-    if (was !== now) { this.airtight(k); const d = now === 1 ? 1 : 0; if (this.dark[k] !== d) { this.dark[k] = d; this.sightVer++; } }
+    if (was !== now) { this.airtight(k); this.relight(k); }
     this.mark(k);
   }
   /** Carries tiles, air and all, `off` places along. The places they came from are left to space. */
@@ -228,6 +233,9 @@ export class World {
   /** Stops sight: solid walls, and closed doors without glass. */
   opaque = (tx: number, ty: number): boolean => this.inside(tx, ty) && this.dark[this.at(tx, ty)] > 0;
   private dark!: Uint8Array;
+  /** Smoke, by tile: how many clouds of it. */ private fog = new Map<number, number>();
+  haze(k: number, n: number) { const v = (this.fog.get(k) ?? 0) + n; if (v > 0) this.fog.set(k, v); else this.fog.delete(k); this.relight(k); }
+  private relight(k: number) { const d = this.doorAt(k % this.w, Math.floor(k / this.w)), v = this.wallKind[k] === 1 || this.fog.has(k) || (d && d.def.occluder !== false && (d.door!.state === DOOR.closed || d.door!.state === DOOR.closing)) ? 1 : 0; if (this.dark[k] !== v) { this.dark[k] = v; this.sightVer++; } }
   /** Goes up whenever a door changes what can be seen, so views can be cached. */
   sightVer = 0;
   on(tx: number, ty: number): Iterable<Eid> { return (this.inside(tx, ty) && this.buckets[this.at(tx, ty)]) || []; }
@@ -237,7 +245,7 @@ export class World {
 
   private isSolidNow(e: Ent): boolean {
     if (e.door) return e.door.state !== DOOR.open; // SS14: passable only once the opening delay has passed
-    if (e.pulledBy || e.locker?.open) return false;
+    if (e.pulledBy || (e.locker?.open && !e.def.locker!.tray)) return false;
     return isSolid(e.def);
   }
   private solidMark = new Map<Eid, number>();
@@ -245,7 +253,7 @@ export class World {
   refreshSolid(e: Ent) {
     if (e.door) {
       const k = this.at(Math.floor(e.x), Math.floor(e.y)), v = e.def.occluder !== false && (e.door.state === DOOR.closed || e.door.state === DOOR.closing) ? 1 : 0;
-      if (this.dark[k] !== v) { this.dark[k] = v; this.sightVer++; }
+      const dim = v || this.fog.has(k) || this.wallKind[k] === 1 ? 1 : 0; if (this.dark[k] !== dim) { this.dark[k] = dim; this.sightVer++; }
       this.gas.setOpen(k, this.ents.has(e.id) && e.door.state !== DOOR.open && e.door.state !== DOOR.opening ? false : !this.wallAt(Math.floor(e.x), Math.floor(e.y)));
     }
     const was = this.solidMark.get(e.id);
@@ -272,7 +280,7 @@ export class World {
     const e: Ent = { id: this.nextId++, p, def, x, y, dir, holder: 0, slot: '', gx: 0, gy: 0, rot: 0 };
     this.ents.set(e.id, e);
     if (def.door) { e.door = { state: def.door.firelock ? DOOR.open : DOOR.closed, until: 0, denyUntil: 0 }; this.doors.add(e.id); }
-    if (def.locker) { e.locker = { open: false, locked: def.lock?.locked ?? false }; e.items = []; }
+    if (def.locker) { if (def.locker.tray) e.still = true; e.locker = { open: false, locked: def.lock?.locked ?? false }; e.items = []; }
     if (def.storage) e.items = [];
     if (def.vending) e.stock = { ...def.vending.stock };
     if (def.light) e.on = def.light.on;
@@ -497,7 +505,7 @@ export class World {
     const b = e.body!; if (b.chassis || b.beast) return b.name;
     const hidden = ['mask', 'head'].some((s) => { const c = this.get(b.slots[s])?.def.hidesFace; return c === 'full'; }) ||
       (['mask', 'head', 'eyes'].map((s) => this.get(b.slots[s])?.def.hidesFace).filter((c) => c && c !== 'none').length > 1);
-    return hidden ? this.wornId(e)?.idName ?? 'Unknown' : b.name;
+    return hidden ? this.wornId(e)?.idName ?? 'Unknown' : b.guise?.name ?? b.name;
   }
   /** Whether a door, locker or panel gives way to somebody. */
   opens(e: Ent, t: Ent, reader = t.reader ?? t.def.reader): boolean { return !!t.emagged || (!!t.loom && out(this, t, 'access')) || this.allowed(e, reader); }

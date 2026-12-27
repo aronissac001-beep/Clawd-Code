@@ -32,6 +32,7 @@ Refused because the licence is not CC0, CC-BY or CC-BY-SA:
 - Objects/Consumable/Drinks/glass_coupe_shape.rsi: CC-BY-NC-SA-4.0
 - Objects/Consumable/Drinks/glue-tube.rsi: CC-BY-NC-SA-4.0
 - Objects/Consumable/Drinks/lube-tube.rsi: CC-BY-NC-SA-4.0
+- Objects/Weapons/Melee/fireaxe.rsi: CC-BY-NC-SA-3.0
 - Objects/Fun/Foam/foam_grenade.rsi: CC-BY-NC-SA-3.0
 - Mobs/Animals/scurret/scurret.rsi: CC-BY-NC-SA-3.0
 - Objects/Tools/omnitool.rsi: CC-BY-NC-SA-3.0

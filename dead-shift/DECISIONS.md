@@ -91,3 +91,12 @@
 | Crew bots know operatives by their red suits | It is what a player would see, and nothing else tells them |
 | Paper that can be eaten is read first when used in the hand | A masked operative could not read the code |
 | Jaws of life open powered doors slowly, and the Undersigned's also force bolts, at SS14's speeds | They did nothing to a door with power |
+| Side roles are rolled beside the main threat, and paid from the same budget | SS14 does the same; asking for one by name runs it alone |
+| Visitors arrive as bots unless a ghost takes the offer, or somebody asked for the role alone | There may be no ghosts in a solo game |
+| Cloaked and unseen beings are left out of the data sent, not only out of the picture | A changed client must not find them |
+| An arm blade cannot leave the hand by any route | It is an arm |
+| A cremated body stays in the round as a record, out of the world | Its owner, orders and result are still needed at the end |
+| Drawers in the morgue slide out southward, so the room was redrawn to leave space for the trays | SS14 does the same |
+| Security carries spare magazines on the office table, and bots reload, share them and use the charger | They had never reloaded at all, and lost to half a dozen slimes |
+| The clone keeps the first one's orders as well as their face | SS14's paradox clone copies objectives |
+| A bot thief looks in lockers, then on tables, then in pockets | Least noticed first |

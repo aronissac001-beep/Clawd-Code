@@ -14,6 +14,7 @@
   "hunter": { "like": "tarantula" }, "guard": { "like": "tarantula" }, "clownSpider": { "like": "tarantula", "voice": "horn" },
   "carp": { "side": "fish", "way": "hunt", "ghost": "Follow the dragon. Bite everything else.", "says": ["Glub.", "Gnash!"] },
   "shark": { "like": "carp" },
+  "revenant": { "side": "haunt", "way": "haunt", "ghost": "Drink what is left of people. Spoil everybody's evening.", "voice": "ethereal", "speaks": true, "crit": 100, "dead": 300 },
   "dragon": { "side": "fish", "way": "dragon", "ghost": "Open three rifts aboard and keep them open. Eat whoever objects.", "voice": "roar", "speaks": true, "big": true },
   "ratKing": { "side": "rats", "way": "king", "ghost": "Eat, raise an army of rats, and rule a corner of the station.", "voice": "squeak", "speaks": true, "big": true, "named": true },
   "rat": { "side": "rats", "way": "servant", "ghost": "Do what the king says.", "voice": "squeak", "says": ["Da boss!", "Cheese!", "Squeak!"], "small": true },
@@ -52,6 +53,7 @@
  },
  "say": {
   "dragon": "You are a space dragon. Open a rift aboard the station, guard it until it is charged, then open two more. If five minutes pass without a rift you will come apart. Lose one and you will be weak for a while.",
+  "revenant": "You are a revenant. Nobody can see, hear or touch you, and walls are nothing to you. Find the dead and the sleeping and drink what is left in them. What you drink pays for your tricks. Every trick makes you solid for a few seconds, and then they can hurt you.",
   "ratKing": "You are the rat king. Eat to grow stronger. Every rat you raise costs you some of what you have eaten.",
   "beast": "You are {a}. {what}",
   "rift": "A rift is tearing itself open in {where}. It must be broken before it is complete. Expect teeth.",

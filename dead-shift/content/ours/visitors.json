@@ -1,0 +1,1209 @@
+{
+ "comment": "People who are neither crew nor the Undersigned's: what they are told, what they can buy and what they can do. Costs, cooldowns, ranges and amounts are SS14's (thief.yml, wizard spellbook, ninja.yml, changeling catalogue); names and words are ours. at: self needs no target, spot a place, body somebody, touch something within reach.",
+ "kinds": {
+  "thief": {
+   "call": "You have light fingers",
+   "you": "You are a thief.",
+   "tag": "Thief",
+   "title": "Thief",
+   "coin": [
+    "pick",
+    "picks"
+   ],
+   "text": "You came aboard for the pay and stayed for everything that was not nailed down. Collect what is on your list. What lies beside your beacon when the shift ends counts as yours. You are no killer: you could not hurt anybody if you tried."
+  },
+  "clone": {
+   "call": "You are not the first",
+   "you": "You are the other one.",
+   "tag": "Paradox clone",
+   "title": "Paradox clone",
+   "ghost": "Replace the one you were copied from.",
+   "coin": [
+    "",
+    ""
+   ],
+   "text": "Something went wrong with time, and here you are: the same face, the same card, the same memories up to an hour ago. There can only be one of you. Then carry on as if nothing had happened."
+  },
+  "skeleton": {
+   "call": "You have been in there a long time",
+   "you": "You are a skeleton.",
+   "tag": "Skeleton",
+   "title": "Skeleton",
+   "ghost": "Come out of the closet.",
+   "coin": [
+    "",
+    ""
+   ],
+   "text": "You were somebody once, and somebody forgot you in a locker. You need no air and you do not bleed, but a good blunt blow will scatter you. Nobody has told you what to do. You decide."
+  },
+  "wizard": {
+   "call": "You have mastered the art",
+   "you": "You are a wizard.",
+   "tag": "Wizard",
+   "title": "Wizard",
+   "ghost": "Ten points of magic and no supervision.",
+   "coin": [
+    "spell point",
+    "spell points"
+   ],
+   "text": "The guild considers this station a suitable place for your practical exam. Choose your spells, make an impression, and try to live through it. Most spells need your hat and your robe, and all of them need your voice."
+  },
+  "ninja": {
+   "call": "The clan has work for you",
+   "you": "You are a ninja.",
+   "tag": "Ninja",
+   "title": "Ninja",
+   "ghost": "Unseen in, unseen out.",
+   "coin": [
+    "",
+    ""
+   ],
+   "text": "Your suit hides you, your gloves open what is closed, and your blade comes when it is called. All of it runs on the suit's battery, so feed it from the station's power as you go. Do your work, leave few bodies, and stay alive."
+  },
+  "ling": {
+   "call": "You are wearing somebody",
+   "you": "You are a changeling.",
+   "tag": "Changeling",
+   "title": "Changeling",
+   "ghost": "Wear a face. Collect more.",
+   "coin": [
+    "DNA",
+    "DNA"
+   ],
+   "text": "There is nobody behind this face but you. Eat the dead and their shapes are yours to wear. Whatever kills you will only slow you down, unless they burn what is left or never let you up."
+  }
+ },
+ "thief": {
+  "each": 20,
+  "max": 3,
+  "picks": 2,
+  "range": 1.6,
+  "strip": 2,
+  "maxDifficulty": 2.5,
+  "tries": 10,
+  "big": 0.7
+ },
+ "skeleton": {
+  "mod": {
+   "Blunt": 1.5,
+   "Cold": 0,
+   "Poison": 0,
+   "Radiation": 0,
+   "Asphyxiation": 0,
+   "Bloodloss": 0,
+   "Cellular": 0
+  }
+ },
+ "wizard": {
+  "points": 10
+ },
+ "ninja": {
+  "cell": 360,
+  "drain": 1.8,
+  "stars": 3,
+  "kills": 3,
+  "doors": [
+   15,
+   40
+  ],
+  "recall": 3.6,
+  "stun": 36
+ },
+ "ling": {
+  "each": 15,
+  "max": 3,
+  "from": [
+   240,
+   420
+  ],
+  "dna": 50,
+  "chem": 100,
+  "gain": 0.5,
+  "maxDifficulty": 8,
+  "devour": [
+   2,
+   10
+  ],
+  "bite": {
+   "Slash": 15,
+   "Piercing": 15
+  },
+  "eat": {
+   "Slash": 60,
+   "Piercing": 60,
+   "Caustic": 100
+  },
+  "worth": 10,
+  "tough": 0.9,
+  "become": 4,
+  "stasis": [
+   30,
+   0.15,
+   60
+  ]
+ },
+ "jobs": {
+  "Wizard": {
+   "name": "Wizard",
+   "equipment": {
+    "jumpsuit": "ClothingUniformJumpsuitColorDarkBlue",
+    "back": "ClothingBackpack",
+    "ears": "ClothingHeadsetAltWizard",
+    "shoes": "ClothingShoesSandalsBrown"
+   },
+   "sets": [
+    [
+     "ClothingOuterWizardBlue",
+     "ClothingHeadHatWizardBlue"
+    ],
+    [
+     "ClothingOuterWizardRed",
+     "ClothingHeadHatWizardRed"
+    ],
+    [
+     "ClothingOuterWizardViolet",
+     "ClothingHeadHatWizardViolet"
+    ]
+   ]
+  },
+  "Ninja": {
+   "name": "Ninja",
+   "equipment": {
+    "jumpsuit": "ClothingUniformJumpsuitNinja",
+    "back": "ClothingBackpackSatchelNinja",
+    "mask": "ClothingMaskNinja",
+    "head": "ClothingHeadHelmetSpaceNinja",
+    "eyes": "ClothingEyesVisorNinja",
+    "gloves": "ClothingHandsGlovesSpaceNinja",
+    "outer": "ClothingOuterSuitSpaceNinja",
+    "shoes": "ClothingShoesSpaceNinja",
+    "ears": "ClothingHeadsetNinja"
+   }
+  },
+  "Stranger": {
+   "name": "Stranger",
+   "equipment": {
+    "jumpsuit": "ClothingUniformJumpsuitColorGrey",
+    "back": "ClothingBackpack",
+    "shoes": "ClothingShoesColorBlack",
+    "ears": "ClothingHeadsetGrey"
+   }
+  },
+  "Skeleton": {
+   "name": "Skeleton",
+   "equipment": {}
+  }
+ },
+ "revenant": {
+  "max": 75,
+  "more": 10,
+  "gain": 0.5,
+  "hurt": 0.75,
+  "search": 2.5,
+  "eat": 5,
+  "yield": [
+   35,
+   80
+  ],
+  "goal": 200,
+  "speed": 6,
+  "glass": 60,
+  "tricks": {
+   "defile": {
+    "name": "Defile",
+    "cost": 30,
+    "cool": 15,
+    "learn": 10,
+    "range": 3.5,
+    "still": 1,
+    "seen": 4
+   },
+   "overload": {
+    "name": "Overload lights",
+    "cost": 40,
+    "cool": 20,
+    "learn": 25,
+    "range": 5,
+    "still": 3,
+    "seen": 8
+   },
+   "malfunction": {
+    "name": "Malfunction",
+    "cost": 60,
+    "cool": 20,
+    "learn": 125,
+    "range": 3.5,
+    "still": 2,
+    "seen": 8
+   }
+  }
+ },
+ "jammer": {
+  "range": 6
+ },
+ "wares": [
+  {
+   "id": "setTools",
+   "for": "thief",
+   "name": "Toolmaker's set",
+   "desc": "An experimental welder, meson glasses, insulated gloves, jaws of life, a signaller, a multitool and two charges.",
+   "cost": 1,
+   "cat": "Kits",
+   "items": [
+    "WelderIndustrialAdvanced",
+    "ClothingEyesGlassesMeson",
+    "ClothingHandsGlovesColorYellow",
+    "JawsOfLife",
+    "RemoteSignaller",
+    "Multitool",
+    "C4",
+    "C4"
+   ],
+   "stock": 1
+  },
+  {
+   "id": "setChem",
+   "for": "thief",
+   "name": "Chemist's set",
+   "desc": "Ephedrine, a very good soap, a syringe and a shaker.",
+   "cost": 1,
+   "cat": "Kits",
+   "items": [
+    "ChemistryBottleEphedrine",
+    "SoapOmega",
+    "Syringe",
+    "DrinkShaker"
+   ],
+   "stock": 1
+  },
+  {
+   "id": "setSyndie",
+   "for": "thief",
+   "name": "Borrowed set",
+   "desc": "A cryptographic sequencer, an access breaker, a lighter and cigarettes the Undersigned will not miss.",
+   "cost": 1,
+   "cat": "Kits",
+   "items": [
+    "Emag",
+    "AccessBreaker",
+    "Lighter",
+    "CigPackSyndicate"
+   ],
+   "stock": 1
+  },
+  {
+   "id": "setSleep",
+   "for": "thief",
+   "name": "Sleeper's set",
+   "desc": "Two bottles of nocturine, a hypopen and a tank of laughing gas.",
+   "cost": 1,
+   "cat": "Kits",
+   "items": [
+    "ChemistryBottleNocturine",
+    "ChemistryBottleNocturine",
+    "HypopenBox",
+    "NitrousOxideTankFilled"
+   ],
+   "stock": 1
+  },
+  {
+   "id": "setTalk",
+   "for": "thief",
+   "name": "Listener's set",
+   "desc": "The key to every radio channel, and a pen that signs anything.",
+   "cost": 1,
+   "cat": "Kits",
+   "items": [
+    "EncryptionKeyStationMaster",
+    "CyberPen"
+   ],
+   "stock": 1
+  },
+  {
+   "id": "setSmoke",
+   "for": "thief",
+   "name": "Vanishing set",
+   "desc": "Four smoke grenades and a radio jammer.",
+   "cost": 1,
+   "cat": "Kits",
+   "items": [
+    "SmokeGrenade",
+    "SmokeGrenade",
+    "SmokeGrenade",
+    "SmokeGrenade",
+    "RadioJammer"
+   ],
+   "stock": 1
+  },
+  {
+   "id": "fireball",
+   "for": "wizard",
+   "name": "Fireball",
+   "desc": "Throws a ball of fire that bursts on whatever it meets. Buy it again to throw them faster.",
+   "cost": 2,
+   "cat": "Offence",
+   "gift": "fireball",
+   "stock": 3
+  },
+  {
+   "id": "smite",
+   "for": "wizard",
+   "name": "Smite",
+   "desc": "One touch, and there is nothing left of them. Needs the robe and hat.",
+   "cost": 3,
+   "cat": "Offence",
+   "gift": "smite",
+   "stock": 1
+  },
+  {
+   "id": "slip",
+   "for": "wizard",
+   "name": "Slip",
+   "desc": "Takes the floor from under somebody you can see.",
+   "cost": 2,
+   "cat": "Offence",
+   "gift": "slip",
+   "stock": 1
+  },
+  {
+   "id": "repulse",
+   "for": "wizard",
+   "name": "Repulse",
+   "desc": "Throws everybody and everything near you away.",
+   "cost": 2,
+   "cat": "Defence",
+   "gift": "repulse",
+   "stock": 1
+  },
+  {
+   "id": "wall",
+   "for": "wizard",
+   "name": "Force wall",
+   "desc": "Three paces of wall that only you wanted there, for ten seconds.",
+   "cost": 3,
+   "cat": "Defence",
+   "gift": "wall",
+   "stock": 1
+  },
+  {
+   "id": "smoke",
+   "for": "wizard",
+   "name": "Smoke",
+   "desc": "A cloud nobody can see through.",
+   "cost": 1,
+   "cat": "Defence",
+   "gift": "smoke",
+   "stock": 1
+  },
+  {
+   "id": "blink",
+   "for": "wizard",
+   "name": "Blink",
+   "desc": "You are over there now.",
+   "cost": 1,
+   "cat": "Movement",
+   "gift": "blink",
+   "stock": 1
+  },
+  {
+   "id": "jaunt",
+   "for": "wizard",
+   "name": "Ethereal jaunt",
+   "desc": "For a few seconds you are not anywhere. Walls do not mind. Buy it again to stay away longer.",
+   "cost": 2,
+   "cat": "Movement",
+   "gift": "jaunt",
+   "stock": 3
+  },
+  {
+   "id": "swap",
+   "for": "wizard",
+   "name": "Void applause",
+   "desc": "Clap, and change places with somebody you can see.",
+   "cost": 1,
+   "cat": "Movement",
+   "gift": "swap",
+   "stock": 1
+  },
+  {
+   "id": "knock",
+   "for": "wizard",
+   "name": "Knock",
+   "desc": "Every door and locker around you comes open.",
+   "cost": 1,
+   "cat": "Utility",
+   "gift": "knock",
+   "stock": 1
+  },
+  {
+   "id": "charge",
+   "for": "wizard",
+   "name": "Charge",
+   "desc": "Fills up whatever you are holding.",
+   "cost": 1,
+   "cat": "Utility",
+   "gift": "charge",
+   "stock": 1
+  },
+  {
+   "id": "recall",
+   "for": "wizard",
+   "name": "Item recall",
+   "desc": "Mark what you hold. From then on it comes when you call.",
+   "cost": 1,
+   "cat": "Utility",
+   "gift": "recall",
+   "stock": 1
+  },
+  {
+   "id": "mjollnir",
+   "for": "wizard",
+   "name": "Mjollnir",
+   "desc": "A hammer that throws people across the room and leaves them there.",
+   "cost": 2,
+   "cat": "Weapons",
+   "items": [
+    "Mjollnir"
+   ],
+   "stock": 1
+  },
+  {
+   "id": "singularity",
+   "for": "wizard",
+   "name": "Singularity hammer",
+   "desc": "A hammer that drags everybody near towards the next blow.",
+   "cost": 2,
+   "cat": "Weapons",
+   "items": [
+    "SingularityHammer"
+   ],
+   "stock": 1
+  },
+  {
+   "id": "armblade",
+   "for": "ling",
+   "name": "Armblade",
+   "desc": "Your arm becomes a blade that cuts people and opens doors. Again to put it away.",
+   "cost": 20,
+   "cat": "Combat",
+   "gift": "armblade",
+   "stock": 1
+  },
+  {
+   "id": "sting",
+   "for": "ling",
+   "name": "Extraction sting",
+   "desc": "Takes a copy of somebody who is still using it. They will not notice.",
+   "cost": 10,
+   "cat": "Stings",
+   "gift": "sting",
+   "stock": 1
+  },
+  {
+   "id": "blind",
+   "for": "ling",
+   "name": "Blinding sting",
+   "desc": "They see nothing for twenty seconds.",
+   "cost": 10,
+   "cat": "Stings",
+   "gift": "blind",
+   "stock": 1
+  },
+  {
+   "id": "cryo",
+   "for": "ling",
+   "name": "Cryogenic sting",
+   "desc": "Ice in the blood. They slow to a crawl.",
+   "cost": 15,
+   "cat": "Stings",
+   "gift": "cryo",
+   "stock": 1
+  },
+  {
+   "id": "lethal",
+   "for": "ling",
+   "name": "Lethal sting",
+   "desc": "Poison, enough to put most people on the floor.",
+   "cost": 10,
+   "cat": "Stings",
+   "gift": "lethal",
+   "stock": 1
+  },
+  {
+   "id": "hush",
+   "for": "ling",
+   "name": "Silencing sting",
+   "desc": "They cannot say a word for fifty seconds.",
+   "cost": 15,
+   "cat": "Stings",
+   "gift": "hush",
+   "stock": 1
+  },
+  {
+   "id": "bleed",
+   "for": "ling",
+   "name": "Haemorrhage sting",
+   "desc": "Their blood forgets how to stay in.",
+   "cost": 15,
+   "cat": "Stings",
+   "gift": "bleed",
+   "stock": 1
+  },
+  {
+   "id": "camo",
+   "for": "ling",
+   "name": "Camouflage",
+   "desc": "Your skin takes the colour of whatever is behind it. Buy it again to spend less on it.",
+   "cost": 15,
+   "cat": "Stealth",
+   "gift": "camo",
+   "stock": 3
+  },
+  {
+   "id": "acid",
+   "for": "ling",
+   "name": "Biodegrade",
+   "desc": "Eats through handcuffs and locker doors.",
+   "cost": 10,
+   "cat": "Utility",
+   "gift": "acid",
+   "stock": 1
+  },
+  {
+   "id": "mend",
+   "for": "ling",
+   "name": "Rapid recovery",
+   "desc": "Closes wounds, puts out poison and makes blood. Buy it again for more of it.",
+   "cost": 10,
+   "cat": "Utility",
+   "gift": "mend",
+   "stock": 3
+  }
+ ],
+ "gifts": {
+  "fireball": {
+   "name": "Fireball",
+   "at": "spot",
+   "cool": [
+    15,
+    10,
+    8
+   ],
+   "robe": true,
+   "say": "Ignis volat!",
+   "blast": {
+    "type": "Default",
+    "total": 200,
+    "slope": 6,
+    "max": 40,
+    "vacuum": false,
+    "layers": 0,
+    "tiles": 0
+   },
+   "heat": 10,
+   "fire": 2,
+   "speed": 12,
+   "sound": "fireball"
+  },
+  "smite": {
+   "name": "Smite",
+   "at": "touch",
+   "cool": [
+    90
+   ],
+   "robe": true,
+   "say": "Finis tibi!"
+  },
+  "slip": {
+   "name": "Slip",
+   "at": "body",
+   "cool": [
+    60
+   ],
+   "range": 10,
+   "say": "Cave solum!"
+  },
+  "wall": {
+   "name": "Force wall",
+   "at": "self",
+   "cool": [
+    15
+   ],
+   "say": "Murus esto!",
+   "last": 10
+  },
+  "repulse": {
+   "name": "Repulse",
+   "at": "self",
+   "cool": [
+    40
+   ],
+   "robe": true,
+   "say": "Procul abi!",
+   "range": 5,
+   "speed": 10
+  },
+  "smoke": {
+   "name": "Smoke",
+   "at": "self",
+   "cool": [
+    10
+   ],
+   "say": "Fumus!",
+   "units": 62,
+   "last": 10
+  },
+  "blink": {
+   "name": "Blink",
+   "at": "spot",
+   "cool": [
+    10
+   ],
+   "range": 16
+  },
+  "swap": {
+   "name": "Void applause",
+   "at": "body",
+   "cool": [
+    15
+   ],
+   "range": 16
+  },
+  "knock": {
+   "name": "Knock",
+   "at": "self",
+   "cool": [
+    10
+   ],
+   "say": "Aperite omnes!",
+   "range": 4
+  },
+  "charge": {
+   "name": "Charge",
+   "at": "self",
+   "cool": [
+    30
+   ],
+   "say": "Plenum!"
+  },
+  "jaunt": {
+   "name": "Jaunt",
+   "at": "self",
+   "cool": [
+    30,
+    25,
+    20
+   ],
+   "robe": true,
+   "last": [
+    3,
+    4,
+    5
+   ]
+  },
+  "recall": {
+   "name": "Recall",
+   "at": "self",
+   "cool": [
+    10
+   ],
+   "say": "Ad me redi!"
+  },
+  "cloak": {
+   "name": "Cloak",
+   "at": "toggle",
+   "cool": [
+    5
+   ]
+  },
+  "pulse": {
+   "name": "Pulse",
+   "at": "self",
+   "cool": [
+    1
+   ],
+   "juice": 180,
+   "range": 6,
+   "drain": 100000,
+   "sec": 60
+  },
+  "dash": {
+   "name": "Dash",
+   "at": "spot",
+   "cool": [
+    4
+   ],
+   "range": 8
+  },
+  "blade": {
+   "name": "Call blade",
+   "at": "self",
+   "cool": [
+    1
+   ]
+  },
+  "star": {
+   "name": "Star",
+   "at": "spot",
+   "cool": [
+    0.75
+   ],
+   "juice": 14,
+   "harm": {
+    "Slash": 8,
+    "Piercing": 10
+   },
+   "stamina": 40
+  },
+  "gloves": {
+   "name": "Gloves",
+   "at": "touch",
+   "cool": [
+    1
+   ]
+  },
+  "devour": {
+   "name": "Devour",
+   "at": "touch",
+   "cool": [
+    1
+   ]
+  },
+  "become": {
+   "name": "Change shape",
+   "at": "form",
+   "cool": [
+    2
+   ]
+  },
+  "stasis": {
+   "name": "Regenerate",
+   "at": "self",
+   "cool": [
+    1
+   ],
+   "dead": true
+  },
+  "armblade": {
+   "name": "Armblade",
+   "at": "toggle",
+   "cool": [
+    2
+   ]
+  },
+  "sting": {
+   "name": "Extract",
+   "at": "touch",
+   "cool": [
+    20
+   ],
+   "juice": 50
+  },
+  "blind": {
+   "name": "Blind",
+   "at": "touch",
+   "cool": [
+    10
+   ],
+   "juice": 30,
+   "sec": 20
+  },
+  "cryo": {
+   "name": "Freeze",
+   "at": "touch",
+   "cool": [
+    10
+   ],
+   "juice": 30,
+   "chem": {
+    "Fresium": 10
+   }
+  },
+  "lethal": {
+   "name": "Poison",
+   "at": "touch",
+   "cool": [
+    10
+   ],
+   "juice": 50,
+   "chem": {
+    "Lead": 7.5
+   }
+  },
+  "hush": {
+   "name": "Silence",
+   "at": "touch",
+   "cool": [
+    10
+   ],
+   "juice": 30,
+   "sec": 50
+  },
+  "bleed": {
+   "name": "Haemorrhage",
+   "at": "touch",
+   "cool": [
+    10
+   ],
+   "juice": 30,
+   "chem": {
+    "Hemorrhinol": 10
+   }
+  },
+  "camo": {
+   "name": "Camouflage",
+   "at": "toggle",
+   "cool": [
+    5
+   ],
+   "upkeep": [
+    1.5,
+    1,
+    0.5
+   ]
+  },
+  "acid": {
+   "name": "Biodegrade",
+   "at": "self",
+   "cool": [
+    10
+   ],
+   "juice": 20
+  },
+  "mend": {
+   "name": "Recover",
+   "at": "self",
+   "cool": [
+    10
+   ],
+   "juice": 10,
+   "heal": {
+    "Heat": -2,
+    "Shock": -2,
+    "Cold": -2,
+    "Caustic": -2,
+    "Poison": -4,
+    "Radiation": -4,
+    "Asphyxiation": -4,
+    "Bloodloss": -4,
+    "Blunt": -6,
+    "Slash": -6,
+    "Piercing": -6
+   },
+   "times": [
+    5,
+    7,
+    10
+   ]
+  }
+ },
+ "take": [
+  {
+   "what": "^ClothingNeckCloak(?!Trans)",
+   "name": "cloaks of office",
+   "n": [
+    3,
+    6
+   ],
+   "hard": 1.5,
+   "not": []
+  },
+  {
+   "what": "^RubberStamp",
+   "name": "rubber stamps",
+   "n": [
+    5,
+    8
+   ],
+   "hard": 1.0,
+   "not": []
+  },
+  {
+   "what": "^DoorRemote",
+   "name": "door remotes",
+   "n": [
+    2,
+    5
+   ],
+   "hard": 1.5,
+   "not": []
+  },
+  {
+   "what": "^TechnologyDisk",
+   "name": "technology disks",
+   "n": [
+    5,
+    15
+   ],
+   "hard": 0.8,
+   "not": [
+    "Scientist"
+   ]
+  },
+  {
+   "what": "IDCard$",
+   "name": "identity cards",
+   "n": [
+    5,
+    10
+   ],
+   "hard": 0.7,
+   "not": [
+    "CargoTechnician",
+    "SalvageSpecialist"
+   ]
+  },
+  {
+   "what": "^WeaponPistol",
+   "name": "service pistols",
+   "n": [
+    2,
+    5
+   ],
+   "hard": 1.2,
+   "not": [
+    "SecurityOfficer",
+    "SecurityCadet"
+   ]
+  },
+  {
+   "what": "^ForensicScanner$",
+   "name": "the forensic scanner",
+   "n": [
+    1,
+    1
+   ],
+   "hard": 1,
+   "not": [
+    "Detective"
+   ]
+  },
+  {
+   "what": "^FlippoEngravedLighter$",
+   "name": "the engraved lighter",
+   "n": [
+    1,
+    1
+   ],
+   "hard": 0.8,
+   "w": 0.5,
+   "not": [
+    "Detective"
+   ]
+  },
+  {
+   "what": "^WantedListCartridge$",
+   "name": "the wanted list cartridge",
+   "n": [
+    1,
+    1
+   ],
+   "hard": 1,
+   "not": [
+    "SecurityOfficer"
+   ]
+  },
+  {
+   "what": "^ClothingOuterHardsuitVoidParamed$",
+   "name": "the paramedic's void suit",
+   "n": [
+    1,
+    1
+   ],
+   "hard": 1,
+   "not": [
+    "Paramedic"
+   ]
+  },
+  {
+   "what": "^MedicalTechFabCircuitboard$",
+   "name": "the medical fabricator's board",
+   "n": [
+    1,
+    1
+   ],
+   "hard": 1,
+   "not": [
+    "MedicalDoctor"
+   ]
+  },
+  {
+   "what": "^ClothingHeadsetAltMedical$",
+   "name": "the medical over-ear headset",
+   "n": [
+    1,
+    1
+   ],
+   "hard": 1,
+   "not": [
+    "MedicalDoctor"
+   ]
+  },
+  {
+   "what": "^FireAxe$",
+   "name": "the fire axe",
+   "n": [
+    1,
+    1
+   ],
+   "hard": 0.8,
+   "not": [
+    "AtmosphericTechnician"
+   ]
+  },
+  {
+   "what": "^ClothingBeltChiefEngineer",
+   "name": "the Chief Engineer's belt",
+   "n": [
+    1,
+    1
+   ],
+   "hard": 0.7,
+   "w": 0.5,
+   "not": [
+    "StationEngineer"
+   ]
+  },
+  {
+   "what": "^CargoShuttleConsoleCircuitboard$",
+   "name": "the supply shuttle's console board",
+   "n": [
+    1,
+    1
+   ],
+   "hard": 0.7,
+   "not": [
+    "CargoTechnician"
+   ]
+  },
+  {
+   "what": "^Bible",
+   "name": "the chaplain's bible",
+   "n": [
+    1,
+    1
+   ],
+   "hard": 0.4,
+   "not": [
+    "Chaplain"
+   ]
+  },
+  {
+   "what": "^ClothingNeckGoldmedal$",
+   "name": "the gold medal",
+   "n": [
+    1,
+    1
+   ],
+   "hard": 1,
+   "not": []
+  },
+  {
+   "what": "^ClothingNeckClownmedal$",
+   "name": "the clown medal",
+   "n": [
+    1,
+    1
+   ],
+   "hard": 1,
+   "w": 0.5,
+   "not": [
+    "Clown"
+   ]
+  }
+ ],
+ "pets": {
+  "corgi": 2.5,
+  "cat": 1,
+  "fox": 2,
+  "parrot": 1
+ },
+ "names": {
+  "wizard": [
+   [
+    "Aldous",
+    "Brannoc",
+    "Cassia",
+    "Dorotea",
+    "Ephraim",
+    "Fenella",
+    "Gudrun",
+    "Hesper",
+    "Ignatz",
+    "Jocasta",
+    "Marrow",
+    "Osric",
+    "Peverell",
+    "Quillon",
+    "Sable",
+    "Theodric",
+    "Ursula",
+    "Wilhelmina"
+   ],
+   [
+    "the Improbable",
+    "the Damp",
+    "the Overqualified",
+    "of the Lower Tower",
+    "the Slightly Singed",
+    "the Unannounced",
+    "the Mauve",
+    "Who Was Asked To Leave",
+    "the Tenured",
+    "of No Fixed Abode"
+   ]
+  ],
+  "ninja": [
+   [
+    "Silent",
+    "Hollow",
+    "Pale",
+    "Ninth",
+    "Paper",
+    "Quiet",
+    "Iron",
+    "Second"
+   ],
+   [
+    "Heron",
+    "Lantern",
+    "Reed",
+    "Moth",
+    "Shutter",
+    "Willow",
+    "Needle",
+    "Shadow"
+   ]
+  ],
+  "stranger": [
+   "Pat Lindqvist",
+   "Robin Ashdown",
+   "Sam Okonedo",
+   "Jo Vantongeren",
+   "Alex Marchetti",
+   "Kim Ferreira",
+   "Lou Bergstrom",
+   "Ari Castellane"
+  ],
+  "skeleton": [
+   "Clacks",
+   "Marrow",
+   "Femur Fred",
+   "Old Rattles",
+   "Patella",
+   "Tib",
+   "Calcium",
+   "Knuckles"
+  ]
+ },
+ "say": {
+  "stealable": "",
+  "clone": "A second {name} stepped out of nowhere.",
+  "skeleton": "A skeleton climbed out of a locker.",
+  "wizard": "A wizard came to the station.",
+  "ninja": "The Spider Clan sent somebody.",
+  "ling": "Something came aboard wearing a face.",
+  "thief": "",
+  "harm": "You cannot bring yourself to do it."
+ }
+}
