@@ -974,6 +974,10 @@ body.land .ec-intro .ec-intro-row { grid-column: 2; grid-row: 2 / span 2; flex-d
 body.land .ec-intro .ec-intro-row .ec-guide-go { margin-top: 0; }
 body.land .ec-deck .ec-guide-how { grid-row: 2; }
 body.land .ec-deck .ec-intro-row { grid-row: 2; flex-direction: row; }
+/* beside an open menu the card is narrow: its text takes the whole width and the buttons stand under it */
+body.land.has-panel .ec-deck .ec-guide-how { grid-column: 1 / -1; }
+body.land.has-panel .ec-deck .ec-intro-row { grid-column: 1 / -1; grid-row: 3; margin-right: 0; }
+body.land.has-panel .ec-deck .ec-guide-t { font-size: 15px; line-height: 1.2; }   /* small enough that the buttons are in view at the largest text */
 .ec-deck .ec-guide-go { white-space: nowrap; }
 
 /* ---------- v0.4.1 UI restyle: one component language over the design tokens (see :root) ----------
@@ -2023,7 +2027,7 @@ body.land .ec-world-box > .ec-world-map { grid-column: 1; grid-row: 1 / span 40;
 body.land .ec-world-map .ec-wmap-legrow { position: absolute; z-index: 2; left: 4px; top: 54px; bottom: 4px; width: 132px; align-items: flex-start !important; pointer-events: none; }
 body.land .ec-world-map .ec-wmap-legend { max-height: 100% !important; gap: 2px 8px !important; padding: 4px 6px !important; border-radius: var(--r-md); background: var(--glass, rgb(var(--ground-rgb) / 0.9)); pointer-events: auto; }
 body.land .ec-world-map .ec-wmap-more { display: none; }
-body.land .ec-world-map .ec-wmap-cat { white-space: normal; line-height: 1.2; }
+body.land .ec-world-map .ec-wmap-cat { white-space: normal; line-height: 1.2; min-width: 0; max-width: 100%; }
 body.land .ec-world-map .ec-wmap-cat > :first-child { flex: none; }
 .ec-tt.land .ec-tt-body { display: flex; gap: 28px; position: relative; overflow-x: auto; overscroll-behavior-x: contain; touch-action: pan-x pan-y; padding-bottom: 8px; }
 .ec-tt-band { flex: none; }
@@ -2648,7 +2652,7 @@ body.land .ec-chead-t { flex-direction: row; align-items: center; gap: 10px; pad
 body.land .ec-chead-role { flex: 0 1 auto; font-size: var(--fs-1); }
 body.land .ec-chead-t .ec-peek-sub { display: none; }
 body.land .ec-chead-mood { flex: 1; min-width: 120px; }
-:root[data-ec-text="130"] body.land .ec-chead-mood > span:last-child { display: none; }
+:root:is([data-ec-text="115"], [data-ec-text="130"]) body.land .ec-chead-mood > span:last-child { display: none; }
 :root[data-ec-text="115"] .ec-top3-n, :root[data-ec-text="130"] .ec-top3-n { font-size: 15px; white-space: normal; -webkit-hyphens: auto; hyphens: auto; }
 
 /* a section's head: lower than before, so that two sections fit where one and a half did */
