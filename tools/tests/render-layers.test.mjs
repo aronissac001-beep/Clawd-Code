@@ -184,3 +184,17 @@ test('the pillows of a double bed are where its sleepers lay their heads', async
   assert.ok(n[0][1] < 8 && so[0][1] > 16, 'at the head end');
   assert.ok(e[0][0] > 16 && w[0][0] < 8);
 });
+
+test('moss and leaves on a round roof fall on the roof, not on the ground beside it', async () => {
+  const { CITYSTYLE_PARTS } = await import('../../js/engine/art/citystyle.js'), { PAL, RAMP } = await import('../../js/engine/art/palette.js');
+  for (const [part, people, colour] of [['cs.stall', 'murrow', PAL.moss2], ['cs.stall', 'sylvari', RAMP.grass[3]], ['cs.gate', 'sylvari', RAMP.grass[2]]]) {
+    const on = new Set(); let dots = 0, bare = 0;
+    const g = { fillStyle: '', fillRect(x, y, w, h) {
+      if (w === 1 && h === 1 && this.fillStyle === colour) { dots++; if (!on.has(`${x},${y}`)) bare++; }
+      for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) on.add(`${i},${j}`);
+    } };
+    CITYSTYLE_PARTS[part](new Px(g, 0, 0), { W: part === 'cs.gate' ? 64 : 32, H: 16, key: `citystyle.${people}.${part.slice(3)}`, id: `citystyle.${people}.${part.slice(3)}` });
+    assert.ok(dots > 10, `${people} ${part}: dotted`);
+    assert.ok(bare <= 7, `${people} ${part}: ${bare} dots on bare ground`);   // the leaf roof's own fringe hangs free
+  }
+});

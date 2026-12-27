@@ -352,7 +352,7 @@ export const PARTS2 = {
   grave(p, o) { // a grave mound with a headstone; the sarcophagus: a carved stone lid
     const W = o.W, Hh = o.H, k = k_(o), g = RAMP.granite;
     if (k === 'sarcophagus') { block(p, 2, 1, W - 4, Hh - 3, g); block(p, 1, -2, W - 2, 5, RAMP.pale); p.vl(W >> 1, 4, Hh - 8, g[0]); p.hl(4, Hh / 2, W - 8, g[0]); return; }
-    p.ellipse(W / 2, Hh / 2 + 3, W / 2 - 2, Hh / 2 - 4, P.umber1); p.dither(3, Hh / 2, W - 6, Hh / 2 - 2, P.umber2, 6);
+    p.ellipse(W / 2, Hh / 2 + 3, W / 2 - 2, Hh / 2 - 4, P.umber1); p.ditherIn(W / 2, Hh / 2 + 3, W / 2 - 2, Hh / 2 - 4, Hh / 2, Hh / 2 - 2, P.umber2, 6);
     block(p, 4, -4, W - 8, 9, g); p.hl(6, -1, W - 12, g[0]); p.vl(W >> 1, -2, 5, g[0]);
   },
   bellows(p, o) { // a leather bellows on a frame, its nozzle toward the forge

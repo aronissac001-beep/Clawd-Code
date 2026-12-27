@@ -37,6 +37,15 @@ export class Px {
     if (this.sw) { this.tint(level / 20, () => this.g.fillRect((x | 0) + this.ox, (y | 0) + this.oy, w | 0, h | 0)); return; }
     for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) if (dith(i + this.ox, j + this.oy, level)) this.g.fillRect(i + this.ox, j + this.oy, 1, 1);
   }
+  /** The same dither on the rows y to y + h of an ellipse only: moss and leaves on a round roof, none on the ground beside it. */
+  ditherIn(cx, cy, rx, ry, y, h, c, level) {
+    for (let j = y; j < y + h; j++) {
+      const v = (j + 0.5 - cy) / ry;
+      if (v * v > 1) continue;
+      const hw = rx * Math.sqrt(1 - v * v), x0 = Math.round(cx - hw), x1 = Math.round(cx + hw);
+      if (x1 > x0) this.dither(x0, j, x1 - x0, 1, c, level);
+    }
+  }
   /** An even tint of strength k in place of a dither: full on what is painted, faint (under the outline's line) on bare ground
    *  (none there when the painter keeps to what is painted itself: damage over a finished picture). */
   tint(k, fill) {

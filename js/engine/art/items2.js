@@ -344,7 +344,7 @@ export const WARE_PARTS = Object.freeze({
     p.rect(10, Hh - 13, 6, 3, WOOD[2]); p.px(11, Hh - 10, P.ink); p.px(14, Hh - 10, P.ink);
     p.disc(21, Hh - 15, 1.5, P.peach); p.rect(20, Hh - 13, 3, 3, P.rose);
     p.line(W - 9, -12, W - 4, -7, P.gold); p.line(W - 4, -7, W - 9, -2, P.danger); p.line(W - 9, -2, W - 14, -7, P.gold); p.line(W - 14, -7, W - 9, -12, P.danger);
-    p.dither(W - 13, -10, 8, 7, P.flame, 8); p.line(W - 9, -2, W - 11, 3, P.bone);
+    for (let j = -4; j <= 4; j++) { const h = 4 - Math.abs(j); p.dither(W - 9 - h, j - 7, 2 * h + 1, 1, P.flame, 8); } p.line(W - 9, -2, W - 11, 3, P.bone);
     p.line(26, Hh - 13, 29, Hh - 17, IRON[2]);
   },
   // Placed decor: the stack's material tints stone and wood pieces
