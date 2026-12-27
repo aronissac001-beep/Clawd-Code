@@ -46,7 +46,7 @@ describe('a bot knows only what reached it', () => {
   test('it does not know who is hurt behind a wall until somebody says so', () => {
     const r = alone(room({ seed: 9 })); run(r, 200); const w = r.w, doc = r.crewMinds.find((m) => m.job === 'MedicalDoctor')!, v = r.crewMinds.find((m) => m.job === 'Chef')!;
     for (const m of r.crewMinds) if (m !== doc && m !== v) (r as any).bots.delete(m.id); for (const s of ['ears']) { const id = w.get(v.id)!.body!.slots[s]; if (id) w.remove(w.get(id)!); }
-    hurtBody(w, w.get(v.id)!, { Blunt: 105 }); run(r, 400); expect(doc.mind.mem.has('hurt', v.name)).toBeUndefined(); expect(doc.mind.goal?.id ?? '').not.toContain(v.name);
+    w.get(w.get(v.id)!.body!.slots.jumpsuit)!.sensor = 0; /* or the crew monitor says so */ hurtBody(w, w.get(v.id)!, { Blunt: 105 }); run(r, 400); expect(doc.mind.mem.has('hurt', v.name)).toBeUndefined(); expect(doc.mind.goal?.id ?? '').not.toContain(v.name);
     doc.hear({ from: 1, name: r.crewMinds[0].name, text: `need a medic in the bar for ${v.name}`, ch: 'Common', near: false }); run(r, 60); expect(doc.mind.mem.has('hurt', v.name)).toMatchObject({ src: 'heard', area: 'bar' }); expect(doc.mind.goal?.id).toBe(`treat:${v.name}`);
   });
 });

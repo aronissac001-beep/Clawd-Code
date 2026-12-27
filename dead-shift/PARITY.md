@@ -61,6 +61,7 @@ What exists compared with Space Station 14. **Done** means finished for its scop
 | Bible, instruments, books | partial | `Bible`, `Instruments` | SS14's healing and miss chance; no familiar. Three tunes of our own; no MIDI |
 | Shuttle and round flow | partial | `EmergencyShuttle` settings | Called, recalled, docked for 3 minutes, 1 to 3 minutes of flight, automatic at 120 minutes or 70% dead. One shuttle design. Ours calls itself; no authorising an early launch and no escape pods |
 | Classic and Short Shift | done | own rule | Short halves only the large timers |
+| Crew monitors and suit sensors | partial | `SuitSensor`, `CrewMonitoring` | Four levels, random at the start, set on your own uniform; prisoners locked on. Not setting somebody else's, no map on the monitor, no battery in the handheld one, pulses do not scramble them |
 | Traitors | partial | `Traitor` rule, `Objectives` | Head count, delay, 20 telecrystals and objective weights imported. Orders to steal, kill, protect, help, escape and die. No sabotage or station-wide orders, no codeword-only contact |
 | Traitor shop | partial | `uplink_catalog` | 70 of 159 listings; `content/generated/uplink.json` names the rest. Bots buy only a dozen of them |
 | Evidence | partial | `Forensics` | Prints, fibres, blood on clothes and floors, scanner, pad. No DNA, camera footage or door logs |

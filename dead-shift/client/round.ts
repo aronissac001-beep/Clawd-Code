@@ -116,7 +116,7 @@ export class Shift {
       frame(u.n, h('ul', { class: 'crew recs' }, u.l.map((i: any) => h('li', {}, h('button', { onclick: () => { this.who = i.n; this.why = ''; again(); } }, h('b', {}, i.n), h('span', {}, i.j), i.s !== 'none' && h('em', { class: i.s }, LABEL[i.s])))))); return true;
     }
     if (u.kind === 'crew') {
-      const S: Record<string, string> = { ok: 'Fine', hurt: 'Hurt', bad: 'Badly hurt', out: 'Dying', dead: 'Dead' };
+      const S: Record<string, string> = { alive: 'Alive', ok: 'Fine', hurt: 'Hurt', bad: 'Badly hurt', out: 'Dying', dead: 'Dead' };
       frame(u.n, h('p', { class: 'hint' }, 'Uniforms only tell what they are set to. Open your bag and tap your uniform to change yours.'), h('ul', { class: 'crew mon' }, u.l.map((i: any) => h('li', {}, h('b', {}, i.n), h('span', {}, i.j), h('em', { class: i.s }, S[i.s]), h('small', {}, i.w || 'Place not sent'))))); return true;
     }
     if (u.kind === 'cell') {

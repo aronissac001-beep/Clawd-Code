@@ -44,7 +44,7 @@ it('a crew monitor says only what each uniform is set to send', () => {
   const r = room({ seed: 4, crew: 0 }), w = r.w, a = new Phone(r, 'a').join('Ann Teller', 'MedicalDoctor'), b = new Phone(r, 'b').join('Bo Reed', 'Passenger'); run(r, 10);
   const me = a.me, bo = b.me, suit = w.get(bo.body!.slots.jumpsuit)!, line = () => readings(w).find((q) => q.n === 'Bo Reed');
   suit.sensor = 0; expect(line()).toBeUndefined();
-  hurtBody(w, bo, { Blunt: 70 }, { armour: false }); suit.sensor = 1; expect(line()).toEqual({ n: 'Bo Reed', j: 'Passenger', s: 'ok', a: '' });
+  hurtBody(w, bo, { Blunt: 70 }, { armour: false }); suit.sensor = 1; expect(line()).toEqual({ n: 'Bo Reed', j: 'Passenger', s: 'alive', a: '' });
   suit.sensor = 2; expect(line()).toEqual({ n: 'Bo Reed', j: 'Passenger', s: 'bad', a: '' });
   b.act({ t: 'verb', id: suit.id, v: 'sensor' }); run(r, 3); expect(suit.sensor).toBe(3); expect(line()!.x).toBe(Math.floor(bo.x));
   const it = w.create('HandheldCrewMonitor', me.x, me.y); w.put(it, me, 'hand0'); me.body!.active = 0; a.act({ t: 'use' }); run(r, 5); expect(sheetOf(w, me, it)?.kind).toBe('crew');

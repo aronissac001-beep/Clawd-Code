@@ -136,3 +136,7 @@
 | With a pack of animals loose, the crew arm themselves and gather by the guards, or at the gate once the shuttle is called | Deaths in the pack tests fell from 27 to 10 over the same eight seeds. Behaviour only, no item or animal numbers changed |
 | Thieves shop out of sight, wait for an empty hall before breaking a door, keep credits for a second breaker, and hide the loot in a maintenance cupboard | One search early on ended most thefts for the whole shift |
 | Tapping an open locker with something in hand puts it in from any side | It closed instead when standing right above or below it |
+| Nobody would run through airless Departures to a docked shuttle. Now they hold their breath and go, in a suit after 45 seconds and without one after 100 | In one shift 21 people stood and watched it leave. The same shift now sends 16 home |
+| The station AI calls the shuttle when every commander is known to be dead, or 85 minutes in | SS14's AI can use the communications console. It only acts on deaths it has seen or heard of |
+| Crew monitors list what each uniform is set to send, under the name on the card carried. The starting mix is SS14's: one in eight off, two alive or dead, three health, two health and place | They were props. Medics, officers looking for somebody and killers all read them, so using one gives nobody away |
+| A thief who cannot find a prized item after three tries goes after the person it belongs to | The magnum, pistol and card are usually carried, not left in a drawer |

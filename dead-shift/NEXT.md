@@ -5,8 +5,8 @@ Milestones 1 to 6 are finished in emulated phones. None has been tried on a **ph
 Hosting must stay free: keep the server inside a tenth of a processor and 512 MB (`tests/e2e/load.mjs`).
 
 ## Milestone 7, "Polish and balance"
-1. **Too many people die.** Over 12 traitor shifts with 24 crew, 1 to 22 died in each, about 13 on average. The space dragon (11 to 20 in a round), the rat king and packs from the vents do most of it. The crew need better defence: arming together, holding doors, treating each other.
-2. **Traitors finish every order in about 26% of cases** (24 of 91 over three batches, seeds 41 to 52). The target is 30 to 55%. Milestone 5 had 37.5%, before the new threats. Most who fail did the job and then died before the shuttle, so item 1 comes first.
+1. **Still too many deaths.** Over the last 12 fresh traitor shifts (seeds 81 to 92) with 24 crew, 1 to 25 died, about 13 on average. Three of those shifts sent nobody home. Vent slimes, carp and the growth do most of it.
+2. **Traitors finish every order in 33% of cases** on 12 shifts never used for tuning (11 of 33, seeds 81 to 92), and 38% on the 12 used for tuning (seeds 61 to 72). The target is 30 to 55%, so this is inside it but near the floor. The sample is small: a few points either way is chance. "Cannot find them" is still the commonest reason a killing fails.
 3. **One-sided kinds of shift.** In 70 bot-only shifts nobody beat zombies or an outbreak (7 of 7 lost), operatives won all 6, the growth won 2 of 2 before it was weakened (now about 6 of 8). The cult and hostile cyborgs won none of 4, the lone operative none of 2.
 4. **200 shifts of each kind**, as the plan asks. Only 70 in all have been run: 28 kinds, two to six each, no crashes. Use `node tests/modes.ts <threat> <rounds>`.
 5. The heretic has never been seen to finish, and the thief seldom does.
@@ -14,6 +14,7 @@ Hosting must stay free: keep the server inside a tenth of a processor and 512 MB
 ## Left out so far
 - Exosuits, thermoelectric generator, singularity and Tesla engines. Cyborg modules, cell swapping and brains from people.
 - 89 of 159 traitor listings (`content/generated/uplink.json`, `missing`). Bots buy only about a dozen.
+- Crew monitors have no map, and nobody can change another person's suit sensors.
 - Bots do not repair hacked doors, close wire panels, rebuild destroyed machines, brew the zombie cure or use the morgue.
 - The rest is in `PARITY.md`, row by row.
 

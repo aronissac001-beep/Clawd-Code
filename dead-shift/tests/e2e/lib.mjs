@@ -45,7 +45,7 @@ export class Player {
       const v = await this.s(([tx, ty, near]) => {
         const { st, MAP } = window.deadshift, W = MAP.w, sx = Math.floor(st.x), sy = Math.floor(st.y), gx = Math.floor(tx), gy = Math.floor(ty);
         if (Math.hypot(st.x - tx, st.y - ty) < near) return null;
-        const own = window.walkAny, door = new Set([...st.things.values()].filter((t) => t.def.door && (own || !t.def.reader?.length)).map((t) => Math.floor(t.y) * W + Math.floor(t.x)));
+        const own = window.walkAny, door = new Set([...st.things.values()].filter((t) => t.def.door && (!t.def.door.firelock || !st.blocked(Math.floor(t.x), Math.floor(t.y))) && (own || !t.def.reader?.length)).map((t) => Math.floor(t.y) * W + Math.floor(t.x)));
         const ok = (x, y) => !st.blocked(x, y) || door.has(y * W + x), from = new Map([[gy * W + gx, -1]]), q = [[gx, gy]];
         while (q.length) { const [x, y] = q.shift(); if (x === sx && y === sy) break; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = (y + dy) * W + x + dx; if (!from.has(k) && (ok(x + dx, y + dy) || (x + dx === sx && y + dy === sy))) { from.set(k, y * W + x); q.push([x + dx, y + dy]); } } }
         const n = from.get(sy * W + sx); if (n === undefined) { if (!own) { window.walkAny = true; return [0, 0, 9]; } return 'none'; }
