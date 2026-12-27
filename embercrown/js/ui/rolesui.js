@@ -1,7 +1,7 @@
 // Roles (owner I; doc 5.1, 10.4). The People and Work tabs list colonists with a primary-role chip
 // and a second-role chip (44 pt each). Tapping a chip opens the role picker: a 2-column grid of the
 // role cards (icon, name, key work), the best-suited ones marked by skill and passion, and a
-// coverage row that warns when a key work has nobody at priority 1 or 2 ("No one mines").
+// coverage row that warns when a key work has nobody at priority 1 or 2 ("Nobody's main work: Haul").
 // The command is `role {colId, primary, secondary}` (C3; F's applier recomputes the priorities).
 import { h, onTap, icon } from './kit.js';
 import { def, all } from '../game/core/content.js';
@@ -10,12 +10,12 @@ import { availableIn } from '../data/schema.js';
 import { STAGE } from './stage.js';
 import { level, passionOf } from '../game/people/skills.js';
 import { t } from './strings.js';
+import { shortName } from './widgets.js';
 
 export const ROLE_ICON = { miner: 'pick', builder: 'hammer', crafter: 'saw', hauler: 'crate', generalist: 'pop', smith: 'hammer', grower: 'farm', cook: 'food',
   herder: 'heart', doctor: 'heart', scholar: 'book', artisan: 'gear', soldier: 'sword' };
-/** Work types the slice gives work for (14.6: Haul, Mine, Chop, Build, Craft). */
+/** Work a hold always has: the coverage row warns when nobody has it as main work. */
 export const KEY_WORK = Object.freeze(['mine', 'build', 'craft', 'haul', 'chop']);
-const WORK_VERB = { mine: 'mines', build: 'builds', craft: 'crafts', haul: 'hauls', chop: t('rolesui.chopsTrees'), cook: 'cooks', grow: t('rolesui.growsCrops'), care: t('rolesui.tendsTheHurt'), smith: 'smiths' };
 
 export const roleName = (id) => { const r = def('role', id); return r ? r.name : t('rolesui.none'); };
 export const roles = () => all('role').filter((r) => !r.stage || availableIn(r, STAGE));
@@ -36,12 +36,12 @@ export function roleFit(col, r) {
   }
   return best;
 }
-/** Coverage (10.4): key work types with nobody at priority 1 or 2. ["No one mines", ...] */
+/** Coverage (10.4): the key work types with nobody at priority 1 or 2, by name: ["Haul", "Cook"]. */
 export function coverage(s) {
   const out = [];
   for (const w of KEY_WORK) {
     const k = WORK_IDS.indexOf(w);
-    if (!s.col.some((c) => !c.hp.dead && c.prio[k] >= 1 && c.prio[k] <= 2)) out.push(t('rolesui.noOne', { v1: WORK_VERB[w] || w }));
+    if (!s.col.some((c) => !c.hp.dead && c.prio[k] >= 1 && c.prio[k] <= 2)) out.push((def('worktype', w) || { name: w }).name);
   }
   return out;
 }
@@ -60,7 +60,7 @@ export function peopleList(el, ctx, { work = false } = {}) {
   const s = ctx.s;
   if (!s.col.length) { el.append(h('p.ec-note', { text: t('rolesui.noColonists') })); return; }
   for (const c of s.col) {
-    const who = h('button.ec-person', { type: 'button', 'data-act': 'person', 'data-col': String(c.id), 'aria-label': t('rolesui.open', { name: c.name }) }, ctx.portrait(c, 36), h('span.ec-person-n', { text: c.name.split(' ')[0] }));
+    const who = h('button.ec-person', { type: 'button', 'data-act': 'person', 'data-col': String(c.id), 'aria-label': t('rolesui.open', { name: c.name }) }, ctx.portrait(c, 36), h('span.ec-person-n', { text: shortName(ctx.s, c) }));
     onTap(who, () => { ctx.closeSheet(); ctx.select({ kind: 'colonist', id: c.id }); ctx.centerOn(c.x, c.y); });
     const row = h('div.ec-prow', null, who, roleChips(ctx, c));
     if (work && c.custom) row.append(h('span.ec-tag', { text: t('rolesui.custom') }));
@@ -71,13 +71,13 @@ export function peopleList(el, ctx, { work = false } = {}) {
 export function coverageRow(el, s) {
   const gaps = coverage(s);
   el.append(gaps.length
-    ? h('div.ec-cover.warn', { role: 'status' }, h('span', { html: icon('alert') }), h('span', { text: gaps.join('. ') + '.' }))
+    ? h('div.ec-cover.warn', { role: 'status' }, h('span', { html: icon('alert') }), h('span', { text: t('rolesui.noOne', { list: gaps.join(', ') }) }))
     : h('div.ec-cover', { role: 'status' }, h('span', { html: icon('check') }), h('span', { text: t('rolesui.everyKeyWorkHas') })));
 }
 
 /** The role picker sheet for one colonist (which: 'primary' | 'second'). */
 export function openRolePicker(ctx, col, which = 'primary') {
-  ctx.openSheet(`${col.name.split(' ')[0]}: ${which === 'primary' ? 'role' : t('rolesui.secondRole2')}`, (el) => {
+  ctx.openSheet(`${shortName(ctx.s, col)}: ${which === 'primary' ? 'role' : t('rolesui.secondRole2')}`, (el) => {
     const list = roles();
     const fits = list.map((r) => roleFit(col, r));
     const top = Math.max(...fits);
@@ -101,7 +101,7 @@ export function openRolePicker(ctx, col, which = 'primary') {
         if (which === 'primary') { primary = r.id; if (second === r.id) second = null; } else { second = r.id === primary ? null : r.id; }
         const cmd = { t: 'role', colId: col.id, primary };
         if (second) cmd.secondary = second;
-        const res = ctx.send(cmd, `${col.name.split(' ')[0]}: ${roleName(primary)}${second ? ' and ' + roleName(second) : ''}.`);
+        const res = ctx.send(cmd, `${shortName(ctx.s, col)}: ${roleName(primary)}${second ? ' and ' + roleName(second) : ''}.`);
         if (res && res.ok) ctx.back();
       });
       grid.append(b);

@@ -7,7 +7,7 @@
 export const DATA = {
   deed: [
     // the first three (Stage 1b ids; keep them)
-    { id: 'first_night', name: 'Through the first night', cat: 'war', goal: { event: 'raidEnd', n: 1 }, text: 'Repel the first Hollow horde.' },
+    { id: 'first_night', name: 'Through the first night', cat: 'war', goal: { event: 'raidEnd', n: 1 }, text: 'Drive off the first raid.' },
     { id: 'deep_seam', name: 'A seam of iron', cat: 'depth', goal: { event: 'oreFound', n: 1, k: 'iron' }, text: 'Find the first iron vein.' },
     { id: 'masterwork', name: 'A masterwork', cat: 'craft', goal: { event: 'masterwork', n: 1 }, text: 'Craft the first Masterwork.' },
     // ---- Stage 2 ----

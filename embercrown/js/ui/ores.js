@@ -338,8 +338,19 @@ export function mineAll(ctx, dep) {
   ctx.toast(n ? t('ore.min.marked', { n, name: oreTitle(dep.name) }) : t('ore.min.markedNone', { name: oreTitle(dep.name) }));
   return n;
 }
+/** The buttons under a why line that waits on an ore: go there and mine it, or prospect for it where it usually lies (null: no ore, in stock, or marked). */
+export function oreWhyActs(ctx, f) {
+  let n = null;
+  try { n = oreNeedOf(ctx.s, f); } catch (_) { n = null; }
+  if (!n) return null;
+  const { name, plan } = n, dep = plan.known, mine = dep && name !== 'lumenite', near = dep ? dep.levels.slice().sort((a, b) => a.d - b.d)[0] : null;
+  const btn = (cls, act, text, fn) => { const b = h('button.ec-act' + cls, { type: 'button', 'data-act': act, 'data-ore': name, text }); onTap(b, fn); return b; };
+  return h('div.ec-ore-acts', null,
+    dep ? btn('', 'ore-go', t('ore.min.go', { lv: levelText(near.z) }), () => { ctx.closeSheet(); goTo(ctx, near.z, near.tiles[0]); }) : btn('', 'ore-prospect', t('ore.min.prospect', { lv: levelText(plan.z) }), () => { ctx.closeSheet(); prospectAt(ctx, plan.z); }),
+    mine ? btn('.primary', 'ore-mine', t('ore.min.mine'), () => { mineAll(ctx, dep); ctx.closeSheet(); goTo(ctx, near.z, near.tiles[0]); }) : null);
+}
 /** The Minerals sheet: every known deposit by ore (tiles, levels, distance), Go to and Mine all; then what is not found. */
-export function openMinerals(ctx) {
+export function openMinerals(ctx, o = {}) {
   ctx.openSheet(t('ore.min.title'), (el) => {
     el.classList.add('ec-ore-sheet', 'ec-minerals');
     const s = ctx.s, list = knownDeposits(s);
@@ -382,7 +393,7 @@ export function openMinerals(ctx) {
     const key = h('button.ec-act', { type: 'button', 'data-act': 'ore-key', text: t('ore.key.open') });
     onTap(key, () => { ctx.closeSheet(); openOreKey(ctx); });
     el.append(h('div.ec-ore-acts', null, key));
-  }, { detent: 'large' });
+  }, { detent: 'large', ...o });
 }
 /** Go to level z (near the hold's reach there) and open the Prospect tool. */
 export function prospectAt(ctx, z) {

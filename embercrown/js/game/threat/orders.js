@@ -25,6 +25,7 @@ import { structDef } from '../core/content.js';
 import { beginJob, endJob } from '../work/reserve.js';
 import { foeById } from './raiders.js';
 import { stage2 } from '../people/defs.js';
+import { cityScale } from '../city/citymod.js';
 import { holdCentreBelow } from '../colony/centre.js';
 
 export const STAND = Object.freeze({ t: 'stand' });
@@ -34,7 +35,7 @@ export function installStandToil() {
   if (toilOn) return;
   registerToil('stand', () => RUN);
   // Z2.5 drill (3.8): a drilling soldier gains Melee or Archery XP (the normal daily cap) every tick it drills
-  registerToil('drill', (s, col, job, toil) => { job.dr = (job.dr | 0) + 1; if ((s.tick + col.id) % 10 === 0) awardXp(s, col, toil.sk || 'melee', toil.pct ? Math.floor((10 * toil.pct) / 100) : 10); return RUN; });   // v0.8 MIL: pct (a Fine barracks)
+  registerToil('drill', (s, col, job, toil) => { job.dr = (job.dr | 0) + 1; if ((s.tick + col.id) % 10 === 0) awardXp(s, col, toil.sk || 'melee', cityScale(s, 'trainPct', toil.pct ? Math.floor((10 * toil.pct) / 100) : 10)); return RUN; });   // v0.8 MIL: pct (a Fine barracks); v0.11.2: a Bulwark
   registerToil('stowAmmo', stowAmmo);   // v0.8 MIL
   toilOn = true;
 }

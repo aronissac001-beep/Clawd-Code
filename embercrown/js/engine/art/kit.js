@@ -176,7 +176,14 @@ export const PARTS = {
     }
   },
   doorleaf(p, o) {
-    const m = o.mask | 0, horiz = (m & 10) !== 0 || !(m & 5), r = ramp(o);
+    const m = o.mask | 0, horiz = (m & 10) !== 0 || !(m & 5), k = o.key, r = k === 'struct.draft_curtain' ? RAMP.sandy : ramp(o);
+    if (k === 'struct.draft_curtain') { // hides on a rail: folds and a ragged hem; someone passing pushes them aside
+      const x0 = horiz ? 3 : 6, wd = horiz ? 10 : 4;
+      if (horiz) p.rect(3, -WHP + 1, 10, 16 + WHP - 2, P.night);
+      for (let x = 0; x < (o.open ? wd >> 1 : wd); x++) p.vl(x0 + x, -WHP + 2, 16 + WHP - 4 - ((x * 5) & 3), r[x % 3 === 2 ? 0 : x % 3 === 0 ? 3 : 2]);
+      p.hl(x0, -WHP + 1, wd, P.umber0);
+      return;
+    }
     if (horiz) {
       if (o.open) { // swung inward: a dark doorway and the leaf edge on against the west post
         p.rect(3, -WHP + 1, 10, 16 + WHP - 2, P.night);
@@ -186,13 +193,16 @@ export const PARTS = {
         p.rect(3, -WHP + 1, 10, 16 + WHP - 2, r[2]);
         for (const x of [5, 8, 11]) p.vl(x, -WHP + 1, 16 + WHP - 2, r[1]);
         p.hl(3, -WHP + 1, 10, r[3]);
-        p.hl(3, -WHP + 4, 10, P.slate1); p.hl(3, 11, 10, P.slate1);
+        if (k === 'struct.padded_door') { // red felt, quilted with brass studs
+          p.rect(4, -WHP + 3, 8, 16 + WHP - 6, P.ember1); p.vl(4, -WHP + 3, 16 + WHP - 6, P.ember0);
+          for (let y = -WHP + 5; y < 12; y += 4) { p.px(6, y, P.gold); p.px(10, y, P.gold); p.px(8, y + 2, P.ember0); }
+        } else { p.hl(3, -WHP + 4, 10, P.slate1); p.hl(3, 11, 10, P.slate1); }
         p.px(11, 4, P.gold); p.px(11, 5, P.umber0);
       }
     } else if (o.open) {
       p.rect(5, -WHP + 4, 2, 16 + WHP - 8, r[2]);
     } else {
-      p.rect(6, -WHP + 4, 4, 16 + WHP - 6, r[2]); p.vl(8, -WHP + 4, 16 + WHP - 6, r[0]); p.px(7, 4, P.gold);
+      p.rect(6, -WHP + 4, 4, 16 + WHP - 6, r[2]); p.vl(8, -WHP + 4, 16 + WHP - 6, k === 'struct.padded_door' ? P.ember1 : r[0]); p.px(7, 4, P.gold);
     }
   },
 
@@ -500,19 +510,32 @@ export const W6_ARTS = Object.freeze([
 ]);
 const kOf = (o) => (o.key || '').replace(/^struct\./, '');
 const G = () => RAMP.granite, Wd = () => RAMP.wood;
-/** A stone altar table (2 x 1) with a lit top: the shared body of the creed altars. */
-function altarBody(p, r) { p.shadow(16, 14, 14, 2, 8); block(p, 2, 4, 28, 10, r); p.hl(3, 5, 26, r[3]); p.hl(4, 13, 24, r[0]); }
+/** A stone altar table (2 x 1, or turned 1 x 2) with a lit top: the shared body of the creed altars. */
+function altarBody(p, r, W = 32, Hh = 16) { p.shadow(W >> 1, Hh - 2, (W >> 1) - 2, 2, 8); block(p, 2, 4, W - 4, Hh - 6, r); p.hl(3, 5, W - 6, r[3]); p.hl(4, Hh - 3, W - 8, r[0]); }
+/** A painter at half the width: what lies on a 2 x 1 top, on the same top turned 1 x 2. */
+const narrow = (p, dy) => ({ px: (x, y, c) => p.px(x >> 1, y + dy, c), rect: (x, y, w, h, c) => p.rect(x >> 1, y + dy, Math.max(1, w >> 1), h, c), hl: (x, y, w, c) => p.hl(x >> 1, y + dy, Math.max(1, w >> 1), c), vl: (x, y, h, c) => p.vl(x >> 1, y + dy, h, c),
+  line: (x0, y0, x1, y1, c) => p.line(x0 >> 1, y0 + dy, x1 >> 1, y1 + dy, c), ellipse: (cx, cy, rx, ry, c) => p.ellipse(cx / 2, cy + dy, rx / 2, ry, c) });
 PARTS.furnish = (p, o) => {
-  const k = kOf(o), g = G(), w = Wd(), r = ramp(o, o.fam === 'stone' ? g : w);
+  const k = kOf(o), g = G(), w = Wd(), r = ramp(o, o.fam === 'stone' ? g : w), wide = o.W > o.H;
   if (k === 'bathpool') { // a stone rim round warm water, steps at one corner
     p.shadow(16, 30, 15, 2, 8); block(p, 0, 0, 32, 32, g);
     p.rect(3, 3, 26, 26, P.deep); p.rect(4, 4, 24, 23, P.water); p.hl(5, 5, 14, P.shallow); p.hl(8, 12, 10, P.shallow); p.hl(14, 19, 9, P.shallow);
     p.rect(24, 22, 4, 5, g[1]); p.hl(24, 22, 4, g[3]); p.hl(24, 25, 4, g[2]); p.px(10, 8, P.frost); p.px(20, 15, P.frost); return;
   }
+  if (k === 'hammock' && wide) { // slung east to west
+    for (const x of [1, 29]) { p.vl(x, -6, 19, w[0]); p.vl(x + 1, -6, 19, w[1]); }
+    p.line(3, -3, 6, 2, P.umber1); p.line(28, -3, 25, 2, P.umber1);
+    for (let x = 5; x < 27; x++) { const sag = x > 9 && x < 22 ? 1 : 0; p.vl(x, 1 + sag, 9 + sag, x & 4 ? P.sand : P.tan); }
+    p.vl(o.rot === 1 ? 22 : 9, 3, 7, P.peach); return;
+  }
   if (k === 'hammock') { // two posts and a sagging cloth
     p.vl(7, -6, 8, w[0]); p.vl(8, -6, 8, w[1]); p.vl(7, 24, 8, w[0]); p.vl(8, 24, 8, w[1]);
     for (let y = 2; y < 24; y++) { const sag = y > 6 && y < 20 ? 1 : 0; p.hl(3 - sag, y, 10 + sag * 2, y & 4 ? P.sand : P.tan); }
     p.hl(4, 12, 8, P.peach); p.line(8, 2, 8, -4, P.umber1); p.line(8, 24, 8, 28, P.umber1); return;
+  }
+  if (k === 'nookbed' && wide) { // the same recess along the wall, the pillow at one end
+    block(p, 0, -5, 32, 21, g); p.rect(2, -2, 28, 16, P.umber0); p.rect(3, 3, 26, 9, P.plum1); p.rect(o.rot === 1 ? 25 : 3, 4, 4, 7, P.bone); p.vl(o.rot === 1 ? 21 : 10, 3, 9, P.plum0);
+    p.rect(2, -2, 28, 4, P.rose); p.hl(2, 1, 28, P.plum1); return;
   }
   if (k === 'nookbed') { // a recess in a stone face, a pillow, a curtain drawn half across
     block(p, 0, -5, 16, 37, g); p.rect(2, -2, 12, 32, P.umber0); p.rect(3, 2, 10, 26, P.plum1); p.rect(4, 2, 8, 4, P.bone); p.hl(3, 10, 10, P.plum0);
@@ -521,6 +544,10 @@ PARTS.furnish = (p, o) => {
   if (k === 'hearthniche') { // an arched niche in a stone block with a small fire
     block(p, 0, -10, 16, 24, g); p.rect(4, -2, 8, 12, P.umber0); p.hl(5, -3, 6, P.umber0); p.rect(5, 6, 6, 3, P.ember0);
     p.px(6, 5, P.orange); p.px(8, 4, P.gold); p.px(9, 5, P.orange); p.px(7, 3, P.flame); p.hl(4, 10, 8, g[0]); return;
+  }
+  if (k === 'feltrug' && !wide) { // laid north to south
+    p.rect(3, 1, 10, 30, P.ember1); p.rect(5, 3, 6, 26, P.sand); p.hl(3, 1, 10, P.orange); p.hl(3, 30, 10, P.ember0);
+    for (let i = 0; i < 4; i++) { p.hl(8 - (i >> 1), 12 + i, 1 + (i & ~1), P.plum1); p.hl(8 - (i >> 1), 19 - i, 1 + (i & ~1), P.plum1); } return;
   }
   if (k === 'feltrug') { // a felt rug with a border and a diamond
     p.rect(1, 3, 30, 10, P.ember1); p.rect(3, 5, 26, 6, P.sand); p.hl(1, 3, 30, P.orange); p.hl(1, 12, 30, P.ember0);
@@ -537,6 +564,11 @@ PARTS.furnish = (p, o) => {
   if (k === 'lanternshrine') { // a stone pillar with a lit lantern window and a roof cap
     p.shadow(8, 14, 6, 1.4, 8); block(p, 4, -4, 8, 18, g); p.rect(6, -1, 4, 5, P.gold); p.px(7, 0, P.flame); p.px(8, 2, P.flame);
     p.hl(2, -6, 12, g[2]); p.hl(3, -7, 10, g[3]); p.hl(5, -8, 6, g[1]); return;
+  }
+  if (k === 'loomtapestry' && !wide) { // seen along the wall it hangs on: the rod edge on and the cloth's folds
+    const f = (o.n | 0) % 3; p.vl(8, -10, 40, w[1]); p.px(8, -11, w[2]);
+    for (let y = -8; y < 28; y++) { const e = ((y >> 3) + f) & 1; p.hl(5 + e, y, 6, y % 12 < 4 ? P.plum1 : y % 12 < 8 ? P.ember1 : P.plum0); if (y % 12 === 4) p.hl(5 + e, y, 6, P.gold); }
+    for (let x = 5; x < 11; x += 2) p.px(x, 28, P.gold); return;
   }
   if (k === 'loomtapestry') { // a long hanging on a rod: stripes and a hold sign
     p.hl(0, -8, 32, w[1]); p.px(0, -9, w[2]); p.px(31, -9, w[2]);
@@ -570,7 +602,8 @@ PARTS.furnish = (p, o) => {
     p.px(6, -6, P.moss3); p.px(7, -5, P.moss2); p.px(9, 4, P.moss3); p.px(8, 8, P.moss2); return;
   }
   if (k.startsWith('altar_')) {
-    altarBody(p, k === 'altar_green' || k === 'altar_road' ? w : g);
+    altarBody(p, k === 'altar_green' || k === 'altar_road' ? w : g, o.W, o.H);
+    if (!wide) p = narrow(p, 8);
     if (k === 'altar_hearth') { p.ellipse(16, 2, 6, 2.5, P.slate1); p.hl(12, 1, 8, P.ember1); p.px(14, 0, P.orange); p.px(17, -1, P.gold); p.px(16, -2, P.flame); }
     else if (k === 'altar_delving') { p.rect(6, 0, 6, 4, P.slate2); p.px(7, 1, P.gold); p.px(10, 2, P.orange); p.line(14, 3, 26, -3, P.umber2); p.line(23, -5, 27, -1, P.slate3); }
     else if (k === 'altar_green') { p.ellipse(16, 2, 7, 3, P.moss1); p.vl(12, -6, 7, P.moss2); p.vl(19, -8, 9, P.moss3); p.px(11, -7, P.moss3); p.px(20, -9, P.leaf); p.px(16, -3, P.moss3); }

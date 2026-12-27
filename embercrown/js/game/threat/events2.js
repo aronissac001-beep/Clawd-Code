@@ -36,6 +36,7 @@ import { damage, infect } from '../people/health.js';
 import { generateColonist, spawnColonist, namedOnly } from '../people/colonists.js';
 import { reachOf } from '../realm/finder.js';
 import { ignite, canBurn, burning } from '../world/fire.js';
+import { riverIn } from '../world/fluids.js';
 import { isBurning } from '../world/fuel.js';
 import { structDef, hasFlag } from '../world/defs.js';
 import { airOf, foulAt, AIR } from '../world/air.js';
@@ -49,12 +50,14 @@ import { setWeather } from '../world/weather.js';
 import { tremor } from '../world/support.js';
 import { setTerrain, setPlant } from '../world/terrain.js';
 import { spawn as spawnItem, consume, destroy, stackAt, storeBldAt } from '../work/items.js';
-import { spawnAnimal } from '../animals/spawn.js';
+import { spawnHerd } from '../animals/spawn.js';
 import { registerIncidentLogic, incidentDef, logicOf, deepVox, w6Cause, SIM_SRCS } from './incidents.js';
 import { sendLetter, textOf, onChoice } from './letters.js';
 import { edgeTile, deepestTile } from './raidplan.js';
 import { cavernOpened, openedCaverns, passagesOf } from './causes.js';
 import { def, all, bal } from './defs.js';
+import { aidNear, modVal } from '../people/effects.js';   // v0.11.2
+import { cityMod } from '../city/citymod.js';
 import { onStoryHour, scheduleIncident } from './storyteller.js';
 import { holdCentre } from '../colony/centre.js';
 import { newcomersLine, settlerJoins } from '../colony/knowsources.js';   // v0.9.9 SRC
@@ -128,6 +131,7 @@ function cropBlightHour(s, d) {
   for (const i of d.tiles) {
     for (const j of [i - 1, i + 1, i - W, i + W]) {
       if (j < 0 || j >= N || d.tiles.includes(j) || !cropAt(s, j)) continue;
+      if (aidNear(s, 'scarecrow', j) && nextU32(s, 'story') % 100 < -modVal(structDef('scarecrow'), 'yield.loss')) continue;   // v0.11.2: a watched field
       setPlant(s, j, 0, 0); d.tiles.push(j); return;
     }
   }
@@ -215,13 +219,24 @@ export function nearNamedPeoples(s) {
   for (const c of R.tables.civs) if (ok(c)) far.add(c.people);
   return near.size ? { near: [...near].sort(), far: [...far].sort(), pct: KIN_JOIN_PCT.near } : { near: [], far: [...far].sort(), pct: far.size ? KIN_JOIN_PCT.far : 0 };
 }
+/** Who calls newcomers: K's by-name peoples, or in a Charter Town (v0.11.2: kin call kin) half of them the peoples already here. */
+export function callOf(s, K, k) {
+  const h = hash32(s.seed >>> 0, 'kinjoin', s.tick, k) >>> 0, kin = K.near.length ? K.near : K.far;
+  if (cityMod(s, 'kinMigrants') > 0 && (h >>> 20) % 2 === 0) { const c = s.col[(h >>> 4) % s.col.length]; if (c && !c.hp.dead && def('ancestry', c.anc)) return { anc: c.anc }; }
+  // a by-name people at K.pct % (a hash of the seed and tick: no stream draw); a hold with none keeps every draw
+  return K.pct && h % 100 < K.pct ? { anc: kin[(h >>> 8) % kin.length] } : {};
+}
+/** Refugees in a Havenhold (v0.11.2) come with their trades: each is at least level 8 at their best skill. */
+export function tradesOf(s, c) {
+  if (cityMod(s, 'refugeeSkills') <= 0) return c;
+  let b = 0;
+  for (let k = 1; k < c.sk.length; k++) if (c.sk[k][0] > c.sk[b][0]) b = k;
+  if (c.sk[b][0] < 8) c.sk[b][0] = 8;
+  return c;
+}
 function newcomers(s, n, hurt = false) {
-  const out = [], K = nearNamedPeoples(s), kin = K.near.length ? K.near : K.far;
-  for (let k = 0; k < n; k++) {
-    // a by-name people at K.pct % (a hash of the seed and tick: no stream draw); a hold with none keeps every draw
-    const h = K.pct ? hash32(s.seed >>> 0, 'kinjoin', s.tick, k) >>> 0 : 0;
-    out.push(generateColonist(s, K.pct && h % 100 < K.pct ? { anc: kin[(h >>> 8) % kin.length] } : {}));
-  }
+  const out = [], K = nearNamedPeoples(s);
+  for (let k = 0; k < n; k++) { const c = generateColonist(s, { ...callOf(s, K, k), not: out.map((o) => o.name) }); out.push(hurt ? tradesOf(s, c) : c); }
   return out.map((c) => ({ card: cardOf(c), plain: toPlain('col', c), hurt }));
 }
 function ask(s, inc, k, people, vars, extra = {}) {
@@ -259,7 +274,7 @@ const HERD = L({
     const i = edgeTile(s, ['n', 'e', 's', 'w'][nextU32(s, 'story') % 4]);
     if (i === null) return null;
     const n = roll(s, 6, 12);
-    for (let k = 0; k < n; k++) spawnAnimal(s, 'deer', Math.min(W - 1, Math.max(0, (i % W) + (k % 3) - 1)), Math.min(H - 1, Math.max(0, (((i % PLANE) / W) | 0) + ((k / 3) | 0) - 1)), D > 1 ? { z: (i / PLANE) | 0 } : {});
+    spawnHerd(s, 'deer', n, i);
     note(s, 'herd_passing', {}, 'minor');
     return null;
   },
@@ -353,7 +368,8 @@ export function installEvents2() {
 // on the first st.v 2 hour. Sources of the other incidents (ladder, deep, wild, waves, ...) are the arrivals planner's.
 export const SIM = Object.freeze({
   hour: 7,            // the daily check (a game hour)
-  flameHeat: 60,      // a structure this hot (data `heat`), lit, is an open flame (not a Great fire: its stone ring holds its fire)
+  flameHeat: 60,      // a structure this hot (data `heat`), lit, is an open flame
+  held: Object.freeze(['hearth', 'brazier', 'hearthniche', 'hearthfire', 'stove']),   // but a fire in a bowl, a ring or a grate is not: these are made to warm the rooms people live in
   firePct: 35,        // v0.9.8: a day that could start a fire from an open flame does so only this often (a hash of seed and day)
   rivalOp: -20,       // a brawl: a colonist in a mood break and someone they think this little of
   whisperMood: 20,    // the Hollow's whisper: tainted land and someone this unhappy (mood 0..100)
@@ -386,7 +402,7 @@ function flameSpot(s) {
   for (const b of s.bld) {
     if (!b || b.st !== 'done') continue;
     const d = structDef(b.def);
-    if (!d || (d.heat | 0) < SIM.flameHeat || b.def === 'hearth' || hasFlag(d, 'noflame') || !isBurning(s, b)) continue;
+    if (!d || (d.heat | 0) < SIM.flameHeat || SIM.held.includes(b.def) || hasFlag(d, 'noflame') || !isBurning(s, b)) continue;
     const [w, h] = d.size || [1, 1], base = D > 1 ? (b.z | 0) * PLANE : 0;
     for (let y = b.y - 1; y <= b.y + h; y++) for (let x = b.x - 1; x <= b.x + w; x++) {
       if (x < 0 || y < 0 || x >= W || y >= H || (x >= b.x && x < b.x + w && y >= b.y && y < b.y + h)) continue;
@@ -405,6 +421,8 @@ function denseCrop(s) {
   }
   return null;
 }
+/** Did the mere_surge letter go out within the last 2 days (its cooldown row keeps the day)? */
+const toldSurge = (s) => { const u = s.st.cooldowns['inc:mere_surge']; return u !== undefined && dayOf(s.tick) - (u - (incidentDef('mere_surge').cooldownD | 0)) <= 2; };
 function openFood(s) {
   let n = 0;
   for (const it of s.items) {
@@ -418,6 +436,8 @@ function openFood(s) {
 }
 /** The W6.5 incidents with a sim source (their causes are already pure functions of the hold); the rest are arrivals'. */
 const SIM_W6 = Object.freeze(['ash_fall', 'valley_fog', 'foul_air_pocket', 'mere_surge', 'aurora', 'heat_wave', 'hailstorm', 'comet_omen', 'tremor_swarm', 'locust_year']);
+/** Did anyone cut rock today or yesterday (the ledger's days, read only)? A pick opens a pocket of foul air. */
+const dugLately = (s) => { const l = s.colony.ledger; return !!l && ((l.day && l.day.mined) | 0) + ((l.prev && l.prev.mined) | 0) > 0; };
 const w6Rule = (id) => ({ when: (s) => (w6Cause(s, id) ? 1 : null), fire: (s) => { logicOf(id).start(s, {}); } });
 /** The sim rules, in check order. */
 export const SIM_RULES = Object.freeze({
@@ -460,8 +480,9 @@ export const SIM_RULES = Object.freeze({
   cold_snap: { when: (s) => (weatherKind(s) === 'coldsnap' ? 1 : null), fire(s) { note(s, 'cold_snap'); } },
   drought: { when: (s) => (weatherKind(s) === 'drought' ? 1 : null), fire(s) { note(s, 'drought'); } },
   flood: {
-    when: (s) => ((surgeOn(s) || (seasonOf(s.tick) === 0 && snowLevel(s) >= FR.surgeSnow)) && FLOOD.requires(s) ? 1 : null),
-    fire(s) { FLOOD.start(s); note(s, 'flood', { hours: 1 }); },
+    // at D > 1 the water itself rises (fluids.js surgeStep), and only where a river comes in; a surge mere_surge told of is told once
+    when: (s) => ((D > 1 ? surgeOn(s) && riverIn(s) && !toldSurge(s) : surgeOn(s) || (seasonOf(s.tick) === 0 && snowLevel(s) >= FR.surgeSnow)) && FLOOD.requires(s) ? 1 : null),
+    fire(s) { if (D === 1) FLOOD.start(s); sendLetter(s, 'incident', { inc: 'flood', text: textOf('inc_flood_now') }); },
   },
   vermin: { when: (s) => (openFood(s) >= SIM.verminN ? 1 : null), fire(s) { VERMIN.start(s); } },
   lost_cache: {
@@ -476,26 +497,32 @@ export const SIM_RULES = Object.freeze({
     fire(s) { STARFALL.start(s); },
   },
   ...Object.fromEntries(SIM_W6.map((id) => [id, w6Rule(id)])),
+  foul_air_pocket: { ...w6Rule('foul_air_pocket'), when: (s) => (dugLately(s) && w6Cause(s, 'foul_air_pocket') ? 1 : null) },
 });
 export const SIM_ORDER = Object.freeze(Object.keys(SIM_RULES));
 /** v0.9.8: may an open flame start a fire on this day? (SIM.firePct % of days, a hash of the seed and the day) */
 export const sparkDay = (s, day) => hash32(typeof s.seed === 'number' ? s.seed >>> 0 : String(s.seed), day, 0x5f1e) % 100 < SIM.firePct;
-/** The daily check (st.v >= 2): fires every sim incident whose condition holds and whose cooldown is over. Returns their ids. */
+/** The daily check (st.v >= 2): fires every sim incident whose condition holds and whose cooldown is over, but one disaster
+ *  a day at most (rats, a flood and locusts all came at 07:00 on day 3 of every hold): the next waits for the next day.
+ *  Returns their ids. */
 export function simDay(s) {
   const day = dayOf(s.tick), cd = s.st.cooldowns, out = [];
+  let struck = false;
   simRec(s);
   for (const id of SIM_ORDER) {
     const d = incidentDef(id);
     if (!d || !SIM_SRCS.includes(d.src)) continue;
     const until = cd[`inc:${id}`];
     if (until !== undefined && day < until) continue;
-    if (d.cat === 'disaster' && day < SIM.quietDays) continue;   // v0.9.9: a quiet start
+    const bad = d.cat === 'disaster';
+    if (bad && (struck || day < SIM.quietDays)) continue;   // v0.9.9: a quiet start
     // v0.9.8 (fewer fires): a stray spark from an open flame catches on SIM.firePct % of the days it could, not every one
     if (id === 'fire' && !sparkDay(s, day)) continue;
     const t = SIM_RULES[id].when(s);
     if (t === null || t === undefined) continue;
     cd[`inc:${id}`] = day + (d.cooldownD | 0);
     SIM_RULES[id].fire(s, t);
+    if (bad) struck = true;
     out.push(id);
   }
   return out;

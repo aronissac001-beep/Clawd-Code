@@ -150,6 +150,7 @@ function goTile(ctx, i) {
   if (ctx.centerOn) ctx.centerOn(((p % W) + 0.5) * TILE, (((p / W) | 0) + 0.5) * TILE);
 }
 
+const READ_MS = 4000;
 // ---- the hint card -----------------------------------------------------------------------------------------------
 /**
  * Mount the hint card. hooks: { busy() (a sheet, tool or panel is open: wait) }. check() runs once a second (the shell's
@@ -158,10 +159,10 @@ function goTile(ctx, i) {
 export function mountExplain(root, ctx, hooks = {}) {
   const el = h('div.ec-ux2-hint', { hidden: true, role: 'status', 'aria-live': 'polite' });
   root.append(el);
-  let n = 0, cur = null;
+  let n = 0, cur = null, at = 0;
   function hide() { el.hidden = true; cur = null; }
   function show(id, hit = {}) {
-    cur = { id, ...hit };
+    cur = { id, ...hit }; at = Date.now();
     markHint(id);   // shown once: never again, even if closed without reading
     const [lab, fn] = FIX[id];
     const fix = h('button.ec-ux2-hint-fix', { type: 'button', 'data-act': 'hint-fix', text: lab(hit) });
@@ -176,8 +177,8 @@ export function mountExplain(root, ctx, hooks = {}) {
     el, show, hide, current: () => (cur ? cur.id : null),
     check() {
       if (!ux2On() || !hintsOn()) return null;
-      // v0.9.7 W10-SHIP: a panel, sheet or tool opened over a hint: put it away unread, to show again later
-      if (cur) { if (hooks.busy && hooks.busy()) { unmarkHint(cur.id); hide(); } return null; }
+      // v0.9.7 W10-SHIP: a panel, sheet or tool opened over a hint: put it away, to show again later when it was too short to read
+      if (cur) { if (hooks.busy && hooks.busy()) { if (Date.now() - at < READ_MS) unmarkHint(cur.id); hide(); } return null; }
       if (n++ % 4) return null;
       if (hooks.busy && hooks.busy()) return null;
       const d = dueHint(ctx.s);

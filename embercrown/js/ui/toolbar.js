@@ -39,7 +39,7 @@ import { shaftTurn } from '../game/world/power.js';
 import { planUnsupported } from '../game/world/support.js';
 import { availableIn } from '../data/schema.js';
 import { STAGE } from './stage.js';
-import { t as $t } from './strings.js';
+import { t as $t, has as hasText } from './strings.js';
 import { bridgeTool } from '../game/tools/bridgetool.js';   // v0.8 BRG
 import { isMountId, wallMountTool } from '../game/tools/wallmount.js';   // v0.8 LIT
 import { eng2Tool } from './engraveui.js';   // v0.8 ENG
@@ -73,7 +73,7 @@ export const VERT_TOOLS = Object.freeze({
   blast: { name: $t('toolbar.blast'), hint: $t('toolbar.blastHint') },
 });
 /** Depth chips of the Stairs tool: [levels below or above the view level, dir]. */
-export const STAIR_DEPTHS = Object.freeze([[1, 'down'], [2, 'down'], [3, 'down'], [5, 'down'], [10, 'down'], [1, 'up'], [2, 'up'], [3, 'up']]);
+export const STAIR_DEPTHS = Object.freeze([[1, 'down'], [2, 'down'], [3, 'down'], [5, 'down'], [10, 'down'], [1, 'up']]);
 export const LEVEL_COUNTS = Object.freeze([1, 2, 3, 5]);
 /** UI memory of the level tools (never saved): the Stairs depth is remembered across sessions (4.4). */
 export const LEVEL_MEM = { stairs: { n: 1, dir: 'down' } };
@@ -82,7 +82,7 @@ const DOOR_KEY = 'embercrown.doorSide';
 export const DOOR_MEM = (() => { try { const v = JSON.parse(localStorage.getItem(DOOR_KEY) || '{}'); return v && typeof v === 'object' ? v : {}; } catch (_) { return {}; } })();
 const rememberDoor = (kind, side) => { DOOR_MEM[kind] = side; try { localStorage.setItem(DOOR_KEY, JSON.stringify(DOOR_MEM)); } catch (_) { /* private mode */ } };
 /** The door-side chips: Auto, then the four sides with compass arrows. */
-// t-keys: toolbar.doorAriaN toolbar.doorAriaE toolbar.doorAriaS toolbar.doorAriaW
+// t-keys: toolbar.over toolbar.over.* toolbar.doorAriaN toolbar.doorAriaE toolbar.doorAriaS toolbar.doorAriaW
 const DOOR_SIDES = [['auto', null], ['N', 'wind.0'], ['E', 'wind.2'], ['S', 'wind.4'], ['W', 'wind.6']];
 const VERT_CANCEL = ['stairs', 'ramp', 'channel', 'removestairs', 'blast'];
 export const presetName = (id) => { const p = def('zonePreset', id); return p ? p.name : $t('toolbar.all'); };
@@ -220,7 +220,7 @@ export function createTool(spec, ctx) {
       }
       return { rect: t.stroke.rect, ok: !(t.stroke.erase || t.mode === 'remove') };
     };
-    t.hintText = () => $t('toolbar.dragOverTheMap', { name: tool.name, v1: tool.cmd === 'designate' || tool.cmd === 'forbid' ? $t('toolbar.longPressThenDrag') : '' });
+    t.hintText = () => $t('toolbar.dragOverTheMap', { name: tool.name, what: $t(hasText('toolbar.over.' + t.id) ? 'toolbar.over.' + t.id : 'toolbar.over'), v1: tool.cmd === 'designate' || tool.cmd === 'forbid' ? $t('toolbar.longPressThenDrag') : '' });
     return t;
   }
 
@@ -259,6 +259,7 @@ export function createTool(spec, ctx) {
     t.strokeEnd = (cancelled) => { t.stroke = null; if (cancelled) t.pending = null; ctx.refreshBar(); };
     t.label = () => (t.pending ? carveLabel(opts(t.pending.rect), t.pending.plan) + (deep && t.lv.n > 1 ? $t('toolbar.levels3', { n: t.lv.n, dir: t.lv.dir }) : '') : '');
     t.done = () => commit();
+    t.refused = () => (t.pending && !t.pending.plan.ok ? t.pending.plan.why : null);
     t.draw = (g, view) => { if (t.pending) drawCarve(g, view, t.pending); };
     t.hintText = () => (t.pending ? carveLabel(opts(t.pending.rect), t.pending.plan) + $t('toolbar.doneToCarve') : $t('toolbar.carveHallDragA'));
     return t;
@@ -327,8 +328,9 @@ export function createTool(spec, ctx) {
       t.pending = { rect: st.rect, door: null, plan: stampPlan(s, opts(st.rect, null)) };
     };
     t.strokeEnd = (cancelled) => { const st = t.stroke; t.stroke = null; if (cancelled && st && !st.door) t.pending = null; ctx.refreshBar(); };
-    t.label = () => (t.pending ? stampLabel(opts(t.pending.rect, t.pending.door), t.pending.plan) : '');
+    t.label = () => { const q = t.pending && t.pending.rect; return q ? `${q.x1 - q.x0 + 1} x ${q.y1 - q.y0 + 1}` : ''; };   // by the finger: the size; the line above says the rest
     t.done = () => commit();
+    t.refused = () => (t.pending && !t.pending.plan.ok ? t.pending.plan.why : null);
     t.draw = (g, view) => { if (t.pending) drawStamp(g, view, t.pending.plan); };
     t.hintText = () => {
       if (!t.pending) return $t('toolbar.dragARectangleAt', { name: t.name });

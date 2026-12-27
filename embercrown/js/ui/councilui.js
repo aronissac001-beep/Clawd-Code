@@ -13,7 +13,7 @@
 // t-keys: council.*
 import { h, onTap, icon } from './kit.js';
 import { t } from './strings.js';
-import { tiles, empty } from './widgets.js';
+import { empty } from './widgets.js';
 import { def } from '../game/core/content.js';
 import { gateOpen } from '../data/schema.js';
 import { COMMANDS } from '../game/core/commands.js';
@@ -75,6 +75,8 @@ function act(label, dataAct, fn, primary = false, disabled = null) {
   return b;
 }
 const signed = (n) => (n > 0 ? '+' + n : String(n));
+/** A circle's name where a line starts ("The Stroke-sworn"). */
+const circleCap = (s, c) => circleName(s, c).replace(/^./, (x) => x.toUpperCase());
 /** A circle's mood word from its standing (colour is never the only signal: the word is always shown). */
 export const moodOf = (st) => (st >= 10 ? 'content' : st > -10 ? 'uneasy' : st > -30 ? 'aggrieved' : 'angry');
 const moodWord = (st) => t('council.mood.' + moodOf(st | 0));
@@ -96,7 +98,7 @@ export function voteTally(s, law, opt) {
   const out = { need, total, seats: seats.length > 0, yes: 0, no: 0, needN: 0, rows: [] };
   for (const [cid, n] of seats) {
     const c = circleById(s, cid), v = st.get(cid) | 0;
-    out.rows.push({ cid, name: circleName(s, c), n, stance: v });
+    out.rows.push({ cid, name: circleCap(s, c), n, stance: v });
     if (v > 0) out.yes += n; else if (v < 0) out.no += n;
   }
   out.needN = need === 'twothirds' ? Math.ceil((2 * total) / 3) : Math.floor(total / 2) + 1;   // moot.js carries()
@@ -111,16 +113,6 @@ export function councilPane(el, ctx) {
   if (!polityRec(s) || !circlesOf(s).length) {
     box.append(empty('banner', t('mx.cou.noneTitle'), t('council.none', { n: RULES.mootAdults })));
     if (!polityRec(s)) return;
-  }
-  {
-    let u = 0, act = 0;
-    try { const v = unrestView(s); u = v ? Math.max(0, Math.min(100, v.u | 0)) : 0; } catch (_) { u = 0; }
-    try { act = activeCircles(s).length; } catch (_) { act = 0; }
-    box.append(tiles([
-      { ic: 'banner', label: t('mx.cou.circles'), value: circlesOf(s).length, sub: t('mx.cou.meeting', { n: act }) },
-      { ic: 'book', label: t('mx.cou.petitions'), value: pendingPetitions(s).length, tone: pendingPetitions(s).length ? 'warn' : '' },
-      { ic: 'flame', label: t('mx.cou.unrest'), value: u, tone: u >= 60 ? 'bad' : u >= 30 ? 'warn' : 'good' },
-    ]));
   }
   box.append(unrestBar(s));
   const np = pendingPetitions(s).length;
@@ -147,9 +139,9 @@ function unrestBar(s) {
 function circlesSub(el, ctx) {
   const s = ctx.s, pets = pendingPetitions(s);
   const list = activeCircles(s).slice().sort((a, b) => (b.pw | 0) - (a.pw | 0) || (a.id < b.id ? -1 : 1));
-  if (!list.length) el.append(h('p.ec-note', { text: t('council.noCircles') }));
+  if (!list.length && circlesOf(s).length) el.append(h('p.ec-note', { text: t('council.noCircles') }));
   for (const c of list) {
-    const lines = [main(t('council.circleLine', { name: circleName(s, c), fam: famWord(c), pw: c.pw | 0 })),
+    const lines = [main(t('council.circleLine', { name: circleCap(s, c), fam: famWord(c), pw: c.pw | 0 })),
       help(t('council.standingLine', { st: signed(c.st | 0), mood: moodWord(c.st) }))];
     const p = pets.find((x) => x.c === c.id);
     if (p) { const row = def('circleDemand', p.d); lines.push(help(t('council.wants', { what: row ? row.text : p.d }))); }
@@ -166,7 +158,7 @@ function openCircle(ctx, cid) {
     const s = ctx.s, c = circleById(s, cid);
     if (!c) { el.append(h('p.ec-note', { text: t('council.gone') })); return; }
     const row = rowOf(c);
-    el.append(h('h3.ec-sub', { text: circleName(s, c) }));
+    el.append(h('h3.ec-sub', { text: circleCap(s, c) }));
     if (row && row.text) el.append(h('p.ec-note', { text: row.text }));
     el.append(info([main(t('council.circleLine', { name: famWord(c), fam: t('council.members', { n: membersOf(s, cid).length }), pw: c.pw | 0 })),
       help(t('council.standingLine', { st: signed(c.st | 0), mood: moodWord(c.st) }))], { 'data-row': 'cou-circle-facts' }));
@@ -237,7 +229,7 @@ function mootSub(el, ctx) {
     el.append(h('h3.ec-sub', { text: t('council.seatsH', { n: seats.reduce((a, x) => a + x[1], 0) }) }));
     for (const [cid, k] of seats.slice().sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))) {
       const c = circleById(s, cid);
-      el.append(info([main(t('council.seatRow', { name: circleName(s, c), n: k })), help(t('council.standingLine', { st: signed(c.st | 0), mood: moodWord(c.st) }))], { 'data-row': 'cou-seat' }));
+      el.append(info([main(t('council.seatRow', { name: circleCap(s, c), n: k })), help(t('council.standingLine', { st: signed(c.st | 0), mood: moodWord(c.st) }))], { 'data-row': 'cou-seat' }));
     }
   }
   let v = null;
@@ -271,7 +263,7 @@ function lawsSub(el, ctx) {
       const g = h('div.ec-rchips', { style: { justifyContent: 'flex-start', flexWrap: 'wrap', gap: '6px', margin: '0 0 8px' } });
       for (const o of L.options) {
         if (o.id === L.cur) continue;
-        const b = h('button.ec-chip', { type: 'button', 'data-act': 'cou-opt', 'data-law': L.id, 'data-opt': o.id, text: o.name, style: { minHeight: '44px', minWidth: '44px', fontSize: '15px' } });
+        const b = h('button.ec-chip', { type: 'button', 'data-act': 'cou-opt', 'data-law': L.id, 'data-opt': o.id, text: o.name, style: { minHeight: '44px', minWidth: '44px', fontSize: 'var(--fs-2)' } });
         onTap(b, () => openPropose(ctx, L.id, o.id));
         g.append(b);
       }

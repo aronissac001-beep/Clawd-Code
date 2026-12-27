@@ -432,7 +432,7 @@ export function entryOf(id, base, getState, kit) {
   const look = lookOf(id), two = TWO.includes(id), boiler = id === 'boiler', d0 = structDef(id), size = (d0 && d0.size) || [1, 1];
   const bo = { rot: 0, n: 0, mat: null }, door = !!d0 && hasFlag(d0, 'door');
   return {
-    ...base,
+    ...base, own: !!look || two,   // own: drawn here, not by the kit (a card's picture asks the map's drawer: thumbs.js)
     draw(g, b, ctx, st) {
       if (b.def !== id) { const o = MINE.get(b.def); if (o) { o.draw(g, b, ctx, st); return; } }   // a row whose stand-in art is this id ('gate')
       const s = (getState && getState()) || st || ctx.state;

@@ -391,9 +391,12 @@ function bucketFor(s, f) {
   if (f.cat) return b['@' + f.cat] || null;
   throw new Error('items: a filter needs k or cat');
 }
+/** Is stack `it` of material m? A stack with no material of a kind that is one itself is of that material: the wood a
+ *  band brings and what a caravan sells carry none, felled wood says 'wood', and a wooden wall takes both. */
+export const matFits = (it, m) => m === undefined || m === null || it.m === m || (!it.m && it.k === m);
 function matches(s, it, f, region) {
   if (it.f && !f.forbidden) return false;
-  if (f.m !== undefined && f.m !== null && it.m !== f.m) return false;
+  if (!matFits(it, f.m)) return false;
   if (f.q && (it.q < f.q[0] || it.q > f.q[1])) return false;
   if (f.k && f.cat && categoryOf(it.k) !== f.cat) return false;
   if (f.holder !== undefined || f.minN) {

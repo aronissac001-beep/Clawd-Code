@@ -34,7 +34,7 @@ export const SEVS = Object.freeze(['minor', 'major', 'extreme']);
 export function thresholds(col) {
   const b = bal('needs').breakAt || { minor: 35, major: 20, extreme: 8 };
   const add = traitPct(col, 'break.threshold') - 100;
-  return { minor: (b.minor + add) * FIX, major: (b.major + add) * FIX, extreme: (b.extreme + add) * FIX };
+  return { minor: (b.minor + add + traitPct(col, 'break.minor') - 100) * FIX, major: (b.major + add) * FIX, extreme: (b.extreme + add) * FIX };
 }
 /** The worst severity the colonist's mood is at risk of, or null. */
 export function breakRisk(col) {

@@ -352,7 +352,7 @@ export function modernPeek(ctx, b, acts = []) {
   if (moved) { if (why.fix) out.push([why.fix.label, why.fix.run, 'modern-fix']); } else if (why) body.append(whyLine(why.text, why.fix));
   if (fixId !== 'wire') out.push(wireAct(ctx, b));
   if (powerPicked(ctx)) { /* the list is one tap away on the strip */ } else if (wired(s, b)) out.push([t('modern.b.view'), () => { if (ctx.overlays) ctx.overlays.set('current'); again(ctx); }, 'modern-view']);
-  for (const id of ['details', 'copy']) { const a = acts.find((x) => x[2] === id); if (a && out.length < 3 && !a[3]) out.push(a); }
+  for (const id of ['details', 'takedown', 'copy']) { const a = acts.find((x) => x[2] === id); if (a && out.length < 3 && !a[3]) out.push(a); }
   return { sub: stateLine(ctx, b), body: body.children.length ? body : null, acts: out.slice(0, 3) };
 }
 /** What an older machine's card gains once the hold has current or canisters: { rows, why, acts } or null. */

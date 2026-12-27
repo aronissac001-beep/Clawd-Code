@@ -20,7 +20,9 @@ import { pristineOf } from '../save/pristine.js';
 import { TPS } from './time.js';
 import { clockNow as now, later, cancel } from '../../engine/loop.js';
 
-export const READY_MS = 3000;
+// A worker first says that its code has loaded ('alive'), then that the hold has ('ready'): a big hold on an old phone
+// takes its time, a worker that says nothing at all is given up.
+export const ALIVE_MS = 8000, READY_MS = 30000;
 export const CHECK_EVERY = 1000;
 
 /** Can this browser run the sim in a module worker? (Module workers: Safari 15+, Chrome 80+.) */
@@ -34,6 +36,18 @@ export function workerSupported() {
     w.terminate();
   } catch (_) { return false; }
   return ok;
+}
+
+const spawn = (url = null) => new Worker(url || new URL('./simworker.js', import.meta.url), { type: 'module' });
+let spare = null;   // { w, alive }: a worker started while the title shows, its code loaded before a hold is opened
+/** Start the worker the next hold will take (WorkerHost.start). */
+export function warmWorker() {
+  if (spare || !workerSupported()) return;
+  const k = { w: null, alive: false };
+  try { k.w = spawn(); } catch (_) { return; }
+  k.w.onerror = (e) => { if (e && e.preventDefault) e.preventDefault(); if (spare === k) spare = null; k.w.terminate(); };
+  k.w.onmessage = (e) => { if (e.data && e.data.t === 'alive') k.alive = true; };
+  spare = k;
 }
 
 export class MainHost {
@@ -64,17 +78,21 @@ export class WorkerHost {
     this.lastBlob = null;   // { bytes, tick }: the newest save the worker made (the synchronous pagehide quick-save)
   }
   /** Start the worker on the hold `boot` = { bytes, pristine, realm, stage, flags, speed }. Resolves when it is ready. */
-  start(boot, timeoutMs = READY_MS) {
+  start(boot) {
     return new Promise((resolve, reject) => {
-      let done = false;
+      let done = false, timer = null;
       const fail = (why) => { if (done) { this._died(why); return; } done = true; cancel(timer); this._kill(); reject(new Error(why)); };
-      const timer = later(() => fail('the worker did not answer in time'), timeoutMs);
+      const wait = (ms) => { cancel(timer); timer = later(() => fail('the worker did not answer in time'), ms); };
+      const k = this.url ? null : spare;
+      if (k) spare = null;
       let w;
-      try { w = this.w = new Worker(this.url || new URL('./simworker.js', import.meta.url), { type: 'module' }); } catch (e) { fail(String(e && e.message || e)); return; }
+      try { w = this.w = k ? k.w : spawn(this.url); } catch (e) { fail(String(e && e.message || e)); return; }
+      wait(k && k.alive ? READY_MS : ALIVE_MS);
       w.onerror = (e) => { if (e && e.preventDefault) e.preventDefault(); fail('worker error: ' + (e && (e.message || e.type) || 'unknown')); };
       w.onmessageerror = () => fail('a worker message could not be read');
       w.onmessage = (e) => {
         const d = e.data || {};
+        if (d.t === 'alive') { if (!done) wait(READY_MS); return; }
         if (d.t === 'ready') { if (!done) { done = true; cancel(timer); this.ready = true; resolve(d); } return; }
         if (d.t === 'fail') { fail(d.err || 'the worker could not load the hold'); return; }
         this._msg(d);

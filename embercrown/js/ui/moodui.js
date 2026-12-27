@@ -62,7 +62,7 @@ export function openMoodCard(ctx) {
   const v0 = moodView(s);
   ctx.openSheet(t('nob2.cardTitle', { mood: v0.name, who: v0.who }), (outer) => {
     const v = moodView(s);
-    const el = h('div.ec-mood-card');
+    const el = h('div.ec-strange-card');
     outer.append(el);
     if (!v) { el.append(h('p.ec-note', { text: t('nob2.noMood') })); return; }
     el.append(h('p.ec-mood-lead', { text: moodLine(v) }));

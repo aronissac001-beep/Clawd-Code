@@ -71,7 +71,7 @@ const btn = (label, act, fn, { primary = false, off = false, pressed = null } = 
   if (off) { b.disabled = true; b.setAttribute('aria-disabled', 'true'); } else onTap(b, fn);
   return b;
 };
-const line = (text, extra = {}) => h('p.ec-bio-d', { text, style: { margin: '2px 0 6px', fontSize: '15px' }, ...extra });
+const line = (text, extra = {}) => h('p.ec-bio-d', { text, style: { margin: '2px 0 6px', fontSize: 'var(--fs-2)' }, ...extra });
 const isSquadWhy = (why) => /mission needs|squad|is not here|already leaving|too young|:/.test(why || '');
 
 /** The Send a squad screen (a push inside the World sheet). */

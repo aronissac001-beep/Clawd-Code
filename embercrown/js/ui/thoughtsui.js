@@ -7,7 +7,7 @@
 // Read-only: no command is sent. ?talk2=1 turns TALK2 on for the page (people/talk.js setTalk2), as tests do.
 // t-keys: talk2.cause.* talk2.tag.* talk2.topic.* talk2.said.* talk2.kind.* talk2.rel.*
 import { h } from './kit.js';
-import { secHead, irow, empty, tiles } from './widgets.js';
+import { secHead, irow, empty, tiles, shortName } from './widgets.js';
 import { colonistThumb } from './thumbs.js';
 import { t } from './strings.js';
 import { def } from '../game/core/content.js';
@@ -23,14 +23,14 @@ export { talk2On };
 
 const TAGS = ['grief', 'need', 'food', 'rest', 'room', 'event', 'social', 'health', 'trait', 'break', 'dark'];
 const colById = (s, id) => s.col.find((c) => c.id === id) || null;
-const first = (c) => (c ? c.name.split(' ')[0] : t('talk2.someone'));
+const first = (c, s) => (c ? shortName(s, c) : t('talk2.someone'));
 const topicWord = (k) => (k >= 0 && k < TOPICS.length ? t('talk2.topic.' + TOPICS[k]) : '');
 
 /** A thought's cause in plain words. */
 export function causeText(s, id, cause, d) {
   if (cause) {
     const o = colById(s, cause[1]), third = cause[3] >= 0 ? colById(s, cause[3]) : null;
-    return t('talk2.cause.' + id, { name: first(o), topic: topicWord(cause[2]), third: first(third) });
+    return t('talk2.cause.' + id, { name: first(o, s), topic: topicWord(cause[2]), third: first(third, s) });
   }
   if (d && d.text) return d.text;
   const tag = d && d.tags ? TAGS.find((x) => d.tags.includes(x)) : null;
@@ -48,7 +48,7 @@ const agoText = (dt) => (dt < TICKS_PER_HOUR ? t('talk2.agoNow') : dt < TICKS_PE
 function saidLine(s, kind, speakerId, topic, cid) {
   const k = TALK_KINDS[kind];
   if (!k) return '';
-  return t('talk2.said.' + k.id, { who: first(colById(s, speakerId)), topic: topicWord(topic), third: first(cid >= 0 ? colById(s, cid) : null) });
+  return t('talk2.said.' + k.id, { who: first(colById(s, speakerId), s), topic: topicWord(topic), third: first(cid >= 0 ? colById(s, cid) : null, s) });
 }
 
 /** Thoughts tab. */
@@ -143,7 +143,7 @@ export function recentFeed(el, ctx, c) {
   for (const [tick, kind, aId, bId, topic, cid] of rows) {
     const other = colById(s, aId === c.id ? bId : aId);
     list.append(h('div.ec-talk-line' + (TALK_KINDS[kind] && TALK_KINDS[kind].op[1] < 0 ? '.bad' : ''), { role: 'listitem' },
-      h('span.ec-talk-l', { text: t('talk2.with', { line: saidLine(s, kind, aId, topic, cid), other: first(other) }) }),
+      h('span.ec-talk-l', { text: t('talk2.with', { line: saidLine(s, kind, aId, topic, cid), other: first(aId === c.id ? other : c, s) }) }),
       h('span.ec-talk-ago', { text: agoText(s.tick - tick) })));
   }
   el.append(list);

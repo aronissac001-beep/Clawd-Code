@@ -62,6 +62,8 @@ import { COMBAT2 } from '../../data/combat2.js';
 // v0.10.3 THROW: flasks and coated arrows, and what mixtures do to those who fight
 import { heldMix, everyMix, speedMix, aimMix, hiddenMix } from './mixstate.js';
 import { mixTurn, coatFor, spendCoat, coatHit } from './mixuse.js';
+import { strikePct, volleyHit, shotEvery, guardPct } from '../people/talents.js';   // v0.11.2
+import { againstPct, parryPct } from '../people/effects.js';   // v0.11.2
 
 const TW = 32;
 const d2 = (a, b) => (a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y);
@@ -172,12 +174,14 @@ function foesStrike(s) {
       if (S2 && st.ranged) hit = Math.floor((hit * coverAt(s, c)) / 100);
       if (st.ranged) hit = Math.floor((hit * aimMix(s, f, c)) / 100);   // v0.10.3: smoke
       if (roll100(s) >= hit) continue;
+      if (S2 && !st.ranged) { const py = parryPct(c); if (py && roll100(s) < py) continue; }   // v0.11.2: a sword turns the blow
       const part = pickPart(s);
       let dmg = Math.max(1, Math.floor((st.dmg * (S2 ? affixPct(f, 'dmgPct') : 100)) / 100));
       // worn armour takes its share off the blow (Stage 2.9b: helms, mail and shields counted for nothing)
       const raw = dmg;
       if (S2) dmg = Math.max(1, Math.floor((dmg * (100 - armourPct(c, part, st.kind))) / 100));
       if (S2 && raw > dmg && combat2On()) wearArmour(s, c, part, raw - dmg, f.raid);   // v0.9 CMB: the blocked blow wears the armour
+      if (S2) { const g = guardPct(c, !!c.drafted && standing(c)); if (g !== 100) dmg = Math.max(1, Math.floor((dmg * g) / 100)); }   // v0.11.2: a Shieldwall
       if (keeper && part <= 1) dmg = Math.max(1, Math.min(dmg, c.hp.parts[part] - 1));
       if (keeper && part <= 1 && c.hp.parts[part] <= 1) continue;
       if (combat2On()) noteBlow(s, f, c, part, dmg, 1);   // v0.9 CMB: before the blow (a killing blow closes nothing)
@@ -207,10 +211,13 @@ function swing(s, col, f, w) {
   awardXp(s, col, ranged ? 'archery' : 'melee', COMBAT.xpPerSwing);
   const coat = ranged ? coatFor(s, col, f) : null;   // v0.10.3: a coated arrow instead of a plain one
   if (coat) spendCoat(col); else if (ranged) spendAmmo(col);   // v0.8 W3-SHIP (MIL2): one round a shot
-  if (roll100(s) >= (ranged ? Math.floor((hitPct(col, stage2()) * aimMix(s, col, f)) / 100) : hitPct(col, false))) return;
+  if (roll100(s) >= (ranged ? Math.floor(((hitPct(col, stage2()) + volleyHit(s, col)) * aimMix(s, col, f)) / 100) : hitPct(col, false))) return;
   if (ranged) didDeed(s, col, 'shots_hit');   // Fire Arrows (EMBERCROWN-FORTRESS.md 3.1)
   let dmg = w.dmg + Math.floor(level(col, ranged ? 'archery' : 'melee') / COMBAT.dmgPerLvl);
   if (w.beast && isBeast(f)) dmg = Math.floor((dmg * COMBAT.beastPct) / 100);
+  const tp = strikePct(s, col, f, ranged);   // v0.11.2: talents, and a talented smith's blade
+  if (tp !== 100) dmg = Math.floor((dmg * tp) / 100);
+  if (stage2()) { const ap = againstPct(col, f, ranged); if (ap !== 100) dmg = Math.floor((dmg * ap) / 100); }   // v0.11.2: the brave, and weapons made for plate
   if (combat2On()) noteBlow(s, col, f, null, dmg, 0);   // v0.9 CMB
   damageFoe(s, f, dmg, w.kind, col);
   if (coat) coatHit(s, col, f, coat);   // v0.10.3
@@ -231,7 +238,7 @@ function colonistFights(s, col) {
   if (!job || job.type !== 'order') { holdHere(s, col); job = col.job; if (!job) return; }
   if (mixTurn(s, col)) return;   // v0.10.3: a flask thrown is this tick's blow
   const w = armed(s, col), pace = Math.floor((COMBAT.colSpeed * speedMix(col)) / 100) || COMBAT.colSpeed;
-  const swingNow = (s.tick + 7 * col.id) % everyMix(col, w.every) === 0;
+  const swingNow = (s.tick + 7 * col.id) % everyMix(col, shotEvery(col, w, standing(col))) === 0;
   if (job.order === 'attack') {
     const f = foeById(s, job.foe);
     if (!f || !foeActive(s, f)) { holdHere(s, col); return; }

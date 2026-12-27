@@ -60,7 +60,7 @@ export function mechLine(s, b) {
   if (isTimer(b)) {
     const every = $t('linkui.every', { n: timerOf(s, b.id) });
     let wet = true; try { wet = !isWaterClock(b) || clockWet(s, b); } catch (_) { wet = true; }
-    return `${every}${wet ? '' : $t('linkui.dry')} · ${links}`;
+    return wet ? `${every} · ${links}` : $t('linkui.dry');
   }
   const src = linked(b) ? s.bld[b.link] : null;
   return `${src ? $t('linkui.from', { name: nameOf(src) }) : $t('linkui.noSource')} · ${links}`;

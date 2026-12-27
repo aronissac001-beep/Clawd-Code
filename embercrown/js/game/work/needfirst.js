@@ -16,7 +16,7 @@
 // Deterministic: sums over s.bld and the item indexes; nothing saved, and what is kept lives for one think tick.
 
 import { def, structDef, hasFlag } from '../core/content.js';
-import { categoryOf } from './items.js';
+import { categoryOf, matFits } from './items.js';
 import { needFilter, openNeeds, remaining } from './construct.js';
 import { BILL_HOOKS, recipeOf, billSkillOk, billWanted } from './bills.js';
 import { WORK_IDS } from '../core/schema.js';
@@ -36,7 +36,7 @@ const keyOf = (f) => (f.k ? `k:${f.k}` : `c:${f.cat}`) + (f.m ? `/${f.m}` : '');
 function stockOf(s, f) {
   const a = s.rt.idx && s.rt.idx.items ? s.rt.idx.items[f.k || '@' + f.cat] : null;
   let n = 0;
-  if (a) for (const id of a) { const it = s.items[id]; if (it && !it.f && (!f.m || it.m === f.m)) n += it.n | 0; }
+  if (a) for (const id of a) { const it = s.items[id]; if (it && !it.f && matFits(it, f.m)) n += it.n | 0; }
   return n;
 }
 function workable(s, b, bl) {

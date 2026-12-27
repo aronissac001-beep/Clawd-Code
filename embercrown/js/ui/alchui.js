@@ -484,7 +484,11 @@ export function openMixPicker(ctx, o) {
     box.append(pickRow({ act: 'alch-pick-none', art: h('span.ec-alch-ic', { html: icon('x') }), name: o.none || t('alch.kit.none'), sub: o.noneSub || '', on: !o.cur, fn: () => choose(null) }));
     if (inStock.length) box.append(h('h3.ec-sub', { text: t('alch.pick.stock') }), ...inStock.map((x) => row(x.key, x.n)).filter(Boolean));
     if (book.length) box.append(h('h3.ec-sub', { text: t('alch.pick.book') }), h('p.ec-note', { text: t('alch.pick.bookNote') }), ...book.map((k) => row(k, 0)).filter(Boolean));
-    if (!inStock.length && !book.length) box.append(h('p.ec-note', { text: t('alch.pick.nothing') }));
+    if (!inStock.length && !book.length) {
+      box.append(h('p.ec-note', { text: t('alch.pick.nothing') }));
+      const b = s.bld.find((x) => x && x.def === 'alchemist' && x.st === 'done'), go = b ? h('button.ec-btn.primary', { type: 'button', 'data-act': 'alch-pick-bench', text: t('ux2.hint.bill.fix') }) : null;
+      if (go) { onTap(go, () => { ctx.closeSheet(); if (ctx.deep && ctx.setLevel) ctx.setLevel(b.z | 0); ctx.select({ kind: 'building', id: b.id, x: b.x, y: b.y, z: b.z | 0 }); ctx.centerOn((b.x + 0.5) * TILE, (b.y + 0.5) * TILE); }); box.append(go); }
+    }
     el.append(box);
   }, { push: open, crumb: o.title, detent: 'large', guide: 'rule.concoctions' });
 }

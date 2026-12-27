@@ -102,8 +102,8 @@ export const KSRC_WORDS = Object.freeze({
   readLog: 'Read {book}: {techs}.',
   tradeTitle: 'A book for sale',
   tradeText: 'The {trader} carries a book: {book}. A scholar can read it at a Study desk.',
-  pactScholar: 'A scholar of {civ} came by the road and taught what {civ} knows: {techs}.',
-  msText: '{civ} offers a book, {book}, for {n} coins. A scholar can read it at a Study desk.',
+  pactScholar: 'A scholar of {civ} came by the road and taught the hold: {techs}.',
+  msText: '{civ}: a book for sale, {book}, for {n} coins. A scholar can read it at a Study desk.',
   msBought: 'The book has come: {book}. A scholar can read it at a Study desk.',
   whyDoc: 'A book the hold has not read', whyTablet: 'An Old Crown tablet the hold has not read',
   old: {

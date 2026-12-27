@@ -105,7 +105,8 @@ function famFor(meta, mat) {
 /** The palette ramp a key draws with for material mat. */
 function rampFor(meta, mat) {
   const fam = famFor(meta, mat);
-  if (meta.tint === 'mat' || ((meta.tint === 'wood' || meta.tint === 'stone') && mat)) return rampOf(mat, fam);
+  // a stone piece stays stone when the first thing carried to it was wood (a mason's bench, a quarry)
+  if (meta.tint === 'mat' || (meta.tint === 'wood' && mat) || (meta.tint === 'stone' && mat && familyOf(mat, 'stone') !== 'wood')) return rampOf(mat, fam);
   return fam === 'stone' ? RAMP.granite : fam === 'metal' ? RAMP.iron : RAMP.wood;
 }
 
@@ -151,13 +152,13 @@ export function kitSprite(key, scale, o = {}) {
 }
 
 const LINE_SET = new Set(LINE);   // W6.6 mine-cart line pieces (rails joined by mask)
-const WALLISH = new Set(['wall', 'mortarwall', 'door', 'palisade', 'rwall', 'embrasure', 'window', 'stonedoor', 'gate', 'fence', 'fencegate']);
+const WALLISH = new Set(['wall', 'mortarwall', 'panel_wall', 'door', 'palisade', 'rwall', 'embrasure', 'window', 'stonedoor', 'padded_door', 'draft_curtain', 'gate', 'fence', 'fencegate']);
 // Full-height pieces (wall blocks, doors, the gate): a wall block joins only these and rock. A fence is low, so
 // a wall beside one keeps its edge and its face (it used to drop its face over a fence: a strip of bare ground
 // between the cap and the rails); fences and doors still join every WALLISH piece.
-const FULL = new Set(['wall', 'mortarwall', 'door', 'palisade', 'rwall', 'embrasure', 'window', 'stonedoor', 'gate']);
-const BLOCKISH = new Set(['wall', 'mortarwall', 'palisade', 'rwall', 'embrasure', 'window']);
-const DOORISH = new Set(['door', 'stonedoor', 'gate', 'fencegate']);
+const FULL = new Set(['wall', 'mortarwall', 'panel_wall', 'door', 'palisade', 'rwall', 'embrasure', 'window', 'stonedoor', 'padded_door', 'draft_curtain', 'gate']);
+const BLOCKISH = new Set(['wall', 'mortarwall', 'panel_wall', 'palisade', 'rwall', 'embrasure', 'window']);
+const DOORISH = new Set(['door', 'stonedoor', 'padded_door', 'draft_curtain', 'gate', 'fencegate']);
 /** wallMask bit 4: the south neighbour is natural rock (a wall block's cap then runs down to the rock's top). */
 export const ROCK_S = 16;
 /**
@@ -188,7 +189,7 @@ function doorOpen(s, b) {
 }
 /** Bed blanket colour (by building id) and the stone joint pattern of walls (by tile). */
 // W7.3: walls also carry a weathering level 0-3 (kit.js weatherOf, by tile only) in bits 1-2
-const WEATHERED = new Set(['wall', 'mortarwall', 'palisade', 'rwall', 'embrasure', 'window']);
+const WEATHERED = new Set(['wall', 'mortarwall', 'panel_wall', 'palisade', 'rwall', 'embrasure', 'window']);
 const variantOf = (b) => (b.def === 'bed' ? b.id & 3 : ((b.x * 7 + b.y * 3) & 1) | (WEATHERED.has(b.def) ? weatherOf(b) << 1 : 0));
 
 /** Pixel scaffold over a frame being built (w tiles wide): poles, a cross brace and a plank. */
@@ -255,6 +256,19 @@ export function entryFor(defId, key, getState) {
       if (flameAt && !o.cold) { const [fw, fh] = footOf(key, o.rot); fo.W = fw * T; fo.H = fh * T; const [fx, fy, fr] = flameAt(fo); flame(g, x + fx, y + fy, fr, ctx.time || 0, !!ctx.reduceMotion); }
     },
   };
+}
+/** How far building b's picture stands up over the top of its footprint, in world units (the selection frame goes round it). */
+const STANDS = new Map();
+export function standsOver(b) {
+  const d = CONTENT.get('structure', b.def), key = d && ART[d.art] ? d.art : `struct.${b.def}`;
+  if (!ART[key] || ART[key].kind !== 'struct') return 0;
+  const id = `${key}:${b.rot & 1}`, was = STANDS.get(id);
+  if (was !== undefined) return was;
+  const sp = kitSprite(key, 2, { rot: b.rot | 0 }), c = sp.c, a = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+  let k = 3; while (k < a.length && a[k] < 128) k += 4;
+  const up = Math.max(0, sp.ay - ((k >> 2) / c.width | 0) * NPX);
+  STANDS.set(id, up);
+  return up;
 }
 // ---- smoke anchors (W5.6, EMBERCROWN-WORLD.md 6.5 "Chimney smoke"): where a lit flue lets its smoke out, beside
 // FLAME_AT. A row [fx, fy, dx, dy] puts the flue at (fx * W + dx, fy * H + dy) world units from the footprint's

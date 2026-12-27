@@ -81,10 +81,13 @@ const OLD_ART = { hearth: ['hearth', 3], house: ['house', 1], farm: ['farm', 2],
   gate: ['gate', 1], tower: ['tower', 1], brazier: ['brazier', 1], barracks: ['barracks', 2] };
 const oldEntries = new Map();
 let her = DEFAULT_HER;
-/** The registered art of b, or the roguelite stand-in, or null (then entities.js draws kit.js). */
+/**
+ * The registered art of b, or the roguelite stand-in, or null (then entities.js draws kit.js). Its own id comes first: a row
+ * whose data art is only an icon ('tower', 'beacon', 'banner') must not take the picture of the row with that id.
+ */
 export function artFor(b) {
   const d = structDef(b.def);
-  const e = (d && d.art && ART.get(d.art)) || ART.get(b.def);
+  const e = ART.get(b.def) || (d && d.art && ART.get(d.art));
   if (e) return e;
   const o = OLD_ART[b.def];
   if (!o) return null;

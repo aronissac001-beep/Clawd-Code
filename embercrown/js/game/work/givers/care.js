@@ -165,7 +165,7 @@ function bestMedicine(s, col, p) {
   }
   return best;
 }
-const wantsTend = (s, col, p) => bedridden(p) && needsTending(p) && (!p.job || p.job.type === 'bedrest');
+const wantsTend = (s, col, p) => bedridden(p) && needsTending(p, s.tick) && (!p.job || p.job.type === 'bedrest');
 function tendJob(s, col, p) {
   const med = bestMedicine(s, col, p);
   const toils = [], claims = [[keyCol(p.id), 0]];
@@ -175,7 +175,7 @@ function tendJob(s, col, p) {
 }
 export const TEND_GIVER = Object.freeze({
   id: 'tend', work: 'care', order: 1,
-  board: (s) => boardOnce(s, 'care.tend', (st) => st.col.some((p) => !p.hp.dead && needsTending(p))),
+  board: (s) => boardOnce(s, 'care.tend', (st) => st.col.some((p) => !p.hp.dead && needsTending(p, st.tick))),
   candidates(s, col, k) { return patients(s, col, k, wantsTend); },
   valid(s, col, t) { const p = colById(s, t.id); return !!p && wantsTend(s, col, p); },
   make(s, col, t) { return tendJob(s, col, colById(s, t.id)); },

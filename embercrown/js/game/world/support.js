@@ -72,7 +72,7 @@ import { SUPPORT_RADIUS, isSupport } from './pass.js';
 import { WORLD } from '../../data/worldgen.js';
 import { worldStage2, worldRec, ensureWorld, putKey, findKey } from './worldrec.js';
 import { TICKS_PER_HOUR } from '../core/time.js';
-import { DATA as CITY_DATA } from '../../data/city/citytypes.js';
+import { cityMod } from '../city/citymod.js';
 
 export const CAVE = Object.freeze({ rumble: WORLD.cave.rumble, dmg: WORLD.cave.dmg });
 const R = SUPPORT_RADIUS;
@@ -406,15 +406,7 @@ export function checkCollapse(s, i) {
 let leadFn = null;
 export function bindRumbleLead(fn) { leadFn = fn; }
 // C5.3b (6.2): a Deephall feels cave-ins sooner: cityMod caveinWarnH hours on top (0 with no city type: the legacy hash).
-// Read from the data rows as city/citytype.js cityMod does (primary + half the secondary): importing citytype.js here
-// would close an import cycle (citytype -> rooms -> ... -> construct -> support).
-const CITY_ROW = new Map((CITY_DATA.citytype || []).map((r) => [r.id, r]));
-export function caveWarnH(s) {
-  const r = s && s.colony && s.colony.city;
-  if (!r || !r.v || !r.type) return 0;
-  const a = CITY_ROW.get(r.type), b = r.second ? CITY_ROW.get(r.second) : null;
-  return Math.max(0, ((a && a.mods && a.mods.caveinWarnH) | 0) + Math.trunc(((b && b.mods && b.mods.caveinWarnH) | 0) / 2));
-}
+export const caveWarnH = (s) => Math.max(0, cityMod(s, 'caveinWarnH'));
 export const rumbleTicks = (s) => Math.max(CAVE.rumble, leadFn ? leadFn(s) | 0 : 0) + caveWarnH(s) * TICKS_PER_HOUR;
 /** Tiles rumbling now (sorted), for the crack overlay and the Cave Sense perk. */
 export const rumbling = (s) => worldRec(s).caveQ.map((e) => e[0]);

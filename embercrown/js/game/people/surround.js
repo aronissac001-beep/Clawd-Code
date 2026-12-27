@@ -27,6 +27,7 @@ import { curToil } from '../work/jobs.js';
 import { isBurning } from '../world/fuel.js';
 import { roomInfoAt } from '../world/rooms.js';
 import { blightNear } from '../world/blight.js';
+import { weatherKind, windChill, skyOpen } from '../world/weather.js';
 import { PEOPLE, traitFlag, stage2 } from './defs.js';
 import { addThought, hasThought, removeThought } from './mood.js';
 import { peopleRec, getKey } from './peoplerec.js';
@@ -37,6 +38,31 @@ function setCond(s, col, id, on) {
   const has = hasThought(col, id);
   if (on && !has) addThought(s, col, id);
   else if (!on && has) removeThought(col, id);
+}
+/**
+ * v0.11.2: the weather on the skin (the thoughts were always written, and three quirks promised them, but nothing set
+ * them). At most one weather thought at a time, the strongest: out of doors a storm, rain without a cloak, great heat or a
+ * bitter wind; indoors a fire in a blizzard, cool rock in a heat wave, rain on the roof. Storm-fearful folk are afraid
+ * anywhere, Water-shy ones feel the rain twice as much, Sky-sick ones dislike open ground.
+ */
+const WEATHER_FEEL = Object.freeze(['storm_fear', 'storm_outside', 'soaked', 'soaked_shy', 'heat_wilt', 'wind_bitter', 'warm_in_blizzard', 'cool_cellar', 'rain_on_roof']);
+function weatherFeel(s, col, i, info) {
+  const kind = weatherKind(s), out = skyOpen(s, i), wet = kind === 'rain' || kind === 'storm';
+  let is = null;
+  if (kind === 'storm' && traitFlag(col, 'mood.stormFear')) is = 'storm_fear';
+  else if (out) {
+    const cloak = !!(col.gear && col.gear.slots && col.gear.slots.outer), shy = traitFlag(col, 'mood.waterShy');
+    if (kind === 'storm' && !shy) is = 'storm_outside';
+    else if (wet && !cloak) is = shy ? 'soaked_shy' : 'soaked';
+    else if (kind === 'heatwave') is = 'heat_wilt';
+    else if (windChill(s) > 0) is = 'wind_bitter';
+  } else if (kind === 'blizzard' && info && fireNear(s, i, 6)) is = 'warm_in_blizzard';
+  else if (kind === 'heatwave' && s.L.roof[i] !== ROOF.BUILT) is = 'cool_cellar';
+  else if (wet && info && s.L.roof[i] === ROOF.BUILT) is = 'rain_on_roof';
+  for (const t of WEATHER_FEEL) setCond(s, col, t, t === is);
+  setCond(s, col, 'sky_sick_open', out && traitFlag(col, 'mood.skySick'));
+  // fair skies: a golden evening now and then, and the stars for those who are up
+  if (out && kind === 'clear') { const ph = phaseOf(s.tick); if (ph === 'dusk' && Math.floor(s.tick / TICKS_PER_DAY) % 3 === 0) addThought(s, col, 'golden_hour'); else if (ph === 'night') addThought(s, col, 'clear_stars'); }
 }
 const RENOWN = ['hold_renown', 'hold_renown2', 'hold_renown3'];
 
@@ -91,6 +117,7 @@ export function surroundings(s, col) {
   setCond(s, col, 'stone_pressed', col.anc === 'sylvari' && s.L.roof[i] === ROOF.MOUNTAIN && !!info);
   setCond(s, col, 'among_trees', col.anc === 'sylvari' && plantsNear(s, i, 3) >= 5);
   setCond(s, col, 'rock_and_hearth', col.anc === 'deepforge' && rock && !!info);
+  weatherFeel(s, col, i, info);   // v0.11.2
   // traits
   setCond(s, col, 'near_fire', traitFlag(col, 'mood.firekeeper') && fireNear(s, i, 6));
   setCond(s, col, 'hearth_too_warm', traitFlag(col, 'mood.hearthWarm') && fireNear(s, i, 3));   // v0.6.2: any fire close by
@@ -142,7 +169,7 @@ export function roomThoughtsAfterSleep(s, col, bedId) {
   if (!b) return;
   const info = roomInfoAt(s, idx(b.x, b.y, b.z | 0));
   if (!info) return;
-  if (info.role === 'barracks') { if (!col.soldier) addThought(s, col, 'slept_barracks'); return; }
+  if (info.role === 'barracks') { addThought(s, col, col.soldier ? 'slept_comrades' : 'slept_barracks'); return; }   // v0.11.2: soldiers like it
   if (info.role !== 'bedroom') return;
   // shared: beds in the room owned by someone else (lovers sharing are not "shared")
   let shared = false;

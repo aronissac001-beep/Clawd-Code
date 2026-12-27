@@ -26,6 +26,9 @@ import { collect, standSpot, openTarget, clearDesig, postedIn } from '../windex.
 import { placePlannedSupport } from '../construct.js';
 import { workplaceGiver } from './craft.js';
 import { setMineTicks, setMineYield } from '../vdig.js';
+import { hasGrant } from '../../people/perkrules.js';
+import { talentMore } from '../../people/talents.js';   // v0.11.2
+import { TALENT } from '../../../data/talents.js';
 
 /** Mining work of tile i in ticks at speed 1.0 (3.2 rock layer x ore multiplier; rubble is quick). */
 export function mineTicks(s, i) {
@@ -86,14 +89,14 @@ export function dropStone(s, col, m, mined = -1) {
 export function oreYield(s, col, ore, i) {
   const y = veinYield(ore);
   if (!y || !(y.n > 0)) return;
-  const n = Math.floor((y.n * richYieldPct(s, i, ore, y.kind)) / 100);
+  const n = talentMore(s, col, Math.floor((y.n * richYieldPct(s, i, ore, y.kind)) / 100), 'heartdelver', TALENT.orePct);   // v0.11.2
   if (n > 0) spawnAt(s, y.item, y.mat, 0, n, colTile(col));
 }
 
 /** What mining voxel i gave (r from B's mine write): the deposit at the miner, else rough stone on WORK.stoneYieldPct. */
 function mineYield(s, col, r, i) {
   if (r.ore) { oreYield(s, col, r.ore, i); return; }
-  if (nextU32(s, 'main') % 100 < WORK.stoneYieldPct) { const m = stoneName(r.mat); if (m) dropStone(s, col, m, i); }
+  if (nextU32(s, 'main') % 100 < WORK.stoneYieldPct || hasGrant(col, 'stonefriend')) { const m = stoneName(r.mat); if (m) dropStone(s, col, m, i); }
 }
 // Z1 (E5): the Stairs, Ramp and Channel jobs (vdig.js) cut stone with the same work and yield
 setMineTicks(mineTicks);

@@ -66,6 +66,7 @@ import { emit } from '../core/events.js';
 import { END } from '../work/jobs.js';
 import { endJob } from '../work/reserve.js';
 import { traitPct, traitFlag, bal, def, PEOPLE, stage2 } from './defs.js';
+import { tendTool } from './effects.js';   // v0.11.2
 import { addThought } from './mood.js';
 import { ensurePeople, getKey, putKey, hash3, emitIf } from './peoplerec.js';
 import { roomInfoAt } from '../world/rooms.js';
@@ -75,6 +76,7 @@ import { runningBath } from '../world/pipes.js';   // v0.10.2 PIPE
 import { bldById, colById } from '../core/state.js';
 import { level, speedPct } from './skills.js';
 import { hasGrant } from './perkrules.js';
+import { TALENT } from '../../data/talents.js';
 import { didDeed } from './coldeeds.js';
 // ---- v0.8 MED (medicine; MEDICINE2, docs/FEATURES-v08.md F2) ----
 import { med2On, ensureMedHooks, installMedicine, incubate, touchSpread, diseaseHour, contagion2, diagnose, hospitalInfo, illDef } from './disease.js';
@@ -303,8 +305,10 @@ export function medPctFor(patient, k) { const h = healOf(patient); return h.pct 
 export function tendQuality(s, doctor, patient, med = null) {
   const h = healOf(patient);
   let q = Math.floor((speedPct(doctor ? level(doctor, h.skill) : 0) * medPctFor(patient, med)) / 100);
+  if (doctor && h === HEAL_MEDICINE) q += tendTool(doctor);   // v0.11.2: a surgeon's kit lent to them
   const info = roomInfoAt(s, colTileOf(patient));
   if (info && info.role === 'infirmary') q += 15 + 2 * info.tierIdx;
+  else if (doctor && hasGrant(doctor, 'fieldSurgeon')) q += TALENT.fieldTend;   // v0.11.2: as well where they lie as in an infirmary
   if (info && info.role === 'infirmary' && med2On() && hospitalInfo(s, info.id)) q += PEOPLE.health.hospitalTend;
   return Math.max(1, Math.min(100, q));
 }
@@ -323,6 +327,12 @@ export function tend(s, doctor, patient, med = null, quality = null) {
     if (w.infected > 0 && doctor && doctor !== patient) w.doc = doctor.id;   // who gets the cure (Fever Watch's deed)
     if (doctor && hasGrant(doctor, 'fever_watch') && !w.rolled) w.rolled = 1;
   }
+  const hp = patient.hp;
+  if (doctor && doctor !== patient && lingering(hp)) {
+    hp.care = s.tick;   // looked after: the next round is RETEND_H hours away
+    // good care holds the taint back (an illness runs slower for a day: tendPct, stage2Health)
+    if (hp.taint > 0) hp.taint = Math.max(0, hp.taint - Math.floor((q * FIX) / CARE_TAINT) - (hasGrant(doctor, 'taintbreaker') ? TALENT.taintPer * FIX : 0));
+  }
   if (n && doctor && doctor !== patient) addThought(s, patient, 'tended');
   if (doctor && doctor !== patient && patient.hp.illness && med2On()) diagnose(s, patient);
   // deeds (EMBERCROWN-FORTRESS.md 3.1): Field Surgeon counts wounds first tended; Ember Hands, a downed
@@ -334,9 +344,22 @@ export function tend(s, doctor, patient, med = null, quality = null) {
   }
   return n;
 }
-/** Does the patient need a doctor (an untended or infected wound, a bad illness, a Grey Taint)? */
-export const needsTending = (col) => !col.hp.dead && (col.hp.wounds.some((w) => w.tended === 0 || (w.infected | 0) > 0) || (col.hp.taint | 0) > 0
-  || (!!col.hp.illness && (col.hp.illness.sev | 0) >= 20 * FIX));
+/**
+ * Does the patient need a doctor: an untended wound (at once), or something that lingers (an infected wound, the Grey
+ * Taint, a bad illness) not looked after for RETEND_H hours. Without `now` the rounds are not counted (is this a patient
+ * at all?). Before v0.11.2 a lingering patient was tended again and again without a pause: one infected cut used 39
+ * salves and a doctor's whole time in half a day.
+ */
+export const RETEND_H = 8;
+/** A round of care at quality q takes q / CARE_TAINT points off the taint. */
+const CARE_TAINT = 20;
+const lingering = (hp) => hp.taint > 0 || hp.wounds.some((w) => (w.infected | 0) > 0) || (!!hp.illness && (hp.illness.sev | 0) >= 20 * FIX);
+export function needsTending(col, now = null) {
+  const hp = col.hp;
+  if (hp.dead) return false;
+  if (hp.wounds.some((w) => w.tended === 0)) return true;
+  return lingering(hp) && (now === null || hp.care === undefined || now - hp.care >= RETEND_H * TICKS_PER_HOUR);
+}
 
 /** Start an illness (incidents: Grey Cough, Rot Fever; E's food poisoning). false when already ill or immune. */
 export function infect(s, col, id, check = false) {
@@ -405,7 +428,8 @@ function stage2Health(s, col, every, t0, t1) {
     const d = (PEOPLE.illness || []).find((x) => x.id === hp.illness.id);
     if (!d) hp.illness = null;
     else {
-      const sevRate = Math.floor((d.sevPerDay * FIX * (bed ? d.restPct : 100)) / 100);
+      const cared = hp.care !== undefined && s.tick - hp.care <= h.tendDayH * TICKS_PER_HOUR ? d.tendPct || 100 : 100;   // v0.11.2: a doctor's care slows it (the row was never read)
+      const sevRate = Math.floor((d.sevPerDay * FIX * (bed ? d.restPct : 100) * cared) / 10000);
       hp.illness.sev = Math.min((d.maxSev || 100) * FIX, hp.illness.sev + perDayOf(sevRate, t0, t1));
       hp.illness.imm = hp.illness.imm + perDayOf(d.immPerDay * FIX, t0, t1);
       if (hp.illness.imm >= 100 * FIX) { if (d.immune && med2On()) (hp.immune || (hp.immune = [])).push(d.id); hp.illness = null; }

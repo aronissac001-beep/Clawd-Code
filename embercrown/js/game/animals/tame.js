@@ -11,6 +11,8 @@ import { TICKS_PER_DAY } from '../core/time.js';
 import { def } from '../colony/defs.js';
 import { level } from '../people/skills.js';
 import { penFor, assignPen } from './pens.js';
+import { hasGrant } from '../people/perkrules.js';   // v0.11.2: Beast-friend
+import { TALENT } from '../../data/talents.js';
 
 export const TAME_COOLDOWN = TICKS_PER_DAY;
 
@@ -26,7 +28,7 @@ export function canTame(col, a) {
 export function tameChancePermille(col, a) {
   const d = def('animal', a.kind);
   if (!d || d.tame === undefined) return 0;
-  return Math.max(0, Math.min(950, 300 + 50 * (level(col, 'animals') - d.tame)));
+  return Math.max(0, Math.min(950, 300 + 50 * (level(col, 'animals') - d.tame) + (hasGrant(col, 'calm_beast') ? TALENT.tamePermille : 0)));
 }
 /** Mark an animal tamed by a colonist. */
 export function setTamed(a, colId) { a.tame = true; a.owner = colId; a.st = { mode: 'follow', until: 0, target: null }; return a; }
@@ -36,6 +38,7 @@ export const wary = (s, a) => !!a.st && (a.st.wary | 0) > s.tick;
 export function tryTame(s, col, a) {
   if (canTame(col, a)) return false;
   const ok = nextU32(s, 'main') % 1000 < tameChancePermille(col, a);
+  if (!ok && hasGrant(col, 'calm_beast')) return false;   // v0.11.2: it stays calm, and can be tried again at once
   if (!ok) { a.st = { ...(a.st || {}), mode: 'wander', until: 0, target: null, wary: s.tick + TAME_COOLDOWN }; return false; }
   setTamed(a, col.id);
   const p = penFor(s, a);

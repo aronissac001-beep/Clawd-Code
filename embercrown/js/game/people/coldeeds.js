@@ -126,7 +126,6 @@ function isElite(foe) {
   const d = def('raider', foe.kind);
   return !!d && (d.pts | 0) >= R.elitePts;
 }
-const isHollow = (foe) => { const d = def('raider', foe.kind); return !!d && d.kind === 'hollow'; };
 /** Count a felled foe (also H's downFoe through feltFoe, when it lands). */
 export function feltFoe(s, foe, killer, { killed = true } = {}) {
   if (!stage2() || !foe || isCol(foe) || !isCol(killer) || killer.hp.dead) return;
@@ -140,7 +139,8 @@ export function feltFoe(s, foe, killer, { killed = true } = {}) {
     if (n >= R.volleyArchers) didDeed(s, killer, 'volley_kills');
   }
   const w = weaponStack(killer);
-  if (w && w.maker !== null && w.maker !== undefined && isHollow(foe)) { const smith = colOf(s, w.maker); if (smith) didDeed(s, smith, 'forged_kills'); }
+  if (w && w.maker !== null && w.maker !== undefined) {   // v0.11.2: any foe (it counted the Hollow alone, whose hordes no longer come)
+    const smith = colOf(s, w.maker); if (smith) didDeed(s, smith, 'forged_kills'); }
 }
 const onKill = (s, victim, killer) => { if (victim && !isCol(victim)) feltFoe(s, victim, killer); };
 

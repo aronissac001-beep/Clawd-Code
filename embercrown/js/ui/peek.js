@@ -1,6 +1,6 @@
 // Peek cards and long-press menus (owner I; doc 10.1 "Peek card", 10.2 long-press, 10.5).
 // The peek card (120 pt) is the default for any selection: a head line and three actions.
-//   Colonist: portrait, name, role chip, current job, mood bar; Draft, Role, Prioritise.
+//   Colonist: portrait, name, role and current job, mood bar; Draft, Role, Prioritise.
 //   Building: name, status or current bill; Bills (or Details), Upgrade, Copy (the room).
 //   Item: Forbid, Haul now, Locate.   Zone: Preset (or Crop, Animals), Expand, Delete.   Tile: what can be done there.
 //   Animal (Stage 2): Hunt, Tame, Details.   A burning tile: the fire and the Home area.   A room tile: its role and tier.
@@ -15,7 +15,8 @@ import { w10PeekSub } from './w10ui.js';   // v0.9.7 W10-SHIP
 import { h, icon, onTap } from './kit.js';
 import { defThumb, itemThumb } from './thumbs.js';
 import { t, t as $t } from './strings.js';
-import { W, PLANE, TER, TER_NAMES, TER_MINEABLE, DESIG, idx } from '../game/core/grid.js';
+import { W, PLANE, TER, TER_FLOOR, TER_NAMES, TER_MINEABLE, TER_WATER, DESIG, idx } from '../game/core/grid.js';
+import { hiddenAt } from '../game/tools/pick.js';
 import { def, all, structDef, hasFlag } from '../game/core/content.js';
 import { FIX, WORK_IDS } from '../game/core/schema.js';
 import { isTreeCode } from '../game/world/defs.js';
@@ -36,9 +37,12 @@ import { stairDirs } from '../game/tools/levels.js';
 import { removeTarget } from '../game/world/vertical.js';
 import { vdigAt, VD } from '../game/work/vdig.js';
 import { levelName } from './levels.js';
+import { waterAt } from '../game/world/fluids2.js';
 import { tavPeek } from './tavernui.js';
+import { FISH_TOOL } from './fishui.js';   // v0.8 FSH
+import { fish2On } from '../game/work/fishing.js';
 import { linkActs, mechLine } from './linkui.js';
-import { mechPeek, isMachineDef } from './mechui.js';   // v0.10.1 MUI
+import { mechPeek } from './mechui.js';   // v0.10.1 MUI
 import { airPeek, pipePeek, pipeAct } from './flowui.js';   // v0.10.2 FUI
 import { stateBody, foeStates, personBody, engineAct, engineBody, mixItemName, mixThumb, mixBillStatus, mixJobText } from './alchui.js';   // v0.10.3 AUI: mixtures
 import { shutBy } from '../game/work/shutin.js';   // v0.10.3 SAFE: a piece that would shut someone in waits
@@ -46,6 +50,8 @@ import { shutInPeople } from '../game/work/escape.js';
 import { billHeld, pieceHeld } from '../game/work/needfirst.js';
 import { causeWords } from '../game/colony/chronicle.js';
 import { TICKS_PER_HOUR } from '../game/core/time.js';
+import { inStockpile } from '../game/work/items.js';
+import { footprint } from '../game/world/power.js';
 import { moodPeek } from './moodui.js';   // v0.8 NOB: the strange mood line and card
 import { engravePeek } from './engraveui.js';   // v0.8 ENG: the engraving's words
 /** v0.9.1: the engraving's words, clamped to two lines (one in short landscape); a tap shows them all (and the full text). */
@@ -80,7 +86,7 @@ export function roomWord(s, i) {
 }
 const burning = (s, i) => { const f = s.colony.world && s.colony.world.fire; return !!f && f.some((e) => e[0] === i); };
 /** Has it bills to set? A wheel someone walks or a boiler someone tends has none, only details. */
-const hasBills = (d) => !!d.workbench && !(d.workbench.workplace && isMachineDef(d));
+const hasBills = (d) => !!d.workbench && !d.workbench.workplace;
 const GATE_WORD = [$t('peek.closed'), $t('peek.heldOpen'), $t('peek.locked')];
 
 const MAT = (m) => (m ? (def('material', m) || { name: m }).name : '');
@@ -106,9 +112,15 @@ export function shutWord(s, b) {
   const name = r.who[0].name.split(' ')[0];
   return r.who.length === 1 ? $t('safe.wouldShut', { name }) : $t('safe.wouldShutMany', { name, n: r.who.length - 1 });
 }
+/** A planned piece nobody can get to: its tile is under water too deep to stand in (4 of 7), and so is every floor beside it. */
+function drowned(s, b) {
+  const i = idx(b.x, b.y) + (b.z | 0) * PLANE, deep = (j) => waterAt(s, j).depth >= 4;
+  return deep(i) && [1, -1, W, -W].every((d) => deep(i + d) || !TER_FLOOR[s.L.terrain[i + d]]);
+}
 /** Building status line: blueprint needs, frame, deconstruct mark, or the current bill. */
 export function buildingStatus(s, b) {
   if (b.st === 'bp' || b.st === 'frame') {
+    if (drowned(s, b)) return $t('peek.drowned');
     const need = b.need || {};
     // v0.9.6: what is left by need key (got is kept by kind: 'ingot:iron' counts the ingots delivered, construct.js gotFor)
     const open = Object.keys(need).sort().filter((k) => remaining(b, k) > 0);
@@ -124,7 +136,7 @@ export function buildingStatus(s, b) {
   const d = structDef(b.def);
   if (d && d.workbench) {
     const bl = b.bills.find((x) => !x.paused);
-    if (!bl) return $t('peek.noBills');
+    if (!bl) return d.workbench.workplace ? $t('peek.built') : $t('peek.noBills');   // a study, a quarry: no bills there
     { const m = mixBillStatus(s, bl); if (m) return m; }   // v0.10.3 AUI: 'Flask of healing water: 2 batches, 4 in all'
     const w = b.st === 'done' ? billWhy(s, b, bl) : null;   // v0.9.6: a bill that cannot start says what it waits for
     const held = b.st === 'done' && !w ? billHeld(s, b, b.bills.indexOf(bl)) : null;   // v0.10.3 SAFE
@@ -182,12 +194,12 @@ export function peekContent(ctx, sel) {
   const open = h('button.ec-peek-open', { type: 'button', 'data-act': 'peek-open', 'aria-label': t('peek.openFull') }, h('span.ec-peek-open-t', { text: t('peek.open') }), h('span', { html: icon('chev') }));
   onTap(open, () => openSubjectSheet(ctx, sel));
   c.head.append(open);
-  // v0.9.7 UX (UX2): the tile's temperature, air and water in one line under the name (tap and hold for the full card)
+  // v0.9.7 UX (UX2): the tile's temperature, air and water end the line under the name, which may take two (tap and hold for the full card)
   if (ux2On() && sel.kind !== 'colonist' && sel.kind !== 'animal') {
     const i = sel.tile !== undefined ? sel.tile : sel.kind === 'building' && s0(ctx).bld[sel.id] ? idx(s0(ctx).bld[sel.id].x, s0(ctx).bld[sel.id].y, s0(ctx).bld[sel.id].z | 0) : -1;
     const ln = i >= 0 ? peekLine(ctx.s, i) : '';
-    const txt = c.head.querySelector('.ec-peek-txt');
-    if (ln && txt) txt.append(h('div.ec-peek-sub.ec-ux2-peekline', { 'data-ux2': 'env', text: ln }));
+    const sub = ln && !c.body ? c.head.querySelector('.ec-peek-sub') : null;
+    if (sub) { sub.classList.add('ec-ux2-peekline'); if (!c.head.querySelector('.ec-alch-name')) sub.textContent += ' · ' + ln.replace(/ /g, '\u00a0'); }   // a mixture's own name may take two lines
   }
   return c;
 }
@@ -215,16 +227,16 @@ function peekBody(ctx, sel) {
       const head = h('div.ec-peek-head', null, ctx.portrait(c),
         h('div.ec-peek-txt', null, h('div.ec-peek-name', null, h('b', { text: c.name })),
           h('div.ec-peek-sub', { text: $t('peek.deadOf', { cause: causeWords(c.hp.cause) }) })));
-      return { head, acts: [[$t('peek.details'), () => openSubjectSheet(ctx, sel), 'details']] };
+      return { head, acts: [] };
     }
     const mood = Math.round(c.mood / FIX);
-    const chip = h('span.ec-rolechip', { text: roleName(c.role[0]) });
+    const job = c.hp.dead || !c.role[0] ? peekJob(c) : `${roleName(c.role[0])} · ${peekJob(c)}`;   // the role stands on the job line: the name keeps its whole row
     const body = personBody(ctx, c);   // v0.10.3 AUI: asleep, frozen, turned into a hare; Throw and Drink
     const mp = moodPeek(ctx, c.id);   // v0.8 NOB (NOBLES2): the mood line replaces the job line, its card the third action
     const head = h('div.ec-peek-head', null, ctx.portrait(c),
       h('div.ec-peek-txt', null,
-        h('div.ec-peek-name', null, h('b', { text: c.name }), chip),
-        h('div.ec-peek-sub' + (mp ? '.ec-mood-sub' : ''), { text: ctx.deep ? `${mp ? mp.line : peekJob(c)} · ${levelName(c.z | 0)}` : mp ? mp.line : peekJob(c) }),   // v0.8 W3-SHIP: built with the mood line (no DOM query)
+        h('div.ec-peek-name', null, h('b', { text: c.name })),
+        h('div.ec-peek-sub' + (mp ? '.ec-mood-sub' : ''), { text: ctx.deep ? `${mp ? mp.line : job} · ${levelName(c.z | 0)}` : mp ? mp.line : job }),   // v0.8 W3-SHIP: built with the mood line (no DOM query)
         h('div.ec-moodbar', { role: 'meter', 'aria-label': $t('peek.mood'), 'aria-valuenow': String(mood), 'aria-valuemin': '0', 'aria-valuemax': '100' }, h('i', { style: { width: mood + '%' } }))));
     // v0.10.3 SAFE: someone cut off from the hold: how long, and the one button that gets them out (work/escape.js)
     const cut = c.hp.dead ? null : shutInPeople(s).find((x) => x.id === c.id) || null;
@@ -281,25 +293,25 @@ function peekBody(ctx, sel) {
     if (rw) sub = `${sub} · ${rw}`;
     const tv = rw ? tavPeek(ctx, rid) : null;   // T.5: a tavern's room: its name and Open (or Make tavern)
     if (tv && tv.sub) sub = `${sub} · ${tv.sub}`;
-    const bth = defThumb(d, 40);
+    const bth = defThumb(d, 40, b.mat);
     const head = h('div.ec-peek-head', null, bth ? h('span.ec-peek-ic.ec-peek-art', null, bth) : h('span.ec-peek-ic', { html: icon(defIcon(d)) }),
       h('div.ec-peek-txt', null, h('div.ec-peek-name', null, h('b', { text: bldName(b, d) })), h('div.ec-peek-sub', { text: sub })));
     const acts = [];
     if (b.st !== 'done') acts.push([$t('peek.cancel'), () => { ctx.send({ t: 'deconstruct', ids: [b.id] }, $t('peek.blueprintRemoved')); ctx.closePeek(); }, 'cancel-bp']);
     if (hasBills(d)) acts.push([$t('peek.bills'), () => openSubjectSheet(ctx, sel, $t('peek.bills')), 'bills']);
-    else acts.push([$t('peek.details'), () => openSubjectSheet(ctx, sel), 'details']);
     if (b.st === 'done') {
-      const lv = d.levels && d.levels[(b.lvl | 0) - 1];
-      acts.push([$t('peek.upgrade'), () => (lv ? ctx.send({ t: 'upgrade', bId: b.id }, $t('peek.plannedBuildersBringWhat', { v1: lv.name || d.name + ' upgrade' })) : ctx.toast($t('peek.hasNoUpgrade', { name: d.name }))), 'upgrade', !lv]);
+      const up = upgradeAct(ctx, b, d);
+      if (up) acts.push([...up, 'upgrade']);
+      acts.push([...takeDownAct(ctx, b), 'takedown']);
     }
     if (tv && tv.sub) acts.unshift(tv.act);
-    else acts.push([$t('peek.copy'), () => copyRoom(ctx, rid), 'copy', !rid]);
+    else if (rid) acts.push([$t('peek.copyRoom'), () => copyRoom(ctx, rid), 'copy']);
     // C9.6: a finished lever, plate, rod line, timer or counter: Link (tap targets on the map), then Pull or Set
     const la = linkActs(ctx, b);
     // v0.10.1 MUI: a machine reads as one sentence with its controls, says what is wrong and has the one fix
     { let m2 = null; try { m2 = mechPeek(ctx, b, [...la, ...acts]); } catch (_) { m2 = null; } if (m2) { if (m2.sub) head.querySelector('.ec-peek-sub').textContent = m2.sub; return { head, body: m2.body, acts: m2.acts }; } }
-    { const ea = engineAct(ctx, b); if (ea) return { head, body: engineBody(ctx, b), acts: [acts[0], ea, acts[2]].filter(Boolean) }; }   // v0.10.3 AUI: a siege engine's Load, where Upgrade stood
-    if (la.length) return { head, acts: [...la, acts.find((a) => a[2] === 'details' || a[2] === 'bills')].filter(Boolean).slice(0, 3) };
+    { const ea = engineAct(ctx, b); if (ea) return { head, body: engineBody(ctx, b), acts: [ea, ...acts].slice(0, 3) }; }   // v0.10.3 AUI: a siege engine's Load first
+    if (la.length) return { head, acts: [...la, ...acts].slice(0, 3) };
     return { head, acts: acts.slice(0, 3) };
   }
   if (sel.kind === 'animal') {
@@ -315,11 +327,10 @@ function peekBody(ctx, sel) {
       if (!pick) { ctx.toast($t('peek.nobodyDoesAnimalWork')); return; }
       ctx.send({ t: 'prioritise', colId: pick.id, target: { id: a.id, kind: 'anim' }, work }, $t('peek.willIt', { v1: pick.name.split(' ')[0], verb }));
     };
-    if (a.tame) return { head, acts: [[$t('peek.details'), () => openSubjectSheet(ctx, sel), 'details'], [$t('peek.locate'), () => ctx.centerOn(a.x, a.y), 'locate'], [$t('peek.close'), () => ctx.closePeek(), 'close-peek']] };
+    if (a.tame) return { head, acts: [[$t('peek.locate'), () => ctx.centerOn(a.x, a.y), 'locate'], [$t('peek.close'), () => ctx.closePeek(), 'close-peek']] };
     return { head, acts: [
       [$t('peek.hunt'), () => order('animals', 'hunt'), 'hunt'],
       [$t('peek.tame2'), () => order('animals', 'tame'), 'tame', hunting],
-      [$t('peek.details'), () => openSubjectSheet(ctx, sel), 'details'],
     ] };
   }
   if (sel.kind === 'item') {
@@ -327,8 +338,8 @@ function peekBody(ctx, sel) {
     if (!it) return null;
     const mix = mixItemName(it.k, it.m), ith = (mix && mixThumb(it.k, it.m, 32)) || itemThumb(def('item', it.k), 36, it.m);   // v0.10.3 AUI
     const head = h('div.ec-peek-head', null, ith ? h('span.ec-peek-ic.ec-peek-art', null, ith) : h('span.ec-peek-ic', { html: icon(it.k === 'wood' ? 'wood' : it.k === 'stone' || it.k === 'block' ? 'stone' : 'crate') }),
-      h('div.ec-peek-txt', null, h('div.ec-peek-name' + (mix ? '.ec-alch-name' : ''), null, h('b', { text: mix ? `${mix} x${it.n}` : `${it.m && def('material', it.m) ? MAT(it.m) + ' ' : ''}${ITEM(it.k).toLowerCase()} x${it.n}`.replace(/^./, (x) => x.toUpperCase()) })),
-        h('div.ec-peek-sub', { text: `${it.f ? $t('peek.forbidden') : s.L.zone[idx(it.x, it.y)] ? $t('peek.inAStockpile') : $t('peek.onTheGround')}${it.q !== 1 && def('item', it.k) && (def('item', it.k).tags || []).includes('unique') ? ' · ' + QUALITY[it.q] : ''}` })));
+      h('div.ec-peek-txt', null, h('div.ec-peek-name' + (mix ? '.ec-alch-name' : ''), null, h('b', { text: mix ? `${mix} x${it.n}` : `${it.m && def('material', it.m) && MAT(it.m).toLowerCase() !== ITEM(it.k).toLowerCase() ? MAT(it.m) + ' ' : ''}${ITEM(it.k).toLowerCase()} x${it.n}`.replace(/^./, (x) => x.toUpperCase()) })),
+        h('div.ec-peek-sub', { text: `${it.f ? $t('peek.forbidden') : inStockpile(s, idx(it.x, it.y, it.z | 0)) ? $t('peek.inAStockpile') : $t('peek.onTheGround')}${it.q !== 1 && def('item', it.k) && (def('item', it.k).tags || []).includes('unique') ? ' · ' + QUALITY[it.q] : ''}` })));
     return { head, acts: [
       [it.f ? $t('peek.allow') : $t('peek.forbid'), () => ctx.send({ t: 'forbid', ids: [it.id], on: !it.f }, it.f ? $t('peek.allowed') : $t('peek.forbiddenNobodyTouchesIt')), 'forbid'],
       [$t('peek.haulNow'), () => haulNow(ctx, it), 'haul', it.f],
@@ -347,12 +358,12 @@ function peekBody(ctx, sel) {
     ] };
   }
   // tile
-  { let fp = null; try { fp = airPeek(ctx, sel.tile) || pipePeek(ctx, sel.tile); } catch (_) { fp = null; } if (fp) return fp; }   // v0.10.2 FUI: a room's air, a pipe
-  const i = sel.tile, t = s.L.terrain[i];
+  if (!hiddenAt(s, sel.tile)) { let fp = null; try { fp = airPeek(ctx, sel.tile) || pipePeek(ctx, sel.tile); } catch (_) { fp = null; } if (fp) return fp; }   // v0.10.2 FUI: a room's air, a pipe
+  const i = sel.tile, hid = hiddenAt(s, i), t = hid ? TER.ROCK : s.L.terrain[i];   // what nobody has seen reads as rock
   const mat = s.L.mat[i];
   const rock = TER_MINEABLE[t] === 1;
   const tree = isTreeCode(s.L.plant[i]);
-  const rid = roomAt(s, i);
+  const rid = hid ? 0 : roomAt(s, i);
   const sub = [];
   if (s.L.desig[i] & DESIG.MINE) sub.push($t('peek.markedForMining'));
   if (s.L.desig[i] & DESIG.CHOP) sub.push($t('peek.markedToChop'));
@@ -391,13 +402,26 @@ function peekBody(ctx, sel) {
     acts.push([$t('peek.build'), () => ctx.openPanel('build'), 'build']);
   } else {
     acts.push([$t('peek.build'), () => ctx.openPanel('build'), 'build']);
-    acts.push([$t('peek.stockpile'), () => ctx.startTool({ kind: 'zone', op: 'new', preset: 'all' }), 'stockpile']);
+    if (TER_WATER[t] !== 1) acts.push([$t('peek.stockpile'), () => ctx.startTool({ kind: 'zone', op: 'new', preset: 'all' }), 'stockpile']);
+    else if (fish2On()) acts.push([$t('fsh2.card'), () => ctx.startTool(FISH_TOOL), 'fish']);
   }
   if (tv) acts.unshift(tv.act);
   { const pa = pipeAct(ctx, i); if (pa) acts.unshift(pa); }   // v0.10.2 FUI: a pipe under this floor
   if (rid) acts.push([$t('peek.copyRoom'), () => copyRoom(ctx, rid), 'copy']);
   else acts.push([$t('peek.close'), () => ctx.closePeek(), 'close-peek']);
   return { head, acts: acts.slice(0, 3) };
+}
+
+/** [label, fn]: the next level of a finished building; null when it has none. */
+function upgradeAct(ctx, b, d) {
+  const lv = d.levels && d.levels[(b.lvl | 0) - 1];
+  return lv ? [$t('peek.upgrade'), () => ctx.send({ t: 'upgrade', bId: b.id }, $t('peek.plannedBuildersBringWhat', { v1: lv.name || d.name + ' upgrade' }))] : null;
+}
+/** [label, fn]: mark a finished building to be taken down, or clear the mark. */
+function takeDownAct(ctx, b) {
+  if (!b.dcon) return [$t('peek.takeDown'), () => ctx.send({ t: 'deconstruct', ids: [b.id] }, $t('peek.takeDownMarked'))];
+  const [x0, y0, x1, y1] = footprint(b);
+  return [$t('peek.keep'), () => ctx.send({ t: 'cancelRect', rect: { x0, y0, x1, y1, z: b.z | 0 }, kinds: ['bp'] }, $t('peek.keepSaid'))];
 }
 
 /** Copy a room as a template (10.11) and say where to paste it. */
@@ -451,9 +475,13 @@ export function contextItems(ctx, target, colSel) {
     if (b.st !== 'done') prio($t('peek.build'), 'build', { id: b.id, kind: 'bld' });
     else if (d && d.workbench) prio($t('peek.craft'), 'craft', { id: b.id, kind: 'bld' });
     const rid = roomAt(s, idx(b.x, b.y, b.z | 0));
-    out.push([$t('peek.copyRoom'), () => copyRoom(ctx, rid), 'ctx-copy']);
+    if (rid) out.push([$t('peek.copyRoom'), () => copyRoom(ctx, rid), 'ctx-copy']);
     if (d && hasBills(d) && b.st === 'done') out.push([$t('peek.bills'), () => openSubjectSheet(ctx, { kind: 'building', id: b.id }, $t('peek.bills')), 'ctx-bills']);
-    if (d && d.levels) out.push([$t('peek.upgrade'), () => ctx.toast($t('peek.needs', { v1: d.levels[0].name, v2: (def('tier', d.levels[0].tier) || { name: d.levels[0].tier }).name })), 'ctx-upgrade']);
+    if (b.st === 'done') {
+      const up = d && upgradeAct(ctx, b, d);
+      if (up) out.push([...up, 'ctx-upgrade']);
+      out.push([...takeDownAct(ctx, b), 'ctx-takedown']);
+    }
     return out;
   }
   if (target.kind === 'item') {

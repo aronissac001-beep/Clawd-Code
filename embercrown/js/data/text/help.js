@@ -22,11 +22,11 @@ export const COACH_TEXT = Object.freeze({
   steps: Object.freeze({
     chop: { title: 'Chop some trees', how: 'Wood builds walls, doors and beds, and feeds your fires.' },
     stockpile: { title: 'Make a stockpile', how: 'Haulers bring what you gather to it. Put it near your camp.' },
-    bed: { title: 'Give everyone a bed', how: "Build a carpenter's bench for the beds, then stamp a bedroom." },
+    bed: { title: 'Build a bedroom', how: "A carpenter's bench first: it makes the bed. Then a room for each person." },
     food: { title: 'Feed the hold', how: 'Cooks make meals at a campfire; grow zones sow hearthroot.' },
-    dig: { title: 'Dig down', how: 'Stairs join the levels. Coal and iron lie below.' },
+    dig: { title: 'Dig into the rock', how: 'Mark some rock to mine: it gives stone. Then stairs down, to coal and iron.' },
     carve: { title: 'Carve into the mountain', how: 'Drag over rock: the pillars are planned for you.' },
-    defend: { title: 'Light the camp', how: 'Two braziers by the camp: on lit ground foes are seen sooner.' },
+    defend: { title: 'Warm the bedroom', how: 'Put a brazier inside. One in the open warms only the ground beside it.' },
   }),
   end: { title: 'Your hold has begun', how: 'Keep the fires fed and dig for coal and iron. Threats are known only once someone sees them.' },
 });
@@ -41,7 +41,7 @@ export const HINT_TEXT = Object.freeze({
     cavern: 'Wall off or watch the cavern: things live down there',
     flood: 'Close a door or a floodgate to stop the water',
     visitor: 'Visitors carry news of the world: see World / Letters',
-    front: 'A front is coming: bring the harvest in, stock the fires',
+    front: 'Bad weather is coming: bring the harvest in and stock the fires',
     air: 'Build a chimney or a vent shaft',
     clash: 'Peoples keep different customs: see People / their values',
     envoy: 'A demand has a deadline: see World / Peoples',
@@ -52,10 +52,11 @@ export const HINT_TEXT = Object.freeze({
   }),
 });
 
-/** The "What is new" deck for holds that were played before the new shell (8.8; 9.4 part 2 queues it again). */
+/** "What is new" for holds played before a change (8.8): one card, and the text of every change for the Guide's page of them. */
 export const WHATSNEW_TEXT = Object.freeze({
-  head: 'What is new {n}/{total}',
-  next: 'Next',
+  head: 'The game has grown since you last played',
+  how: 'Everything you built is still here and still works. The Guide lists what is new.',
+  read: 'What is new',
   ok: 'Got it',
   cards: Object.freeze({
     world: { title: 'The world around your hold', how: 'Your hold now stands in a wider world of peoples, towns and old feuds. World shows its map, its years and the news that reaches you.' },
@@ -76,16 +77,16 @@ export const WHATSNEW_TEXT = Object.freeze({
     fields81: { title: 'Crops by season', how: 'Fields under the sky are sown only in their crop\'s seasons. Harvests tire the soil: spread fertiliser from the compost heap. Fields near water yield more. Five new crops.' },
     animals81: { title: 'Pets and work animals', how: 'Open a tame animal to give it a role: a pet for one of your people, a guard dog, a pack mule for a hauler or a plough ox for a field. Each pen can stop breeding or cap its numbers.' },
     // ---- v0.8 W3-SHIP: v0.8.2, its own four-card set after v0.8.1
-    plans82: { title: 'Defence plans', how: 'Military > Plans: put each squad on a station and raise the alert with one tap, or let it rise when a raid is sighted. Ranged squads keep ammunition; Fine barracks train faster.' },
+    plans82: { title: 'Defence plans', how: 'People > Squads > Plans: put each squad on a station and raise the alert with one tap, or let it rise when a raid is sighted. Ranged squads keep ammunition; Fine barracks train faster.' },
     war82: { title: 'War animals', how: 'Build a kennel and give a tame dog or wolf to a squad. Once trained, it follows the squad leader into battle and bites foes nearby.' },
-    demands82: { title: 'Nobles\' demands', how: 'After the first year your Lord and Thane may demand a room or a fine item, with a reason and a deadline. Offices > Demands shows them; meet them for renown.' },
+    demands82: { title: 'Nobles\' demands', how: 'After the first year your Lord and Thane may demand a room or a fine item, with a reason and a deadline. Hold > Offices shows them; meet them for renown.' },
     moods82: { title: 'Strange moods', how: 'An inspired, grieving or grim crafter claims a workshop, fetches what they need and makes a Legendary artifact with its own story. Tap their mood line for the checklist.' },
     // ---- v0.8 W4-SHIP: v0.8.3, its own three-card set after v0.8.2
     reach83: { title: 'The Reach awakens', how: 'Each cavern has its own life and dangers: puffballs in the Hollows, deep water and mire gas in the Mere, and in the cold Reach gloom hounds and grey bats. Levels > About shows what your people have seen.' },
     ruins83: { title: 'Lost ruins', how: 'Shrines, treasuries, drowned halls and sealed barrows lie in the caverns. Sight one to find it: a letter, old coins and goods, sometimes a lost book or an old-world artifact, and now and then a guardian.' },
-    music83: { title: 'A song of your own', how: 'Your hold now has its own soundtrack, composed from its seed. It follows the season and the depth you view, and turns to war only when a foe is sighted. Settings > Sound sets the music and effects apart.' },
+    music83: { title: 'A song of your own', how: 'Your hold now has its own soundtrack, composed from its seed. It follows the season and the depth you view, and turns to war only when a foe is sighted. Menu > Settings > Sound sets the music and effects apart.' },
     // ---- v0.8 WRK: v0.8.4, its own one-card set after v0.8.3
-    smooth84: { title: 'Smoother big holds', how: 'Your hold now thinks on a second thread, so the map stays smooth at 3x even with a crowd of 200. Nothing in play changes. Settings > Storage shows where your hold runs.' },
+    smooth84: { title: 'Smoother big holds', how: 'Your hold now thinks on a second thread, so the map stays smooth at 3x even with a crowd of 200. Nothing in play changes. Menu > Settings > Storage shows where your hold runs.' },
     // ---- v0.8.5: its own one-card set after v0.8.4
     fixes85: { title: 'Fixes and balance', how: 'Newcomers no longer arrive inside a tower or a wall by the hold centre, where they could not walk out and went hungry. Haggling, trades, undo and a new field\'s crop now work as they should on the second thread.' },
     // ---- v0.8 W6-SHIP: v0.8.6, its own three-card set after v0.8.5
@@ -99,9 +100,9 @@ export const WHATSNEW_TEXT = Object.freeze({
     talk88: { title: 'More talk, milder quarrels', how: 'Your people now talk a few times an hour when they rest, eat or work side by side, so speech bubbles show often. Hard words sting less, fade sooner and no longer feed on each other.' },
     fixes88: { title: 'Fixes', how: 'Mine and Carve hall with Levels 2 to 5 now mark every level, not just the one in view, and Undo clears them all. Build cards show their whole cost, Mark cards match them, and the colonist sheet header is smaller.' },
     // ---- v0.9.0 W7-SHIP: its own three-card set after v0.8.8
-    fish90: { title: 'Fishing', how: 'Mark water with Zones > Fishing spot and your cooks fish from the bank. Build a Fishery to clean the catch, which spoils in two days. A small pond fished hard runs empty for a while.' },
-    engrave90: { title: 'Engrave and prospect', how: 'Orders > Engrave carves scenes from your hold\'s story into rock walls and floors, making rooms finer. Orders > Prospect has a miner read the rock nearby for ore, gems and hidden water.' },
-    areas90: { title: 'Allowed areas and filters', how: 'Zones > Allowed area keeps people to the places you paint. Everyone inside, also on the Military tab, keeps all in the Safe area. Stockpile filters now pick single items, materials and freshness.' },
+    fish90: { title: 'Fishing', how: 'Mark water with Mark > Zones > Fishing spot and your cooks fish from the bank. Build a Fishery to clean the catch, which spoils in two days. A small pond fished hard runs empty for a while.' },
+    engrave90: { title: 'Engrave and prospect', how: 'Mark > Engrave carves scenes from your hold\'s story into rock walls and floors, making rooms finer. Mark > Prospect has a miner read the rock nearby for ore, gems and hidden water.' },
+    areas90: { title: 'Allowed areas and filters', how: 'Mark > Zones > Allowed area keeps people to the places you paint. Everyone inside, also in People > Squads, keeps all in the Safe area. Stockpile filters now pick single items, materials and freshness.' },
     // ---- v0.9.1: fixes after v0.9.0, its own two-card set
     fish91: { title: 'Fishing retuned', how: 'Bites are rarer and each river or lake holds fewer fish, refilling slowly. A skilled fisher on good water now feeds two or three people, so fishing helps but fields still feed the hold.' },
     fixes91: { title: 'Fixes', how: 'A prospecting order now sends one letter for all its finds, and none when it finds nothing new. Marks deep in the rock are refused, engravings sit on the wall face, and the engraving card opens with a tap.' },
@@ -125,7 +126,7 @@ export const WHATSNEW_TEXT = Object.freeze({
     // ---- v0.9.7: air, water and warmth you can read and steer, its own five-card set
     look97: { title: 'Hold a finger to look', how: 'Hold a finger on any tile to see how warm it is and why, its air, any water, the light and who is there, with one thing to do about it. The Overlays button now starts with Temperature, Water and Air.' },
     heat97: { title: 'Heat you can steer', how: 'A room is as warm as its rock or the weather, plus its fires, minus what leaks out. Padded doors, draft curtains, panelled walls and rugs keep heat in; a heat vent brings a forge\'s heat through a wall. Set a fire to burn only when cold.' },
-    water97: { title: 'Water that settles', how: 'Water now settles flat, runs down holes, stairs and ramps, and rises under pressure. A flood says where it comes in. Shut a floodgate, then Mark, Orders, Drain to bail it out. Magma meeting water turns to obsidian with a puff of steam.' },
+    water97: { title: 'Water that settles', how: 'Water now settles flat, runs down holes, stairs and ramps, and rises under pressure. A flood says where it comes in. Shut a floodgate, then Mark > Drain to bail it out. Magma meeting water turns to obsidian with a puff of steam.' },
     air97: { title: 'Smoke and air', how: 'Forges, kilns and fires fill a closed room with smoke, which slows work. A chimney takes it away; a vent shaft, a fan or a door helps. Wind, fog and steam now show on the map.' },
     goods97: { title: 'Fewer, clearer goods', how: 'Goods nothing used are gone: seven kinds of book are one Book, tapers are candles, and trinkets no trader wanted are no longer made. An older hold turns them into the kept kind or coins.' },
     // ---- v0.9.8: ores you can find and recognise, its own three-card set
@@ -156,15 +157,15 @@ export const WHATSNEW_TEXT = Object.freeze({
     cold110: { title: 'Cold stores, fields underground', how: 'A chiller in the wall of a store keeps food for months. An electric heater warms a room with no smoke. Under a grow lamp crops grow in caves and all winter, and a compressor keeps deep rooms fresh. Look in Build, Machines, Modern.' },
     desk110: { title: 'Rules, canisters and sparks', how: 'A control desk keeps rules: when this happens, do that. Pick a ready-made one. The Alchemist\'s bench fills canisters for machines, and a sprayer puts any mixture into a room: gas a corridor of raiders. An arc tower strikes foes by itself.' },
     older110: { title: 'What older holds keep', how: 'Nothing you built needs current, and lights need none. Food kept at 0 to 4 C now lasts five times as long in every hold, ice houses too. A bill that keeps 2 of a thing counts every spare one, wherever it lies. No new machine starts a fire by itself.' },
+    gear112: { title: 'Tools and talents count', how: 'The tools in your stores are lent to the people who do that work: the Gear page shows who has what. Heavy armour slows its wearer, and every talent, weapon, people and type of city now does what its text says.' },
+    trade112: { title: 'Trading is one sheet', how: 'It opens on the goods. A chip says what is cheap or dear, your offer stays in view at the foot, and you can ask for a better price before you agree.' },
+    ore112: { title: 'Ore for a waiting bill', how: 'A bill that waits for ore now has buttons: go to the ore you know of, mine all of it, or prospect on the level where that ore is found.' },
+    older112: { title: 'What older holds keep', how: 'Nothing you built is lost. Those outside now feel rain, heat and storms, people with nothing to do gather at the fire, and herds move on after a while. A brazier or fireplace no longer sets the house it warms on fire.' },
   }),
 });
 
-/** The city overhaul's "What is new" deck (EMBERCROWN-CITY.md C10.2) for holds played before v0.6.0: 5 short cards, each
- *  title and line kept short so the compact card stays within 20 % of the portrait height (intros.js showCityDeck). */
+/** The city overhaul's part of "What is new" (EMBERCROWN-CITY.md C10.2), for holds played before v0.6.0. */
 export const CITYNEW_TEXT = Object.freeze({
-  head: '{n}/{total}',
-  next: 'Next',
-  ok: 'Got it',
   cards: Object.freeze({
     arrivals: { title: 'Arrivals', how: 'Everyone who comes sets out from a real place, for a reason. No night hordes, no omens: a threat is known once seen.' },
     bigger: { title: 'Bigger holds', how: 'Up to 200 people, and Large or Huge maps. Old worlds stop spreading; Create world > Settlement: Sparse is thinner.' },

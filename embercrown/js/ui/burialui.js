@@ -16,7 +16,7 @@ import { t } from './strings.js';
 import { empty } from './widgets.js';
 
 const ROW = { minHeight: '44px', display: 'flex', alignItems: 'center', gap: '10px', fontSize: 'var(--fs-2)', padding: '4px 0', borderBottom: '1px solid var(--line-faint)' };
-const SUB = { fontSize: '14px', opacity: '0.82' };
+const SUB = { fontSize: 'var(--fs-1)', opacity: '0.82' };
 const BTN = { minHeight: '44px', minWidth: '72px', width: 'auto', flex: '0 0 auto', fontSize: 'var(--fs-2)', padding: '0 14px' };
 
 const list = (names) => (names.length > 3 ? t('burialui.andMore', { v1: names.slice(0, 3).join(', '), v2: names.length - 3 }) : names.join(', '));
@@ -63,7 +63,7 @@ export function openDead(ctx) {
 export function deadPanel(el, s, ctx = null) {
   clear(el);
   const rows = deadRows(s);
-  el.appendChild(h('p', { style: { fontSize: '15px' }, text: t('burialui.friendsAndKinGrieve') }));
+  el.appendChild(h('p', { style: { fontSize: 'var(--fs-2)' }, text: t('burialui.friendsAndKinGrieve') }));
   if (!rows.length) { el.appendChild(empty('skull', t('burialui.allOfTheDead'), t('mx.dead.what'))); return el; }
   for (const r of rows) {
     const txt = h('div', { style: { flex: '1 1 auto', minWidth: '0' } }, h('b', { text: r.name }), h('div', { style: SUB, text: r.text }));

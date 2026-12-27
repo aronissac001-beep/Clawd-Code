@@ -29,7 +29,7 @@ export const DATA = {
     { id: 'colonist_died', label: 'A colonist died', value: -4, durationH: 72, stack: { max: 5, decay: 50 }, tags: ['event'] },
     { id: 'was_downed', label: 'Was struck down', value: -4, durationH: 24, tags: ['event', 'health'] },
     { id: 'rescued', label: 'Carried to safety', value: 3, durationH: 24, tags: ['event'] },
-    { id: 'raid_repelled', label: 'Repelled the Hollow', value: 6, durationH: 48, tags: ['event', 'v_valour'] },
+    { id: 'raid_repelled', label: 'Drove the raiders off', value: 6, durationH: 48, tags: ['event', 'v_valour'] },
     { id: 'catharsis', label: 'Catharsis', value: 8, durationH: 24, tags: ['break'], text: 'After a break the mind is lighter for a day.' },
     // ---- Stage 2 ----------------------------------------------------------------------------------
     // joy and warmth (condition)
@@ -53,6 +53,7 @@ export const DATA = {
     { id: 'dining_t4', label: 'Grand dining hall', value: 6, durationH: 8, tags: ['room'] },
     { id: 'dining_t5', label: 'Majestic dining hall', value: 9, durationH: 8, tags: ['room'] },
     { id: 'shared_bedroom', label: 'Shared a bedroom', value: -3, durationH: 12, tags: ['room'] },
+    { id: 'slept_comrades', label: 'Slept among comrades', value: 3, durationH: 12, tags: ['room'] },
     { id: 'slept_barracks', label: 'Slept in barracks', value: -2, durationH: 12, tags: ['room'] },
     { id: 'greedy_room', label: 'My room is beneath me', value: -8, durationH: 12, tags: ['room', 'trait'] },
     { id: 'ascetic_room', label: 'Too much luxury', value: -4, durationH: 12, tags: ['room', 'trait'] },
@@ -174,7 +175,7 @@ export const DATA = {
     { id: 'drying_out', label: 'Drying out', value: -3, durationH: 0, tags: ['need'] },
     { id: 'parched_skin', label: 'Parched skin', value: -8, durationH: 0, tags: ['need'], text: 'Tarnfolk must stay damp: a pool, a bath or rain.' },
     { id: 'core_cooling', label: 'Core cooling', value: -3, durationH: 0, tags: ['need'] },
-    { id: 'ember_guttering', label: 'Ember guttering', value: -8, durationH: 0, tags: ['need'], text: 'Kilnfolk need a fire near: a forge, kiln or a Great fire.' },
+    { id: 'ember_guttering', label: 'Ember guttering', value: -8, durationH: 0, tags: ['need'], text: 'Kilnfolk need a fire near: a brazier, a fireplace, a forge or a kiln.' },
     // quirks of a people
     { id: 'snug_burrow', label: 'Snug as a burrow', value: 3, durationH: 0, tags: ['room', 'ancestry'], text: 'Murrow: a room of nine tiles or fewer.' },
     { id: 'hall_too_wide', label: 'The hall is too wide', value: -3, durationH: 0, tags: ['room', 'ancestry'], text: 'Murrow: a grand hall feels like open ground.' },

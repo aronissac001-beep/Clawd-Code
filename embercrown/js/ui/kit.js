@@ -90,25 +90,99 @@ export function onTap(el, fn, { longpress = null, ms = 450 } = {}) {
   return el;
 }
 
-/** One-lane toast queue under the top bar (10.6): 3 s each, duplicates dropped, at most 3 waiting. */
+/** What lies over the map just now, as boxes in `own`'s space: every bar, card, sheet and button, whatever adds it. */
+function boxesOver(own) {
+  const out = [], vw = window.innerWidth, vh = window.innerHeight, o = own.getBoundingClientRect(), root = own.parentElement;
+  const add = (e) => {
+    if (e === own || e.hidden || e.matches('.ec-paused-frame, .ec-loupe, .ec-sr-live')) return;
+    const cs = getComputedStyle(e);
+    if (cs.display === 'none' || cs.visibility === 'hidden' || cs.position === 'static') return;
+    const r = e.getBoundingClientRect();
+    if (r.width < 2 || r.height < 2 || r.bottom <= 0 || r.top >= vh || r.right <= 0 || r.left >= vw || (r.width >= vw && r.height >= vh)) return;
+    out.push({ x0: r.left - o.left, y0: r.top - o.top, x1: r.right - o.left, y1: r.bottom - o.top, bar: e.matches('.ec-top, .ec-rail, .ec-sky-box, .ec-alerts, .ec-bottom') });
+  };
+  for (const e of root.children) add(e);
+  for (const e of document.body.children) if (e !== root) add(e);
+  return out;
+}
+/**
+ * Where a w x h note fits over the map without touching a box: nearest the top, then nearest the middle. null: nowhere.
+ * over: a last resort, the note may lie on the bars (the answer to a tap is always seen, and never hides a card).
+ */
+export function freeSpot(boxes, w, h, vw, vh, over = false) {
+  const list = over ? boxes.filter((b) => !b.bar) : boxes, G = 6;
+  const hits = (x, y) => list.some((b) => x < b.x1 + G - 1 && x + w > b.x0 - G + 1 && y < b.y1 + G - 1 && y + h > b.y0 - G + 1);
+  const xs = [(vw - w) / 2, G, vw - w - G], ys = [G, vh - h - G];
+  for (const b of list) { xs.push(b.x1 + G, b.x0 - G - w); ys.push(b.y1 + G, b.y0 - G - h); }
+  let best = null;
+  for (const y of ys) for (const x of xs) {
+    if (x < 0 || y < 0 || x + w > vw || y + h > vh || hits(x, y)) continue;
+    const c = y + Math.abs(x - (vw - w) / 2) / 2;
+    if (!best || c < best.c) best = { x, y, c };
+  }
+  return best;
+}
+const TOAST = Object.freeze({ min: 3000, perChar: 45, max: 8000, wait: 20000, reply: 700, seen: 1500, look: 200 });
+let lastTap = -Infinity;
+if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('pointerup', () => { lastTap = performance.now(); }, { capture: true, passive: true });
+
+/**
+ * One-lane toast queue over the map (10.6), as long as it takes to read; duplicates dropped, at most 3 waiting. A toast
+ * never lies on a card, a sheet or a button: it takes the first free spot, moves when a card opens under it, and waits
+ * for room (news 20 s, then it is dropped). The answer to a tap goes ahead of news and shows at once.
+ */
 export class Toaster {
-  constructor(root) { this.root = root; this.q = []; this.cur = null; this.t = 0; }
+  constructor(root) {
+    this.root = root; this.q = []; this.cur = null; this.t = 0;
+    // a card opened or a panel closed: look at once, not at the next beat
+    this.watch = new MutationObserver(() => { if (this.cur) { clearTimeout(this.t); this.look(); } });
+    this.watch.observe(root.parentElement, { subtree: true, attributeFilter: ['hidden'] });
+  }
   show(text, tone = '') {
     if (!text || (this.cur && this.cur.text === text) || this.q.some((x) => x.text === text)) return;
-    this.q.push({ text, tone }); while (this.q.length > 3) this.q.shift();
+    const now = performance.now(), m = { text, tone, reply: tone === 'bad' || now - lastTap < TOAST.reply, at: now };
+    if (m.reply) { this.q.unshift(m); if (this.q.length > 3) this.q.pop(); this.next(); return; }
+    this.q.push(m); while (this.q.length > 3) this.q.shift();
     if (!this.cur) this.next();
   }
   next() {
     clearTimeout(this.t);
     if (this.cur) this.cur.node.remove();
     this.cur = null;
-    const m = this.q.shift();
+    const now = performance.now();
+    this.q = this.q.filter((x) => x.reply || now - x.at < TOAST.wait);
+    const m = this.q[0];
     if (!m) return;
     const node = h('div.ec-toast' + (m.tone ? '.' + m.tone : ''), { role: 'status', text: m.text });
-    onTap(node, () => this.next());
     this.root.append(node);
-    this.cur = { ...m, node };
-    this.t = setTimeout(() => this.next(), 3000);
+    if (!this.place(node, m.reply)) { node.remove(); this.t = setTimeout(() => this.next(), TOAST.look); return; }
+    this.q.shift();
+    this.cur = { ...m, node, from: now, until: now + Math.min(TOAST.max, Math.max(TOAST.min, m.text.length * TOAST.perChar)) };
+    this.t = setTimeout(() => this.look(), TOAST.look);
   }
-  clear() { this.q.length = 0; this.next(); }
+  /** Put the note in a free spot, narrower when it must be; false: there is none. */
+  place(node, reply) {
+    const { width: vw, height: vh } = this.root.getBoundingClientRect(), boxes = boxesOver(this.root);
+    for (const over of reply ? [false, true] : [false]) for (const mw of [420, 280, 200]) {
+      node.style.maxWidth = Math.min(mw, vw - 16) + 'px'; node.style.left = node.style.top = '0px';
+      const r = node.getBoundingClientRect(), at = freeSpot(boxes, r.width, r.height, vw, vh, over);
+      if (at) { node.style.left = Math.round(at.x) + 'px'; node.style.top = Math.round(at.y) + 'px'; return true; }
+    }
+    if (reply) { node.style.maxWidth = Math.min(420, vw - 16) + 'px'; node.style.left = Math.round((vw - node.offsetWidth) / 2) + 'px'; node.style.top = '2px'; }
+    return reply;
+  }
+  /** A few times a second while a toast is up: time over, or a card came to lie where it is. */
+  look() {
+    const c = this.cur, now = performance.now();
+    if (!c) return;
+    if (now >= c.until || !c.node.isConnected) { this.next(); return; }
+    const x = c.node.offsetLeft, y = c.node.offsetTop, w = c.node.offsetWidth, hh = c.node.offsetHeight;
+    if (boxesOver(this.root).some((b) => !(b.bar && c.reply) && x < b.x1 && x + w > b.x0 && y < b.y1 && y + hh > b.y0) && !this.place(c.node, c.reply)) {
+      if (now - c.from < TOAST.seen) this.q.unshift({ text: c.text, tone: c.tone, reply: false, at: now });   // hardly read: it comes back when there is room
+      this.next(); return;
+    }
+    this.t = setTimeout(() => this.look(), TOAST.look);
+  }
+  /** The shell is going away. */
+  clear() { this.watch.disconnect(); this.q.length = 0; this.next(); }
 }

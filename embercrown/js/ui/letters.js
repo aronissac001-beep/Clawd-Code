@@ -3,7 +3,7 @@
 //   Letters (10.6): every incident speaks through the C8 `letter` event. Choice letters (a wanderer,
 //   refugees, a captive, a stolen heirloom: H's s.st.letters) open as a card sheet with their choices
 //   (the `letter` command) and an "If you do not answer" line; incident and nemesis letters wait as
-//   unread mail (the envelope alert) and open from it; minor news is a toast. Every letter stays in
+//   unread mail (the envelope alert) and open from it; minor news is a toast, and waits as mail too when it is long. Every letter stays in
 //   Menu > Letters for the session; the Chronicle keeps the history.
 //   The nemesis card (9.10): who it is (name and epithet), what it is, its scar and affixes, whom it
 //   hates and how often it came back; shown for nemesis letters and inside the omen of a nemesis-led raid.
@@ -62,6 +62,15 @@ function letterWords(s, e) {
   return { title: d.title || (def('incident', d.inc) || {}).name || incTitle(d.inc) || $t('letters.aLetter'), text: d.text || '' };
 }
 
+const NEWS_MAX = 100;
+/** Small news as a toast: all of it when it is short, else as much as fits (cut: the letter keeps the rest, unread). */
+export function shortNews({ title, text }) {
+  const all = title ? `${title}: ${text}` : text;
+  if (all.length <= NEWS_MAX) return { text: all, cut: false };
+  const first = (title ? `${title}: ` : '') + (/^.*?[.!?](?=\s|$)/s.exec(text) || [text])[0];
+  return { text: first.length <= NEWS_MAX || !title ? first : `${title}.`, cut: true };
+}
+
 /**
  * The letter tracker for one colony. ctx: shell context; hooks: { pause(on) -> restore fn, settings() }.
  * check() once a second (opens a waiting choice letter when the screen is free).
@@ -79,7 +88,7 @@ export function mountLetters(ctx, hooks = {}) {
     const rec = { id: d.letterId, kind: d.kind, title: w.title || '', text: w.text || '', tick: e.tick, read: MINOR.has(d.kind) || d.kind === 'omen', data: d };
     list.unshift(rec);
     while (list.length > CAP) list.pop();
-    if (MINOR.has(d.kind)) ctx.toast(rec.title ? `${rec.title}: ${rec.text}` : rec.text);
+    if (MINOR.has(d.kind)) { const n = shortNews(rec); rec.read = !n.cut; ctx.toast(n.text); }
     else if (d.kind === 'trader') { rec.read = true; ctx.toast($t('letters.tapTheTraderAlert', { title: rec.title })); }
     else if (d.kind !== 'omen' && d.kind !== 'choice') ctx.toast($t('letters.tapTheLetterAlert', { v1: rec.title || $t('letters.aLetter') }));
   });
@@ -126,7 +135,7 @@ export function openChoice(ctx, l, hooks = {}) {
     const acts = h('div.ec-choices');
     l.choices.forEach((label, k) => {
       const b = h('button.ec-act' + (k === 0 ? '.primary' : ''), { type: 'button', 'data-act': 'letter-choice-' + k, text: label });
-      onTap(b, () => { const r = ctx.send({ t: 'letter', id: l.id, choice: k }, `${label}.`); if (r && r.ok) ctx.closeSheet(); });
+      onTap(b, () => { const r = ctx.send({ t: 'letter', id: l.id, choice: k }); if (r && r.ok) ctx.closeSheet(); });
       acts.append(b);
     });
     el.append(acts);
@@ -257,7 +266,7 @@ export function openDemand(ctx, hooks = {}) {
     try { rows = demandCard(s); } catch (_) { rows = []; }
     const list = h('div.ec-needs', { role: 'list' });
     for (const r of rows) {
-      const it = def('item', r.k) || { name: r.k }, mat = r.m ? (def('material', r.m) || { name: r.m }).name + ' ' : '';
+      const it = def('item', r.k) || { name: r.k }, md = r.m ? (def('material', r.m) || { name: r.m }).name : '', mat = md && md.toLowerCase() !== it.name.toLowerCase() ? md + ' ' : '';
       const pct = Math.min(100, Math.round((r.have * 100) / Math.max(1, r.n)));
       list.append(h('div.ec-need.' + (r.ok ? 'good' : 'bad'), { role: 'listitem', 'aria-label': $t('letters.of', { mat, name: it.name, have: r.have, n: r.n }) },
         h('span.ec-need-n', { text: `${mat}${it.name}`.replace(/^./, (x) => x.toUpperCase()) }), h('span.ec-skill-bar', null, h('i', { style: { width: pct + '%' } })), h('b.ec-skill-l', { text: `${Math.min(r.have, r.n)}/${r.n}` })));

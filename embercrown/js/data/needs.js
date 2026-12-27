@@ -33,7 +33,7 @@ export const DATA = {
       text: 'Falls 2 an hour, twice as fast above ground in Highsun. A pool, a bathing room or rain refills it.' },
     { id: 'heat', name: 'Heat', fallPerDay: 48, refillPerH: 30, sources: ['forge', 'furnace', 'kiln', 'hearth', 'ember'], r: 3,
       thoughts: [{ below: 30, thought: 'core_cooling' }, { below: 1, thought: 'ember_guttering' }],
-      text: 'Falls 2 an hour. Within 3 tiles of a lit forge, furnace, kiln or Great fire, or on the ember layer, it refills.' },
+      text: 'Falls 2 an hour. Within 3 tiles of a lit fire of any kind, a forge or a kiln, or on the ember layer, it refills.' },
   ],
 };
 
@@ -49,6 +49,9 @@ export const PEOPLE = Object.freeze({
   // insulPct: each point of apparel insulation (item wear.insul) cuts the fall by this percent (max maxInsulPct).
   warmth: { below: 10, perDegree: 8, warmPerDay: 240, seekBelow: 25, seekTo: 70, seekTemp: 14, seekR: 40, insulPct: 3, maxInsulPct: 80,
     frostEveryH: 3, frostDmg: 4 },
+  // A people's own need (sky, damp, heat): below seekBelow they go to a source before work, below idleBelow when there is
+  // nothing to do, and stay until seekTo or maxH hours; a source is looked for seekR tiles around them.
+  xneed: { seekBelow: 30, idleBelow: 60, seekTo: 85, maxH: 3, seekR: 40 },
   // Rooms and surroundings (7.11, 4.4): checked once a game hour per colonist.
   rooms: { sharedBedroom: 'shared_bedroom', barracks: 'slept_barracks', crowd: 8, blightR: 3, corpseR: 6 },
   // Health (4.6): infection, Grey Taint, illness, healing.

@@ -340,14 +340,7 @@ export const typeBars = (s) => { const r = cityRec(s); return r ? ROWS.map((row,
  * A bonus (6.2, CITY_MOD_KEYS): the primary's value plus half the secondary's (integer; 0 with no record or type, so every
  * mod is neutral in a hold without a type). Percent keys end in Pct; cityMul turns one into a factor.
  */
-export function cityMod(s, key) {
-  const r = cityRec(s);
-  if (!r || !r.type) return 0;
-  const a = BY_ID.get(r.type), b = r.second ? BY_ID.get(r.second) : null;
-  return ((a && a.mods && a.mods[key]) | 0) + Math.trunc(((b && b.mods && b.mods[key]) | 0) / 2);
-}
-/** A Pct mod as a factor: 1 + cityMod / 100 (1 with no type). */
-export const cityMul = (s, key) => 1 + cityMod(s, key) / 100;
+export { cityMod, cityMul } from './citymod.js';
 /** How the world treats the hold (6.2, WORLD_EFFECTS): true when the primary type carries `token`. */
 export function worldEffect(s, token) {
   const r = cityRec(s), a = r && r.type ? BY_ID.get(r.type) : null;

@@ -244,6 +244,19 @@ export function lightSources(s, occ = s.rt.occ) {
   for (const e of mixLights(s)) by[(e[0] / PLANE) | 0].push([2, e[0] % W, ((e[0] % PLANE) / W) | 0, e[1], e[2]]);   // v0.10.3 THROW
   return by;
 }
+/** The lights of level z, for the drawing (engine/render/light.js smooths them): [[x, y, lvl, r]], buildings, flames, mixtures and ember pools. */
+export function levelSources(s, z) {
+  const out = [], FLm = WORLD.fire.light, E = FLUID.emberLight, at = (i, l, r) => { if (((i / PLANE) | 0) === z) out.push([i % W, ((i % PLANE) / W) | 0, l, r]); };
+  for (const b of s.bld) {
+    if (!b || (b.z | 0) !== z) continue;
+    const l = lightOf(s, b), p = l && sourceTile(s, b, structDef(b.def), s.rt.occ);
+    if (p) out.push([p[0], p[1], l.lvl | 0, l.r | 0]);
+  }
+  for (const e of worldRec(s).fire) at(e[0], FLm.lvl, FLm.r);
+  for (const e of mixLights(s)) at(e[0], e[1], e[2]);
+  if (s.L.fluid) for (const i of emberVoxels(s)) at(i, E.lvl, E.r);
+  return out;
+}
 const sigOf = (list) => list.map((e) => e.join(',')).join(';');
 /** Planar light of level z into `pl` (sky with its spill, sources, lumenite faces, ember pools). */
 function planar(s, z, occ, skyZ, src, rec, pl, nz) {

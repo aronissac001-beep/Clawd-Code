@@ -18,6 +18,12 @@
     /* No browser zoom: no pinch zoom, no double-tap zoom, no zoom on focusing a text box (the game zooms the map itself). */
     * { touch-action: pan-x pan-y; }
     input, select, textarea { font-size: max(16px, 1em); }
+    /* what stands on the page until the title is ready (js/ui/front.js clears it) */
+    .ec-boot { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 16px; text-align: center; background: radial-gradient(ellipse at 50% 78%, #3d2619 0%, #201a22 48%, #16131b 78%); color: #d3c3a3; font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif; }
+    .ec-boot b { font-size: 38px; line-height: 1.1; letter-spacing: 0.05em; color: #f0c86a; }
+    .ec-boot span { font-size: 18px; letter-spacing: 0.3em; text-transform: uppercase; color: #f2a24a; }
+    .ec-boot p { margin: 18px 0 0; max-width: 320px; }
+    .ec-boot button { min-height: 48px; margin-top: 12px; padding: 0 24px; border: 1px solid #ffdc98; border-radius: 12px; background: linear-gradient(#f0bd62, #cf9238); color: #2a1a10; font: 650 18px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif; }
   </style>
   <script>
     (function () {
@@ -33,13 +39,23 @@
   <div id="root">
     <canvas id="view"></canvas>
     <div id="hud" class="hidden"></div>
-    <div id="title"></div>
+    <div id="title"><div class="ec-boot" role="status"><b>Embercrown</b><span>The Hold</span><p>Loading</p><button type="button" hidden onclick="location.reload()">Try again</button></div></div>
     <div id="screens"></div>
     <div id="toasts"></div>
     <div id="modal"></div>
   </div>
   <noscript><p class="noscript">Embercrown needs JavaScript to run.</p></noscript>
-  <script type="module" src="./js/main.js"></script>
-  <script type="module" src="./js/ui/app.js"></script>
+  <script>
+    (function () {
+      var box = document.querySelector('.ec-boot');
+      if (/[?&]scene=/.test(location.search)) { box.remove(); return; }   // the renderer's debug scenes have no title
+      var say = function (text, again) { if (box.isConnected) { box.querySelector('p').textContent = text; box.querySelector('button').hidden = !again; } };
+      window.bootFailed = function () { say('The game could not load. Check your connection.', true); };
+      setTimeout(function () { say('Still loading. The first time takes longest; after that the game opens without a connection.', false); }, 8000);
+      setTimeout(function () { if (box.isConnected && box.querySelector('button').hidden) say('This is taking long. Your connection may be weak.', true); }, 30000);
+    })();
+  </script>
+  <script type="module" src="./js/main.js" onerror="bootFailed()"></script>
+  <script type="module" src="./js/ui/app.js" onerror="bootFailed()"></script>
 </body>
 </html>

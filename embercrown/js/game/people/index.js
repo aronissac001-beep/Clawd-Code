@@ -29,7 +29,9 @@ import { emberSystem } from './embertouch.js';
 import { installRoleCommands } from './roles.js';
 import { installDraftCommands } from './draft.js';
 import { installPerkCommands, perkOnLevel } from './perks.js';
-import { bindLevelHook, teachSystem } from './skills.js';
+import { bindLevelHook, bindTalentHook, bindEffectHook, teachSystem } from './skills.js';
+import { workEffectPct, toolSystem } from './effects.js';
+import { talentWorkPct } from './talents.js';   // v0.11.2
 import { installDeath, deathSystem } from './death.js';
 import { caveInDamage, burnDamage } from './health.js';
 import { pruneSquads } from './draft.js';
@@ -81,6 +83,8 @@ export function installPeople({ needs = false, mood = false, breaks = false, hea
   setPeopleStage(stage || (social ? '2' : needs || mood || breaks || health ? '1b' : '1a'));
   setWorldStage(peopleStage());
   bindLevelHook(perkOnLevel);
+  bindTalentHook(talentWorkPct);
+  bindEffectHook(workEffectPct);
   if (workHooks) setWorkHooks({ speed: workSpeed, xp: awardXp });
   installNeedJobs(needs);
   setConditionThoughts(needs && mood);
@@ -89,6 +93,7 @@ export function installPeople({ needs = false, mood = false, breaks = false, hea
   if (mood && !BUS.kill.includes(onKill)) BUS.kill.push(onKill);
   reg('needs', 'skills-day', skillsDaySystem, -10);
   if (needs) reg('needs', 'needs', needsSystem);
+  if (needs) reg('needs', 'tools', toolSystem, 20);   // v0.11.2: the tools in the stores, lent out once an hour
   if (needs) reg('needs', 'forage', forageSystem, 30);   // STARVE: only on a hold with s.colony.aid (forage.js)
   if (needs) reg('needs', 'firewood', firewoodSystem, 31);   // STARVE: aid holds only (forage.js)
   if (social) reg('social', 'band', bandDefence, 26);   // STARVE: after the military tick; aid holds only

@@ -55,7 +55,7 @@ import { dispatch, on as onEvent } from '../game/core/events.js';
 import { noteSteam } from '../game/world/fluids.js';   // v0.9.7 W10-SHIP
 import { BUS } from '../game/core/bus.js';
 import { FIX } from '../game/core/schema.js';
-import { pickAt, footRect } from '../game/tools/pick.js';
+import { pickAt, footRect, hiddenAt } from '../game/tools/pick.js';
 import { tileAt } from '../game/tools/rect.js';
 import { roomAt } from '../game/tools/copy.js';
 import { footprint } from '../game/world/pass.js';
@@ -289,7 +289,8 @@ export function mountShell(root, api) {
       peekT += dt;
       if (peekT > 1 && ui.peek && !ui.sheet) { peekT = 0; renderPeek(true); }
     },
-    fpsFor: () => { flags.moving = cam.takeMoving() || !!ui.stroke; flags.combat = r.wantsFast(s); flags.paused = ui.speed === 0; flags.fast = ui.speed >= 5; return fpsTarget(flags, r.cfg.fps); },
+    fpsFor: () => { flags.covered = !!ui.sheet && sheetCovers.px >= (ui.landscape ? cam.vw : cam.vh) - 2;   // no picture under a sheet that hides all of it
+      flags.moving = cam.takeMoving() || !!ui.stroke; flags.combat = r.wantsFast(s); flags.paused = ui.speed === 0; flags.fast = ui.speed >= 5; return fpsTarget(flags, r.cfg.fps); },
   });
   const setSpeed = (v) => { ui.speed = v; busy.reset(); loop.timeScale = v; body.classList.toggle('paused', v === 0); loop.poke(); };
   const speed = new SpeedButton(speedHost, {
@@ -467,11 +468,13 @@ export function mountShell(root, api) {
     if (t.threat) return zS;
     return null;
   }
+  /** An alert in words: what, on which level, and what to do about it. */
+  const alertLine = (a) => { const z = alertZ(a); return `${a.text}${z !== null && !a.text.includes(levelWord(z)) ? ' · ' + levelWord(z) : ''}. ${a.why || ''}`.trim(); };
   function alertGo(a) {
     const t = a.target || {};
     const az = alertZ(a);
     if (az !== null) setZ(az, 'alert');
-    if (!t.open) toast.show(a.text + (az !== null && !a.text.includes(levelWord(az)) ? ` · ${levelWord(az)}` : '') + '.');
+    if (!t.open) toast.show(alertLine(a));
     if (t.colonist !== undefined) { const c = s.col.find((x) => x.id === t.colonist); if (c) { centerOn(c.x, c.y); select({ kind: 'colonist', id: c.id }); } }
     else if (t.building !== undefined && s.bld[t.building]) { const b = s.bld[t.building]; centerOn((b.x + 1) * TILE, (b.y + 1) * TILE); select({ kind: 'building', id: b.id, x: b.x, y: b.y }); }
     else if (t.threat) { const v = chipView(s); if (v) { jumpToEdge(ctx, v.view); select({ kind: 'raid', id: v.view.id }); } }
@@ -517,7 +520,7 @@ export function mountShell(root, api) {
       // long-press: explain and "snooze 1 day" (10.6); the explanation names the level (4.3)
       onTap(b, () => alertGo(a), { longpress: () => {
         const rc = b.getBoundingClientRect(), cv = canvas.getBoundingClientRect();
-        toast.show(`${a.text}${az !== null && !a.text.includes(levelWord(az)) ? ' · ' + levelWord(az) : ''}. ${a.why || ''}`.trim());
+        toast.show(alertLine(a));
         if (a.id) showCtx({ x: rc.left - cv.left, y: rc.top - cv.top + rc.height + 40 }, [[$t('shell.snooze1Day'), () => { tracker.snooze(a.id); renderAlerts(); }, 'alert-snooze'], [$t('shell.showMe'), () => alertGo(a), 'alert-go']]);
       } });
       alerts.append(b);
@@ -661,12 +664,12 @@ export function mountShell(root, api) {
       const b = sel.kind === 'building' && sel.id !== undefined ? s.bld[sel.id] : null;
       const rect = footRect(sel.x, sel.y, b ? footprint(s, b) : null);
       if (deep) rect.z = b ? b.z | 0 : sel.z !== undefined ? sel.z : sel.tile !== undefined ? (sel.tile / PLANE) | 0 : viewZ();
-      r.setOverlay('preview', { rect, ok: true, sel: true });
+      r.setOverlay('preview', { rect, ok: true, sel: true, b });
     }
     else r.setOverlay('preview', null);
     r.setOverlay('zones', ui.panel === 'zones' || (ui.panel === 'mark' && ui.markSeg === 'zones') || (ui.tool && ui.tool.overlay === 'zones') ? true : sel && sel.kind === 'zone' ? sel.id : !!(ov && ov.zonesOn && ov.zonesOn()));
     // room outlines (Stage 2, by role): every room while building; the selected room, brighter, otherwise
-    const selRoom = sel && sel.tile !== undefined ? roomAt(s, sel.tile) : sel && sel.kind === 'building' && s.bld[sel.id] ? roomAt(s, idx(s.bld[sel.id].x, s.bld[sel.id].y, s.bld[sel.id].z | 0)) : 0;
+    const selRoom = sel && sel.tile !== undefined ? (hiddenAt(s, sel.tile) ? 0 : roomAt(s, sel.tile)) : sel && sel.kind === 'building' && s.bld[sel.id] ? roomAt(s, idx(s.bld[sel.id].x, s.bld[sel.id].y, s.bld[sel.id].z | 0)) : 0;
     const building = ui.panel === 'build' || (ui.tool && (ui.tool.kind === 'stamp' || ui.tool.kind === 'paste' || ui.tool.kind === 'place'));
     r.setOverlay('rooms', building ? (selRoom || true) : selRoom || (ov && ov.roomsOn()));
   }
@@ -689,7 +692,7 @@ export function mountShell(root, api) {
     clear(peek);
     peek.dataset.kind = sel.kind;
     const grab = h('div.ec-grab', { 'aria-hidden': 'true' }, h('i'));
-    const row = h('div.ec-peek-acts');
+    const row = h('div.ec-peek-acts', { hidden: !c.acts.length });
     for (const [label, fn, act, disabled] of c.acts) {
       // an unavailable action looks dimmed but still answers a tap with why (its fn says so)
       const b = h('button.ec-act' + (disabled ? '.dim' : ''), { type: 'button', 'data-act': act || 'peek-act', text: label });
@@ -828,6 +831,7 @@ export function mountShell(root, api) {
     tabs.hidden = false; toolbar.hidden = true; hint.hidden = true; lvrow.hidden = true; body.classList.remove('has-lvrow');
     r.setOverlay('preview', null); r.setOverlay('stripes', null);
     syncChrome();
+    setTimeout(() => { if (!ruin.on && guide.el.isConnected) guide.check(); }, 60);   // the coach's card moves on with the work, not at its next look
   }
   let barDown = false;
   toolbar.addEventListener('pointerdown', () => { barDown = true; }, true);
@@ -863,7 +867,8 @@ export function mountShell(root, api) {
     if (t.pending && t.kind === 'carve') done.textContent = $t('shell.carve');
     if (t.kind === 'vert') done.textContent = $t('shell.done');
     if (t.doneLabel && t.doneLabel()) done.textContent = t.doneLabel();   // v0.10.2 FUI: Connect says Place
-    onTap(done, () => endTool(true));
+    // a room or a hall that cannot stand here stays on the map, with its reason: nothing drawn is thrown away
+    onTap(done, () => { const why = ui.tool && ui.tool.refused && ui.tool.refused(); if (why) ctx.toast(why, 'bad'); else endTool(true); });
     toolbar.append(chips, undo, done);
     // a chip row wider than its slot fades at the edge (it scrolls); the fade goes once at the end
     const fade = () => chips.classList.toggle('more', chips.scrollWidth > chips.clientWidth + 1 && chips.scrollLeft + chips.clientWidth < chips.scrollWidth - 2);

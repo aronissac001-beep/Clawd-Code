@@ -111,6 +111,7 @@ export const DATA_FILES = Object.freeze([
   { path: 'deeds.js', owner: 'G' },
   { path: 'creeds.js', owner: 'G' },        // W6.0 registered (empty); rows and tenet thoughts W6.4a
   { path: 'festivals.js', owner: 'G' },     // W6.0 registered (empty); rows W6.4b
+  { path: 'visitors.js', owner: 'G' },      // births, a child's death, an evening in the tavern or the library: the thoughts (the tables are plain exports)
   { path: 'tavern.js', owner: 'G' },        // T.1: tavern thoughts and lines (gated 'TAVERN'); the tables are plain exports
   { path: 'city/circles.js', owner: 'G' },  // C3.1: circles, demands, rivalries; also registers laws.js LAW_DATA (lawCat, law)
   { path: 'city/citytypes.js', owner: 'G' },  // C5.1: city types and scale (EMBERCROWN-CITY.md 6)
@@ -169,6 +170,10 @@ export const DATA_FILES = Object.freeze([
   // ---- v0.9 FLU (liquid physics polish) ----
   { path: 'fluids2.js', owner: 'FLU', reuse: true },   // FLUIDS2 balance (levelling, pressure, magma, evaporation, rain, Drain orders); read by world/fluids.js and world/fluids2.js, not a registry kind
   // ---- v0.9 ATM (atmospherics) ----
+  { path: 'effects.js', owner: 'F', reuse: true },   // v0.11.2: who tools and helper buildings help; read by people/effects.js
+  { path: 'talents.js', owner: 'F', reuse: true },   // v0.11.2: the talents' numbers; read by people/talents.js, not a registry kind
+  { path: 'visitors.js', owner: 'K', reuse: true }, { path: 'beasts.js', reuse: true }, { path: 'causes.js', reuse: true }, { path: 'deeds-col.js', reuse: true }, { path: 'laws.js', reuse: true }, { path: 'levels.js', reuse: true }, { path: 'modern.js', reuse: true }, { path: 'offices.js', reuse: true }, { path: 'personality.js', reuse: true }, { path: 'realm/civkinds.js', reuse: true }, { path: 'realm/ethics.js', reuse: true }, { path: 'realm/events.js', reuse: true }, { path: 'realm/pacts.js', reuse: true }, { path: 'seizures.js', reuse: true }, 
+  { path: 'text/realm.js', owner: 'RLM', reuse: true }, { path: 'text/legends.js', owner: 'RLM', reuse: true },
   { path: 'knowsources.js', owner: 'SRC', reuse: true },   // v0.9.9 SRC: what settlers, beaten foes and books teach; read by colony/knowsources.js, not a registry kind
   { path: 'atmos2.js', owner: 'ATM' },   // the Smoky room and Stale, damp air thoughts; ATMOS2 balance read by world/atmos2.js and render/atmos2fx.js
   // ---- v0.10.2 AIR (one air model; what a pipe may hold) ----

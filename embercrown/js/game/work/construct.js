@@ -27,12 +27,14 @@ import { fallTarget, fallItemHp } from '../world/vertical.js';
 import {
   WORK, RUN, NEXT, END, T, makeJob, registerToil, registerEffect, keyBld, keyItem, keyId, myClaim, workHooks, isReserved,
 } from './jobs.js';
-import { itemDef, categoryOf, take, put, putAt, carried, spawn, freeCount, stackAt, stacksOn, countOn, capAt, withZoneEdit } from './items.js';
+import { itemDef, categoryOf, matFits, take, put, putAt, carried, spawn, freeCount, stackAt, stacksOn, countOn, capAt, withZoneEdit } from './items.js';
 import { release, colTile } from './reserve.js';
 import { carryPct } from '../people/needs.js';
 import { refreshBuildingIndex, standSpot, distTo, reachableFrom } from './windex.js';
 import { shutBy, shutByNow, standOn } from './shutin.js';   // v0.10.3 SAFE: nobody is walled in
 import { pieceHeld } from './needfirst.js';   // v0.10.3 SAFE: beds before end tables
+import { hasGrant } from '../people/perkrules.js';   // v0.11.2: a Salvager
+import { TALENT } from '../../data/talents.js';
 export { footprint };
 
 // ---- Needs ------------------------------------------------------------------------------------------
@@ -71,7 +73,7 @@ export function needFilter(key, b = null) {
 export function fitsNeed(key, k, m, b = null) {
   const f = needFilter(key, b);
   if (f.k ? f.k !== k : categoryOf(k) !== f.cat) return false;
-  return f.m === undefined || f.m === null || f.m === m;
+  return matFits({ k, m }, f.m);
 }
 /** Units of need key `key` delivered to b. */
 export function gotFor(b, key) {
@@ -157,7 +159,7 @@ export function canGoOn(s, b, memo = null) {
     if (has === undefined) {
       const f = needFilter(key, b), a = s.rt.idx.items[f.k || '@' + f.cat];
       has = false;
-      if (a) for (const i of a) { const it = s.items[i]; if (it && !it.f && it.n > 0 && (!f.k || !f.cat || categoryOf(it.k) === f.cat) && (f.m === undefined || f.m === null || it.m === f.m)) { has = true; break; } }
+      if (a) for (const i of a) { const it = s.items[i]; if (it && !it.f && it.n > 0 && (!f.k || !f.cat || categoryOf(it.k) === f.cat) && matFits(it, f.m)) { has = true; break; } }
       if (memo) memo.set(id, has);
     }
     if (has) return true;
@@ -174,7 +176,7 @@ function sourcesFor(s, col, f, k = WORK.candidatesK) {
   for (const id of bucket) {
     const it = s.items[id];
     if (it.f || (f.k && f.cat && categoryOf(it.k) !== f.cat)) continue;
-    if (f.m !== undefined && f.m !== null && it.m !== f.m) continue;
+    if (!matFits(it, f.m)) continue;
     if (freeCount(s, id, col.id) <= 0) continue;
     if (!reachableFrom(s, col, idx(it.x, it.y, it.z | 0))) continue;
     out.push([(it.x - cx) * (it.x - cx) + (it.y - cy) * (it.y - cy) + 4 * ((it.z | 0) - cz) * ((it.z | 0) - cz), id]);
@@ -206,7 +208,7 @@ export function deliveryJob(s, col, b) {
         if (!o || o === b || o.st === 'done' || o.dcon || Math.max(Math.abs(o.x - b.x), Math.abs(o.y - b.y)) > WORK.deliverR) continue;
         if (!o.need || !(key in o.need) || remaining(o, key) <= 0) continue;
         const of = needFilter(key, o);
-        if (of.m !== undefined && of.m !== it.m) continue;
+        if (!matFits(it, of.m)) continue;
         if (isReserved(s, keyBld(o.id), col.id)) continue;
         if (pieceHeld(s, o)) continue;   // v0.10.3 SAFE: decoration waits while a need is short of it
         near.push([Math.max(Math.abs(o.x - b.x), Math.abs(o.y - b.y)), o.id, o]);
@@ -401,14 +403,14 @@ export function completeBuilding(s, b, col = null) {
 }
 
 /** What deconstructing b returns: [[kind, mat, q, n]]. Furniture: its item; constructs: refundPct of the cost. */
-export function refundOf(b) {
+export function refundOf(b, pct = WORK.refundPct) {
   const d = structDef(b.def);
   if (!d) return [];
   if (d.kind === 'furniture') return def('item', d.item || d.id) ? [[d.item || d.id, b.mat, b.q | 0, 1]] : [];
   const out = [];
   const cost = needOf(d, b.mat);
   for (const key of Object.keys(cost).sort()) {
-    const n = Math.floor(((cost[key] | 0) * WORK.refundPct) / 100);
+    const n = Math.floor(((cost[key] | 0) * pct) / 100);
     if (n <= 0) continue;
     let k = key, m = b.mat;
     if (key.includes(':')) [k, m] = key.split(':');
@@ -421,7 +423,7 @@ export function refundOf(b) {
 registerEffect('deconstruct', (s, col, job) => {
   const b = bldById(s, keyId(job.target));
   if (!b || b.st !== 'done' || !b.dcon) return END.TARGET_GONE;
-  const back = refundOf(b);
+  const back = refundOf(b, hasGrant(col, 'salvager') ? TALENT.refundPct : undefined);   // v0.11.2: a Salvager gets it all back
   const x = b.x, y = b.y, z = b.z | 0;
   release(s, col, keyBld(b.id));
   removeBuilding(s, b);

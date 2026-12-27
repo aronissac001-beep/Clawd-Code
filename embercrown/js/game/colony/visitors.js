@@ -70,7 +70,7 @@ import { addChron } from './chronicle.js';
 import { addLegend, legendEvent, legendOf, prehistoryOf } from './legends.js';
 import { knownFor, renownLines } from './renown.js';
 import { lesson } from './knowledge.js';
-import { generateColonist, spawnColonist } from '../people/colonists.js';
+import { generateColonist, spawnColonist, nameBorne } from '../people/colonists.js';
 import { addThought } from '../people/mood.js';
 import { hash3 } from '../people/peoplerec.js';
 import { bestSkill } from '../people/skills.js';
@@ -250,7 +250,7 @@ export function worldVisitors(s, kindId, R = realmRec(s)) {
   if (!R || !roles || !s.realm) return [];
   const tf = travelField(R, s.realm.rx, s.realm.ry, REALM_VISIT.reach), busy = figsInHold(s), war = new Map(), out = [];
   for (const f of R.tables.figures || []) {
-    if (!f || !roles.includes(f.role) || busy.has(f.id) || !figGrown(s, f)) continue;
+    if (!f || !roles.includes(f.role) || busy.has(f.id) || !figGrown(s, f) || nameBorne(s, figureName(f))) continue;
     const c = R.tables.civs[f.civ];
     if (!c || c.fell !== null) continue;
     if (!war.has(f.civ)) war.set(f.civ, atWarWithLiege(s, R, f.civ));
@@ -610,7 +610,7 @@ function figFor(s, R, kindId, civ, h) {
   const roles = FIG_ROLES[kindId] || REALM_VISIT.roles[kindId];
   if (!R || !roles || !Number.isInteger(civ)) return null;
   const busy = figsInHold(s);
-  const pool = (R.tables.figures || []).filter((f) => f && f.civ === civ && roles.includes(f.role) && !busy.has(f.id) && figGrown(s, f));
+  const pool = (R.tables.figures || []).filter((f) => f && f.civ === civ && roles.includes(f.role) && !busy.has(f.id) && figGrown(s, f) && !nameBorne(s, figureName(f)));
   return pool.length ? pool[(h >>> 0) % pool.length] : null;
 }
 /** The open location a guest takes (highest tier, then id) with room, or null. */
@@ -933,7 +933,7 @@ export function guestsDay(s) {
 //     demands: request to K/C6.2's owner);
 //   - lore trade on the same day, civ order: an allied civ sends a scholar once a year who teaches what its people knows
 //     (knowsources.js pactScholar); a trade or defence pact civ offers a book on it for LORE.msCoins coins (a choice
-//     letter, default Not now).
+//     letter, default Not now), each title once (visitRec.offered).
 // Determinism: hash32(seed, 'lore', ...) only; no stream draw.
 const LW = Object.freeze({
   title: 'Envoys and lore',
@@ -965,12 +965,12 @@ export function embassySeason(s, R = realmRec(s), n = embassyRooms(s)) {
   const rec = ensureVisits(s);
   if (!R || (!n && !rec.emb)) return [];
   const live = (c) => !!R.tables.civs[c] && R.tables.civs[c].fell === null && pactOf(s, c) !== 'war';
-  let emb = (rec.emb || []).filter((c) => { if (live(c)) return true; loreLetter(s, 'recall', { civ: civCap(R, c) }, { civ: c }); return false; });
-  while (emb.length > n) { const c = emb.pop(); loreLetter(s, 'recall', { civ: civCap(R, c) }, { civ: c }); }
+  let emb = (rec.emb || []).filter((c) => { if (live(c)) return true; loreLetter(s, 'recall', { civ: civTitle(R, c) }, { civ: c }); return false; });
+  while (emb.length > n) { const c = emb.pop(); loreLetter(s, 'recall', { civ: civTitle(R, c) }, { civ: c }); }
   const envoyOk = (id) => { const f = factionOfCiv(s, id); return f === 'league' || /^c\d+$/.test(f); };   // no envoys from raiders, beasts or pilgrims
   const pool = R.tables.civs.filter((c) => c.fell === null && !emb.includes(c.id) && envoyOk(c.id) && pactOf(s, c.id) !== 'war' && pactOf(s, c.id) !== 'liege')
     .map((c) => [c.id, fgw(s, factionOfCiv(s, c.id))]).sort((a, b) => b[1] - a[1] || a[0] - b[0]);
-  while (emb.length < n && pool.length) { const [c] = pool.shift(); emb.push(c); loreLetter(s, 'envoy', { civ: civCap(R, c) }, { civ: c }); }
+  while (emb.length < n && pool.length) { const [c] = pool.shift(); emb.push(c); loreLetter(s, 'envoy', { civ: civTitle(R, c) }, { civ: c }); }
   rec.emb = emb;
   for (const c of emb) addGoodwill(s, factionOfCiv(s, c), EMBASSY.gwPerSeason);
   return emb;
@@ -993,11 +993,12 @@ export function loreSeason(s, R = realmRec(s)) {
       const rows = pactScholar(s, knows, civCap(R, c.id), h);
       if (!rows.length) continue;
       if (last) last[1] = year; else L.last.push([c.id, year]);
-      sendLetter(s, 'minor', { title: LW.title, text: pactScholarText(civCap(R, c.id), rows), data: { k: 'lore', civ: c.id, tech: rows[0][0] } });
+      sendLetter(s, 'minor', { title: LW.title, text: pactScholarText(civTitle(R, c.id), rows), data: { k: 'lore', civ: c.id, tech: rows[0][0] } });
       out.push([c.id, 'scholar', rows[0][0]]);
     } else {
-      const book = newDoc(s, knows, h);
-      if (!book) continue;
+      const rec = ensureVisits(s), seen = rec.offered || [], book = newDoc(s, knows, h, null, seen);
+      if (!book || seen.includes(book)) continue;   // each title is offered once
+      rec.offered = [...seen, book];
       sendLetter(s, 'choice', { title: LW.title, text: pactBookText('msText', civCap(R, c.id), book, LORE.msCoins),
         choices: LW.msChoices.slice(), deflt: 1, hours: 48, data: { k: 'lorems', civ: c.id, tech: null, book, n: LORE.msCoins } });
       out.push([c.id, 'ms', book]);

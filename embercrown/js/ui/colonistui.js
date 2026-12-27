@@ -21,7 +21,8 @@ import { MAX_LVL, XP_FIX, xpFor, rankOf, bestSkill, speedPct } from '../game/peo
 import { disabledWork } from '../game/people/roles.js';
 import { roleChips } from './rolesui.js';
 import { NEED_IDS, PART_IDS, PART_HP } from '../game/core/schema.js';
-import { activeNeeds } from '../game/people/needs.js';
+import { toolsOf } from '../game/people/effects.js';
+import { activeNeeds, extraNeeds, xneedOf } from '../game/people/needs.js';
 import { thoughtValue } from '../game/people/mood.js';
 import { TICKS_PER_HOUR, TICKS_PER_DAY } from '../game/core/time.js';
 import { all } from '../game/core/content.js';
@@ -38,6 +39,7 @@ import { moodBanner } from './moodui.js';   // v0.8 W3-SHIP
 import { nobles2On, moodName, seizureKind } from '../game/people/seizures.js';
 // ---- v0.8 SOC (talk and thoughts): with TALK2 a Thoughts tab after Needs, and Relations (with Recent talk) in Social's place ----
 import { talk2On, thoughtsTab, relationsTab } from './thoughtsui.js';
+import { thoughtRows } from '../game/people/talk.js';
 import { areaRow } from './zonesui.js';   // v0.8 ZON
 import { childSection } from './childui.js';   // v0.9 KID
 import { woundsSection } from './battleui.js';   // v0.9 CMB
@@ -58,7 +60,7 @@ const NEED_HINT = { food: $t('colonistui.eatsMealsOrRaw'), rest: $t('colonistui.
 const PART_NAME = { head: $t('colonistui.head'), torso: $t('colonistui.torso'), larm: $t('colonistui.leftArm'), rarm: $t('colonistui.rightArm'), lleg: $t('colonistui.leftLeg'), rleg: $t('colonistui.rightLeg') };
 const WOUND_NAME = { cut: $t('colonistui.cut'), stab: $t('colonistui.stabWound'), blunt: $t('colonistui.bruise'), burn: $t('colonistui.burn'), bite: $t('colonistui.bite'), frost: $t('colonistui.frostbite'), taint: $t('colonistui.taint'), drowning: $t('colonistui.nearDrowning') };
 
-const NEED_IC = { food: 'food', rest: 'moon', joy: 'dice', warmth: 'flame', light: 'sun' };
+const NEED_IC = { food: 'food', rest: 'moon', joy: 'dice', warmth: 'flame', light: 'sun', sky: 'wx.cloud', damp: 'ov.water', heat: 'brazier' };
 /** The mood in one word (the circle on the Needs tab). */
 const moodWord = (m, brk) => (brk ? $t('mx.moodBreak') : m >= 80 ? $t('mx.moodGlad') : m >= 60 ? $t('mx.moodContent') : m >= 40 ? $t('mx.moodSteady') : m >= 25 ? $t('mx.moodLow') : $t('mx.moodNearBreak'));
 /** The colonist's thoughts, strongest first: [{ id, d, val, left, stack }]. */
@@ -73,20 +75,24 @@ function thoughtsOf(c, n = 6) {
 function needsTab(el, ctx, c) {
   const act = activeNeeds();
   const mood = Math.max(0, Math.min(100, Math.round(c.mood / FIX)));
-  const th = thoughtsOf(c);
+  // with TALK2 the numbers are the Thoughts tab's own (each thought as this person feels it), and the whole list is there
+  const talk = talk2On();
+  const th = talk ? thoughtRows(ctx.s, c).rows.filter((r) => r.val).map((r) => ({ id: r.id, d: def('thought', r.id) || { label: r.id }, val: r.val })) : thoughtsOf(c);
   const col = mood < 25 ? 'var(--bad)' : mood < 45 ? 'var(--warn)' : 'var(--good)';
   const reasons = th.slice(0, 3).map((x) => pill(`${x.d.label || x.d.name || x.id} ${x.val > 0 ? '+' : ''}${x.val}`, x.val < 0 ? 'bad' : 'good'));
   el.append(h('div.ec-mood-card', { role: 'group', 'aria-label': $t('colonistui.mood2', { mood }) },
     h('span.ec-mood-big', { style: { '--mp': String(mood), '--mc': col } }, h('span', { text: String(mood) })),
-    h('span.ec-mood-word', { text: `${moodWord(mood, c.breakState)}${mood < 25 && !c.breakState ? ' · ' + $t('colonistui.closeToABreak').trim() : ''}` }),
+    h('span.ec-mood-word', { text: moodWord(mood, c.breakState) }),
     reasons.length ? h('span.ec-reasons', null, ...reasons) : h('span.ec-irow-s', { text: $t('colonistui.noStrongThoughtsRight') })));
+  if (talk) el.append(irow({ act: 'needs-thoughts', ic: 'book', title: $t('mx.allThoughts'), right: (c.thoughts || []).length, fn: () => ctx.sheets.setTab(TAB_THOUGHTS) }));
   el.append(secHead('food', $t('mx.needs'), { help: $t('mx.needsHelp') }));
   const list = h('div.ec-needs', { role: 'list' });
-  for (const id of act) {
-    const k = NEED_IDS.indexOf(id);
-    if (k < 0) continue;
-    const v = Math.max(0, Math.min(100, Math.round(c.need[k] / FIX)));
-    const d = def('need', id) || { name: id };
+  const own = (extraNeeds(c) || []).filter((id) => xneedOf(c, id) !== null);   // a people's own need: sky, damp or heat
+  for (const id of [...act, ...own]) {
+    const k = NEED_IDS.indexOf(id), x = own.includes(id);
+    if (k < 0 && !x) continue;
+    const v = Math.max(0, Math.min(100, Math.round((x ? xneedOf(c, id) : c.need[k]) / FIX)));
+    const d = def(x ? 'extraNeed' : 'need', id) || { name: id };
     const tone = v < 15 ? 'bad' : v < 35 ? 'warn' : 'good';
     const row = h('button.ec-need.' + tone, { type: 'button', role: 'listitem', 'data-act': 'need-' + id, 'aria-label': `${d.name} ${v}` },
       h('span.ec-need-n', null, h('span.ec-meter-ic', { html: icon(NEED_IC[id] || 'info') }), h('span', { text: d.name })), h('span.ec-skill-bar', null, h('i', { style: { width: v + '%' } })), h('b.ec-skill-l', { text: String(v) }));
@@ -95,6 +101,7 @@ function needsTab(el, ctx, c) {
   }
   if (!act.length) list.append(h('p.ec-note', { text: $t('colonistui.needsAreOffIn') }));
   el.append(list);
+  if (talk) return;
   el.append(secHead('book', $t('colonistui.mood', { mood, v1: c.breakState ? $t('colonistui.onABreak') : mood < 25 ? $t('colonistui.closeToABreak') : '' }), { count: th.length || null, help: $t('mx.thoughtsHelp') }));
   if (!th.length) el.append(empty('sun', $t('mx.noThoughts'), $t('colonistui.noStrongThoughtsRight')));
   for (const t of th) {
@@ -109,7 +116,8 @@ function needsTab(el, ctx, c) {
 function healthTab(el, ctx, c) {
   const hp = c.hp || {};
   const blood = Math.round((hp.blood || 0) / FIX);
-  const state = hp.dead ? $t('colonistui.dead') : hp.down ? $t('colonistui.downedAColonistWith') : (hp.wounds || []).some((w) => w.tended === 0) ? $t('colonistui.hurt') : $t('colonistui.healthy');
+  const lost = PART_IDS.some((p, k) => ((hp.parts && hp.parts[k]) | 0) <= 0);
+  const state = hp.dead ? $t('colonistui.dead') : hp.down ? $t('colonistui.downedAColonistWith') : (hp.wounds || []).some((w) => w.tended === 0) ? $t('colonistui.hurt') : lost ? $t('colonistui.maimed') : $t('colonistui.healthy');
   const facts = h('div.ec-facts');
   facts.append(h('div.ec-fact', null, h('span', { text: $t('colonistui.state') }), h('b', { text: state })), h('div.ec-fact', null, h('span', { text: $t('colonistui.blood') }), h('b', { text: blood + '%' })));
   el.append(facts);
@@ -119,9 +127,9 @@ function healthTab(el, ctx, c) {
     const pct = Math.round((cur / max) * 100);
     const tone = pct < 40 ? 'bad' : pct < 100 ? 'warn' : 'good';
     body.append(h('div.ec-need.' + tone, { role: 'listitem', 'aria-label': $t('colonistui.of', { v1: PART_NAME[p], cur, max }) },
-      h('span.ec-need-n', { text: PART_NAME[p] }), h('span.ec-skill-bar', null, h('i', { style: { width: pct + '%' } })), h('b.ec-skill-l', { text: `${cur}/${max}` })));
+      h('span.ec-need-n', { text: PART_NAME[p] }), h('span.ec-skill-bar', null, h('i', { style: { width: pct + '%' } })), h('b.ec-skill-l', { text: cur > 0 ? `${cur}/${max}` : $t('colonistui.lost') })));
   });
-  el.append(h('h3.ec-sub', { text: $t('colonistui.body') }), body);
+  el.append(h('h3.ec-sub', { text: $t('colonistui.body') }), body, lost && !hp.dead ? h('p.ec-note', { text: $t('colonistui.lostNote') }) : '');
   const wounds = hp.wounds || [];
   const cmb2 = woundsSection(el, c);   // v0.9 CMB: wounds by body part in plain words (COMBAT2 only)
   if (!cmb2) el.append(h('h3.ec-sub', { text: wounds.length ? $t('colonistui.wounds') : $t('colonistui.noWounds') }));
@@ -149,11 +157,19 @@ function healthTab(el, ctx, c) {
 }
 
 export const COLONIST_TABS = Object.freeze(talkTabs([$t('colonistui.needs'), $t('colonistui.skills'), $t('colonistui.health'), $t('colonistui.gear'), $t('colonistui.social'), $t('colonistui.log'), $t('colonistui.bio')]));   // v0.8 SOC: talkTabs
+const LIVING = new Set([$t('colonistui.needs'), TAB_THOUGHTS, $t('colonistui.skills')]);
+/** The tabs of a colonist, and the one to open: the dead have no needs, thoughts or skills to show. */
+export function tabsFor(c, tab) {
+  const tabs = c.hp && c.hp.dead ? COLONIST_TABS.filter((x) => !LIVING.has(x)) : COLONIST_TABS;
+  return { tabs, tab: tabs.includes(tab) ? tab : tabs[0] };
+}
 const LATER = {};
 const JOB_TEXT = { tame: $t('colonistui.taming'), hunt: $t('colonistui.hunting'), milk: $t('colonistui.milking'), shear: $t('colonistui.shearing'), slaughter: $t('colonistui.slaughtering'), clean: $t('colonistui.cleaning'), firefight: $t('colonistui.fightingAFire'), tend: $t('colonistui.tendingTheHurt'),
   research: $t('colonistui.studying'), lore: $t('colonistui.studying'), art: $t('colonistui.makingArt'), tailor: $t('colonistui.tailoring'), brew: $t('colonistui.brewing'), smith: $t('colonistui.smithing'), joy: $t('colonistui.relaxing'), chat: $t('colonistui.chatting'), dress: $t('colonistui.changingClothes'), ember: $t('colonistui.seizedByTheEmber'),
   mine: $t('colonistui.mining'), chop: $t('colonistui.choppingWood'), craft: $t('colonistui.crafting'), deliver: $t('colonistui.haulingToABuild'), construct: $t('colonistui.building'), deconstruct: $t('colonistui.takingDown'), haul: $t('colonistui.hauling'),
-  eat: $t('colonistui.eating'), sleep: $t('colonistui.sleeping'), refuel: $t('colonistui.feedingTheFire'), rescue: $t('colonistui.carryingSomeoneToBed'), bedrest: $t('colonistui.restingInBed'), sow: $t('colonistui.sowing'), harvest: $t('colonistui.harvesting'), cook: $t('colonistui.cooking'), sulk: $t('colonistui.sulking'), binge: $t('colonistui.comfortEating') };
+  eat: $t('colonistui.eating'), sleep: $t('colonistui.sleeping'), refuel: $t('colonistui.feedingTheFire'), rescue: $t('colonistui.carryingSomeoneToBed'), bedrest: $t('colonistui.restingInBed'), sow: $t('colonistui.sowing'), harvest: $t('colonistui.harvesting'), cook: $t('colonistui.cooking'), sulk: $t('colonistui.sulking'), binge: $t('colonistui.comfortEating'),
+  seekLight: $t('job.seekLight'), seekWarmth: $t('job.seekWarmth'), fleeFire: $t('job.fleeFire'), leaveAir: $t('job.leaveAir'), cmb2Flee: $t('job.cmb2Flee'), confine: $t('job.confine'), tavsleep: $t('job.tavsleep'), quarry: $t('job.quarry'), study: $t('job.study'), fish: $t('job.fish'), tread: $t('job.tread'), pump: $t('job.pump'), stoke: $t('job.stoke'), stokefuel: $t('colonistui.feedingTheFire'), repair: $t('job.repair'), rearm: $t('job.rearm'), wallmount: $t('job.wallmount'), smooth: $t('job.smooth'), engrave: $t('job.engrave'), engraveName: $t('job.engraveName'), vdig: $t('job.vdig'), vbuild: $t('job.vbuild'), vblast: $t('job.vblast'), fertilise: $t('job.fertilise'), chemload: $t('job.chemload'), feed: $t('job.feed'), setbone: $t('job.setbone'), surgery: $t('job.surgery'), talkdown: $t('job.talkdown'), bury: $t('job.bury'), funeral: $t('job.funeral'), lesson2: $t('job.lesson2'), teach2: $t('job.teach2'), play2: $t('job.play2'), readdoc: $t('job.readdoc'), perform: $t('job.perform'), compose: $t('job.compose'), tavkeep: $t('job.tavkeep'), tavkeg: $t('job.tavkeg'), undress: $t('job.undress') };
+const NEED_TEXT = { sky: $t('job.sky'), damp: $t('job.damp'), heat: $t('job.heat') };   // seekNeed: a people's own need
 const ORDER_TEXT = { move: $t('colonistui.draftedMoving'), attack: $t('colonistui.draftedAttacking'), hold: $t('colonistui.draftedHolding') };
 const ATTR_NAME = { might: $t('colonistui.might'), wits: $t('colonistui.wits'), grace: $t('colonistui.grace') };
 const SCHED_WORD = { day: $t('colonistui.dayShift'), early: $t('colonistui.earlyRisers'), night: $t('colonistui.nightWatch'), custom: $t('colonistui.custom') };
@@ -180,6 +196,7 @@ export function jobText(c, s = null) {   // s (v0.8 W3-SHIP): the state, for a s
   if (j.type === 'getout' || j.type === 'stepout') return $t('safe.job.' + j.type);   // v0.10.3 SAFE: t-keys: safe.job.getout safe.job.stepout
   const mj = mixJobText(c);
   if (mj) return mj;   // v0.10.3 AUI: bringing a potion, loading an engine, or unable to act
+  if (j.type === 'seekNeed') return NEED_TEXT[j.k];
   if (j.type === 'bail') return $t('w10.bail.job');   // v0.9.8: a Drain mark's bucket carrier
   return JOB_TEXT[c.job.type] || c.job.type.charAt(0).toUpperCase() + c.job.type.slice(1);
 }
@@ -222,26 +239,28 @@ export function colonistHeader(ctx, c, nav) {
       h('div.ec-chead-n', null, h('span.ec-ribbon', { text: profession(c) })),
       h('div.ec-peek-sub', { text: `${c.age}, ${(def('ancestry', c.anc) || { name: '' }).name} · ${jobText(c, ctx.s)}` }),
       h('div.ec-moodbar.big', { role: 'meter', 'aria-label': $t('colonistui.mood2', { mood }), 'aria-valuenow': String(mood), 'aria-valuemin': '0', 'aria-valuemax': '100' }, h('i', { style: { width: mood + '%' } }))));
-  let x0 = null;
-  head.addEventListener('pointerdown', (e) => { x0 = e.clientX; });
-  head.addEventListener('pointerup', (e) => { if (x0 !== null && Math.abs(e.clientX - x0) > 50) nav(e.clientX < x0 ? 1 : -1); x0 = null; });
   // v0.8.8: the compact header: Draft, Follow and Locate are 44 pt icon buttons on the role chips' row (the header took
   // about half the sheet); each names itself (aria-label, and a toast on a long-press)
   const acts = h('div.ec-chead-acts');
   const ibtn = (label, ic, act, on, fn) => { const b = h('button.ec-ibtn' + (on ? '.on' : ''), { type: 'button', 'data-act': act, 'aria-label': label, 'aria-pressed': on ? 'true' : 'false', title: label, html: icon(ic) }); onTap(b, fn, { longpress: () => ctx.toast && ctx.toast(label) }); return b; };
   const btn = (label, act, fn) => { const b = h('button.ec-act', { type: 'button', 'data-act': act, text: label }); onTap(b, fn); return b; };
-  acts.append(
+  const dead = !!(c.hp && c.hp.dead);   // the dead take no orders and hold no role
+  if (!dead) acts.append(
     ibtn(c.drafted ? $t('colonistui.undraft') : $t('colonistui.draft'), 'sword', 'draft', !!c.drafted, () => { ctx.send({ t: 'draft', colIds: [c.id], on: !c.drafted }, c.drafted ? $t('colonistui.backToWork') : $t('colonistui.drafted2')); ctx.refreshSheet(); }),
     ibtn(ctx.following() === c.id ? $t('colonistui.unfollow') : $t('colonistui.follow'), 'eye', 'follow', ctx.following() === c.id, () => { ctx.follow(ctx.following() === c.id ? null : c.id); ctx.refreshSheet(); }),
-    ibtn($t('colonistui.locate'), 'search', 'locate', false, () => { ctx.closeSheet(); ctx.centerOn(c.x, c.y); ctx.select({ kind: 'colonist', id: c.id }); }),
   );
+  acts.append(ibtn($t('colonistui.locate'), 'search', 'locate', false, () => { ctx.closeSheet(); ctx.centerOn(c.x, c.y); ctx.select({ kind: 'colonist', id: c.id }); }));
   // Stage 2: the Ember-touched demand, one tap away from the header
   const extra = [];
   const em = ctx.s.colony.ember;
   const mb = moodBanner(ctx, c.id);   // v0.8 W3-SHIP: with NOBLES2 the strange mood banner (moodui.js) in place of the Ember-touched button
   if (mb) extra.push(mb);
   else if (em && em.colId === c.id && ctx.openDemand) extra.push(btn(emberMet(em) ? $t('colonistui.emberTouchedAtWork') : $t('colonistui.emberTouchedTheDemand'), 'col-demand', () => ctx.openDemand()));
-  return h('div.ec-chead-wrap', null, head, h('div.ec-chead-row', null, roleChips(ctx, c), acts), extra.length ? h('div.ec-peek-acts', null, ...extra) : null);
+  const wrap = h('div.ec-chead-wrap', null, head, h('div.ec-chead-row', null, dead ? h('b', { text: $t('colonistui.dead') }) : roleChips(ctx, c), acts), extra.length ? h('div.ec-peek-acts', null, ...extra) : null);
+  let x0 = null;   // a swipe across the header goes to the next colonist
+  wrap.addEventListener('pointerdown', (e) => { x0 = e.clientX; });
+  wrap.addEventListener('pointerup', (e) => { if (x0 !== null && Math.abs(e.clientX - x0) > 50) nav(e.clientX < x0 ? 1 : -1); x0 = null; });
+  return wrap;
 }
 
 /** Fill one tab of the colonist sheet. */
@@ -357,6 +376,9 @@ function gearTab(el, ctx, c) {
   handRow(el, ctx, c);     // v0.11 ARC: a potion on its way to someone
   gearMixes(el, ctx, c);   // v0.10.3 AUI: the flasks and coated arrows they carry (v0.11 ARC: above the seven slots, which hid them)
   el.append(secHead('shield', $t('mx.worn'), { help: $t('colonistui.colonistsFetchTheBest') }), h('div', { role: 'list' }, ...rows));
+  // v0.11.2: the tools of the stores lent to them this hour (people/effects.js)
+  const lent = toolsOf(c).map((k) => def('item', k)).filter(Boolean);
+  if (lent.length) el.append(secHead('hammer', $t('colonistui.lentTools')), h('div', { role: 'list' }, ...lent.map((d) => irow({ art: itemThumb(d, 32) || undefined, ic: 'hammer', title: d.name, sub: String(d.text || '').split('. ')[0] + '.' }))));
   const outfits = all('outfit');
   const cur = g.outfit || (c.soldier ? 'soldier' : 'worker');
   if (outfits.length) {

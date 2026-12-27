@@ -75,7 +75,7 @@ export const TEXT = Object.freeze({
   exileChoices: ['Exile them', 'Let them stay'],
   exiled: '{name} is sent from the hold.',
   stays: '{name} stays, under the Warden\'s eye.',
-  lawsOn: 'The laws are kept: crimes are heard by the Warden of Law.',
+  lawsOn: 'The laws are kept: each crime is heard and sentenced.',
   lawsOff: 'No laws: tantrums and thefts go unanswered.',
   bySeason: 'The laws can be changed once a season.',
   noWarden: 'No Warden of Law: cases wait.',

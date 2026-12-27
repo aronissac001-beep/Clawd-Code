@@ -12,52 +12,23 @@
 //     cavern, flood, visitor, forecast front, foul or smoky air, clash of customs, envoy demand); each shows once
 //     per hold ('ec2.hints.<colony id>'), folds away after HINT_MS, may come during the coach, and is listed
 //     under Help / Hints (hintsBlock);
-//   - the "What is new" deck: up to 3 cards (the world around the hold, the new menus, fronts and air; a card
-//     shows only once its system is in the hold) for a hold played before the new shell, once per hold
-//     ('ec2.whatsnew.<colony id>'); a hold founded under the new shell starts with every card seen, and
-//     queueWhatsNew(id, cards) queues cards again (9.4 part 2 step 8).
+//   - "What is new": one card, once, for a hold played before the changes it lists (DECK, by version; seen ids in
+//     'ec2.whatsnew.<colony id>'), with a button to the Guide's page of them (encyclopedia.js newsSets). A hold founded under the new
+//     shell starts with every change seen, and queueWhatsNew(id, cards) queues changes again (9.4 part 2 step 8).
+//     A new version adds its rows to DECK and their text to WHATSNEW_TEXT.cards.
 // The city overhaul (EMBERCROWN-CITY.md, step C10.2) adds:
-//   - a second "What is new" deck of 5 cards (arrivals, bigger holds, circles, city types, districts) for a hold played
-//     before v0.6.0, on a compact card (title and close in one row, the line and Next in the next: <= 20 % of the
-//     portrait height); it comes after the shell deck, recorded in the same 'ec2.whatsnew.<colony id>' list;
 //   - hints by need for the first petition, the first Moot (votes), the first city type and the first district; the
 //     district hint shows once per city ('ec2.hints.city.<city id>'), the others once per hold.
-// v0.6.2 (the Hearth removal) adds a one-card set 'hearth' after both decks: the Hearth is gone, warmth comes from the
-// fires you build, the hold falls only if everyone is lost (WHATSNEW_TEXT.cards.hearth).
-// v0.7.0 adds a three-card set 'v070' after it: five new peoples, new wares and benches, falling water and mist.
-// v0.8.0 adds a three-card set 'v080' after that: the Guide, medicine and the hospital, gems and magma.
-// v0.8.1 adds a three-card set 'v081' after that: the trade depot and haggling, crops by season, pets and work animals.
-// v0.8.2 adds a four-card set 'v082' after that: defence plans, war animals, nobles' demands, strange moods.
-// v0.8.3 adds a three-card set 'v083' after that: the Reach awakens, lost ruins, a soundtrack of the hold's own.
-// v0.8.4 adds a one-card set 'v084' after that: smoother big holds (the sim on a second thread).
-// v0.8.5 adds a one-card set 'v085' after that: fixes and balance (newcomers never arrive walled in, trade and haggle
-// answers in the worker).
-// v0.8.6 adds a three-card set 'v086' after that: lights need no fuel (and wall lights), bridges, talk and thoughts.
-// v0.8.7 adds a two-card set 'v087' after that: a more finished hold (build pictures, portraits), smaller fixes.
-// v0.8.8 adds a two-card set 'v088' after that: more talk with milder quarrels, and fixes (Levels marks every level).
-// v0.9.0 adds a three-card set 'v090' after that: fishing, engrave and prospect, allowed areas and stockpile filters.
-// v0.9.1 adds a two-card set 'v091' after that: fishing retuned (a supplement, not a farm), and fixes.
-// v0.9.2 adds a two-card set 'v092' after that: lost limbs keep one wound, and long-play fixes.
-// v0.9.3 adds a four-card set 'v093' after that: growing up, the turning year, guests with tales, settlers come again.
-// v0.9.4 adds a five-card set 'v094' after that: wounds and morale, battle reports, workshops and repair, goals, trade and the treasury.
-// v0.9.6 adds a two-card set 'v096' after that: why people stand idle, and smaller fixes.
-// v0.9.7 adds a five-card set 'v097' after that: hold a finger to look, heat, water, smoke and air, fewer goods.
-// v0.9.8 adds a three-card set 'v098' after that: ores you can recognise, finding ore, smaller changes.
-// v0.9.9 adds a two-card set 'v099' after that: food out of reach and floods by the hold, smaller changes.
-// v0.10.0 adds a four-card set 'v0100' after that: learning by doing, people and foes, books, what older holds keep.
-// v0.10.1 adds a four-card set 'v0101' after that: wooden gates and levers, links you can see, sensors, what older holds keep.
-// v0.10.2 adds a four-card set 'v0102' after that: running water, air in rooms, steam, what older holds keep.
-// v0.10.3 adds a four-card set 'v0103' after that: the bench of mixtures, ways to use one, trying your own, what older holds keep.
-// v0.11.0 adds a four-card set 'v0110' after that: current and wire, cold and light, rules with canisters and arcs, what older holds keep.
 // Text: HINT_TEXT and WHATSNEW_TEXT of js/data/text/help.js. UI only: nothing here writes the save or the state.
 import { fuelSpec } from '../game/world/fuel.js';   // v0.8 LIT
 import { h, onTap, icon, clear } from './kit.js';
 import { openDemand, openTrade } from './letters.js';
-import { openHelp } from './help.js';
+import { openHelp, helpButton } from './help.js';
 import { openWorld } from './worldui.js';
 import { SHELL2_ON } from './peopleui.js';
 import { COACH_END_TICK, migratedHold } from './guide.js';
-import { COACH_TEXT, HINT_TEXT, WHATSNEW_TEXT, CITYNEW_TEXT } from '../data/text/help.js';
+import { COACH_TEXT, HINT_TEXT, WHATSNEW_TEXT } from '../data/text/help.js';
+import { openGuideAt } from './widgets.js';
 import { LEVELS } from '../data/levels.js';
 import { dayOf, phaseOf, TICKS_PER_HOUR } from '../game/core/time.js';
 import { fluidRec, FLOW } from '../game/world/fluids.js';
@@ -101,7 +72,7 @@ export const INTROS = Object.freeze([
   { id: 'mood82', urgent: true, title: $t('ship3.hint.moodTitle'), how: $t('ship3.hint.mood'),
     when: (s) => !!s.colony.ember && nobles2On(), go: { label: $t('ship3.hint.moodGo'), fn: (ctx) => openDemand(ctx) } },
   { id: 'fire', urgent: true, title: $t('intros.fire'),
-    how: 'Something is burning. Colonists in the home area drop their work to beat it out. Stone does not burn; keep braziers and forges away from wood.',
+    how: 'Something is burning. Colonists in the home area drop their work to beat it out. Stone does not burn; keep campfires and forges away from wood.',
     when: (s) => !!(s.colony.world && Array.isArray(s.colony.world.fire) && s.colony.world.fire.length), go: null },
   { id: 'break', urgent: true, title: $t('intros.aMentalBreak'),
     how: (s) => `${(firstCol(s, (c) => !!c.breakState) || { name: $t('intros.someone') }).name} has broken under the strain. Breaks pass; good meals, joy hours, fine rooms and light keep mood up. The Needs tab shows what weighs on them.`,
@@ -120,7 +91,7 @@ export const INTROS = Object.freeze([
     how: $t('intros.aCaravanStaysOne'),
     when: (s) => !!tradeVisit(s), go: { label: $t('intros.trade'), fn: (ctx, s) => { const v = tradeVisit(s); openTrade(ctx, v ? v.id : undefined); } } },
   { id: 'animals', title: $t('intros.animals'),
-    how: 'Orders > Tame, then tap a wild animal: a herder walks out with food. Tamed animals need a pen (Zones > Pen); hens lay, goats give milk, sheep wool. Orders > Hunt brings meat.',
+    how: 'Mark > Tame, then tap a wild animal: a herder walks out with food. Tamed animals need a pen (Mark > Zones > Pen); hens lay, goats give milk, sheep wool. Mark > Hunt brings meat.',
     when: (s) => dayOf(s.tick) >= 5 && s.anim.some((a) => a && !a.tame && !(a.hp && a.hp.dead)), go: { label: $t('intros.orders'), panel: 'orders' } },
   { id: 'nemesis', title: $t('intros.aNemesis'),
     how: $t('intros.aRaidLeaderEscaped'),
@@ -173,13 +144,13 @@ function airBad(s) {
 const hasDef = (k, id) => { try { return !!def(k, id); } catch (_) { return false; } };
 /** The hints, in priority order: id, when(s), go: { tool | fn(ctx, s) } | null. Text: HINT_TEXT.rows[id]. */
 export const HINTS = Object.freeze([
-  { id: 'night', when: (s) => phaseOf(s.tick) === 'night',
+  { id: 'night', when: (s) => phaseOf(s.tick) === 'night' && !s.bld.some((b) => b && b.st === 'done' && (b.fuel | 0) > 0 && fuelSpec(b)),
     go: { fn: (ctx, s) => {
-      // v0.6.2 (no Hearth): the finished fire lowest on fuel; with none, the place tool for a Great fire (or a campfire)
+      // the finished fire lowest on fuel; with none, the place tool for a campfire
       let b = null;
       for (const x of s.bld) { const xd = x && x.st === 'done' ? def('structure', x.def) : null; if (xd && xd.light && fuelSpec(x) && (!b || (x.fuel | 0) < (b.fuel | 0))) b = x; }
       if (b) { if (ctx.setLevel && (s.d || 1) > 1) ctx.setLevel(b.z | 0); ctx.centerOn((b.x + 1) * 32, (b.y + 1) * 32); ctx.select({ kind: 'building', id: b.id, x: b.x, y: b.y }); }
-      else ctx.startTool({ kind: 'place', def: hasDef('structure', 'hearth') ? 'hearth' : 'campfire' });
+      else ctx.startTool({ kind: 'place', def: 'campfire' });
     } } },
   { id: 'cavern', when: (s) => { const d = s.colony.world && s.colony.world.disc; return Array.isArray(d) && d.some((k) => CAVERN_DISC.has(k)); },
     go: { tool: { kind: 'place', def: 'wall' } } },
@@ -233,8 +204,8 @@ function runGo(ctx, s, g) {
 }
 
 // ---- the "What is new" deck (8.8) ------------------------------------------------------------------------------
-/** The cards: id, set ('shell': the new shell, W1.7; 'city': the city overhaul, C10.2), when(s) (the system is in this
- *  hold). Text: WHATSNEW_TEXT.cards[id] (shell) and CITYNEW_TEXT.cards[id] (city). One set shows at a time. */
+/** The changes: id, set (the version that brought it), when(s) (the system is in this hold). An older hold sees one card
+ *  for all it has missed; the Guide's "What is new" page has the text of each. */
 export const DECK = Object.freeze([
   { id: 'world', set: 'shell', when: (s) => !!s.realm },
   { id: 'menus', set: 'shell', when: () => true },
@@ -340,8 +311,11 @@ export const DECK = Object.freeze([
   { id: 'cold110', set: 'v0110', when: () => true },
   { id: 'desk110', set: 'v0110', when: () => true },
   { id: 'older110', set: 'v0110', when: () => true },
+  { id: 'gear112', set: 'v0112', when: () => true },
+  { id: 'trade112', set: 'v0112', when: () => true },
+  { id: 'ore112', set: 'v0112', when: () => true },
+  { id: 'older112', set: 'v0112', when: () => true },
 ]);
-export const CITY_DECK = Object.freeze(DECK.filter((c) => c.set === 'city').map((c) => c.id));
 /** A hold played before the new shell: past the coach's days, or a Stage 2 hold given depth. */
 export const olderHold = (s) => s.tick >= COACH_END_TICK || migratedHold(s);
 /** Queue deck cards again for colony `id` (9.4 part 2: the world card after the migration). */
@@ -376,15 +350,10 @@ export function mountIntros(root, ctx, opts) {
     deckSeen = loadList(DKEY(s));
   }
   const due = (x) => { try { return !!x.when(s); } catch (_) { return false; } };
-  // one set at a time: the shell's cards first, then the city's (a separate deck, after the usual 20 s)
-  const deckDue = () => {
-    if (!SHELL2_ON) return [];
-    const d = DECK.filter((c) => !deckSeen.includes(c.id) && due(c));
-    return d.filter((c) => c.set === d[0]?.set).map((c) => c.id);
-  };
+  const deckDue = () => (SHELL2_ON ? DECK.filter((c) => !deckSeen.includes(c.id) && due(c)).map((c) => c.id) : []);
   const cityKey = CKEY(s), citySeen = cityKey && SHELL2_ON ? loadList(cityKey) : [];
   const hintDone = (it) => hintSeen.includes(it.id) || (it.city && citySeen.includes(it.id));
-  const reset = () => { clear(el); el.removeAttribute('style'); el.removeAttribute('role'); el.classList.remove('ec-needhint', 'ec-deck', 'ec-citynew'); };
+  const reset = () => { clear(el); el.removeAttribute('style'); el.removeAttribute('role'); el.classList.remove('ec-needhint', 'ec-deck'); };
   function hide(markSeen = true) {
     if (cur && cur.kind === 'hint') {
       if (markSeen && !hintSeen.includes(cur.id)) { hintSeen.push(cur.id); saveList(HKEY(s), hintSeen); }
@@ -415,38 +384,17 @@ export function mountIntros(root, ctx, opts) {
     onTap(x, () => hide());
     el.append(x);
   }
-  /** The deck: one card at a time, "n/3", Next, and Got it on the last; closing it counts the cards seen. */
-  function showDeck(ids, i = 0) {
-    if (CITY_DECK.includes(ids[0])) { showCityDeck(ids, i); return; }
+  /** What is new: one card for everything an older hold has not seen, the newest changes by name; the rest is in the Guide. */
+  function showNews(ids) {
     cur = { kind: 'deck', id: 'deck', ids, when: () => true }; reset(); el.hidden = false;
     el.classList.add('ec-deck');
     document.body.classList.add('has-guide', 'has-intro');
-    const c = WHATSNEW_TEXT.cards[ids[i]];
     const x = h('button.ec-ibtn.ec-guide-x', { type: 'button', 'data-act': 'deck-hide', 'aria-label': COACH_TEXT.close, html: icon('x') });
     onTap(x, () => hide());
-    const head = WHATSNEW_TEXT.head.replace('{n}', String(i + 1)).replace('{total}', String(ids.length));
-    el.append(h('div.ec-guide-head', null, h('div.ec-guide-n', { text: head }), x), h('div.ec-guide-t', { text: c.title }), h('div.ec-guide-how', { text: c.how }));
-    const last = i >= ids.length - 1;
-    const b = h('button.ec-act.ec-guide-go', { type: 'button', 'data-act': last ? 'deck-ok' : 'deck-next', text: last ? WHATSNEW_TEXT.ok : WHATSNEW_TEXT.next });
-    onTap(b, () => { if (last) hide(); else showDeck(ids, i + 1); });
-    el.append(h('div.ec-intro-row', null, b));
-  }
-  /** The city deck (C10.2): a compact card, "n/5" and the title with Next (Got it on the last) and close in the first
-   *  row, the line under it across the card, so it stays within 20 % of the portrait height. */
-  function showCityDeck(ids, i) {
-    cur = { kind: 'deck', id: 'deck', ids, when: () => true }; reset(); el.hidden = false;
-    el.classList.add('ec-deck', 'ec-citynew');
-    document.body.classList.add('has-guide', 'has-intro');
-    Object.assign(el.style, { display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto auto', columnGap: '6px', rowGap: '0', alignItems: 'center', padding: '0 2px 8px 12px' });
-    const c = CITYNEW_TEXT.cards[ids[i]], last = i >= ids.length - 1;
-    const head = CITYNEW_TEXT.head.replace('{n}', String(i + 1)).replace('{total}', String(ids.length));
-    const t = h('div.ec-guide-t', { style: { gridColumn: '1', gridRow: '1', margin: '0', minWidth: '0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } },
-      h('span.ec-guide-n', { text: head, style: { marginRight: '8px', fontWeight: '400' } }), c.title);
-    const b = h('button.ec-act.ec-guide-go', { type: 'button', 'data-act': last ? 'deck-ok' : 'deck-next', text: last ? CITYNEW_TEXT.ok : CITYNEW_TEXT.next, style: { gridColumn: '2', gridRow: '1', margin: '0', minHeight: '44px' } });
-    onTap(b, () => { if (last) hide(); else showCityDeck(ids, i + 1); });
-    const x = h('button.ec-ibtn.ec-guide-x', { type: 'button', 'data-act': 'deck-hide', 'aria-label': COACH_TEXT.close, html: icon('x'), style: { gridColumn: '3', gridRow: '1' } });
-    onTap(x, () => hide());
-    el.append(t, b, x, h('div.ec-guide-how', { text: c.how, style: { gridColumn: '1 / -1', gridRow: '2', margin: '0 6px 0 0' } }));
+    const go = h('button.ec-act.ec-guide-go', { type: 'button', 'data-act': 'deck-go', text: WHATSNEW_TEXT.read }), ok = h('button.ec-act.ec-guide-go', { type: 'button', 'data-act': 'deck-ok', text: WHATSNEW_TEXT.ok });
+    onTap(go, () => { hide(); helpButton(ctx, null); openGuideAt('rule.new'); });   // no panel has set the way into the Guide yet
+    onTap(ok, () => hide());
+    el.append(h('div.ec-guide-head', null, h('div.ec-guide-t', { text: WHATSNEW_TEXT.head }), x), h('div.ec-guide-how', { text: WHATSNEW_TEXT.how }), h('div.ec-intro-row', null, go, ok));
   }
   function show(it) {
     cur = it; reset(); el.hidden = false;
@@ -487,7 +435,7 @@ export function mountIntros(root, ctx, opts) {
       if (cur) { let still = true; try { still = !!cur.when(s); } catch (_) { still = false; } if (!still) hide(now() - lastShow > 8000); return; }
       if (opts.busy() || now() - lastEnd < 20000) return;
       const dk = deckDue();
-      if (dk.length) { lastShow = now(); showDeck(dk); return; }
+      if (dk.length) { lastShow = now(); showNews(dk); return; }
       const hn = pending.find((id) => !hintDone(HINTS.find((x) => x.id === id)));
       if (hn) { pending.splice(pending.indexOf(hn), 1); lastShow = now(); showHint(HINTS.find((x) => x.id === hn)); return; }
       const coach = opts.coachDone();

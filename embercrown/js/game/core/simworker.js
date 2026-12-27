@@ -10,7 +10,7 @@
 //   { t: 'save', id, embed }       reply { t: 're', id, v: { bytes, tick } } (bytes transferred) after a post
 //   { t: 'check', id }             a full post, then the save bytes (the debug mirror check)
 //   { t: 'stop' }                  the clock stops for good
-// Messages out: { t: 'ready', tick, hash } once the hold is loaded; { t: 'f', ...patch } (core/mirror.js) at most 30
+// Messages out: { t: 'alive' } once this code runs; { t: 'ready', tick, hash } once the hold is loaded; { t: 'f', ...patch } (core/mirror.js) at most 30
 // times a second (and no more than 300 KB/s: a big patch spaces the next one); { t: 're', id, v | err }; { t: 'fail', err }.
 // The clock: engine/loop.js TickClock, fixed ticks (TPS a second at 1x) from the worker's own timer, at most 10 a slice,
 // as the main thread's Loop does; speed is not sim state, so the ticks and their hashes are those of the main thread.
@@ -136,4 +136,4 @@ async function onMessage(e) {
     else post({ t: 're', id: m.id, err: String(err && err.message || err) });
   }
 }
-if (IN_WORKER) self.onmessage = onMessage;
+if (IN_WORKER) { self.onmessage = onMessage; post({ t: 'alive' }); }

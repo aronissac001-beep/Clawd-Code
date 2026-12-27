@@ -45,13 +45,14 @@ import { emit } from '../core/events.js';
 import { stepCost, SIDE } from '../world/pass.js';
 import { losClear, swimWater } from '../systems/pathing.js';
 import { skyZAt } from '../world/vertical.js';
-import { spawn as spawnItem, stackAt, take, put } from '../work/items.js';
+import { spawn as spawnItem, stackAt, take, put, storeBldAt } from '../work/items.js';
 import { stage2 } from '../people/defs.js';
 import { def, bal } from './defs.js';
 import { incidentDef, logicOf } from './incidents.js';
 import { planRaid, surfaceVoxel, raidCivOf } from './raidplan.js';
 import { fieldFor, flowStep, fieldGoalOf, onEdge, smashable, FLOW_UNREACHED, hfield, hfStep, hfReach } from './flow.js';
 import { rollAftermath } from './aftermath.js';
+import { structDef } from '../core/content.js';
 import { foeStats, foeSpeed, affixPct, COMBAT } from './stats.js';
 import { makeNemesis, nemesisById, markReturn, escaped, slay, fullName } from './nemesis.js';
 import { digStep } from './sappers.js';
@@ -474,12 +475,18 @@ function routedStuck(f, i) {
   f.st.flee = false; f.st.rt = 0; f.st.bay = 1; f.st.sk = 0;
   return true;
 }
-/** A thief at a goal stack takes it (up to a carry load) and runs. */
+/** Ticks a thief needs at an open pile (v0.11.2: three seconds); a strongbox or a treasury chest takes store.theftPct of it. */
+export const GRAB_TICKS = 60;
+export function grabTicks(s, j) { const b = storeBldAt(s, j), st = b ? structDef(b.def).store : null; return Math.floor((GRAB_TICKS * ((st && st.theftPct) || 100)) / 100); }
+/** A thief at a goal stack works at it, takes it (up to a carry load) and runs. */
 function steal(s, f, i) {
   for (const j of [i, i - W, i + W, i - 1, i + 1]) {
     if (j < 0 || j >= N) continue;
     const it = stackAt(s, j);
     if (!it || it.k === 'corpse') continue;
+    if (f.st.gj !== j) { f.st.gj = j; f.st.gn = 0; }
+    f.st.gn = (f.st.gn | 0) + 1;
+    if (f.st.gn < grabTicks(s, j)) return true;
     const b = take(s, it.id, Math.min(it.n, 60));
     if (!b) continue;
     f.st.carry = b; f.st.flee = true; f.target = null;

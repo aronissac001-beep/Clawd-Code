@@ -42,7 +42,7 @@ const onKill = (s, victim, killer) => {
 export function installChronicle() { if (!BUS.kill.includes(onKill)) BUS.kill.push(onKill); }
 
 // ---- Stage 2: the hold's story from the events tap (ledger.onTap) ----------------------------------
-// Lines for the founding (the first colony tick), tiers, raids held, masterworks, named artifacts,
+// Lines for the founding (the first colony tick), tiers, raids held, masterworks (a named artifact writes its own, seizures.js),
 // research, tamings, deeds (deeds.js) and trades (trade.js). Args hold names as they were, so the
 // Chronicle reads the same after the colonist dies.
 const colName = (s, id) => { for (const c of s.col) if (c.id === id) return c.name; return null; };
@@ -54,7 +54,6 @@ export function chronicleTap(s, e) {
     case 'tierUp': { const t = def('tier', d.tier); addChron(s, 'tier', 'chron_tier', { tier: d.tier, name: t ? t.name : d.tier }); break; }
     case 'raidEnd': if (d.result === 'repelled') addChron(s, 'raid', 'chron_raid', { raidId: d.raidId, result: d.result }); break;
     case 'masterwork': { const it = d.itemId >= 0 ? s.items[d.itemId] : null; addChron(s, 'craft', 'chron_masterwork', { maker: colName(s, d.colId), item: it ? itemName(it.k) : '' }); break; }
-    case 'artifact': addChron(s, 'craft', 'chron_artifact', { maker: colName(s, d.colId), item: d.name || '' }); break;
     case 'researched': { const t = def('tech', d.tech); addChron(s, 'lore', 'chron_research', { tech: d.tech, name: t ? t.name : d.tech }); break; }
     case 'tamed': addChron(s, 'animal', 'chron_tamed', { tamer: colName(s, d.colId), animId: d.animId, kind: d.kind || null }); break;
     default: break;
@@ -90,5 +89,6 @@ export function chronLine(entry) {
   if (id === 'chron_death' && (!args || !args.cause)) return `${(args && args.name) || 'Someone'} died.`;   // (lines saved before the cause was kept)
   const v = variants(id);
   const t = v.length ? v[0] : FALLBACK[id] || id;
-  return t.replace(/\{(\w+)\}/g, (m, k) => (args && args[k] !== undefined && args[k] !== null ? String(args[k]) : ''));
+  const val = (k) => (args && args[k] !== undefined && args[k] !== null ? String(args[k]) : '');
+  return t.replace(/\{(\w+)\}/g, (m, k) => (k === 'kind' ? val(k).replace(/_/g, ' ').replace(/^[A-Z]/, (c) => c.toLowerCase()) : val(k))).replace(/\b([Aa]) (?=[aeio])/g, '$1n ');   // 'an adventurer'
 }

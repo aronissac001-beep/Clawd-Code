@@ -7,9 +7,10 @@ import { def, all, structDef } from '../game/core/content.js';
 import { availableIn } from '../data/schema.js';
 import { STAGE } from './stage.js';
 import { untilTarget, untilStock } from '../game/work/bills.js';
-import { addonLines, settable, canSet, cutGemValue } from '../game/work/addons.js';
+import { settable, canSet, cutGemValue } from '../game/work/addons.js';
 import { t } from './strings.js';
 import { billWhy } from './why.js';
+import { oreWhyActs } from './ores.js';
 import { alchBench, chemicals, mixBillName, mixBillLine, mixBillHave, mixBillText, mixBillWhy } from './alchui.js';   // v0.10.3 AUI: the Alchemist's bench
 
 const MODES = Object.freeze([['count', t('billsui.count')], ['until', t('billsui.until')], ['forever', t('billsui.forever')]]);
@@ -54,10 +55,6 @@ export function billsTab(el, ctx, b, ui) {
   if (b.st !== 'done') el.append(h('p.ec-note', { text: t('billsui.billsStartOnceThe') }));
   const al = alchBench(el, ctx, b, ui); if (al === 'all') return;   // v0.10.3 AUI: it asks what a mixture should do; the bills follow its first screen
   if (!b.bills.length && !al) el.append(h('p.ec-note', { text: t('billsui.noBillsAddOne') }));
-  // Z2.4: the bench's add-ons (built beside it, or a master's set) and what each adds
-  let ad = [];
-  try { ad = addonLines(s, b); } catch (_) { ad = []; }
-  if (ad.length) el.append(h('p.ec-note.ec-addons', { text: 'Add-ons: ' + ad.map(([n, verb, on]) => `${n} (${on ? 'built' : t('billsui.notBuilt')}${verb ? ': ' + verb : ''})`).join('; ') + '.' }));
   b.bills.forEach((bl, i) => {
     const r0 = def('recipe', bl.recipe) || { name: bl.recipe, in: [], out: [] }, mn = mixBillName(bl), r = mn ? { ...r0, name: mn } : r0;   // v0.10.3 AUI: 'Flask of healing mist'
     const auto = (structDef(b.def).workbench.autoBills || []).some((a) => a.recipe === bl.recipe);
@@ -83,6 +80,7 @@ export function billsTab(el, ctx, b, ui) {
       h('div.ec-bill-ctl', null, mode, minus, n, plus, pause, moreB));
     const mw = b.st === 'done' ? mixBillWhy(s, bl) : null, why = mw ? { text: mw } : billWhy(s, b, bl);   // v0.10.3 AUI: a mixture's own ingredients; v0.9.6: a bill that cannot start says what it waits for and where that comes from
     if (why) row.insertBefore(h('p.ec-note.ec-why', { role: 'status', 'data-why': 'bill', text: why.text }), row.lastChild);
+    const ore = why && why.f ? oreWhyActs(ctx, why.f) : null; if (ore) row.insertBefore(ore, row.lastChild);
     if (bl.recipe === SET_GEM) row.append(setGemPickers(s, bl, (ing) => send('edit', { i, ingredients: ing })));   // v0.8 GEM
     if (ui.more.has(i)) {
       const mk = (label, act, fn, dis) => { const x = h('button.ec-tchip', { type: 'button', 'data-act': act, text: label, disabled: !!dis }); onTap(x, fn); return x; };

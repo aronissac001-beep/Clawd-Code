@@ -564,7 +564,8 @@ export function wadeOut(s) {
 // spreads from there like any flood (the fluid caps above hold). For SURGE.drainH hours after the surge ends, every
 // SURGE.every ticks each open-sky voxel of the edge band (SURGE.band tiles deep) loses 1 depth: the river carries it off.
 export const SURGE = Object.freeze({ band: 12, every: 60, drainH: 24 });
-const riverIn = (s) => { const e = s.realm && s.realm.embark, r = e && e.river; return r && 'nesw'.includes(r.in) && r.in.length === 1 ? r.in : null; };
+/** The side a river comes in on ('n', 'e', 's', 'w'), or null. */
+export const riverIn = (s) => { const e = s.realm && s.realm.embark, r = e && e.river; return r && 'nesw'.includes(r.in) && r.in.length === 1 ? r.in : null; };
 /** The voxel at depth `t` (0 = the edge) and position `u` along side `side` on level z. */
 const edgeVox = (side, t, u, z) => z * PLANE + (side === 'n' ? t * W + u : side === 's' ? (H - 1 - t) * W + u : side === 'w' ? u * W + t : u * W + (W - 1 - t));
 /** The open-sky river voxels on the inflow edge (sorted). */

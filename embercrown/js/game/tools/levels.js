@@ -174,7 +174,7 @@ export function stackPlan(s, rect, z, kind, levels, dir = 'down') {
 /** "3 x 3 · 4 levels · 36 voxels" (the loupe line of a stack, 4.4). */
 export function stackLabel(p) {
   const n = p.zs.length;
-  return `${p.w} x ${p.h} · ${n} ${n === 1 ? 'level' : 'levels'} · ${p.voxels} ${p.voxels === 1 ? 'voxel' : 'voxels'}${p.stop !== null ? ' · stops at ' + levelText(p.stop) : ''}`;
+  return `${p.w} x ${p.h} · ${n} ${n === 1 ? 'level' : 'levels'} · ${p.voxels} ${p.voxels === 1 ? 'tile' : 'tiles'}${p.stop !== null ? ' · stops at ' + levelText(p.stop) : ''}`;
 }
 
 /** The levels holding designations of one tool (the ghost column, 4.4): 'mine' and 'carve' read the Mine bit, the rest the vertical digs. */

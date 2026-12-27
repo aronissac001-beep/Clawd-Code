@@ -34,7 +34,7 @@ import { t } from './strings.js';
 import { foundColonyAsync } from './regioncard.js';
 import { HOLD_SIZE_ROWS } from '../data/worldgen.js';
 // ---- v0.8 WRK (the sim in a worker) ----
-import { startHost, stopHost, fallbackToMain } from '../main.js';
+import { startHost, stopHost, warmHost, fallbackToMain } from '../main.js';
 import { markWorldDirty } from '../engine/render/index.js';
 
 const IN_BROWSER = typeof window !== 'undefined' && typeof document !== 'undefined';
@@ -115,7 +115,7 @@ export async function enter(sOrPromise, opts = {}) {
   await attachRealm(s);   // 9.3 step 5: founding, Continue and Go there all play on the world record
   app.s = s;
   // v0.8 WRK: the sim host: a module worker (the shell reads its mirror, s) or, as before, the main thread
-  const mode = opts.keepHost ? { mode: 'main', why: null } : await startHost(s, { stage: STAGE, mark: markWorldDirty, onAck: (acks) => onAcks(acks), onFail: (why) => onHostFail(why) });
+  if (!opts.keepHost) await startHost(s, { stage: STAGE, mark: markWorldDirty, onAck: (acks) => onAcks(acks), onFail: (why) => onHostFail(why) });
   if (app.s !== s) return;
   unmountTitle();
   const titleRoot = document.getElementById('title');
@@ -142,7 +142,6 @@ export async function enter(sOrPromise, opts = {}) {
   });
   if (window.__ec) window.__ec.ui = ui;
   if (app.host && app.host.mode === 'worker' && app.host.state === s) ui.shell.loop.host = app.host;   // the loop draws; the worker ticks
-  else if (mode.why && mode.why !== 'closed') hostToast();
 }
 
 // ---- v0.8 WRK: the worker's command results, and the fallback to the main thread ---------------------------------
@@ -158,14 +157,12 @@ function onAcks(acks) {
   try { if (sh.ui.sheet) sh.ctx.refreshSheet(); } catch (_) { /* the sheet closed meanwhile */ }
   sh.loop.poke();
 }
-function hostToast() { if (ui.shell) ui.shell.toast.show(t('wrk.mainThread')); }
 /** The worker died mid-game: the newest blob loads on the main thread and the shell re-enters on it. */
 async function onHostFail(why) {
   const s2 = await fallbackToMain(why).catch(() => null);
   if (!s2) { showTitle(); return; }
   if (ui.shell) { ui.shell.destroy(); ui.shell = null; }
   await enter(s2, { resumed: true, keepHost: true });
-  hostToast();
 }
 
 // ---- The city load path and "Go there" (EMBERCROWN-CITY.md 4.2, 4.4; step C7.3, owner A with M) -------------
@@ -234,6 +231,7 @@ export function showTitle(view) {
   const root = document.getElementById('title') || document.getElementById('screens');
   root.hidden = false;
   ui.title = mountTitle(root, titleApi(), { view });
+  setTimeout(() => { if (ui.title && !ui.shell) warmHost(); }, 300);   // the title is painted first
   return ui.title;
 }
 

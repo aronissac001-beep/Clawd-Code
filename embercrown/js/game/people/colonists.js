@@ -102,16 +102,24 @@ export function rollPeoples() { return all('ancestry').filter((a) => a.gate !== 
 /** Whether a people is one of the by-name-only PEOPLES3 rows. */
 export function namedOnly(anc) { const a = def('ancestry', anc); return !!a && a.gate === 'PEOPLES3'; }
 
+/** Does someone in the hold, a colonist or a guest, go by this name? */
+export const nameBorne = (s, name) => s.col.some((c) => !c.hp.dead && c.name === name) || !!(s.colony && s.colony.visitors && s.colony.visitors.some((v) => v.name === name));
+/** `first family`, moved on along the first names when someone in the hold (or in `not`) already goes by it. */
+export function freeName(s, first, family, firsts, not = []) {
+  const k = firsts.indexOf(first);
+  for (let j = 0; j < firsts.length; j++) { const n = `${firsts[(k + j) % firsts.length]} ${family}`; if (!nameBorne(s, n) && !not.includes(n)) return n; }
+  return `${first} ${family}`;
+}
 /**
  * A new colonist (not yet in the colony).
  * @param {object} s
- * @param {{ anc?: string, req?: { skill: string, min: number }, name?: string, id?: number, found?: boolean }} [opts] found: a founding band (no semi-playable people)
+ * @param {{ anc?: string, req?: { skill: string, min: number }, name?: string, id?: number, found?: boolean, not?: string[] }} [opts] found: a founding band (no semi-playable people); not: names taken by others who come along
  */
 export function generateColonist(s, opts = {}) {
   const ancs = opts.found ? rollPeoples().filter((a) => ancOf({ anc: a.id }, 'playable') !== 'semi') : rollPeoples();
   const anc = opts.anc || (ancs.length ? pick(s, 'main', ancs).id : 'human');
   const nt = def('names', anc) || def('names', 'human');
-  const name = opts.name || (nt ? `${pick(s, 'names', nt.first)} ${pick(s, 'names', nt.family)}` : 'Wanderer');
+  const name = opts.name || (nt ? freeName(s, pick(s, 'names', nt.first), pick(s, 'names', nt.family), nt.first, opts.not) : 'Wanderer');
   const look = {}, lr = lookRanges(anc);
   for (const k of LOOK_PARTS) look[k] = nextU32(s, 'names') % lr[k];
   const bsOk = (b) => !b.anc || b.anc === anc;

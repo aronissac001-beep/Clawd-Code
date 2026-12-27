@@ -41,14 +41,15 @@ const GLYPH = {
 };
 function glyph(p, rows, x, y, c) { for (let j = 0; j < rows.length; j++) for (let i = 0; i < rows[j].length; i++) if (rows[j][i] === 'X') p.px(x + i, y + j, c); }
 
-/** The designation mark of a kind (cached 16 x 16 px tile sprite, outlined in ink). */
+/** The designation mark of a kind (cached 16 x 16 px tile sprite, outlined in ink), with a bracket in each of its `corners` (bits: 1 NW, 2 NE, 4 SW, 8 SE). */
 const MARK_KEYS = {};
-export function markSprite(kind) {
-  const key = MARK_KEYS[kind] || (MARK_KEYS[kind] = `mark:${kind}`), hit = peek(key);
+export function markSprite(kind, corners = 15) {
+  const keys = MARK_KEYS[kind] || (MARK_KEYS[kind] = []), key = keys[corners] || (keys[corners] = `mark:${kind}:${corners}`), hit = peek(key);
   if (hit) return hit;
   return bake(key, 16, 16, 0, 0, (p) => {
     const c = markColour(kind);
-    for (const [x, y, dx, dy] of [[1, 1, 1, 1], [14, 1, -1, 1], [1, 14, 1, -1], [14, 14, -1, -1]]) {
+    for (const [x, y, dx, dy, bit] of [[1, 1, 1, 1, 1], [14, 1, -1, 1, 2], [1, 14, 1, -1, 4], [14, 14, -1, -1, 8]]) {
+      if (!(corners & bit)) continue;
       p.px(x, y, c); p.px(x + dx, y, c); p.px(x + dx * 2, y, c); p.px(x, y + dy, c); p.px(x, y + dy * 2, c);
     }
     glyph(p, GLYPH[kind] || GLYPH.cancel, 4, 4, c);

@@ -28,12 +28,14 @@ import { colTile } from '../work/reserve.js';
 import { reachableFrom, standSpot } from '../work/windex.js';
 import { footprint } from '../work/construct.js';
 import { def, traitFlag, PEOPLE } from './defs.js';
-import { NEED, NEED_MAX, satisfy } from './needs.js';
+import { structDef } from '../core/content.js';
+import { NEED, NEED_MAX, satisfy, warmBelow } from './needs.js';
 import { awardXp } from './skills.js';
 import { addThought } from './mood.js';
 import { hash3 } from './peoplerec.js';
 import { listenLocs } from './perform.js';
 import { roomTiles } from '../world/rooms.js';
+import { tempAt } from '../world/terrain.js';
 import { isBurning } from '../world/fuel.js';
 import { holdCentre } from '../colony/centre.js';
 
@@ -42,7 +44,13 @@ const J = PEOPLE.joy;
 export const JOY_STRIDE = 4;
 export const JOY_KINDS = Object.freeze(['drink', 'shrine', 'games', 'spar', 'hearth']);
 const JOY_THOUGHT = Object.freeze({ shrine: 'prayed', games: 'played_games', spar: 'sparred', hearth: 'by_the_hearth' });
-const BLD_KINDS = Object.freeze({ shrine: ['shrine', 'temple'], games: ['dicetable', 'tavern'], spar: ['trainingyard'] });
+const BLD_KINDS = Object.freeze({ shrine: ['shrine', 'temple', 'lanternshrine', 'prayermat', 'altar_hearth', 'altar_delving', 'altar_green', 'altar_tide', 'altar_stones', 'altar_grey', 'altar_road'], games: ['dicetable', 'tavern'], spar: ['trainingyard', 'arena'] });
+/** v0.11.2: joy an hour at this building: the kind's own, and what its row adds (`need.joy.<kind>` points, `need.joy.rate` percent). */
+function joyAt(col, kind, d) {
+  let v = joyPerHour(col, kind), pct = 100;
+  for (const m of (d && d.mods) || []) { if (m.key === 'need.joy.rate') pct += m.value; else if (m.op === 'add' && m.key.startsWith('need.joy.')) v += m.value; }
+  return Math.floor((v * pct) / 100);
+}
 
 /** Joy points an hour of `kind` gives this colonist. */
 export function joyPerHour(col, kind) {
@@ -95,6 +103,15 @@ function hearthSpot(s, col, centre = false) {
   }
   return -1;
 }
+/** Where someone with nothing to do strolls to: by the nearest lit fire, else about the hold centre; -1 to stay put (half the
+ *  time, with enemies about, or when it is colder there than where they stand and too cold for them). */
+export function idleSpot(s, col) {
+  if (s.foes.length || hash3(col.id, s.tick, 0x1d1e) % 2) return -1;
+  const a = hearthSpot(s, col), i = a >= 0 ? a : hearthSpot(s, col, true);
+  if (i < 0) return -1;
+  const t = tempAt(s, i);
+  return t >= warmBelow(col) || t >= tempAt(s, colTile(col)) ? i : -1;
+}
 /** A drink in the stores the colonist can reach: the stack, or null. */
 function drinkFor(s, col) {
   const cs = itemCandidates(s, { cat: 'drink', holder: col.id, minN: 1 }, colTile(col), (i) => reachableFrom(s, col, i));
@@ -132,7 +149,7 @@ export function joyJob(s, col) {
       continue;
     }
     const nb = nearestBld(s, col, BLD_KINDS[kind]);
-    if (nb && !isReserved(s, keyBld(nb.b.id), col.id)) avail.push({ kind, i: nb.stand, b: nb.b.id });
+    if (nb && !isReserved(s, keyBld(nb.b.id), col.id)) avail.push({ kind, i: nb.stand, b: nb.b.id, r: joyAt(col, kind, structDef(nb.b.def)) });
   }
   if (s.colony && s.colony.tav) { const i = listenSpot(s, col); if (i >= 0) avail.push({ kind: 'listen', i }); }
   if (!avail.length) return null;
@@ -142,18 +159,20 @@ export function joyJob(s, col) {
     const toils = [T.goto(idx(it.x, it.y, it.z | 0)), T.pickup(it.id, 1), { t: 'drink', n: 10 * 10 }];
     return { job: makeJob('joy', keyItem(it.id), toils, { need: true, joy: 'drink' }), claims: [[keyItem(it.id), 1]] };
   }
-  const toils = [T.goto(pick.i), { t: 'joy', kind: pick.kind, n: maxN }];
+  const toils = [T.goto(pick.i), pick.r === undefined ? { t: 'joy', kind: pick.kind, n: maxN } : { t: 'joy', kind: pick.kind, n: maxN, r: pick.r }];
   return makeJob('joy', pick.b !== undefined ? keyBld(pick.b) : -1, toils, { need: true, joy: pick.kind });
 }
 
+/** v0.11.2: one who carries a bow shoots at the butts; the rest spar. */
+function archer(col) { const w = col.gear && col.gear.slots ? col.gear.slots.weapon : null, d = w ? def('item', typeof w === 'object' ? w.k : w) : null; return !!d && !!d.weapon && d.weapon.reach >= 30; }
 registerToil('joy', (s, col, job, toil) => {
-  const rate = joyPerHour(col, toil.kind) * FIX;
+  const rate = (toil.r === undefined ? joyPerHour(col, toil.kind) : toil.r) * FIX;
   const w = job.work++;
   if ((s.rules | 0) >= 2) {   // C2.4 (3.3 #5): at rules 2 the gain lands every JOY_STRIDE ticks (and on the last), same sum
     const e = w + 1, k = JOY_STRIDE;
     if (e % k === 0 || e >= toil.n) { const f = e % k === 0 ? e - k : e - (e % k); satisfy(col, 'joy', Math.floor((rate * e) / TICKS_PER_HOUR) - Math.floor((rate * f) / TICKS_PER_HOUR)); }
   } else satisfy(col, 'joy', Math.floor((rate * (w + 1)) / TICKS_PER_HOUR) - Math.floor((rate * w) / TICKS_PER_HOUR));
-  if (toil.kind === 'spar' && w % 10 === 0) awardXp(s, col, 'melee', 10);
+  if (toil.kind === 'spar' && w % 10 === 0) awardXp(s, col, archer(col) ? 'archery' : 'melee', 10);
   if (job.work < toil.n && col.need[NEED.joy] < NEED_MAX) return RUN;
   if (job.work >= TICKS_PER_HOUR / 2 && JOY_THOUGHT[toil.kind]) addThought(s, col, JOY_THOUGHT[toil.kind]);
   return NEXT;

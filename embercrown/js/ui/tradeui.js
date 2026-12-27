@@ -2,9 +2,10 @@
 // hands over to openTrade2 while TRADE2 is on (haggle.js trade2On); the debug URL ?trade2=1 turns the rules on for this
 // page (never saved). Reads state; changes it only by the commands trade, haggle and depotBring.
 // Layout: two columns (Theirs | Yours) when the sheet is 700 px wide or more (a container query), else tabs "Theirs / Yours". Rows show a PRIZED or "refused" chip
-// and 44 pt -/+ buttons; then the balance line, Ask 5/10/20 % with the asks left, Offer, and "Bring goods to depot".
+// and 44 pt -/+ buttons ("Bring goods to depot" over yours); then the better-price buttons with the tries left. Offer stays at the foot, in view, with what the trade comes to.
 // t-keys: trade2.*
 import { h, onTap, icon } from './kit.js';
+import { lockedWhy } from './architect.js';
 import { itemThumb } from './thumbs.js';   // v0.8.7: each good shows its picture
 import { t } from './strings.js';
 import { def, all } from '../game/core/content.js';
@@ -23,16 +24,14 @@ function trendChip(s, v, fac, k) {
   let tr; try { tr = trendOf(s, v, fac, k); } catch (_) { return null; }
   if (!tr.dir) return null;
   return h('span.ec-eco2-trend' + (tr.dir > 0 ? '.up' : '.down'), { 'aria-label': t(tr.dir > 0 ? 'eco2.dear' : 'eco2.cheap', { n: tr.idx }), title: t(tr.dir > 0 ? 'eco2.dear' : 'eco2.cheap', { n: tr.idx }) },
-    h('span.ec-eco2-ar', { html: icon('up'), 'aria-hidden': 'true' }), h('span', { text: tr.idx + '%' }));
+    h('span.ec-eco2-ar', { html: icon('up'), 'aria-hidden': 'true' }), h('span', { text: t(tr.dir > 0 ? 'eco2.dearChip' : 'eco2.cheapChip', { n: tr.idx }) }));
 }
-/** v0.9 ECO: "They want ..." and "They have plenty of ..." for visit v (null when off). */
+/** v0.9 ECO: "They want ..." for visit v (null when off); what they have plenty of shows on the goods, as cheap. */
 export function marketLine(s, v, fac) {
   if (!econ2On()) return null;
   let mv; try { mv = marketView(s, v, fac); } catch (_) { return null; }
   const nm = (c) => (def('itemCat', c) || { name: c }).name;
-  return h('div.ec-eco2-mkt', { 'data-row': 'eco2-market' },
-    mv.wants.length ? h('p', null, h('b', { text: t('eco2.want') + ' ' }), h('span', { text: mv.wants.map(nm).join(', ') })) : null,
-    mv.plenty.length ? h('p', null, h('b', { text: t('eco2.plenty') + ' ' }), h('span', { text: mv.plenty.map(nm).join(', ') })) : null);
+  return mv.wants.length ? h('div.ec-eco2-mkt', { 'data-row': 'eco2-market' }, h('p', null, h('b', { text: t('eco2.want') + ' ' }), h('span', { text: mv.wants.map(nm).join(', ') }))) : null;
 }
 /** v0.8.7: a good's 16 px art in a small well (null when the kind has no art of its own). */
 function goodArt(g) {
@@ -88,13 +87,16 @@ export function openTrade2(ctx, v) {
     for (const [, x] of basket.buy) cost += price('buy', x.g, x.n);
     for (const [, x] of basket.sell) gain += price('sell', x.g, x.n);
     const net = Math.floor(gain / 10) - Math.ceil(cost / 10);
-    el.append(h('div.ec-facts', null,
-      h('div.ec-fact', null, h('span', { text: t('trade2.yourCoins') }), h('b', { text: String(colonyCoins(s)) })),
-      h('div.ec-fact', null, h('span', { text: t('trade2.theirCoins') }), h('b', { text: String(v.coins | 0) })),
-      h('div.ec-fact', null, h('span', { text: t('trade2.leaves') }), h('b', { text: t('trade2.hours', { n: hoursTo(s, v.until) }) }))));
+    // the coins and the time in one row: at first sight of the sheet the goods are in view
+    const fact = (k, x) => h('div', null, h('span', { text: t(k) }), h('b', { text: String(x) }));
+    el.append(h('div.ec-trd-facts', null, fact('trade2.yourCoins', colonyCoins(s)), fact('trade2.theirCoins', v.coins | 0), fact('trade2.leaves', t('trade2.hours', { n: hoursTo(s, v.until) }))));
     const road = Number.isInteger(v.arr) && s.tick < v.arr;
     if (road) el.append(h('p.ec-note.ec-trd-road', { text: t('trade2.onRoad', { n: hoursTo(s, v.arr) }) }));
-    if (v.depot === -1) el.append(h('p.ec-note.ec-trd-road', { text: t('trade2.noDepot') }));
+    if (v.depot === -1) {
+      const d = def('structure', 'tradepost'), go = d && !lockedWhy(s, d) ? h('button.ec-act', { type: 'button', 'data-act': 'trade-build', text: t('trade2.build') }) : null;
+      if (go) onTap(go, () => ctx.startTool({ kind: 'place', def: 'tradepost' }));
+      el.append(h('div.ec-trd-nodepot', null, h('p.ec-note.ec-trd-road', { text: t('trade2.noDepot') }), go));
+    }
     const mline = marketLine(s, v, fac); if (mline) el.append(mline);   // v0.9 ECO
 
     const row = (side, g, have, chip) => {
@@ -113,7 +115,7 @@ export function openTrade2(ctx, v) {
     // the two columns (tabs on a narrow screen)
     const tabs = h('div.ec-seg.ec-trd-tabs', { role: 'tablist' });
     for (const id of ['theirs', 'yours']) {
-      const b = h('button.ec-seg-b' + (ui.tab === id ? '.on' : ''), { type: 'button', role: 'tab', 'data-act': `tab-${id}`, 'aria-selected': ui.tab === id ? 'true' : 'false', text: t(`trade2.${id}`) });
+      const b = h('button.ec-seg-b' + (ui.tab === id ? '.on' : ''), { type: 'button', role: 'tab', 'data-act': `tab-${id}`, 'aria-selected': ui.tab === id ? 'true' : 'false', text: t(id === 'theirs' ? 'trade2.theirGoods' : 'trade2.yours') });
       onTap(b, () => { ui.tab = id; ctx.refreshSheet(); });
       tabs.append(b);
     }
@@ -124,16 +126,19 @@ export function openTrade2(ctx, v) {
     const atDepot = v.depot >= 0;
     const yours = h('div.ec-trd-col' + (ui.tab === 'yours' ? '' : '.off'), { 'data-col': 'yours' }, h('h3.ec-sub', { text: atDepot ? t('trade2.yourGoods') : t('trade2.yourStores') }));
     const mine = atDepot ? depotGoods(s, v) : storeGoods(s, tr).filter((g) => !refusedBy(tr, g.k));
+    if (atDepot) {
+      const bring = h('button.ec-act.ec-wide', { type: 'button', 'data-act': 'trade-bring', text: t('trade2.bring') });
+      onTap(bring, () => openBring(ctx, v));
+      yours.append(bring);
+    }
     if (!mine.length) yours.append(h('p.ec-note', { text: atDepot ? t('trade2.nothingOnDepot') : t('trade2.nothingToSell') }));
     for (const g of mine) yours.append(row('sell', g, g.n, refusedBy(tr, g.k) ? 'refused' : prizedBy(tr, g.k) ? 'prized' : null));
     for (const g of storeGoods(s, tr).filter((x) => refusedBy(tr, x.k)).slice(0, 6)) yours.append(row('sell', g, g.n, 'refused'));
     el.append(h('div.ec-trd-wrap', null, tabs, h('div.ec-trd-cols', null, theirs, yours)));
 
-    // balance, haggling, offer
+    // haggling, the note, and the offer: it stays in view under the goods, and says what it comes to
     let gift = 0;
     try { const chk = checkTrade(s, cmd()); gift = chk && chk.gift ? chk.gift : 0; } catch (_) { gift = 0; }
-    el.append(h('p.ec-trd-bal', { 'data-net': String(net), text: net >= 0 ? t('trade2.balanceGet', { n: net }) : t('trade2.balancePay', { n: -net }) }));
-    if (gift > 0) el.append(h('p.ec-note', { text: t('trade2.balanceGift', { n: Math.max(0, v.coins | 0) }) }));
     const left = haggleTriesLeft(v), pct = hagglePct(v), done = haggleOf(v)[1] >= TD.haggle.maxFails;
     const asks = h('div.ec-trd-asks');
     for (const p of TD.haggle.asks) {
@@ -145,22 +150,17 @@ export function openTrade2(ctx, v) {
       });
       asks.append(b);
     }
-    el.append(asks, h('p.ec-note.ec-trd-left', { text: done ? t('trade2.noAsks') : t('trade2.asksLeft', { n: left }) + (pct ? ' - ' + t('trade2.agreed', { n: pct }) : '') }));
-    const offer = h('button.ec-act.primary.ec-wide', { type: 'button', 'data-act': 'trade-offer', text: !basket.buy.size && !basket.sell.size ? t('trade2.offer') : net >= 0 ? t('trade2.offerGet', { n: net }) : t('trade2.offerPay', { n: -net }), disabled: (!basket.buy.size && !basket.sell.size) || road });
+    el.append(h('h3.ec-sub', { text: t('trade2.askTitle') }), asks, h('p.ec-note.ec-trd-left', { text: done ? t('trade2.noAsks') : t('trade2.asksLeft', { n: left }) + (pct ? ' - ' + t('trade2.agreed', { n: pct }) : '') }));
+    const offer = h('button.ec-act.primary.ec-wide', { type: 'button', 'data-act': 'trade-offer', 'data-net': String(net), text: !basket.buy.size && !basket.sell.size ? t('trade2.offer') : net >= 0 ? t('trade2.offerGet', { n: net }) : t('trade2.offerPay', { n: -net }), disabled: (!basket.buy.size && !basket.sell.size) || road });
     onTap(offer, () => {
       ctx.send(cmd(), null, false, (r) => {
         if (r && r.ok && r.refused) { const why = String(r.reason || ''); ctx.toast(cap(why) + (/[.!?]$/.test(why) ? '' : '.')); ctx.closeSheet(); return; }
         if (r && r.ok) { ctx.toast(t('trade2.done')); basket.buy.clear(); basket.sell.clear(); ctx.refreshSheet(); }
       });
     });
-    el.append(offer);
-    if (atDepot) {
-      const bring = h('button.ec-act.ec-wide', { type: 'button', 'data-act': 'trade-bring', text: t('trade2.bring') });
-      onTap(bring, () => openBring(ctx, v));
-      el.append(bring);
-    }
-    el.append(h('p.ec-note', { text: `${tr.text || ''} ${t('trade2.note')}`.trim() }));
-  }, { back: true, guide: 'rule.trade_depot' });   // v0.8 W2-SHIP (glue): the "?" opens the depot article
+    el.append(h('p.ec-note', { text: `${tr.text || ''} ${t('trade2.note')}`.trim() }),
+      h('div.ec-trd-foot', null, gift > 0 ? h('p.ec-note', { text: t('trade2.balanceGift', { n: Math.max(0, v.coins | 0) }) }) : null, offer));
+  }, { back: true, detent: 'large', guide: 'rule.trade_depot' });   // v0.8 W2-SHIP (glue): the "?" opens the depot article
 }
 
 /** The "Bring goods to depot" sheet: per stored good, -/+ the number wanted on the depot (command depotBring). */

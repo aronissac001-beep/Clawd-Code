@@ -82,6 +82,8 @@ body.ec-game #title, body.ec-game #screens { display: none; }
 .ec-title-name { margin: 0; font-size: calc(38px * var(--ts)); line-height: 1.1; color: var(--brass-hi); letter-spacing: 0.05em; font-weight: 700; text-shadow: 0 2px 12px rgba(242, 162, 74, 0.35); }
 .ec-title-sub { margin: 2px 0 0; font-size: var(--fs-4); color: var(--ember); letter-spacing: 0.3em; text-transform: uppercase; }
 .ec-title-pitch { margin: 14px 0 18px; font-size: var(--fs-2); line-height: 1.45; color: var(--dim); }
+.ec-title.sub .ec-title-pitch { display: none; }
+.ec-title.sub .ec-title-head { margin-bottom: 12px; }
 .ec-title-actions { display: flex; flex-direction: column; gap: 10px; }
 .ec-title-status { min-height: 20px; margin: 10px 0 4px; font-size: var(--fs-2); color: var(--dim); }
 .ec-title-more { margin: 2px 0 0; font-size: var(--fs-1); color: var(--faint); }
@@ -110,6 +112,7 @@ body.ec-game #title, body.ec-game #screens { display: none; }
   .ec-title-actions { grid-column: 2; grid-row: 1 / span 2; }
   .ec-title-status { grid-column: 2; margin: 0; min-height: 0; }
   .ec-title-name { font-size: calc(34px * var(--ts)); }
+  .ec-title .ec-title-settings { max-height: max(120px, calc(100svh - 150px)); }
   .ec-title-bg { height: 100%; opacity: 0.5; }
   .ec-title-lights { display: none; }
 }
@@ -283,11 +286,10 @@ body.land .ec-tab.on::before { left: auto; right: 0; top: 25%; bottom: 25%; widt
 .ec-peek-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .ec-peek-name { display: flex; align-items: center; gap: 8px; font-size: var(--fs-3); min-width: 0; }
 .ec-peek-name b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ec-rolechip { font-size: var(--fs-1); padding: 1px 8px; border-radius: var(--r-sm); background: var(--tint); color: var(--brass-hi); white-space: nowrap; }
 .ec-peek-sub { font-size: var(--fs-1); color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ec-moodbar { height: 5px; border-radius: 3px; background: rgba(255, 255, 255, 0.12); overflow: hidden; }
 .ec-moodbar i { display: block; height: 100%; background: linear-gradient(90deg, var(--bad), var(--warn) 40%, var(--good)); }
-.ec-peek-acts { display: flex; gap: 8px; flex: none; }
+.ec-peek-acts { display: flex; gap: 8px; flex: none; margin-top: auto; }
 .ec-act { flex: 1; height: 44px; border-radius: var(--r-md); background: var(--raised); border: 1px solid var(--line-soft); box-shadow: var(--bevel); font-size: var(--fs-2); font-weight: 600; color: var(--text); }
 
 /* panels (Build, Orders, Zones) and sheets */
@@ -332,17 +334,10 @@ body.land .ec-tab.on::before { left: auto; right: 0; top: 25%; bottom: 25%; widt
 .ec-note { font-size: var(--fs-2); color: var(--dim); margin: 8px 0; }
 
 /* toasts, loupe */
-.ec-toasts { position: fixed; left: 0; right: 0; top: calc(var(--sa-t) + var(--top) + var(--rail) + 8px); z-index: 30; display: flex; justify-content: center; pointer-events: none !important; }
-body.rail-hidden:not(.land) .ec-toasts { top: calc(var(--sa-t) + var(--top) + 8px); }
-body.tooling .ec-toasts { top: calc(var(--sa-t) + var(--top) + var(--rail) + 52px); }
-/* the coach card is up (portrait): toasts above the bottom bar and the map button, never over the card */
-body.has-guide:not(.land):not(.tooling):not(.has-sheet):not(.rail-hidden):not(.has-ledger):not(.has-prompt) .ec-toasts { top: auto; bottom: calc(var(--sa-b) + var(--bar) + 60px); }
-/* v0.8.7: with levels the level chip and its arrows hold the bottom right: the toast sits left of them, not over them */
-body.has-levels.has-guide:not(.land):not(.tooling):not(.has-sheet):not(.rail-hidden):not(.has-ledger):not(.has-prompt) .ec-toasts {
-  left: max(var(--sp-2), var(--sa-l)); right: calc(max(var(--sp-2), var(--sa-r)) + 124px * var(--ts) + 8px); justify-content: flex-start; }
-body.has-levels.has-guide:not(.land):not(.tooling):not(.has-sheet):not(.rail-hidden):not(.has-ledger):not(.has-prompt) .ec-toast { max-width: 100%; }
+/* a toast is laid in a free spot of the map by kit.js Toaster, so no rule here says where; it never catches a finger meant for the map */
+.ec-toasts { position: fixed; inset: var(--sa-t) var(--sa-r) var(--sa-b) var(--sa-l); z-index: 30; pointer-events: none !important; }
 .ec-toast {
-  pointer-events: auto; max-width: min(420px, calc(100% - 120px)); min-height: 44px; display: flex; align-items: center; padding: var(--sp-2) 14px; border-radius: var(--r-lg);
+  position: absolute; width: max-content; min-height: 44px; display: flex; align-items: center; padding: var(--sp-2) 14px; border-radius: var(--r-lg);
   background: var(--panel); border: 1px solid var(--line); border-left: 3px solid var(--brass-hi); font-size: var(--fs-2); line-height: 1.3; box-shadow: var(--sh-2);
 }
 .ec-toast.bad { border-color: var(--bad-line); border-left-color: var(--bad); }
@@ -371,7 +366,6 @@ body.land.has-peek:not(.has-panel) .ec-alerts > * { direction: ltr; }
 body.land .ec-mapbtn { bottom: calc(var(--sa-b) + 8px); }
 body.land .ec-minimap { bottom: calc(var(--sa-b) + 60px); }
 body.land .ec-hint { top: calc(var(--sa-t) + var(--top) + 8px); left: calc(var(--sa-l) + (100% - var(--sa-l) - var(--sa-r) - var(--side)) / 2); }
-body.land .ec-toasts { top: calc(var(--sa-t) + var(--top) + 8px); right: calc(var(--sa-r) + var(--side) + 60px); }  /* clear of the alert column (X 2.7) */
 body.land .ec-paused-frame { left: var(--sa-l); right: calc(var(--sa-r) + var(--side)); bottom: var(--sa-b); }
 body.land .ec-bottom {
   left: auto; top: 0; width: calc(var(--sa-r) + var(--side)); height: auto; flex-direction: column; gap: 2px;
@@ -380,7 +374,7 @@ body.land .ec-bottom {
 body.land .ec-speed-host { order: 2; }
 body.land .ec-tabs, body.land .ec-toolbar { flex-direction: column; order: 1; }
 body.land .ec-tab { flex: 1 1 0; min-height: 44px; min-width: 0; width: 56px; }
-body.land .ec-toolbar { justify-content: flex-end; gap: 4px; padding-bottom: 4px; }
+body.land .ec-toolbar { justify-content: flex-end; gap: 4px; padding-bottom: 4px; min-height: 0; }
 body.land .ec-tchip, body.land .ec-tdone { min-width: 0; width: 56px; padding: 0; border-radius: 12px; font-size: var(--fs-1); }
 body.land .ec-toolbar .ec-ibtn { margin: 0 6px; }
 body.land .ec-peek, body.land .ec-panel, body.land .ec-sheet {
@@ -410,6 +404,7 @@ body.land .ec-card-why { grid-column: 1; }
 .ec-tag { display: inline-block; font-size: var(--fs-1); padding: 0 7px; border-radius: var(--r-sm); background: var(--tint); color: var(--brass-hi); white-space: nowrap; }
 .ec-tag.warn { background: rgba(232, 176, 74, 0.2); color: var(--warn); }
 .ec-best { grid-column: 2; justify-self: start; font-size: var(--fs-1); color: #1f1a12; background: var(--good); border-radius: 8px; padding: 0 7px; margin-top: 2px; }
+body.land .ec-best { grid-column: 1; justify-self: center; }
 .ec-row-v { font-size: var(--fs-3); font-variant-numeric: tabular-nums; }
 
 /* tool bar: chips scroll in the middle; Undo and Done stay at the right */
@@ -428,7 +423,11 @@ body.land .ec-card-why { grid-column: 1; }
 .ec-toolbar.tighter .ec-tdone { min-width: 60px; padding: 0 8px; }
 .ec-tdone { flex: none; }
 .ec-undo { flex: none; }
-body.land .ec-tchips { flex-direction: column; overflow-x: hidden; overflow-y: auto; touch-action: pan-y; flex: 1; justify-content: flex-end; width: 56px; }
+/* the chips hang above Undo and Done; on a very low screen they close up, and scroll before they push the speed button off it */
+body.land .ec-tchips { flex-direction: column; overflow-x: hidden; overflow-y: auto; touch-action: pan-y; flex: 1; justify-content: flex-start; width: 56px; min-height: 0; }
+body.land .ec-tchips > :first-child { margin-top: auto; }
+body.land .ec-tchips > * { flex: none; }
+@media (max-height: 350px) { body.land .ec-tchips { gap: 1px; } body.land .ec-toolbar { gap: 2px; padding-bottom: 0; } body.land .ec-speed-host, body.land .ec-speed { height: 50px; } }
 body.land .ec-tchip { width: 52px; min-width: 0; max-width: 52px; padding: 0 2px; }
 body.land .ec-tchip .ic + .ec-tchip-l { display: none; }
 
@@ -465,7 +464,7 @@ body.land .ec-tchip .ic + .ec-tchip-l { display: none; }
 .ec-chead-wrap .ec-rchips { justify-content: flex-start; }
 .ec-skills { display: flex; flex-direction: column; }
 .ec-skill {
-  display: grid; grid-template-columns: minmax(84px, 1.3fr) 36px 1fr 26px minmax(58px, auto); align-items: center; gap: 6px;
+  display: grid; grid-template-columns: minmax(calc(90px * var(--ts)), 1.3fr) 36px 1fr 26px minmax(58px, auto); align-items: center; gap: 6px;
   min-height: 44px; width: 100%; text-align: left; border-bottom: 1px solid var(--line-faint); padding: 0 2px;
 }
 .ec-skill.off { opacity: 0.5; }
@@ -501,19 +500,15 @@ body.land .ec-tchip .ic + .ec-tchip-l { display: none; }
 
 /* portraits: a face over the clothes colour */
 .ec-portrait { background: radial-gradient(circle at 50% 38%, var(--skin, #e8c9a0) 0 30%, var(--cloth, #5a4a3a) 31%); }
-body.land .ec-skill { grid-template-columns: minmax(80px, 1.2fr) 34px 1fr 24px minmax(54px, auto); }
+body.land .ec-skill { grid-template-columns: minmax(calc(90px * var(--ts)), 1.2fr) 34px 1fr 24px minmax(54px, auto); }
 .ec-hint { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; text-align: center; line-height: 1.3; max-width: min(460px, calc(100% - 32px)); }
 .ec-hint[hidden] { display: none !important; }
 .ec-sheet { background: var(--surface); }
 body.land .ec-grid { grid-template-columns: 1fr 1fr; }
 .ec-card { min-width: 0; }
-body.land.has-peek .ec-toasts, body.land.has-panel .ec-toasts, body.land.has-sheet .ec-toasts { right: calc(var(--sa-r) + var(--side) + var(--panelw) + 60px); }
 body.land.has-peek .ec-hint, body.land.has-panel .ec-hint { left: calc(var(--sa-l) + (100% - var(--sa-l) - var(--sa-r) - var(--side) - var(--panelw)) / 2); }
-body.land.tooling .ec-toasts { top: calc(var(--sa-t) + var(--top) + 64px); }
 body.land .ec-tchip .ec-tchip-l { display: none; }
 body.land .ec-tchip .ic { width: 24px; height: 24px; }
-/* toasts never catch a finger meant for the map (a drag that starts under one still paints) */
-.ec-toast { pointer-events: none !important; }
 /* AJ 1a polish: the tool hint sizes to its text (not to half the screen) and clamps cleanly at 3
    lines (vertical padding as a transparent border, so a 4th line never peeks into it) */
 .ec-hint { width: max-content; -webkit-line-clamp: 3; padding: 0 14px; border: 7px solid transparent; border-left-width: 0; border-right-width: 0; box-shadow: 0 0 0 1px var(--line); }
@@ -601,7 +596,8 @@ body.land.has-peek .ec-guide { display: none; }
 .ec-ledger-x { width: 44px; height: 44px; flex: none; }
 .ec-ledger-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .ec-ledger-t { font-size: var(--fs-4); margin: 6px 0; }
-.ec-ledger-rows { display: flex; flex-direction: column; }
+.ec-ledger-rows { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); column-gap: 8px; }
+.ec-ledger > .ec-act { position: sticky; bottom: -12px; z-index: 1; }
 .ec-ledger-row { display: flex; align-items: center; gap: 10px; min-height: 34px; font-size: var(--fs-2); }
 .ec-ledger-row .ic { width: 20px; height: 20px; color: var(--brass-hi); }
 .ec-ledger-row.bad .ic { color: var(--bad); }
@@ -613,10 +609,6 @@ body.land.has-peek .ec-guide { display: none; }
 /* the dawn chip keeps its place when a peek card hides the rail: it never slides under a second tap on a portrait */
 body.rail-hidden:not(.land) .ec-ledger:not(.small) { top: calc(var(--sa-t) + var(--top) + 8px); }
 body.has-ledger .ec-guide { display: none; }
-/* dawn toasts (Keeper's summary, an envoy left) queue under the dawn chip instead of over it (H-play 6) */
-body.has-ledger:not(.land):not(.has-sheet):not(.tooling) .ec-toasts { top: calc(var(--sa-t) + var(--top) + var(--rail) + 60px); }
-body.has-ledger.rail-hidden:not(.land):not(.has-sheet):not(.tooling) .ec-toasts { top: calc(var(--sa-t) + var(--top) + var(--rail) + 60px); }   /* v0.11 ARC: the dawn chip keeps its place without the rail, so a toast stays under it (it lay over it while someone's card was open) */
-body.land.has-ledger:not(.has-sheet):not(.has-peek):not(.has-panel):not(.tooling) .ec-toasts { top: calc(var(--sa-t) + var(--top) + 60px); }
 body.land .ec-ledger { top: calc(var(--sa-t) + var(--top) + 8px); max-height: calc(100% - var(--sa-t) - var(--top) - var(--sa-b) - 16px); left: auto; right: calc(var(--sa-r) + var(--side) + 8px); width: min(400px, calc(100% - var(--sa-l) - var(--sa-r) - var(--side) - 16px)); margin: 0; }
 /* the Build and Mark panels own their taps: the ledger (z 16) would sit over a panel (z 13) and take them */
 body.has-sheet .ec-ledger, body.tooling .ec-ledger, body.has-panel .ec-ledger { display: none; }
@@ -643,10 +635,6 @@ body.has-prompt .ec-guide, body.has-prompt .ec-ledger { display: none; }
 /* a prompt taller than the view scrolls between a pinned head (close button) and pinned actions */
 .ec-prompt .ec-prompt-head { position: sticky; top: -4px; z-index: 1; background: var(--surface); }
 .ec-prompt .ec-peek-acts { position: sticky; bottom: -12px; z-index: 1; background: var(--surface); padding: 8px 0 12px; margin-bottom: -12px; }
-/* landscape: toasts keep clear of the prompt card on the left */
-body.land.has-prompt .ec-toasts { left: calc(var(--sa-l) + 436px); }
-/* landscape: the coach card holds the top-left, toasts centre in the world to its right */
-body.land.has-guide:not(.tooling):not(.has-peek):not(.has-sheet):not(.has-ledger):not(.has-prompt) .ec-toasts { left: calc(var(--sa-l) + 316px); }
 
 /* ---------- Stage 2 (14.8 row I): Architect badges, help, zones tree, work grid, schedule, research,
    Chronicle, Hold, letters, nemesis and demand cards, trade, settings; left-handed and reduced motion ---------- */
@@ -662,8 +650,8 @@ body.land.has-guide:not(.tooling):not(.has-peek):not(.has-sheet):not(.has-ledger
 .ec-chipset .ec-tchip { max-width: none; }
 /* the Advanced work grid (10.4): sticky 96 pt name column, 48 pt cells */
 .ec-wgrid { display: flex; flex-direction: column; gap: 2px; margin: 4px 0 8px; }
-.ec-wrow { display: grid; grid-template-columns: 96px repeat(var(--cols), minmax(44px, 48px)); gap: 2px; align-items: center; }
-.ec-whead { position: sticky; top: 0; z-index: 1; background: var(--surface); }
+.ec-wrow { display: grid; grid-template-columns: minmax(96px, 1fr) repeat(var(--cols), minmax(44px, 48px)); gap: 2px; align-items: center; }
+.ec-whead { position: sticky; top: 0; z-index: 2; background: var(--surface); }
 .ec-wname { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: var(--fs-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ec-wname .ec-portrait-i { font-size: var(--fs-1); }
 .ec-wcustom { color: var(--brass-hi); font-style: normal; }
@@ -731,7 +719,7 @@ body.land.has-guide:not(.tooling):not(.has-peek):not(.has-sheet):not(.has-ledger
 /* large text: a colonist's two role chips wrap onto two lines whole instead of clipping to "Builde" (H-ui 9) */
 :root[data-ec-text="115"] .ec-prow .ec-rchips, :root[data-ec-text="130"] .ec-prow .ec-rchips { flex-wrap: wrap; row-gap: 6px; }
 :root[data-ec-text="115"] .ec-prow .ec-rchip, :root[data-ec-text="130"] .ec-prow .ec-rchip { flex: none; max-width: 100%; }
-:root[data-ec-text="130"] .ec-skill { grid-template-columns: minmax(84px, 1.3fr) 32px 1fr 30px minmax(54px, auto); }
+:root[data-ec-text="130"] .ec-skill { grid-template-columns: 117px 32px 1fr 30px minmax(54px, auto); }
 .ec-peek-sub { min-width: 0; }
 .ec-bill-name b { overflow-wrap: anywhere; }
 /* left-handed (A's data-ec-hand): the speed button and the alert stack move to the left */
@@ -746,7 +734,7 @@ body.land.has-guide:not(.tooling):not(.has-peek):not(.has-sheet):not(.has-ledger
 .ec-seg-wrap { flex-wrap: wrap; }
 .ec-seg-wrap .ec-seg-b { flex: 1 1 40%; }
 .ec-title-input { min-height: 44px; margin-bottom: 4px; }
-.ec-title-settings { text-align: left; max-height: 60vh; overflow-y: auto; touch-action: pan-y; padding: 0 4px; }
+.ec-title-settings { text-align: left; max-height: max(200px, calc(100svh - 300px)); overflow-y: auto; touch-action: pan-y; padding: 0 4px; }
 .ec-title-actions .ec-title-more { text-align: left; margin: 6px 0 2px; }
 /* bars with long values (wealth 2038/8000): the value column grows */
 .ec-need { grid-template-columns: minmax(84px, 1fr) 2fr minmax(52px, auto); }
@@ -754,9 +742,6 @@ body.land.has-guide:not(.tooling):not(.has-peek):not(.has-sheet):not(.has-ledger
 /* landscape: the work grid fits the 320 pt panel (a narrower name column, 44 pt cells) */
 body.land .ec-wrow { grid-template-columns: 64px repeat(var(--cols), 44px); gap: 2px; }
 body.land .ec-wname .ec-portrait { display: none; }
-/* landscape with a panel, sheet or peek card open: toasts use the world left of the panel, full width */
-body.land.has-peek .ec-toasts, body.land.has-panel .ec-toasts, body.land.has-sheet .ec-toasts { left: calc(var(--sa-l) + 8px) !important; }
-body.land .ec-toast { max-width: min(420px, calc(100% - 16px)); }
 .ec-deed { grid-template-columns: 1fr auto minmax(44px, auto); }
 .ec-deed b { white-space: nowrap; }
 /* segmented controls and the hour grid never push a narrow sheet sideways (landscape panel at 130%) */
@@ -884,6 +869,8 @@ body.land .ec-lv-bubble { right: auto; left: calc(var(--sa-l) + 60px); bottom: c
 /* v0.8.8: 26 pt, not 12: the up arrow's people badge and an alert's level badge each reach 6 pt past their buttons */
 body.has-levels:not(.land) .ec-alerts { top: auto; bottom: calc(var(--sa-b) + var(--bar) + 8px + 148px + 26px); flex-direction: column-reverse; transition: bottom 180ms ease; }
 body.has-levels.has-peek:not(.land) .ec-alerts { bottom: calc(var(--sa-b) + var(--bar) + var(--peek) + 8px + 148px + 26px); }
+/* a tool's hint line lies there */
+body.tooling:not(.land) .ec-mapbtn { visibility: hidden; }
 body.has-levels:not(.land) .ec-mapbtn { left: auto; right: calc(var(--sa-r) + 8px); bottom: auto; top: calc(var(--sa-t) + var(--top) + var(--rail) + 8px); }
 body.has-levels:not(.land) .ec-minimap { left: auto; right: calc(var(--sa-r) + 8px); bottom: auto; top: calc(var(--sa-t) + var(--top) + var(--rail) + 60px); }
 body.has-levels.land .ec-mapbtn { left: auto; right: calc(var(--sa-r) + var(--side) + 8px); bottom: calc(var(--sa-b) + 8px); }
@@ -982,6 +969,9 @@ body.land .ec-intro .ec-guide-t { grid-column: 1; grid-row: 2; }
 body.land .ec-intro .ec-guide-how { grid-column: 1; grid-row: 3; }
 body.land .ec-intro .ec-intro-row { grid-column: 2; grid-row: 2 / span 2; flex-direction: column; flex-wrap: nowrap; margin-right: 6px; }
 body.land .ec-intro .ec-intro-row .ec-guide-go { margin-top: 0; }
+body.land .ec-deck .ec-guide-how { grid-row: 2; }
+body.land .ec-deck .ec-intro-row { grid-row: 2; flex-direction: row; }
+.ec-deck .ec-guide-go { white-space: nowrap; }
 
 /* ---------- v0.4.1 UI restyle: one component language over the design tokens (see :root) ----------
    Tabs sit in a sunken tray (navigation), chips are pills (state and filters), actions are bevelled
@@ -1136,6 +1126,10 @@ body.land .ec-bstrip .ec-strip-tab .ic { display: block; }
 .ec-chead-row .ec-rchip { max-width: 140px; }
 .ec-chead-acts { display: flex; gap: 6px; margin-left: auto; flex: none; }
 .ec-chead-acts .ec-ibtn .ic, .ec-chead-acts .ec-ibtn svg { width: 22px; height: 22px; }
+:root[data-ec-text="130"] .ec-chead-row { flex-wrap: nowrap; }   /* one row at every text size: the chips give way first */
+:root[data-ec-text="130"] .ec-chead-row .ec-rchip { min-width: 0; padding: 0 8px; gap: 4px; }
+:root[data-ec-text="130"] .ec-chead-row .ec-rchip > span:last-child { overflow: hidden; text-overflow: ellipsis; }
+:root[data-ec-text="130"] .ec-chead-row .ec-rchip .ic, :root[data-ec-text="130"] .ec-tiles:not(.ec-tiles-4) .ec-tile-ic { display: none; }
 .ec-ribbon {
   position: relative; display: inline-block; padding: 3px 14px 3px 10px; font-size: var(--fs-2); font-weight: 700; color: var(--text);
   background: linear-gradient(#8a3a2a, #6e2419); border-top: 1px solid #c25a3e; box-shadow: 0 2px 0 rgba(0, 0, 0, 0.4);
@@ -1264,8 +1258,8 @@ body.land .ec-sheet-head { padding-top: 0; min-height: 52px; }
 body.land .ec-sheet-head > .ec-grab { display: none; }
 body.land.has-sheet .ec-top, body.land.has-sheet .ec-stockstrip { right: calc(var(--sheet-w-land) + var(--sa-r)); }
 body.land.has-sheet .ec-paused-frame { right: calc(var(--sheet-w-land) + var(--sa-r)); }
+body.land.has-ledger .ec-paused-tag { visibility: hidden; }   /* the ledger covers half of it, and says Carry on */
 body.land.has-sheet .ec-hint { left: calc(var(--sa-l) + (100% - var(--sa-l) - var(--sa-r) - var(--sheet-w-land)) / 2); }
-body.land.has-sheet .ec-toasts { right: calc(var(--sheet-w-land) + var(--sa-r) + 8px); }
 
 /* ---------- W1.4 (EMBERCROWN-WORLD.md 8.1, 8.4, 8.6, 8.7; 11 items 9, 10, 12, 26): compact build cards, the peek
    chevron and the compact landscape peek, the level pill and the level list, the Menu and Settings ---------- */
@@ -1319,7 +1313,8 @@ body.land .ec-peek .ec-peek-acts { gap: 6px; }
 body.land .ec-peek .ec-act { min-width: 0; padding: 0 4px; font-size: var(--fs-1); }
 
 /* the level pill: the band swatch, the number and the band name in one pill (no floating plate) */
-.ec-lv-capsule { width: auto; align-items: flex-end; background: none; box-shadow: none; }
+.ec-lv-capsule { width: auto; align-items: flex-end; background: none; box-shadow: none; pointer-events: none; }   /* the box is wider than its buttons: a tap beside them is the map's */
+.ec-lv-capsule > * { pointer-events: auto; }
 body.land .ec-lv-capsule { align-items: flex-start; }
 .ec-lv-btn { box-shadow: 0 0 0 1px var(--line-soft), var(--sh-1); }
 .ec-lv-chip.ec-lv-pill { width: auto; min-width: 52px; max-width: calc(140px * var(--ts)); height: 52px; display: flex; align-items: center; justify-content: center; gap: 6px;
@@ -1345,7 +1340,8 @@ body.land .ec-lv-capsule { align-items: flex-start; }
 .ec-menu-ic .ic { width: 20px; height: 20px; }
 .ec-menu-row .ec-row-s { color: var(--dim); }
 /* Settings: a sticky jump strip, group heads, pixel-art switches (44 x 28 inside 52 pt rows) */
-body .ec-strip.ec-setjump { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: nowrap; overflow-x: auto; margin: 4px 0 0; background: var(--surface-2); box-shadow: 0 2px 0 rgba(0, 0, 0, 0.35); }
+.ec-setjump-bar { position: sticky; top: 0; z-index: 2; padding-top: 4px; background: var(--surface); box-shadow: 0 -8px 0 var(--surface), 0 2px 0 rgba(0, 0, 0, 0.35); }
+body .ec-strip.ec-setjump { display: flex; flex-wrap: nowrap; overflow-x: auto; margin: 0; background: var(--surface-2); }
 body .ec-setjump .ec-strip-tab { flex: none; min-width: 0; padding: 0 12px; color: var(--text); }
 .ec-setgroup { scroll-margin-top: 60px; }
 .ec-row.ec-swrow { min-height: 52px; padding: 4px; }
@@ -1361,6 +1357,7 @@ body .ec-setjump .ec-strip-tab { flex: none; min-width: 0; padding: 0 12px; colo
 .ec-setenum .ec-seg { margin-top: 6px; }
 .ec-setstore { padding: 4px 0; }
 .ec-sheet-body:has(.ec-setjump) { scroll-padding-top: 56px; }
+body.land .ec-chead { display: none; }   /* a low screen: the name is on the plate, the mood on Needs, age and people on Bio; the tab needs the room */
 body.land .ec-peek .ec-peek-open { min-width: 44px; padding: 0; }
 body.land .ec-peek .ec-peek-open-t { display: none; }
 body.land.has-peek:not(.has-panel):not(.has-sheet) .ec-paused-frame { right: calc(var(--sa-r) + var(--side)); }
@@ -1445,7 +1442,7 @@ body:not(.land) .ec-strip:has(> :nth-child(6)):has(+ .ec-sheet-body > .ec-world-
 .ec-sheet-body > .ec-sh:first-child, .ec-sheet-body > .ec-sh-wrap:first-child, .ec-world-box > .ec-sh:first-child, .ec-world-box > .ec-sh-wrap:first-child { margin-top: 6px; }
 .ec-sh-ic { width: 36px; height: 44px; flex: none; display: grid; place-items: center; margin-left: -3px; color: var(--brass-hi); background: var(--well); border-right: 1px solid var(--line-soft); }
 .ec-sh-ic .ic { width: 20px; height: 20px; }
-.ec-sh-t { font-size: var(--fs-1); font-weight: 750; letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.ec-sh-t { font-size: var(--fs-1); font-weight: 750; letter-spacing: 0.08em; text-transform: uppercase; line-height: 1.25; min-width: 0; }
 .ec-sh-n { font-size: var(--fs-1); font-weight: 700; color: var(--on-primary); background: var(--brass); border-radius: var(--r-pill); padding: 0 8px; line-height: 22px; flex: none; }
 .ec-sh-rule { flex: 1; height: 2px; min-width: 8px; background: linear-gradient(to right, var(--line), transparent); }
 .ec-tip { width: 44px; height: 44px; flex: none; display: grid; place-items: center; color: var(--brass-hi); }
@@ -1454,7 +1451,7 @@ body:not(.land) .ec-strip:has(> :nth-child(6)):has(+ .ec-sheet-body > .ec-world-
 .ec-tip-pop { margin: 6px 0 4px; padding: 10px 12px; font-size: var(--fs-2); line-height: 1.4; color: var(--text); background: var(--surface-2); border: 1px solid var(--line-soft); border-left: 3px solid var(--brass); border-radius: var(--r-md); }
 .ec-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(98px, 1fr)); gap: 8px; margin: 8px 0 10px; }
 body.land .ec-tiles { grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); }
-.ec-tile { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; min-height: 64px; min-width: 0; padding: 8px 10px; text-align: left; border-radius: var(--r-md);
+.ec-tile { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; min-height: 64px; min-width: 0; padding: 8px; text-align: left; border-radius: var(--r-md);
   background: linear-gradient(var(--raised), var(--surface-2)); border: 1px solid var(--line-faint); box-shadow: var(--bevel); }
 button.ec-tile { border-color: var(--line-soft); }
 button.ec-tile.pressed { transform: translateY(1px); }
@@ -1519,10 +1516,11 @@ button.ec-irow.pressed { background: var(--tint); }
 .ec-flow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 0; border-bottom: 1px solid var(--line-faint); }
 .ec-flow-n { flex: 1 1 100%; font-size: var(--fs-2); color: var(--text); font-weight: 600; }
 .ec-flow-arrow { color: var(--brass); font-size: var(--fs-3); }
-.ec-reasons { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 6px; }
+.ec-reasons { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 6px; min-width: 0; }
+.ec-reasons .ec-pill { white-space: normal; }
 .ec-mood-card { display: grid; grid-template-columns: 64px 1fr; gap: 4px 12px; align-items: center; margin: 4px 0 8px; padding: 10px; border-radius: var(--r-lg); background: linear-gradient(var(--raised), var(--surface-2)); border: 1px solid var(--line-soft); box-shadow: var(--bevel); }
 .ec-mood-big { grid-row: span 2; width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; font-size: calc(24px * var(--ts)); font-weight: 800; color: var(--on-primary);
-  background: conic-gradient(var(--mc, var(--good)) calc(var(--mp, 50) * 1%), rgba(255, 255, 255, 0.08) 0); box-shadow: inset 0 0 0 7px var(--surface-2); }
+  background: radial-gradient(circle closest-side, var(--surface-2) calc(100% - 7px), transparent calc(100% - 6px)), conic-gradient(var(--mc, var(--good)) calc(var(--mp, 50) * 1%), rgba(255, 255, 255, 0.12) 0); }
 .ec-mood-big span { color: var(--text); font-size: calc(20px * var(--ts)); }
 .ec-mood-word { font-size: var(--fs-3); font-weight: 700; color: var(--text); }
 .ec-skill-pg { grid-column: 1 / -1; height: 3px; border-radius: 2px; background: rgba(255, 255, 255, 0.06); overflow: hidden; margin-top: -4px; }
@@ -1539,7 +1537,7 @@ button.ec-irow.pressed { background: var(--tint); }
 .ec-tiles.ec-tiles-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 
 @media (min-width: 560px) { body:not(.land) .ec-tiles.ec-tiles-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-.ec-tile-v.txt { font-size: var(--fs-3); white-space: normal; line-height: 1.25; }
+.ec-tile-v.txt { font-size: var(--fs-2); white-space: normal; line-height: 1.25; -webkit-hyphens: auto; hyphens: auto; overflow-wrap: anywhere; }
 /* every plain section title reads as a section header of the same system (a brass rule and a pixel diamond) */
 .ec-sub:not(.ec-banner) { display: flex; align-items: center; gap: 8px; min-height: 30px; padding: 2px 0 2px 10px; border-left: 3px solid var(--brass);
   background: linear-gradient(to right, rgba(201, 151, 62, 0.14), transparent 75%); border-radius: 0 var(--r-sm) var(--r-sm) 0; color: var(--brass-hi); }
@@ -1552,6 +1550,8 @@ button.ec-irow.pressed { background: var(--tint); }
 body.land .ec-tiles.ec-tiles-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 body.land .ec-tiles.ec-tiles-4 .ec-tile-ic { display: none; }   /* UIART: four across, the icon cut the label to "Peo..." */
 body.land .ec-tiles.ec-tiles-4 .ec-tile { padding: 8px; }
+:root[data-ec-text="130"] body.land .ec-tiles-4 .ec-tile-v { font-size: 18px; }   /* four across: a number is never cut */
+:root[data-ec-text="130"] body.land .ec-tiles-4 .ec-tile-v.txt { font-size: 15px; }
 .ec-peek-ic.ec-peek-art { background: var(--well); border: 1px solid var(--line-soft); overflow: hidden; }
 .ec-peek-ic.ec-peek-art canvas { image-rendering: pixelated; }
 /* UIART: a tab strip fades only where tabs are hidden past its edge (sheet.js sets data-more) */
@@ -1645,11 +1645,22 @@ body.land .ec-sheet:has(.ec-gd-split) { width: calc(100vw - 112px - var(--sa-l))
 .ec-trd-cols { display: block; min-width: 0; }
 .ec-trd-col { min-width: 0; }
 .ec-trd-col.off { display: none; }
+.ec-trd-col > .ec-sub { display: none; }   /* the tabs say it; the two columns of a wide sheet need it */
 .ec-trd-chip { flex: none; padding: 2px 8px; border-radius: var(--r-pill, 999px); border: 1px solid var(--brass-hi); color: var(--brass-hi);
   font-size: max(14px, var(--fs-1)); font-weight: 650; letter-spacing: 0.02em; }
 .ec-trd-chip.no { border-color: var(--line); color: var(--dim); font-weight: 500; }
 .ec-trd-refused { opacity: 0.8; }
-.ec-trd-bal { margin: 10px 0 4px; font-size: max(15px, var(--fs-3)); font-weight: 650; font-variant-numeric: tabular-nums; }
+.ec-trd-facts { display: flex; gap: 8px; margin: 2px 0 6px; }
+.ec-trd-facts > div { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; padding: 6px 10px; border-radius: var(--r-md, 8px); background: var(--well); }
+.ec-trd-facts span { font-size: max(14px, var(--fs-1)); color: var(--dim); }
+.ec-trd-facts b { font-size: var(--fs-3); font-variant-numeric: tabular-nums; }
+body.land .ec-trd-facts > div { flex-direction: row; justify-content: space-between; align-items: baseline; gap: 6px; padding: 4px 8px; }
+body.land .ec-trd-facts b { font-size: var(--fs-2); }
+.ec-trd-nodepot { display: flex; align-items: center; gap: 10px; }
+.ec-trd-nodepot > p { flex: 1 1 0; min-width: 0; margin: 4px 0; }
+.ec-trd-nodepot > .ec-act { flex: none; padding: 0 14px; }
+.ec-trd-foot { position: sticky; bottom: -12px; z-index: 1; margin: 8px 0 -12px; padding: 8px 0 12px; background: var(--surface); }
+.ec-trd-foot > p { margin: 0 0 6px; }
 .ec-trd-asks { display: flex; gap: 6px; flex-wrap: wrap; }
 .ec-trd-asks .ec-act { flex: 1 1 0; min-width: 88px; min-height: 44px; }
 .ec-trd-left { margin: 4px 0 8px; }
@@ -1659,6 +1670,7 @@ body.land .ec-sheet:has(.ec-gd-split) { width: calc(100vw - 112px - var(--sa-l))
   .ec-trd-tabs { display: none; }
   .ec-trd-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; }
   .ec-trd-col.off { display: block; }
+  .ec-trd-col > .ec-sub { display: flex; }
 }
 /* ---- v0.8 FARM (animals and farming): the grow card, the animal sheet, the pen's breeding (zonesui.js, animalsui.js) ---- */
 .ec-farm-roles .ec-seg-b { flex: 1 1 64px; font-size: max(14px, var(--fs-2)); }
@@ -1703,7 +1715,7 @@ body.land .ec-sheet:has(.ec-gd-split) { width: calc(100vw - 112px - var(--sa-l))
 .ec-mil2-animal { border-top: 1.5px solid var(--line); margin-top: 8px; padding-top: 6px; }
 .ec-mil2-sq .ec-seg-b, .ec-mil2-pick .ec-seg-b { flex: 1 1 60px; font-size: max(14px, var(--fs-2)); }
 .ec-peek-sub.ec-mood-sub { color: var(--brass-hi); font-weight: 650; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.ec-mood-card { display: block; width: 100%; min-width: 0; flex: 1 1 100%; }
+.ec-strange-card { display: block; width: 100%; min-width: 0; flex: 1 1 100%; }
 
 /* ---- v0.8 CAV (exploring the caverns): the level list's cavern row (levels.js) and the cavern card (cavernui.js) ---- */
 .ec-cav-row { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; width: 100%; min-height: 52px; margin: 0 0 6px; padding: 6px 12px;
@@ -1888,7 +1900,7 @@ body.land .ec-chipset .ec-tchip { width: auto; min-width: 56px; max-width: none;
 .ec-ux2-in-acts .ec-act { flex: 1 1 140px; min-height: 44px; height: auto; padding: 6px 10px; }
 .ec-ux2-suggest { background: linear-gradient(180deg, #a8742a, #7c531b); border-color: var(--brass-hi); }
 .ec-ux2-ovsheet p { font-size: var(--fs-2); margin: 0 0 var(--sp-2); }
-.ec-ux2-peekline { font-size: var(--fs-1); }
+.ec-peek-sub.ec-ux2-peekline { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.3; }
 .ec-ux2-hint { position: fixed; z-index: 13; top: calc(var(--sa-t) + var(--top) + var(--rail) + 8px); left: max(var(--sp-2), var(--sa-l)); right: max(var(--sp-2), var(--sa-r));
   display: flex; align-items: flex-start; gap: var(--sp-2); padding: 8px 2px 8px 12px; background: var(--panel); border: 1px solid var(--brass-hi); border-radius: var(--r-lg); box-shadow: var(--sh-2); color: var(--text); font-size: var(--fs-2); }
 body.land .ec-ux2-hint { top: calc(var(--sa-t) + var(--top) + 8px); left: calc(var(--sa-l) + 124px); right: calc(var(--sa-r) + var(--side) + 64px); max-width: 520px; }
@@ -1897,7 +1909,7 @@ body.land .ec-ux2-hint { top: calc(var(--sa-t) + var(--top) + 8px); left: calc(v
 .ec-ux2-hint-body p { margin: 0; font-size: var(--fs-1); }
 .ec-ux2-hint-fix { justify-self: start; height: 44px; padding: 0 14px; border-radius: var(--r-md); background: var(--raised); border: 1px solid var(--brass-hi); color: var(--brass-hi); font-weight: 650; font-size: var(--fs-2); }
 .ec-ux2-hint-x { flex: none; width: 44px; height: 44px; display: grid; place-items: center; background: none; border: 0; color: var(--text); }
-body.has-sheet .ec-ux2-hint, body.tooling .ec-ux2-hint { display: none; }
+body.has-sheet .ec-ux2-hint, body.has-panel .ec-ux2-hint, body.tooling .ec-ux2-hint { display: none; }
 /* ---- v0.9.8 ORE: the ore key, the Minerals list, the key card, the Ores ticks on the level control ---- */
 .ec-ore-key { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; margin: 0 0 var(--sp-2); }
 .ec-ore-cell { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 4px 6px; border-radius: var(--r-md); background: var(--raised); border: 1px solid var(--line-soft); }
@@ -1911,6 +1923,7 @@ body.has-sheet .ec-ux2-hint, body.tooling .ec-ux2-hint { display: none; }
 .ec-ore-use { margin: 0; font-size: var(--fs-1); }
 .ec-ore-marked { color: var(--brass-hi); }
 .ec-ore-acts { display: flex; flex-wrap: wrap; gap: 6px; }
+.ec-bill > .ec-ore-acts { margin: 0 0 8px; }
 .ec-ore-acts .ec-act { flex: 1 1 130px; min-height: 44px; height: auto; padding: 6px 10px; }
 .ec-ore-card .ec-ore-key { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); margin: 2px 0; }
 .ec-ore-card .ec-ore-cell { min-height: 44px; padding: 2px 4px; }
@@ -1959,9 +1972,9 @@ body.has-sheet .ec-ux2-hint, body.tooling .ec-ux2-hint { display: none; }
 .ec-tt-tier .ec-tt-go, .ec-tt-read .ec-tt-go { grid-column: 1 / -1; margin-top: 4px; }
 /* the branches */
 .ec-tt-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; margin: 4px 0 10px; }
-.ec-tt-tab { display: grid; grid-template-columns: 26px minmax(0, 1fr); grid-template-rows: auto auto; column-gap: 6px; align-items: center; min-height: 48px; padding: 4px 6px; text-align: left; border-radius: var(--r-md); background: var(--raised); border: 1px solid var(--line-soft); color: var(--text); font-size: var(--fs-1); }
-.ec-tt-tab .ec-tt-ic { grid-row: 1 / 3; }
-.ec-tt-tab-n { font-weight: 600; }
+.ec-tt-tab { display: grid; grid-template: "n n" auto "i c" 26px / 26px minmax(0, 1fr); column-gap: 6px; align-items: center; min-height: 48px; padding: 4px 6px; text-align: left; border-radius: var(--r-md); background: var(--raised); border: 1px solid var(--line-soft); color: var(--text); font-size: var(--fs-1); }
+.ec-tt-tab .ec-tt-ic { grid-area: i; }
+.ec-tt-tab-n { grid-area: n; font-weight: 600; }
 .ec-tt-tab-c { color: var(--dim); font-variant-numeric: tabular-nums; }
 .ec-tt-tab.on { background: var(--sel); border-color: var(--brass-hi); color: var(--brass-hi); }
 .ec-tt.land .ec-tt-tabs { grid-template-columns: repeat(7, minmax(0, 1fr)); }
@@ -1991,7 +2004,16 @@ body.has-sheet .ec-ux2-hint, body.tooling .ec-ux2-hint { display: none; }
 .ec-tt-g.tee::after, .ec-tt-g.elbow::after { width: 12px; }
 .ec-tt-g.lit::before, .ec-tt-g.lit::after { background: var(--brass-hi); opacity: 1; }
 /* landscape: every branch in a row, scrolling sideways */
-body.land .ec-sheet:has(.ec-tt.land) { width: calc(100vw - 72px - var(--sa-l)); max-width: 980px; }
+body.land .ec-sheet:has(.ec-tt.land), body.land .ec-sheet:has(.ec-world-map) { width: calc(100vw - 72px - var(--sa-l)); max-width: 980px; }
+/* a low screen: the world map takes the height there is, and what it says stands beside it */
+body.land .ec-world-box:has(> .ec-world-map) { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); column-gap: 12px; align-items: start; }
+body.land .ec-world-box > * { grid-column: 2; min-width: 0; }
+body.land .ec-world-box > .ec-world-map { grid-column: 1; grid-row: 1 / span 40; position: sticky !important; top: 0; height: calc(100dvh - 124px) !important; min-height: 200px !important; }
+body.land .ec-world-map .ec-wmap-legrow { position: absolute; z-index: 2; left: 4px; top: 54px; bottom: 4px; width: 132px; align-items: flex-start !important; pointer-events: none; }
+body.land .ec-world-map .ec-wmap-legend { max-height: 100% !important; gap: 2px 8px !important; padding: 4px 6px !important; border-radius: var(--r-md); background: var(--glass, rgba(34, 27, 30, 0.9)); pointer-events: auto; }
+body.land .ec-world-map .ec-wmap-more { display: none; }
+body.land .ec-world-map .ec-wmap-cat { white-space: normal; line-height: 1.2; }
+body.land .ec-world-map .ec-wmap-cat > :first-child { flex: none; }
 .ec-tt.land .ec-tt-body { display: flex; gap: 28px; position: relative; overflow-x: auto; overscroll-behavior-x: contain; touch-action: pan-x pan-y; padding-bottom: 8px; }
 .ec-tt-band { flex: none; }
 .ec-tt-bh { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; color: var(--brass-hi); }
@@ -2052,7 +2074,6 @@ body.land .ec-sheet:has(.ec-tt.land) { width: calc(100vw - 72px - var(--sa-l)); 
 .ec-mech-bar u { position: absolute; top: -3px; bottom: -3px; width: 3px; margin-left: -2px; background: var(--text); }
 body.land .ec-peek.ec-mech-peek { height: auto; width: 384px; max-height: calc(100vh - var(--sa-t, 0px) - var(--top) - 20px); }
 body.land .ec-mech { gap: 5px; }
-.ec-mech-peek .ec-peek-txt > :nth-child(n + 3) { display: none; }   /* the air line: on the full sheet */
 body:has(.ec-lvrow [data-act^="lv-src-"]) .ec-paused-tag { display: none; }   /* the list of levers stands there; the pause button shows it */
 .ec-mech-row { text-align: left; }
 .ec-mech-pic { width: 34px; flex: none; display: grid; place-items: center; }
@@ -2215,7 +2236,6 @@ body.land .ec-flow-ctl .ec-mech-seg .ec-mech-c { padding: 0 7px; }
 .ec-peek .ec-alch-states { margin: 0; flex: none; }
 .ec-peek .ec-alch-state { min-height: 28px; padding: 0 10px 0 4px; font-size: var(--fs-1); }
 .ec-alch-state.load { background: var(--well); border-color: var(--line-soft); }
-.ec-peek-txt > .ec-alch-name ~ :nth-child(n + 3) { display: none; }   /* the air line: on the full sheet; the name may take two lines */
 .ec-peek-name.ec-alch-name b { white-space: normal; line-height: 1.15; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .ec-alch-states { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
 .ec-alch-state { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 2px 10px 2px 6px; border-radius: var(--r-pill); background: var(--warn-bg); border: 1px solid rgba(232, 176, 74, 0.4); font-size: var(--fs-2); }
@@ -2273,13 +2293,20 @@ body:not(.land) .ec-ov-legend.fold .ec-ov-sw span, body.land.has-peek .ec-ov-leg
 .ec-ov-end { flex: none; align-self: flex-start; display: flex; flex-direction: column; }
 body.land .ec-ov-end { flex-direction: row-reverse; align-self: center; }
 .ec-ov-legend:has(.ec-ux2-seg) > .ec-ov-end { position: absolute; top: 4px; right: 4px; flex-direction: row-reverse; }
+body.has-levels:not(.land) .ec-hint { left: calc(50% - 24px); max-width: calc(100% - 64px); }   /* clear of the map button beside it */
+.ec-ov-end { order: 1; }
+/* v0.11.2: on a tall phone the words run the whole width of the open legend, under its two buttons */
+body:not(.land) .ec-ov-legend:not(.fold) { display: block; padding: 4px 6px 8px 10px; }
+body:not(.land) .ec-ov-legend:not(.fold) > .ec-ov-end { position: static; float: right; flex-direction: row-reverse; }
+body:not(.land) .ec-ov-legend:not(.fold) .ec-ux2-lg { display: block; padding-top: 4px; }
+body:not(.land) .ec-ov-legend:not(.fold) .ec-ov-lg-row { display: block; line-height: 1.5; }
+body:not(.land) .ec-ov-legend:not(.fold) .ec-ov-lg-row > * { margin-right: 10px; }
+body:not(.land) .ec-ov-legend:not(.fold) .ec-ux2-seg { clear: both; padding-top: 6px; flex-wrap: wrap; }
 .ec-ov-legend:not(.fold):has(.ec-ux2-seg) { padding-right: 96px; }
 /* open beside a card in landscape: never under it */
 body.land.has-peek .ec-ov-legend { right: calc(var(--sa-r) + var(--side) + 280px + 16px); max-width: none; }
 body.land.has-peek:has(.ec-peek.ec-mech-peek:not([hidden])) .ec-ov-legend { right: calc(var(--sa-r) + var(--side) + 384px + 16px); }
 body.land.has-peek:has(.ec-peek.ec-mech-peek:not([hidden]) .ec-flow) .ec-ov-legend { right: calc(var(--sa-r) + var(--side) + 424px + 16px); }
-/* 4: a toast by the bottom bar stands above the strip */
-body.ec-ovlg.has-guide:not(.land):not(.tooling):not(.has-sheet):not(.rail-hidden):not(.has-ledger):not(.has-prompt) .ec-toasts { bottom: calc(var(--sa-b) + var(--bar) + 16px + var(--ovlg, 48px)); }
 /* 5: a tall card leaves no room over the level buttons: the alerts stand in a row at the top, not under the top bar */
 body.has-levels.has-peek:not(.land):has(.ec-peek.ec-mech-peek:not([hidden])) .ec-alerts { bottom: auto; top: calc(var(--sa-t) + var(--top) + 8px); flex-direction: row-reverse; }
 body:has(.ec-peek.ec-mech-peek:not([hidden])).has-levels.has-peek:not(.land) .ec-paused-tag { left: calc(50% - 44px); }

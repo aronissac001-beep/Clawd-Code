@@ -14,7 +14,7 @@
 // t-keys: tav.sub.* tav.open.* tav.hours.* tav.need.* tav.form.* tav.why.* tav.band.* tav.skill.*
 import { h, onTap, icon } from './kit.js';
 import { t } from './strings.js';
-import { empty, tiles } from './widgets.js';
+import { empty } from './widgets.js';
 import { def } from '../game/core/content.js';
 import { COMMANDS } from '../game/core/commands.js';
 import { dayOf } from '../game/core/time.js';
@@ -102,7 +102,6 @@ export function tavernPane(el, ctx) {
   mem.loc = loc.id;
   if (locs.length > 1) box.append(seg(t('tav.which'), locs.map((l) => [String(l.id), l.name]), String(loc.id), 'tav-loc', (k) => { mem.loc = +k; ctx.refreshSheet(); }));
   const n = guestsOf(s, loc).length;
-  box.append(tiles([{ ic: 'house', label: t('mx.tav.place'), value: loc.name }, { ic: 'pop', label: t('mx.tav.guests'), value: n, tone: n ? 'good' : '' }, { ic: 'crown', label: t('mx.tav.tier'), value: (loc.tier | 0) + 1 }]));
   const labs = { tavern: t('tav.sub.tavern'), guests: n ? t('tav.guestsN', { n }) : t('tav.sub.guests'), stage: t('tav.sub.stage'), works: t('tav.sub.works') };
   box.append(seg(t('hold.tab.tavern'), SUBS.map((k) => [k, labs[k]]), mem.sub, 'tav-sub', (k) => { mem.sub = k; ctx.refreshSheet(); }));
   const body = h('div', { 'data-sub': mem.sub });
@@ -163,7 +162,7 @@ function tavernSub(el, ctx, loc) {
   el.append(rowBtn('tav-keeper', [main(kp ? t('tav.keeperIs', { name: kp.name, n: level(kp, 'social') }) : t('tav.noKeeper')), help(t('tav.keeperHelp'))], () => openPicker(ctx, loc, 'keeper')));
   const kegs = v.kegs.length ? v.kegs.map((k) => t('tav.keg', { what: k.drink ? (def('item', k.drink) || { name: k.drink }).name : t('tav.empty'), n: k.n, m: TAV.keg.units })).join(', ') : t('tav.noKegs');
   el.append(h('div.ec-row', { 'data-row': 'tav-kegs', style: row44 }, h('span', { style: { display: 'flex', flexDirection: 'column', gap: '2px' } }, main(t('tav.kegs')), help(kegs))));
-  el.append(h('div.ec-row' + (v.shortOfCups ? '.warn' : ''), { 'data-row': 'tav-drink', style: row44 }, main(t('tav.drink', { days: v.drinkDays, n: v.vessels, ok: v.shortOfCups ? t('tav.cupsShort') : t('tav.cupsOk') }))));
+  el.append(h('div.ec-row' + (v.shortOfCups ? '.warn' : ''), { 'data-row': 'tav-drink', style: row44 }, h('span', { style: { display: 'flex', flexDirection: 'column', gap: '2px' } }, main(t('tav.drink', { days: v.drinkDays })), help(v.shortOfCups ? t('tav.cupsShort', { n: v.vessels, m: Math.ceil(v.seats / TAV.cupsPerSeats), seats: v.seats }) : t('tav.cupsOk', { n: v.vessels, seats: v.seats })))));
   // the rules
   el.append(h('h3.ec-sub', { text: t('tav.rules') }));
   el.append(h('div.ec-row-help', { text: t('tav.openTo'), style: { margin: '4px 0' } }));
@@ -186,7 +185,7 @@ function rule(ctx, loc, key, value, refresh = true) {
 }
 function openRename(ctx, loc) {
   ctx.openSheet(t('tav.rename'), (el) => {
-    const inp = h('input.ec-input', { type: 'text', value: loc.name, maxLength: String(TAV.nameMax), 'aria-label': t('tav.rename'), 'data-act': 'tav-name-input', style: { width: '100%', minHeight: '44px', fontSize: '16px', boxSizing: 'border-box' } });
+    const inp = h('input.ec-input', { type: 'text', value: loc.name, maxLength: String(TAV.nameMax), 'aria-label': t('tav.rename'), 'data-act': 'tav-name-input', style: { width: '100%', minHeight: '44px', fontSize: 'var(--fs-3)', boxSizing: 'border-box' } });
     const ok = h('button.ec-btn', { type: 'button', 'data-act': 'tav-name-save', style: { minHeight: '44px', width: '100%', marginTop: '10px' } }, h('span.ec-btn-label', { text: t('tav.save') }));
     onTap(ok, () => { const n = String(inp.value || '').trim(); if (n) ctx.send({ t: 'tavName', loc: loc.id, name: n.slice(0, TAV.nameMax) }, t('tav.renamed', { name: n })); back(ctx); });
     el.append(inp, ok);

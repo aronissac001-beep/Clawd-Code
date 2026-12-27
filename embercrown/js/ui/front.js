@@ -38,6 +38,7 @@ import { DIFFICULTIES } from '../game/core/schema.js';
 import * as FLAGS from '../game/core/flags.js';
 import { settingsList } from './sheet.js';
 import { randomSeedText } from '../engine/rng.js';
+import { GAME_VERSION, versionReady, loadVersion } from '../engine/version.js';
 import { deleteColony, classicSaves } from '../game/save/slots.js';
 import { installSim } from '../game/core/setup.js';
 import { exportClassicSaves, clearClassicSaves } from '../main.js';
@@ -47,7 +48,7 @@ import { fallenCard, annalsView, loadRuinState, prepareRuinExport, shareRuinExpo
 import { STAGE } from './stage.js';
 import { worldsView as embarkWorlds, closeOverlay as closeEmbark } from './embark.js';
 
-// t-keys: front.diff.*
+// t-keys: front.diff.* front.toWorld front.foundIt
 const cap = (x) => x.charAt(0).toUpperCase() + x.slice(1);
 /** Run fn once the status line has been painted (two frames; a timer where there is no rAF). */
 const afterPaint = (fn) => (typeof requestAnimationFrame === 'function' ? requestAnimationFrame(() => requestAnimationFrame(fn)) : setTimeout(fn, 0));
@@ -59,7 +60,8 @@ export function realmOn(search = typeof location !== 'undefined' ? location.sear
   try { return new URLSearchParams(search || '').get('realm') === '1'; } catch (_) { return false; }
 }
 
-let mounted = null;   // { root, node, art }
+let mounted = null;   // { root, node, art, news() }
+if (typeof window !== 'undefined') window.addEventListener('ec2:version', () => { if (mounted) mounted.news(); });
 
 const safeAll = (k) => { try { return all(k); } catch (_) { return []; } };
 /** The season index (0 Thaw .. 3 Deepcold) of a card's day, or null without a card. */
@@ -128,6 +130,7 @@ export function mountTitle(root, api, opts = {}) {
   const heading = (text) => h('h2.ec-title-h', { text });
   const refresh = () => {
     clear(list);
+    node.classList.toggle('sub', view !== 'main');
     const cards = readCards();
     const plan = frontPlan(cards);
     const scene = titleSceneOfCard(plan.byPlayed[0] || null);
@@ -145,6 +148,7 @@ export function mountTitle(root, api, opts = {}) {
 
   // ---- the title ------------------------------------------------------------------------------------
   function mainView(cards, { last, lead, fallen }) {
+    if (versionReady()) list.append(button('.ec-version', 'version', t('version.ready'), t('version.readySub'), () => { busy(true); status.textContent = t('version.loading'); loadVersion(); }));
     // the hold that fell last (played after any standing one): its Fallen card leads the title
     if (lead) list.append(ruinCard(lead));
     // Continue opens the newest hold that still stands; a Ruin is never continued (1.3). Hidden when none stands.
@@ -167,7 +171,7 @@ export function mountTitle(root, api, opts = {}) {
     const row = [];
     if (api.readSettings) row.push(button('.ec-settings', 'title-settings', t('front.settings'), null, () => show('settings')));
     row.push(button('.ec-help-b', 'title-help', t('front.help'), null, () => show('help')));
-    list.append(pair(...row));
+    list.append(pair(...row), h('p.ec-title-more', { text: t('version.is', { v: GAME_VERSION }) }));
   }
   /** Import a file (11.5: picked from Files or the share sheet's save) and, in the Home Screen app, the paste. */
   function importButtons() {
@@ -245,10 +249,10 @@ export function mountTitle(root, api, opts = {}) {
       h('p.ec-title-more', { text: t('front.diff.' + pick.difficulty) }));
     const name = h('input.ec-copybox.ec-title-input', { type: 'text', maxlength: '40', value: pick.name, 'aria-label': t('front.nameLabel'), 'data-act': 'opt-name' });
     name.addEventListener('input', () => { pick.name = name.value.slice(0, 40) || t('front.defaultName'); });
-    const seed = button('.ec-seed', 'opt-seed', t('front.map', { seed: pick.seed }), t('front.mapSub'), () => { pick.seed = randomSeedText(); refresh(); });
     // with REALM on the picks carry into the World step (the hold seed then comes from the region, G2)
-    const go = button('.primary', 'opt-found', t('front.foundIt'), null, () => (realmOn() ? show('world') : found({ seed: pick.seed, name: pick.name, storyteller: pick.storyteller, difficulty: pick.difficulty })));
-    list.append(h('p.ec-title-more', { text: t('front.nameLabel') }), name, seed, go, back());
+    const seed = realmOn() ? null : button('.ec-seed', 'opt-seed', t('front.map', { seed: pick.seed }), t('front.mapSub'), () => { pick.seed = randomSeedText(); refresh(); });
+    const go = button('.primary', 'opt-found', t(realmOn() ? 'front.toWorld' : 'front.foundIt'), null, () => (realmOn() ? show('world') : found({ seed: pick.seed, name: pick.name, storyteller: pick.storyteller, difficulty: pick.difficulty })));
+    list.append(h('p.ec-title-more', { text: t('front.nameLabel') }), name, ...(seed ? [seed] : []), go, back());
   }
 
   // ---- Holds and ruins -------------------------------------------------------------------------------
@@ -282,7 +286,7 @@ export function mountTitle(root, api, opts = {}) {
   // ---- Settings and Help -----------------------------------------------------------------------------
   function settingsView() {
     const box = h('div.ec-title-settings');
-    if (api.readSettings) settingsList(box, { read: () => api.readSettings(), write: (p) => { api.writeSettings(p); refresh(); }, toast: (x) => { status.textContent = x; }, standalone: !!(api.isStandalone && api.isStandalone()) });
+    if (api.readSettings) settingsList(box, { read: () => api.readSettings(), write: (p) => api.writeSettings(p), toast: (x) => { status.textContent = x; }, standalone: !!(api.isStandalone && api.isStandalone()) });
     storageBlock(box);
     list.append(heading(t('front.settings')), box, back());
   }
@@ -367,7 +371,7 @@ export function mountTitle(root, api, opts = {}) {
       .catch((e) => { wait.textContent = t('front.annalsFailed', { why: msg(e) }); });
   }
   root.append(node);
-  mounted = { root, node, art: null };
+  mounted = { root, node, art: null, news: () => { if (view === 'main' && !list.querySelector('button:disabled:not([data-off])')) refresh(); } };
   refresh();
   return { node, refresh, status, show };
 }

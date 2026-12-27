@@ -31,6 +31,7 @@ import { regionDist, passable, compOf } from '../world/terrain.js';
 import { footprint } from '../world/pass.js';
 import { structDef } from '../core/content.js';
 import { colTile } from './reserve.js';
+import { isAid } from '../people/effects.js';   // v0.11.2
 
 // ---- Sorted array helpers -------------------------------------------------------------------------
 export function sortedInsert(a, v) {
@@ -112,11 +113,20 @@ export function rebuildPlaceIndex(s) {
   return out;
 }
 
+// ---- Helper buildings (v0.11.2: people/effects.js reads them: a woodcutter's yard, a bellows, a Great Anvil...) ---------
+export function rebuildAidIndex(s) {
+  const out = [];
+  for (const b of s.bld) if (isAid(b)) out.push(b.id);
+  return out;
+}
+
 /** Bring every building index up to date for building b (after its state, bills or existence changed). */
 export function refreshBuildingIndex(s, b, gone = false) {
   const ix = s.rt.idx;
   if (Array.isArray(ix.places)) { if (!gone && isPlace(b)) sortedInsert(ix.places, b.id); else sortedRemove(ix.places, b.id); }
   else if (!gone && isPlace(b)) ix.places = [b.id];
+  if (Array.isArray(ix.aids)) { if (!gone && isAid(b)) sortedInsert(ix.aids, b.id); else sortedRemove(ix.aids, b.id); }
+  else if (!gone && isAid(b)) ix.aids = [b.id];
   if (Array.isArray(ix.frames) && ix.frames.length === CLUSTERS) {
     const list = ix.frames[clusterOf(idx(b.x, b.y, b.z | 0))];
     if (!gone && isFrame(b)) { if (sortedInsert(list, b.id)) bump(ix.frames, 1); } else if (sortedRemove(list, b.id)) bump(ix.frames, -1);
@@ -150,6 +160,7 @@ registerIdxPart('plants', rebuildGrowIndex);
 registerIdxPart('frames', rebuildFrameIndex);
 registerIdxPart('bills', rebuildBillIndex);
 registerIdxPart('places', rebuildPlaceIndex);
+registerIdxPart('aids', rebuildAidIndex);
 
 /** Register the BUS hooks that keep these indexes exact (idempotent; after resetBus). */
 export function installIndexHooks() {

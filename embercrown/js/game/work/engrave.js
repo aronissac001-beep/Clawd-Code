@@ -43,6 +43,7 @@ import { didDeed } from '../people/coldeeds.js';
 import { addThought } from '../people/mood.js';
 import { prehistoryOf } from '../colony/legends.js';
 import { ENG2, PATTERNS, QUALITY_LINES, SUBJECTS } from '../../data/engrave.js';
+import { talentQuality } from '../people/talents.js';   // v0.11.2: Chronicler
 
 let FORCE = null, offWrite = null;
 /** Is ENGRAVE2 on (the flag, or a test or debug override)? */
@@ -242,7 +243,7 @@ export function carveEngraving(s, col, i) {
   const k = engraveKind(s, i);
   if (!k || k === 'rough' || engravingAt(s, i)) return null;
   const lvl = col ? Math.max(skillLevel(col, 'art'), skillLevel(col, 'masonry') >> 1) : 0;
-  const q = rollQuality(s, lvl);
+  const q = talentQuality(s, col, 'engraving', rollQuality(s, lvl), () => rollQuality(s, lvl));   // v0.11.2: a Chronicler's second try
   const day = dayOf(s.tick), [, phrase] = subjectFor(s, i, day);
   const r = ensureRec(s), text = engravingText(phrase, q), kind = k === 'wall' ? KIND.WALL : KIND.FLOOR;
   r.list.splice(find(r.list, i), 0, [i, q, text, day, col ? col.id : -1, kind]);

@@ -17,7 +17,7 @@
 // after the darkness) and the debris. All off at the strategic zoom; sway and idle off under Reduce motion and
 // Battery saver (6.7).
 
-import { TILE, W, H, PLANE, TER } from '../../game/core/grid.js';
+import { TILE, W, H, PLANE, TER, ROOF, getBit } from '../../game/core/grid.js';
 import { structDef } from '../../game/core/content.js';
 import { FIX, fromPlain } from '../../game/core/schema.js';
 import { visitorsOf } from '../../game/colony/visitors.js';
@@ -155,7 +155,7 @@ export class EntityLayer {
     // a level view (D > 1, levelview.js): only what stands on the view level (6.3 "filtered by z before the y-sort")
     const lz = s.__lvl === undefined ? -1 : s.__lvl, off = (e) => lz >= 0 && (e.z | 0) !== lz;
     // Plants (per visible tile, from the plant layer).
-    const L = s.L;
+    const L = s.L, hid = (x, y) => lz >= 0 && !!L.fog && L.roof[y * W + x] !== ROOF.OPEN && !getBit(L.fog, y * W + x);   // roofed and never seen: what stands there is not drawn
     const tx0 = Math.max(0, Math.floor(view.x0 / T)), tx1 = Math.min(W - 1, Math.floor(view.x1 / T));
     const ty0 = Math.max(0, Math.floor(view.y0 / T)), ty1 = Math.min(H - 1, Math.floor(view.y1 / T) + 2);
     for (let ty = ty0; ty <= ty1; ty++) for (let tx = tx0; tx <= tx1; tx++) {
@@ -175,6 +175,7 @@ export class EntityLayer {
       if (b.st === 'bp' && !bpGhost(b.def)) continue;
       if (b.st === 'done' && isFloorDef(b.def)) continue; // a laid floor lives in the floor layer (baked)
       const f = ctx.footOf(b), w = f[0], h = f[1];
+      if (hid(b.x, b.y) && hid(Math.min(W, b.x + w) - 1, Math.min(H, b.y + h) - 1)) continue;
       const fl = FLAME[b.def];
       if (fl && b.st === 'done' && !fireCold(s, b)) this.flames.push(Math.min(PLANE - 1, (b.y + (h >> 1)) * W + b.x + (w >> 1)));
       if (!inView((b.x + w / 2) * T, (b.y + h / 2) * T, 64 + Math.max(w, h) * T)) continue;
@@ -182,7 +183,7 @@ export class EntityLayer {
     }
     const tick = s.tick;
     for (const it of s.items) {
-      if (!it || off(it)) continue;
+      if (!it || off(it) || hid(it.x, it.y)) continue;
       const x = (it.x + 0.5) * T, y = (it.y + 0.5) * T;
       if (!inView(x, y, 16)) continue;
       const r = this.rec(); r.k = 'item'; r.e = it; r.y = y - 4;

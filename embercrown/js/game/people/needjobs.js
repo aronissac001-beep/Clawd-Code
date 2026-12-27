@@ -26,6 +26,8 @@
 //   joy        joy.js: in Joy hours while Joy < 85 (schedule), and whenever Joy < 35 (fallback).
 //   seekWarmth Warmth < 25 (urgent): the nearest reachable tile at 14 C or warmer (a heated room, a
 //              fire's radius); bask until Warmth >= 70 (at most 2 h).
+//   seekNeed   (4.2) a people's own need (sky, damp, heat) under 30: before work, to the nearest open sky, water's edge
+//              or lit forge in reach; under 60 when there is nothing to do. They stay until 85 (at most 3 h).
 //   breaks     hide (their own room), tantrum (smash 1-3 furniture or items), dark wander (into unlit
 //              tunnels), insult spree (cruel words to 1-3 colonists), Hollow-whispered (walk to the Grey
 //              Edge: taint when they reach it), catatonic (lie in bed), firestarter (Pyromaniacs set
@@ -39,7 +41,7 @@
 // leaves it alone. The makers are pure: nothing changes until beginJob claims and the toils run.
 
 import { FIX, SCHED } from '../core/schema.js';
-import { W, H, idx, tx, ty, inB, TER_PASSABLE, TER_WATER } from '../core/grid.js';
+import { W, H, zS, idx, tx, ty, inB, TER_PASSABLE, TER_WATER } from '../core/grid.js';
 import { TICKS_PER_MIN, TICKS_PER_HOUR, hourOf } from '../core/time.js';
 import { bldById } from '../core/state.js';
 import { structDef, hasFlag } from '../core/content.js';
@@ -54,13 +56,14 @@ import { candidates as itemCandidates, freeCount } from '../work/items.js';
 import { colTile, beginJob, endJob } from '../work/reserve.js';
 import { reachableFrom, standSpot } from '../work/windex.js';
 import { footprint } from '../work/construct.js';
-import { bal, def, traitFlag, PEOPLE, stage2 } from './defs.js';
-import { NEED, NEED_MAX, needActive, satisfy, urgent, ancOf, mineralEater, FUEL_FOOD, poorFuel, fuelNutr, HEAT_DEFS, warmBelow } from './needs.js';
+import { bal, def, traitFlag, traitPct, PEOPLE, stage2 } from './defs.js';
+import { NEED, NEED_MAX, needActive, satisfy, urgent, ancOf, mineralEater, FUEL_FOOD, poorFuel, fuelNutr, hotDef, warmBelow, p2Of, extraNeeds, xneedOf, sourceAt, sourceOf } from './needs.js';
 import { isBurning, heat2On } from '../world/fuel.js';
 import { dressJob } from '../work/outfit.js';   // v0.9 HEAT: dress warmly when cold
 import { insulation } from './needs.js';
 import { addThought } from './mood.js';
 import { hurt } from './health.js';
+import { restPct } from './effects.js';   // v0.11.2
 import { joyJob, wantsJoy, lowJoy } from './joy.js';
 import { roomThoughtsAfterSleep, roomThoughtsAfterMeal } from './surround.js';
 import { emberJob } from './embertouch.js';
@@ -76,7 +79,7 @@ const S_ = () => N_().sleep || {};
 const L_ = () => N_().light || {};
 const below = (col, id, pts) => col.need[NEED[id]] < pts * FIX;
 /** Job types made here (the interrupt hook never cuts them short). */
-export const NEED_JOBS = Object.freeze(['eat', 'sleep', 'seekLight', 'bedrest', 'sulk', 'joy', 'seekWarmth', 'ember']);
+export const NEED_JOBS = Object.freeze(['eat', 'sleep', 'seekLight', 'bedrest', 'sulk', 'joy', 'seekWarmth', 'seekNeed', 'ember']);
 const isNeedJob = (j) => !!j && (j.need || j.brk || NEED_JOBS.includes(j.type));
 
 // ---- Food -------------------------------------------------------------------------------------------
@@ -198,8 +201,8 @@ export function heatSpot(s, col) {
   const c = colTile(col), cx = tx(c), cy = ty(c), z = col.z | 0, R = S_().bedSearchR || 60;
   const list = [];
   for (const b of s.bld) {
-    if (!b || b.st !== 'done' || (b.z | 0) !== z || !HEAT_DEFS.includes(b.def) || !isBurning(s, b)) continue;
-    const d = Math.max(Math.abs(b.x - cx), Math.abs(b.y - cy));
+    if (!b || b.st !== 'done' || !hotDef(b.def) || !isBurning(s, b)) continue;
+    const d = Math.max(Math.abs(b.x - cx), Math.abs(b.y - cy)) + 10 * Math.abs((b.z | 0) - z);   // a level is a walk to the stairs
     if (d <= R) list.push([d, b.id, b]);
   }
   list.sort((p, q) => p[0] - q[0] || p[1] - q[1]);
@@ -220,6 +223,8 @@ registerToil('sleep', (s, col, job, toil) => {
   }
   const sp = S_();
   let rate = Math.floor(((sp.perHour || 13) * FIX * (toil.g ? sp.groundPct || 60 : 100)) / 100);   // per game hour
+  if (!toil.g && job.bed >= 0) { if (toil.p === undefined) toil.p = restPct(s, bldById(s, job.bed)); if (toil.p !== 100) rate = Math.floor((rate * toil.p) / 100); }   // v0.11.2: a bedroll, a cot, an end table
+  { const lp = traitPct(col, 'need.rest.restore'); if (lp !== 100) rate = Math.floor((rate * lp) / 100); }
   if (toil.dorm) rate = Math.floor((rate * 8) / Math.max(1, ancOf(col, 'dormantH') || 8));   // dormancy: dormantH hours, not 8
   const w = job.work++;
   satisfy(col, 'rest', Math.floor((rate * (w + 1)) / TICKS_PER_HOUR) - Math.floor((rate * w) / TICKS_PER_HOUR));
@@ -586,11 +591,11 @@ function provablyCold(s, z, comp, T, out, cx, cy) {
   }
   return v === 1;
 }
-export function nearestWarm(s, col) {
+export function nearestWarm(s, col, T = seekTempOf(col)) {
   const Wm = PEOPLE.warmth, c = colTile(col), cx = tx(c), cy = ty(c);
   // the ring of radius r in row order (dy, then dx), as the full square filtered to the ring visited it; the
   // component test (cheap) before the temperature (PERF2: the same tile is found)
-  const z = col.z | 0, comp = compOf(s, c, 0), T = seekTempOf(col);
+  const z = col.z | 0, comp = compOf(s, c, 0);
   if (comp === 0) return -1;
   const out = outdoorTemp(s.tick, s);   // v0.9.2: once per scan, not per tile (the scan reads up to 81 x 81 tiles)
   if (provablyCold(s, z, comp, T, out, cx, cy)) return -1;   // v0.9.4: nothing warm within reach of this block
@@ -605,17 +610,52 @@ export function nearestWarm(s, col) {
   }
   return -1;
 }
-export function seekWarmthJob(s, col) {
+/**
+ * Where a cold colonist goes: a warm tile (v0.9 HEAT: or a heated room out of the ring); else, standing in the cold, the
+ * nearest place that at least stops it (a small room with one fire in a frost: 10 to 13 C), where they stay longer.
+ */
+function warmPlace(s, col) {
   let i = nearestWarm(s, col);
-  if (i < 0 && heat2On()) i = nearestWarmRoom(s, col);   // v0.9 HEAT: never stranded beside a heated room out of the ring
-  if (i < 0) return null;
-  return makeJob('seekWarmth', i, [T.goto(i), { t: 'warm', n: 2 * TICKS_PER_HOUR }], { need: true });
+  if (i < 0 && heat2On()) i = nearestWarmRoom(s, col);
+  if (i >= 0) return { i, h: 2 };
+  const T = warmBelow(col);
+  return tempAt(s, colTile(col)) < T && (i = nearestWarm(s, col, T)) >= 0 ? { i, h: 8 } : null;
+}
+export function seekWarmthJob(s, col) {
+  const p = warmPlace(s, col);
+  return p && makeJob('seekWarmth', p.i, [T.goto(p.i), { t: 'warm', n: p.h * TICKS_PER_HOUR }], { need: true });
 }
 registerToil('warm', (s, col, job, toil) => {
   if (++job.work < toil.n && col.need[NEED.warmth] < PEOPLE.warmth.seekTo * FIX) return RUN;
   addThought(s, col, 'warmed_up');
   return NEXT;
 });
+
+// ---- A people's own need (sky, damp, heat; 4.2) ----------------------------------------------------------------
+/** The nearest reachable free tile with a source of extra need `id` (ring scan on their level, then on the ground), or -1. */
+export function nearestSource(s, col, id) {
+  if (id === 'heat') return heatSpot(s, col);
+  const c = colTile(col), cx = tx(c), cy = ty(c), comp = compOf(s, c, 0), R = PEOPLE.xneed.seekR;
+  if (comp === 0) return -1;
+  for (const z of new Set([col.z | 0, zS])) for (let r = 0; r <= R; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx += dy === -r || dy === r ? 1 : 2 * r) {
+    if (!inB(cx + dx, cy + dy)) continue;
+    const i = idx(cx + dx, cy + dy, z);
+    if (passTile(s, i) && (i === c || s.rt.occ[i] < 0) && sourceAt(s, i, id) && compOf(s, i, 0) === comp) return i;
+  }
+  return -1;
+}
+export function seekNeedJob(s, col, below) {
+  if (!p2Of(col)) return null;
+  const X = PEOPLE.xneed;
+  for (const id of extraNeeds(col)) {
+    const v = xneedOf(col, id);
+    if (v === null || v >= below * FIX) continue;
+    const i = nearestSource(s, col, id);
+    if (i >= 0) return makeJob('seekNeed', -1, [T.goto(i), { t: 'refill', id, n: X.maxH * TICKS_PER_HOUR }], { need: true, k: id });
+  }
+  return null;
+}
+registerToil('refill', (s, col, job, toil) => (++job.work >= toil.n || xneedOf(col, toil.id) >= PEOPLE.xneed.seekTo * FIX || !sourceOf(s, col, toil.id) ? NEXT : RUN));
 
 // ---- The hooks ------------------------------------------------------------------------------------------------
 const U = (id) => ((N_().urgent || {})[id] | 0);
@@ -651,6 +691,7 @@ export function urgentHook(s, col) {
 export function scheduleHook(s, col) {
   if (needActive('rest') && sleepHour(s, col) && below(col, 'rest', (N_().schedule || {}).rest || 90)) return sleepJob(s, col);
   if (stage2() && s.colony.ember && s.colony.ember.colId === col.id && col.sched[hourOf(s.tick)] !== SCHED.JOY) { const j = emberJob(s, col); if (j) return j; }
+  if (!sleepHour(s, col)) { const j = seekNeedJob(s, col, PEOPLE.xneed.seekBelow); if (j) return j; }
   if (needActive('joy') && wantsJoy(s, col)) { const j = joyJob(s, col); if (j) return j; }
   return null;
 }
@@ -659,7 +700,7 @@ export function fallbackHook(s, col) {
   if (needActive('food') && below(col, 'food', fb)) { const j = eatJob(s, col); if (j) return j; }
   if (needActive('joy') && lowJoy(col)) { const j = joyJob(s, col); if (j) return j; }
   if (needActive('light') && below(col, 'light', fb) && s.rt.light && s.rt.light[colTile(col)] === 0) { const j = seekLightJob(s, col); if (j) return j; }
-  return null;
+  return seekNeedJob(s, col, PEOPLE.xneed.idleBelow);
 }
 /** Stop work when an urgent need has a job waiting (never cuts need or break jobs short). */
 export function interruptHook(s, col) {
@@ -745,7 +786,7 @@ export function coldPeople(s) {
     else if (col.drafted) reason = 'drafted';
     else if (t >= seekTempOf(col)) reason = 'warming';
     else if (!low) reason = 'working';
-    else reason = nearestWarm(s, col) >= 0 || (heat2On() && nearestWarmRoom(s, col) >= 0) ? 'seeking' : 'noWarmPlace';
+    else reason = warmPlace(s, col) ? 'seeking' : 'noWarmPlace';
     out.push({ id: col.id, temp: t, warmth: w, insul: insulation(col), room: s.rt.room[i] | 0, reason });
   }
   return out;

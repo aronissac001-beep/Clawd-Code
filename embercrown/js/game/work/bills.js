@@ -21,6 +21,7 @@
 // recipe has quality; the material copied from ingredient matFrom).
 
 import { addonOpen, needsNoFuel, extraQualityRolls } from './addons.js';
+import { talentOut, talentQuality } from '../people/talents.js';
 import { idx, tx, ty } from '../core/grid.js';
 import { BUS } from '../core/bus.js';
 import { emit } from '../core/events.js';
@@ -34,6 +35,7 @@ import { colTile } from './reserve.js';
 import { footprint } from '../world/pass.js';
 import { standSpot, reachableFrom } from './windex.js';
 import { rollQuality, skillLevel } from './quality.js';
+import { stepUp } from '../people/effects.js';   // v0.11.2
 import { benchMess, FILTH } from './filth.js';
 import { didDeed } from '../people/coldeeds.js';
 /** C4.4: trade.js sets mint(s, n) -> bool (struck coins into the coffer); a hook, since importing trade.js here makes an import cycle. */
@@ -273,13 +275,15 @@ function spawnProducts(s, r, mats, col, b, x, y) {
       for (let k = 0; k < (o.n | 0); k++) {
         let q = r.quality && col ? rollQuality(s, r.skill ? skillLevel(col, r.skill) : 0, b.lvl | 0 || 1) : 1;
         if (r.quality && col) for (let e = extraQualityRolls(s, b); e > 0; e--) q = Math.max(q, rollQuality(s, r.skill ? skillLevel(col, r.skill) : 0, b.lvl | 0 || 1));   // Z2: the ember forge
+        if (r.quality && r.skill && col) q = talentQuality(s, col, r.skill, q, () => rollQuality(s, skillLevel(col, r.skill), b.lvl | 0 || 1));   // v0.11.2
+        if (r.quality && r.skill && col) q = stepUp(s, col, r.skill, q);   // v0.11.2: a Craftmaster, a Great Anvil
         const id = spawn(s, o.k, m, q, 1, x, y, { maker: col ? col.id : null, z: b.z | 0 });
         emit(s, 'crafted', { itemId: id, k: o.k, q, colId: col ? col.id : null });
         if (q >= 4 && col) emit(s, 'masterwork', { itemId: id, colId: col.id });
       }
     } else {
       if (o.k === 'coins' && BILL_HOOKS.mint && BILL_HOOKS.mint(s, o.n | 0)) { emit(s, 'crafted', { itemId: null, k: o.k, q: 0, colId: col ? col.id : null }); continue; } // C4.4: struck coins go to the coffer (only once a treasury exists)
-      const id = spawn(s, o.k, m, 0, o.n | 0, x, y, { z: b.z | 0 });
+      const id = spawn(s, o.k, m, 0, talentOut(s, col, r, o.k, o.n | 0), x, y, { z: b.z | 0 });   // v0.11.2: talents
       emit(s, 'crafted', { itemId: id, k: o.k, q: 0, colId: col ? col.id : null });
       if (r.id === 'butcher' && col) emit(s, 'butchered', { colId: col.id, k: o.k });
     }
