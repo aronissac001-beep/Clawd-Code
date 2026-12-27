@@ -3,7 +3,7 @@
 //   node tools/render-check-power.mjs [--browser=chromium|webkit]
 // Node:
 //   1. 0 undrawn keys: every kit part has a drawer (index.js missingParts); every C8.1 structure (gate POWER, or the Works
-//      signature rows) has a registered struct.<id> key that power.js draws; every Works item draws as item.<kind>, never the
+//      signature rows) has a registered struct.<id> key that power.js (a gauge: machines2.js) draws; every Works item draws as item.<kind>, never the
 //      stone pile;
 //   2. the turning frame: turnFrame gives only 0 and 1 (2 frames), both over a second, and always 0 when still (Reduce motion);
 //   3. palette unchanged: js/engine/art/palette.js is byte-identical to the committed HEAD.
@@ -33,10 +33,11 @@ function installReg(flags) { C.installContent({ reg: buildRegistry(ENTRIES, { fl
 const K = await import('../js/engine/art/keys.js');
 const I = await import('../js/engine/art/index.js');
 const PW = await import('../js/engine/art/power.js');
+const GAUGES = new Set((await import('../js/engine/art/machines2.js')).MACH_STRUCTS.map((r) => 'struct.' + r[0]));   // the gauges and gates have their drawer there
 const WORKS_TECH = new Set(['axles', 'treadwheel', 'triphammer', 'sawmill', 'lenses', 'alchemy', 'blasting', 'printing', 'broadsheets', 'brass']);
 const defs = C.all('structure').filter((d) => d.gate === 'POWER' || WORKS_TECH.has(d.tech));
 const items = C.all('item').filter((d) => d.gate === 'POWER');
-const sNo = defs.filter((d) => !K.hasArtKey('struct.' + d.id) || !PW.hasPowerDrawer('struct.' + d.id)).map((d) => 'struct.' + d.id);
+const sNo = defs.filter((d) => !K.hasArtKey('struct.' + d.id) || !(PW.hasPowerDrawer('struct.' + d.id) || GAUGES.has('struct.' + d.id))).map((d) => 'struct.' + d.id);
 const iNo = items.filter((d) => I.itemKeyOf(d.id, d) !== 'item.' + d.id || !PW.hasPowerDrawer('item.' + d.id)).map((d) => `item.${d.id} -> ${I.itemKeyOf(d.id, d)}`);
 const missing = I.missingParts();
 const undrawn = [...missing.map((p) => 'part ' + p), ...sNo, ...iNo];

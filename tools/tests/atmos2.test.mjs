@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { installSim, foundColony } from '../../js/game/core/setup.js';
 import { createColony, initRuntime, stateHash } from '../../js/game/core/state.js';
 import { step } from '../../js/game/core/sim.js';
-import { idx, TER, ctrW, W } from '../../js/game/core/grid.js';
+import { idx, TER, ctrW, W, H } from '../../js/game/core/grid.js';
 import { roomTiles } from '../../js/game/world/rooms.js';
 import { addBuilding } from '../../js/game/core/apply.js';
 import { newColonist, WORK_IDS } from '../../js/game/core/schema.js';
@@ -23,6 +23,7 @@ import * as G from '../../js/game/world/gas.js';
 import { AIR3 } from '../../js/data/flow3.js';
 import { roomAirLine, airLine, weatherLine } from '../../js/ui/atmos2text.js';
 import { moteBudget } from '../../js/engine/render/atmos2fx.js';
+import { WeatherLayer } from '../../js/engine/render/weather.js';
 
 const Z = 2;
 
@@ -122,6 +123,15 @@ test('weather particles are bounded and thin under Battery saver, none under Red
   assert.equal(moteBudget({ w: 4000, h: 4000 }, { wind: 1, reduce: true, battery: false, surface: 1, strategic: false }), 0);
   assert.equal(moteBudget({ w: 4000, h: 4000 }, { wind: 1, reduce: false, battery: false, surface: 0, strategic: false }), 0, 'none underground');
   assert.equal(moteBudget({ w: 4000, h: 4000 }, { wind: 0.05, reduce: false, battery: false, surface: 1, strategic: false }), 0, 'calm');
+});
+
+test('no weather over ground nobody has seen, and it comes there once somebody has', () => {
+  const n = W * H, L = { roof: new Uint8Array(n), terrain: new Uint8Array(n).fill(TER.GRASS), fog: new Uint8Array(n >> 3) }, w = Object.create(WeatherLayer.prototype), open = () => { w.buildBlocks({ L }); return w.blk.reduce((a, b) => a + b, 0); };
+  assert.equal(open(), 0, 'all unseen');
+  w.watchSeen(L, 5); w.maskDirty = w.blkDirty = w.openDirty = false;
+  L.fog[0] = 255; w.watchSeen(L, 5.5); assert.ok(!w.maskDirty, 'looked at once a second');
+  w.watchSeen(L, 6.1); assert.ok(w.maskDirty && w.blkDirty && w.openDirty);
+  assert.equal(open(), 8, 'the eight tiles seen');
 });
 
 test('deterministic through the sim, and a save round trip plays on to the same hash', () => {

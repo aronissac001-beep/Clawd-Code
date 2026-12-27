@@ -258,15 +258,25 @@ export function entryFor(defId, key, getState) {
   };
 }
 /** How far building b's picture stands up over the top of its footprint, in world units (the selection frame goes round it). */
-const STANDS = new Map();
+const STANDS = new Map(), LAID = new Map(), STILL = Object.freeze({ bld: [], col: [], tick: 0, L: {}, rt: {} });   // LAID: the entry each key was registered with last
+/** The first row of canvas c with something in it (its height when there is none). */
+function firstRow(c) {
+  const a = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+  let k = 3; while (k < a.length && a[k] < 128) k += 4;
+  return Math.min(c.height, (k >> 2) / c.width | 0);
+}
 export function standsOver(b) {
   const d = CONTENT.get('structure', b.def), key = d && ART[d.art] ? d.art : `struct.${b.def}`;
   if (!ART[key] || ART[key].kind !== 'struct') return 0;
   const id = `${key}:${b.rot & 1}`, was = STANDS.get(id);
   if (was !== undefined) return was;
-  const sp = kitSprite(key, 2, { rot: b.rot | 0 }), c = sp.c, a = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
-  let k = 3; while (k < a.length && a[k] < 128) k += 4;
-  const up = Math.max(0, sp.ay - ((k >> 2) / c.width | 0) * NPX);
+  const sp = kitSprite(key, 2, { rot: b.rot | 0 }), e = LAID.get(b.def) || LAID.get(d.art);
+  let up = Math.max(0, sp.ay - firstRow(sp.c) * NPX);
+  if (e && e.own && typeof document !== 'undefined') {   // its own drawer (the alchemist's glass, a boiler's stack) may reach higher than the kit's piece
+    const M = 48, c = document.createElement('canvas'), g = (c.width = sp.w, c.height = sp.ay + M, c.getContext('2d'));
+    g.imageSmoothingEnabled = false; g.translate(sp.ax, sp.ay + M);
+    try { e.draw(g, { ...b, x: 0, y: 0, z: -1, st: 'done' }, { time: 0, scale: 2, reduceMotion: true, state: STILL }, STILL); up = Math.max(up, sp.ay + M - firstRow(c)); } catch (_) { /* the kit's height stands */ }
+  }
   STANDS.set(id, up);
   return up;
 }
@@ -325,7 +335,7 @@ function progressOf(b) {
  */
 export function installKit(registerArt, registerTileArt = null, opts = {}) {
   const done = [];
-  const laid = new Map(), put0 = registerArt; registerArt = (k, e) => { laid.set(k, e); put0(k, e); };   // v0.11.0 MART: the last entry of each key, for installModern to wrap
+  const put0 = registerArt; registerArt = (k, e) => { LAID.set(k, e); put0(k, e); };   // v0.11.0 MART: the last entry of each key, for installModern to wrap
   for (const d of CONTENT.all('structure')) {
     const meta = d.art && artMeta(d.art);
     if (!meta || (meta.kind !== 'struct' && meta.kind !== 'floor')) {
@@ -346,7 +356,7 @@ export function installKit(registerArt, registerTileArt = null, opts = {}) {
   // ---- v0.10.3 AART: the alchemist's bench shows what is in its retort ----
   installAlchemy2(registerArt, entryFor, opts.state, artMeta);
   // ---- v0.11.0 MART: the nine machines of the modern age, motors on the older ones, wire over walls ----
-  installModern(registerArt, entryFor, opts.state, artMeta, (k) => laid.get(k));
+  installModern(registerArt, entryFor, opts.state, artMeta, (k) => LAID.get(k));
   if (registerTileArt) {
     registerTileArt('rock', (g, x, y, t) => { paintRockTile(g, x, y, t.mask, t.mat, t.known, t.detail); if (t.known && t.ore) paintOreGlint(g, x, y, t.ore, t.detail, t.mask); return true; });
     registerTileArt('rough', (g, x, y, t) => { paintMinedFloor(g, x, y, t.mat, t.detail, !!t.rubble); return true; });

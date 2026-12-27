@@ -30,7 +30,7 @@
 // Costs: one drawImage per burning tile plus 3 smoke puffs; precipitation draws a sparse hashed set
 // of open-sky tiles (1 in 3 for rain, 1 in 4 for snow); the cast is one drawImage of a W x H mask.
 // No per-frame allocation once warm.
-import { TILE, W, H, PLANE, TER, ROOF } from '../../game/core/grid.js';
+import { TILE, W, H, PLANE, TER, ROOF, getBit } from '../../game/core/grid.js';
 import { seasonOf } from '../../game/core/time.js';
 import { TICKS_PER_DAY, TICKS_PER_MIN } from '../../game/core/time.js';
 import { on as onEvent } from '../../game/core/events.js';
@@ -40,7 +40,7 @@ import { fxLayout, fxTint, fxSheet, noiseField, cloudSheet, fogSheet, rainSheet,
 import { ATMOS } from './atmos.js';
 import { weatherKind } from '../../game/world/weather.js';
 // ---- v0.9 ATM (atmospherics) ----
-import { drawHaze, drawMotes, fogBoost } from './atmos2fx.js';
+import { drawHaze, drawMotes, fogBoost, underSky } from './atmos2fx.js';
 
 const T = TILE;
 const NAT = new Uint8Array(32);
@@ -271,11 +271,21 @@ export class WeatherLayer {
   }
   setState() {
     this.maskDirty = true; this.maskKind = ''; this.fire = null; this.blk = null;
-    this.openDirty = true; this.openAt = -1e9; this.groundDirty = true; this.groundKey = -1; this.job = -1;
+    this.openDirty = true; this.openAt = -1e9; this.seenAt = -1e9; this.groundDirty = true; this.groundKey = -1; this.job = -1;
     this.cloudS.ok = false; this.fogS.ok = false; this.mistS.ok = false; this.groundS.ok = false; this.groundB.ok = false;
     this.sp.on.fill(0); this.fp.n = 0; this.fp.t.fill(-1e9);
   }
   markTile() { this.maskDirty = true; this.blkDirty = true; this.openDirty = true; this.groundDirty = true; }
+  /** Ground seen for the first time comes under the weather (looked at once a second). */
+  watchSeen(L, t) {
+    if (!L.fog || Math.abs(t - this.seenAt) < 1) return;
+    this.seenAt = t;
+    if (!this.seen || this.seen.length !== L.fog.length) this.seen = new Uint8Array(L.fog.length);
+    const S = this.seen, F = L.fog;
+    let k = 0;
+    while (k < F.length && F[k] === S[k]) k++;
+    if (k < F.length) { S.set(F); this.maskDirty = this.blkDirty = this.openDirty = true; }
+  }
   dispose() { if (this.unsubL) this.unsubL(); this.unsubL = null; }
   /** Render-only xorshift (never the sim RNG). */
   rnd() { const R = this.rs; let x = R[0]; x ^= x << 13; x ^= x >>> 17; x ^= x << 5; R[0] = x; return x & 0xffff; } // 0-65535 (a Smi; the state lives in a typed array: no boxing)
@@ -285,7 +295,7 @@ export class WeatherLayer {
     if (!this.blk || this.blk.length !== bw * bh) this.blk = new Uint8Array(bw * bh);
     const B = this.blk, L = s.L;
     B.fill(0);
-    for (let i = 0; i < W * H; i++) if (L.roof[i] === ROOF.OPEN && L.terrain[i] !== TER.ROCK) { const x = i % W, y = (i / W) | 0; B[((y / BLK) | 0) * bw + ((x / BLK) | 0)]++; }
+    for (let i = 0; i < W * H; i++) if (underSky(L, i)) { const x = i % W, y = (i / W) | 0; B[((y / BLK) | 0) * bw + ((x / BLK) | 0)]++; }
     this.blkDirty = false;
   }
   /** The open-sky mask and the cavern mist mask (water and ember tiles and their neighbours), 1 px per tile. */
@@ -297,10 +307,10 @@ export class WeatherLayer {
     const d = this.openImg.data, m = this.mistImg.data, L = s.L, fl = L.fluid;
     let mn = 0;
     for (let i = 0; i < W * H; i++) {
-      const t = L.terrain[i], o = L.roof[i] === ROOF.OPEN && t !== TER.ROCK;
+      const t = L.terrain[i], o = underSky(L, i);
       d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = 255; d[i * 4 + 3] = o ? 255 : 0;
       let wet = 0;
-      if (t !== TER.ROCK) {
+      if (t !== TER.ROCK && !(L.fog && !getBit(L.fog, i))) {
         const x = i % W, y = (i / W) | 0;
         for (let dy = -1; dy <= 1 && !wet; dy++) for (let dx = -1; dx <= 1; dx++) {
           const u = x + dx, v = y + dy;
@@ -510,7 +520,7 @@ export class WeatherLayer {
         for (let k = 0; k < SPLASH_MAX; k++) if (!SP.on[k]) { e = k; break; }
         if (e < 0) { SP.acc = 0; break; }
         const x = tx0 + ((this.rnd() * tw) >> 16), y = ty0 + ((this.rnd() * th) >> 16), i = y * W + x, tt = L.terrain[i];
-        if (L.roof[i] !== ROOF.OPEN || tt === TER.ROCK) continue;
+        if (!underSky(L, i)) continue;
         const water = tt === TER.SHALLOW || tt === TER.DEEP || (fl && (fl[i] & 7) > 1);
         SP.on[e] = 1; SP.k[e] = water ? 1 : 0; SP.t[e] = t; SP.any = 1;
         SP.x[e] = x * T + 4 + ((this.rnd() * 24) >> 16); SP.y[e] = y * T + 6 + ((this.rnd() * 22) >> 16);
@@ -537,8 +547,7 @@ export class WeatherLayer {
     const d = this.maskImg.data, L = s.L;
     const hex = parseInt(c[0].slice(1), 16), r = (hex >> 16) & 255, gg = (hex >> 8) & 255, b = hex & 255, a = Math.round(c[1] * 255);
     for (let i = 0; i < W * H; i++) {
-      const open = L.roof[i] === ROOF.OPEN && L.terrain[i] !== TER.ROCK;
-      d[i * 4] = r; d[i * 4 + 1] = gg; d[i * 4 + 2] = b; d[i * 4 + 3] = open ? a : 0;
+      d[i * 4] = r; d[i * 4 + 1] = gg; d[i * 4 + 2] = b; d[i * 4 + 3] = underSky(L, i) ? a : 0;
     }
     this.maskG.putImageData(this.maskImg, 0, 0);
     this.maskKind = kind; this.maskDirty = false;
@@ -556,6 +565,7 @@ export class WeatherLayer {
     this.st.drops = 0; this.st.fog = 0; this.st.mist = 0; this.st.precip = 0;
     const t = ctx.time || 0, surf = A.surface !== 0;
     const sm = g.imageSmoothingEnabled; g.imageSmoothingEnabled = false;
+    if (s.L) this.watchSeen(s.L, t);
     if (s.L && s.L.roof && this.openDirty && t - this.openAt > 1) { this.buildOpen(s); this.openAt = t; }
     // fog: the sim's fog plus a cosmetic morning mist on calm days, burnt off by 10:00
     let fog = A.fog;
@@ -629,7 +639,7 @@ export class WeatherLayer {
       for (let y = by * BLK; y < Math.min(H, by * BLK + BLK); y++) for (let x = bx * BLK; x < Math.min(W, bx * BLK + BLK); x++) {
         const i = y * W + x, hv = hash(i);
         if (hv % every) continue;
-        if (L.roof[i] !== ROOF.OPEN || L.terrain[i] === TER.ROCK) continue;
+        if (!underSky(L, i)) continue;
         const ph = calm ? ((hv >> 8) & 31) / 32 : ((t * fall) / T + ((hv >> 8) & 255) / 255) % 1;
         const dx = rain ? 0 : Math.round(Math.sin(t * 1.3 + (hv & 31)) * 3) * 2;
         const px = x * T + (((hv >> 4) & 7) * 4) + dx, py = y * T + Math.round((ph * (T - sh)) / 2) * 2;

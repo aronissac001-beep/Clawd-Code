@@ -30,6 +30,7 @@ import { STONES, DEPOSITS } from '../../data/worldgen.js';
 import { PAL, RAMP, STONE_RAMP } from '../art/palette.js';
 import { seasonTile, seasonGround } from './weather.js';
 import { ATMOS } from './atmos.js';
+import { hash2 } from '../rng.js';
 import { snowEdge } from '../art/ground.js';
 // ---- v0.9 SEA (seasons you can see and feel) ----
 import { seasons2On, packOf } from '../../game/world/weather.js';
@@ -93,7 +94,7 @@ export const WET_ON = 0.5, WET_OFF = 0.3;
 /** Set the look paintTerrain uses outside a layer (benches, contact sheets): season 0-3, wet 0 | 1. A layer resets it. */
 export function setPaintLook(season, wet, cover = -1) { SEASON = season | 0; WET = wet ? 1 : 0; COVER = cover | 0; }
 // v0.9 SEA: the snow cover the chunks paint while SEASONS2 is on (from the sim's snowpack, world/seasons2.js):
-// -1 the legacy look (snow exactly in Deepcold), 0 bare, 1 a patchy dusting (3 tiles in 5 by a hash), 2 full cover.
+// -1 the legacy look (snow exactly in Deepcold), 0 bare, 1 a patchy dusting (about 3 tiles in 5), 2 full cover.
 // Deepcold with no cover yet paints the Ashfall brown; Thaw keeps the snow until it has melted; Ashfall paints leaf
 // litter under grown trees. Static pixels baked into the chunks (Reduce motion and Battery saver need nothing more);
 // a change rebakes the held chunks in place one per frame, like the season.
@@ -104,7 +105,13 @@ export function coverNow(s) {
   const p = packOf(s);
   return p >= SEA2.pack.deep ? 2 : p >= SEA2.pack.light ? 1 : 0;
 }
-const dust = (x, y) => ((((x * 73856093) ^ (y * 19349663)) >>> 0) % 5) < 3;
+/** A light cover lies in patches a few tiles wide (about 3 tiles in 5), not on every other tile like a chessboard. */
+const DUST = 4, soft = (f) => f * f * (3 - 2 * f);
+function dust(x, y) {
+  const u = Math.floor(x / DUST), v = Math.floor(y / DUST), fx = soft(x / DUST - u), fy = soft(y / DUST - v);
+  const a = hash2(u, v, 77), b = hash2(u + 1, v, 77), c = hash2(u, v + 1, 77), d = hash2(u + 1, v + 1, 77);
+  return (a + (b - a) * fx) * (1 - fy) + (c + (d - c) * fx) * fy + (hash2(x, y, 78) - 0.5) * 0.2 > 0.45;
+}
 /** Is tile (x, y) under snow in the look being painted? */
 const snowAt = (x, y) => (COVER < 0 ? SEASON === 3 : COVER === 2 || (COVER === 1 && dust(x, y)));
 /** The season overlay look of a tile: 3 under snow, else the season (Deepcold without snow: the Ashfall brown). */
@@ -285,7 +292,7 @@ export function paintTerrain(g, s, pal, x0, y0, w, h, detail = true) {
       if (COVER >= 0 && SEASON === 2 && detail && seasonGround(t) && underTree(L, x, y)) { if (sc) g.drawImage(sc, bx, by, T, T); sc = null; paintLitter(g, x, y, bx, by); }
       // W7.2: Deepcold drift on a thinner cover toward a denser neighbour (sides, and corners no side covers),
       // composited with the cover into one cached canvas
-      if (sc && snowy && detail) {
+      if (detail && (snowy ? sc : COVER === 1 && seasonGround(t))) {   // (bare ground beside a patch takes its ragged edge too)
         const k = snowKind(L, i);
         let mask = 0;
         if (k) for (let d = 0; d < 8; d++) {
@@ -293,7 +300,7 @@ export function paintTerrain(g, s, pal, x0, y0, w, h, detail = true) {
           if (nx >= 0 && ny >= 0 && nx < W && ny < H && snowKind(L, ny * W + nx) < k) mask |= 1 << d;
         }
         mask = (mask & 15) | (mask & 16 && !(mask & 3) ? 16 : 0) | (mask & 32 && !(mask & 6) ? 32 : 0) | (mask & 64 && !(mask & 12) ? 64 : 0) | (mask & 128 && !(mask & 9) ? 128 : 0);
-        if (mask) sc = snowEdge(mask, sc, `${sv}:${k}`);
+        if (mask) sc = snowEdge(mask, sc, `${sv}:${snowy ? k : 'b' + lk}`);
       }
       if (sc) g.drawImage(sc, bx, by, T, T);
     }
