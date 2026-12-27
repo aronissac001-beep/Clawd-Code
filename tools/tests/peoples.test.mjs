@@ -13,9 +13,9 @@ const { installSim, foundColony, findSite } = await import('../../js/game/core/s
 const { tick } = await import('../../js/game/core/sim.js');
 const { FIX, SKILL_IDS } = await import('../../js/game/core/schema.js');
 const { TICKS_PER_HOUR, TICKS_PER_DAY } = await import('../../js/game/core/time.js');
-const { stateHash } = await import('../../js/game/core/state.js');
+const { stateHash, initRuntime } = await import('../../js/game/core/state.js');
 const { addBuilding } = await import('../../js/game/core/apply.js');
-const { idx, ROOF, TER } = await import('../../js/game/core/grid.js');
+const { idx, ROOF, TER, PLANE } = await import('../../js/game/core/grid.js');
 const { completeBuilding } = await import('../../js/game/work/construct.js');
 const { spawn } = await import('../../js/game/work/items.js');
 const { rebuildFromJobs } = await import('../../js/game/work/reserve.js');
@@ -204,6 +204,23 @@ test('extra needs: oracle, a Thornwake with no sky for 2 days has the -4 thought
   assert.equal(N.sourceOf(s, kf, 'heat'), !!N.heatNear(s, tileOf(kf), 3));
   assert.ok(N.heatNear(s, tileOf(kf), 3), 'the lit Hearth warms within 3 tiles');
   assert.ok(N.xneedRate(s, tf, 'damp') < 0, 'damp falls away from water');
+});
+
+test('heat: any fire that warms a room keeps a Kilnfolk warm, and they walk to it from another level', () => {
+  for (const id of ['hearth', 'campfire', 'brazier', 'hearthfire', 'hearthniche', 'stove', 'forge', 'kiln', 'glassworks']) assert.ok(N.hotDef(id), id);
+  for (const id of ['wall', 'bed', 'torch', 'soapworks', 'alchemist']) assert.ok(!N.hotDef(id), id);
+  const s = foundColony({ seed: 'F-W42', name: 'Deep', d: 20 });
+  const p = centrePlaza(s), z = s.col[0].z | 0, g = addBuilding(s, 'brazier', p.x, p.y, 0, null, { st: 'done', z });
+  g.fuel = 3 * 14400; s.rt.dirty.light = true;
+  // a room on the level below, three tiles off, with a stair up
+  const at = (x, y, k) => idx(x, y, k), x = p.x + 4, y = p.y;
+  for (let dx = 0; dx < 3; dx++) s.L.terrain[at(x + dx, y, z - 1)] = TER.ROUGH;
+  s.L.terrain[at(x, y, z - 1)] = TER.STAIR_U; s.L.terrain[at(x, y, z)] = TER.STAIR_D;
+  initRuntime(s);
+  const kf = s.col[0]; kf.anc = 'kilnfolk'; kf.need.length = 5; N.ensureXNeeds(kf, 0); kf.x = (x + 2.5) * 32; kf.y = (y + 0.5) * 32; kf.z = z - 1;
+  const i = J.heatSpot(s, kf);
+  assert.equal((i / PLANE) | 0, z, 'beside the brazier on the level above');
+  assert.ok(N.sourceAt(s, i, 'heat'));
 });
 
 test('comfort band: Warmth and the heat thoughts follow comfortC (Emberkin [18, 35], Tarnfolk [6, 22])', () => {

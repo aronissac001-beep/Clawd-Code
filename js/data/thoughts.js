@@ -175,7 +175,7 @@ export const DATA = {
     { id: 'drying_out', label: 'Drying out', value: -3, durationH: 0, tags: ['need'] },
     { id: 'parched_skin', label: 'Parched skin', value: -8, durationH: 0, tags: ['need'], text: 'Tarnfolk must stay damp: a pool, a bath or rain.' },
     { id: 'core_cooling', label: 'Core cooling', value: -3, durationH: 0, tags: ['need'] },
-    { id: 'ember_guttering', label: 'Ember guttering', value: -8, durationH: 0, tags: ['need'], text: 'Kilnfolk need a fire near: a forge, kiln or a Great fire.' },
+    { id: 'ember_guttering', label: 'Ember guttering', value: -8, durationH: 0, tags: ['need'], text: 'Kilnfolk need a fire near: a brazier, a fireplace, a forge or a kiln.' },
     // quirks of a people
     { id: 'snug_burrow', label: 'Snug as a burrow', value: 3, durationH: 0, tags: ['room', 'ancestry'], text: 'Murrow: a room of nine tiles or fewer.' },
     { id: 'hall_too_wide', label: 'The hall is too wide', value: -3, durationH: 0, tags: ['room', 'ancestry'], text: 'Murrow: a grand hall feels like open ground.' },

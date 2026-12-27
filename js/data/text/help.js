@@ -157,6 +157,10 @@ export const WHATSNEW_TEXT = Object.freeze({
     cold110: { title: 'Cold stores, fields underground', how: 'A chiller in the wall of a store keeps food for months. An electric heater warms a room with no smoke. Under a grow lamp crops grow in caves and all winter, and a compressor keeps deep rooms fresh. Look in Build, Machines, Modern.' },
     desk110: { title: 'Rules, canisters and sparks', how: 'A control desk keeps rules: when this happens, do that. Pick a ready-made one. The Alchemist\'s bench fills canisters for machines, and a sprayer puts any mixture into a room: gas a corridor of raiders. An arc tower strikes foes by itself.' },
     older110: { title: 'What older holds keep', how: 'Nothing you built needs current, and lights need none. Food kept at 0 to 4 C now lasts five times as long in every hold, ice houses too. A bill that keeps 2 of a thing counts every spare one, wherever it lies. No new machine starts a fire by itself.' },
+    gear112: { title: 'Tools and talents count', how: 'The tools in your stores are lent to the people who do that work: the Gear page shows who has what. Heavy armour slows its wearer, and every talent, weapon, people and type of city now does what its text says.' },
+    trade112: { title: 'Trading is one sheet', how: 'It opens on the goods. A chip says what is cheap or dear, your offer stays in view at the foot, and you can ask for a better price before you agree.' },
+    ore112: { title: 'Ore for a waiting bill', how: 'A bill that waits for ore now has buttons: go to the ore you know of, mine all of it, or prospect on the level where that ore is found.' },
+    older112: { title: 'What older holds keep', how: 'Nothing you built is lost. Those outside now feel rain, heat and storms, people with nothing to do gather at the fire, and herds move on after a while. A brazier or fireplace no longer sets the house it warms on fire.' },
   }),
 });
 

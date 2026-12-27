@@ -178,84 +178,84 @@
  },
  "ms": 270037,
  "rebaselined": {
-  "commit": "31a6690",
+  "commit": "3e8d414",
   "dirty": false,
   "date": "2026-12-27",
-  "note": "v0.11.2: wild herds past the wild limit walk off the map every second morning (herds came for months and never left)",
+  "note": "v0.11.2: tools in the stores are lent to workers and heavy armour, roads, beds and talents act as their texts say; rain, heat and wind are felt; the freezing go to a room that stops the cold; wood without a material builds; any warm fire serves a Kilnfolk",
   "hour": {
    "tick": 676229,
-   "hash": "3617bb9d5484325f",
+   "hash": "0b90986a1a05648c",
    "moods": [
     {
      "id": 1,
      "name": "Isolde Dunmore",
-     "mood": 5018,
+     "mood": 5055,
      "dead": false
     },
     {
      "id": 2,
      "name": "Cade Thorne",
-     "mood": 4116,
+     "mood": 4210,
      "dead": false
     },
     {
      "id": 3,
      "name": "Juno Thorne",
-     "mood": 4375,
+     "mood": 4473,
      "dead": false
     },
     {
      "id": 6,
      "name": "Fenwick Ravel",
-     "mood": 3721,
+     "mood": 3808,
      "dead": false
     },
     {
      "id": 7,
      "name": "Rowena Pellam",
-     "mood": 4730,
+     "mood": 4855,
      "dead": false
     },
     {
      "id": 9,
      "name": "Saelor Willowmere",
-     "mood": 5162,
+     "mood": 5275,
      "dead": false
     },
     {
      "id": 10,
      "name": "Cade Coldwater",
-     "mood": 4020,
+     "mood": 4051,
      "dead": false
     },
     {
      "id": 11,
      "name": "Lirra Ashbough",
-     "mood": 5270,
+     "mood": 5296,
      "dead": false
     },
     {
      "id": 12,
      "name": "Saffi Thorne",
-     "mood": 4423,
+     "mood": 4482,
      "dead": false
     },
     {
      "id": 14,
      "name": "Maren Thorne",
-     "mood": 4417,
+     "mood": 4511,
      "dead": false
     },
     {
      "id": 15,
      "name": "Bramm Emberdelve",
-     "mood": 4799,
+     "mood": 4849,
      "dead": false
     },
     {
      "id": 16,
      "name": "Szara Smokeborn",
-     "mood": 4797,
+     "mood": 4866,
      "dead": false
     },
     {
@@ -267,18 +267,18 @@
     {
      "id": 21,
      "name": "Szara Ashfang",
-     "mood": 4997,
+     "mood": 5041,
      "dead": false
     }
    ]
   },
   "day": {
    "tick": 690029,
-   "hash": "fa69153e6af6768c"
+   "hash": "b340f1b50bd91b8b"
   },
   "day2": {
    "tick": 704429,
-   "hash": "0b05054a0716cdac"
+   "hash": "cafa664bc80bdbc9"
   },
   "checks": {
    "reloadAtHourSameDayHash": true,

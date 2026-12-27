@@ -338,10 +338,12 @@ test('MODERN ships on, its switches are gone, and the Guide\'s links hold', () =
   for (const a of GUIDE.articles) for (const k of a.see || []) assert.ok(GUIDE.articles.some((q) => q.id === k) || def(k.split('.')[0], k.split('.')[1]), `${a.id} -> ${k}`);
 });
 
-test('What is new: four cards of v0.11.0', () => {
-  const set = DECK.filter((c) => c.set === 'v0110').map((c) => c.id);
-  assert.deepEqual(set, ['current110', 'cold110', 'desk110', 'older110']);
-  for (const id of set) { const x = WHATSNEW_TEXT.cards[id]; assert.ok(x && x.title && x.how.length > 60 && x.how.length <= 260, `${id}: ${x && x.how.length}`); }
+test('What is new: four cards each of v0.11.0 and v0.11.2', () => {
+  for (const [v, want] of [['v0110', ['current110', 'cold110', 'desk110', 'older110']], ['v0112', ['gear112', 'trade112', 'ore112', 'older112']]]) {
+    const set = DECK.filter((c) => c.set === v).map((c) => c.id);
+    assert.deepEqual(set, want);
+    for (const id of set) { const x = WHATSNEW_TEXT.cards[id]; assert.ok(x && x.title && x.how.length > 60 && x.how.length <= 260, `${id}: ${x && x.how.length}`); }
+  }
 });
 
 const FX = new URL('../fixtures/v17-w15-modern.json', import.meta.url);

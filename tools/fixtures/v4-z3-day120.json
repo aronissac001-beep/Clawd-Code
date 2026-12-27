@@ -229,13 +229,13 @@
  },
  "ms": 768828,
  "rebaselined": {
-  "commit": "31a6690",
+  "commit": "3e8d414",
   "dirty": false,
   "date": "2026-12-27",
-  "note": "v0.11.2: wild herds past the wild limit walk off the map every second morning (herds came for months and never left); a child's death on the second day is felt (My child died -15, A child of the hold died -8)",
+  "note": "v0.11.2: tools in the stores are lent to workers and heavy armour, roads, beds and talents act as their texts say; rain, heat and wind are felt; the freezing go to a room that stops the cold; wood without a material builds; any warm fire serves a Kilnfolk",
   "hour": {
    "tick": 1732200,
-   "hash": "f8c678d4777adf12",
+   "hash": "1b22831e33a64f2c",
    "moods": [
     {
      "id": 1,
@@ -367,11 +367,11 @@
   },
   "day": {
    "tick": 1746000,
-   "hash": "977702aa3f3a5370"
+   "hash": "f9fbad6ef16354a0"
   },
   "day2": {
    "tick": 1760400,
-   "hash": "097e4a3270ad51e4"
+   "hash": "2b10fcb148ede547"
   },
   "checks": {
    "reloadAtHourSameDayHash": true,

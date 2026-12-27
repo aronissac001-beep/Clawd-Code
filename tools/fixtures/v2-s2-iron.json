@@ -91,13 +91,13 @@
  },
  "ms": 13430,
  "rebaselined": {
-  "commit": "e833e38",
-  "dirty": true,
+  "commit": "3e8d414",
+  "dirty": false,
   "date": "2026-12-27",
-  "note": "v0.11.0: deeds count toward the modern technologies too (Grow lamps by harvests, Arc works by siege shots); food at 0 to 4 C keeps five times as long",
+  "note": "v0.11.2: tools in the stores are lent to workers and heavy armour, roads, beds and talents act as their texts say; rain, heat and wind are felt; the freezing go to a room that stops the cold; wood without a material builds; any warm fire serves a Kilnfolk",
   "hour": {
    "tick": 121214,
-   "hash": "51acae12cdc45fac",
+   "hash": "97adfaa350ec2955",
    "moods": [
     {
      "id": 1,
@@ -108,13 +108,13 @@
     {
      "id": 2,
      "name": "Cade Thorne",
-     "mood": 4989,
+     "mood": 4814,
      "dead": false
     },
     {
      "id": 3,
      "name": "Juno Thorne",
-     "mood": 4818,
+     "mood": 4613,
      "dead": false
     },
     {
@@ -127,7 +127,7 @@
   },
   "day": {
    "tick": 135014,
-   "hash": "072872204396bdfa"
+   "hash": "2ec8bc28ce5cccbe"
   },
   "checks": {
    "reloadAtHourSameDayHash": true,
