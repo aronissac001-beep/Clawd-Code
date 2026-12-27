@@ -496,12 +496,29 @@ export function mountShell(root, api) {
     if (t.open === 'letter') { letters.openNewest(); return; }
     if (t.open === 'demand') { openDemand(ctx, letterHooks); return; }
     if (t.open === 'trade') { openTrade(ctx); return; }
+    if (t.open === 'justice') { openColony(ctx, 'Justice'); return; }
     if (t.open === 'work') { openColony(ctx, $t('shell.work')); return; }
     if (t.open === 'colony') { openColony(ctx, $t('shell.people')); return; }
     if (t.open === 'stock') { openColony(ctx, $t('shell.stock')); return; }
     if (t.open === 'build') { openPanel('build'); }
     if (t.open === 'idle') { openIdle(ctx); }
     if (t.open === 'research') { openColony(ctx, $t('hold.tab.research')); }   // v0.10 TREE
+  }
+  /** Every alert as a row that goes where its icon would: the rail shows three, the rest wait behind "+N". */
+  function openAlerts() {
+    ctx.openSheet($t('shell.needsYou'), (el) => {
+      const list = tracker.list();
+      if (!list.length) el.append(h('p.ec-note', { text: $t('shell.nothingNeedsYou') }));
+      for (const a of list) {
+        const az = alertZ(a), b = h('button.ec-row', { type: 'button', 'data-act': 'alert-row', 'data-alert': a.id || a.icon },
+          h('span', { html: icon(a.icon), 'aria-hidden': 'true', style: { flex: 'none', width: '24px', display: 'inline-flex', color: a.tone === 'bad' ? 'var(--bad-text, #ff8a7a)' : 'var(--brass-hi)' } }),
+          h('span', { style: { display: 'flex', flexDirection: 'column', gap: '2px', flex: '1 1 auto', minWidth: '0' } },
+            h('span.ec-row-n', { text: a.text + (az !== null && !a.text.includes(levelWord(az)) ? ' \u00b7 ' + levelWord(az) : '') }), a.why ? h('span.ec-row-help', { text: a.why }) : null),
+          a.target ? h('span', { html: icon('chev'), 'aria-hidden': 'true', style: { flex: 'none', display: 'inline-flex' } }) : null);
+        onTap(b, () => { closeSheet(); alertGo(a); });
+        el.append(b);
+      }
+    });
   }
   function renderAlerts(force = true) {
     const list = ruin.on ? [] : (api.demo && api.demo.alerts) || tracker.list();
@@ -526,7 +543,7 @@ export function mountShell(root, api) {
     }
     if (list.length > vis.length) {
       const more = h('button.ec-ibtn.ec-alert-more', { type: 'button', 'data-act': 'alerts', 'aria-label': $t('shell.moreAlerts', { n: list.length - vis.length }), text: `+${list.length - vis.length}` });
-      onTap(more, () => toast.show(list.slice(vis.length).map((a) => a.text).join('. ')));
+      onTap(more, openAlerts);
       alerts.append(more);
     }
   }

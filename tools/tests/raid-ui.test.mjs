@@ -12,6 +12,9 @@ import { undraftAll, draftVeto } from '../../js/game/people/draft.js';
 import { roomsPass } from '../../js/game/world/rooms.js';
 import { threatZ, jumpToEdge, draftAll, chipView } from '../../js/ui/threatui.js';
 import { threatViews } from '../../js/game/threat/warnings.js';
+import { ALERT_RULES } from '../../js/ui/alerts.js';
+import { reportCrime } from '../../js/game/colony/justice.js';
+import { generateColonist, spawnColonist } from '../../js/game/people/colonists.js';
 import { freeSquad } from '../../js/ui/military.js';
 import { squadList, squadMembers } from '../../js/game/people/draft.js';
 
@@ -92,4 +95,15 @@ test('a second squad can be made: the next free number, its members taken from t
   assert.deepEqual(squadMembers(s, 1), [a.id]);
   assert.deepEqual(squadMembers(s, 2), [b.id], 'soldier duty does not put them back into the first');
   assert.deepEqual(squadList(s).map((q) => q.name), ['First Watch', 'Second Watch']);
+});
+
+test('crimes with nobody to hear them raise an alert that opens Justice; a Warden of Law ends it', () => {
+  const s = hold(), row = ALERT_RULES.find((r) => r.id === 'warden');
+  while (s.col.filter((c) => !c.hp.dead).length < 12) spawnColonist(s, generateColonist(s, {}), s.colony.centre.x, s.colony.centre.y);
+  assert.equal(row.test(s), null, 'no crime, no alert');
+  assert.ok(reportCrime(s, 'theft', s.col[1], { what: 'a loaf' }));
+  const a = row.test(s);
+  assert.ok(a && a.target.open === 'justice', JSON.stringify(a));
+  assert.equal(applyCommand(s, { t: 'warden', colId: s.col[0].id }).ok, true);
+  assert.equal(row.test(s), null);
 });

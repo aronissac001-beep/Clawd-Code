@@ -48,6 +48,7 @@ const ownField = (s) => { const a = s.colony && s.colony.aid, sf = a ? a.field |
 import { fallClockHours, FALL_HOURS, isFallen } from '../game/colony/fall.js';
 import { t as $t } from './strings.js';
 import { mineralEater } from '../game/people/needs.js';
+import { lawsOn, wardenOpen, wardenOf } from '../game/colony/justice.js';
 /** F's ember record: met is the tick the demand was met, or -1 (null in older records). */
 const emberMet = (em) => typeof em.met === 'number' ? em.met >= 0 : !!em.met;
 
@@ -268,6 +269,14 @@ export const ALERT_RULES = Object.freeze([
       const k = WORK_IDS.indexOf('care');
       if (!hurt || alive(s).some((c) => !c.hp.down && c.prio[k] >= 1 && c.prio[k] <= 2)) return null;
       return { text: $t('alerts.noDoctorForThe'), why: $t('alerts.nobodyHasCareAt'), target: { open: 'work' } };
+    },
+  },
+  {
+    // the laws are on, the hold is big enough for a Warden of Law and has none: every case waits, and the hold feels it
+    id: 'warden', icon: 'book', tone: 'warn',
+    test(s) {
+      const n = lawsOn(s) && wardenOpen(s) && !wardenOf(s) ? (s.colony.cases || []).filter((k) => k.st === 'open').length : 0;
+      return n ? { text: $t('alerts.casesWait', { n }), why: $t('alerts.casesWaitWhy'), target: { open: 'justice' } } : null;
     },
   },
   {

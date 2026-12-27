@@ -159,7 +159,7 @@ export const LAW_DATA = Object.freeze({
     { id: 'gates', cat: 'kin', name: 'The gate', default: 'open', cooldownDays: 56, options: [
       { id: 'open', name: 'Open gates', text: 'Any people may settle here.', backers: ['kin', 'commons'], opposers: [], effects: { migrantsPct: 10, goodwill: 5 } },
       { id: 'kin_first', name: 'Kin first', text: 'The founding people are taken in first; others wait.', backers: ['house'], opposers: ['kin'], effects: { migrantsPct: -10, kinStanding: -10 } },
-      { id: 'closed', name: 'Closed to {people}', text: 'One people is turned away at the gate, and its realm hears of it.', backers: ['watch'], opposers: ['kin'], effects: { migrantsPct: -20, kinStanding: -25, goodwill: -15 } },
+      { id: 'closed', name: 'Closed gates', text: 'Fewer settlers come, the other peoples of the hold resent it, and their realms hear of it.', backers: ['watch'], opposers: ['kin'], effects: { migrantsPct: -20, kinStanding: -25, goodwill: -15 } },
     ] },
     { id: 'trade', cat: 'coin', name: 'Trade at the gate', default: 'free', cooldownDays: 28, options: [
       { id: 'free', name: 'Free trade', text: 'Caravans pay nothing to enter.', backers: ['commons'], opposers: [], effects: { tradePct: 5, goodwill: 5 } },
