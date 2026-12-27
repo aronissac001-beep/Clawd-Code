@@ -129,6 +129,9 @@ export class EntityLayer {
     this.colAt = null;                   // Uint8Array(PLANE): a colonist stands here this frame (doors open)
     this.lit = [];                       // people and foes drawn this frame: [sprite, x, y, tile] x n (redrawn over the darkness)
     this.litAt = [];                     // the place of each of them in the depth order
+    this.str = [];                       // how strongly each of them is drawn again (0: not at all)
+    this.many = 10;                      // more than this many of them go over one canvas together (crowd)
+    this.box = new Float64Array(4); this.taken = new Uint8Array(0);
     this.tall = 0;                       // how far the tallest piece in view reaches up from its foot
     this.cutC = this.cutG = null; this.cutX = this.cutY = this.cutW = this.cutH = 0;   // the small canvas of open() and close()
     this.bars = [];                      // health bars drawn over the darkness: [x, y, fraction, kind 0 foe / 1 colonist] x n
@@ -380,16 +383,23 @@ export class EntityLayer {
     return -1;
   }
   nextOver(k, x, y, w, h) {
-    const L = this.list, ord = this.ord, ry = this.ry, n = ord.length, x1 = x + w, y1 = y + h, end = y1 + this.tall;
+    const L = this.list, ord = this.ord, ry = this.ry, n = ord.length, x1 = x + w, y1 = y + h, end = y1 + this.tall, B = this.box;
     for (; k < n; k++) {
-      const r = L[ord[k]], e = r.e;
+      const r = L[ord[k]];
       if (ry[ord[k]] > end) return -1;
-      if (r.k === 'plant') { const px = (r.i % W) * T; if (px + 3 * T > x && px - 2 * T < x1 && r.y > y && r.y - 3 * T < y1) return k; }
-      else if (r.k === 'bld') { if (e.st === 'done' && (e.x + r.w) * T + 6 > x && e.x * T - 6 < x1 && (e.y - 2) * T < y1) return k; }
-      else if (r.k === 'item') { if ((e.x + 1) * T > x && e.x * T < x1 && (e.y + 1) * T > y && e.y * T - 8 < y1) return k; }
-      else if (r.sp && r.dx < x1 && r.dx + r.sp.w > x && r.dy < y1 && r.dy + r.sp.h > y) return k;
+      if (this.boxOf(r) && B[2] > x && B[0] < x1 && B[3] > y && B[1] < y1) return k;
     }
     return -1;
+  }
+  /** What record r can cover, [x0, y0, x1, y1] in this.box; false for what covers nothing. */
+  boxOf(r) {
+    const B = this.box, e = r.e;
+    if (r.k === 'plant' && !r.sp) { const px = (r.i % W) * T; B[0] = px - 2 * T; B[1] = r.y - 3 * T; B[2] = px + 3 * T; B[3] = r.y; }
+    else if (r.k === 'bld') { if (e.st !== 'done') return false; B[0] = e.x * T - 6; B[1] = (e.y - 2) * T; B[2] = (e.x + r.w) * T + 6; B[3] = Math.max(r.y, (e.y + r.h) * T); }
+    else if (r.k === 'item') { B[0] = e.x * T; B[1] = e.y * T - 8; B[2] = (e.x + 1) * T; B[3] = (e.y + 1) * T; }
+    else if (r.sp) { B[0] = r.dx; B[1] = r.dy; B[2] = r.dx + r.sp.w; B[3] = r.dy + r.sp.h; }
+    else return false;
+    return true;
   }
   /** A cleared canvas for the box, in world units (art pixels, 2 units each); close() puts it on the picture. */
   open(x, y, w, h) {
@@ -406,23 +416,26 @@ export class EntityLayer {
   }
   /** Take what stands in front (from place k on, as covered() found it) out of the open box and draw the rest on g. */
   close(g, k) {
-    const q = this.cutG, x = this.cutX, y = this.cutY, w = this.cutW * 2, h = this.cutH * 2, L = this.list, ctx = this.ctx, K = ctx.kit;
+    const q = this.cutG, x = this.cutX, y = this.cutY, w = this.cutW * 2, h = this.cutH * 2;
     q.globalCompositeOperation = 'destination-out';
-    for (; k >= 0; k = this.nextOver(k + 1, x, y, w, h)) {
-      const r = L[this.ord[k]], e = r.e;
-      if (r.k === 'plant') this.drawPlant(q, this.s, r, ctx);
-      else if (r.k === 'item') this.drawItem(q, e, ctx, this.z);
-      else if (r.k !== 'bld') q.drawImage(r.sp.c, r.dx, r.dy, r.sp.w, r.sp.h);
-      else {
-        const art = ctx.artFor(e);
-        if (!art) continue;
-        const sp = art.own && K && K.outlineOf ? K.outlineOf(e, art) : art.shape ? art.shape(e, ctx) : null;
-        if (sp) q.drawImage(sp.c, e.x * T - sp.ax, e.y * T - sp.ay, sp.w, sp.h);
-        else if (!art.shape && art.draw) art.draw(q, e, ctx);   // a wall light: plain rectangles, nothing noted
-      }
-      q.globalAlpha = 1;
-    }
+    for (; k >= 0; k = this.nextOver(k + 1, x, y, w, h)) this.stamp(q, this.list[this.ord[k]]);
     g.drawImage(this.cutC, 0, 0, this.cutW, this.cutH, x, y, w, h);
+  }
+  /** The shape of record r on q (q takes it out: destination-out). */
+  stamp(q, r) {
+    const e = r.e, ctx = this.ctx, K = ctx.kit;
+    if (r.k === 'plant' && !r.sp) this.drawPlant(q, this.s, r, ctx);
+    else if (r.k === 'plant') { q.globalAlpha = r.dim; q.drawImage(r.sp.c, r.dx, r.dy, r.sp.w, r.sp.h); }
+    else if (r.k === 'item') this.drawItem(q, e, ctx, this.z);
+    else if (r.k !== 'bld') q.drawImage(r.sp.c, r.dx, r.dy, r.sp.w, r.sp.h);
+    else {
+      const art = ctx.artFor(e);
+      if (!art) return;
+      const sp = art.own && K && K.outlineOf ? K.outlineOf(e, art) : art.shape ? art.shape(e, ctx) : null;
+      if (sp) q.drawImage(sp.c, e.x * T - sp.ax, e.y * T - sp.ay, sp.w, sp.h);
+      else if (!art.shape && art.draw) art.draw(q, e, ctx);   // a wall light: plain rectangles, nothing noted
+    }
+    q.globalAlpha = 1;
   }
   /** Draw picture c (w x h at x, y) as seen at place j of the depth order, with the marks of record r on it. */
   cut(g, c, x, y, w, h, j, r = null) {
@@ -477,6 +490,7 @@ export class EntityLayer {
   /** One plant (still: into a picture, where nobody stands beneath it). */
   drawPlant(g, s, r, ctx, still = false) {
     const i = r.i, tx = i % W, ty = (i / W) | 0, x = (tx + 0.5) * T, y = (ty + 0.5) * T;
+    r.sp = null;
     const p = r.p, gr = s.L.growth[i], pd = plantDef(p);
     const kind = pd ? pd.kind : p === PLANT.TREE || p === PLANT.PINE ? 'tree' : 'crop';
     const v = (tx * 7 + ty * 13) % 3;
@@ -498,6 +512,7 @@ export class EntityLayer {
       if (sw) this.st.sway++;
       else if (!(kind === 'tree' && K.treeArt) && this.swayOn && st > 0 && ((this.swayT + ((tx * 7 + ty * 13) & 7) * 0.125) | 0) & 1) { spd = swayFrame(sp, this.swayDir); this.st.sway++; }
       g.drawImage(spd.c, x - sp.ax, by - sp.ay, sp.w, sp.h);
+      r.sp = spd; r.dx = x - sp.ax; r.dy = by - sp.ay; r.dim = under ? 0.45 : 1;   // for boxOf() and stamp()
       if (under) g.globalAlpha = 1;
       return;
     }
@@ -726,18 +741,14 @@ export class EntityLayer {
    */
   drawOverDark(g, levelOf) {
     this.critters.drawEmissive(g);   // W5.5 fireflies, spores and sparks (added light, after the darkness)
-    const L = this.lit;
+    const L = this.lit, A = this.str;
+    let n = 0;
     for (let k = 0; k < L.length; k += 4) {
-      const i = L[k + 3];
-      if (i < 0) continue;
-      const lv = levelOf(i);
-      if (lv < 0) continue;
-      const a = overDark(lv);
-      if (a < 0.02) continue;
-      g.globalAlpha = a;
-      this.again(g, k);
+      const i = L[k + 3], lv = i < 0 ? -1 : levelOf(i), a = lv < 0 ? 0 : overDark(lv);
+      A[k >> 2] = a < 0.02 ? 0 : a;
+      if (a >= 0.02) n++;
     }
-    g.globalAlpha = 1;
+    this.redraw(g, n);
     // health bars over the darkness (pixel bars, 16 x 2 art px in an ink frame): foes danger, colonists moss to danger
     const B = this.bars;
     for (let k = 0; k < B.length; k += 4) {
@@ -749,15 +760,70 @@ export class EntityLayer {
     }
   }
 
-  /** Someone of the lit list once more, as the depth order left them. */
-  again(g, k) { const L = this.lit, sp = L[k], j = this.litAt[k >> 2]; this.cut(g, sp.c, L[k + 1], L[k + 2], sp.w, sp.h, j, this.list[this.ord[j]]); }
+  /** The n of the lit list that have a strength (this.str) once more, as the depth order left them: a few are cut out one by one, a crowd goes over one canvas. */
+  redraw(g, n) {
+    const L = this.lit, A = this.str;
+    if (n > this.many) { this.crowd(g); return; }
+    for (let k = 0; k < L.length; k += 4) {
+      if (!(A[k >> 2] > 0)) continue;
+      const sp = L[k], j = this.litAt[k >> 2];
+      g.globalAlpha = A[k >> 2];
+      this.cut(g, sp.c, L[k + 1], L[k + 2], sp.w, sp.h, j, this.list[this.ord[j]]);
+    }
+    g.globalAlpha = 1;
+  }
+  /** One by one, everyone in a crowd is cut to everyone in front of them (60 people in a square: thousands of pictures). Here
+   *  all are drawn once, in depth order: each takes their place out of what is there already, then stands in it. Those of the
+   *  greatest strength (in the dark: nearly all) are drawn whole, which does both at once; the canvas goes on at that strength. */
+  crowd(g) {
+    const L = this.lit, A = this.str, at = this.litAt, ord = this.ord, ry = this.ry, B = this.box, m = at.length;
+    let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9, a = -1, top = 0;
+    for (let k = 0; k < m; k++) {
+      if (!(A[k] > 0)) continue;
+      if (a < 0) a = k;
+      if (A[k] > top) top = A[k];
+      const sp = L[k * 4], x = L[k * 4 + 1], y = L[k * 4 + 2];
+      if (x < x0) x0 = x; if (y < y0) y0 = y; if (x + sp.w > x1) x1 = x + sp.w; if (y + sp.h > y1) y1 = y + sp.h;
+    }
+    if (a < 0) return;
+    x0 = Math.floor(x0 / T) * T; y0 = Math.floor(y0 / T) * T;
+    const tw = Math.ceil((x1 - x0) / T), th = Math.ceil((y1 - y0) / T), cw = tw * T / 2, ch = th * T / 2;
+    if (this.taken.length < tw * th) this.taken = new Uint8Array(tw * th * 2); else this.taken.fill(0, 0, tw * th);
+    const M = this.taken;   // the tiles someone is drawn on: what stands clear of them all takes nothing out
+    let c = this.crowdC;
+    if (!c) { c = this.crowdC = document.createElement('canvas'); c.width = cw; c.height = ch; this.crowdG = c.getContext('2d'); }
+    if (c.width < cw || c.height < ch) { c.width = Math.max(c.width, cw); c.height = Math.max(c.height, ch); }
+    const q = this.crowdG;
+    q.setTransform(1, 0, 0, 1, 0, 0); q.globalAlpha = 1; q.imageSmoothingEnabled = false; q.clearRect(0, 0, cw, ch);
+    q.setTransform(0.5, 0, 0, 0.5, -x0 / 2, -y0 / 2); q.globalCompositeOperation = 'destination-out';
+    for (let j = at[a], n = ord.length; j < n && ry[ord[j]] <= y1 + this.tall; j++) {
+      const r = this.list[ord[j]], k = a < m && at[a] === j ? a++ : -1, own = k >= 0 && A[k] > 0, whole = own && A[k] === top;
+      if (!this.boxOf(r)) continue;
+      const bx0 = Math.max(0, Math.floor((B[0] - x0) / T)), by0 = Math.max(0, Math.floor((B[1] - y0) / T)), bx1 = Math.min(tw - 1, Math.floor((B[2] - x0 - 1) / T)), by1 = Math.min(th - 1, Math.floor((B[3] - y0 - 1) / T));
+      let hit = whole;
+      for (let ty = by0; ty <= by1 && !hit; ty++) for (let tx = bx0; tx <= bx1; tx++) if (M[ty * tw + tx]) { hit = true; break; }
+      if (hit && !whole) this.stamp(q, r);
+      if (!own) continue;
+      const sp = L[k * 4], x = L[k * 4 + 1], y = L[k * 4 + 2];
+      let pic = sp.c, pw = sp.c.width, ph = sp.c.height;
+      if (r.mk && !whole) { const o = this.open(x, y, sp.w, sp.h); o.drawImage(sp.c, x, y, sp.w, sp.h); drawMarks(o, r.mk, x, y, sp, this.ctx.time, r.e.id, !!this.ctx.reduceMotion); pic = this.cutC; pw = this.cutW; ph = this.cutH; }
+      q.globalCompositeOperation = 'source-over'; q.globalAlpha = A[k] / top;
+      q.drawImage(pic, 0, 0, pw, ph, x, y, sp.w, sp.h);
+      if (r.mk && whole) drawMarks(q, r.mk, x, y, sp, this.ctx.time, r.e.id, !!this.ctx.reduceMotion);
+      q.globalCompositeOperation = 'destination-out'; q.globalAlpha = 1;
+      for (let ty = by0; ty <= by1; ty++) for (let tx = bx0; tx <= bx1; tx++) M[ty * tw + tx] = 1;
+    }
+    g.globalAlpha = top;
+    g.drawImage(c, 0, 0, cw, ch, x0, y0, tw * T, th * T);
+    g.globalAlpha = 1;
+  }
 
   /** The same over a fog of strength a (0-1, weather.js veil): the people and foes in view come forward out of the mist. */
   drawOverVeil(g, a) {
     const L = this.lit;
-    g.globalAlpha = Math.min(0.7, a * 1.8);
-    for (let k = 0; k < L.length; k += 4) if (L[k + 3] >= 0) this.again(g, k);
-    g.globalAlpha = 1;
+    let n = 0;
+    for (let k = 0; k < L.length; k += 4) { this.str[k >> 2] = L[k + 3] >= 0 ? Math.min(0.7, a * 1.8) : 0; if (L[k + 3] >= 0) n++; }
+    this.redraw(g, n);
   }
 
   /**

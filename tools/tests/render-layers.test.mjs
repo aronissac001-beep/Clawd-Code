@@ -17,7 +17,7 @@ class Ctx {
       const s = src((p + 0.5 - X0) / (X1 - X0), (q + 0.5 - Y0) / (Y1 - Y0)), o = (q * c.width + p) * 4, a = (s[3] / 255) * this.globalAlpha, op = this.globalCompositeOperation;
       if (op === 'destination-out') c.data[o + 3] = Math.round(c.data[o + 3] * (1 - a));
       else if (op === 'copy') for (let i = 0; i < 4; i++) c.data[o + i] = s[i];
-      else if (a > 0) { for (let i = 0; i < 3; i++) c.data[o + i] = Math.round(s[i] * a + c.data[o + i] * (1 - a)); c.data[o + 3] = Math.round(255 * (a + (c.data[o + 3] / 255) * (1 - a))); }
+      else if (a > 0) { const d = (c.data[o + 3] / 255) * (1 - a), A = a + d; for (let i = 0; i < 3; i++) c.data[o + i] = Math.round((s[i] * a + c.data[o + i] * d) / A); c.data[o + 3] = Math.round(255 * A); }
     }
   }
   fillRect(x, y, w, h) { const n = parseInt(String(this.fillStyle).slice(1), 16) || 0, s = [n >> 16, (n >> 8) & 255, n & 255, 255]; this.paint(x, y, w, h, () => s); }
@@ -237,4 +237,24 @@ test('the water of a broad fall is one sheet: no ground shows between two fallin
   const a = columns(10, 10), b = columns(11, 11);
   for (let q = 10 * T + 2; q < 12 * T - 2; q++) assert.ok(a.has(q) || b.has(q), `dry strip at ${q - 10 * T}`);
   assert.ok(!a.has(10 * T) && !b.has(12 * T - 1), 'the outer ends stay narrower than the tile');
+});
+
+test('a crowd in the dark is drawn again on one canvas: the same picture as one by one, for far less work', () => {
+  const s = yard();
+  for (let x = 4; x < 14; x += 3) done(s, 'wall', x, 8);
+  for (let k = 0; k < 90; k++) { const c = man(s, 4, 5, k + 1); c.x += (k * 53) % (4 * T); c.y += (k * 37) % (3 * T); }
+  const S = scene(s); S.draw();
+  let calls = 0;
+  const real = Ctx.prototype.drawImage;
+  Ctx.prototype.drawImage = function (...a) { calls++; return real.apply(this, a); };
+  const lv = (i) => (((i % G.W) >> 1) & 1 ? 0 : 1.4), over = (many) => { S.E.many = many; calls = 0; const g = S.picture(); S.E.drawOverDark(g, lv); return [g, calls]; };
+  try {
+    const [one, slow] = over(1e9), [all, fast] = over(0);
+    let off = 0, seen = 0;
+    for (let i = 0; i < one.canvas.data.length; i++) { const d = Math.abs(one.canvas.data[i] - all.canvas.data[i]); if (one.canvas.data[i]) seen++; if (d > off) off = d; }
+    assert.ok(seen > 1000, 'people are lit up again');
+    assert.ok(off <= 3, `the two pictures differ by ${off}`);
+    assert.ok(fast <= 90 * 2 + 4 + 1, `${fast} pictures drawn for 90 people (one by one: ${slow})`);
+    assert.ok(slow > fast * 3, `one by one ${slow}, together ${fast}: the crowd overlaps, or this proves nothing`);
+  } finally { Ctx.prototype.drawImage = real; }
 });

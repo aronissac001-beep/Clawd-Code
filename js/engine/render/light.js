@@ -142,6 +142,7 @@ export class LightLayer {
     const cw = W * this.ppt, ch = H * this.ppt;
     if (this.c.width !== cw || this.c.height !== ch) { this.c.width = cw; this.c.height = ch; }
     this.img = this.g.createImageData(cw, ch);
+    this.texV = (this.texV | 0) + 1;    // counts the changes of the texture: draw() smooths it again only after one
     this.px = LE ? new Uint32Array(this.img.data.buffer) : null;
     this.base = new Uint8Array(cw * ch); // alpha before flicker
     this.dirtyMark = new Uint8Array(PLANE); this.dirty = [];
@@ -396,7 +397,7 @@ export class LightLayer {
       P.roof.set(L.roof); P.ter.set(L.terrain); P.fog.set(L.fog); if (L.known) P.known.set(L.known);
       P.tick = s.tick;
       this.dirty.length = 0; this.dirtyMark.fill(0); chg.length = 0; this.chgMark.fill(0);
-      this.g.putImageData(this.img, 0, 0);
+      this.texV++; this.g.putImageData(this.img, 0, 0);
       this.st.full++; this.st.lastMs = this.st.fullMs = performance.now() - t0;
       return true;
     }
@@ -435,7 +436,7 @@ export class LightLayer {
     chg.length = 0;
     if (bb[2] < 0) return false;
     const ppt = this.ppt;
-    this.g.putImageData(this.img, 0, 0, bb[0] * ppt, bb[1] * ppt, (bb[2] - bb[0] + 1) * ppt, (bb[3] - bb[1] + 1) * ppt);
+    this.texV++; this.g.putImageData(this.img, 0, 0, bb[0] * ppt, bb[1] * ppt, (bb[2] - bb[0] + 1) * ppt, (bb[3] - bb[1] + 1) * ppt);
     this.st.lastMs = performance.now() - t0;
     return true;
   }
@@ -463,7 +464,7 @@ export class LightLayer {
         if (px32) px32[p] = ((q << 24) | (px32[p] & 0xffffff)) >>> 0; else d[p * 4 + 3] = q;
       }
     }
-    this.g.putImageData(this.img, 0, 0, x0 * ppt, y0 * ppt, (x1 - x0 + 1) * ppt, (y1 - y0 + 1) * ppt);
+    this.texV++; this.g.putImageData(this.img, 0, 0, x0 * ppt, y0 * ppt, (x1 - x0 + 1) * ppt, (y1 - y0 + 1) * ppt);
   }
   flickRestore() {
     const blk = this.flickerBlk;
@@ -539,11 +540,16 @@ export class LightLayer {
     if (!S || S.width < w || S.height < h) {
       const c = S || (this.soft = document.createElement('canvas'));
       c.width = Math.max(c === S ? c.width : 0, (w + 63) & ~63); c.height = Math.max(c === S ? c.height : 0, (h + 63) & ~63);
-      S = c; this.softG = c.getContext('2d');
+      S = c; this.softG = c.getContext('2d'); this.softOf = [-1, 0, 0, 0, 0, 0];
     }
     const q = this.softG;
-    q.setTransform(1, 0, 0, 1, 0, 0); q.globalAlpha = 1; q.globalCompositeOperation = 'copy'; q.imageSmoothingEnabled = true;
-    q.drawImage(this.c, x0 * ppt, y0 * ppt, (x1 - x0) * ppt, (y1 - y0) * ppt, 0, 0, w, h);
+    const was = this.softOf;
+    if (was[0] !== this.texV || was[1] !== x0 || was[2] !== y0 || was[3] !== x1 || was[4] !== y1 || was[5] !== k) {   // the light and the view as they were: so is the smoothed picture
+      was[0] = this.texV; was[1] = x0; was[2] = y0; was[3] = x1; was[4] = y1; was[5] = k;
+      q.setTransform(1, 0, 0, 1, 0, 0); q.globalAlpha = 1; q.globalCompositeOperation = 'copy'; q.imageSmoothingEnabled = true;
+      q.drawImage(this.c, x0 * ppt, y0 * ppt, (x1 - x0) * ppt, (y1 - y0) * ppt, 0, 0, w, h);
+      this.st.smoothed = (this.st.smoothed | 0) + 1;
+    }
     const sm = g.imageSmoothingEnabled;
     g.imageSmoothingEnabled = false;
     g.drawImage(S, 0, 0, w, h, x0 * T, y0 * T, (x1 - x0) * T, (y1 - y0) * T);

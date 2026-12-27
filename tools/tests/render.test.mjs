@@ -122,6 +122,17 @@ test('light texture: light falls off across a 1-tile rock wall and never shows t
   assert.ok(a(14 * 2, 10 * 2) < DARK_ALPHA[0]);
 });
 
+test('light texture: it is smoothed again only when the light or the view has changed', () => {
+  const s = tunnelColony(), L = new LightLayer(cfg), g = fakeCtx({}), view = { x0: 0, y0: 0, x1: 20 * G.TILE, y1: 20 * G.TILE, z: 1 };
+  L.setState(s, { ppt: 2 }); L.update(s);
+  const n = () => { L.draw(g, view); return L.st.smoothed; };
+  assert.equal(n(), 1); assert.equal(n(), 1, 'nothing changed: the picture is kept');
+  view.x0 += 3 * G.TILE; view.x1 += 3 * G.TILE; assert.equal(n(), 2, 'another part of the land');
+  s.tick++; s.rt.light[10 * G.W + 14] = 3; L.update(s); assert.equal(n(), 3, 'a new light'); assert.equal(n(), 3);
+  view.z = 0.5; assert.equal(n(), 4, 'seen from further off');
+  L.setState(s, { ppt: 2 }); L.update(s); assert.equal(n(), 5, 'another level');
+});
+
 test('light texture: a flame makes a round pool with no tile edges, the wall stops it, and it goes out without a trace', () => {
   const s = tunnelColony(), T0 = s.L.terrain;
   for (let y = 2; y <= 20; y++) for (let x = 2; x <= 28; x++) T0[y * G.W + x] = x === 20 ? TER.ROCK : TER.ROUGH;   // two halls and the wall between

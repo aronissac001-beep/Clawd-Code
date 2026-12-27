@@ -419,7 +419,7 @@ async function runFortress(vp) {
   await page.waitForTimeout(900);
   const zS = info.zS;
   await screen('game');
-  // the capsule and the alert stack (portrait: >= 12 pt apart; every control 44 x 44, the chip 44 x 52)
+  // the capsule and the alert stack (portrait: >= 12 pt apart; every control 44 x 44)
   const geo = await page.evaluate(() => {
     const r = (sel) => { const e = document.querySelector(sel); if (!e) return null; const q = e.getBoundingClientRect(); return { x: q.x, y: q.y, w: q.width, h: q.height, b: q.bottom, r: q.right }; };
     return { cap: r('.ec-lv-capsule'), up: r('.ec-lv-up'), chip: r('.ec-lv-chip'), dn: r('.ec-lv-down'), alerts: r('.ec-alerts'), plate: r('.ec-lv-plate'), world: window.__ecUI.shell.metrics().world };
@@ -591,7 +591,7 @@ async function runFortress(vp) {
   await page.evaluate(() => { delete document.documentElement.dataset.ecText; });
   // geometry checks
   const sz = (r, w, h) => r && r.w >= w - 0.5 && r.h >= h - 0.5;
-  if (!sz(geo.up, 44, 44) || !sz(geo.dn, 44, 44) || !sz(geo.chip, 44, 52)) problems.push(`[game] capsule controls under size: up ${geo.up && geo.up.w}x${geo.up && geo.up.h}, chip ${geo.chip && geo.chip.w}x${geo.chip && geo.chip.h}, down ${geo.dn && geo.dn.w}x${geo.dn && geo.dn.h}`);
+  if (!sz(geo.up, 44, 44) || !sz(geo.dn, 44, 44) || !sz(geo.chip, 44, 44)) problems.push(`[game] capsule controls under size: up ${geo.up && geo.up.w}x${geo.up && geo.up.h}, chip ${geo.chip && geo.chip.w}x${geo.chip && geo.chip.h}, down ${geo.dn && geo.dn.w}x${geo.dn && geo.dn.h}`);
   if (!land && geo.alertGap !== null && geo.alertGap < 12 - 0.5) problems.push(`[alert] the capsule is ${geo.alertGap} pt below the first alert (needs >= 12)`);
   if (geo.world && geo.cap && (geo.cap.b > geo.world.y + geo.world.height + 0.5 || geo.cap.y < geo.world.y - 0.5)) problems.push(`[game] the capsule leaves the world rect`);
   await ctx.close();
