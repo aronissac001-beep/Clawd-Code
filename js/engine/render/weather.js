@@ -8,9 +8,10 @@
 //   snowLying(s)             how deep the snow lies on open ground now, 0-255
 //   class WeatherLayer
 //     update(s, view, time)  reads the weather kind and the burning tiles once a frame
-//     drawGround(g, s, view, ctx) W5.4: puddles, drifts against walls in deep snow and footprints, after the
-//                            terrain and before the entities (render/index.js calls it right after terrain.draw)
-//     drawFire(g, s, view, ctx)   flames, scorch and rising smoke over every burning tile in view
+//     drawGround(g, s, view, ctx) W5.4: puddles, drifts against walls in deep snow, footprints and the scorch of
+//                            burning tiles, after the terrain and before the entities (render/index.js)
+//     drawFlame(g, q, i, ctx) the flames of one burning tile (render/entities.js draws them in depth order)
+//     drawFire(g, s, view, ctx)   the smoke rising over every burning tile in view
 //                            (world transform, before the darkness so the light texture tints it;
 //                            fires light themselves through the sim light map), then drawShade:
 //                            W5.4 cloud shadows and the splash and ripple pool
@@ -309,15 +310,28 @@ export class WeatherLayer {
 
   /** Flames, scorch and smoke over burning tiles in view (world transform); then the sky's shade (before the darkness). */
   drawFire(g, s, view, ctx) {
-    this.drawFlames(g, s, view, ctx);
+    this.st.puffs = 0;
+    if (!ctx.lowDetail) this.drawBurning(g, s, view, ctx, true);
     drawHaze(g, s, view, ctx);   // the air of rooms and caverns, and steam where water met magma
     this.drawShade(g, s, view, ctx);
   }
-  drawFlames(g, s, view, ctx) {
+  /** The flames of a burning tile: q its row [voxel, heat, fuel], i its plane index (entities.js draws them in depth order). */
+  drawFlame(g, q, i, ctx) {
+    const K = ctx.kit, t = ctx.time || 0, calm = !!ctx.reduceMotion, heat = q[1] | 0, hv = hash(i);
+    const cx = (i % W) * T + 16, by = ((i / W) | 0) * T + 26, r = heat >= 70 ? 12 : heat >= 35 ? 8 : 5;
+    if (K && K.flame) {
+      K.flame(g, cx - 4 + (hv & 7), by, r, t + (hv & 15) * 0.13, calm);
+      if (heat >= 50) K.flame(g, cx + 6 - ((hv >> 3) & 7), by + 2, r - 3, t + 0.37, calm);
+    } else {
+      g.fillStyle = PAL.orange; g.fillRect(cx - 4, by - r * 2, 8, r * 2);
+      g.fillStyle = PAL.flame; g.fillRect(cx - 2, by - r, 4, r);
+    }
+  }
+  /** The scorched ground (smoke false) or the smoke over it (true) of every burning tile in view. */
+  drawBurning(g, s, view, ctx, smoke) {
     const F = this.fire;
-    this.st.fires = 0; this.st.puffs = 0;
     if (!F) return;
-    const K = ctx.kit, t = ctx.time || 0, calm = !!ctx.reduceMotion;
+    const t = ctx.time || 0, calm = !!ctx.reduceMotion;
     const tx0 = Math.floor(view.x0 / T) - 1, tx1 = Math.floor(view.x1 / T) + 1, ty0 = Math.floor(view.y0 / T) - 1, ty1 = Math.floor(view.y1 / T) + 2;
     const sm = g.imageSmoothingEnabled;
     g.imageSmoothingEnabled = false;
@@ -327,20 +341,10 @@ export class WeatherLayer {
       if (lvl !== undefined && ((v / PLANE) | 0) !== lvl) continue;
       const i = lvl === undefined ? v : v % PLANE, x = i % W, y = (i / W) | 0;
       if (x < tx0 || x > tx1 || y < ty0 || y > ty1) continue;
-      this.st.fires++;
-      const heat = F[k][1] | 0, hv = hash(i);
-      g.drawImage(scorchTile(hv), x * T, y * T, T, T);
+      const hv = hash(i);
+      if (!smoke) { this.st.fires++; g.drawImage(scorchTile(hv), x * T, y * T, T, T); continue; }
       const cx = x * T + 16, by = y * T + 26;
-      const r = heat >= 70 ? 12 : heat >= 35 ? 8 : 5;
-      if (K && K.flame) {
-        K.flame(g, cx - 4 + (hv & 7), by, r, t + (hv & 15) * 0.13, calm);
-        if (heat >= 50) K.flame(g, cx + 6 - ((hv >> 3) & 7), by + 2, r - 3, t + 0.37, calm);
-      } else {
-        g.fillStyle = PAL.orange; g.fillRect(cx - 4, by - r * 2, 8, r * 2);
-        g.fillStyle = PAL.flame; g.fillRect(cx - 2, by - r, 4, r);
-      }
-      if (ctx.lowDetail) continue;
-      // smoke: three puffs on a 2.4 s cycle each, rising 40 world units and widening as they thin
+      // three puffs on a 2.4 s cycle each, rising 40 world units and widening as they thin
       for (let q = 0; q < 3; q++) {
         const ph = calm ? (q / 3) : ((t / 2.4 + q / 3 + (hv & 255) / 255) % 1);
         const kk = ph < 0.34 ? 0 : ph < 0.67 ? 1 : 2;
@@ -361,6 +365,11 @@ export class WeatherLayer {
    * margin; a rebuild runs over frames (700 tiles a frame) into a back buffer. Drawing is one drawImage.
    */
   drawGround(g, s, view, ctx) {
+    this.groundCover(g, s, view, ctx);
+    this.st.fires = this.st.splashes = 0;
+    this.drawBurning(g, s, view, ctx, false);
+  }
+  groundCover(g, s, view, ctx) {
     this.now = ctx.time || 0;
     const A = ctx.atmos || ATMOS.out, t = ctx.time || 0;
     const surf = A.surface !== 0;
@@ -454,7 +463,7 @@ export class WeatherLayer {
   /** Cloud shadows (surface, before the darkness) and the splash and ripple pool. */
   drawShade(g, s, view, ctx) {
     const A = ctx.atmos || ATMOS.out, t = ctx.time || 0;
-    this.st.clouds = 0; this.st.splashes = 0;
+    this.st.clouds = 0;
     if (A.surface === 0 || !s.L || !s.L.roof) return;
     if (this.openDirty && t - this.openAt > 1) { this.buildOpen(s); this.openAt = t; }
     const sm = g.imageSmoothingEnabled; g.imageSmoothingEnabled = false;
@@ -489,22 +498,28 @@ export class WeatherLayer {
         if (e < 0) { SP.acc = 0; break; }
         const x = tx0 + ((this.rnd() * tw) >> 16), y = ty0 + ((this.rnd() * th) >> 16), i = y * W + x, tt = L.terrain[i];
         if (!underSky(L, i)) continue;
-        const water = tt === TER.SHALLOW || tt === TER.DEEP || (fl && (fl[i] & 7) > 1);
+        const water = (tt === TER.SHALLOW || tt === TER.DEEP || (fl && (fl[i] & 7) > 1)) && !(s.rt.occ && s.rt.occ[i] >= 0);   // on a bridge it splashes
         SP.on[e] = 1; SP.k[e] = water ? 1 : 0; SP.t[e] = t; SP.any = 1;
         SP.x[e] = x * T + 4 + ((this.rnd() * 24) >> 16); SP.y[e] = y * T + 6 + ((this.rnd() * 22) >> 16);
       }
-      const fx = this.fx, sheet = fx.sheetWater || (fx.sheetWater = fxSheet(fx.tintWater, 1)), R = fx.rects;
-      for (let k = 0; k < SPLASH_MAX; k++) {
-        if (!SP.on[k]) continue;
-        const age = t - SP.t[k], life = SP.k[k] ? 0.9 : 0.2;
-        if (age > life || age < 0) { SP.on[k] = 0; continue; }
-        const f = SP.k[k] ? fx.ripple[Math.min(3, ((age / life) * 4) | 0)] : fx.splash[age < 0.1 ? 0 : 1], o = f * 6;
-        g.drawImage(sheet, R[o], R[o + 1], R[o + 2], R[o + 3], Math.round(SP.x[k] / NPX - R[o + 4]) * NPX, Math.round(SP.y[k] / NPX - R[o + 5]) * NPX, R[o + 2] * NPX, R[o + 3] * NPX);
-        this.st.splashes++;
-      }
+      this.drawDrops(g, t, 0);
     } else { if (SP.any) { SP.on.fill(0); SP.any = 0; } SP.acc = 0; }
     this.lastShade = t;
     g.imageSmoothingEnabled = sm;
+  }
+
+  /** The splashes of the rain (water 0) or its rings on the water (1: before the entities, so a ring lies under whoever stands there). */
+  drawDrops(g, t, water) {
+    if (!this.sp.any) return;
+    const SP = this.sp, fx = this.fx, sheet = fx.sheetWater || (fx.sheetWater = fxSheet(fx.tintWater, 1)), R = fx.rects, life = water ? 0.9 : 0.2;
+    for (let k = 0; k < SPLASH_MAX; k++) {
+      if (!SP.on[k] || SP.k[k] !== water) continue;
+      const age = t - SP.t[k];
+      if (age > life || age < 0) { SP.on[k] = 0; continue; }
+      const f = water ? fx.ripple[Math.min(3, ((age / life) * 4) | 0)] : fx.splash[age < 0.1 ? 0 : 1], o = f * 6;
+      g.drawImage(sheet, R[o], R[o + 1], R[o + 2], R[o + 3], Math.round(SP.x[k] / NPX - R[o + 4]) * NPX, Math.round(SP.y[k] / NPX - R[o + 5]) * NPX, R[o + 2] * NPX, R[o + 3] * NPX);
+      this.st.splashes++;
+    }
   }
 
   /** Rebuild the W x H open-sky mask in the cast colour (one pixel per tile). */

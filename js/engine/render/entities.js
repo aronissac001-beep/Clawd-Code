@@ -33,7 +33,7 @@ import { PAL } from '../art/palette.js';
 import { kitSprite, drawScaffold, drawItem, itemDot, fireCold } from './kit.js';
 import { CritterLayer } from './critters.js';
 import { Groves } from './groves.js';
-import { swayFrame, idleFrame } from '../art/critters.js';
+import { swayFrame, idleFrame, wadeFrame } from '../art/critters.js';
 import { caravanAt } from '../../game/work/tradedepot.js';   // v0.8 W3-SHIP: walking caravans (TRADE2)
 import { child2On } from '../../game/people/childhood.js';   // v0.9 KID (children's lives)
 import { guestSprite, guestPose } from '../art/guests.js';   // v0.9 VIS (visitors with stories)
@@ -82,6 +82,24 @@ const DOORY = new Map();
 /** A door (door flag, 1 tile deep): sorted just above the middle of its tile, so a colonist standing in the doorway draws over its
  *  frame and dark opening (sorted by the tile's foot, an open door's black doorway painted over whoever stood in it). */
 const isDoorDef = (id) => { let v = DOORY.get(id); if (v === undefined) { const d = structDef(id); v = !!(d && d.flags && d.flags.includes('door')); DOORY.set(id, v); } return v; };
+const MOUNTED = new Map();
+/** A light hung on a wall (data mount: 'wall'): it has no tile of its own, so its depth follows the face it hangs on (hangs). */
+const isMounted = (id) => { let v = MOUNTED.get(id); if (v === undefined) { const d = structDef(id); v = !!(d && d.mount === 'wall'); MOUNTED.set(id, v); } return v; };
+/** Depth of a wall light: on the north face behind its wall, on the south face just over it, on a side beside it, so whoever
+ *  walks past goes in front. (Sorted like its wall it was painted under that wall whenever its slot in s.bld came first.) */
+const hangs = (b) => { const f = b.rot & 3; return f === 0 ? b.y * T + 1 : f === 2 ? (b.y + 1) * T - 1 : b.y * T + (T >> 1) - 1; };
+/** Creatures that swim or fly: water does not hide their legs. */
+const AFLOAT = new Set(['blindfish', 'mere_eel', 'mire_leech', 'hawk', 'grey_bat']);
+/** How deep someone at world (x, y) stands in the water, in art px: 0 on land, on a bridge or on whatever is built there, up
+ *  to the knees in shallow water (also a flood two or three deep), up to the shoulders where it is too deep to walk. */
+function depthAt(s, x, y) {
+  const tx = Math.floor(x / T), ty = Math.floor(y / T);
+  if (tx < 0 || ty < 0 || tx >= W || ty >= H) return 0;
+  const i = ty * W + tx, t = s.L.terrain[i], v = s.L.fluid ? s.L.fluid[i] & 15 : 0, d = v > 8 ? 0 : v & 7;
+  if (t !== TER.SHALLOW && t !== TER.DEEP && d < 2) return 0;
+  if (s.rt.occ && s.rt.occ[i] >= 0) return 0;
+  return t === TER.DEEP || d > 3 ? 5 : 3;
+}
 const GHOST = new Map();
 /** Blueprints drawn as a faint ghost of the finished piece: anything but walls and floors. */
 const bpGhost = (id) => { let v = GHOST.get(id); if (v === undefined) { const d = structDef(id); v = !!d && !(d.flags && (d.flags.includes('floor') || d.flags.includes('wall'))); GHOST.set(id, v); } return v; };
@@ -104,7 +122,10 @@ export class EntityLayer {
     this.pipXY = new Float32Array(4 * 128); this.pipN = 0; // screen x, y, kind (0 colonist, 1 foe), id
     this.flames = [];                    // tile indexes of flames this frame (to the light layer)
     this.colAt = null;                   // Uint8Array(PLANE): a colonist stands here this frame (doors open)
-    this.lit = [];                       // colonists drawn this frame: [sprite, x, y, tile] x n (redrawn over darkness)
+    this.lit = [];                       // people and foes drawn this frame: [sprite, x, y, tile] x n (redrawn over the darkness)
+    this.litAt = [];                     // the place of each of them in the depth order
+    this.tall = 0;                       // how far the tallest piece in view reaches up from its foot
+    this.cutC = this.cutG = null; this.cutX = this.cutY = this.cutW = this.cutH = 0;   // the small canvas of open() and close()
     this.bars = [];                      // health bars drawn over the darkness: [x, y, fraction, kind 0 foe / 1 colonist] x n
     this.blobN = 0;                      // raid blobs drawn last frame (strategic view)
     this.clu = []; this.cluN = 0;        // strategic clustering scratch (reused)
@@ -130,7 +151,7 @@ export class EntityLayer {
     }
     return e;
   }
-  rec() { const r = this.pool.pop() || {}; this.list.push(r); return r; }
+  rec() { const r = this.pool.pop() || { k: '', e: null, sp: null, dx: 0, dy: 0, mk: null }; r.sp = r.mk = null; this.list.push(r); return r; }
 
   /** Render-side motion: previous and current world position per mover, refreshed when s.tick moves. */
   moved(key, x, y, tick) {
@@ -166,6 +187,7 @@ export class EntityLayer {
     for (const r of this.list) this.pool.push(r);
     this.list.length = 0;
     this.flames.length = 0;
+    this.tall = 3 * T;
     const inView = (x, y, pad = 0) => x > view.x0 - pad && x < view.x1 + pad && y > view.y0 - pad && y < view.y1 + pad;
     // a level view (D > 1, levelview.js): only what stands on the view level (6.3 "filtered by z before the y-sort")
     const lz = s.__lvl === undefined ? -1 : s.__lvl, off = (e) => lz >= 0 && (e.z | 0) !== lz;
@@ -186,7 +208,17 @@ export class EntityLayer {
       const fl = FLAME[b.def];
       if (fl && b.st === 'done' && !fireCold(s, b)) this.flames.push(Math.min(PLANE - 1, (b.y + (h >> 1)) * W + b.x + (w >> 1)));
       if (!inView((b.x + w / 2) * T, (b.y + h / 2) * T, 64 + Math.max(w, h) * T)) continue;
-      const r = this.rec(); r.k = 'bld'; r.e = b; r.w = w; r.h = h; r.y = isDoorDef(b.def) ? (b.y + h) * T - (T >> 1) - 1 : (b.y + h) * T - 2;
+      const r = this.rec(); r.k = 'bld'; r.e = b; r.w = w; r.h = h; r.y = isDoorDef(b.def) ? (b.y + h) * T - (T >> 1) - 1 : isMounted(b.def) ? hangs(b) : (b.y + h) * T - 2;
+      if ((h + 2) * T > this.tall) this.tall = (h + 2) * T;
+    }
+    // burning tiles (weather.js holds the list): the flames stand on what burns and behind whoever stands in front of it
+    if (ctx.fires) for (const q of ctx.fires) {
+      const i = lz < 0 ? q[0] : q[0] - lz * PLANE;
+      if (i < 0 || i >= PLANE) continue;
+      const x = i % W, y = (i / W) | 0;
+      if (!inView((x + 0.5) * T, (y + 0.5) * T, T)) continue;
+      const id = s.rt.occ ? s.rt.occ[i] : -1, b = id >= 0 ? s.bld[id] : null;
+      const r = this.rec(); r.k = 'fire'; r.e = q; r.i = i; r.y = (b ? b.y + ctx.footOf(b)[1] : y + 1) * T - 1;
     }
     const tick = s.tick;
     for (const it of s.items) {
@@ -204,7 +236,7 @@ export class EntityLayer {
       const m = this.moved('c' + c.id, c.x, c.y, tick);
       if (!inView(c.x, c.y, 40)) continue;
       if (strategic) { this.pips.push(c, m, 0); continue; }
-      const r = this.rec(); r.k = 'col'; r.e = c; r.m = m; r.y = this.over(s, c, lerp(m.py, m.y, ctx.alpha));
+      const r = this.rec(); r.k = 'col'; r.e = c; r.m = m; r.y = this.over(s, c, lerp(m.py, m.y, ctx.alpha), ctx);
       const bed = this.bedUnder(s, c);   // v0.11 ARC: a sleeper lies on the bed, not under it
       if (bed) { r.k = 'sleeper'; r.bed = bed; r.y = (bed.y + ctx.footOf(bed)[1]) * T - 1; }
     }
@@ -258,6 +290,7 @@ export class EntityLayer {
       for (const r of this.list) {
         const e = r.e;
         if (r.k === 'bld') G.mark(e.x - 1, e.y - 3, e.x + r.w, e.y + r.h);
+        else if (r.k === 'fire') G.mark(r.i % W, ((r.i / W) | 0) - 1, r.i % W, (r.i / W) | 0);
         else if (r.k === 'item') G.mark(e.x, e.y - 1, e.x, e.y);
         else { const x = Math.floor(r.m.x / T), y = Math.floor(r.m.y / T); G.mark(x - 2, y - 3, x + 2, y + 2); }
       }
@@ -269,14 +302,16 @@ export class EntityLayer {
     for (let ty = ty0, yn = Math.min(H - 1, ty1 + 2); ty <= yn; ty++) for (let tx = xa; tx <= xb; tx++) {
       const i = ty * W + tx, p = s.L.plant[i];
       if (!p || (still && !G.isLive(tx, ty))) continue;
-      const r = this.rec(); r.k = 'plant'; r.p = p; r.i = i; r.y = (ty + 0.5) * T + 6;
+      const r = this.rec(); r.k = 'plant'; r.p = p; r.i = i; r.y = (ty + 0.5) * T + 6; r.fade = this.underCanopy(tx, ty);
     }
   }
 
   /** Draw every record in depth order (g in world transform). */
   draw(g, s, view, ctx) {
     this.gather(s, view, ctx);
-    this.lit.length = 0; this.bars.length = 0;
+    const lit = this.lit, at = this.litAt;
+    lit.length = 0; at.length = 0; this.bars.length = 0;
+    this.s = s; this.ctx = ctx; this.z = view.z;   // for cut(), after the darkness
     // W5.5: sway on the near band in wind; the critters' step and their shadows under everything
     const A = ctx.atmos, calm = !A || A.strategic || A.reduce || A.battery || view.z < this.cfg.strategicZoom;
     this.swayOn = !calm && A.surface === 1 && A.wind > 0.12 && view.z >= (this.cfg.bands ? this.cfg.bands[0].minZoom : 0.75);
@@ -293,7 +328,8 @@ export class EntityLayer {
     for (let i = 0; i < n; i++) { ry[i] = L[i].y; ord[i] = i; }
     ord.sort(this.byDepth);
     for (let j = 0; j < n; j++) {
-      const r = L[ord[j]];
+      const r = L[ord[j]], n0 = lit.length;
+      let e0 = SP.emisLen();
       switch (r.k) {
         case 'plant': this.drawPlant(g, s, r, ctx); break;
         case 'bld': this.drawBuilding(g, s, r, ctx); break;
@@ -303,8 +339,11 @@ export class EntityLayer {
         case 'foe': this.drawMover(g, s, r, ctx, 'husk', true); break;
         case 'wagon': this.drawWagon(g, s, r, ctx); break;   // v0.8 W3-SHIP
         case 'sleeper': this.drawSleeper(g, s, r, ctx); break;   // v0.11 ARC
+        case 'fire': ctx.weather.drawFlame(g, r.e, r.i, ctx); break;
         default: break;
       }
+      if (lit.length > n0) { r.sp = lit[n0]; r.dx = lit[n0 + 1]; r.dy = lit[n0 + 2]; at.push(j); }
+      for (; e0 < SP.emisLen(); e0 += SP.EMIS_N) SP.EMIS[e0 + 7] = j + 1;   // its glow has the same place (light.js drawEmissive)
     }
     this.groves.draw(g);
     C.draw(g);
@@ -315,14 +354,89 @@ export class EntityLayer {
     this.st.drawn = n;
   }
 
+  // ---- behind what stands in front --------------------------------------------------------------------------------
+  // What is drawn again after the darkness (people and foes in the dark, their rims, lit windows and coils) would lie over the
+  // wall, tree or shelf that stands in front of it. So it is first cut to what the depth order left to be seen: whatever came
+  // later and overlaps it is taken out of a small canvas, and that canvas goes over the picture.
+
+  /** The first record after place j of the depth order (-1: from the first) that overlaps the box (world units), or -1. */
+  covered(j, x, y, w, h) {
+    const L = this.list, ord = this.ord, ry = this.ry, n = ord.length;
+    let lo = j + 1, hi = n;
+    while (lo < hi) { const m = (lo + hi) >> 1; if (ry[ord[m]] > y) hi = m; else lo = m + 1; }   // what ends above the box cannot lie over it
+    return this.nextOver(lo, x, y, w, h);
+  }
+  /** The place of building b in the depth order of this frame, or -1. */
+  placeOf(b) {
+    const L = this.list, ord = this.ord, ry = this.ry, n = ord.length, foot = (b.y + 8) * T;   // no footprint is deeper than 8 tiles
+    let lo = 0, hi = n;
+    while (lo < hi) { const m = (lo + hi) >> 1; if (ry[ord[m]] >= b.y * T) hi = m; else lo = m + 1; }
+    for (; lo < n && ry[ord[lo]] <= foot; lo++) if (L[ord[lo]].e === b) return lo;
+    return -1;
+  }
+  nextOver(k, x, y, w, h) {
+    const L = this.list, ord = this.ord, ry = this.ry, n = ord.length, x1 = x + w, y1 = y + h, end = y1 + this.tall;
+    for (; k < n; k++) {
+      const r = L[ord[k]], e = r.e;
+      if (ry[ord[k]] > end) return -1;
+      if (r.k === 'plant') { const px = (r.i % W) * T; if (px + 3 * T > x && px - 2 * T < x1 && r.y > y && r.y - 3 * T < y1) return k; }
+      else if (r.k === 'bld') { if (e.st === 'done' && (e.x + r.w) * T + 6 > x && e.x * T - 6 < x1 && (e.y - 2) * T < y1) return k; }
+      else if (r.k === 'item') { if ((e.x + 1) * T > x && e.x * T < x1 && (e.y + 1) * T > y && e.y * T - 8 < y1) return k; }
+      else if (r.sp && r.dx < x1 && r.dx + r.sp.w > x && r.dy < y1 && r.dy + r.sp.h > y) return k;
+    }
+    return -1;
+  }
+  /** A cleared canvas for the box, in world units (art pixels, 2 units each); close() puts it on the picture. */
+  open(x, y, w, h) {
+    const cw = Math.ceil(w / 2), ch = Math.ceil(h / 2);
+    let c = this.cutC;
+    if (!c) { c = this.cutC = document.createElement('canvas'); c.width = c.height = 64; this.cutG = c.getContext('2d'); }
+    if (c.width < cw || c.height < ch) { c.width = Math.max(c.width, cw); c.height = Math.max(c.height, ch); }
+    const q = this.cutG;
+    this.cutX = x; this.cutY = y; this.cutW = cw; this.cutH = ch;
+    q.setTransform(1, 0, 0, 1, 0, 0); q.globalCompositeOperation = 'source-over'; q.globalAlpha = 1; q.imageSmoothingEnabled = false;
+    q.clearRect(0, 0, cw, ch);
+    q.setTransform(0.5, 0, 0, 0.5, -x / 2, -y / 2);
+    return q;
+  }
+  /** Take what stands in front (from place k on, as covered() found it) out of the open box and draw the rest on g. */
+  close(g, k) {
+    const q = this.cutG, x = this.cutX, y = this.cutY, w = this.cutW * 2, h = this.cutH * 2, L = this.list, ctx = this.ctx, K = ctx.kit;
+    q.globalCompositeOperation = 'destination-out';
+    for (; k >= 0; k = this.nextOver(k + 1, x, y, w, h)) {
+      const r = L[this.ord[k]], e = r.e;
+      if (r.k === 'plant') this.drawPlant(q, this.s, r, ctx);
+      else if (r.k === 'item') this.drawItem(q, e, ctx, this.z);
+      else if (r.k !== 'bld') q.drawImage(r.sp.c, r.dx, r.dy, r.sp.w, r.sp.h);
+      else {
+        const art = ctx.artFor(e);
+        if (!art) continue;
+        const sp = art.own && K && K.outlineOf ? K.outlineOf(e, art) : art.shape ? art.shape(e, ctx) : null;
+        if (sp) q.drawImage(sp.c, e.x * T - sp.ax, e.y * T - sp.ay, sp.w, sp.h);
+        else if (!art.shape && art.draw) art.draw(q, e, ctx);   // a wall light: plain rectangles, nothing noted
+      }
+      q.globalAlpha = 1;
+    }
+    g.drawImage(this.cutC, 0, 0, this.cutW, this.cutH, x, y, w, h);
+  }
+  /** Draw picture c (w x h at x, y) as seen at place j of the depth order, with the marks of record r on it. */
+  cut(g, c, x, y, w, h, j, r = null) {
+    const k = this.covered(j, x, y, w, h);
+    if (k < 0 && !(r && r.mk)) { g.drawImage(c, x, y, w, h); return; }
+    const q = this.open(x, y, w, h);
+    q.drawImage(c, x, y, w, h);
+    if (r && r.mk) drawMarks(q, r.mk, x, y, r.sp, this.ctx.time, r.e.id, !!this.ctx.reduceMotion);
+    this.close(g, k);
+  }
+
   // ---- v0.11 ARC: sleepers in beds (the bed was painted over them, so every bed looked empty at night) ----
-  /** Depth of a person: in front of the stool, shelf or bench edge they stand on (its foot is lower than their feet, so it
-   *  was painted over them). */
-  over(s, c, y) {
+  /** Depth of a person: in front of the stool, shelf, bench or bed they stand on (its foot is lower than their feet, so it
+   *  was painted over them; on the upper end of a bed only the hat showed). */
+  over(s, c, y, ctx) {
     const occ = s.rt.occ, tx = Math.floor(c.x / T), ty = Math.floor(c.y / T);
     if (!occ || tx < 0 || ty < 0 || tx >= W || ty >= H) return y;
     const id = occ[ty * W + tx], b = id >= 0 ? s.bld[id] : null;
-    return b && b.st === 'done' && !isDoorDef(b.def) && !isFloorDef(b.def) ? Math.max(y, (ty + 1) * T - 1) : y;
+    return b && b.st === 'done' && !isDoorDef(b.def) && !isFloorDef(b.def) ? Math.max(y, (b.y + ctx.footOf(b)[1]) * T - 1) : y;
   }
   /** The bed this colonist lies asleep in (or rests in), or null. */
   bedUnder(s, c) {
@@ -373,14 +487,13 @@ export class EntityLayer {
       const by = kind === 'tree' ? y + 8 : y + 10;
       // a colonist or foe under the canopy (its tile or the row above it): the tree fades, so a fight in
       // the woods stays readable (1b play-test: drafted colonists vanished behind the trees)
-      const under = kind === 'tree' && !still && this.underCanopy(tx, ty);
+      const under = kind === 'tree' && !still && r.fade;
       if (under) g.globalAlpha = 0.45;
       let spd = sp;
       if (sw) this.st.sway++;
       else if (!(kind === 'tree' && K.treeArt) && this.swayOn && st > 0 && ((this.swayT + ((tx * 7 + ty * 13) & 7) * 0.125) | 0) & 1) { spd = swayFrame(sp, this.swayDir); this.st.sway++; }
       g.drawImage(spd.c, x - sp.ax, by - sp.ay, sp.w, sp.h);
       if (under) g.globalAlpha = 1;
-      if (kind === 'tree' && !still && ctx.carve && SP.emisLen()) ctx.occlude(x - sp.w * 0.4, by - sp.ay, x + sp.w * 0.4, y - 4);
       return;
     }
     if (kind === 'tree') {
@@ -388,7 +501,6 @@ export class EntityLayer {
       const sp = SP.treeSprite(pine ? 3 + (v & 1) : v, ctx.scale, ctx.pal);
       const k = 0.4 + 0.6 * (gr / 255);
       g.drawImage(sp.c, x - sp.ax * k, y + 6 - sp.ay * k, sp.w * k, sp.h * k);
-      if (ctx.carve && SP.emisLen()) ctx.occlude(x - sp.w * 0.4 * k, y + 6 - sp.ay * k, x + sp.w * 0.4 * k, y - 4);
       return;
     }
     const k = 0.35 + 0.65 * (gr / 255);
@@ -453,7 +565,6 @@ export class EntityLayer {
       return;
     }
     g.drawImage(sp.c, x, y, sp.w, sp.h);
-    if (ctx.carve && SP.emisLen()) ctx.occlude(b.x * T, y + sp.h * 0.15, (b.x + sz) * T, (b.y + sz) * T);
     if (b.hitT > 0 && art.key) {
       const f = sp.flash || SP.flashOf(sp, art.key, ctx.scale);
       g.globalAlpha = Math.min(1, b.hitT / 0.14) * 0.7; g.drawImage(f.c, x, y, sp.w, sp.h); g.globalAlpha = 1;
@@ -486,7 +597,8 @@ export class EntityLayer {
   /** v0.8 W3-SHIP: a trader's covered wagon and its draught ox, facing its way. */
   drawWagon(g, s, r, ctx) {
     const m = r.m, a = ctx.alpha, sp = wagonSprite(m.walk ? 1 + ((m.anim | 0) & 1) : 0, m.face < 0);
-    g.drawImage(sp.c, snap(lerp(m.px, m.x, a)) - sp.ax, snap(lerp(m.py, m.y, a)) - sp.ay, sp.w, sp.h);
+    r.sp = sp; r.dx = snap(lerp(m.px, m.x, a)) - sp.ax; r.dy = snap(lerp(m.py, m.y, a)) - sp.ay;
+    g.drawImage(sp.c, r.dx, r.dy, sp.w, sp.h);
   }
 
   drawItem(g, it, ctx, z) {
@@ -510,7 +622,7 @@ export class EntityLayer {
       if (e.hp && e.hp.max > 0 && e.hp.hp < e.hp.max) this.bars.push(snap(x), at.dy - 2, Math.max(0, e.hp.hp / e.hp.max), 0);
       return;
     } }
-    if (K && K.colonistSprite) { this.drawPixelMover(g, s, e, m, x, y, ctx, type, foe, K); return; }
+    if (K && K.colonistSprite) { this.drawPixelMover(g, s, r, m, x, y, ctx, type, foe, K); return; }
     let frame = m.walk ? ((m.anim / 2.4) | 0) % 2 ? 1 : 2 : 0;
     const opt = UNIT_OPT;
     opt.field = ctx.her.field; opt.charge = ctx.her.charge; opt.second = ctx.her.second; opt.hue = undefined; opt.tool = undefined;
@@ -544,8 +656,8 @@ export class EntityLayer {
    * pose while a job carries a stack (5, 6, 0 -> 7), the work swing (3, 4) with the job's tool, and
    * the draw position snapped to whole art pixels (2 world units) so sprites never shimmer.
    */
-  drawPixelMover(g, s, e, m, x, y, ctx, type, foe, K) {
-    const flip = m.face < 0, step = ((m.anim / 1.6) | 0) & 3; // 0..3 through the cycle
+  drawPixelMover(g, s, r, m, x, y, ctx, type, foe, K) {
+    const e = r.e, flip = m.face < 0, step = ((m.anim / 1.6) | 0) & 3; // 0..3 through the cycle
     let sp, frame = 0;
     if (type === 'villager') {
       const down = e.hp && (e.hp.down || e.hp.dead);
@@ -583,13 +695,16 @@ export class EntityLayer {
       // W5.5 idle pose (7.2 item 8): a still animal grazes about a third of the time (render time, hashed by id)
       if (!m.walk && this.idleOn && !(e.st && e.st.mode === 'manhunt')) { const ph = ctx.time * 0.23 + e.id * 0.618; if (ph - Math.floor(ph) < 0.35) sp = idleFrame(sp, flip); }
     }
-    const cmb = (type === 'villager' || foe) && frame !== FRAME.sleep && !(e.hp && e.hp.down) && !(foe && frame === 4) ? marksOf(e) : null;   // v0.9 CMB: wound marks (COMBAT2 only)
+    const lying = e.hp && (e.hp.down || e.hp.dead) || (foe && frame === 4) || frame === FRAME.sleep, wet = lying || AFLOAT.has(e.kind) ? 0 : depthAt(s, x, y);
+    if (wet) sp = wadeFrame(sp, wet);
+    const cmb = !wet && (type === 'villager' || foe) && frame !== FRAME.sleep && !(e.hp && e.hp.down) && !(foe && frame === 4) ? marksOf(e) : null;   // v0.9 CMB: wound marks (COMBAT2 only)
     const dx = snap(x) - sp.ax, dy = snap(y) - sp.ay + limpDip(cmb, m.walk, ctx.time, e.id, sp);
     // colonists and foes are drawn again over the darkness at partial alpha (drawOverDark): a fight in
     // an unlit tunnel stays readable (the Hollow keep their glowing rim on top)
     if (type === 'villager' || foe) { const tx = Math.floor(x / T), ty = Math.floor(y / T); this.lit.push(sp, dx, dy, tx >= 0 && ty >= 0 && tx < W && ty < H ? ty * W + tx : -1); }
     g.drawImage(sp.c, dx, dy, sp.w, sp.h);
     drawAlchMarks(this, g, s, e, m, sp, dx, dy, ctx, type);   // v0.10.3 AART: haste, stoneskin, sleep, frost ...
+    r.sp = sp; r.dx = dx; r.dy = dy; r.mk = cmb;
     if (cmb) drawMarks(g, cmb, dx, dy, sp, ctx.time, e.id, !!ctx.reduceMotion);   // v0.9 CMB
     if (e.hitT > 0) {
       const f = sp.flash || SP.flashOf(sp, sp.k || `mv:${type}:${e.kind}:${frame}:${flip ? 1 : 0}`, 0.5);
@@ -601,7 +716,8 @@ export class EntityLayer {
   /**
    * Readability in the dark (render only, not light): a colonist or foe on a tile darker than level 2 (a night
    * without a lamp, an unlit tunnel) is drawn again over the darkness at partial alpha, so the player can follow the
-   * digging and the watch. levelOf(i) is the light layer's level for tile i (or < 0 for fog and rock).
+   * digging and the watch, still behind whatever stands in front (cut). levelOf(i) is the light layer's level for tile i
+   * (or < 0 for fog and rock).
    */
   drawOverDark(g, levelOf) {
     this.critters.drawEmissive(g);   // W5.5 fireflies, spores and sparks (added light, after the darkness)
@@ -611,9 +727,8 @@ export class EntityLayer {
       if (i < 0) continue;
       const lv = levelOf(i);
       if (lv < 0 || lv >= 2) continue;
-      const sp = L[k];
       g.globalAlpha = 0.8 * (1 - lv / 2);
-      g.drawImage(sp.c, L[k + 1], L[k + 2], sp.w, sp.h);
+      this.again(g, k);
     }
     g.globalAlpha = 1;
     // health bars over the darkness (pixel bars, 16 x 2 art px in an ink frame): foes danger, colonists moss to danger
@@ -627,11 +742,14 @@ export class EntityLayer {
     }
   }
 
+  /** Someone of the lit list once more, as the depth order left them. */
+  again(g, k) { const L = this.lit, sp = L[k], j = this.litAt[k >> 2]; this.cut(g, sp.c, L[k + 1], L[k + 2], sp.w, sp.h, j, this.list[this.ord[j]]); }
+
   /** The same over a fog of strength a (0-1, weather.js veil): the people and foes in view come forward out of the mist. */
   drawOverVeil(g, a) {
     const L = this.lit;
     g.globalAlpha = Math.min(0.7, a * 1.8);
-    for (let k = 0; k < L.length; k += 4) if (L[k + 3] >= 0) g.drawImage(L[k].c, L[k + 1], L[k + 2], L[k].w, L[k].h);
+    for (let k = 0; k < L.length; k += 4) if (L[k + 3] >= 0) this.again(g, k);
     g.globalAlpha = 1;
   }
 

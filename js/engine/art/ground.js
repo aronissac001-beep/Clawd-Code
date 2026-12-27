@@ -25,7 +25,7 @@
 //                                                         their own fringes; lies(x, y) tells which lies on a tile (0: none)
 //   paintShadowN(g, tx, ty) / paintBlight(g, tx, ty, v)  overlays (rock to the north; blight)
 //   paintShimmer(g, tx, ty, frame)                       water shimmer (per frame, frame 0 | 1)
-//   paintRipple / paintFoam / paintMagma / paintCrust    the fluid layer's water and magma tiles (render/fluids.js, per frame)
+//   paintRipple / paintFoam / paintDeeper / paintMagma / paintCrust    the fluid layer's water and magma tiles (render/fluids.js, per frame)
 //   paintGround(g, key, tx, ty, opt)                     any ground / floor key by name (the contact sheet)
 //   rockColour(mat, known) / floorColour(key, mat) / terrainColour(t, set?, season?)   flat colours (tile-colour texture, minimap)
 //   groundSetOf(s) / GROUND_SET_IDS / groundSetTerrains(set)   W2.5 biome ground sets (fen, moor, taiga, tundra,
@@ -672,6 +672,9 @@ const bakeRipple = (key, cell) => tileCanvas(key, (p) => {
 const bakeFoam = (key, d, along) => tileCanvas(key, (p) => {
   for (let i = 0; i < 16; i++) { const c = along * 16 + i; rimPx(p, d, i, depthAt(c, 7 + d, 0) >> 1, vn(c, 9, 4, 8, 650) > 0.4 ? 'rgba(188,209,211,0.6)' : 'rgba(188,209,211,0.2)'); }
 });
+const bakeDeeper = (key, d, along, colour) => tileCanvas(key, (p) => {
+  for (let i = 0; i < 16; i++) for (let k = 0, w = depthAt(along * 16 + i, 5 + d, 2) - 2; k < w; k++) rimPx(p, d, i, k, colour);
+});
 const MAGMA = [['#8f3420', '#b8481f', '#dc6a26'], ['#b8461e', '#de6c25', '#f39a3a'], ['#d4601f', '#f08a30', '#fbb950']];
 const bakeMagma = (key, cell, band, pulse) => tileCanvas(key, (p) => field(p, cell, MAGMA[band], 77, false, 0, 16, 0.4 - pulse * 0.02, 0.6 - pulse * 0.03));
 const bakeCrust = (key, d, along) => tileCanvas(key, (p) => {
@@ -681,6 +684,9 @@ const bakeCrust = (key, d, along) => tileCanvas(key, (p) => {
 export function paintRipple(g, tx, ty) { const c = cellOf(tx, ty), key = skey('fl:rip', c); if (!have(g, key, tx, ty)) put(g, bakeRipple(key, c), tx, ty); }
 /** The broken line of foam where the water of a tile ends at dry ground on side d (0 N, 1 E, 2 S, 3 W). */
 export function paintFoam(g, tx, ty, d) { const a = d & 1 ? ty & 7 : tx & 7, key = skey('fl:foam', d * 8 + a); if (!have(g, key, tx, ty)) put(g, bakeFoam(key, d, a), tx, ty); }
+/** Where the water on side d is deeper: it reaches a little way into this tile, in a slow wave, so the edge of the deep is
+ *  no row of squares. step: a number for the pair of depths, colour: what turns the one into the other. */
+export function paintDeeper(g, tx, ty, d, step, colour) { const a = d & 1 ? ty & 7 : tx & 7, key = skey('fl:deep', (step * 4 + d) * 8 + a); if (!have(g, key, tx, ty)) put(g, bakeDeeper(key, d, a, colour), tx, ty); }
 /** Magma: slow bright veins in a darker skin. band 0-2 (shallow .. deep), pulse 0-2 (the veins breathe). */
 export function paintMagma(g, tx, ty, band, pulse) { const c = cellOf(tx, ty), key = skey('fl:mag', (band * 3 + pulse) * 64 + c); if (!have(g, key, tx, ty)) put(g, bakeMagma(key, c, band, pulse), tx, ty); }
 /** The cooled crust where the magma of a tile ends on side d. */

@@ -51,6 +51,18 @@ const onScale = (S, lv) => { if (lv >= 3) return 0; if (lv <= 0) return S[0]; co
 const alphaOf = (lv) => onScale(DARK_ALPHA, lv), skyAlpha = (lv) => onScale(SKY_ALPHA, lv);
 const NIGHT_RGB = [10, 12, 34], UNDER_RGB = [15, 12, 26], FOG_RGB = [23, 19, 36], FOG_A = 245;
 const AMB_STEPS = 8;    // a debug ambient is quantised to these steps a level
+const HANG = { x: 0, y: 0, top: 0 };
+/** Where the foot of wall light b is drawn (x, y in world units) and the top edge of its wall (top): up the front on the
+ *  south face, out from the edge half way up on a side, behind the top edge on the north face. A built wall stands 16
+ *  units above its tile (walls.js FACE), natural rock none. art/lights2.js draws there and the bloom sits there; one
+ *  record, used again by the next call. */
+export function hangOf(s, b) {
+  const i = b.y * W + b.x, built = s && s.L && s.rt && s.rt.occ && s.rt.occ[i] >= 0 && s.L.terrain[i] !== TER.ROCK, f = b.rot & 3;
+  HANG.top = b.y * T - (built ? 16 : 0);
+  HANG.x = b.x * T + (f === 1 ? T : f === 3 ? 0 : T >> 1);
+  HANG.y = f === 2 ? (b.y + 1) * T - 2 : f === 0 ? HANG.top + 8 : b.y * T + (built ? 14 : 22);
+  return HANG;
+}
 /** What covers a roofed place nobody has seen (a sealed vault, a cavern): the colour undiscovered rock shows on that level, solid, so no secret shows through. */
 export function veilOf(z) {
   const n = parseInt(unknownColour(bandOfLevel(z - zS)).slice(1), 16), k = BODY_A / 255, mix = (c, u) => Math.round(c + (u - c) * k);
@@ -207,7 +219,7 @@ export class LightLayer {
   gatherPools() {
     const P = this.pools, held = new Map();
     P.length = 0;
-    if (this.src.size) for (const b of this.real.bld) {   // a lamp on a wall lights the tile in front of it: its flame is at the edge between
+    if (this.src.size) for (const b of this.real.bld) {   // a lamp on a wall lights the tile in front of it: its flame is where the lamp hangs
       if (!b || b.st !== 'done' || (b.z !== undefined && (b.z | 0) !== this.z)) continue;
       if (!(b.def.startsWith('wall_') || b.def === 'crystal_sconce')) {   // a hearth of several tiles burns in its middle
         const d = structDef(b.def), z = d && d.size;
@@ -217,12 +229,13 @@ export class LightLayer {
         continue;
       }
       const r = b.rot & 3, dx = r === 1 ? 1 : r === 3 ? -1 : 0, dy = r === 2 ? 1 : r === 0 ? -1 : 0;
-      if (!Array.isArray(held.get((b.y + dy) * W + b.x + dx))) held.set((b.y + dy) * W + b.x + dx, dx * 0.5 + dy * 2);
+      if (held.has((b.y + dy) * W + b.x + dx)) continue;
+      const H = hangOf(this.s, b);
+      held.set((b.y + dy) * W + b.x + dx, [(H.x + dx * 6) / T, (H.y - 16) / T]);
     }
     for (const e of this.src.values()) {
       const at = held.get(e.y * W + e.x);
-      if (Array.isArray(at)) { P.push(at[0] * T, at[1] * T, e.r); continue; }
-      P.push((e.x + 0.5 - (at === 0.5 ? 0.5 : at === -0.5 ? -0.5 : 0)) * T, (e.y + 0.5 - (at === undefined ? 0.35 : at === 2 ? 0.8 : at === -2 ? -0.4 : 0.15)) * T, e.r);
+      P.push((at ? at[0] : e.x + 0.5) * T, (at ? at[1] : e.y + 0.15) * T, e.r);
     }
   }
 
@@ -535,8 +548,8 @@ export class LightLayer {
     g.imageSmoothingEnabled = sm;
   }
 
-  /** Hollow rims and eyes, after the darkness so they are never darkened (roguelite drawEmissive). */
-  drawEmissive(g, view, sky) {
+  /** Hollow rims and eyes, after the darkness so they are never darkened. depth: the entity layer, which knows what stands in front (cut). */
+  drawEmissive(g, view, sky, depth = null) {
     const E = SP.EMIS, n = SP.emisLen();
     if (!n) return;
     const a = Math.min(1, 0.2 + 0.8 * Math.max(0, (3 - sky) / (3 - NIGHT_AMB)));
@@ -545,7 +558,9 @@ export class LightLayer {
     for (let i = 0; i < n; i += SP.EMIS_N) {
       const rim = E[i + 1], dx = E[i + 2], dy = E[i + 3], k = E[i + 6];
       if (dx > view.x1 || dy > view.y1 || dx + E[i + 4] < view.x0 || dy + E[i + 5] < view.y0) continue;
-      if (rim.m !== undefined) g.drawImage(rim.c, dx - rim.m, dy - rim.m, rim.w, rim.h); // a pixel rim (art/pixel.js pixelRim)
+      if (rim.m !== undefined) { // a pixel rim (art/pixel.js pixelRim), behind what stands in front of its owner
+        if (depth) depth.cut(g, rim.c, dx - rim.m, dy - rim.m, rim.w, rim.h, E[i + 7] - 1); else g.drawImage(rim.c, dx - rim.m, dy - rim.m, rim.w, rim.h);
+      }
       else g.drawImage(rim.c, dx - k, dy - k, rim.w * k, rim.h * k);
     }
     g.globalAlpha = 1;

@@ -1,11 +1,14 @@
 // v0.8 LIT: the wall-mounted lights' art (js/data/lights2.js; flag LIGHTS2). Owner LIT.
 // Each is drawn on its wall voxel, on the face it hangs on (b.rot: 0 north, 1 east, 2 south, 3 west; the lit side): a
-// small bracket against the wall edge with its flame or glow leaning out over the open tile. The flame flickers by
+// small bracket against the wall edge with its flame or glow. On the south face the whole lamp shows; on a side it stands
+// out from the wall's edge over the floor; on the north face it hangs behind the wall, so only what reaches over the wall's
+// top shows (its depth: render/entities.js hangs). The flame flickers by
 // ctx.time (a per-light phase from its position); with Reduce motion it holds still. Registered with the renderer's
 // art lookup (render/index.js registerArt) under each row's art key, so entities.js draws it like any structure.
 // Pure Canvas 2D rectangles (pixel art), no sprites to load.
 
 import { registerArt } from '../render/index.js';
+import { hangOf } from '../render/light.js';
 import { KIN, KPAL } from './kindled.js';
 import { lampOut } from './machines2.js';   // v0.10.1 MART
 
@@ -60,25 +63,21 @@ function drawLocal(g, look, step, cold, done) {
   rect(g, K.gold, -1, y0 - 4, 2, 4); rect(g, K.gold, l < 0 ? -1 : 0, y0 - 5 - t, 1, 2); rect(g, K.flame, -1, y0 - 2, 2, 2);
 }
 
+/** How far each look stands out from a wall it is seen on edge (art px): its middle to its bracket. */
+const OUT = { wood: 3, stone: 4, iron: 1 };
 /** The renderer entry for one art key. */
 function entry(key) {
   const look = LOOK[key];
   return {
     key, size: 1, w: 1, h: 1, sprite: null,
     draw(g, b, ctx) {
-      const f = (b.rot | 0) & 3;
-      const cx = b.x * T + T / 2, cy = b.y * T + T / 2;
-      // the face edge of the wall voxel, and the angle that turns local -y toward the open side
-      const ex = cx + (f === 1 ? T / 2 : f === 3 ? -T / 2 : 0), ey = cy + (f === 2 ? T / 2 : f === 0 ? -T / 2 : 0);
+      const f = (b.rot | 0) & 3, at = hangOf((ctx && ctx.state) || null, b);
       const step = flickerStep(b, (ctx && ctx.time) || 0, !!(ctx && ctx.reduceMotion));
       g.save();
-      g.translate(Math.round(ex), Math.round(ey));
-      // south face: the light stands up the wall's front (local -y is up); north: drawn on the far edge, upright too;
-      // east and west: a side view leaning out over the floor
-      if (f === 3) g.scale(-1, 1);   // west: the arm leans out to -x
-      if (f === 2) g.translate(0, -2);
-      if (f === 0) g.translate(0, 10);
-      if (f === 1 || f === 3) g.translate(0, 6);
+      if (f === 0) { g.beginPath(); g.rect(b.x * T, at.top - 2 * T, T, 2 * T); g.clip(); }   // the wall's top edge hides its foot
+      g.translate(at.x, at.y);
+      if (f === 3) g.scale(-1, 1);
+      if (f & 1) g.translate(OUT[look.base] * PX, 0);
       g.scale(PX, PX);
       drawLocal(g, look, step, lampOut((ctx && ctx.state) || null, b), b.st === 'done');   // v0.10.1 MART: out while a lever or sensor holds it
       g.scale(1 / PX, 1 / PX);

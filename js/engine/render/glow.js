@@ -90,7 +90,9 @@ function bakeFrames() {
     }
   }));
   const mote = canvas(1, 1, (px) => px(0, 0, PAL.bone));
-  const win = canvas(6, 4, (px) => { for (let y = 0; y < 4; y++) for (let x = 0; x < 6; x++) if (x !== 0 && x !== 5 || (y === 1 || y === 2)) px(x, y, (x === 2 || x === 3) && y > 0 ? PAL.flame : PAL.gold); });
+  // the pane of a lit window as the kit draws it (kit2.js wallmark): on the face, or edge on along the cap of a north-south run
+  const win = canvas(6, 4, (px) => { for (let y = 0; y < 4; y++) for (let x = 0; x < 6; x++) if (x !== 3) px(x, y, y === 0 || x === 5 ? PAL.gold : PAL.flame); });
+  const winNS = canvas(2, 10, (px) => { for (let y = 0; y < 10; y++) if (y !== 5) { px(0, y, PAL.flame); px(1, y, PAL.gold); } });
   // aurora: 96 x 40 curtains, periodic in x (seamless when tiled); teal below, violet above, thinning upward
   const aurora = canvas(96, 40, (px, w, h) => {
     for (let x = 0; x < w; x++) {
@@ -108,9 +110,11 @@ function bakeFrames() {
   const hg = halo.getContext('2d'), fall = hg && hg.createRadialGradient && hg.createRadialGradient(24, 24, 1, 24, 24, 24);
   if (fall && fall.addColorStop) { for (const [k, c] of [[0, '255,182,96,0.85'], [0.35, '240,142,66,0.48'], [0.72, '190,92,46,0.15'], [1, '120,50,30,0']]) fall.addColorStop(k, `rgba(${c})`); hg.fillStyle = fall; hg.fillRect(0, 0, 48, 48); }
   const spark = canvas(1, 2, (px) => { px(0, 0, PAL.flame); px(0, 1, PAL.orange); });
-  FR = { smoke, steam, breath, shaft, mote, win, aurora, halo, spark };
+  FR = { smoke, steam, breath, shaft, mote, win, winNS, aurora, halo, spark };
   return FR;
 }
+/** The pane of a window in its tile (x, y, w, h in world units): on the face, or edge on along the cap where the wall runs on to the south (kit2.js wallmark). */
+export const PANE = Object.freeze([10, 18, 12, 8]), PANE_NS = Object.freeze([14, -10, 4, 20]);
 /** Draw frame c centred at world (x, y), snapped to art pixels, k world units an art pixel. */
 function put(g, c, x, y, k = AP) {
   const w = c.width * k, h = c.height * k;
@@ -126,7 +130,7 @@ export class GlowLayer {
     // there a double read or computed is boxed (an allocation); integers stay small integers
     this.fx = new Int32Array(LIST_MAX); this.fy = new Int32Array(LIST_MAX); this.fh = new Int32Array(LIST_MAX); this.nf = 0;
     this.dx = new Int32Array(DOOR_MAX); this.dy = new Int32Array(DOOR_MAX); this.nd = 0;
-    this.wx = new Int32Array(WIN_MAX); this.wy = new Int32Array(WIN_MAX); this.nw = 0;
+    this.wb = []; this.wv = new Uint8Array(WIN_MAX); this.nw = 0;   // the windows, and which are seen edge on
     this.occ = new Uint8Array(256);
     this.mb = []; this.mx = new Int32Array(256); this.my = new Int32Array(256); this.mk = new Uint8Array(256);   // flue memo by building slot
     this.hx = -1; this.hy = -1;           // the lit Hearth's centre on this level (world), -1 none
@@ -183,7 +187,7 @@ export class GlowLayer {
           const id = room[j], rm = id ? rooms[id] : null;
           if (rm && rm.roofed && id < occ.length && occ[id]) lit = true;
         }
-        if (lit) { this.wx[nw] = b.x * T + (T >> 1); this.wy[nw] = b.y * T + (T >> 1); nw++; }
+        if (lit) { this.wb[nw] = b; this.wv[nw] = kit && kit.wallMask && kit.wallMask(vs, b) & 4 ? 1 : 0; nw++; }
       }
     }
     this.nf = nf; this.nd = nd; this.nw = nw;
@@ -328,12 +332,17 @@ export class GlowLayer {
     // lit windows: at night on the surface (and above)
     if (rel >= 0 && A.night > 0.1 && this.nw) {
       g.globalAlpha = Math.min(1, A.night * 0.95);
+      g.globalCompositeOperation = 'source-over';   // the pane's own gold: added to a pane in lamplight it went white
+      const O = ctx.depth;
       let n = 0;
       for (let k = 0; k < this.nw; k++) {
-        const x = this.wx[k], y = this.wy[k];
+        const b = this.wb[k], ns = this.wv[k], P = ns ? PANE_NS : PANE, x = b.x * T + P[0], y = b.y * T + P[1];
         if (x < x0 || x > x1 || y < y0 || y > y1) continue;
-        put(g, F.win, x, y); n++;
+        const c = ns ? F.winNS : F.win, w = P[2], h = P[3], j = O ? O.placeOf(b) : -1;
+        if (j >= 0) O.cut(g, c, x, y, w, h, j); else g.drawImage(c, x, y, w, h);   // behind whoever stands before it
+        n++;
       }
+      g.globalCompositeOperation = 'lighter';
       st.windows = n;
     }
     // aurora: cold clear Deepcold nights; over the land, stronger over snow

@@ -142,7 +142,7 @@ test('render: the fall is drawn on every level it passes, the foam where it land
   globalThis.document = { createElement: () => ({ getContext: () => ({ fillRect() {}, createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }), putImageData() {} }) }) };
   const view = { x0: 0, y0: 0, x1: 32 * 32, y1: 32 * 32 };
   const L = new FluidLayer();
-  const at = (z) => { L.draw(g, s, view, z, 1.25); return { falls: L.fx.falls, foam: L.fx.foam, mist: L.fx.mist }; };
+  const at = (z) => { L.draw(g, s, view, z, 1.25); L.drawOver(g, s, view, z, 1.25); return { falls: L.fx.falls, foam: L.fx.foam, mist: L.fx.mist }; };
   for (let z = 2; z <= ZS; z++) assert.ok(at(z).falls >= 1, `sheet on level ${z}`);
   const bot = at(BOT);
   assert.equal(bot.falls, 0, 'the landing level has no sheet');

@@ -223,9 +223,21 @@ export function entryFor(defId, key, getState) {
   const flameAt = FLAME_AT[key];
   const o = { mat: null, rot: 0, mask: 0, open: false, v: 0, n: 0, cold: false };
   const fo = { W: 0, H: 0 };
+  /** b's sprite as it stands now. */
+  const pose = (b, ctx, st) => {
+    o.mat = b.mat; o.rot = b.rot | 0; o.open = DOORISH.has(b.def) ? doorOpen(st, b) : b.def === 'liftbridge' && !!st && bridgeRaised(st, b); o.v = variantOf(b);
+    o.n = SWAY_KEYS.has(key) ? swayFrame(ctx.time, b.x, b.y, !!ctx.reduceMotion) // W7.3 banner sway frame
+      : TURN_KEYS.has(key) ? turnFrame(ctx.time, b.x, b.y, !!ctx.reduceMotion || b.st !== 'done') : 0; // C8.6 turning drive parts
+    o.mask = WALLISH.has(b.def) ? wallMask(st, b) : LINE_SET.has(b.def) ? trackMask(st, b) : 0;
+    // a fire that is out (no fuel, or the ruin of a fallen hold) shows ash and no flame
+    o.cold = !!flameAt && b.st === 'done' && fireCold(st, b);
+    return kitSprite(key, ctx.scale, o);
+  };
   return {
     key, size: Math.max(size[0], size[1]), w: size[0], h: size[1],
     sprite: null,
+    /** What hides whoever stands behind b (render/entities.js cut): its sprite; null for a floor. */
+    shape: (b, ctx) => (isFloor ? null : pose(b, ctx, ctx.state || (getState && getState()) || null)),
     draw(g, b, ctx, s) {
       const st = s || ctx.state || (getState && getState()) || null;
       const x = b.x * T, y = b.y * T;
@@ -236,13 +248,7 @@ export function entryFor(defId, key, getState) {
         if (b.st === 'frame') { g.fillStyle = PAL.ink; g.fillRect(x, y + T - laid - NPX, T, NPX); drawProgress(g, x + T / 2, y + 6, pr); }
         return;
       }
-      o.mat = b.mat; o.rot = b.rot | 0; o.open = DOORISH.has(b.def) ? doorOpen(st, b) : b.def === 'liftbridge' && !!st && bridgeRaised(st, b); o.v = variantOf(b);
-      o.n = SWAY_KEYS.has(key) ? swayFrame(ctx.time, b.x, b.y, !!ctx.reduceMotion) // W7.3 banner sway frame
-        : TURN_KEYS.has(key) ? turnFrame(ctx.time, b.x, b.y, !!ctx.reduceMotion || b.st !== 'done') : 0; // C8.6 turning drive parts
-      o.mask = WALLISH.has(b.def) ? wallMask(st, b) : LINE_SET.has(b.def) ? trackMask(st, b) : 0;
-      // a fire that is out (no fuel, or the ruin of a fallen hold) shows ash and no flame
-      o.cold = !!flameAt && b.st === 'done' && fireCold(st, b);
-      const sp = kitSprite(key, ctx.scale, o);
+      const sp = pose(b, ctx, st);
       if (!sp) return;
       const dx = x - sp.ax, dy = y - sp.ay;
       if (b.st === 'frame') {
@@ -261,7 +267,6 @@ export function entryFor(defId, key, getState) {
     },
   };
 }
-/** How far building b's picture stands up over the top of its footprint, in world units (the selection frame goes round it). */
 const STANDS = new Map(), LAID = new Map(), STILL = Object.freeze({ bld: [], col: [], tick: 0, L: {}, rt: {} });   // LAID: the entry each key was registered with last
 /** The first row of canvas c with something in it (its height when there is none). */
 function firstRow(c) {
@@ -269,6 +274,24 @@ function firstRow(c) {
   let k = 3; while (k < a.length && a[k] < 128) k += 4;
   return Math.min(c.height, (k >> 2) / c.width | 0);
 }
+const OUTLINE = new Map(), OVER = 48;   // how far a piece with a drawer of its own may reach above its kit sprite
+/**
+ * The picture of a piece with a drawer of its own (the alchemist's glass, a boiler's stack): drawn once, unlit and at rest,
+ * by its registered entry e. A sprite record at 1 px a world unit (ax, ay as kitSprite); null without a canvas.
+ */
+export function outlineOf(b, e) {
+  const d = CONTENT.get('structure', b.def), key = d && ART[d.art] ? d.art : `struct.${b.def}`;
+  if (!e || !ART[key] || typeof document === 'undefined') return null;
+  const id = `${b.def}:${b.rot & 3}`, was = OUTLINE.get(id);
+  if (was !== undefined) return was;
+  const sp = kitSprite(key, 2, { rot: b.rot | 0 }), c = document.createElement('canvas'), g = (c.width = sp.w, c.height = sp.h + OVER, c.getContext('2d'));
+  let out = null;
+  g.imageSmoothingEnabled = false; g.translate(sp.ax, sp.ay + OVER);
+  try { e.draw(g, { ...b, x: 0, y: 0, z: -1, st: 'done' }, { time: 0, scale: 2, reduceMotion: true, state: STILL }, STILL); out = { c, w: c.width, h: c.height, ax: sp.ax, ay: sp.ay + OVER }; } catch (_) { /* the kit's sprite stands in */ }
+  OUTLINE.set(id, out);
+  return out;
+}
+/** How far building b's picture stands up over the top of its footprint, in world units (the selection frame goes round it). */
 export function standsOver(b) {
   const d = CONTENT.get('structure', b.def), key = d && ART[d.art] ? d.art : `struct.${b.def}`;
   if (!ART[key] || ART[key].kind !== 'struct') return 0;
@@ -276,11 +299,8 @@ export function standsOver(b) {
   if (was !== undefined) return was;
   const sp = kitSprite(key, 2, { rot: b.rot | 0 }), e = LAID.get(b.def) || LAID.get(d.art);
   let up = Math.max(0, sp.ay - firstRow(sp.c) * NPX);
-  if (e && e.own && typeof document !== 'undefined') {   // its own drawer (the alchemist's glass, a boiler's stack) may reach higher than the kit's piece
-    const M = 48, c = document.createElement('canvas'), g = (c.width = sp.w, c.height = sp.ay + M, c.getContext('2d'));
-    g.imageSmoothingEnabled = false; g.translate(sp.ax, sp.ay + M);
-    try { e.draw(g, { ...b, x: 0, y: 0, z: -1, st: 'done' }, { time: 0, scale: 2, reduceMotion: true, state: STILL }, STILL); up = Math.max(up, sp.ay + M - firstRow(c)); } catch (_) { /* the kit's height stands */ }
-  }
+  const own = e && e.own ? outlineOf(b, e) : null;   // its own drawer may reach higher than the kit's piece
+  if (own) up = Math.max(up, own.ay - firstRow(own.c));
   STANDS.set(id, up);
   return up;
 }
