@@ -12,14 +12,14 @@ import { h, clear, onTap, icon } from './kit.js';
 import { t as tx } from './strings.js';   // aliased: openSubjectSheet has a local t (the terrain)
 import { def, structDef } from '../game/core/content.js';
 import { TER_NAMES, TILE } from '../game/core/grid.js';
-import { colonistHeader, colonistTab, COLONIST_TABS } from './colonistui.js';
+import { colonistHeader, colonistTab, tabsFor } from './colonistui.js';
 import { billsTab, benchRecipes } from './billsui.js';
 import { zoneSheet } from './zonesui.js';
 import { buildingStatus } from './peek.js';
 import { openColony as colonySheet, COLONY_TABS as TABS } from './holdui.js';
 import { roomInfo } from '../game/world/rooms.js';
 import { FIX } from '../game/core/schema.js';
-import { secHead, tiles, pill, irow, heroCard, meter, empty, guideLink, openGuideAt } from './widgets.js';
+import { secHead, tiles, pill, irow, heroCard, meter, empty, guideLink, openGuideAt, stripEdges } from './widgets.js';
 import { defThumb, itemThumb, colonistThumb } from './thumbs.js';
 import { itemSheet } from './iteminfo.js';
 import { panelArticle } from './guideindex.js';
@@ -148,22 +148,20 @@ export function createSheets(el, hooks = {}) {
       const st = h('div.ec-strip' + (cur.opts.tabs.length > 5 ? '.many' : ''), { role: 'tablist' });
       for (const n of cur.opts.tabs) {
         const b = h('button.ec-strip-tab' + (n === cur.tab ? '.on' : ''), { type: 'button', role: 'tab', 'aria-selected': n === cur.tab ? 'true' : 'false', 'data-tab': n, 'data-act': 'sheet-tab', text: n });
-        onTap(b, () => { cur.tab = n; if (!cur.introAsked) cur.intro = false; render(false); });
+        onTap(b, () => setTab(n));
         st.append(b);
       }
       el.append(st, bodyEl);
       cur.build(bodyEl, cur.tab);
       st.scrollLeft = sx;
       if (!keep) { const on = st.querySelector('.on'); if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest', inline: 'center' }); }
-      // UIART: a strip with tabs past an edge fades on that edge (both when scrolled to the middle), so the hidden
-      // tabs (Threats, Tavern, Council, Character on the Hold sheet) read as more to swipe to
-      const more = () => { const over = st.scrollWidth > st.clientWidth + 2; st.dataset.more = !over ? 'none' : (st.scrollLeft > 2 ? 'l' : '') + (st.scrollLeft + st.clientWidth < st.scrollWidth - 2 ? 'r' : '') || 'none'; };
-      st.addEventListener('scroll', more, { passive: true });
-      more(); requestAnimationFrame(more);
+      stripEdges(st);
     } else { el.append(bodyEl); cur.build(bodyEl, null); }
     bodyEl.scrollTop = sy;
     applyDetent();
   }
+  /** Show another tab of the open screen (its strip; a link inside a tab). */
+  function setTab(n) { if (!cur || !cur.opts.tabs || !cur.opts.tabs.includes(n)) return; cur.tab = n; if (!cur.introAsked) cur.intro = false; render(false); }
   /** The head row: the grabber under everything, back, the breadcrumb, "?" and close. */
   function headRow() {
     const row = h('div.ec-panel-head.ec-sheet-head');
@@ -251,7 +249,7 @@ export function createSheets(el, hooks = {}) {
     if (hooks.hidden) hooks.hidden(sync);
   }
   return {
-    open, render: (keep = true) => render(keep), back, close, popTo, setDetent, relayout,
+    open, render: (keep = true) => render(keep), back, close, popTo, setDetent, setTab, relayout,
     isOpen: () => !!cur, title: () => (cur ? cur.title : null), tab: () => (cur ? cur.tab : null),
     detent: () => (cur ? (land() ? 'side' : detent) : null), depth: () => stack.length,
     crumbs: () => (cur ? [...stack.map(crumbOf), crumbOf(cur)] : []),
@@ -270,7 +268,7 @@ export function openSubjectSheet(ctx, sel, tab = null) {
       ctx.select({ kind: 'colonist', id: n.id }, false, true);
       openSubjectSheet(ctx, { kind: 'colonist', id: n.id }, ctx.sheetTab());
     };
-    ctx.openSheet(c.name, (el, t) => colonistTab(el, ctx, c, t), { tabs: COLONIST_TABS, tab: tab || tx('sheet.needs'), head: () => colonistHeader(ctx, c, nav), subject: sel, intro: { key: 'colonist', text: tx('sheet.intro.colonist') }, guide: 'rule.needs' });
+    ctx.openSheet(c.name, (el, t) => colonistTab(el, ctx, c, t), { ...tabsFor(c, tab || tx('sheet.needs')), head: () => colonistHeader(ctx, c, nav), subject: sel, intro: { key: 'colonist', text: tx('sheet.intro.colonist') }, guide: 'rule.needs' });
     return;
   }
   if (sel.kind === 'building') {
@@ -369,8 +367,8 @@ function buildingInfo(el, ctx, b, d) {
   const chips = [pill(built ? (b.dcon ? tx('mx.st.down') : tx('mx.st.standing')) : b.st === 'frame' ? tx('mx.st.frame') : tx('mx.st.plan'), built ? (b.dcon ? 'warn' : 'good') : 'warn')];
   if (d.cat) chips.push(pill(tx('mx.cat', { cat: d.cat.charAt(0).toUpperCase() + d.cat.slice(1) }), 'brass'));
   if (ql) chips.push(pill(ql.name, ql.value >= 250 ? 'good' : ql.value < 100 ? 'bad' : ''));
-  el.append(heroCard({ art: defThumb(d, 60), ic: 'house', title: d.name, sub: `${tx('sheet.status')}: ${status}`, chips, text: d.text || null }));
-  const cond = b.hp !== undefined && d.hp ? Math.round((b.hp / d.hp) * 100) : null;
+  el.append(heroCard({ art: defThumb(d, 60), ic: 'house', title: d.name, sub: status === mat || status === tx('peek.built') ? null : status, chips, text: d.text || null }));
+  const cond = b.hp !== undefined && d.hp ? Math.min(100, Math.round((b.hp / d.hp) * 100)) : null;   // a strong stone stands over the plan's own strength
   el.append(tiles([
     mat ? { ic: 'stone', label: tx('sheet.material'), value: mat } : null,
     d.size ? { ic: 'region', label: tx('sheet.size'), value: `${d.size[0]} x ${d.size[1]}` } : null,

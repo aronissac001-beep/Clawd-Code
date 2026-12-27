@@ -266,7 +266,7 @@ export function openDemand(ctx, hooks = {}) {
     try { rows = demandCard(s); } catch (_) { rows = []; }
     const list = h('div.ec-needs', { role: 'list' });
     for (const r of rows) {
-      const it = def('item', r.k) || { name: r.k }, mat = r.m ? (def('material', r.m) || { name: r.m }).name + ' ' : '';
+      const it = def('item', r.k) || { name: r.k }, md = r.m ? (def('material', r.m) || { name: r.m }).name : '', mat = md && md.toLowerCase() !== it.name.toLowerCase() ? md + ' ' : '';
       const pct = Math.min(100, Math.round((r.have * 100) / Math.max(1, r.n)));
       list.append(h('div.ec-need.' + (r.ok ? 'good' : 'bad'), { role: 'listitem', 'aria-label': $t('letters.of', { mat, name: it.name, have: r.have, n: r.n }) },
         h('span.ec-need-n', { text: `${mat}${it.name}`.replace(/^./, (x) => x.toUpperCase()) }), h('span.ec-skill-bar', null, h('i', { style: { width: pct + '%' } })), h('b.ec-skill-l', { text: `${Math.min(r.have, r.n)}/${r.n}` })));

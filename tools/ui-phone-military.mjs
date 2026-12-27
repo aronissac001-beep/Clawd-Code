@@ -2,7 +2,7 @@
 //   node tools/ui-phone.mjs --flows=military [--browser=chromium|webkit] [--vp=name,...] [--port=11130]
 // The real app with ?debug=1&mil2=1 (the military rules on before MIL2 flips at W3-SHIP), fresh storage per viewport,
 // touch emulation, at the eight W1 viewports. A hold is founded and paused; squad 1 gets two soldiers, a watchtower and a
-// kennel stand done, a tame dog and a handler with Animals 6. The Military sheet is opened (People > Military). Flows:
+// kennel stand done, a tame dog and a handler with Animals 6. The Military sheet is opened (People > Squads). Flows:
 //   M1 a plan made and the alert raised in <= 4 taps: Plans, New plan, Raise alert (56 pt); the plan is raised and
 //      squad 1 is called up
 //   M2 Change squad 1's station to the watchtower: Change (44 pt), the tower; the row reads it
@@ -82,7 +82,7 @@ const SETUP = async () => {
 const OPEN_MIL = async () => {
   const ctx = window.__ecUI.shell.ctx, M = await import('/js/ui/military.js'), St = await import('/js/ui/strings.js');
   if (ctx.closeSheet) ctx.closeSheet();
-  ctx.openSheet(St.t('people.military'), (el) => M.militaryTab(el, ctx));
+  ctx.openSheet(St.t('people.squads'), (el) => M.militaryTab(el, ctx));
 };
 
 async function runVp(browser, srv, which, vp) {

@@ -2,7 +2,7 @@
 // merged (each colonist with the job line, the top skills and the role chips), filtered by All, Soldiers,
 // Children, Visitors and Animals. Views (the sheet's tab strip): List, Grid (the work priorities) and Schedule.
 // Military is a section: the alert switch is pinned at the top of the List and "Squads" pushes the squad
-// screen inside the sheet ("People / Military"); a colonist's ">" pushes the colonist on the Skills tab. Never a
+// screen inside the sheet ("People / Squads"); a colonist's ">" pushes the colonist on the Skills tab. Never a
 // second sheet (G21). Read-only views of state; every change is a command (C3).
 //   openPeople(ctx, { view, filter, military })   open the sheet (view: 'List' | 'Grid' | 'Schedule')
 //   workTab(el, ctx, ui), scheduleTab(el, ctx), scheduleEditor(ctx, c), gridView(el, ctx, ui)
@@ -24,8 +24,9 @@ import { squadList } from '../game/people/draft.js';
 import { visitorsOf } from '../game/colony/visitors.js';
 import { peopleList, roleChips, coverageRow, roleName } from './rolesui.js';
 import { militaryTab, alertSwitch } from './military.js';
-import { colonistTab, colonistHeader, COLONIST_TABS, jobText } from './colonistui.js';
+import { colonistTab, colonistHeader, tabsFor, jobText } from './colonistui.js';
 import { vlist } from './list.js';
+import { shortName } from './widgets.js';
 import { carriesText } from './arcui.js';   // v0.11 ARC
 
 const urlShell = () => { try { return typeof location !== 'undefined' && new URLSearchParams(location.search).get('shell') === '2'; } catch (_) { return false; } };
@@ -66,9 +67,9 @@ export function openPeople(ctx, { view = null, filter = null, military = false }
   }, { tabs: PEOPLE_VIEWS, tab: mem.view, crumb: () => t('people.title'), intro: { key: 'people', text: t('people.intro') } });
   if (military) openMilitary(ctx);
 }
-/** The squad screen inside the People sheet ("People / Military"). */
+/** The squad screen inside the People sheet ("People / Squads"). */
 export function openMilitary(ctx) {
-  ctx.openSheet(t('people.military'), (el) => militaryTab(el, ctx), { push: true });
+  ctx.openSheet(t('people.squads'), (el) => militaryTab(el, ctx), { push: true });
 }
 
 // ---- List: the pinned Military row, the filters, the roster ----------------------------------------------
@@ -108,7 +109,7 @@ export function topSkills(c, n = 2) {
   return out.join(', ');
 }
 function personRow(ctx, c) {
-  const first = c.name.split(' ')[0];
+  const first = shortName(ctx.s, c);
   // the name: find them on the map (as the old roster did); ">" opens them in the sheet on Skills
   const who = h('button.ec-person', { type: 'button', 'data-act': 'person', 'data-col': String(c.id), 'aria-label': t('people.find', { name: c.name }) }, ctx.portrait(c, 36), h('span.ec-person-n', { text: first }));
   onTap(who, () => { ctx.closeSheet(); ctx.select({ kind: 'colonist', id: c.id }); ctx.centerOn(c.x, c.y); });
@@ -132,7 +133,7 @@ export function pushColonist(ctx, c, tab = t('peopleui.skills')) {
     ctx.back();
     pushColonist(ctx, nx, tb);
   };
-  ctx.openSheet(c.name, (el, tb) => colonistTab(el, ctx, c, tb), { push: true, tabs: COLONIST_TABS, tab, head: () => colonistHeader(ctx, c, nav), subject: { kind: 'colonist', id: c.id } });
+  ctx.openSheet(c.name, (el, tb) => colonistTab(el, ctx, c, tb), { push: true, ...tabsFor(c, tab), head: () => colonistHeader(ctx, c, nav), subject: { kind: 'colonist', id: c.id } });
 }
 function visitorRows(el, ctx) {
   const s = ctx.s;
@@ -205,7 +206,7 @@ export function gridView(el, ctx, ui) {
   vlist(grid, rows.length, (ri) => {
     const r = rows[ri];
     const c = byId.get(r.colId);
-    const row = h('div.ec-wrow', { role: 'row' }, h('span.ec-wname', null, ctx.portrait(c, 32), h('span', { text: r.name.split(' ')[0] }), r.custom ? h('i.ec-wcustom', { 'aria-label': t('peopleui.custom'), text: '*' }) : null));
+    const row = h('div.ec-wrow', { role: 'row' }, h('span.ec-wname', null, ctx.portrait(c, 32), h('span', { text: shortName(ctx.s, c) }), r.custom ? h('i.ec-wcustom', { 'aria-label': t('peopleui.custom'), text: '*' }) : null));
     for (const w of works) {
       const k = WORK_IDS.indexOf(w), cell = r.cells[k];
       const b = h('button.ec-wcell' + (cell.off ? '.off' : '') + (cell.p === 1 ? '.p1' : cell.p === 4 ? '.p4' : ''), {
@@ -213,7 +214,7 @@ export function gridView(el, ctx, ui) {
       }, h('b', { text: cell.off ? '' : cell.p ? String(cell.p) : '' }), h('span.ec-wbar', null, h('i', { style: { width: Math.round((cell.lvl / 20) * 100) + '%' } })),
       cell.passion ? h('span.ec-wpass', { html: icon('flame') + (cell.passion > 1 ? icon('flame') : '') }) : null);
       const set = (p) => { ctx.send({ t: 'prio', colId: r.colId, work: w, p }); ctx.refreshSheet(); };
-      onTap(b, () => (cell.off ? ctx.toast(t('peopleui.sPastRulesOut', { v1: r.name.split(' ')[0], v2: (def('worktype', w) || { name: w }).name.toLowerCase() })) : set(cell.p === 0 ? 1 : cell.p >= 4 ? 0 : cell.p + 1)), {
+      onTap(b, () => (cell.off ? ctx.toast(t('peopleui.sPastRulesOut', { v1: shortName(ctx.s, c), v2: (def('worktype', w) || { name: w }).name.toLowerCase() })) : set(cell.p === 0 ? 1 : cell.p >= 4 ? 0 : cell.p + 1)), {
         longpress: () => { if (!cell.off) prioPicker(ctx, r, w, set); },
       });
       row.append(b);
@@ -223,7 +224,7 @@ export function gridView(el, ctx, ui) {
   el.append(h('p.ec-note', { text: 'Tap a cell: 1, 2, 3, 4, off. Long-press for the whole row or column. The bar is the skill; a flame is a passion. Any edit marks the colonist Custom.' }));
 }
 function prioPicker(ctx, r, w, set) {
-  ctx.openSheet(`${r.name.split(' ')[0]}: ${(def('worktype', w) || { name: w }).name}`, (el) => {
+  ctx.openSheet(`${shortName(ctx.s, ctx.s.col.find((x) => x.id === r.colId))}: ${(def('worktype', w) || { name: w }).name}`, (el) => {
     const grid = h('div.ec-grid');
     const opt = (label, act, fn) => { const b = h('button.ec-card', { type: 'button', 'data-act': act }, h('span.ec-card-ic', { html: icon('check') }), h('span.ec-card-n', { text: label })); onTap(b, () => { fn(); ctx.back(); }); grid.append(b); };
     for (const p of [1, 2, 3, 4]) opt(t('peopleui.priority', { p }), 'pick-' + p, () => set(p));
@@ -251,7 +252,7 @@ export function scheduleTab(el, ctx) {
     const name = scheduleName(c.sched);
     const preset = SCHEDULES.find((p) => p.id === name);
     const b = h('button.ec-srow', { type: 'button', 'data-act': 'sched-edit', 'data-col': String(c.id), 'aria-label': t('peopleui.scheduleEdit', { name: c.name, v1: preset ? preset.name : t('peopleui.custom') }) },
-      h('span.ec-srow-n', null, h('b', { text: c.name.split(' ')[0] }), h('span', { text: preset ? preset.name : t('peopleui.custom') })), strip(c.sched));
+      h('span.ec-srow-n', null, h('b', { text: shortName(ctx.s, c) }), h('span', { text: preset ? preset.name : t('peopleui.custom') })), strip(c.sched));
     onTap(b, () => scheduleEditor(ctx, c));
     return b;
   }, { est: 70, key: 'people-sched' });
@@ -268,13 +269,13 @@ export function scheduleTab(el, ctx) {
 /** The hour editor: presets, a brush and the 24 hours as a 6 x 4 grid of 44 pt cells. */
 export function scheduleEditor(ctx, c) {
   const st = { brush: SCHED.WORK };
-  ctx.openSheet(t('peopleui.schedule2', { v1: c.name.split(' ')[0] }), (el) => {
+  ctx.openSheet(t('peopleui.schedule2', { v1: shortName(ctx.s, c) }), (el) => {
     const send = (hrs, ok) => { ctx.send({ t: 'sched', colId: c.id, hours: hrs }, ok); ctx.refreshSheet(); };
     const pre = h('div.ec-seg', { role: 'group', 'aria-label': t('peopleui.presets') });
     const name = scheduleName(c.sched);
     for (const p of SCHEDULES) {
       const b = h('button.ec-seg-b' + (name === p.id ? '.on' : ''), { type: 'button', 'data-act': 'sched-' + p.id, text: p.name });
-      onTap(b, () => send(Array.from(schedulePreset(p.id)), `${c.name.split(' ')[0]}: ${p.name}.`));
+      onTap(b, () => send(Array.from(schedulePreset(p.id)), `${shortName(ctx.s, c)}: ${p.name}.`));
       pre.append(b);
     }
     el.append(h('h3.ec-sub', { text: t('peopleui.presets') }), pre, h('h3.ec-sub', { text: t('peopleui.paintHoursWith') }));

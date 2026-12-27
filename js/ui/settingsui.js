@@ -18,13 +18,14 @@ import { openMoveToApp } from './cards.js';
 import { recoveryList, recoverCopy, RECOVER_TEXT, simMode } from '../main.js';
 import { isFallen } from '../game/colony/fall.js';
 import { arrivalsUi, threatSettings } from './threatsheet.js';
+import { stripEdges } from './widgets.js';
 import { ux2On, hintsRow } from './explain.js';   // v0.9.7 UX
 import { rebuildOn } from '../game/work/rebuild.js';   // v0.9.8
 
 export const SETTING_GROUPS = Object.freeze([
   ['display', ['textSize', 'reduceMotion', 'batterySaver', 'colourSafe']],
-  ['play', ['autoPauseImminent', 'autoPauseLetter', 'autoPauseDowned', 'advancedGrid']],
-  ['sound', ['sound', 'music', 'musicLevel', 'musicVolume', 'effectsVolume']],   // v0.8 SND: Volume stays as the old fallback
+  ['play', ['autoPauseImminent', 'autoPauseLetter', 'autoPauseDowned']],
+  ['sound', ['sound', 'effectsVolume', 'musicLevel', 'musicVolume']],   // v0.8 SND: Volume stays as the old fallback
   ['storage', ['backupPrompt']],
   ['access', ['leftHanded', 'twoFingerPause']],
 ]);
@@ -72,7 +73,8 @@ export function settingsList(el, o) {
       onTap(b, () => { const x = heads[g]; if (x && x.scrollIntoView) x.scrollIntoView({ block: 'start', behavior: 'auto' }); });
       strip.append(b);
     }
-    el.append(strip);
+    el.append(h('div.ec-setjump-bar', null, strip));   // the bar keeps the rows from showing through the strip's faded edge
+    stripEdges(strip);
   }
   for (const [g, keys] of groupsOf(o)) {
     const head = h('h3.ec-sub.ec-banner.ec-setgroup', { id: 'set-' + g, 'data-group': g }, h('span.ec-banner-ic', { html: icon(SET_IC[g] || 'gear') }), h('span', { text: t('settings.group.' + g) }));
@@ -134,13 +136,14 @@ function intRow(key, d, v0, o) {
 
 // ---- v0.8 SND (sound and music): Music: Off / Quiet / Full, and the Music and Effects volume sliders (44 pt) ----
 // t-keys: snd.level.* snd.musicVol snd.musicVolHelp snd.fxVol snd.fxVolHelp
-/** Music: Off / Quiet / Full (a segmented choice; writes musicLevel). */
-function musicLevelRow(key, d, v, st, o) {
+/** Music: Off / Quiet / Full (a segmented choice; writes musicLevel). An older hold's Music switch, off, reads as Off here; a pick turns it on again. */
+function musicLevelRow(key, d, v0, st, o) {
+  const v = st.music === false ? 'off' : v0;
   const seg = h('div.ec-seg.ec-snd-level', { role: 'radiogroup', 'aria-label': t('snd.level') });
   const pick = (x) => { for (const b of seg.children) { const on = b.dataset.v === x; b.classList.toggle('on', on); b.setAttribute('aria-checked', on ? 'true' : 'false'); } };
   for (const x of d.vals) {
     const b = h('button.ec-seg-b' + (v === x ? '.on' : ''), { type: 'button', role: 'radio', 'aria-checked': v === x ? 'true' : 'false', 'data-act': `set-${key}-${x}`, 'data-v': x, text: t('snd.level.' + x) });
-    onTap(b, () => { o.write({ [key]: x }); pick(x); });
+    onTap(b, () => { o.write({ [key]: x, music: true }); pick(x); });
     seg.append(b);
   }
   return h('div.ec-setenum.ec-snd-row', { 'data-set': key }, h('span.ec-row-n', null, t('snd.level'), h('span.ec-row-help', { text: t('snd.levelHelp') })), seg);

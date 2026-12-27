@@ -250,7 +250,7 @@ export function mechPeek(ctx, b, acts) {
   if (keep('mech-set')) out.push(keep('mech-set'));
   if (modern) out.push(...modern.acts);   // v0.11.0 MUI
   if (pw && !(flow && (out.length > 1 || flow.piped || kind === 'target')) && !['power', 'wheel', 'axle', 'shaft'].includes(fixes)) out.push([t(pw.joined ? 'mech2.fix.wheel' : 'mech2.fix.axle'), () => (pw.joined ? placeWheel(ctx) : place(ctx, 'axle')), 'mech-wheel']);
-  for (const id of ['bills', 'details', 'upgrade', 'copy']) { const a = keep(id); if (a && out.length < 3 && !a[3]) out.push(a); }
+  for (const id of ['bills', 'details', 'upgrade', 'takedown', 'copy']) { const a = keep(id); if (a && out.length < 3 && !a[3]) out.push(a); }
   if ((flow || modern) && out.length > 3) out.length = 3;
   const sub = flow && flow.sub ? flow.sub : kind === 'power' && pw ? t('mech2.now.is', { st: t(pw.make > 0 ? 'mech2.st.machine.open' : 'mech2.st.machine.lock') }) : st && st.now ? st.now : kind === 'lever' ? t('mech2.now.is', { st: (st.modes.find((x) => x[0] === st.mode) || ['', ''])[1] }) : null;
   return { sub, body: body.children.length ? body : null, acts: out };

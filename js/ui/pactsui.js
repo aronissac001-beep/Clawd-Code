@@ -19,7 +19,7 @@ import { TICKS_PER_DAY, DAYS_PER_YEAR, dayOf } from '../game/core/time.js';
 import { COMMAND_NAMES } from '../game/core/commands.js';
 import { DATA as PDATA, LADDER } from '../data/realm/pacts.js';
 import { pactsOn, pactRows, canPact, rankOf } from '../game/colony/pacts.js';
-import { realmRec, liegeCiv, civGoodwill } from '../game/colony/factions.js';
+import { realmRec, liegeCiv, goodwill, factionOfCiv } from '../game/colony/factions.js';
 import { pendingLetters } from '../game/threat/letters.js';
 import { expeditionsOut } from '../game/colony/expeditions.js';
 import { civName } from '../data/text/realm.js';
@@ -85,7 +85,7 @@ export function pactRowsView(s) {
     const t = (r && r[3]) || {};
     return { civ, name: civName(c), pact, word: T.word[pact] || pact.toUpperCase(), since: r ? yearOf(r[2]) : null, score: pact === 'war' ? t.score | 0 : null,
       goal: pact === 'war' ? goalWord(t.goal || 'humble') : null, loyalty: pact === 'vassal' ? t.loyalty | 0 : null, n: t.n | 0, dir: t.dir || null,
-      until: pact === 'truce' && Number.isInteger(t.until) ? Math.floor(t.until / DAYS_PER_YEAR) + 1 : null, goodwill: civGoodwill(s, civ) };
+      until: pact === 'truce' && Number.isInteger(t.until) ? Math.floor(t.until / DAYS_PER_YEAR) + 1 : null, goodwill: goodwill(s, factionOfCiv(s, civ)) };   // the number Peoples and the Map show
   };
   if (L !== null && L !== undefined) { const x = one(L, 'liege', null); if (x) out.push(x); }
   const rows = (pactRows(s) || []).map((r) => one(r[0], PDATA.pact[r[1]].id, r)).filter(Boolean);
@@ -100,7 +100,7 @@ const btn = (label, act, fn, { primary = false, off = null, civ = null } = {}) =
   if (off) { b.disabled = true; b.setAttribute('aria-disabled', 'true'); } else onTap(b, fn);
   return b;
 };
-const line = (text, extra = {}) => h('p.ec-bio-d', { text, style: { margin: '2px 0', fontSize: '15px' }, ...extra });
+const line = (text, extra = {}) => h('p.ec-bio-d', { text, style: { margin: '2px 0', fontSize: 'var(--fs-2)' }, ...extra });
 const mem = { open: null };
 const again = (ctx) => { try { if (ctx.sheets && ctx.sheets.isOpen()) ctx.sheets.render(true); } catch (_) { /* closed */ } };
 
@@ -156,9 +156,9 @@ function pactRow(ctx, r, showSite) {
   const right = r.pact === 'war' ? T.score(r.score) : r.pact === 'vassal' ? T.loyalty(r.loyalty) : r.pact === 'tribute' ? (r.dir === 'out' ? T.tribOut(r.n) : T.tribIn(r.n))
     : r.pact === 'truce' && r.until ? T.truceTo(r.until) : r.pact === 'liege' ? T.goodwill(r.goodwill) : r.since ? T.since(r.since) : '';
   item.append(h('div', { style: { display: 'flex', gap: '8px', alignItems: 'baseline', flexWrap: 'wrap' } },
-    h('b', { text: r.name, style: { flex: '1 1 auto', minWidth: '0', overflowWrap: 'anywhere', fontSize: '16px' } }),
-    h('span', { 'data-row': 'pact-word', text: r.word, style: { flex: 'none', fontWeight: '700', letterSpacing: '0.06em', fontSize: '14px', color: r.pact === 'war' ? 'var(--bad, #e06a4f)' : 'var(--brass, #c9973e)' } }),
-    h('span.ec-row-s', { 'data-row': 'pact-terms', text: right, style: { flex: 'none', fontSize: '15px' } })));
+    h('b', { text: r.name, style: { flex: '1 1 auto', minWidth: '0', overflowWrap: 'anywhere', fontSize: 'var(--fs-3)' } }),
+    h('span', { 'data-row': 'pact-word', text: r.word, style: { flex: 'none', fontWeight: '700', letterSpacing: '0.06em', fontSize: 'var(--fs-1)', color: r.pact === 'war' ? 'var(--bad, #e06a4f)' : 'var(--brass, #c9973e)' } }),
+    h('span.ec-row-s', { 'data-row': 'pact-terms', text: right, style: { flex: 'none', fontSize: 'var(--fs-2)' } })));
   if (r.goal) item.append(line(T.goal(r.goal), { 'data-row': 'pact-goal' }));
   const acts = h('div', { style: { display: 'flex', gap: '8px', flexWrap: 'wrap' } });
   if (r.pact === 'war') {

@@ -13,7 +13,7 @@ import { setGuideOpener } from './widgets.js';
 /** Menu > Help: the cards, in reading order (the hooks of section 1 first). */
 export const HELP_CARDS = Object.freeze([
   [t('help.theHold'), t('help.digIntoTheMountain')],
-  [t('help.roles'), 'Each colonist has a role (Miner, Builder, Crafter, Hauler, Cook, Grower, Smith, Doctor, Soldier, Herder, Scholar, Artisan, Generalist) that sets what they do first. Tap a role chip to change it; People > Grid has the grid.'],
+  [t('help.roles'), 'Each colonist has a role (Miner, Builder, Crafter, Hauler, Cook, Grower, Smith, Doctor, Soldier, Herder, Scholar, Artisan, Generalist) that sets what they do first. Tap a role chip to change it; People > Grid has every kind of work.'],
   [t('help.diggingAndSupport'), t('help.dragMineOverRock')],
   [t('help.roomsAndStamps'), 'Build > Rooms: drag a rectangle and a whole room is planned. A room\'s role (bedroom, dining hall, workshop...) comes from what is inside; its tier (Squalid to Majestic) from wealth, beauty, space and light. Fine rooms lift mood.'],
   [t('help.stockpilesAndFilters'), t('help.zonesStockpilePickA')],

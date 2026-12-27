@@ -31,6 +31,19 @@ export function guideLink(id, label = null) {
   return b;
 }
 
+/** A sideways strip with tabs past an edge fades on that edge (data-more, style.css), so the hidden ones read as more to swipe to. */
+export function stripEdges(st) {
+  const more = () => { const over = st.scrollWidth > st.clientWidth + 2; st.dataset.more = !over ? 'none' : (st.scrollLeft > 2 ? 'l' : '') + (st.scrollLeft + st.clientWidth < st.scrollWidth - 2 ? 'r' : '') || 'none'; };
+  st.addEventListener('scroll', more, { passive: true });
+  more(); requestAnimationFrame(more);
+}
+
+/** A first name for a list, with the family name's initial when two of the living share it ("Ninth S."). */
+export function shortName(s, c) {
+  const [a, ...rest] = c.name.split(' '), last = rest[rest.length - 1];
+  return last && s && s.col.some((o) => o !== c && !(o.hp && o.hp.dead) && o.name.split(' ')[0] === a) ? `${a} ${last[0]}.` : a;
+}
+
 let tipSeq = 0;
 /** A "?" button (44 pt) and the short explanation it shows and hides; guideId adds a "More in the Guide" link. */
 export function tip(text, label = null, guideId = null) {

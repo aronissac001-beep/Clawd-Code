@@ -122,10 +122,10 @@ async function runVp(browser, srv, which, vp) {
   });
   await page.waitForTimeout(700);
 
-  // G1: Menu > Guide
+  // G1: Menu > Guide and help
   await tapSel(page, '[data-act=menu]');
   await page.waitForTimeout(250);
-  const row = await tapSel(page, '[data-act=menu-guide]');
+  const row = await tapSel(page, '[data-act=menu-help]');
   await page.waitForTimeout(250);
   const g1 = await page.evaluate(() => {
     const sh = document.querySelector('.ec-sheet:not([hidden])');
@@ -179,7 +179,7 @@ async function runVp(browser, srv, which, vp) {
 
   // G4: search "sword", open an article, back
   await tapSel(page, '[data-act=menu]');
-  await tapSel(page, '[data-act=menu-guide]');
+  await tapSel(page, '[data-act=menu-help]');
   await typeQuery(page, 'sword');
   const n4 = await page.evaluate(() => document.querySelectorAll('.ec-sheet:not([hidden]) [data-act=guide-row]').length);
   await screen('search');

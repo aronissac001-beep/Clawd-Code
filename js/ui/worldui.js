@@ -164,8 +164,7 @@ function mapTab(el, ctx, showSite) {
   for (const r of V.rows) {
     const c = T.civs[r.civ];
     const b = h('button.ec-row', { type: 'button', 'data-act': 'world-nb', 'data-role': r.role, 'data-civ': String(r.civ), 'data-site': String(r.site), 'data-rx': String(r.x), 'data-ry': String(r.y) },
-      crestCanvas(c, 2), h('span.ec-row-n', { text: PT.nbName(r.name, civName(c)), style: { minWidth: '0', overflowWrap: 'anywhere' } }),
-      h('span.ec-row-s', { text: PT.nbSub(r.word, r.goodwill, PT.days(r.days)), style: { flex: 'none', textAlign: 'right' } }), h('span', { html: icon('chev'), style: { flex: 'none', width: '20px', display: 'inline-flex' } }));
+      crestCanvas(c, 2), h('span.ec-row-n', { style: { minWidth: '0', overflowWrap: 'anywhere' } }, PT.nbName(r.name, civName(c)), h('span.ec-row-help', { text: PT.nbSub(r.word, r.goodwill, PT.days(r.days)) })), h('span', { html: icon('chev'), style: { flex: 'none', width: '20px', display: 'inline-flex' } }));
     onTap(b, () => openCivPage(ctx, realm, r.civ, { site: r.site, showSite, open }));
     el.append(b);
   }

@@ -339,7 +339,7 @@ export function mineAll(ctx, dep) {
   return n;
 }
 /** The Minerals sheet: every known deposit by ore (tiles, levels, distance), Go to and Mine all; then what is not found. */
-export function openMinerals(ctx) {
+export function openMinerals(ctx, o = {}) {
   ctx.openSheet(t('ore.min.title'), (el) => {
     el.classList.add('ec-ore-sheet', 'ec-minerals');
     const s = ctx.s, list = knownDeposits(s);
@@ -382,7 +382,7 @@ export function openMinerals(ctx) {
     const key = h('button.ec-act', { type: 'button', 'data-act': 'ore-key', text: t('ore.key.open') });
     onTap(key, () => { ctx.closeSheet(); openOreKey(ctx); });
     el.append(h('div.ec-ore-acts', null, key));
-  }, { detent: 'large' });
+  }, { detent: 'large', ...o });
 }
 /** Go to level z (near the hold's reach there) and open the Prospect tool. */
 export function prospectAt(ctx, z) {
