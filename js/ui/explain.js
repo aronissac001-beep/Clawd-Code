@@ -21,7 +21,7 @@ import { roomAirInfo } from '../game/world/atmos2.js';
 import { floodWarning } from '../game/world/fluids2.js';
 import { holdFloodVoxel } from './fluids2text.js';
 import { billWhy, holdWaits } from './why.js';
-import { oreNeedNow, prospectAt, mineAll, oreTitle, knownOf as oreDeposit } from './ores.js';   // v0.9.8 ORE
+import { oreNeedNow, prospectAt, mineAll, oreTitle, knownOf as oreDeposit, READ_MS } from './ores.js';   // v0.9.8 ORE
 import { levelText } from '../game/tools/levels.js';
 import { openSubjectSheet } from './sheet.js';
 
@@ -150,7 +150,6 @@ function goTile(ctx, i) {
   if (ctx.centerOn) ctx.centerOn(((p % W) + 0.5) * TILE, (((p / W) | 0) + 0.5) * TILE);
 }
 
-const READ_MS = 4000;
 // ---- the hint card -----------------------------------------------------------------------------------------------
 /**
  * Mount the hint card. hooks: { busy() (a sheet, tool or panel is open: wait) }. check() runs once a second (the shell's

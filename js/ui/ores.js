@@ -415,7 +415,9 @@ export function prospectAt(ctx, z) {
 // ---- the one-time key card --------------------------------------------------------------------------------------------
 const KEY = 'ec2.ore.key';
 const seenKey = () => { try { return typeof localStorage !== 'undefined' && localStorage.getItem(KEY) === '1'; } catch (_) { return false; } };
-const markKey = () => { try { if (typeof localStorage !== 'undefined') localStorage.setItem(KEY, '1'); } catch (_) { /* private mode */ } };
+/** A card or hint put away before this many ms was too short to read: it comes again. */
+export const READ_MS = 4000;
+const markKey = (seen = true) => { try { if (typeof localStorage !== 'undefined') { if (seen) localStorage.setItem(KEY, '1'); else localStorage.removeItem(KEY); } } catch (_) { /* private mode */ } };
 /** Tests: forget that the key card was shown. */
 export function resetOreKey() { try { if (typeof localStorage !== 'undefined') localStorage.removeItem(KEY); } catch (_) { /* private mode */ } }
 /**
@@ -425,12 +427,12 @@ export function resetOreKey() { try { if (typeof localStorage !== 'undefined') l
 export function mountOreKey(root, ctx, hooks = {}) {
   const el = h('div.ec-ux2-hint.ec-ore-card', { hidden: true, role: 'status', 'aria-live': 'polite' });
   root.append(el);
-  let n = 0, on = false;
+  let n = 0, on = false, at = 0;
   function hide() { el.hidden = true; on = false; }
   function show() {
     const names = knownDeposits(ctx.s).map((d) => d.name).slice(0, 6);
     markKey();
-    on = true;
+    on = true; at = Date.now();
     const all = h('button.ec-ux2-hint-fix', { type: 'button', 'data-act': 'ore-card-key', text: t('ore.key.all') });
     const min = h('button.ec-ux2-hint-fix', { type: 'button', 'data-act': 'ore-card-minerals', text: t('ore.min.open') });
     const x = h('button.ec-ux2-hint-x', { type: 'button', 'data-act': 'ore-card-x', 'aria-label': t('ux2.hint.close'), html: icon('x') });
@@ -443,7 +445,7 @@ export function mountOreKey(root, ctx, hooks = {}) {
   return {
     el, show, hide, current: () => on,
     check() {
-      if (on) { if (hooks.busy && hooks.busy()) hide(); return; }
+      if (on) { if (hooks.busy && hooks.busy()) { if (Date.now() - at < READ_MS) markKey(false); hide(); } return; }
       if (seenKey() || n++ % 5) return;
       if (hooks.busy && hooks.busy()) return;
       let any = false;

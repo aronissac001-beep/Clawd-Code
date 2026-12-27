@@ -75,7 +75,7 @@ export function ledgerLines(s) {
 /**
  * Mount the card. ctx: the shell context (s, openPanel, startTool, select, centerOn, openColony,
  * toast); opts.coachDone() says whether the coach has ended (Next steps show only after it);
- * opts.alerts() the open alerts. Returns { el, showDawn(), showResume(), check(), hide(), open }.
+ * opts.alerts() the open alerts; opts.busy() whether another card or something the player opened is up (the card waits); opts.playing(). Returns { el, showDawn(), showResume(), check(), hide(), open }.
  */
 export function mountLedger(root, ctx, opts) {
   const s = ctx.s;
@@ -84,22 +84,26 @@ export function mountLedger(root, ctx, opts) {
   let dismissed = loadDismissed(s);
   let mode = null;            // null | 'small' | 'full'
   let lastSince = s.colony.ledger ? s.colony.ledger.since : null;
+  let due = null;             // the mode of a card that waits for a free map
   let smallAt = -1;           // tick the dawn chip appeared (it folds away 3 game hours later)
   const api = {
     el,
     get open() { return mode; },
-    showDawn() { mode = 'small'; smallAt = s.tick; render(); },
-    showResume() { if (dawnLedger(s)) { mode = 'full'; render(); } },   // before the first dawn there is nothing to tell
-    hide() { mode = null; el.hidden = true; document.body.classList.remove('has-ledger'); },
+    showDawn() { if (due !== 'full' && mode !== 'full') due = 'small'; smallAt = s.tick; flush(); },
+    showResume() { if (dawnLedger(s)) { due = 'full'; flush(); } },   // before the first dawn there is nothing to tell
+    hide() { mode = null; due = null; el.hidden = true; document.body.classList.remove('has-ledger'); },
     /** Once a second: a new dawn roll of the counters (at 06:00, never the lazy first use of the record) shows the small card. */
     check() {
       const since = s.colony.ledger ? s.colony.ledger.since : null;
       if (since !== lastSince) { lastSince = since; if (since !== null && since > RESET_TICK && since % TICKS_PER_DAY === RESET_TICK) api.showDawn(); }
       // the dawn chip is toast-sized news: unread by mid-morning, it folds away (play-test: it sat over the night's raid)
-      else if (mode === 'small' && smallAt >= 0 && s.tick - smallAt > 3 * TICKS_PER_HOUR) api.hide();
+      else if ((mode === 'small' || due === 'small') && s.tick - smallAt > 3 * TICKS_PER_HOUR) api.hide();
+      else if (due === 'full' && opts.playing && opts.playing()) due = null;   // the player played on without it
+      else flush();
     },
     refresh() { if (mode) render(); },
   };
+  function flush() { if (due && !(opts.busy && opts.busy())) { mode = due; due = null; render(); } }
   function go(step) {
     const g = normGo(step.go);
     api.hide();

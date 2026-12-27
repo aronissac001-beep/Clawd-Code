@@ -1072,13 +1072,13 @@ export function mountShell(root, api) {
   // ---- the coach (10.9), the Dawn Ledger (10.10), alerts and threats (10.6): checked once a second ----
   const guide = mountGuide(root, ctx);
   const ledger = mountLedger(root, ctx, {
-    coachDone: () => guide.ended(), alerts: () => tracker.list(),
+    coachDone: () => guide.ended(), alerts: () => tracker.list(), busy: () => mapBusy('ledger'), playing: () => ui.speed > 0,
     // "Carry on" after a resume plays on at 1x (play-test: the resumed game otherwise stayed paused with no hint why)
     carryOn: () => { if (resumePaused && ui.speed === 0) { setSpeed(1); speed.render(); } resumePaused = false; },
   });
   const prompts = mountPrompts(root, ctx, api);
   // system intros (10.9): one card the first time each Stage 2 system matters, after the coach
-  const intros = mountIntros(root, ctx, { coachDone: () => guide.ended(), busy: () => !!(ui.sheet || ui.tool || ledger.open || ui.panel || (prompts.el && !prompts.el.hidden)) });
+  const intros = mountIntros(root, ctx, { coachDone: () => guide.ended(), busy: () => mapBusy('intros') });
   // letters (Stage 2): the auto-pause setting holds the game while a letter waits on screen (10.6)
   const letterHooks = {
     pause: () => {
@@ -1096,13 +1096,16 @@ export function mountShell(root, api) {
     zonesBusy: () => !!(ui.panel === 'zones' || ui.panel === 'mark' || (ui.tool && ui.tool.overlay === 'zones') || (ui.sel && ui.sel.kind === 'zone')),   // v0.9.7 UX
   });
   // v0.9.7 UX (UX2): the one-time hints (cold, smoke, a flood, a stuck bill) and long-press names of icon buttons
-  const explain = !ux2On() ? null : mountExplain(root, ctx, { busy: () => !!(ui.sheet || ui.tool || ledger.open || ui.panel || intros.open || (prompts.el && !prompts.el.hidden) || !guide.ended()) });   // v0.9.7: and not while the first days' coach runs
+  const explain = !ux2On() ? null : mountExplain(root, ctx, { busy: () => mapBusy('explain') || !guide.ended() });   // v0.9.7: and not while the first days' coach runs
   const labels = ux2On() ? mountLabels(root, (txt) => toast.show(txt)) : null;
   // v0.9.8 ORE: the deposit names on the map when zoomed in, and the one-time key card the first time ore is known
   const mech = mountMech(ctx);   // v0.10.1 MUI: the wires overlay
   const oreHook = oreLabels(s, viewZ);
   BUS.draw.overlay.push(oreHook);
-  const oreKey = !ux2On() ? null : mountOreKey(root, ctx, { busy: () => !!(ui.sheet || ui.tool || ledger.open || ui.panel || intros.open || (prompts.el && !prompts.el.hidden) || !guide.ended() || (explain && explain.current())) });
+  const oreKey = !ux2On() ? null : mountOreKey(root, ctx, { busy: () => mapBusy('ore') || !guide.ended() });
+  /** One card at a time over the map: card `me` waits while another is up, or something the player opened (a sheet, a panel, a tool, a picked thing). */
+  const mapBusy = (me) => !!(ui.sheet || ui.tool || ui.panel || ui.sel)
+    || [['ledger', ledger.open], ['prompts', prompts.open], ['intros', intros.open], ['explain', explain && explain.current()], ['ore', oreKey && oreKey.current()]].some(([k, up]) => up && k !== me);
   layout();
   const openLetterNow = (l) => openChoice(ctx, l, letterHooks);
   // downed: pause with the setting on (10.9 auto-pause rules); the C8 'downed' event
@@ -1211,6 +1214,8 @@ export function mountShell(root, api) {
   const onFallen = (e) => { const d = (e && e.detail) || {}; if (d.id === s.id && !ruin.on) enterRuin(true); };
   window.addEventListener('ec2:fallen', onFallen);
 
+  let backupDue = null;   // a backup card that waits for a free map
+  const showBackup = () => { if (backupDue && !mapBusy('prompts')) { prompts.showBackup(backupDue); backupDue = null; } };
   function uiSecond() {
     // the fall: A's checkFall saves the final state once and fires 'ec2:fallen' (idempotent)
     if (!ruin.on && isFallen(s)) { try { checkFall(); } catch (_) { /* Node */ } if (!ruin.on) enterRuin(true); }
@@ -1223,14 +1228,15 @@ export function mountShell(root, api) {
     ledger.check();
     try { cityLetters(s); } catch (_) { /* no city record */ }
     letters.check(!ui.sheet && !ui.tool && !ledger.open && !ui.panel);
-    if (!ui.sheet && !ui.tool && !ledger.open && !ui.panel) prompts.check();   // never over an open menu
+    if (prompts.open || !mapBusy('prompts')) prompts.check();
+    showBackup();
     intros.check();
     if (explain) explain.check();   // v0.9.7 UX
     if (oreKey) oreKey.check();   // v0.9.8 ORE
     renderThreat();
   }
   const guideT = setInterval(uiSecond, 1000);
-  const onBackup = (e) => { const d = (e && e.detail) || {}; if (!d.id || d.id === s.id) prompts.showBackup(d); };
+  const onBackup = (e) => { const d = (e && e.detail) || {}; if (!d.id || d.id === s.id) { backupDue = d; showBackup(); } };
   window.addEventListener('ec2:backup', onBackup);
   // storage alerts (slots.js STORAGE_ALERTS: full, limited, a save missing): the player text as a toast, once a minute per kind
   const storageSeen = {};
