@@ -50,8 +50,7 @@ export const EN = Object.freeze({
   'mx.moodAvg': 'mood {n}', 'mx.foodDays': 'Food', 'mx.fuelDays': 'Fuel', 'mx.noFires': 'no fires',
   'mx.bi.work': 'Work {n}', 'mx.bi.beauty': 'Beauty +{n}', 'mx.bi.comfort': 'Comfort {n}', 'mx.bi.close': 'Close', 'mx.bi.place': 'Place it',
   'mx.bi.readySub': 'Ready to place. Builders bring the cost to the blueprint.', 'mx.bi.lockedSub': 'Locked for now: the reason is below.',
-  'mx.chr.scale': 'Scale', 'mx.chr.adults': 'Adults', 'mx.chr.toNext': '{n} more for {name}', 'mx.chr.type': 'Character', 'mx.chr.none': 'None yet',
-  'mx.cou.noneTitle': 'No circles yet', 'mx.cou.circles': 'Circles', 'mx.cou.meeting': '{n} meeting', 'mx.cou.petitions': 'Petitions', 'mx.cou.unrest': 'Unrest',
+  'mx.cou.noneTitle': 'No circles yet',
   'mx.dead.what': 'A body left unburied, or a name with no memorial, grieves those who knew them. Build a tomb or a memorial before it comes to that.',
   'mx.let.aChoice': 'A choice for the hold', 'mx.let.from': 'From {who}', 'mx.let.answerIn': { one: 'Answer within {n} hour', other: 'Answer within {n} hours' }, 'mx.let.noRush': 'No time limit',
   'mx.let.waiting': 'Waiting', 'mx.let.session': 'Received', 'mx.let.unread': 'Unread',
@@ -63,8 +62,8 @@ export const EN = Object.freeze({
   'mx.setd.display': 'How the hold looks and moves on this screen.', 'mx.setd.play': 'When the game pauses itself, hints and rebuilding.',
   'mx.setd.threats': 'Who may come for the hold, and how the warnings read.', 'mx.setd.sound': 'Sounds of work and weather, and the music.',
   'mx.setd.storage': 'Saves, backups and space on this device.', 'mx.setd.access': 'Hands, gestures and controls.',
-  'mx.tav.noneTitle': 'No tavern yet', 'mx.tav.place': 'Tavern', 'mx.tav.guests': 'Guests', 'mx.tav.tier': 'Tier',
-  'mx.thr.watching': 'Peoples aware', 'mx.thr.hot': '{n} hostile', 'mx.thr.calm': 'none hostile', 'mx.thr.noneTitle': 'Nobody knows of us yet',
+  'mx.tav.noneTitle': 'No tavern yet',
+  'mx.thr.watching': 'Aware', 'mx.thr.hot': '{n} hostile', 'mx.thr.calm': 'none hostile', 'mx.thr.noneTitle': 'Nobody knows of us yet',
   'mx.pac.pacts': 'Pacts', 'mx.pac.out': 'Squads out', 'mx.pac.offers': 'Offers', 'mx.pac.noneTitle': 'No pacts yet',
   // ---- end TRACK MENUS part 1 ----
   // ---- strings.js list(): "Ada", "Ada and Bo", "Ada, Bo and Cy", "Ada, Bo, Cy and 2 others" ----
@@ -78,7 +77,7 @@ export const EN = Object.freeze({
   'sheet.taller': 'Sheet size: make it taller',
   'sheet.shorter': 'Sheet size: make it shorter',
   'sheet.about': 'About {title}',
-  'sheet.intro.colonist': 'Each tab shows one side of this colonist: needs, skills, health, gear, friends, a log of their days and their story. Swipe the portrait left or right for the next colonist.',
+  'sheet.intro.colonist': 'Each tab shows one side of this colonist: needs, skills, health, gear, friends, a log of their days and their story. Swipe across the top for the next colonist.',
   // ---- architect.js: the Build panel (W1.4) ----
   'build.tabs': 'Build categories',
   'build.empty': 'Nothing here yet.',
@@ -1574,7 +1573,7 @@ export const EN = Object.freeze({
   'peek.tame2': 'Tame',
   'peek.forbidden': 'Forbidden',
   'peek.inAStockpile': 'In store',
-  'peek.onTheGround': 'On the ground, not in store',
+  'peek.onTheGround': 'Not in store',
   'peek.allow': 'Allow',
   'peek.forbid': 'Forbid',
   'peek.allowed': 'Allowed.',

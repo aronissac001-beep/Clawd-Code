@@ -86,7 +86,7 @@ test('the item card: a stack in a stockpile above level 0 is in store, one besid
   assert.equal(it.z | 0, z);
   assert.equal(sub(a), 'In store');
   s.L.zone[idx(at[0], at[1], z)] = 0;
-  assert.equal(sub(a), 'On the ground, not in store');
+  assert.equal(sub(a), 'Not in store');
 });
 
 test('the Needs tab gives each thought the number the Thoughts tab gives it', async () => {

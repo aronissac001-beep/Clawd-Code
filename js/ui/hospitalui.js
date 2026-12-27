@@ -8,7 +8,7 @@ import { colonistThumb } from './thumbs.js';   // v0.8.7
 import { t } from './strings.js';
 import { med2On, setMedicine2, hospitalsView, kitsOf, isDoctor, dangerOf, illDef } from '../game/people/disease.js';
 import { surgeryNeed, needsSetting } from '../game/people/health.js';
-import { PART_IDS, FIX, SKILL_IDS } from '../game/core/schema.js';
+import { PART_IDS, FIX, SKILL_IDS, WORK_IDS } from '../game/core/schema.js';
 import { TICKS_PER_DAY } from '../game/core/time.js';
 import { PEOPLE } from '../game/people/defs.js';
 

@@ -1362,6 +1362,7 @@ body .ec-setjump .ec-strip-tab { flex: none; min-width: 0; padding: 0 12px; colo
 .ec-setenum .ec-seg { margin-top: 6px; }
 .ec-setstore { padding: 4px 0; }
 .ec-sheet-body:has(.ec-setjump) { scroll-padding-top: 56px; }
+body.land .ec-chead { display: none; }   /* a low screen: the name is on the plate, the mood on Needs, age and people on Bio; the tab needs the room */
 body.land .ec-peek .ec-peek-open { min-width: 44px; padding: 0; }
 body.land .ec-peek .ec-peek-open-t { display: none; }
 body.land.has-peek:not(.has-panel):not(.has-sheet) .ec-paused-frame { right: calc(var(--sa-r) + var(--side)); }
@@ -1704,7 +1705,7 @@ body.land .ec-sheet:has(.ec-gd-split) { width: calc(100vw - 112px - var(--sa-l))
 .ec-mil2-animal { border-top: 1.5px solid var(--line); margin-top: 8px; padding-top: 6px; }
 .ec-mil2-sq .ec-seg-b, .ec-mil2-pick .ec-seg-b { flex: 1 1 60px; font-size: max(14px, var(--fs-2)); }
 .ec-peek-sub.ec-mood-sub { color: var(--brass-hi); font-weight: 650; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.ec-mood-card { display: block; width: 100%; min-width: 0; flex: 1 1 100%; }
+.ec-strange-card { display: block; width: 100%; min-width: 0; flex: 1 1 100%; }
 
 /* ---- v0.8 CAV (exploring the caverns): the level list's cavern row (levels.js) and the cavern card (cavernui.js) ---- */
 .ec-cav-row { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; width: 100%; min-height: 52px; margin: 0 0 6px; padding: 6px 12px;

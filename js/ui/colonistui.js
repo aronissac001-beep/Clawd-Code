@@ -228,9 +228,6 @@ export function colonistHeader(ctx, c, nav) {
       h('div.ec-chead-n', null, h('span.ec-ribbon', { text: profession(c) })),
       h('div.ec-peek-sub', { text: `${c.age}, ${(def('ancestry', c.anc) || { name: '' }).name} · ${jobText(c, ctx.s)}` }),
       h('div.ec-moodbar.big', { role: 'meter', 'aria-label': $t('colonistui.mood2', { mood }), 'aria-valuenow': String(mood), 'aria-valuemin': '0', 'aria-valuemax': '100' }, h('i', { style: { width: mood + '%' } }))));
-  let x0 = null;
-  head.addEventListener('pointerdown', (e) => { x0 = e.clientX; });
-  head.addEventListener('pointerup', (e) => { if (x0 !== null && Math.abs(e.clientX - x0) > 50) nav(e.clientX < x0 ? 1 : -1); x0 = null; });
   // v0.8.8: the compact header: Draft, Follow and Locate are 44 pt icon buttons on the role chips' row (the header took
   // about half the sheet); each names itself (aria-label, and a toast on a long-press)
   const acts = h('div.ec-chead-acts');
@@ -247,7 +244,11 @@ export function colonistHeader(ctx, c, nav) {
   const mb = moodBanner(ctx, c.id);   // v0.8 W3-SHIP: with NOBLES2 the strange mood banner (moodui.js) in place of the Ember-touched button
   if (mb) extra.push(mb);
   else if (em && em.colId === c.id && ctx.openDemand) extra.push(btn(emberMet(em) ? $t('colonistui.emberTouchedAtWork') : $t('colonistui.emberTouchedTheDemand'), 'col-demand', () => ctx.openDemand()));
-  return h('div.ec-chead-wrap', null, head, h('div.ec-chead-row', null, roleChips(ctx, c), acts), extra.length ? h('div.ec-peek-acts', null, ...extra) : null);
+  const wrap = h('div.ec-chead-wrap', null, head, h('div.ec-chead-row', null, roleChips(ctx, c), acts), extra.length ? h('div.ec-peek-acts', null, ...extra) : null);
+  let x0 = null;   // a swipe across the header goes to the next colonist
+  wrap.addEventListener('pointerdown', (e) => { x0 = e.clientX; });
+  wrap.addEventListener('pointerup', (e) => { if (x0 !== null && Math.abs(e.clientX - x0) > 50) nav(e.clientX < x0 ? 1 : -1); x0 = null; });
+  return wrap;
 }
 
 /** Fill one tab of the colonist sheet. */

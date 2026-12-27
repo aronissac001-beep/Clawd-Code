@@ -15,7 +15,7 @@ import { w10PeekSub } from './w10ui.js';   // v0.9.7 W10-SHIP
 import { h, icon, onTap } from './kit.js';
 import { defThumb, itemThumb } from './thumbs.js';
 import { t, t as $t } from './strings.js';
-import { W, PLANE, TER, TER_NAMES, TER_MINEABLE, DESIG, idx } from '../game/core/grid.js';
+import { W, PLANE, TER, TER_NAMES, TER_MINEABLE, TER_WATER, DESIG, idx } from '../game/core/grid.js';
 import { def, all, structDef, hasFlag } from '../game/core/content.js';
 import { FIX, WORK_IDS } from '../game/core/schema.js';
 import { isTreeCode } from '../game/world/defs.js';
@@ -37,6 +37,8 @@ import { removeTarget } from '../game/world/vertical.js';
 import { vdigAt, VD } from '../game/work/vdig.js';
 import { levelName } from './levels.js';
 import { tavPeek } from './tavernui.js';
+import { FISH_TOOL } from './fishui.js';   // v0.8 FSH
+import { fish2On } from '../game/work/fishing.js';
 import { linkActs, mechLine } from './linkui.js';
 import { mechPeek, isMachineDef } from './mechui.js';   // v0.10.1 MUI
 import { airPeek, pipePeek, pipeAct } from './flowui.js';   // v0.10.2 FUI
@@ -189,7 +191,7 @@ export function peekContent(ctx, sel) {
     const i = sel.tile !== undefined ? sel.tile : sel.kind === 'building' && s0(ctx).bld[sel.id] ? idx(s0(ctx).bld[sel.id].x, s0(ctx).bld[sel.id].y, s0(ctx).bld[sel.id].z | 0) : -1;
     const ln = i >= 0 ? peekLine(ctx.s, i) : '';
     const sub = ln && !c.body ? c.head.querySelector('.ec-peek-sub') : null;
-    if (sub) { sub.classList.add('ec-ux2-peekline'); if (!c.head.querySelector('.ec-alch-name')) sub.textContent += ' · ' + ln; }   // a mixture's own name may take two lines
+    if (sub) { sub.classList.add('ec-ux2-peekline'); if (!c.head.querySelector('.ec-alch-name')) sub.textContent += ' · ' + ln.replace(/ /g, '\u00a0'); }   // a mixture's own name may take two lines
   }
   return c;
 }
@@ -392,7 +394,8 @@ function peekBody(ctx, sel) {
     acts.push([$t('peek.build'), () => ctx.openPanel('build'), 'build']);
   } else {
     acts.push([$t('peek.build'), () => ctx.openPanel('build'), 'build']);
-    acts.push([$t('peek.stockpile'), () => ctx.startTool({ kind: 'zone', op: 'new', preset: 'all' }), 'stockpile']);
+    if (TER_WATER[t] !== 1) acts.push([$t('peek.stockpile'), () => ctx.startTool({ kind: 'zone', op: 'new', preset: 'all' }), 'stockpile']);
+    else if (fish2On()) acts.push([$t('fsh2.card'), () => ctx.startTool(FISH_TOOL), 'fish']);
   }
   if (tv) acts.unshift(tv.act);
   { const pa = pipeAct(ctx, i); if (pa) acts.unshift(pa); }   // v0.10.2 FUI: a pipe under this floor
