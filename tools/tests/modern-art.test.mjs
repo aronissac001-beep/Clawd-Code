@@ -89,7 +89,7 @@ const ALL = { x0: 0, y0: 0, x1: 64 * T, y1: 64 * T, z: 1 }, FAR = { x0: 50 * T, 
 /** One frame of the renderer's order: under, the buildings in view, over, dark. */
 function frame(s, o = {}) {
   NOW.s = s; NOW.t += o.dt || 1 / 30; if (!o.held) s.tick++;
-  const ctx = { time: NOW.t, alpha: 0, reduceMotion: !!o.still, lvl: Z, scale: 1, state: s, select: null }, v = o.view || ALL, d0 = COUNT.draw + COUNT.fill;
+  const ctx = { time: NOW.t, alpha: 0, reduceMotion: !!o.still, lvl: Z, scale: 1, state: s, select: null, depth: o.depth || null }, v = o.view || ALL, d0 = COUNT.draw + COUNT.fill;
   X.drawModernUnder(g, s, v, ctx);
   for (const b of s.bld) { if (!b || b.st !== 'done' || b.x * T < v.x0 || b.x * T > v.x1 || b.y * T < v.y0 || b.y * T > v.y1) continue; const e = entry.get(def('structure', b.def).art) || entry.get(b.def); if (e && e.draw) e.draw(g, b, ctx, s); }
   X.drawModernOver(g, s, v, ctx); X.drawModernDark(g, s, v, ctx, () => o.light ?? 3);
@@ -168,6 +168,19 @@ test('what a machine shows comes from the hold: current, the jars, a motor, a wi
   assert.equal(X.drawCurrent(g, ALL, [...W.by.values()].map((q) => ({ x: q.x * T + 16, y: q.y * T + 30 }))), 0, 'no bead over a label');
   s.tick--; assert.equal(stateHash(s), before, 'drawing writes nothing to the hold');
   h.hp = 1; assert.equal(M.stateOf(s, h).hurt, true);
+});
+
+test('the lit parts of a machine, drawn again in the dark, are cut by whoever stands in front of it', () => {
+  const s = scene(), bo = put(s, 'boiler', 10, 10); bo.steam = { fuel: 48, lit: 1, p: 0, warn: -1 };
+  put(s, 'gearbox', 12, 10); const d = put(s, 'dynamo', 13, 10); put(s, 'heater', 18, 10); P.markPowerDirty(s);
+  cmd(s, { t: 'wire', a: d.id, b: s.bld.at(-1).id });
+  for (let k = 0; k < 400; k++) { s.tick++; C.currentSystem(s); }
+  const box = raster({ width: 64, height: 64 }, true), asked = [], closed = [];
+  const depth = (front) => ({ placeOf: (b) => b.id, covered: (j) => { asked.push(j); return front; }, open: () => box, close: (to, k) => closed.push([to === g, k]) });
+  frame(s, { light: 0, depth: depth(-1) });
+  assert.ok(asked.includes(d.id), 'the dynamo asks what stands in front of it'); assert.equal(closed.length, 0, 'nobody there: straight on the picture');
+  frame(s, { light: 0, depth: depth(7) });
+  assert.ok(closed.length >= 1 && closed.every(([to, k]) => to && k === 7), 'somebody there: first cut, then on the picture');
 });
 
 test('off screen: nothing drawn; an unpowered hold is still and dark', () => {
