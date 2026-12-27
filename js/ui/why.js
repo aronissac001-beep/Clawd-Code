@@ -219,7 +219,7 @@ export function openIdle(ctx) {
     const steps = ctx.nextSteps();
     if (steps.length) {
       el.append(secHead('crown', t('ledger.nextSteps')));
-      for (const st of steps) el.append(irow({ act: 'idle-step', ic: 'crown', title: st.text, fn: () => { ctx.closeSheet(); ctx.runStep(st); } }));
+      for (const st of steps) el.append(irow({ act: 'idle-step', ic: 'crown', tone: 'step', title: st.text, fn: () => { ctx.closeSheet(); ctx.runStep(st); } }));
     }
     el.append(secHead('pop', idle.length ? t('why.idleNow', { n: idle.length }) : t('why.idleNone')));
     let cut = null;

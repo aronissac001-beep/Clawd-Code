@@ -1488,6 +1488,7 @@ button.ec-irow.pressed { background: var(--tint); }
 .ec-irow-art canvas { image-rendering: pixelated; }
 .ec-irow-t { display: flex; flex-direction: column; min-width: 0; gap: 1px; }
 .ec-irow-n { font-size: var(--fs-3); color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ec-irow.step .ec-irow-n { white-space: normal; }
 .ec-irow-s { font-size: var(--fs-1); color: var(--faint); line-height: 1.3; }
 .ec-irow-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
 .ec-irow-r { display: flex; flex-direction: column; align-items: flex-end; font-variant-numeric: tabular-nums; }
