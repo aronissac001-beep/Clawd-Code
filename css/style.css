@@ -2730,6 +2730,8 @@ body.land .ec-bgrid.ec-bgrid2:has(> .ec-bt .room) { grid-template-columns: repea
   background: radial-gradient(ellipse at 0% 0%, rgb(var(--ember-rgb) / 0.13), transparent 62%), var(--surface-2);
 }
 :root[data-era] div.ec-tile { padding: 8px 10px; }
+:root[data-era] body.land .ec-tiles.ec-tiles-4 .ec-tile { padding: 8px 3px 6px 6px; }
+body.land .ec-tiles.ec-tiles-4 .ec-tile-v:not(.txt) { font-size: 18px; letter-spacing: -0.01em; }   /* four across: a number is never cut */
 :root[data-era] div.ec-tile.bad { border-image-source: var(--px-e-btn-bad); }
 :root[data-era] :is(.ec-ore-dep.miss, .ec-alch-card.untried) { opacity: 1; background: transparent; }
 :root[data-era] .ec-empty { background: radial-gradient(ellipse at 50% 0%, rgb(var(--ember-rgb) / 0.09), transparent 70%), var(--surface-2); }
