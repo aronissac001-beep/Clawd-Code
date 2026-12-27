@@ -92,7 +92,7 @@ export const DEMANDS = Object.freeze([
     text: 'Fell no more than {n} old trees a year.' },
   { id: 'crown_tithe', kind: 'realm', liege: true, cond: 'coins', n: 60, perTier: 60, days: 10, gw: [5, -15], text: 'Pay the tithe of {n} coins.' },
   { id: 'liege_levy', kind: null, liege: true, cond: 'levy', days: 10, melee: 3, diePct: 20, answerH: 48, gw: [8, -10],
-    text: 'Send a levy: one of your people to serve with our host for a season.' },
+    text: 'Send a levy: one of your people to serve with our host for a season. One in five does not come home.' },
 ]);
 
 /**

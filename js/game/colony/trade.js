@@ -476,7 +476,7 @@ export function tradeSystem(s) {
       if (rec.envoy) {
         const fd = def('faction', rec.envoy.faction), id = def('item', rec.envoy.k);
         emit(s, 'letter', { letterId: nextId(s, 'letter'), kind: 'envoy', faction: rec.envoy.faction, k: rec.envoy.k, n: rec.envoy.n });
-        addChron(s, 'envoy', 'chron_envoy', { faction: fd ? fd.name : rec.envoy.faction, what: `${rec.envoy.n} ${id ? id.name : rec.envoy.k}` });
+        addChron(s, 'envoy', 'chron_envoy', { faction: fd ? fd.name : rec.envoy.faction, what: `${rec.envoy.n} x ${(id ? id.name : rec.envoy.k).toLowerCase()}` });
       }
     } else if (rec.envoy && s.tick >= rec.envoy.until) {
       const e = rec.envoy;

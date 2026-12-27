@@ -18,7 +18,7 @@ import * as FM from '../../js/game/people/family.js';
 import * as A from '../../js/game/threat/arrivals.js';
 import { centrePlaza } from '../../js/game/colony/centre.js';
 
-const REG = buildRegistry([...ENTRIES, { path: 'visitors.js', owner: 'G', mod: DV }]);
+const REG = buildRegistry(ENTRIES);
 function colony(seed = 'C28') {
   installSim({ stage: '2', reset: true });
   installContent({ reg: REG });

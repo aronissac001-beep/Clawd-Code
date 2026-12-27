@@ -32,7 +32,7 @@ import * as DV from '../../js/data/visitors.js';
 import * as VS from '../../js/game/colony/visitors.js';
 import { centrePlaza } from '../../js/game/colony/centre.js';
 
-const REG = buildRegistry([...ENTRIES, { path: 'visitors.js', owner: 'G', mod: DV }]);
+const REG = buildRegistry(ENTRIES);
 function colony(seed = 'K-Z28') {
   installSim({ stage: '2', reset: true });
   installContent({ reg: REG });

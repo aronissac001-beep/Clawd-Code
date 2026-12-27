@@ -27,6 +27,7 @@ import { DUTY_GIVER } from './givers/duty.js';   // v0.10.2: a pump or a treadwh
 import { URGENT_RESCUE_GIVER, URGENT_TEND_GIVER, careEmergency } from './givers/care.js';
 import { able } from '../people/health.js';
 import { needsBed } from '../people/needjobs.js';
+import { idleSpot } from '../people/joy.js';
 import { worldStage2 } from '../world/worldrec.js';
 import { beginSpotScope, endSpotScope, beginBoardScope, endBoardScope, setWorkPostedHook, setWakeHook } from './windex.js';
 // ---- v0.8 ZON (allowed areas): a job with a walk goal outside the colonist's area is refused; idle outside it, walk back ----
@@ -52,7 +53,8 @@ export function setJobBoard(on) { BOARD_ON = !!on; }
 // ended any other way (an interrupt, a draft) thinks from the first step. Posting work (windex.workPosted: a
 // designation, a blueprint, a bill, a zone, a building finished, an item allowed) cuts every backed-off wait to at
 // most WORK.idleWaitTicks (staggered by id) and the next step to the first; a downed or bleeding colonist does the
-// same at the interrupt pass (care emergencies come before work).
+// same at the interrupt pass (care emergencies come before work). At the cap, every other hour or so, they stroll to a
+// spot by the fire first (joy.js idleSpot): people with nothing to do stood on one tile for days.
 export const BACKOFF = Object.freeze([1, 2, 4, 8, 10]);   // x WORK.idleWaitTicks (60): 60, 120, 240, 480, 600
 export const backoffOn = (s) => (s.rules | 0) >= 2;
 const waitOf = (bo) => WORK.idleWaitTicks * BACKOFF[Math.min(bo, BACKOFF.length - 1)];
@@ -60,19 +62,20 @@ registerToil('idlewait', (s, col, job, toil) => {
   if (++job.work === toil.n) requestThink(s, col.id);
   return RUN;
 });
-const idleWait = (job) => !!job && job.type === 'idle' && !!job.toils[0] && job.toils[0].t === 'idlewait';
+/** The idle wait of an idle job (its last toil: a stroll may come first), or null. */
+const idleWait = (job) => { const tl = job && job.type === 'idle' ? job.toils[job.toils.length - 1] : null; return tl && tl.t === 'idlewait' ? tl : null; };
 /** Cut a backed-off idle wait: it ends within WORK.idleWaitTicks (staggered by id), and the step starts again. */
 function wake(col, job) {
-  const tl = job.toils[0];
-  job.toils[0] = { ...tl, bo: -1 };   // the think after it is at the first step
-  if (job.work < tl.n) job.toils[0].n = Math.max(job.work + 1, Math.min(tl.n, job.work + 1 + (col.id % WORK.idleWaitTicks)));
+  const k = job.toils.length - 1, tl = job.toils[k], w = { ...tl, bo: -1 };   // the think after it is at the first step
+  if (job.work < tl.n) w.n = Math.max(job.work + 1, Math.min(tl.n, job.work + 1 + (col.id % WORK.idleWaitTicks)));
+  job.toils[k] = w;
 }
 setWorkPostedHook((s) => {
-  for (const c of s.col) { const j = c.job; if (idleWait(j) && (j.toils[0].bo | 0) > 0) wake(c, j); }
+  for (const c of s.col) { const w = idleWait(c.job); if (w && (w.bo | 0) > 0) wake(c, c.job); }
 });
 setWakeHook((s, id) => {
-  const c = colById(s, id), j = c && c.job;
-  if (idleWait(j) && (j.toils[0].bo | 0) > 0) wake(c, j);
+  const c = colById(s, id), w = c && idleWait(c.job);
+  if (w && (w.bo | 0) > 0) wake(c, c.job);
 });
 
 /** The 'think' tick system. */
@@ -93,7 +96,7 @@ export function thinkTick(s) {
       if (escapeCalls(s, c)) { endJob(s, c, END.RETHINK); continue; }   // v0.10.3 SAFE
       if (H.interrupt && H.interrupt(s, c)) endJob(s, c, END.RETHINK);
       else if (st2 && fireInterrupts(s, c)) endJob(s, c, END.RETHINK);
-      else if (bo2 && idleWait(j) && (j.toils[0].bo | 0) > 0) {
+      else if (bo2 && idleWait(j) && (idleWait(j).bo | 0) > 0) {
         if (emerg === null) emerg = careEmergency(s);
         if (emerg) wake(c, j);
       }
@@ -109,8 +112,9 @@ export function thinkTick(s) {
       let bo = 0;
       if (c.job) {
         // (rules 2) an idle wait that ran out: end it and think one step further on
-        if (!bo2 || !idleWait(c.job) || c.job.work < c.job.toils[0].n) continue;
-        bo = Math.max(0, Math.min((c.job.toils[0].bo | 0) + 1, BACKOFF.length - 1));
+        const w = bo2 ? idleWait(c.job) : null;
+        if (!w || c.job.i < c.job.toils.length - 1 || c.job.work < w.n) continue;
+        bo = Math.max(0, Math.min((w.bo | 0) + 1, BACKOFF.length - 1));
         endJob(s, c, END.DONE);
         if (q.length && q[q.length - 1] === c.id) q.pop();   // endJob queued it again: this think is that one
       }
@@ -193,7 +197,10 @@ export function think(s, col, bo = 0) {
     const i = stepOutTile(s, col, s.bld.filter((b) => !!b && b.st !== 'done'), supplied);
     if (i >= 0 && beginJob(s, col, makeJob('stepout', -1, [T.goto(i)]), [])) return true;
   }
-  if (backoffOn(s)) beginJob(s, col, makeJob('idle', -1, [{ t: 'idlewait', n: waitOf(bo), bo }]));
+  if (backoffOn(s)) {
+    const i = bo === BACKOFF.length - 1 ? idleSpot(s, col) : -1, wait = { t: 'idlewait', n: waitOf(bo), bo }, stroll = i >= 0 ? makeJob('idle', -1, [T.goto(i), wait]) : null;
+    beginJob(s, col, stroll && jobAllowed(s, col, stroll) ? stroll : makeJob('idle', -1, [wait]));
+  }
   else beginJob(s, col, makeJob('idle', -1, [T.wait(WORK.idleWaitTicks)]));
   return false;
 }

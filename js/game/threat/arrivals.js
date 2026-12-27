@@ -703,7 +703,7 @@ const cardOfCol = (c) => ({ id: c.id, name: c.name, anc: c.anc, age: c.age, trai
 /** The wave's people (events2 newcomers, the same kin rule and draws per head). */
 function waveNewcomers(s, n) {
   const out = [], K = nearNamedPeoples(s);
-  for (let k = 0; k < n; k++) out.push(generateColonist(s, callOf(s, K, k)));
+  for (let k = 0; k < n; k++) out.push(generateColonist(s, { ...callOf(s, K, k), not: out.map((c) => c.name) }));
   return out.map((c) => ({ card: cardOfCol(c), plain: toPlain('col', c), hurt: false }));
 }
 /** The arrival of a planner wave: its n people ask to join; the letter's default is Accept. */

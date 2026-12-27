@@ -36,6 +36,7 @@ import { damage, infect } from '../people/health.js';
 import { generateColonist, spawnColonist, namedOnly } from '../people/colonists.js';
 import { reachOf } from '../realm/finder.js';
 import { ignite, canBurn, burning } from '../world/fire.js';
+import { riverIn } from '../world/fluids.js';
 import { isBurning } from '../world/fuel.js';
 import { structDef, hasFlag } from '../world/defs.js';
 import { airOf, foulAt, AIR } from '../world/air.js';
@@ -49,7 +50,7 @@ import { setWeather } from '../world/weather.js';
 import { tremor } from '../world/support.js';
 import { setTerrain, setPlant } from '../world/terrain.js';
 import { spawn as spawnItem, consume, destroy, stackAt, storeBldAt } from '../work/items.js';
-import { spawnAnimal } from '../animals/spawn.js';
+import { spawnHerd } from '../animals/spawn.js';
 import { registerIncidentLogic, incidentDef, logicOf, deepVox, w6Cause, SIM_SRCS } from './incidents.js';
 import { sendLetter, textOf, onChoice } from './letters.js';
 import { edgeTile, deepestTile } from './raidplan.js';
@@ -235,7 +236,7 @@ export function tradesOf(s, c) {
 }
 function newcomers(s, n, hurt = false) {
   const out = [], K = nearNamedPeoples(s);
-  for (let k = 0; k < n; k++) { const c = generateColonist(s, callOf(s, K, k)); out.push(hurt ? tradesOf(s, c) : c); }
+  for (let k = 0; k < n; k++) { const c = generateColonist(s, { ...callOf(s, K, k), not: out.map((o) => o.name) }); out.push(hurt ? tradesOf(s, c) : c); }
   return out.map((c) => ({ card: cardOf(c), plain: toPlain('col', c), hurt }));
 }
 function ask(s, inc, k, people, vars, extra = {}) {
@@ -273,7 +274,7 @@ const HERD = L({
     const i = edgeTile(s, ['n', 'e', 's', 'w'][nextU32(s, 'story') % 4]);
     if (i === null) return null;
     const n = roll(s, 6, 12);
-    for (let k = 0; k < n; k++) spawnAnimal(s, 'deer', Math.min(W - 1, Math.max(0, (i % W) + (k % 3) - 1)), Math.min(H - 1, Math.max(0, (((i % PLANE) / W) | 0) + ((k / 3) | 0) - 1)), D > 1 ? { z: (i / PLANE) | 0 } : {});
+    spawnHerd(s, 'deer', n, i);
     note(s, 'herd_passing', {}, 'minor');
     return null;
   },
@@ -380,7 +381,6 @@ export const SIM = Object.freeze({
   cacheLevels: 3,     // a lost cache: a new deepest level, at least this many levels down, turns one up
   starYears: 4,       // starfall: one year in this many is a star year (hash32 of the seed and the year)
   quietDays: 2,       // v0.9.9: no disaster from the sim on a new hold's first days (rats, locusts and a river surge all came on day 1 at 07:00)
-  gentleDays: 10,     // and up to this day at most one of them a day (all three then came on day 3 at 07:00); the next waits its turn
 });
 export const simLive = (s) => !!s && !!s.st && (s.st.v | 0) >= 2;
 function simRec(s) {
@@ -421,6 +421,8 @@ function denseCrop(s) {
   }
   return null;
 }
+/** Did the mere_surge letter go out within the last 2 days (its cooldown row keeps the day)? */
+const toldSurge = (s) => { const u = s.st.cooldowns['inc:mere_surge']; return u !== undefined && dayOf(s.tick) - (u - (incidentDef('mere_surge').cooldownD | 0)) <= 2; };
 function openFood(s) {
   let n = 0;
   for (const it of s.items) {
@@ -434,6 +436,8 @@ function openFood(s) {
 }
 /** The W6.5 incidents with a sim source (their causes are already pure functions of the hold); the rest are arrivals'. */
 const SIM_W6 = Object.freeze(['ash_fall', 'valley_fog', 'foul_air_pocket', 'mere_surge', 'aurora', 'heat_wave', 'hailstorm', 'comet_omen', 'tremor_swarm', 'locust_year']);
+/** Did anyone cut rock today or yesterday (the ledger's days, read only)? A pick opens a pocket of foul air. */
+const dugLately = (s) => { const l = s.colony.ledger; return !!l && ((l.day && l.day.mined) | 0) + ((l.prev && l.prev.mined) | 0) > 0; };
 const w6Rule = (id) => ({ when: (s) => (w6Cause(s, id) ? 1 : null), fire: (s) => { logicOf(id).start(s, {}); } });
 /** The sim rules, in check order. */
 export const SIM_RULES = Object.freeze({
@@ -476,8 +480,9 @@ export const SIM_RULES = Object.freeze({
   cold_snap: { when: (s) => (weatherKind(s) === 'coldsnap' ? 1 : null), fire(s) { note(s, 'cold_snap'); } },
   drought: { when: (s) => (weatherKind(s) === 'drought' ? 1 : null), fire(s) { note(s, 'drought'); } },
   flood: {
-    when: (s) => ((surgeOn(s) || (seasonOf(s.tick) === 0 && snowLevel(s) >= FR.surgeSnow)) && FLOOD.requires(s) ? 1 : null),
-    fire(s) { FLOOD.start(s); note(s, 'flood', { hours: 1 }); },
+    // at D > 1 the water itself rises (fluids.js surgeStep), and only where a river comes in; a surge mere_surge told of is told once
+    when: (s) => ((D > 1 ? surgeOn(s) && riverIn(s) && !toldSurge(s) : surgeOn(s) || (seasonOf(s.tick) === 0 && snowLevel(s) >= FR.surgeSnow)) && FLOOD.requires(s) ? 1 : null),
+    fire(s) { if (D === 1) FLOOD.start(s); sendLetter(s, 'incident', { inc: 'flood', text: textOf('inc_flood_now') }); },
   },
   vermin: { when: (s) => (openFood(s) >= SIM.verminN ? 1 : null), fire(s) { VERMIN.start(s); } },
   lost_cache: {
@@ -492,29 +497,32 @@ export const SIM_RULES = Object.freeze({
     fire(s) { STARFALL.start(s); },
   },
   ...Object.fromEntries(SIM_W6.map((id) => [id, w6Rule(id)])),
+  foul_air_pocket: { ...w6Rule('foul_air_pocket'), when: (s) => (dugLately(s) && w6Cause(s, 'foul_air_pocket') ? 1 : null) },
 });
 export const SIM_ORDER = Object.freeze(Object.keys(SIM_RULES));
 /** v0.9.8: may an open flame start a fire on this day? (SIM.firePct % of days, a hash of the seed and the day) */
 export const sparkDay = (s, day) => hash32(typeof s.seed === 'number' ? s.seed >>> 0 : String(s.seed), day, 0x5f1e) % 100 < SIM.firePct;
-/** The daily check (st.v >= 2): fires every sim incident whose condition holds and whose cooldown is over. Returns their ids. */
+/** The daily check (st.v >= 2): fires every sim incident whose condition holds and whose cooldown is over, but one disaster
+ *  a day at most (rats, a flood and locusts all came at 07:00 on day 3 of every hold): the next waits for the next day.
+ *  Returns their ids. */
 export function simDay(s) {
   const day = dayOf(s.tick), cd = s.st.cooldowns, out = [];
-  let hit = false;
+  let struck = false;
   simRec(s);
   for (const id of SIM_ORDER) {
     const d = incidentDef(id);
     if (!d || !SIM_SRCS.includes(d.src)) continue;
     const until = cd[`inc:${id}`];
     if (until !== undefined && day < until) continue;
-    const dis = d.cat === 'disaster';
-    if (dis && (day < SIM.quietDays || (hit && day < SIM.gentleDays))) continue;   // v0.9.9: a quiet start
+    const bad = d.cat === 'disaster';
+    if (bad && (struck || day < SIM.quietDays)) continue;   // v0.9.9: a quiet start
     // v0.9.8 (fewer fires): a stray spark from an open flame catches on SIM.firePct % of the days it could, not every one
     if (id === 'fire' && !sparkDay(s, day)) continue;
     const t = SIM_RULES[id].when(s);
     if (t === null || t === undefined) continue;
     cd[`inc:${id}`] = day + (d.cooldownD | 0);
     SIM_RULES[id].fire(s, t);
-    hit = hit || dis;
+    if (bad) struck = true;
     out.push(id);
   }
   return out;
