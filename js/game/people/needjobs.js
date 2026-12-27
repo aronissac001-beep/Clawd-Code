@@ -26,6 +26,8 @@
 //   joy        joy.js: in Joy hours while Joy < 85 (schedule), and whenever Joy < 35 (fallback).
 //   seekWarmth Warmth < 25 (urgent): the nearest reachable tile at 14 C or warmer (a heated room, a
 //              fire's radius); bask until Warmth >= 70 (at most 2 h).
+//   seekNeed   (4.2) a people's own need (sky, damp, heat) under 30: before work, to the nearest open sky, water's edge
+//              or lit forge in reach; under 60 when there is nothing to do. They stay until 85 (at most 3 h).
 //   breaks     hide (their own room), tantrum (smash 1-3 furniture or items), dark wander (into unlit
 //              tunnels), insult spree (cruel words to 1-3 colonists), Hollow-whispered (walk to the Grey
 //              Edge: taint when they reach it), catatonic (lie in bed), firestarter (Pyromaniacs set
@@ -39,7 +41,7 @@
 // leaves it alone. The makers are pure: nothing changes until beginJob claims and the toils run.
 
 import { FIX, SCHED } from '../core/schema.js';
-import { W, H, idx, tx, ty, inB, TER_PASSABLE, TER_WATER } from '../core/grid.js';
+import { W, H, zS, idx, tx, ty, inB, TER_PASSABLE, TER_WATER } from '../core/grid.js';
 import { TICKS_PER_MIN, TICKS_PER_HOUR, hourOf } from '../core/time.js';
 import { bldById } from '../core/state.js';
 import { structDef, hasFlag } from '../core/content.js';
@@ -55,7 +57,7 @@ import { colTile, beginJob, endJob } from '../work/reserve.js';
 import { reachableFrom, standSpot } from '../work/windex.js';
 import { footprint } from '../work/construct.js';
 import { bal, def, traitFlag, PEOPLE, stage2 } from './defs.js';
-import { NEED, NEED_MAX, needActive, satisfy, urgent, ancOf, mineralEater, FUEL_FOOD, poorFuel, fuelNutr, HEAT_DEFS, warmBelow } from './needs.js';
+import { NEED, NEED_MAX, needActive, satisfy, urgent, ancOf, mineralEater, FUEL_FOOD, poorFuel, fuelNutr, HEAT_DEFS, warmBelow, p2Of, extraNeeds, xneedOf, sourceAt, sourceOf } from './needs.js';
 import { isBurning, heat2On } from '../world/fuel.js';
 import { dressJob } from '../work/outfit.js';   // v0.9 HEAT: dress warmly when cold
 import { insulation } from './needs.js';
@@ -76,7 +78,7 @@ const S_ = () => N_().sleep || {};
 const L_ = () => N_().light || {};
 const below = (col, id, pts) => col.need[NEED[id]] < pts * FIX;
 /** Job types made here (the interrupt hook never cuts them short). */
-export const NEED_JOBS = Object.freeze(['eat', 'sleep', 'seekLight', 'bedrest', 'sulk', 'joy', 'seekWarmth', 'ember']);
+export const NEED_JOBS = Object.freeze(['eat', 'sleep', 'seekLight', 'bedrest', 'sulk', 'joy', 'seekWarmth', 'seekNeed', 'ember']);
 const isNeedJob = (j) => !!j && (j.need || j.brk || NEED_JOBS.includes(j.type));
 
 // ---- Food -------------------------------------------------------------------------------------------
@@ -617,6 +619,32 @@ registerToil('warm', (s, col, job, toil) => {
   return NEXT;
 });
 
+// ---- A people's own need (sky, damp, heat; 4.2) ----------------------------------------------------------------
+/** The nearest reachable free tile with a source of extra need `id` (ring scan on their level, then on the ground), or -1. */
+export function nearestSource(s, col, id) {
+  if (id === 'heat') return heatSpot(s, col);
+  const c = colTile(col), cx = tx(c), cy = ty(c), comp = compOf(s, c, 0), R = PEOPLE.xneed.seekR;
+  if (comp === 0) return -1;
+  for (const z of new Set([col.z | 0, zS])) for (let r = 0; r <= R; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx += dy === -r || dy === r ? 1 : 2 * r) {
+    if (!inB(cx + dx, cy + dy)) continue;
+    const i = idx(cx + dx, cy + dy, z);
+    if (passTile(s, i) && (i === c || s.rt.occ[i] < 0) && sourceAt(s, i, id) && compOf(s, i, 0) === comp) return i;
+  }
+  return -1;
+}
+export function seekNeedJob(s, col, below) {
+  if (!p2Of(col)) return null;
+  const X = PEOPLE.xneed;
+  for (const id of extraNeeds(col)) {
+    const v = xneedOf(col, id);
+    if (v === null || v >= below * FIX) continue;
+    const i = nearestSource(s, col, id);
+    if (i >= 0) return makeJob('seekNeed', -1, [T.goto(i), { t: 'refill', id, n: X.maxH * TICKS_PER_HOUR }], { need: true, k: id });
+  }
+  return null;
+}
+registerToil('refill', (s, col, job, toil) => (++job.work >= toil.n || xneedOf(col, toil.id) >= PEOPLE.xneed.seekTo * FIX || !sourceOf(s, col, toil.id) ? NEXT : RUN));
+
 // ---- The hooks ------------------------------------------------------------------------------------------------
 const U = (id) => ((N_().urgent || {})[id] | 0);
 export function forcedHook(s, col) {
@@ -651,6 +679,7 @@ export function urgentHook(s, col) {
 export function scheduleHook(s, col) {
   if (needActive('rest') && sleepHour(s, col) && below(col, 'rest', (N_().schedule || {}).rest || 90)) return sleepJob(s, col);
   if (stage2() && s.colony.ember && s.colony.ember.colId === col.id && col.sched[hourOf(s.tick)] !== SCHED.JOY) { const j = emberJob(s, col); if (j) return j; }
+  if (!sleepHour(s, col)) { const j = seekNeedJob(s, col, PEOPLE.xneed.seekBelow); if (j) return j; }
   if (needActive('joy') && wantsJoy(s, col)) { const j = joyJob(s, col); if (j) return j; }
   return null;
 }
@@ -659,7 +688,7 @@ export function fallbackHook(s, col) {
   if (needActive('food') && below(col, 'food', fb)) { const j = eatJob(s, col); if (j) return j; }
   if (needActive('joy') && lowJoy(col)) { const j = joyJob(s, col); if (j) return j; }
   if (needActive('light') && below(col, 'light', fb) && s.rt.light && s.rt.light[colTile(col)] === 0) { const j = seekLightJob(s, col); if (j) return j; }
-  return null;
+  return seekNeedJob(s, col, PEOPLE.xneed.idleBelow);
 }
 /** Stop work when an urgent need has a job waiting (never cuts need or break jobs short). */
 export function interruptHook(s, col) {

@@ -150,14 +150,14 @@ function inPool(s, i) {
 }
 /** On the ember layer (the band of that name)? */
 const onEmber = (i) => D > 1 && bandOfRel(tz(i) - zS).id === 'ember';
-/** Is a source of extra need `id` at hand for the colonist now (4.2)? */
-export function sourceOf(s, col, id) {
-  const i = colTile(col);
+/** Is a source of extra need `id` at hand at voxel i now (4.2)? */
+export function sourceAt(s, i, id) {
   if (id === 'sky') return skyOpen(s, i);
   if (id === 'damp') return inPool(s, i) || bathAt(s, i) || (raining(s) && skyOpen(s, i));
   if (id === 'heat') { const d = def('extraNeed', 'heat'); return onEmber(i) || !!heatNear(s, i, (d && d.r) || 3); }
   return false;
 }
+export const sourceOf = (s, col, id) => sourceAt(s, colTile(col), id);
 /** Is the colonist above ground (the surface or higher; always at D = 1)? */
 const aboveGround = (col) => D <= 1 || ((col.z | 0) >= zS);
 /** Rate (x FIX a day, negative when it falls) of extra need `id` for the colonist now. */
