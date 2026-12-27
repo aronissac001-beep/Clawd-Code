@@ -334,7 +334,7 @@ body.land .ec-tab.on::before { left: auto; right: 0; top: 25%; bottom: 25%; widt
 /* toasts, loupe */
 .ec-toasts { position: fixed; left: 0; right: 0; top: calc(var(--sa-t) + var(--top) + var(--rail) + 8px); z-index: 30; display: flex; justify-content: center; pointer-events: none !important; }
 body.rail-hidden:not(.land) .ec-toasts { top: calc(var(--sa-t) + var(--top) + 8px); }
-body.tooling .ec-toasts { top: calc(var(--sa-t) + var(--top) + var(--rail) + 52px); }
+body.tooling .ec-toasts { top: calc(var(--sa-t) + var(--top) + var(--rail) + 64px); }
 /* the coach card is up (portrait): toasts above the bottom bar and the map button, never over the card */
 body.has-guide:not(.land):not(.tooling):not(.has-sheet):not(.rail-hidden):not(.has-ledger):not(.has-prompt) .ec-toasts { top: auto; bottom: calc(var(--sa-b) + var(--bar) + 60px); }
 /* v0.8.7: with levels the level chip and its arrows hold the bottom right: the toast sits left of them, not over them */
@@ -2273,6 +2273,15 @@ body:not(.land) .ec-ov-legend.fold .ec-ov-sw span, body.land.has-peek .ec-ov-leg
 .ec-ov-end { flex: none; align-self: flex-start; display: flex; flex-direction: column; }
 body.land .ec-ov-end { flex-direction: row-reverse; align-self: center; }
 .ec-ov-legend:has(.ec-ux2-seg) > .ec-ov-end { position: absolute; top: 4px; right: 4px; flex-direction: row-reverse; }
+body.has-levels:not(.land) .ec-hint { left: calc(50% - 24px); max-width: calc(100% - 64px); }   /* clear of the map button beside it */
+.ec-ov-end { order: 1; }
+/* v0.11.2: on a tall phone the words run the whole width of the open legend, under its two buttons */
+body:not(.land) .ec-ov-legend:not(.fold) { display: block; padding: 4px 6px 8px 10px; }
+body:not(.land) .ec-ov-legend:not(.fold) > .ec-ov-end { position: static; float: right; flex-direction: row-reverse; }
+body:not(.land) .ec-ov-legend:not(.fold) .ec-ux2-lg { display: block; padding-top: 4px; }
+body:not(.land) .ec-ov-legend:not(.fold) .ec-ov-lg-row { display: block; line-height: 1.5; }
+body:not(.land) .ec-ov-legend:not(.fold) .ec-ov-lg-row > * { margin-right: 10px; }
+body:not(.land) .ec-ov-legend:not(.fold) .ec-ux2-seg { clear: both; padding-top: 6px; flex-wrap: wrap; }
 .ec-ov-legend:not(.fold):has(.ec-ux2-seg) { padding-right: 96px; }
 /* open beside a card in landscape: never under it */
 body.land.has-peek .ec-ov-legend { right: calc(var(--sa-r) + var(--side) + 280px + 16px); max-width: none; }

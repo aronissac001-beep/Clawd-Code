@@ -502,7 +502,7 @@ export const EN = Object.freeze({
   'ov.c.water.1': 'Shallow', 'ov.c.water.2': 'Waist-deep', 'ov.c.water.3': 'Deep', 'ov.c.water.4': 'Ember',
   'ov.c.beauty.1': 'Ugly', 'ov.c.beauty.2': 'Plain', 'ov.c.beauty.3': 'Pleasant', 'ov.c.beauty.4': 'Fine',
   'ov.name.reach': 'Reach',
-  'ov.c.reach.1': 'Nothing near', 'ov.c.reach.2': 'One of three', 'ov.c.reach.3': 'Two of three', 'ov.c.reach.4': 'Well, shrine, watch',
+  'ov.c.reach.1': 'Nothing near', 'ov.c.reach.2': 'One of three', 'ov.c.reach.3': 'Two of three', 'ov.c.reach.4': 'All three',
   'ov.name.power': 'Power',
   'ov.c.power.1': 'Not linked', 'ov.c.power.2': 'Light load', 'ov.c.power.3': 'Near full', 'ov.c.power.4': 'Overloaded', 'ov.c.power.5': 'No drive',
   'ov.sum.power': 'Drive networks on {lv}: {n}. They make {m} and use {u}; {o} overloaded.',

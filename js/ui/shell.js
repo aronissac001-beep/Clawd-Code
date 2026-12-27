@@ -863,7 +863,8 @@ export function mountShell(root, api) {
     if (t.pending && t.kind === 'carve') done.textContent = $t('shell.carve');
     if (t.kind === 'vert') done.textContent = $t('shell.done');
     if (t.doneLabel && t.doneLabel()) done.textContent = t.doneLabel();   // v0.10.2 FUI: Connect says Place
-    onTap(done, () => endTool(true));
+    // a room or a hall that cannot stand here stays on the map, with its reason: nothing drawn is thrown away
+    onTap(done, () => { const why = ui.tool && ui.tool.refused && ui.tool.refused(); if (why) ctx.toast(why, 'bad'); else endTool(true); });
     toolbar.append(chips, undo, done);
     // a chip row wider than its slot fades at the edge (it scrolls); the fade goes once at the end
     const fade = () => chips.classList.toggle('more', chips.scrollWidth > chips.clientWidth + 1 && chips.scrollLeft + chips.clientWidth < chips.scrollWidth - 2);

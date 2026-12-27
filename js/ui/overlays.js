@@ -631,7 +631,7 @@ export function mountOverlays(hooks) {
       // v0.10.3 SAFE: back to one line
       const less = h('button.ec-ov-x.ec-ov-less', { type: 'button', 'data-act': 'ov-fold', 'aria-label': t('safe.ov.fold'), html: icon('chev') });
       onTap(less, () => setOpen(false));
-      legend.append(body, ...extra, h('span.ec-ov-end', null, x, less));
+      legend.append(h('span.ec-ov-end', null, x, less), body, ...extra);
     } else legend.append(h('div.ec-ov-lg-body', null, row, sum ? h('p.ec-ov-lg-sum', { text: sum }) : null), x);
     legend.dataset.ov = st.kind;
     legend.hidden = false;
