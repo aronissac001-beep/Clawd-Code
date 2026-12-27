@@ -115,6 +115,10 @@ export class Shift {
       }
       frame(u.n, h('ul', { class: 'crew recs' }, u.l.map((i: any) => h('li', {}, h('button', { onclick: () => { this.who = i.n; this.why = ''; again(); } }, h('b', {}, i.n), h('span', {}, i.j), i.s !== 'none' && h('em', { class: i.s }, LABEL[i.s])))))); return true;
     }
+    if (u.kind === 'crew') {
+      const S: Record<string, string> = { ok: 'Fine', hurt: 'Hurt', bad: 'Badly hurt', out: 'Dying', dead: 'Dead' };
+      frame(u.n, h('p', { class: 'hint' }, 'Uniforms only tell what they are set to. Open your bag and tap your uniform to change yours.'), h('ul', { class: 'crew mon' }, u.l.map((i: any) => h('li', {}, h('b', {}, i.n), h('span', {}, i.j), h('em', { class: i.s }, S[i.s]), h('small', {}, i.w || 'Place not sent'))))); return true;
+    }
     if (u.kind === 'cell') {
       const who = h('input', { maxLength: 40, placeholder: 'Who is in there?', 'aria-label': 'Prisoner', value: this.said, oninput: () => { this.said = who.value; } });
       frame(u.n, h('p', { class: 'big' }, u.left ? `${u.who || 'Somebody'} is out in ${mmss(u.left)}.` : 'The cell is free.'), ...(!u.ok ? [no] : u.left ? [h('button', { class: 'wide', onclick: set('stop') }, 'Let them out now')] : [who, h('div', { class: 'row' }, [2, 5, 10, 15].map((n) => h('button', { class: 'pill', onclick: () => { set('start', { v: n, s: this.said })(); this.said = ''; } }, `${n} min`)))])); return true;

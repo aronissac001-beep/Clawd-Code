@@ -1,0 +1,8 @@
+{
+ "note": "Suit sensor levels: 0 off, 1 alive or dead, 2 health, 3 health and place. The mix a new uniform is set to is the one SS14 uses.",
+ "mix": [0, 1, 1, 2, 2, 2, 3, 3],
+ "locked": "Prisoner",
+ "always": "Prisoner|JacketMonkey",
+ "never": "Syndicate|NukeOps|Tacticool|Chameleon|Pirate|Ninja|CentCom|ERT",
+ "names": ["Off", "Alive or dead", "Health", "Health and place"]
+}

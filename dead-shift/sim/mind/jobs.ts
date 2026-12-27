@@ -12,7 +12,7 @@ import type { Goal, Mind } from './mind.ts';
 import type { Fact } from './memory.ts';
 import { T } from './types.ts';
 import { wallKindOf } from '../map.ts';
-import { away, active, beat, breathe, busy, deptOf, dist, fetch, find, free, go, goTo, has, hold, lying, mendTile, part, pause, pick, place, reach, seat, seeing, sit, stow, stowAll, fireproof, suitUp } from './tasks.ts';
+import { away, monitor, active, beat, breathe, busy, deptOf, dist, fetch, find, free, go, goTo, has, hold, lying, mendTile, part, pause, pick, place, reach, seat, seeing, sit, stow, stowAll, fireproof, suitUp } from './tasks.ts';
 import type { Task } from './tasks.ts';
 
 export type Offer = (g: Omit<Goal, 'kind' | 'cites'> & { cites: (Fact | undefined)[]; kind?: string }) => void;
@@ -157,6 +157,7 @@ function* airround(m: Mind): Task { const l = m.plan.find(/^AirAlarm/).filter((f
 const MEDS: [RegExp, string][] = [[/^Brutepack$/, 'bruise packs'], [/^Ointment$/, 'ointment'], [/^Gauze$/, 'gauze'], [/HealthAnalyzer/, 'an analyzer'], [/^Bloodpack$/, 'a blood pack'], [/Medipen$/, 'a medipen']];
 function medic(m: Mind, add: Offer) {
   pillGoal(m, add);
+  if (m.can('monitor') && (m.area === 'medbay' || has(m, /^HandheldCrewMonitor/)) && !m.mem.of('hurt', 15).length) add({ id: 'monitor', name: 'Check the crew monitor', score: 58, why: 'somebody may be lying somewhere', cites: [duty(m)], run: (m) => part(m, 'Read it', monitor(m)), cool: 150 });
   const short = MEDS.filter(([re]) => !has(m, re)); if (short.length > 1 && m.can('meds')) add({ id: 'meds', name: 'Stock up on medicine', score: 60, why: `no ${short[0][1]} on them`, cites: [duty(m)], run: (m) => part(m, 'Stock up', medstock(m)), cool: 240 });
   for (const f of [...m.mem.of('hurt', 15), ...m.mem.of('dead', 40)].slice(0, 5)) {
     if (f.who === m.body.name || !f.who || oven(m, f.area) || (f.k === 'dead' && (!m.can(`treat:${f.who}`) || m.now - f.first > 900))) continue; const o = m.mem.of_(f.who), near = Math.hypot(f.x - m.f.x, f.y - m.f.y) < 12 || !f.x;

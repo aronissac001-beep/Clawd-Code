@@ -7,7 +7,7 @@ import { PROTOS, banned } from '../content.ts';
 import type { Goal, Mind } from './mind.ts';
 import type { Fact } from './memory.ts';
 import type { Event, SeenPerson } from './types.ts';
-import { active, busy, deptOf, dist, dressed, fetch, find, free, go, goTo, has, hold, part, pause, pick, lying, makeRoom, reach, seeing, sit, stow, stowAll } from './tasks.ts';
+import { active, monitor, busy, deptOf, dist, dressed, fetch, find, free, go, goTo, has, hold, part, pause, pick, lying, makeRoom, reach, seeing, sit, stow, stowAll } from './tasks.ts';
 import type { Task } from './tasks.ts';
 import { postOf } from './jobs.ts';
 
@@ -103,7 +103,8 @@ function law(m: Mind, add: Add) {
 function* investigate(m: Mind, who: string, top: Fact, n: number): Task {
   const first = who.split(' ')[0], rough = bully(m), why = CRIME[top.k] ?? 'a few questions'; m.mem.note('claim', { who: m.body.name, what: `case ${who}`, src: 'felt' }); if (n > 55 && m.dice(0.6)) m.tell(['law.going'], { who, why }, { ch: m.dept });
   let found = false; const last = m.mem.has('person', who, '', 5) ?? m.mem.has('attack', who, '', 5), places = [...new Set([...(last ? [last.area] : []), ...postOf(jobOf(m, who)), top.area, 'bar', 'hallS', 'hallN', 'dorms'])].filter((a) => a && m.plan.tiles.has(a) && m.way.enters(a)).slice(0, 5);
-  if (last && m.now - last.t < 30) found = yield* find(m, who, 2.2, n > 55); for (const a of places) { if (found) break; if (!(yield* goTo(m, a, n > 55))) continue; m.look(); if (!seeing(m, who)) { yield* pause(m, 2); m.look(); } if (seeing(m, who)) found = yield* find(m, who, 2.2, n > 55); }
+  if ((!last || m.now - last.t > 60) && (yield* monitor(m))) { const f = m.mem.has('person', who, '', 4); if (f && m.now - f.t < 10) found = yield* find(m, who, 2.2, n > 55); }
+  if (!found && last && m.now - last.t < 30) found = yield* find(m, who, 2.2, n > 55); for (const a of places) { if (found) break; if (!(yield* goTo(m, a, n > 55))) continue; m.look(); if (!seeing(m, who)) { yield* pause(m, 2); m.look(); } if (seeing(m, who)) found = yield* find(m, who, 2.2, n > 55); }
   if (!found) return no(m, 'cannot find them'); let p = seeing(m, who); if (!p) return no(m, 'lost them'); if (p.cuffed) { if (m.plan.dept(m.area) !== 'Security') return yield* lockUp(m, who, why, n); m.cleared.set(who, m.now); return true; }
   m.tell(rough ? ['law.halt.rough'] : ['law.halt'], { who: first, why }, { to: who, quick: true }); yield* pause(m, 2.5);
   let sure = n + (rough ? 14 : 0);
@@ -237,10 +238,11 @@ export function* theft(m: Mind, item: string): Task {
 export function* stalk(m: Mind, who: string, late: boolean): Task { const was = m.way.burgle; if (m.orders && !m.body.kind) m.way.burgle ||= has(m, KEYS); try { return yield* trail(m, who, late); } finally { m.way.burgle = was; } }
 function* trail(m: Mind, who: string, late: boolean): Task {
   const fail = (why = '') => { no(m, why); return false; }, desperate = late || (m.fails.get(who) ?? 0) > 5;
-  if (!m.mem.has('person', who, '', 4) || m.now - m.mem.has('person', who, '', 4)!.t > 60) { const last = m.mem.has('person', who, '', 1)?.area, work = postOf(jobOf(m, who)), n = m.fails.get(who) ?? 0;
+  const fresh = () => { const f = m.mem.has('person', who, '', 4); return !!f && m.now - f.t < 60; }; if (!fresh() && (has(m, /^HandheldCrewMonitor/) || (m.fails.get(who) ?? 0) > 0)) yield* monitor(m);
+  if (!fresh()) { const last = m.mem.has('person', who, '', 1)?.area, work = postOf(jobOf(m, who)), n = m.fails.get(who) ?? 0;
     // Where they work, the rooms outside it, and where everybody eats. A different place to wait each time.
     const posts = [...new Set([...(late ? ['evac', 'evacShuttle'] : []), ...(last ? [last] : []), ...work, ...work.flatMap((a) => (m.plan.tiles.has(a) ? m.plan.next(a) : [])).filter((a) => !m.plan.maint(a)), 'bar', 'hallS', 'hallN', 'medLobby', 'dorms', 'arrivals'])].filter((a) => m.plan.tiles.has(a) && (m.way.enters(a) || (n > 0 && m.way.burgle && work.includes(a)))), watch = posts[n % Math.max(1, posts.length)]; let ok = false;
-    for (const a of posts.slice(0, 9)) { if (!(yield* goTo(m, a))) continue; for (let i = 0; i < (a === watch ? 18 : 2) && !ok; i++) { m.look(); ok = !!seeing(m, who); if (!ok) yield* pause(m, 2); } if (ok) break; } if (!ok) return fail('cannot find them'); }
+    for (const a of posts.slice(0, 9)) { if (!(yield* goTo(m, a))) continue; for (let i = 0; i < (a === watch ? 18 : work.includes(a) ? 7 : 2) && !ok; i++) { m.look(); ok = !!seeing(m, who); if (!ok) yield* pause(m, 2); } if (ok) break; } if (!ok) return fail('cannot find them'); }
   // Keep them company until there is nobody else about.
   const end = m.now + (desperate ? 25 : 130), brave = m.trait('bravery'); let clear = 0, gone = 0; while (m.now < end) {
     m.look(); const p = seeing(m, who); if (!p) { if (yield* find(m, who, 3.5)) { gone = 0; continue; } if (++gone > 3) return fail('lost them'); const near = m.plan.next(m.area).filter((a) => m.way.enters(a) && !m.plan.maint(a)); if (near.length) yield* goTo(m, m.r.pick(near)); continue; } if (p.dead) { m.orders = m.body.orders(); return true; } const seen = eyes(m, who); if (seen.some((q) => !mate(m, q.name) && cop(jobOf(m, q.name))) && !desperate) clear = -4; else if (seen.length <= (desperate ? 4 : brave > 75 ? 1 : 0)) clear++; else clear = 0;

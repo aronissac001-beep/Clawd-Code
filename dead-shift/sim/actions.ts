@@ -1,5 +1,6 @@
 // What a person can do. Players and bots both come through here, and every rule
 // (reach, line of sight, hands, access) is checked here and nowhere else.
+import { SENSOR, sensorLocked, sensorOf } from './sensors.ts';
 import { settle } from './implants.ts';
 import { urge } from './growth.ts';
 import { exorcise, inCult, invoke, runeVerbs, scrub } from './rites.ts';
@@ -463,7 +464,7 @@ function useInHand(w: World, a: Ent, t: Ent): boolean {
   if (t.def.implant) { return begin(w, a, 'Implanting', 5, () => { if (t.holder !== a.id) return; const kind = t.def.implant!; w.remove(t); a.body!.invVer++; w.tell(a.id, settle(w, a, kind)); }); }
   if (t.def.fuse?.stick) { const o = t.def.fuse.options!, i = o.indexOf(t.mode || o[0]); t.mode = o[(i + 1) % o.length]; w.tell(a.id, `Timer: ${t.mode} seconds. Use it on a wall, a door or a machine to plant it.`); w.sound('click', a.x, a.y, 0.3, 3); return true; }
   if (t.def.fuse && (t.def.bomb?.total || t.def.emp || t.def.comps?.includes('SmokeOnTrigger'))) { if (prime(w, t, a)) w.tell(a.id, `${t.def.fuse.sec} seconds. Throw it!`, 'warn'); return true; }
-  if (t.def.forensic) { a.body!.ui = t.id; return true; }
+  if (t.def.forensic || /^HandheldCrewMonitor/.test(t.p)) { a.body!.ui = t.id; return true; }
   if (t.def.gun?.mags) { const m = w.get(t.items![0]); if (!m) { w.tell(a.id, 'There is no magazine in it.'); return false; } const f = freeHand(a); if (f != null) w.put(m, a, HANDS[f]); else w.toFloor(m, ...scatter(w, a.x, a.y)); w.sound('mag_out', a.x, a.y, 0.7); a.body!.invVer++; return true; }
   if (t.def.food && t.text == null && volume(t.soln)) return eat(w, a, a, t); // paper can be eaten, but reading it comes first
   if (t.def.tank) return toggleInternals(w, a);
@@ -552,6 +553,7 @@ export function verbsFor(w: World, a: Ent, t: Ent): Verb[] {
   { const v = morsel(w, a, t); if (v) out.push({ v: 'convert', name: `Put ${v.body!.name} in` }); }
   if (t.stock) out.push({ v: 'shop', name: 'Browse' }); if (/^Rune/.test(t.p)) out.push(...runeVerbs(w, a, t)); if (canDrain(w, a, t)) out.push({ v: 'drain', name: 'Empty the accounts' });
   if (t.def.tank && w.owner(t) === a) out.push({ v: 'air', name: b.life.internals ? 'Stop using air' : 'Breathe from it' });
+  if (t.slot === 'jumpsuit' && t.holder === a.id && !sensorLocked(t)) out.push({ v: 'sensor', name: `Sensors: ${SENSOR[sensorOf(w, t)]}` });
   if (t.def.hood && t.slot === 'outer' && t.holder === a.id) out.push({ v: 'hood', name: b.slots.head ? 'Lower helmet' : 'Raise helmet' });
   if (t.body && held) { if (held.def.heal) out.push({ v: 'treat', name: `Use ${held.def.name}` }); if (held.def.scanner === 'health') out.push({ v: 'treat', name: 'Scan' }); if (held.def.defib) out.push({ v: 'treat', name: 'Defibrillate' }); }
   if (t.def.seat) out.push({ v: 'sit', name: b.seat === t.id ? 'Get up' : t.def.seat.lying ? 'Lie down' : 'Sit' });
@@ -570,6 +572,7 @@ function doVerb(w: World, a: Ent, t: Ent, v: string): boolean {
   const b = a.body!, held = activeItem(w, a);
   if (!t.holder && v !== 'examine') face(a, t);
   switch (v) {
+    case 'sensor': if (t.slot !== 'jumpsuit' || t.holder !== a.id || sensorLocked(t)) return false; t.sensor = (sensorOf(w, t) + 1) % SENSOR.length; w.tell(a.id, `Suit sensors: ${SENSOR[t.sensor].toLowerCase()}.`); return true;
     case 'examine': return true; // answered by the room, which knows who asked
     case 'point': return point(w, a, t.x, t.y);
     case 'take': return moveItem(w, a, t, { k: 'hand', i: freeHand(a) ?? b.active });

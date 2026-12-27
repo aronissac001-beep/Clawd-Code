@@ -71,7 +71,7 @@ export interface Ent {
   /** Damage taken so far, and how far along its next building step is. */
   hurt?: number; work?: number; /** Burning until then, and by whose hand. */ pyre?: [number, Eid];
   /** False when a machine that needs power has none. */
-  powered?: boolean; charge?: number; air?: Mix; valve?: boolean; mode?: number; level?: number; welded?: boolean;
+  powered?: boolean; /** What a uniform tells the crew monitors, once somebody has set it. */ sensor?: number; charge?: number; air?: Mix; valve?: boolean; mode?: number; level?: number; welded?: boolean;
   /** Rounds left in a magazine or tube. */
   rounds?: number; alert?: number;
   /** What a cup, a meal or a puddle holds, in units. */

@@ -27,7 +27,7 @@ import { benchRun } from './chem.ts';
 
 const at = (w: World, e: Ent) => w.at(Math.floor(e.x), Math.floor(e.y));
 const STATUSES: Status[] = ['none', 'suspected', 'wanted', 'detained', 'paroled', 'discharged'];
-export const PANELS = /^(APC|SMES|Substation|AirAlarm|AmeController|PortableGenerator)|(?<!Pill)Canister$|^Computer(ShuttleSyndie|Id$|MassMedia|Comms|EmergencyShuttle|CriminalRecords|StationRecords|CargoOrders|SurveillanceCamera|SolarControl|Crystal|RoboticsControl|CargoBounty|ShuttleCargo|ResearchAndDevelopment|AnalysisConsole)|^MachineAPE|^SalvageMagnet|^ResearchAndDevelopmentServer/;
+export const PANELS = /^(APC|SMES|Substation|AirAlarm|AmeController|PortableGenerator)|(?<!Pill)Canister$|^Computer(ShuttleSyndie|Id$|MassMedia|Comms|EmergencyShuttle|CriminalRecords|StationRecords|CrewMonitoring|CargoOrders|SurveillanceCamera|SolarControl|Crystal|RoboticsControl|CargoBounty|ShuttleCargo|ResearchAndDevelopment|AnalysisConsole)|^MachineAPE|^SalvageMagnet|^ResearchAndDevelopmentServer/;
 
 /** The floor in front of something fixed to a wall. */
 export function frontOf(w: World, e: Ent): number {

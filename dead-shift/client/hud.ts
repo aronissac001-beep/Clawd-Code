@@ -307,6 +307,7 @@ export class Hud {
     const v = (id: string) => () => this.send({ t: 'verb', id: i.id, v: id }), held = this.inv.hands.some((x) => x?.id === i.id), def = PROTOS[i.p];
     return h('div', { class: 'row' }, h('b', { class: 'hint' }, i.n),
       !held && free >= 0 && go('Take', () => this.move(i, `hand:${free}`)), held && def?.clothing && go('Wear', v('wear')), held && !i.eat && !def?.clothing && this.inv.hands[this.inv.active]?.id === i.id && go('Use', () => this.send({ t: 'use' })), i.s && this.ui?.id !== i.id && go('Open', v('openBag')), def?.hood && this.inv.slots.outer?.id === i.id && go(this.inv.slots.head ? 'Lower helmet' : 'Raise helmet', v('hood')), def?.light?.toggle && go(i.on ? 'Turn off' : 'Turn on', v('toggle')),
+      this.inv.slots.jumpsuit?.id === i.id && go('Suit sensors', v('sensor')),
       i.eat && go(i.eat === 2 ? 'Drink' : 'Eat', v('eat')),
       go('Drop', () => this.send({ t: 'move', id: i.id, to: { k: 'floor', x: this.st.x, y: this.st.y } })), go('Examine', () => this.ask({ t: 'examine', id: i.id })));
   }

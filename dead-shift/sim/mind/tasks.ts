@@ -153,6 +153,12 @@ export function* reach(m: Mind, re: RegExp, near?: { x: number; y: number }): Ta
     if (!(yield* go(m, f.x, f.y, 1.3)) && !(yield* go(m, f.x, f.y, 1.75))) continue; m.look(); const t = m.mem.all(re).find((q) => at(q, f)); if (t) { yield* beat(m); return t.id; }
   } return 0;
 }
+/** Reads a crew monitor: who is down and, for uniforms set to say so, where everybody is. */
+export function* monitor(m: Mind): Task {
+  const own = yield* hold(m, /^HandheldCrewMonitor/), id = own ? own.id : yield* reach(m, /^ComputerCrewMonitoring/); if (!id) return false; m.body.act(own ? { t: 'use' } : { t: 'tap', id }); yield* pause(m, 2); const p = m.body.panel(); if (p?.kind !== 'crew') return false;
+  for (const q of p.l as { n: string; s: string; a: string; x?: number; y?: number }[]) { if (q.n === 'Unknown' || q.n === m.body.name) continue; const at = { area: q.a === 'space' ? '' : q.a, x: q.x ?? 0, y: q.y ?? 0 }; if (q.s === 'dead' || q.s === 'out') { if (q.a) m.mem.note(q.s === 'dead' ? 'dead' : 'hurt', { who: q.n, s: q.s, src: 'read', ...at }); } else if (at.area) m.mem.note('person', { who: q.n, src: 'read', ...at }); }
+  m.body.act({ t: 'close' }); if (own) yield* stow(m, false); return true;
+}
 /** Puts the thing in hand on a table in one of these rooms. */
 export function* place(m: Mind, areas: string[]): Task {
   const spots = m.plan.fixtures.filter((f) => areas.includes(f.area) && isTable(PROTOS[f.p])), full = (f: { x: number; y: number }) => m.mem.all(/./).filter((t) => PROTOS[t.p]?.item && at(t, f)).length;
