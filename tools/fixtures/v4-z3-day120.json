@@ -229,10 +229,10 @@
  },
  "ms": 768828,
  "rebaselined": {
-  "commit": "c17ca6b",
-  "dirty": true,
+  "commit": "2874d70",
+  "dirty": false,
   "date": "2026-12-27",
-  "note": "v0.11.4: work speed reads the light on the own level of a person, so people in lit rooms below ground work at full speed",
+  "note": "v0.12.0: frostbite leaves a limb its last point, and a limb it had taken heals with rest",
   "hour": {
    "tick": 1732200,
    "hash": "1b22831e33a64f2c",
@@ -367,11 +367,11 @@
   },
   "day": {
    "tick": 1746000,
-   "hash": "05403a1d44acc913"
+   "hash": "d4a1303c2e7c7292"
   },
   "day2": {
    "tick": 1760400,
-   "hash": "9fcac902d2c1d618"
+   "hash": "5a5ce2678bf0d039"
   },
   "checks": {
    "reloadAtHourSameDayHash": true,
