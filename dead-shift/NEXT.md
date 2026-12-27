@@ -15,6 +15,7 @@ Hosting must stay free: keep the server inside a tenth of a processor and 512 MB
 - Outcomes swing widely: in twelve Classic shifts with bots only (seeds 41 to 52), deaths ran from 0 to 6, but in the tuning set two shifts killed 20 or more. Short Shift is harsher because meteor swarms come twice as often.
 - Traitor success is near the top of its range (54%). Security is the thing to strengthen, not the traitors to weaken.
 - In two of those twelve shifts more than half the crew still missed the shuttle.
+- `tests/e2e/run.mjs` fails now and then, at a different step each time: once walking after a reconnect (360x640), once a tapped hand-over not showing on the other phone (844x390). Two other full runs the same day passed. Cause not found; it may be the test or a lost tap.
 - Emagged doors stay open to anyone, since there are no wires to mend.
 - Clowns are still slipped on a great deal.
 - Measure with `LOUD=1 node tests/round.ts 1 <seed> classic 140`; see every role on screen with `tests/e2e/stage.ts`.
