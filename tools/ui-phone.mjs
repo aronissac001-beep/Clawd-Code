@@ -1022,8 +1022,8 @@ async function runOmenClock(vp) {
 
 // ---- W1.4 --flows=cards,settings (EMBERCROWN-WORLD.md 8.1, 8.4, 8.6, 8.7; 11 items 9, 10, 12, 26; 12.3 W1.4) -----------
 // Build cards, the peek card, the level pill and list, the Menu and Settings at the six viewports:
-//   C1 (portrait) the Build panel at the medium detent (50 % of the height) shows min(8, n) whole cards on every
-//      tab after its first visit (W0: 6, three of them cut); the oracle "8 build cards visible"
+//   C1 (portrait) the Build panel at the medium detent (50 % of the height) shows min(6, n) whole cards on every
+//      tab after its first visit (v0.8.7: picture cards, three across: two whole rows and the start of a third)
 //   C2 no wrapped card name at 130 % text on any tab (one line each; ellipses are counted, not failed)
 //   C3 "More later (N)": the locked cards fold into one row that names the reasons; a tap lists N cards
 //   P1 the peek card's chevron (44 pt) opens the full sheet; P2 (landscape) the peek card is compact: <= 280 x 120
@@ -1085,9 +1085,9 @@ async function runCards(vp, want) {
     await screen('build');
     if (!land) {
       const m = per[0], detentOk = Math.abs(m.h - 0.5 * m.ih) <= 2;
-      const bad = per.filter((x) => x.whole < Math.min(8, x.n));
+      const bad = per.filter((x) => x.whole < Math.min(6, x.n));
       const best = Math.max(...per.map((x) => x.whole));
-      flow('C1', '8 build cards visible in the portrait medium detent', detentOk && !bad.length && best >= 8,
+      flow('C1', 'two whole rows of build cards visible in the portrait medium detent', detentOk && !bad.length && best >= 6,
         `panel ${Math.round(m.h)} of ${m.ih} pt; whole cards per tab: ${per.map((x) => `${x.id} ${x.whole}/${x.n}`).join(', ')}; paragraph on first visit ${firstNote.filter(Boolean).length}/${tabs.length}, after ${per.filter((x) => x.note).length}`);
     }
     // C3: More later
@@ -1184,7 +1184,8 @@ async function runCards(vp, want) {
       const a = await read();
       await tapIn(`.ec-sheet [data-act=set-${k.key}]`, 'center');
       const b = await read();
-      if (b.v === !a.v && b.a === String(!a.v)) ok1++; else bad.push(`${k.key} ${a.v}->${b.v} (${b.a})`);
+      // a switch kept with the hold (Rebuild) or by the hints themselves is no device setting: its own state must turn
+      if (a.v === undefined ? b.a === String(a.a !== 'true') : b.v === !a.v && b.a === String(!a.v)) ok1++; else bad.push(`${k.key} ${a.v}->${b.v} (${b.a})`);
       await tapIn(`.ec-sheet [data-act=set-${k.key}]`, 'center');   // put it back
     }
     await text(130); await screen('settings-130'); await text(100);

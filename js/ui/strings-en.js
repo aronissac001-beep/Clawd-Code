@@ -2879,7 +2879,7 @@ export const EN = Object.freeze({
   'wrk.modeWorker': 'On a second thread: the picture stays smooth while a big hold thinks.',
   'wrk.modeMain': 'On the main thread: this browser or this hold cannot use a second thread.',
   // ---- v0.8 LIT (wall-mounted lights): js/game/tools/wallmount.js, js/ui/architect.js Light tab ----
-  'lit2.menuHelp': 'Lights need no fuel. Tap a wall, or the floor in front of it, to hang a wall light. Where it could go on more than one side, you pick. They take no floor and light the open side.',
+  'lit2.menuHelp': 'Lights need no fuel. A wall light hangs on a wall: tap the wall, or the floor in front of it.',
   'lit2.hint': '{name}: tap a wall, or the floor beside one.',
   'lit2.pick': 'More than one side fits. Tap one on the map, or a button below.',
   'lit2.pickSide': '{side} side',
