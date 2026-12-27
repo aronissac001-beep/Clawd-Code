@@ -98,8 +98,10 @@ class AudioEngine {
         if (!AC) return;
         this.ctx = new AC();
         this.build();
-        // Rendering the instruments takes a few ms: do it after the gesture returns.
-        setTimeout(() => { try { this.makeInstruments(); } catch (_) { /* music stays silent */ } }, 0);
+        // Rendering the instruments takes a few hundred ms on a phone: one at a time between frames, after the gesture
+        // returns (all at once, the first tap of a session hung); the music starts when the last one is there.
+        const making = instrumentMaker(this.ctx), next = () => { try { const r = making.next(); if (r.done) this.inst = this.inst || r.value; else setTimeout(next, 16); } catch (_) { /* music stays silent */ } };
+        setTimeout(next, 30);
       }
       if (this.ctx.state !== 'running') this.ctx.resume();
       // A silent buffer played inside the gesture fully unlocks older iOS.
@@ -394,7 +396,8 @@ class AudioEngine {
 
   /** Music voices sounding now (the voice table). */
   voicesNow() { const t = this.ctx ? this.ctx.currentTime : 0; let n = 0; for (let i = 0; i < MUSIC_VOICES; i++) if (this.vEnd[i] > t) n++; return n; }
-  makeInstruments() { if (this.ctx && !this.inst) this.inst = renderInstruments(this.ctx); }
+  /** All instruments at once (offline renders, tests). */
+  makeInstruments() { if (!this.ctx || this.inst) return; const m = instrumentMaker(this.ctx); let r = m.next(); while (!r.done) r = m.next(); this.inst = r.value; }
 
   /** Called every frame. Cheap: it only schedules what falls inside the lookahead. */
   update() {
@@ -887,13 +890,16 @@ function degMidi(th, d) { const sc = th.scale, o = Math.floor(d / 7); return th.
 function midiHz(n) { return 440 * Math.pow(2, (n - 69) / 12); }
 
 // ---- Instruments: rendered once into short buffers (pitched ones are transposed by playbackRate) --
-function renderInstruments(c) {
+/** Renders the instruments in short steps (one, or a third of a second of a rich one) and returns them all. */
+function* instrumentMaker(c) {
   const sr = c.sampleRate, TAU = Math.PI * 2;
   let seed = 0x2f6b1d;
   const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 2147483648 - 1; };
-  const mk = (secs, fn) => {
+  const STEP = 16383;
+  const mk = (secs, fn) => { const m = mkSlow(secs, function* (d, n) { fn(d, n); }); return m.next().value; };
+  const mkSlow = function* (secs, fn) {
     const n = Math.ceil(secs * sr), b = c.createBuffer(1, n, sr), d = b.getChannelData(0);
-    fn(d, n);
+    yield* fn(d, n);
     let pk = 0; for (let i = 0; i < n; i++) { const a = Math.abs(d[i]); if (a > pk) pk = a; }
     const k = pk > 0 ? 0.85 / pk : 1, tail = Math.min(n, Math.ceil(0.03 * sr));
     for (let i = 0; i < n; i++) d[i] *= k;
@@ -909,40 +915,51 @@ function renderInstruments(c) {
   };
   const I = {};
   I.kick = { base: 1, buf: mk(0.42, (d, n) => { let ph = 0; for (let i = 0; i < n; i++) { const t = i / sr; ph += (46 + 120 * Math.exp(-t * 30)) / sr; d[i] = Math.sin(TAU * ph) * Math.min(1, t / 0.002) * Math.exp(-t * 8) + (t < 0.006 ? rnd() * 0.3 * (1 - t / 0.006) : 0); } }) };
+  yield;
   I.snare = { base: 1, buf: mk(0.26, (d, n) => { let lp = 0; for (let i = 0; i < n; i++) { const t = i / sr, z = rnd(); lp += (z - lp) * 0.35; d[i] = (z - lp) * Math.exp(-t * 18) * 0.8 + Math.sin(TAU * 190 * t) * Math.exp(-t * 25) * 0.5; } }) };
+  yield;
   I.hat = { base: 1, buf: mk(0.07, (d, n) => { let p1 = 0, p2 = 0; for (let i = 0; i < n; i++) { const t = i / sr, z = rnd(), h1 = z - p1; p1 = z; const h2 = h1 - p2; p2 = h1; d[i] = h2 * Math.exp(-t * 70); } }) };
+  yield;
   I.shaker = { base: 1, buf: mk(0.14, (d, n) => { let p1 = 0; for (let i = 0; i < n; i++) { const t = i / sr, z = rnd(); d[i] = (z - p1) * Math.min(1, t / 0.025) * Math.exp(-t * 30); p1 = z; } }) };
+  yield;
   I.tom = { base: 1, buf: mk(0.6, (d, n) => { let ph = 0, lp = 0; for (let i = 0; i < n; i++) { const t = i / sr; ph += (82 + 50 * Math.exp(-t * 14)) / sr; lp += (rnd() - lp) * 0.08; d[i] = Math.sin(TAU * ph) * Math.min(1, t / 0.003) * Math.exp(-t * 6) + lp * Math.exp(-t * 20) * 0.6; } }) };
+  yield;
   I.bone = { base: 1, buf: mk(0.09, (d, n) => { for (let i = 0; i < n; i++) { const t = i / sr; d[i] = (Math.sin(TAU * 1150 * t) * 0.7 + Math.sin(TAU * 1730 * t) * 0.4 + Math.sin(TAU * 2900 * t) * 0.2) * Math.exp(-t * 55); } }) };
   // Plucked string (Karplus-Strong).
   const KN = Math.round(sr / 261.63);
+  yield;
   I.pluck = { base: sr / KN, buf: mk(1.6, (d, n) => {
     let lp = 0, mean = 0;
     for (let i = 0; i < KN; i++) { lp += (rnd() - lp) * 0.5; d[i] = lp; mean += lp; }
     mean /= KN; for (let i = 0; i < KN; i++) d[i] -= mean;
     for (let i = KN; i < n; i++) d[i] = 0.498 * (d[i - KN] + (i - KN - 1 >= 0 ? d[i - KN - 1] : 0));
   }) };
-  I.bell = { base: 523.25, buf: mk(2.4, (d, n) => {
+  yield;
+  I.bell = { base: 523.25, buf: yield* mkSlow(2.4, function* (d, n) {
     const P = [1, 2, 2.76, 4.07, 5.43], A = [1, 0.45, 0.3, 0.16, 0.08], D = [1.6, 2.6, 3.6, 5.5, 8];
-    for (let i = 0; i < n; i++) { const t = i / sr; let v = 0; for (let k = 0; k < 5; k++) v += A[k] * Math.exp(-t * D[k]) * Math.sin(TAU * 523.25 * P[k] * t); d[i] = v * Math.min(1, t / 0.002); }
+    for (let i = 0; i < n; i++) { if (!(i & STEP)) yield; const t = i / sr; let v = 0; for (let k = 0; k < 5; k++) v += A[k] * Math.exp(-t * D[k]) * Math.sin(TAU * 523.25 * P[k] * t); d[i] = v * Math.min(1, t / 0.002); }
   }) };
   // Soft flute-like lead with delayed vibrato and a breath.
+  yield;
   I.lead = { base: 440, sus: true, buf: (() => {
     const tb = table([1, 0.35, 0.18, 0.1, 0.05, 0.03]);
     return mk(2.2, (d, n) => { let ph = 0, lp = 0; for (let i = 0; i < n; i++) { const t = i / sr; const vib = 1 + 0.006 * Math.min(1, Math.max(0, (t - 0.18) / 0.3)) * Math.sin(TAU * 5.2 * t); ph += 440 * vib / sr; ph -= Math.floor(ph); lp += (rnd() - lp) * 0.2; d[i] = look(tb, ph) * Math.min(1, t / 0.05) * Math.exp(-t * 0.7) + lp * 0.05 * Math.exp(-t * 8); } });
   })() };
   // Horn: brightens as it swells, with a small pitch scoop.
+  yield;
   I.brass = { base: 220, sus: true, buf: (() => {
     const dk = table([1, 0.45, 0.2, 0.08]), br = table([1, 0.85, 0.7, 0.55, 0.42, 0.32, 0.24, 0.18, 0.12, 0.08]);
     return mk(1.8, (d, n) => { let ph = 0; for (let i = 0; i < n; i++) { const t = i / sr; ph += 220 * (1 - 0.025 * Math.exp(-t * 25)) / sr; ph -= Math.floor(ph); const b = Math.min(1, t / 0.07) * (0.35 + 0.65 * Math.exp(-t * 2.2)); d[i] = (look(dk, ph) * (1 - b) + look(br, ph) * b) * Math.min(1, t / 0.04) * Math.exp(-t * 0.8); } });
   })() };
+  yield;
   I.bass = { base: 55, buf: tone(1.4, 55, [1, 0.6, 0.35, 0.2, 0.1, 0.05], (t) => Math.min(1, t / 0.006) * Math.exp(-t * 2.2)) };
   // v0.8 SND: the score's own voices from their recipes (audio/themes.js INSTRUMENTS): additive partials and envelopes
   for (const k in INSTRUMENTS) {
     const R = INSTRUMENTS[k], P = R.parts;
-    I[k] = { base: R.base, sus: !!R.sus, buf: mk(R.secs, (d, n) => {
+    I[k] = { base: R.base, sus: !!R.sus, buf: yield* mkSlow(R.secs, function* (d, n) {
       const ph = new Float64Array(P.length);
       for (let i = 0; i < n; i++) {
+        if (!(i & STEP)) yield;
         const t = i / sr;
         const vib = R.vib && t >= R.vib[2] ? 1 + R.vib[1] * Math.sin(TAU * R.vib[0] * t) : 1;
         const bend = R.drop ? 1 + R.drop[0] * Math.exp(-t * R.drop[1]) : 1;
