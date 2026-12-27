@@ -1,4 +1,4 @@
-// Light layer (owner C; doc 12.4 "Light and darkness"). It keeps one texture at ppt (cfg.lightPixelPpt, 8) px per
+// Light layer (owner C; doc 12.4 "Light and darkness"). It keeps one texture at ppt (LIGHT_PPT, 4) px per
 // tile that combines fog, roof darkness, the sky level and firelight, and draws it scaled over the world.
 // The sim's map s.rt.light (js/game/world/light.js, Uint8 0-3) says which tiles are lit; its four steps are far too
 // coarse to draw, so v0.11.2 draws the same lights (light.js levelSources) as pools:
@@ -13,8 +13,8 @@
 //   - A wall or rock tile runs from the light on one side of it to the light on the other, brighter side first, and is never
 //     darker than its dim body (ROCK_BODY), which rock with no open neighbour shows. Light never shows on the far side of a wall.
 //   - Unexplored open tiles (fog bit 0) are fog.
-// Pixel style (docs/ART-STYLE.md): one light pixel is 2 x 2 native art pixels, drawn with smoothing off, and darkness is
-// posterised to LIGHT_BANDS with a 4 x 4 Bayer dither at the band edges.
+// Kindled: the light is soft. The texture is small and is scaled up smoothly, with no bands and no dither; shade is a cool
+// violet a floor can still be read through, and the bloom at each flame (gatherPools) is drawn by render/glow.js.
 // Updates: changed tiles (light, fog, roof, terrain or opacity diffed against shadow copies when s.tick moves, plus
 // markTile from the terrain patch queue), the reach of lights beside a changed wall or door, and what those touch; a full
 // rebuild when the grade look changes or on setState. Only the bounding box of the visible tiles that carry darkness is
@@ -28,9 +28,11 @@
 // grade costs nothing per frame. setAmbient (debug scenes) bypasses it: the level it gives, today's night colour, no floor.
 
 import { TILE, W, H, PLANE, TER_OPAQUE, ROOF, TER, getBit, DX8, DY8, zS } from '../../game/core/grid.js';
-import { ambientOf, alphaOf, gradeOf, DARK_ALPHA, NIGHT_AMB } from './atmos.js';
+import { ambientOf, gradeOf, NIGHT_AMB } from './atmos.js';
 import { GRADE_LOOKS } from '../art/palette.js';
-import { bandOfLevel, voidColour } from '../art/vertical.js';
+import { bandOfLevel } from '../art/vertical.js';
+import { unknownColour } from '../art/ground.js';
+import { structDef } from '../../game/core/content.js';
 import { isOpaque } from '../../game/world/pass.js';
 import { levelSources } from '../../game/world/light.js';
 import * as SP from '../sprites.js';
@@ -40,34 +42,32 @@ const T = TILE;
 /** Darkness alpha at light level 0, 1, 2, 3 (S2: readable 1-tile tunnels at level 1). */
 // Level 0 is 200 (was 236 in the S2 spike): an unlit dug tunnel stays readable as a darker groove
 // next to the rock body (ROCK_BODY, level 1), which matters for digging in Stage 1a.
-export { DARK_ALPHA, NIGHT_AMB, ambientOf };
-/** The posterised darkness levels (alpha); every DARK_ALPHA value is one of them, so flat areas stay flat. */
-export const LIGHT_BANDS = [0, 25, 50, 75, 100, 130, 160, 180, 200];
-const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
-// QUANT[a * 16 + t]: alpha a (0-255) posterised at dither threshold t (0-15); a >= 200 stays as it is (fog)
-// (built on the first LightLayer, not at import: check-imports forbids typed arrays at import)
-let QUANT = null, QCONST = null;
-function buildQuant() {
-  if (QUANT) return;
-  QUANT = new Uint8Array(256 * 16);
-  QCONST = new Uint8Array(256);   // 1 when alpha a posterises to one value whatever the dither (a band value, fog)
-  for (let a = 0; a < 256; a++) for (let t = 0; t < 16; t++) {
-    let v = a;
-    if (a > 0 && a < 200) {
-      let k = 0; while (a >= LIGHT_BANDS[k + 1]) k++;
-      const f = (a - LIGHT_BANDS[k]) / (LIGHT_BANDS[k + 1] - LIGHT_BANDS[k]);
-      v = f * 16 > t + 0.5 ? LIGHT_BANDS[k + 1] : LIGHT_BANDS[k];
-    }
-    QUANT[a * 16 + t] = v;
-  }
-  for (let a = 0; a < 256; a++) { let c = 1; for (let t = 1; t < 16; t++) if (QUANT[a * 16 + t] !== QUANT[a * 16]) c = 0; QCONST[a] = c; }
-}
-const quant = (a, x, y) => QUANT[(a > 255 ? 255 : a < 0 ? 0 : a | 0) * 16 + BAYER[((y & 3) << 2) | (x & 3)]];
-const NIGHT_RGB = [10, 12, 34], UNDER_RGB = [9, 8, 14], FOG_RGB = [23, 21, 31], FOG_A = 245;
+// Kindled: shade is a cool violet you can still read a floor through, not black. Two scales: under a roof (DARK_ALPHA) and
+// under the open sky, where night has to look like night (SKY_ALPHA).
+export const DARK_ALPHA = Object.freeze([132, 102, 62, 0]);
+const SKY_ALPHA = [176, 146, 84, 0];
+export { NIGHT_AMB, ambientOf };
+const onScale = (S, lv) => { if (lv >= 3) return 0; if (lv <= 0) return S[0]; const k = lv | 0; return Math.round(S[k] + (S[k + 1] - S[k]) * (lv - k)); };
+const alphaOf = (lv) => onScale(DARK_ALPHA, lv), skyAlpha = (lv) => onScale(SKY_ALPHA, lv);
+/** The share of its colour a thing loses on light level lv (0 to 3), 0 to 1. */
+export const darkOf = (lv) => alphaOf(lv) / 255;
+const NIGHT_RGB = [10, 12, 34], UNDER_RGB = [15, 12, 26], FOG_RGB = [23, 19, 36], FOG_A = 245;
 const AMB_STEPS = 8;    // a debug ambient is quantised to these steps a level
+const HANG = { x: 0, y: 0, top: 0 };
+/** Where the foot of wall light b is drawn (x, y in world units) and the top edge of its wall (top): up the front on the
+ *  south face, out from the edge half way up on a side, behind the top edge on the north face. A built wall stands 16
+ *  units above its tile (walls.js FACE), natural rock none. art/lights2.js draws there and the bloom sits there; one
+ *  record, used again by the next call. */
+export function hangOf(s, b) {
+  const i = b.y * W + b.x, built = s && s.L && s.rt && s.rt.occ && s.rt.occ[i] >= 0 && s.L.terrain[i] !== TER.ROCK, f = b.rot & 3;
+  HANG.top = b.y * T - (built ? 16 : 0);
+  HANG.x = b.x * T + (f === 1 ? T : f === 3 ? 0 : T >> 1);
+  HANG.y = f === 2 ? (b.y + 1) * T - 2 : f === 0 ? HANG.top + 8 : b.y * T + (built ? 14 : 22);
+  return HANG;
+}
 /** What covers a roofed place nobody has seen (a sealed vault, a cavern): the colour undiscovered rock shows on that level, solid, so no secret shows through. */
 export function veilOf(z) {
-  const n = parseInt(voidColour(bandOfLevel(z - zS)).slice(1), 16), k = BODY_A / 255, mix = (c, u) => Math.round(c + (u - c) * k);
+  const n = parseInt(unknownColour(bandOfLevel(z - zS)).slice(1), 16), k = BODY_A / 255, mix = (c, u) => Math.round(c + (u - c) * k);
   return ((255 << 24) | (mix(n & 255, UNDER_RGB[2]) << 16) | (mix((n >> 8) & 255, UNDER_RGB[1]) << 8) | mix(n >> 16, UNDER_RGB[0])) >>> 0;
 }
 /** Light level of a rock body with no open face (under a rock roof): dim, so unexplored massif reads as rock and unlit tunnels as darker grooves. */
@@ -79,38 +79,39 @@ const OPAQUE = -1, FOG = -2, BODY = -3, FOG32 = ((FOG_A << 24) | (FOG_RGB[2] << 
 /** Ambient under a roof: built roofs let some light in by day, rock roofs none. */
 const roofAmb = (roof, sky) => (roof === ROOF.OPEN ? sky : roof === ROOF.BUILT ? Math.min(sky, 1.6) : 0);
 /** Light level of a darkness alpha (alphaOf undone). */
-const levelOfAlpha = (a) => (a >= 160 ? (200 - a) / 40 : a >= 100 ? 1 + (160 - a) / 60 : 2 + (100 - a) / 100);
+const levelOfAlpha = (a) => { const S = DARK_ALPHA; return a >= S[1] ? Math.max(0, (S[0] - a) / (S[0] - S[1])) : a >= S[2] ? 1 + (S[1] - a) / (S[1] - S[2]) : 2 + (S[2] - a) / S[2]; };
 
 // Packed RGBA (little-endian Uint32: 0xAABBGGRR).
 const rgba32 = (r, g, b, a) => (r | (g << 8) | (b << 16) | (a << 24)) >>> 0;
-// Firelight colour by darkness alpha: gold near the flame, ember, then warm dark (stops at alpha 0, 50, 100, 160, 200).
-const WARM_STOPS = [[0, 255, 176, 64], [50, 255, 160, 56], [100, 150, 70, 20], [160, 64, 30, 16], [200, 30, 16, 12]];
-let WARM = null;        // alpha * 3 + channel, 0-200
-function buildWarm() {
-  if (WARM) return;
-  WARM = new Uint8Array(201 * 3);
-  for (let a = 0, k = 0; a <= 200; a++) {
-    while (k < 3 && a >= WARM_STOPS[k + 1][0]) k++;
-    const p = WARM_STOPS[k], q = WARM_STOPS[k + 1], f = (a - p[0]) / (q[0] - p[0]);
-    for (let c = 0; c < 3; c++) WARM[a * 3 + c] = Math.round(p[c + 1] + (q[c + 1] - p[c + 1]) * f);
-  }
+// The colour of the veil by the share of light w a tile has from flames: cool violet shade, a dusky rose where the pool ends,
+// amber, then the pale gold round the flame. Drawn at the tile's alpha it tints as much as it covers.
+const WARM_STOPS = [[0, ...UNDER_RGB], [0.3, 42, 26, 30], [0.6, 122, 62, 44], [0.85, 226, 138, 66], [1, 255, 184, 104]];
+function warmOf(w, c) {
+  let k = 0; while (k < 3 && w >= WARM_STOPS[k + 1][0]) k++;
+  const p = WARM_STOPS[k], q = WARM_STOPS[k + 1];
+  return p[c + 1] + (q[c + 1] - p[c + 1]) * (w - p[0]) / (q[0] - p[0]);
 }
+/** How hard the lights add up to a tile's glow: under 1, so a pool still falls off from its flame where many lights meet. */
+const GATHER = 0.62;
 /** The share of the darkness a light of level 1, 2, 3 takes off its own tile. */
 const TAKES = [0, 0.5, 0.9, 0.97];
 /** The share of the darkness firelight leaves however many lights there are: its warm cast (WARM), so a hall at night is lit, not day. */
-const CAST = 0.15;
+const CAST = 0.17;
+/** The warm cast on the top of rock and walls: weaker, so the dark mass stays dark beside a lit floor. */
+const ON_ROCK = 0.62;
 const UNIT = 1024;      // shares are kept as whole numbers of -ln(1 - share) * UNIT, so taking a light away undoes it exactly
 const SRC_EVERY = 20;   // ticks between looks at the light list when nothing on the level changed
+/** Light px a tile: few, because the picture is scaled up smoothly (the pools and shades have no pixels of their own). */
+const LIGHT_PPT = 4;
 const LE = new Uint8Array(new Uint32Array([1]).buffer)[0] === 1;
 const BUCKETS = [];
 let DIST = null;
 
 export class LightLayer {
   constructor(cfg) {
-    buildQuant(); buildWarm();
     this.cfg = cfg;
     this.c = null; this.g = null; this.img = null; this.px = null;
-    this.ppt = cfg.lightPixelPpt || cfg.lightPxPerTile;
+    this.ppt = LIGHT_PPT;
     this.s = null; this.real = null;
     this.stale = true; this.ambOverride = null;   // stale: the whole texture is to be made again
     this.look = -1;            // the grade look of the texture (-1: the setAmbient override)
@@ -124,6 +125,7 @@ export class LightLayer {
     this.src = new Map();      // the lights of the level: key -> { x, y, lvl, r, at, add }
     this.dirty = [];           // tiles to refresh
     this.dirtyMark = null;     // Uint8Array(PLANE) de-dupe
+    this.pools = [];           // the flames' places and reach (gatherPools)
     this.flames = [];          // tile indexes of flames (set by the entity layer each frame)
     this.flickerNext = 0; this.flickerOn = new Int32Array(0); this.flickerOnN = 0; this.flickerBlkN = 0;
     this.st = { full: 0, tiles: 0, lastMs: 0, fullMs: 0, drawn: 0 };
@@ -135,11 +137,12 @@ export class LightLayer {
   setState(s, opts = {}) {
     this.s = s; this.real = s.__L ? Object.getPrototypeOf(s) : s; this.z = s.__lvl | 0;   // a level view inherits from the hold (levelview.js)
     this.veil = veilOf(this.z);
-    this.ppt = opts.ppt || this.cfg.lightPixelPpt || this.cfg.lightPxPerTile;
+    this.ppt = opts.ppt || LIGHT_PPT;
     if (!this.c) { this.c = document.createElement('canvas'); this.g = this.c.getContext('2d'); }
     const cw = W * this.ppt, ch = H * this.ppt;
     if (this.c.width !== cw || this.c.height !== ch) { this.c.width = cw; this.c.height = ch; }
     this.img = this.g.createImageData(cw, ch);
+    this.texV = (this.texV | 0) + 1;    // counts the changes of the texture: draw() smooths it again only after one
     this.px = LE ? new Uint32Array(this.img.data.buffer) : null;
     this.base = new Uint8Array(cw * ch); // alpha before flicker
     this.dirtyMark = new Uint8Array(PLANE); this.dirty = [];
@@ -199,18 +202,43 @@ export class LightLayer {
   /** Bring the lights up to date: new and gone ones, and those within reach of the tiles in `moved` (a wall or door came or went). */
   syncLights(moved) {
     const seen = new Set(), src = this.src;
+    let changed = !this.pools.length;
     this.srcAt = this.real.tick + SRC_EVERY;
     if (!this.cold) for (const [x, y, lvl, r] of levelSources(this.real, this.z)) {
       const key = ((y * W + x) * 64 + r) * 4 + lvl;
       seen.add(key);
-      if (!src.has(key) && lvl > 0) { const e = { x, y, lvl, r, at: null, add: null }; this.reach(e); this.shine(e, 1); src.set(key, e); }
+      if (!src.has(key) && lvl > 0) { const e = { x, y, lvl, r, at: null, add: null }; this.reach(e); this.shine(e, 1); src.set(key, e); changed = true; }
     }
     for (const [key, e] of src) {
-      if (!seen.has(key)) { this.shine(e, -1); src.delete(key); continue; }
+      if (!seen.has(key)) { this.shine(e, -1); src.delete(key); changed = true; continue; }
       for (let k = 0; k < moved.length; k++) {
         if (Math.abs((moved[k] % W) - e.x) > e.r + 1 || Math.abs(((moved[k] / W) | 0) - e.y) > e.r + 1) continue;
         this.shine(e, -1); this.reach(e); this.shine(e, 1); break;
       }
+    }
+    if (changed) this.gatherPools();
+  }
+  /** Where each flame burns, for the bloom (render/glow.js): x, y in world units and the light's reach, three numbers a light. */
+  gatherPools() {
+    const P = this.pools, held = new Map();
+    P.length = 0;
+    if (this.src.size) for (const b of this.real.bld) {   // a lamp on a wall lights the tile in front of it: its flame is where the lamp hangs
+      if (!b || b.st !== 'done' || (b.z !== undefined && (b.z | 0) !== this.z)) continue;
+      if (!(b.def.startsWith('wall_') || b.def === 'crystal_sconce')) {   // a hearth of several tiles burns in its middle
+        const d = structDef(b.def), z = d && d.size;
+        if (!z || z[0] * z[1] < 2) continue;
+        const w = b.rot & 1 ? z[1] : z[0], h = b.rot & 1 ? z[0] : z[1], mid = [b.x + w / 2, b.y + h / 2];
+        for (let y = b.y; y < b.y + h; y++) for (let x = b.x; x < b.x + w; x++) held.set(y * W + x, mid);
+        continue;
+      }
+      const r = b.rot & 3, dx = r === 1 ? 1 : r === 3 ? -1 : 0, dy = r === 2 ? 1 : r === 0 ? -1 : 0;
+      if (held.has((b.y + dy) * W + b.x + dx)) continue;
+      const H = hangOf(this.s, b);
+      held.set((b.y + dy) * W + b.x + dx, [(H.x + dx * 6) / T, (H.y - 16) / T]);
+    }
+    for (const e of this.src.values()) {
+      const at = held.get(e.y * W + e.x);
+      P.push((at ? at[0] : e.x + 0.5) * T, (at ? at[1] : e.y + 0.15) * T, e.r);
     }
   }
 
@@ -250,11 +278,13 @@ export class LightLayer {
     const open = L.roof[i] === ROOF.OPEN, fire = this.fire[i], lt = s.rt.light && !this.cold ? s.rt.light[i] : 0;
     let v = this.skyLevel(s, i, sky);
     if (!fire && lt > v + 0.25) v = lt;
-    let a = alphaOf(v);
+    let a = open ? skyAlpha(v) : alphaOf(v);
     if (open && a < this.floor) a = this.floor;   // the grade floor
-    const c = open ? this.sky : UNDER_RGB, w = fire ? 1 - Math.exp(-fire / UNIT) : 0;
+    const c = open ? this.sky : UNDER_RGB, w = fire ? 1 - Math.exp(-fire * GATHER / UNIT) : 0;
     a = Math.round(a * (1 - (1 - CAST) * w));
-    this.put(i, fire ? rgba32(c[0] + (WARM[a * 3] - c[0]) * w, c[1] + (WARM[a * 3 + 1] - c[1]) * w, c[2] + (WARM[a * 3 + 2] - c[2]) * w, a) : rgba32(c[0], c[1], c[2], a), levelOfAlpha(a));
+    if (!fire) { this.put(i, rgba32(c[0], c[1], c[2], a), levelOfAlpha(a)); return; }
+    const k = Math.min(1, w * 1.4);   // under the open sky the pool takes over from the night's own colour
+    this.put(i, rgba32(c[0] + (warmOf(w, 0) - c[0]) * k, c[1] + (warmOf(w, 1) - c[1]) * k, c[2] + (warmOf(w, 2) - c[2]) * k, a), levelOfAlpha(a));
   }
   /** An opaque tile's centre: near the brightest open tile beside it, else at its corners; else its own body. */
   rim(s, i, sky) {
@@ -270,31 +300,28 @@ export class LightLayer {
       const v = rgb[j]; n++; r += v & 255; g += (v >> 8) & 255; b += (v >> 16) & 255; a += v >>> 24;
       if (best < 0 || v >>> 24 < rgb[best] >>> 24) best = j;
     }
-    if (n) { const v = rgb[best], m = 0.75, o = 0.25 / n; this.put(i, rgba32((v & 255) * m + r * o, ((v >> 8) & 255) * m + g * o, ((v >> 16) & 255) * m + b * o, Math.min(BODY_A, (v >>> 24) * m + a * o)), OPAQUE); return; }
+    if (n) { const v = rgb[best], m = 0.75 * ON_ROCK, o = 0.25 * ON_ROCK / n; this.put(i, rgba32((v & 255) * m + r * o, ((v >> 8) & 255) * m + g * o, ((v >> 16) & 255) * m + b * o, Math.min(BODY_A, ((v >>> 24) * 0.75 + a * 0.25 / n))), OPAQUE); return; }
     const open = s.L.roof[i] === ROOF.OPEN, c = open ? this.sky : UNDER_RGB;
     if (!open && s.L.terrain[i] !== TER.ROCK && !getBit(s.L.fog, i)) { this.put(i, this.veil, FOG); return; }   // the wall of a place nobody has seen
-    this.put(i, rgba32(c[0], c[1], c[2], open ? Math.max(alphaOf(sky), this.floor) : BODY_A), BODY);
+    this.put(i, rgba32(c[0], c[1], c[2], open ? Math.max(skyAlpha(sky), this.floor) : BODY_A), BODY);
   }
 
   // ---- pixels ----------------------------------------------------------------------------------------------------
   pixel(p, tx, ty, r, g, b, a) {
-    const q = quant(a, tx, ty);
+    const q = a > 255 ? 255 : a < 0 ? 0 : a | 0;
     this.base[p] = a;
     if (q > this.curA) this.curA = q;
     if (this.px) this.px[p] = rgba32(r, g, b, q);
     else { const d = this.img.data, o = p * 4; d[o] = r; d[o + 1] = g; d[o + 2] = b; d[o + 3] = q; }
   }
-  /** Fill tile (x, y) with one colour: whole rows at once when the alpha is a band, else its 4 x 4 dither (kept from one tile to the next). */
+  /** Fill tile (x, y) with one colour. */
   fill(x, y, v) {
-    const ppt = this.ppt, cw = W * ppt, a = v >>> 24, px = this.px, base = this.base;
-    if (!px) { for (let k = 0; k < ppt * ppt; k++) { const tx = x * ppt + (k % ppt), ty = y * ppt + ((k / ppt) | 0); this.pixel(ty * cw + tx, tx, ty, v & 255, (v >> 8) & 255, (v >> 16) & 255, a); } return; }
-    const D = this.pat || (this.pat = new Uint32Array(16));
-    if (this.patOf !== v) { this.patOf = v; this.patA = 0; for (let t = 0; t < 16; t++) { const q = QUANT[a * 16 + BAYER[t]]; D[t] = ((q << 24) | (v & 0xffffff)) >>> 0; if (q > this.patA) this.patA = q; } }
-    if (this.patA > this.curA) this.curA = this.patA;
+    const ppt = this.ppt, cw = W * ppt, a = v >>> 24, px = this.px;
+    if (a > this.curA) this.curA = a;
     for (let ty = y * ppt; ty < (y + 1) * ppt; ty++) {
-      const p = ty * cw + x * ppt, o = (ty & 3) << 2;
-      base.fill(a, p, p + ppt);
-      if (QCONST[a]) px.fill(v, p, p + ppt); else for (let k = 0; k < ppt; k++) px[p + k] = D[o | ((x * ppt + k) & 3)];
+      const p = ty * cw + x * ppt;
+      this.base.fill(a, p, p + ppt);
+      if (px) px.fill(v, p, p + ppt); else for (let k = 0; k < ppt; k++) this.pixel(p + k, x * ppt + k, ty, v & 255, (v >> 8) & 255, (v >> 16) & 255, a);
     }
   }
   /**
@@ -370,7 +397,7 @@ export class LightLayer {
       P.roof.set(L.roof); P.ter.set(L.terrain); P.fog.set(L.fog); if (L.known) P.known.set(L.known);
       P.tick = s.tick;
       this.dirty.length = 0; this.dirtyMark.fill(0); chg.length = 0; this.chgMark.fill(0);
-      this.g.putImageData(this.img, 0, 0);
+      this.texV++; this.g.putImageData(this.img, 0, 0);
       this.st.full++; this.st.lastMs = this.st.fullMs = performance.now() - t0;
       return true;
     }
@@ -409,7 +436,7 @@ export class LightLayer {
     chg.length = 0;
     if (bb[2] < 0) return false;
     const ppt = this.ppt;
-    this.g.putImageData(this.img, 0, 0, bb[0] * ppt, bb[1] * ppt, (bb[2] - bb[0] + 1) * ppt, (bb[3] - bb[1] + 1) * ppt);
+    this.texV++; this.g.putImageData(this.img, 0, 0, bb[0] * ppt, bb[1] * ppt, (bb[2] - bb[0] + 1) * ppt, (bb[3] - bb[1] + 1) * ppt);
     this.st.lastMs = performance.now() - t0;
     return true;
   }
@@ -433,11 +460,11 @@ export class LightLayer {
       let p = ty * cw + x0 * ppt;
       for (let tx = x0 * ppt; tx < (x1 + 1) * ppt; tx++, p++) {
         const a = base[p], n = dip ? 1 - ((tx - mx) * (tx - mx) + (ty - my) * (ty - my)) * k : 0, a2 = n > 0 ? a + (DARK_ALPHA[0] - a) * dip * n * Math.min(1, a / 60) : a; // no flicker in full light
-        const q = quant(a2, tx, ty);
+        const q = a2 | 0;
         if (px32) px32[p] = ((q << 24) | (px32[p] & 0xffffff)) >>> 0; else d[p * 4 + 3] = q;
       }
     }
-    this.g.putImageData(this.img, 0, 0, x0 * ppt, y0 * ppt, (x1 - x0 + 1) * ppt, (y1 - y0 + 1) * ppt);
+    this.texV++; this.g.putImageData(this.img, 0, 0, x0 * ppt, y0 * ppt, (x1 - x0 + 1) * ppt, (y1 - y0 + 1) * ppt);
   }
   flickRestore() {
     const blk = this.flickerBlk;
@@ -479,7 +506,7 @@ export class LightLayer {
   }
 
   /** Draw the visible part of the texture over the world (g in world transform). */
-  draw(g, view, smooth) {
+  draw(g, view) {
     if (!this.c) return;
     const ppt = this.ppt;
     const tx0 = Math.max(0, Math.floor(view.x0 / T) - 1), ty0 = Math.max(0, Math.floor(view.y0 / T) - 1);
@@ -506,14 +533,31 @@ export class LightLayer {
     this.st.drawn = bx1 >= 0 ? 1 : 0;
     if (bx1 < 0) return;
     const x0 = Math.max(0, bx0 - 1), y0 = Math.max(0, by0 - 1), x1 = Math.min(W, bx1 + 2), y1 = Math.min(H, by1 + 2);
+    // The small texture is smoothed once into a canvas of the world's own art pixels (fewer when seen from far), and that
+    // goes over the picture unsmoothed: a smooth stretch over the whole screen costs much more, and the art has no finer pixels.
+    const k = view.z >= 0.75 ? 16 : view.z >= 0.4 ? 8 : 4, w = (x1 - x0) * k, h = (y1 - y0) * k;
+    let S = this.soft;
+    if (!S || S.width < w || S.height < h) {
+      const c = S || (this.soft = document.createElement('canvas'));
+      c.width = Math.max(c === S ? c.width : 0, (w + 63) & ~63); c.height = Math.max(c === S ? c.height : 0, (h + 63) & ~63);
+      S = c; this.softG = c.getContext('2d'); this.softOf = [-1, 0, 0, 0, 0, 0];
+    }
+    const q = this.softG;
+    const was = this.softOf;
+    if (was[0] !== this.texV || was[1] !== x0 || was[2] !== y0 || was[3] !== x1 || was[4] !== y1 || was[5] !== k) {   // the light and the view as they were: so is the smoothed picture
+      was[0] = this.texV; was[1] = x0; was[2] = y0; was[3] = x1; was[4] = y1; was[5] = k;
+      q.setTransform(1, 0, 0, 1, 0, 0); q.globalAlpha = 1; q.globalCompositeOperation = 'copy'; q.imageSmoothingEnabled = true;
+      q.drawImage(this.c, x0 * ppt, y0 * ppt, (x1 - x0) * ppt, (y1 - y0) * ppt, 0, 0, w, h);
+      this.st.smoothed = (this.st.smoothed | 0) + 1;
+    }
     const sm = g.imageSmoothingEnabled;
-    g.imageSmoothingEnabled = smooth;
-    g.drawImage(this.c, x0 * ppt, y0 * ppt, (x1 - x0) * ppt, (y1 - y0) * ppt, x0 * T, y0 * T, (x1 - x0) * T, (y1 - y0) * T);
+    g.imageSmoothingEnabled = false;
+    g.drawImage(S, 0, 0, w, h, x0 * T, y0 * T, (x1 - x0) * T, (y1 - y0) * T);
     g.imageSmoothingEnabled = sm;
   }
 
-  /** Hollow rims and eyes, after the darkness so they are never darkened (roguelite drawEmissive). */
-  drawEmissive(g, view, sky) {
+  /** Hollow rims and eyes, after the darkness so they are never darkened. depth: the entity layer, which knows what stands in front (cut). */
+  drawEmissive(g, view, sky, depth = null) {
     const E = SP.EMIS, n = SP.emisLen();
     if (!n) return;
     const a = Math.min(1, 0.2 + 0.8 * Math.max(0, (3 - sky) / (3 - NIGHT_AMB)));
@@ -522,7 +566,9 @@ export class LightLayer {
     for (let i = 0; i < n; i += SP.EMIS_N) {
       const rim = E[i + 1], dx = E[i + 2], dy = E[i + 3], k = E[i + 6];
       if (dx > view.x1 || dy > view.y1 || dx + E[i + 4] < view.x0 || dy + E[i + 5] < view.y0) continue;
-      if (rim.m !== undefined) g.drawImage(rim.c, dx - rim.m, dy - rim.m, rim.w, rim.h); // a pixel rim (art/pixel.js pixelRim)
+      if (rim.m !== undefined) { // a pixel rim (art/pixel.js pixelRim), behind what stands in front of its owner
+        if (depth) depth.cut(g, rim.c, dx - rim.m, dy - rim.m, rim.w, rim.h, E[i + 7] - 1); else g.drawImage(rim.c, dx - rim.m, dy - rim.m, rim.w, rim.h);
+      }
       else g.drawImage(rim.c, dx - k, dy - k, rim.w * k, rim.h * k);
     }
     g.globalAlpha = 1;

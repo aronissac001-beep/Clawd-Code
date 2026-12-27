@@ -25,7 +25,7 @@
 //   ui (I)              bench sheet: `addonLines(s, b)` (built add-ons and what each adds, with its verb)
 
 import { BUS } from '../core/bus.js';
-import { idx, inB, PLANE } from '../core/grid.js';
+import { idx, inB, PLANE, TER, TER_WATER } from '../core/grid.js';
 import { structDef, sizeOf } from '../world/defs.js';
 import { def } from '../core/content.js';
 import { level } from '../people/skills.js';
@@ -133,7 +133,7 @@ export function addonPlaceWhy(s, d, x, y, rot = 0, z = null) {
   if (!ember) return 'an ember forge must stand beside an ember pool';
   return null;
 }
-const addonPlaceHook = (s, d, x, y, rot, z) => { const why = addonPlaceWhy(s, d, x, y, rot, z) || emberPlaceWhy(s, d, x, y, rot, z); return why ? { ok: false, reason: why } : null; };
+const addonPlaceHook = (s, d, x, y, rot, z) => { const why = addonPlaceWhy(s, d, x, y, rot, z) || emberPlaceWhy(s, d, x, y, rot, z) || sitePlaceWhy(s, d, x, y, rot, z); return why ? { ok: false, reason: why } : null; };
 /** Install the placement rule (idempotent). */
 export function installAddons() { if (!BUS.canPlace.includes(addonPlaceHook)) BUS.canPlace.push(addonPlaceHook); }
 export function uninstallAddons() { const k = BUS.canPlace.indexOf(addonPlaceHook); if (k >= 0) BUS.canPlace.splice(k, 1); }
@@ -168,6 +168,33 @@ export function emberPlaceWhy(s, d, x, y, rot = 0, z = null) {
     return EMBER_POOL_WHY;
   }
   return emberBeside(s, x, y, x + w - 1, y + h - 1, z | 0) ? null : EMBER_POOL_WHY;
+}
+
+// ---- v0.12.0: what lives off the land beside it ----
+// River machines (needs 'riverEdge'), the fisher's hut ('shore') and the quarry ('rockFace') are placed only where they have
+// it, so the ghost says so before anything is hauled. What already stands in an older hold stays as it is.
+const SITES = Object.freeze({
+  riverEdge: { r: 1, of: 'water', why: 'it stands beside water: a river, a lake or a channel' },
+  shore: { r: 2, of: 'water', why: 'it stands by a shore, water within 2 tiles' },
+  rockFace: { r: 3, of: 'rock', why: 'it stands by a rock face, rock within 3 tiles' },   // the masons' reach (givers/mine.js faceStone)
+});
+/** Water at voxel i: a river, lake or ice, a channel that holds some, or either one level down an open drop. */
+function waterAt(s, i) {
+  const T = s.L.terrain, fl = s.L.fluid, wet = (j) => TER_WATER[T[j]] === 1 || (!!fl && fl.length > j && (fl[j] & 7) !== 0 && !(fl[j] & EMBER_BIT));
+  return wet(i) || (T[i] === TER.AIR && i >= PLANE && wet(i - PLANE));
+}
+/** Why def d cannot stand at (x, y) on level z for want of water or rock beside it (null when it can, or does not care). */
+export function sitePlaceWhy(s, d, x, y, rot = 0, z = null) {
+  const q = d && d.needs ? d.needs.map((n) => SITES[n]).find(Boolean) : null;
+  if (!q || !s.L || !s.L.terrain) return null;
+  const [w, h] = sizeOf(d, rot);
+  for (let k = z === null || z === undefined ? 0 : z | 0, e = z === null || z === undefined ? (s.d || 1) - 1 : k; k <= e; k++)
+    for (let v = y - q.r; v < y + h + q.r; v++) for (let u = x - q.r; u < x + w + q.r; u++) {
+      if (!inB(u, v, k)) continue;
+      const i = idx(u, v, k);
+      if (q.of === 'water' ? waterAt(s, i) : s.L.terrain[i] === TER.ROCK) return null;
+    }
+  return q.why;
 }
 
 // Gem settings (F3): an item's `set` is [[gemMat, gemQuality], ...] (js/game/core/schema.js items, optional). A cut gem is

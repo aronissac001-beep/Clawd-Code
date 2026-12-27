@@ -1,17 +1,17 @@
 // Weather, fire, smoke and seasons in the renderer (owner C; doc 12.4, 14.8 row C; Stage 2).
 // Render only: reads the saved world record (B's s.colony.world: weather, fire), the calendar
 // (core/time.js seasonOf) and s.L; never writes state. Pixel style (docs/ART-STYLE.md): every piece
-// is a baked native-size canvas in palette colours with Bayer dithering, drawn at whole art pixels.
+// is a baked native-size canvas, drawn at whole art pixels; nothing is dithered: what is thin is translucent.
 //
-//   seasonTile(season, v)    16 x 16 overlay painted into terrain chunks over open-sky natural ground
-//                            (terrain.js paintTerrain): Highsun dry specks, Ashfall fallen leaves and
-//                            an amber cast, Deepcold snow. Thaw is the base look (null).
-//   seasonGround(t)          is terrain id t natural ground that takes the season overlay?
+//   seasonGround(t)          is terrain id t natural ground that shows the season (snow, dry grass, leaves)? The ground
+//                            itself is painted into the chunks (terrain.js, art/ground.js).
+//   snowLying(s)             how deep the snow lies on open ground now, 0-255
 //   class WeatherLayer
 //     update(s, view, time)  reads the weather kind and the burning tiles once a frame
-//     drawGround(g, s, view, ctx) W5.4: puddles, snow cover (dusting, cover, drifts) and footprints, after the
-//                            terrain and before the entities (render/index.js calls it right after terrain.draw)
-//     drawFire(g, s, view, ctx)   flames, scorch and rising smoke over every burning tile in view
+//     drawGround(g, s, view, ctx) W5.4: puddles, drifts against walls in deep snow, footprints and the scorch of
+//                            burning tiles, after the terrain and before the entities (render/index.js)
+//     drawFlame(g, q, i, ctx) the flames of one burning tile (render/entities.js draws them in depth order)
+//     drawFire(g, s, view, ctx)   the smoke rising over every burning tile in view
 //                            (world transform, before the darkness so the light texture tints it;
 //                            fires light themselves through the sim light map), then drawShade:
 //                            W5.4 cloud shadows and the splash and ripple pool
@@ -34,11 +34,12 @@ import { TILE, W, H, PLANE, TER, ROOF, getBit } from '../../game/core/grid.js';
 import { seasonOf } from '../../game/core/time.js';
 import { TICKS_PER_DAY, TICKS_PER_MIN } from '../../game/core/time.js';
 import { on as onEvent } from '../../game/core/events.js';
-import { PAL, dith, GRADE_LOOKS } from '../art/palette.js';
+import { PAL, KIN, GRADE_LOOKS } from '../art/palette.js';
 import { tileCanvas } from '../art/pixel.js';
-import { fxLayout, fxTint, fxSheet, noiseField, cloudSheet, fogSheet, rainSheet, puddleGrid, snowGrid, driftGrid, bakeLevels } from '../art/fx.js';
+import { fxLayout, fxTint, fxSheet, noiseField, cloudSheet, fogSheet, rainSheet, puddleGrid, driftGrid, bakeLevels } from '../art/fx.js';
 import { ATMOS } from './atmos.js';
-import { weatherKind } from '../../game/world/weather.js';
+import { weatherKind, packOf } from '../../game/world/weather.js';
+import { SEA2 } from '../../data/seasons2.js';
 // ---- v0.9 ATM (atmospherics) ----
 import { drawHaze, drawMotes, fogBoost, underSky } from './atmos2fx.js';
 
@@ -47,71 +48,38 @@ const NAT = new Uint8Array(32);
 for (const t of [TER.GRASS, TER.MEADOW, TER.DIRT, TER.RICH, TER.MARSH, TER.MOSS, TER.SAND, TER.TILLED]) if (t !== undefined) NAT[t] = 1;
 /** Natural open ground that shows the season (not rock, water, floors or mined floor). */
 export const seasonGround = (t) => NAT[t] === 1;
+/** How deep the snow lies on open ground now (0-255): the season's pack, or what the last storm laid if that is more
+ *  (an old hold's weather keeps no depth: there the atmosphere director's own reckoning counts). */
+export function snowLying(s) {
+  const w = s && s.colony && s.colony.world && s.colony.world.weather;
+  return Math.max(packOf(s), w && w.v >= 2 ? w.snow | 0 : (ATMOS.out.snowCover * 255) | 0);
+}
 
 /** Tile hash (render only; stable per tile). */
 const hash = (i) => { let h = (i * 2654435761) >>> 0; h ^= h >>> 15; h = Math.imul(h, 2246822519) >>> 0; return (h ^ (h >>> 13)) >>> 0; };
 
-// ---- Season overlays (baked into terrain chunks) -------------------------------------------------
-/**
- * The season overlay of variant v (0-3) for a tile of terrain t, or null (Thaw, or terrain that
- * keeps its look). 16 x 16 native px, transparent where the ground shows through.
- */
-export function seasonTile(season, v, t) {
-  if (!season || !seasonGround(t)) return null;
-  const sand = t === TER.SAND, soil = t === TER.DIRT || t === TER.RICH || t === TER.TILLED;
-  if (season === 1 && (sand || soil)) return null; // Highsun dries only the green
-  const key = `season:${season}:${v & 3}:${sand ? 's' : soil ? 'd' : 'g'}`;
-  return tileCanvas(key, (p) => {
-    // per-pixel noise from a hash (not the Bayer grid: a whole field of snow must not read as a checker)
-    const nz = (x, y) => hash(x * 131 + y * 7 + v * 4099 + season * 65537) & 255;
-    const r = (n) => (hash(n * 31 + v * 977 + season * 7919) & 255);
-    if (season === 1) {
-      // Highsun: sun-bleached tips and a few straw specks on the green (about 4% of the pixels)
-      for (let k = 0; k < 10; k++) { const q = r(k); p.px(q & 15, (q >> 4) & 15, k % 3 ? PAL.moss3 : PAL.sand); }
-      return;
-    }
-    if (season === 2) {
-      // Ashfall: dry straw in the green and a few fallen leaves in ember and gold (about 9%)
-      if (!sand && !soil) for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) if (nz(x, y) < 14) p.px(x, y, PAL.tan);
-      const leaves = 2 + (v & 1) * 2;
-      for (let k = 0; k < leaves; k++) { const q = r(k); p.px(q & 15, (q >> 4) & 15, k % 3 === 0 ? PAL.gold : k % 3 === 1 ? PAL.orange : PAL.ember1); }
-      return;
-    }
-    // Deepcold: a snow cover (bone) with soft mist hollows, grass tips poking through, thinner on soil and sand
-    const holes = sand ? 60 : soil ? 46 : 8;
-    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
-      const n = nz(x, y);
-      if (n < holes) continue;                                   // the ground shows through
-      p.px(x, y, n < holes + 28 ? PAL.mist : PAL.bone);
-    }
-    if (!sand && !soil) for (let k = 0; k < 5; k++) { const q = r(k); p.px(q & 15, (q >> 4) & 15, k & 1 ? PAL.moss2 : PAL.slate3); }
-  });
-}
-
 // ---- Fire and smoke sprites ------------------------------------------------------------------------
-/** Scorch under a burning tile: a dithered ember glow on the ground (16 x 16). */
+const rgba = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
+/** Scorch under a burning tile: a warm glow on the ground in three steps (16 x 16). */
 const scorchTile = (v) => tileCanvas(`fire:scorch:${v & 1}`, (p) => {
   for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
-    const dx = x - 7.5, dy = y - 9, d = dx * dx + dy * dy * 1.6;
-    if (d < 20 && dith(x + v, y, 12)) p.px(x, y, PAL.orange);
-    else if (d < 42 && dith(x + v, y, 8)) p.px(x, y, PAL.ember1);
-    else if (d < 70 && dith(x, y + v, 5)) p.px(x, y, PAL.ember0);
+    const dx = x - 7.5 + (v & 1), dy = y - 9, d = dx * dx + dy * dy * 1.6;
+    if (d < 70) p.px(x, y, d < 20 ? rgba(PAL.orange, 0.7) : d < 42 ? rgba(PAL.ember1, 0.5) : rgba(PAL.ember0, 0.3));
   }
 });
-/** A smoke puff, k 0 (dense, small) to 2 (thin, wide): slate dithered discs (8 x 8). */
+/** A smoke puff, k 0 (dense, small) to 2 (thin, wide): a grey disc with a lit side (8 x 8). */
 const puffTile = (k) => tileCanvas(`fire:puff:${k}`, (p) => {
-  const r = 2 + k, lv = [13, 9, 5][k];
+  const r = 2 + k, a = [0.8, 0.55, 0.3][k];
   for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) {
     const dx = x - 3.5, dy = y - 3.5;
-    if (dx * dx + dy * dy > r * r + 0.5) continue;
-    if (!dith(x, y, lv)) continue;
-    p.px(x, y, dx + dy < -1 ? PAL.slate3 : k === 2 ? PAL.slate1 : PAL.slate2);
+    if (dx * dx + dy * dy <= r * r + 0.5) p.px(x, y, rgba(dx + dy < -1 ? PAL.slate3 : PAL.slate2, a));
   }
 }, 8, 8);
 /** One rain streak (1 x 4 px) and one snow flake (2 x 2 px), drawn sparsely. */
 // (painters hoisted: a closure literal per call would allocate in the frame loop)
-const paintDrop = (p) => { p.vl(0, 0, 3, PAL.shallow); p.px(0, 3, PAL.mist); };
-const paintFlake = (p) => { p.px(0, 0, PAL.bone); p.px(1, 1, PAL.bone); p.px(1, 0, PAL.mist); };
+const RAIN = [rgba(KIN.shallow[3], 0.34), rgba(KIN.shallow[3], 0.6)], FLAKE = [rgba(PAL.mist, 0.75), rgba(PAL.bone, 0.95)];
+const paintDrop = (p) => { p.vl(0, 0, 3, RAIN[0]); p.px(0, 3, RAIN[1]); };
+const paintFlake = (p) => { p.px(0, 0, FLAKE[1]); p.px(1, 1, FLAKE[1]); p.px(1, 0, FLAKE[0]); };
 const dropTile = () => tileCanvas('wx:drop', paintDrop, 1, 4);
 const flakeTile = () => tileCanvas('wx:flake', paintFlake, 2, 2);
 
@@ -134,6 +102,7 @@ const MARGIN = 4;                      // tiles of coverage around the view (she
 const SPLASH_MAX = 24;                 // pooled splashes and ripples
 const FOOT_MAX = 64;                   // the footprint ring
 const FLASH_GAP = 4;                   // seconds between lightning flashes, at least (WCAG 2.3.1)
+const DRIFTS = 176;                    // snow this deep heaps against walls
 const FLOG = 256;                      // flash frame log (time, alpha) for the render check
 // the sky glint of a puddle by grade look (palette.js GRADE_LOOKS ids)
 const GLINT = { night: PAL.slate1, predawn: PAL.plum1, dawn: PAL.rose, day: PAL.frost, golden: PAL.gold, dusk: PAL.plum1, overcast: PAL.slate3, gloom: PAL.slate2 };
@@ -146,23 +115,23 @@ for (const t of [TER.GRASS, TER.MEADOW, TER.DIRT, TER.RICH, TER.MOSS, TER.TILLED
 const FIELD = [null, null], FW = [256, 192];   // px across: 16 and 12 tiles, so a zoomed-out view shows no grid of like blobs
 const fieldOf = (k) => FIELD[k] || (FIELD[k] = k ? noiseField(192, 192, 24, 29) : noiseField(256, 256, 40, 11));
 const CLOUD = [];                      // [layer * 4 + cover step]
-const cloudTile = (k, step) => CLOUD[k * 4 + step] || (CLOUD[k * 4 + step] = bakeLevels(cloudSheet(fieldOf(k), FW[k], FW[k], 0.2 + step * 0.15), [null, PAL.ink]));
+const cloudTile = (k, step) => CLOUD[k * 4 + step] || (CLOUD[k * 4 + step] = bakeLevels(cloudSheet(fieldOf(k), FW[k], FW[k], 0.2 + step * 0.15), [null, rgba(KIN.shade, 0.34), rgba(KIN.shade, 0.6), rgba(KIN.shade, 0.82)]));
 const FOG = [];                        // [layer * 3 + density]
-const fogTile = (k, d) => FOG[k * 3 + d] || (FOG[k * 3 + d] = bakeLevels(fogSheet(fieldOf(k), FW[k], FW[k], d), [null, PAL.mist, PAL.bone]));
+// an even veil and broad pale banks in it (the second sheet, laid over the first, is banks alone)
+const fogTile = (k, d) => FOG[k * 3 + d] || (FOG[k * 3 + d] = veil(bakeLevels(fogSheet(fieldOf(k), FW[k], FW[k], d), [null, rgba(PAL.mist, 0.2), rgba(PAL.mist, 0.34), rgba(PAL.mist, 0.46)]), k ? 0 : 0.34 + d * 0.1));
+function veil(c, a) { if (a) { const g = c.getContext('2d'); g.globalCompositeOperation = 'destination-over'; g.fillStyle = rgba(PAL.mist, a); g.fillRect(0, 0, c.width, c.height); g.globalCompositeOperation = 'source-over'; } return c; }
 const PRECIP = [];                     // [snow * 6 + heavy * 3 + slant + 1], 128 x 128 (the 64 x 64 grid 2 x 2)
 const precipSheet = (snow, heavy, slant) => {
   const k = snow * 6 + heavy * 3 + slant + 1;
-  return PRECIP[k] || (PRECIP[k] = bakeLevels(rainSheet(slant, !!heavy, !!snow), snow ? [null, PAL.mist, PAL.bone] : [null, PAL.shallow, PAL.mist], 2));
+  return PRECIP[k] || (PRECIP[k] = bakeLevels(rainSheet(slant, !!heavy, !!snow), snow ? [null, ...FLAKE] : [null, ...RAIN], 2));
 };
 const PUDDLE = [];                     // [look * 6 + shape * 2 + size]
 const puddleDecal = (look, shape, size) => {
   const k = look * 6 + shape * 2 + size;
-  return PUDDLE[k] || (PUDDLE[k] = bakeLevels(puddleGrid(shape, size), [null, PAL.umber1, PAL.water, GLINTS[look]]));
+  return PUDDLE[k] || (PUDDLE[k] = bakeLevels(puddleGrid(shape, size), [null, rgba(KIN.shade, 0.3), rgba(KIN.shallow[1], 0.72), rgba(GLINTS[look], 0.75)]));
 };
-const SNOW = [];                       // [stage-1 * 4 + v]
-const snowDecal = (stage, v) => SNOW[(stage - 1) * 4 + v] || (SNOW[(stage - 1) * 4 + v] = bakeLevels(snowGrid(stage, v), [null, PAL.mist, PAL.bone]));
 const DRIFT = [];                      // [side * 2 + v]
-const driftDecal = (side, v) => DRIFT[side * 2 + v] || (DRIFT[side * 2 + v] = bakeLevels(driftGrid(side, v), [null, PAL.mist, PAL.bone]));
+const driftDecal = (side, v) => DRIFT[side * 2 + v] || (DRIFT[side * 2 + v] = bakeLevels(driftGrid(side, v), [null, KIN.snow[0], KIN.snow[2], KIN.snow[3]]));
 const patOf = (g, c) => c.__pat || (c.__pat = g.createPattern(c, 'repeat'));
 /** A tile at 1 px per q art px (q 1, 2 or 4; nearest pixel), cached on the tile. */
 const tileQ = (c, q) => {
@@ -341,15 +310,28 @@ export class WeatherLayer {
 
   /** Flames, scorch and smoke over burning tiles in view (world transform); then the sky's shade (before the darkness). */
   drawFire(g, s, view, ctx) {
-    this.drawFlames(g, s, view, ctx);
+    this.st.puffs = 0;
+    if (!ctx.lowDetail) this.drawBurning(g, s, view, ctx, true);
     drawHaze(g, s, view, ctx);   // the air of rooms and caverns, and steam where water met magma
     this.drawShade(g, s, view, ctx);
   }
-  drawFlames(g, s, view, ctx) {
+  /** The flames of a burning tile: q its row [voxel, heat, fuel], i its plane index (entities.js draws them in depth order). */
+  drawFlame(g, q, i, ctx) {
+    const K = ctx.kit, t = ctx.time || 0, calm = !!ctx.reduceMotion, heat = q[1] | 0, hv = hash(i);
+    const cx = (i % W) * T + 16, by = ((i / W) | 0) * T + 26, r = heat >= 70 ? 12 : heat >= 35 ? 8 : 5;
+    if (K && K.flame) {
+      K.flame(g, cx - 4 + (hv & 7), by, r, t + (hv & 15) * 0.13, calm);
+      if (heat >= 50) K.flame(g, cx + 6 - ((hv >> 3) & 7), by + 2, r - 3, t + 0.37, calm);
+    } else {
+      g.fillStyle = PAL.orange; g.fillRect(cx - 4, by - r * 2, 8, r * 2);
+      g.fillStyle = PAL.flame; g.fillRect(cx - 2, by - r, 4, r);
+    }
+  }
+  /** The scorched ground (smoke false) or the smoke over it (true) of every burning tile in view. */
+  drawBurning(g, s, view, ctx, smoke) {
     const F = this.fire;
-    this.st.fires = 0; this.st.puffs = 0;
     if (!F) return;
-    const K = ctx.kit, t = ctx.time || 0, calm = !!ctx.reduceMotion;
+    const t = ctx.time || 0, calm = !!ctx.reduceMotion;
     const tx0 = Math.floor(view.x0 / T) - 1, tx1 = Math.floor(view.x1 / T) + 1, ty0 = Math.floor(view.y0 / T) - 1, ty1 = Math.floor(view.y1 / T) + 2;
     const sm = g.imageSmoothingEnabled;
     g.imageSmoothingEnabled = false;
@@ -359,20 +341,10 @@ export class WeatherLayer {
       if (lvl !== undefined && ((v / PLANE) | 0) !== lvl) continue;
       const i = lvl === undefined ? v : v % PLANE, x = i % W, y = (i / W) | 0;
       if (x < tx0 || x > tx1 || y < ty0 || y > ty1) continue;
-      this.st.fires++;
-      const heat = F[k][1] | 0, hv = hash(i);
-      g.drawImage(scorchTile(hv), x * T, y * T, T, T);
+      const hv = hash(i);
+      if (!smoke) { this.st.fires++; g.drawImage(scorchTile(hv), x * T, y * T, T, T); continue; }
       const cx = x * T + 16, by = y * T + 26;
-      const r = heat >= 70 ? 12 : heat >= 35 ? 8 : 5;
-      if (K && K.flame) {
-        K.flame(g, cx - 4 + (hv & 7), by, r, t + (hv & 15) * 0.13, calm);
-        if (heat >= 50) K.flame(g, cx + 6 - ((hv >> 3) & 7), by + 2, r - 3, t + 0.37, calm);
-      } else {
-        g.fillStyle = PAL.orange; g.fillRect(cx - 4, by - r * 2, 8, r * 2);
-        g.fillStyle = PAL.flame; g.fillRect(cx - 2, by - r, 4, r);
-      }
-      if (ctx.lowDetail) continue;
-      // smoke: three puffs on a 2.4 s cycle each, rising 40 world units and widening as they thin
+      // three puffs on a 2.4 s cycle each, rising 40 world units and widening as they thin
       for (let q = 0; q < 3; q++) {
         const ph = calm ? (q / 3) : ((t / 2.4 + q / 3 + (hv & 255) / 255) % 1);
         const kk = ph < 0.34 ? 0 : ph < 0.67 ? 1 : 2;
@@ -386,18 +358,22 @@ export class WeatherLayer {
   }
 
   /**
-   * Ground decals under the entities (world transform, after the terrain): puddles where hash < wet, snow
-   * cover in 3 stages (dusting, cover, drifts on the windward side of walls) and footprints in the snow. The
+   * Ground decals under the entities (world transform, after the terrain): puddles where hash < wet, in deep snow
+   * drifts on the windward side of walls, and footprints in the snow (the snow itself is in the chunks). The
    * decals live in a view-anchored offscreen rebuilt when the wet level crosses a 1/16 step, the snow stage,
    * the sky glint or the wind side changes, the terrain changes (at most once a second) or the view leaves its
    * margin; a rebuild runs over frames (700 tiles a frame) into a back buffer. Drawing is one drawImage.
    */
   drawGround(g, s, view, ctx) {
-    this.now = ctx.time || 0;
-    const A = ctx.atmos || ATMOS.out, t = ctx.time || 0;
+    this.groundCover(g, s, view, ctx);
+    this.st.fires = this.st.splashes = 0;
+    this.drawBurning(g, s, view, ctx, false);
+  }
+  groundCover(g, s, view, ctx) {
+    const A = ctx.atmos || ATMOS.out, t = this.now = ctx.time || 0;
     const surf = A.surface !== 0;
     const wetStep = surf ? Math.min(16, (A.wet * 16 + 0.25) | 0) : 0;
-    const snow = surf ? (A.snowCover > 0.7 ? 3 : A.snowCover > 0.35 ? 2 : A.snowCover > 0.08 ? 1 : 0) : 0;
+    const deep = surf ? snowLying(s) : 0, snow = deep >= DRIFTS ? 3 : deep >= SEA2.pack.deep ? 2 : deep >= SEA2.pack.light ? 1 : 0;
     const look = lookOf(A), side = Math.abs(A.windX) >= Math.abs(A.windY) ? (A.windX > 0 ? 1 : 3) : (A.windY > 0 ? 2 : 0);
     const key = snow ? 1000 + snow * 10 + (snow === 3 ? side : 0) : wetStep ? wetStep * 100 + look : 0;
     if (!key) { this.groundS.ok = false; this.job = -1; this.groundKey = 0; this.st.puddles = 0; this.st.snow = 0; this.st.drifts = 0; }
@@ -422,7 +398,7 @@ export class WeatherLayer {
   /** Paint up to `budget` tiles of the back buffer; swap it to the front when done. */
   stepGround(s, A, snow, wetStep, look, side, budget) {
     const B = this.groundB, L = s.L, g = B.g, q = B.q, D = ART / q;
-    const wetLv = (wetStep * 255 * 0.35) / 16;
+    const wetLv = (wetStep * 255 * 0.16) / 16;
     const sx = side === 1 ? 1 : side === 3 ? -1 : 0, sy = side === 2 ? 1 : side === 0 ? -1 : 0;
     let n = 0, y = this.job;
     for (; y < B.ty0 + B.th && n < budget; y++) {
@@ -431,7 +407,7 @@ export class WeatherLayer {
         if (L.roof[i] !== ROOF.OPEN || !NAT[tt]) continue;
         const hv = hash(i), px = (x - B.tx0) * D, py = (y - B.ty0) * D;
         if (snow) {
-          g.drawImage(snowDecal(snow >= 2 ? 2 : 1, hv & 3), px, py, D, D); this.st.snow++;
+          this.st.snow++;
           if (snow === 3) {
             const u = x + sx, v = y + sy;
             if (u >= 0 && v >= 0 && u < W && v < H) { const j = v * W + u; if (L.terrain[j] === TER.ROCK || L.roof[j] !== ROOF.OPEN) { g.drawImage(driftDecal(side, (hv >> 3) & 1), px, py, D, D); this.st.drifts++; } }
@@ -485,9 +461,10 @@ export class WeatherLayer {
 
   /** Cloud shadows (surface, before the darkness) and the splash and ripple pool. */
   drawShade(g, s, view, ctx) {
-    const A = ctx.atmos || ATMOS.out, t = ctx.time || 0;
-    this.st.clouds = 0; this.st.splashes = 0;
+    const A = ctx.atmos || ATMOS.out;
+    this.st.clouds = 0;
     if (A.surface === 0 || !s.L || !s.L.roof) return;
+    const t = ctx.time || 0;
     if (this.openDirty && t - this.openAt > 1) { this.buildOpen(s); this.openAt = t; }
     const sm = g.imageSmoothingEnabled; g.imageSmoothingEnabled = false;
     // cloud shadows: drifting; static under Reduce motion; off under Battery saver; faint at strategic zoom
@@ -509,7 +486,7 @@ export class WeatherLayer {
     }
     // splashes on ground and ripple rings on water: off under Reduce motion, Battery saver and strategic zoom
     const SP = this.sp;
-    if (A.rain > 0.06 && !A.reduce && !A.battery && !A.strategic && view.z >= 0.5 && !ctx.lowDetail) {
+    if (this.splashing(view, ctx)) {
       const dt = this.lastShade > 0 && t > this.lastShade ? Math.min(0.1, t - this.lastShade) : 0;
       SP.acc += dt * A.rain * 45;
       const L = s.L, fl = L.fluid;
@@ -521,22 +498,34 @@ export class WeatherLayer {
         if (e < 0) { SP.acc = 0; break; }
         const x = tx0 + ((this.rnd() * tw) >> 16), y = ty0 + ((this.rnd() * th) >> 16), i = y * W + x, tt = L.terrain[i];
         if (!underSky(L, i)) continue;
-        const water = tt === TER.SHALLOW || tt === TER.DEEP || (fl && (fl[i] & 7) > 1);
+        const water = (tt === TER.SHALLOW || tt === TER.DEEP || (fl && (fl[i] & 7) > 1)) && !(s.rt.occ && s.rt.occ[i] >= 0);   // on a bridge it splashes
         SP.on[e] = 1; SP.k[e] = water ? 1 : 0; SP.t[e] = t; SP.any = 1;
         SP.x[e] = x * T + 4 + ((this.rnd() * 24) >> 16); SP.y[e] = y * T + 6 + ((this.rnd() * 22) >> 16);
       }
-      const fx = this.fx, sheet = fx.sheetWater || (fx.sheetWater = fxSheet(fx.tintWater, 1)), R = fx.rects;
-      for (let k = 0; k < SPLASH_MAX; k++) {
-        if (!SP.on[k]) continue;
-        const age = t - SP.t[k], life = SP.k[k] ? 0.9 : 0.2;
-        if (age > life || age < 0) { SP.on[k] = 0; continue; }
-        const f = SP.k[k] ? fx.ripple[Math.min(3, ((age / life) * 4) | 0)] : fx.splash[age < 0.1 ? 0 : 1], o = f * 6;
-        g.drawImage(sheet, R[o], R[o + 1], R[o + 2], R[o + 3], Math.round(SP.x[k] / NPX - R[o + 4]) * NPX, Math.round(SP.y[k] / NPX - R[o + 5]) * NPX, R[o + 2] * NPX, R[o + 3] * NPX);
-        this.st.splashes++;
-      }
+      this.drawDrops(g, t, 0);
     } else { if (SP.any) { SP.on.fill(0); SP.any = 0; } SP.acc = 0; }
     this.lastShade = t;
     g.imageSmoothingEnabled = sm;
+  }
+
+  /** Rain drops show on the ground and on water: not under Reduce motion, Battery saver or strategic zoom. */
+  splashing(view, ctx) {
+    const A = ctx.atmos || ATMOS.out;
+    return A.rain > 0.06 && !A.reduce && !A.battery && !A.strategic && view.z >= 0.5 && !ctx.lowDetail;
+  }
+
+  /** The splashes of the rain (water 0) or its rings on the water (1: before the entities, so a ring lies under whoever stands there). */
+  drawDrops(g, t, water) {
+    if (!this.sp.any) return;
+    const SP = this.sp, fx = this.fx, sheet = fx.sheetWater || (fx.sheetWater = fxSheet(fx.tintWater, 1)), R = fx.rects, life = water ? 0.9 : 0.2;
+    for (let k = 0; k < SPLASH_MAX; k++) {
+      if (!SP.on[k] || SP.k[k] !== water) continue;
+      const age = t - SP.t[k];
+      if (age > life || age < 0) { SP.on[k] = 0; continue; }
+      const f = water ? fx.ripple[Math.min(3, ((age / life) * 4) | 0)] : fx.splash[age < 0.1 ? 0 : 1], o = f * 6;
+      g.drawImage(sheet, R[o], R[o + 1], R[o + 2], R[o + 3], Math.round(SP.x[k] / NPX - R[o + 4]) * NPX, Math.round(SP.y[k] / NPX - R[o + 5]) * NPX, R[o + 2] * NPX, R[o + 3] * NPX);
+      this.st.splashes++;
+    }
   }
 
   /** Rebuild the W x H open-sky mask in the cast colour (one pixel per tile). */
@@ -562,7 +551,7 @@ export class WeatherLayer {
   drawSky(g, s, view, ctx) {
     const kind = this.kind, A = ctx.atmos || ATMOS.out;
     this.now = ctx.time || 0;
-    this.st.drops = 0; this.st.fog = 0; this.st.mist = 0; this.st.precip = 0;
+    this.st.drops = 0; this.st.fog = 0; this.st.mist = 0; this.st.precip = 0; this.veil = 0;   // veil: how strong the fog lies over the view (the people are drawn through it)
     const t = ctx.time || 0, surf = A.surface !== 0;
     const sm = g.imageSmoothingEnabled; g.imageSmoothingEnabled = false;
     if (s.L) this.watchSeen(s.L, t);
@@ -589,14 +578,15 @@ export class WeatherLayer {
         S.clip(this.open, true);
         S.key = d; S.ax = ax; S.ay = ay; S.at = t; S.n++; this.st.composes++;
       }
-      S.draw(g, alphaOf(0.2 + 0.25 * (fog > 1 ? 1 : fog)));   // a veil, not a wall: colonists read through it (6.1.5)
+      this.veil = (0.18 + 0.22 * (fog > 1 ? 1 : fog)) * (1 - 0.35 * A.night);   // thinner by night: a mist without light on it is not grey
+      S.draw(g, alphaOf(this.veil));   // a veil, not a wall: colonists read through it (6.1.5)
       this.st.fog = still ? 1 : 2;
     }
     // below the surface: a static mist over cavern water and the ember layer (heat haze)
     if (!surf && this.mistN > 0 && !A.strategic) {
       const S = this.mistS;
       if (!inView(S, view)) { const c = coverOf(view); S.place(c.x0, c.y0, c.x1, c.y1, c.q); S.fill(fogTile(0, 0), 0, 0); S.clip(this.mistM, true); S.n++; this.st.composes++; }
-      S.draw(g, AH[22]);
+      S.draw(g, AH[30]);
       this.st.mist = 1;
     }
     if (kind !== 'clear' && CAST[kind]) {

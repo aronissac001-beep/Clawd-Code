@@ -17,7 +17,8 @@
 // the hold keeps, their faithful, tenets, shrine and yearly rite, and how many conversion talks there have been.
 // t-keys: hold.tab.* hold.intro.* hold.seg.* holdui.noHall.*
 import { h, onTap, icon } from './kit.js';
-import { tiles, secHead, irow, empty } from './widgets.js';
+import { tiles, secHead, irow, empty, openGuideAt } from './widgets.js';
+import { eraLine } from './era.js';
 import { knownDeposits, openMinerals } from './ores.js';   // v0.9.8 ORE
 import { itemThumb } from './thumbs.js';
 import { itemValue, itemUse } from './iteminfo.js';
@@ -79,6 +80,8 @@ const PEOPLE_TABS = { People: t('holdui.list'), Work: t('holdui.list'), Schedule
 /** UI memory (never saved): the Offices tab's and the Stock tab's segments. */
 const mem = { seg: 'offices', stock: 'goods', chron: 'story' };
 const tabLabel = (k) => t('hold.tab.' + k);
+/** The picture over each tab's name. */
+const TAB_IC = Object.freeze({ overview: 'castle', stock: 'crate', research: 'book', offices: 'crown', [CREEDS_KEY]: 'shrine', [THREATS_KEY]: 'skull', [TAV_KEY]: 'brazier', [COUNCIL_KEY]: 'pop', [CHAR_KEY]: 'nova' });
 
 /** The Hold sheet. tab: a HOLD_KEYS key or an old Colony tab name. */
 export function openHold(ctx, tab = 'overview', opts = {}) {
@@ -107,7 +110,7 @@ export function openHold(ctx, tab = 'overview', opts = {}) {
     else if (k === COUNCIL_KEY) councilPane(el, ctx);
     else if (k === CHAR_KEY) characterPane(el, ctx);
     else overviewTab(el, ctx);
-  }, { tabs: labels, tab: tabLabel(want), crumb: () => t('hold.title'), intro, detent: opts.detent });
+  }, { tabs: labels, tabIcons: keys.map((k) => TAB_IC[k]), tab: tabLabel(want), crumb: () => t('hold.title'), intro, detent: opts.detent });
   if (tab === 'Chronicle' || tab === 'chronicle') openChronicle(ctx);
   else if (tab === 'Halls' || tab === 'halls') openHalls(ctx);
 }
@@ -163,6 +166,8 @@ function overviewTab(el, ctx) {
     for (const st of steps) el.append(line(st.text, 'hold-step', () => { ctx.closeSheet(); ctx.runStep(st); }));
   }
   tierBlock(el, ctx);
+  // the hold's age and what brings the next (js/game/colony/era.js); a tap opens the Guide's page on the ages
+  el.append(line(eraLine(), 'hold-age', () => openGuideAt('rule.ages')));
   if (S2) {
     let offs = [];
     try { offs = officesView(s); } catch (_) { offs = []; }

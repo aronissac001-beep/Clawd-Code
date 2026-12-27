@@ -8,6 +8,7 @@
 //              -> the article it opens
 //   levels     the short text of each level band (js/data/levels.js LEVELS ids)
 //   illness    the short text of each illness row (js/data/needs.js PEOPLE.illness ids)
+//   icons      the picture of an article in the lists (js/ui/icons.js names); 'info' without one
 //   cards      the Help cards (help.js HELP_CARDS, in order) -> the rule article each one stands for
 // Later waves add rows in their own marked section at the end of `articles` (F1: "appear automatically").
 
@@ -93,6 +94,9 @@ export const GUIDE = Object.freeze({
     { id: 'rule.hold', title: 'The hold', kind: 'rule', aliases: ['colony', 'fortress', 'hold centre', 'tier', 'camp', 'village'],
       text: 'The hold is everything your people have dug, built and claimed. Its centre is only a point on the map, the place where caravans and newcomers aim for. There is no heart-fire to guard: warmth and light come from the fires and lamps you build.\n\nThe hold grows in rank from Camp to Village and beyond as its wealth and people grow. Each rank opens new buildings and draws bigger visitors, and bigger trouble.\n\nThere is no last goal. A hold lasts as long as its people do.',
       see: ['rule.start', 'rule.warmth', 'rule.threats', 'rule.research'] },
+    { id: 'rule.ages', title: 'The five ages', kind: 'rule', aliases: ['age', 'ages', 'timber', 'forge age', 'crown age', 'steam age', 'electric age', 'look', 'frames', 'why does it look different'],
+      text: 'The bars, frames and buttons on your screen are made of what your hold can make. As it learns, they change with it, from planks to lit glass. The highest age it has reached counts.\n\nAn age changes the look of the screen and nothing else: no rule, no cost and no danger depends on it. The title shows the age of the hold you played last.\n\nHold > Overview says which age your hold is in and what brings the next one.',
+      see: ['rule.research', 'rule.hold', 'research.smithing', 'research.steam', 'research.electricity'] },
     { id: 'rule.roles', title: 'Roles and work', kind: 'rule', aliases: ['role', 'jobs', 'work', 'priorities', 'labour'],
       text: 'Each person has a role (Miner, Builder, Crafter, Hauler, Cook, Grower, Smith, Doctor, Soldier, Herder, Scholar, Artisan or Generalist) that sets which work they reach for first. Tap the role chip on a person to change it.\n\nPeople > Grid has the full grid of who does what. A person with nothing in their role to do helps with hauling and building.\n\nSkills rise with practice. A skilled hand works faster and makes better goods; passions make a skill rise faster.',
       see: ['rule.needs', 'rule.bills', 'rule.schedule'] },
@@ -274,7 +278,7 @@ export const GUIDE = Object.freeze({
       see: ['rule.settings', 'rule.seasons', 'rule.levels', 'rule.threats'] },
     // ---- v0.8 W6-SHIP (wall lights, bridges) ----
     { id: 'rule.wall_lights', title: 'Wall lights', kind: 'rule', aliases: ['wall light', 'wall torch', 'wall sconce', 'wall lantern', 'crystal sconce', 'torch', 'lamp', 'no fuel', 'refuel'],
-      text: 'A wall light hangs on a wall and takes no floor, so it never gets in the way. Build > Light lists the wall torch, the wall sconce, the wall lantern and the crystal sconce. Tap a wall, or the floor beside one; the Side chip picks which face it hangs on. It lights the open side only.\n\nNo light needs fuel. A torch, sconce or lantern shines for good once built, and no one is sent to refill it. A fire that also warms, such as a campfire or a brazier, still burns fuel for its heat, but its light never goes out.\n\nIf the wall it hangs on is mined away or taken down, the light comes off and its materials drop on the floor in front.',
+      text: 'A wall light hangs on a wall and takes no floor, so it never gets in the way. Build > Light lists the wall torch, the wall sconce, the wall lantern and the crystal sconce. Tap a wall, or the floor beside one. Where the light could go on more than one side, each side lights up and you tap the one you want. It lights the open side only.\n\nNo light needs fuel. A torch, sconce or lantern shines for good once built, and no one is sent to refill it. A fire that also warms, such as a campfire or a brazier, still burns fuel for its heat, but its light never goes out.\n\nIf the wall it hangs on is mined away or taken down, the light comes off and its materials drop on the floor in front.',
       see: ['rule.light', 'rule.warmth', 'rule.rooms', 'rule.bridges'] },
     { id: 'rule.bridges', title: 'Bridges', kind: 'rule', aliases: ['bridge', 'river', 'lake', 'cross', 'crossing', 'deck', 'pier', 'span', 'wooden bridge', 'stone bridge', 'iron bridge'],
       text: 'Build > Structure > Bridge. Drag a straight line from a dry bank across the water to the far bank: a river, a lake, the Mere or a cavern pool, never ember. Pick wood, stone or iron with the chips. The line shows green when it can be built and red, with the reason, when not.\n\nA bridge rests on its banks and on piers in shallow water. Between two of those it can span 8 tiles of deep water in wood, 14 in stone and 20 in iron. A bridge is at most 40 tiles long. Each tile costs 6 wood, 5 blocks or 3 ingots.\n\nBuilders lay it from the banks outward, never standing in deep water. Everyone walks a finished bridge, carts included, and the water runs on underneath. To take it down, deconstruct any tile: the whole bridge comes down, anyone on it steps to the bank, and half its cost comes back.',
@@ -359,6 +363,23 @@ export const GUIDE = Object.freeze({
       text: 'With Settings, Play, Rebuild destroyed buildings on (it starts on for a new hold, off for an older one), a building or piece of furniture that fire, a raid, a beast, a blast or a collapse destroys gets a blueprint of the same kind, material and facing on the same spot once the spot is safe: no enemy close by, no flames, no deep water. Builders then put it back as with any blueprint. Things you deconstruct or cancel are never rebuilt, and a spot that is now blocked is skipped. One letter a day lists what is going back up.\n\nFires also start less often than before: an open flame next to something that burns catches on about a third of the days it could, lightning strikes half as often, and flames spread more slowly. Keep wood and cloth away from forges, kilns and braziers all the same.',
       see: ['rule.build'] },
   ]),
+  icons: Object.freeze({
+    start: 'flame', new: 'nova', hold: 'castle', ages: 'crown', roles: 'role.hauler', schedule: 'moon', needs: 'heart', mood: 'pop',
+    warmth: 'ov.heat', light: 'ov.light', fire: 'flame', digging: 'pick', levels: 'chevDown', caverns: 'region', ember: 'ov.danger',
+    stockpiles: 'crate', zones: 'zones', orders: 'orders', build: 'hammer', rooms: 'rooms', bills: 'role.crafter', food: 'food', farming: 'farm',
+    animals: 'eye', seasons: 'sun', health: 'heart', illness: 'heart', research: 'book', learn_doing: 'hammer', learn_settlers: 'pop',
+    learn_foes: 'sword', learn_books: 'book', machines: 'mach.lever', sensors: 'mach.sensorfoe', power: 'mach.axle', air2: 'ov.air',
+    pipes: 'mach.pipe', steam: 'mach.steam', alchemy: 'alch.potion', concoctions: 'alch.flask', current: 'mach.wire', climate: 'mach.radiator',
+    desk: 'mach.gauge', chemistry: 'alch.canister', trade: 'merchant', threats: 'skull', raids: 'sword', beasts: 'wyrm', military: 'shield',
+    offices: 'crown', justice: 'lock', letters: 'export', world: 'world', peoples: 'banner', ember_touched: 'omen', speed: 'fast', saving: 'import',
+    settings: 'gear', colony: 'castle', chronicle: 'book', burial: 'ruin', medicine: 'heart', hospital: 'bed', gems: 'relic', magma: 'tower',
+    trade_depot: 'merchant', haggling: 'gold', crop_seasons: 'farm', fertility: 'farm', irrigation: 'ov.water', animal_roles: 'eye',
+    defence_plans: 'shield', war_animals: 'horde', noble_demands: 'crown', strange_moods: 'omen', ruins: 'ruin', music: 'sound',
+    wall_lights: 'ov.light', bridges: 'ov.reach', talk: 'pop', engrave: 'carve', prospect: 'search', fishing: 'ov.water', earlyfood: 'hunger',
+    areas: 'zones', stockfilter: 'crate', childhood: 'pop', turningyear: 'deepcold', guests2: 'door', combat2: 'sword', battlereports: 'sword',
+    workshops2: 'hammer', goals2: 'trophy', economy: 'gold', water2: 'ov.water', heat2: 'ov.heat', overlays2: 'eye', items097: 'crate', ores: 'pick',
+    rebuild: 'rotate',
+  }),
   panels: Object.freeze({
     Build: 'rule.build', Orders: 'rule.orders', Zones: 'rule.zones', 'Mark: Orders, Zones': 'rule.zones', Mark: 'rule.zones',
     Colony: 'rule.colony', Hold: 'rule.colony', People: 'rule.roles', Menu: 'rule.saving', Letters: 'rule.letters',

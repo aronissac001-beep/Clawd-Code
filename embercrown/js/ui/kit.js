@@ -142,7 +142,7 @@ export class Toaster {
     if (!text || (this.cur && this.cur.text === text) || this.q.some((x) => x.text === text)) return;
     const now = performance.now(), m = { text, tone, reply: tone === 'bad' || now - lastTap < TOAST.reply, at: now };
     if (m.reply) { this.q.unshift(m); if (this.q.length > 3) this.q.pop(); this.next(); return; }
-    this.q.push(m); while (this.q.length > 3) this.q.shift();
+    this.q.push(m); while (this.q.length > 3) this.q.splice(this.q[0].tone === 'age' ? 1 : 0, 1);
     if (!this.cur) this.next();
   }
   next() {
@@ -150,7 +150,7 @@ export class Toaster {
     if (this.cur) this.cur.node.remove();
     this.cur = null;
     const now = performance.now();
-    this.q = this.q.filter((x) => x.reply || now - x.at < TOAST.wait);
+    this.q = this.q.filter((x) => x.reply || x.tone === 'age' || now - x.at < TOAST.wait);   // a new age comes a few times in a hold's life: it waits for a free spot
     const m = this.q[0];
     if (!m) return;
     const node = h('div.ec-toast' + (m.tone ? '.' + m.tone : ''), { role: 'status', text: m.text });

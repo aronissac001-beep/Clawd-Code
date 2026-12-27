@@ -126,7 +126,7 @@ export const CAPS2 = { soft: 150, hard: 200, popMin: 20, popMax: 200, strictMin:
 /** Saving (11.4); S3 confirms the budgets on a device. */
 export const SAVE = { autosaveSec: 60, snapshotBudgetMs: 8, putBudgetMs: 50, blobTargetKB: 100, backupMaxAgeSec: 60 };
 /** Rendering (12.4, 12.5); S1 and S2 confirm on a device. */
-export const RENDER = { dprCap: 2, chunksNear: 36, chunksMid: 27, chunksFar: 48, stillFps: 30, pausedFps: 10, lightPxPerTile: 2, lightSmoothing: 1 };
+export const RENDER = { dprCap: 2, chunksNear: 36, chunksMid: 27, chunksFar: 48, stillFps: 30, pausedFps: 10 };
 /** Phone layout (10.1), in pt; S5 confirms the viewports. */
 export const LAYOUT = { topBar: 44, rail: 52, bottomBar: 56, peek: 120, minTarget: 44, minTextPx: 14, worldMin: 480, worldMinPeek: 400, landscapePanel: 320 };
 

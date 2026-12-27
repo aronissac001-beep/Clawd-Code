@@ -23,6 +23,7 @@ import { CIVKINDS } from '../data/realm/civkinds.js';
 import { civName, peopleWord, CIVKIND_WORDS } from '../data/text/realm.js';
 import { crestCanvas, ethicLines } from './peoplesui.js';
 import { portraitSpec, paintPortrait, gridCanvas } from '../engine/art/portrait.js';
+import { itemThumb, defThumb } from './thumbs.js';
 import { t as $t } from './strings.js';
 
 const num = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
@@ -64,7 +65,7 @@ const btn = (spec, act, label, sub, fn, attrs = {}) => {
   if (fn) onTap(b, fn);
   return b;
 };
-const ibtn = (act, text, label, fn, style = {}) => onTap(h('button.ec-ibtn', { type: 'button', 'data-act': act, 'aria-label': label, style: { minWidth: '44px', minHeight: '44px', fontSize: 'var(--fs-3, 16px)', fontWeight: '650', flex: 'none', ...style } }, text), fn);
+const ibtn = (act, text, label, fn) => onTap(h('button.ec-ibtn', { type: 'button', 'data-act': act, 'aria-label': label }, text), fn);
 
 /** A colonist's two best skills, as words ("Mining 6 · Construction 4"). */
 export function topSkills(c) {
@@ -84,7 +85,7 @@ export const peopleWhy = (b) => (!b ? null : b.why === 'kind' ? T.kind(String(CI
 /** UIART: a people that has newly come to the founders' list (the PEOPLES3 rows a band can start with). */
 export const isNewPeople = (id) => { const d = def('ancestry', id); return !!(d && d.gate === 'PEOPLES3' && d.playable === 'start'); };
 /** The card's people block: the crest, the people's name (marked New for a new founder), what they are and their drawback. */
-const newTag = () => h('span.ec-new-tag', { text: $t('uiart.newPeople'), style: { display: 'inline-block', marginLeft: '6px', fontSize: 'var(--fs-1, 14px)', fontWeight: '700', padding: '0 8px', borderRadius: '10px', color: 'var(--on-primary, #2a1a10)', background: 'var(--brass-hi, #f0c86a)', verticalAlign: 'middle' } });
+const newTag = () => h('span.ec-new-tag', { text: $t('uiart.newPeople') });
 export function peopleBox(id) {
   const d = def('ancestry', id);
   if (!d) return null;
@@ -97,6 +98,15 @@ export function peopleBox(id) {
     head, d.text ? para(d.text) : null, d.quirk ? para($t('uiart.drawback', { q: d.quirk }), { color: 'var(--warn, #e8b04a)' }) : null);
 }
 
+/** The picture of a supply row: the goods in their material, or the animal; null without art. */
+function supplyPic(key) {
+  try {
+    if (key[0] !== '@') { const [k, mat] = key.split(':'); return itemThumb(def('item', k), 32, mat || null); }
+    const a = def('animal', key.slice(1));
+    return a && a.art ? defThumb({ id: a.art, art: a.art }, 32) : null;
+  } catch (_) { return null; }
+}
+
 /** Open the band sheet in `panel`. */
 export function openBand(panel, opt) {
   const { realm, rx, ry, starts = [], difficulty = null } = opt;
@@ -106,21 +116,17 @@ export function openBand(panel, opt) {
   const reparty = () => { st.party = prepParty(realm, rx, ry, st.prep, { difficulty }); st.prep = st.party.prep; };
   reparty();
   clear(panel);
-  const tabs = h('div.ec-seg.ec-band-tabs', { role: 'tablist', 'aria-label': T.title, style: { margin: '0', flex: '1 1 auto', minWidth: '0', display: 'flex' } });
+  const tabs = h('div.ec-seg.ec-band-tabs', { role: 'tablist', 'aria-label': T.title });
   for (const k of ['liege', 'start', 'party', 'supplies']) {
-    const b = h('button.ec-seg-b', { type: 'button', role: 'tab', 'data-act': 'seg-' + k, dataset: { seg: k }, text: T.seg[k], style: { flex: '1 1 auto', minWidth: '0', padding: '0 4px', whiteSpace: 'nowrap', fontSize: 'var(--fs-2, 15px)' } });
+    const b = h('button.ec-seg-b', { type: 'button', role: 'tab', 'data-act': 'seg-' + k, dataset: { seg: k }, text: T.seg[k] });
     onTap(b, () => { st.seg = k; paint(); });
     tabs.append(b);
   }
-  const head = h('div.ec-band-head', { style: { display: 'flex', alignItems: 'center', gap: '8px', flex: 'none' } }, ibtn('band-back', h('span', { html: icon('back'), 'aria-hidden': 'true', style: { display: 'inline-flex', width: '20px', height: '20px' } }), T.back, () => opt.onBack && opt.onBack()), tabs);
-  const sc = h('div.ec-embark-scroll.ec-band-body', { style: { flex: '1 1 auto', minHeight: '0', overflowY: 'auto', touchAction: 'pan-y', display: 'flex', flexDirection: 'column', gap: '8px' } });
+  const head = h('div.ec-band-head', null, ibtn('band-back', h('span.ec-embark-ic', { html: icon('back'), 'aria-hidden': 'true' }), T.back, () => opt.onBack && opt.onBack()), tabs);
+  const sc = h('div.ec-embark-scroll.ec-band-body');
   const now = btn('.ec-found-now', 'found-now', T.foundNow, null, () => { if (st.busy) return; st.busy = true; now.disabled = true; go.disabled = true; opt.onFoundNow && opt.onFoundNow(st.prep.start); });
   const go = btn('.primary.ec-found-band', 'found-band', T.found, null, () => { if (st.busy) return; st.busy = true; now.disabled = true; go.disabled = true; opt.onFound && opt.onFound(normPrep(st.prep, { realm, rx, ry, difficulty }), st.prep.start); });
-  // 52 pt: room for the segment on a 335 pt screen; landscape keeps 44 pt and one line, so the rows above get the height
-  const wide = typeof innerWidth === 'number' && innerWidth > innerHeight;
-  for (const b of [now, go]) Object.assign(b.style, { flex: '1 1 0', minWidth: '0', minHeight: wide ? '44px' : '52px', padding: wide ? '2px 8px' : '' });
-  if (wide) for (const b of [now, go]) Object.assign(b.firstChild.style, { fontSize: 'var(--fs-3, 16px)', lineHeight: '1.15' });
-  const foot = h('div.ec-band-foot', { style: { display: 'flex', gap: '8px', flex: 'none' } }, now, go);
+  const foot = h('div.ec-band-foot', null, now, go);
   panel.append(head, sc, foot);
 
   function paint() {
@@ -145,10 +151,9 @@ export function openBand(panel, opt) {
       const c = r.civ, on = st.prep.liege === r.id, E = ethicLines(c.eth);
       const others = choices.filter((o) => o.id !== r.id), rel = others.map((o) => [o, relStatic(realm, r.id, o.id)]);
       const fr = rel.filter((x) => x[1] >= 30).map((x) => civName(x[0].civ)).slice(0, 2), fo = rel.filter((x) => x[1] < 0).map((x) => civName(x[0].civ)).slice(0, 2);
-      const b = h('button.ec-btn.ec-liege-row', { type: 'button', role: 'radio', 'aria-checked': on ? 'true' : 'false', 'data-act': 'liege-' + r.id, dataset: { civ: String(r.id) },
-        style: { display: 'flex', flexDirection: 'row', alignItems: 'flex-start', gap: '10px', textAlign: 'left', borderColor: on ? 'var(--brass-hi, #f0c86a)' : '' } });
+      const b = h('button.ec-btn.ec-liege-row', { type: 'button', role: 'radio', 'aria-checked': on ? 'true' : 'false', 'data-act': 'liege-' + r.id, dataset: { civ: String(r.id) } });
       b.classList.toggle('on', on);
-      const words = h('span', { style: { display: 'flex', flexDirection: 'column', gap: '2px', minWidth: '0', flex: '1 1 auto' } },
+      const words = h('span.ec-liege-t', null,
         h('span.ec-btn-label', { text: civName(c) }, isNewPeople(c.people) ? newTag() : null),
         h('span.ec-btn-sub', { text: T.civSub(peopleWord(c.people), String(CIVKIND_WORDS[kindOf(c)] || '').toLowerCase(), T.days(Math.ceil(r.days))) }),
         h('span.ec-btn-sub', { text: [E.strong, E.leans].filter(Boolean).join(' ') || T.noEthic }));
@@ -165,7 +170,7 @@ export function openBand(panel, opt) {
     const list = h('div', { role: 'radiogroup', 'aria-label': T.seg.start, style: { display: 'flex', flexDirection: 'column', gap: '6px' } });
     for (const r of starts) {
       const on = r.id === st.prep.start;
-      const b = h('button.ec-btn.ec-start-row', { type: 'button', role: 'radio', 'aria-checked': on ? 'true' : 'false', 'data-act': 'start-' + r.id, dataset: { id: r.id }, style: { textAlign: 'left', borderColor: on ? 'var(--brass-hi, #f0c86a)' : '' } },
+      const b = h('button.ec-btn.ec-start-row', { type: 'button', role: 'radio', 'aria-checked': on ? 'true' : 'false', 'data-act': 'start-' + r.id, dataset: { id: r.id } },
         h('span.ec-btn-label', { text: r.name + (r.hard ? ' · ' + (r.hardWord || $t('partyui.hard')) : '') }),
         h('span.ec-btn-sub', { text: r.word, style: { color: r.fits ? 'var(--dim, #d3c3a3)' : 'var(--faint, #b1a48e)' } }));
       b.classList.toggle('on', on);
@@ -183,20 +188,18 @@ export function openBand(panel, opt) {
     band.forEach((c, n) => {
       const L = cardLines(c);
       const cv = gridCanvas(paintPortrait(portraitSpec(c, { mood: 60 })));
-      if (cv) { cv.setAttribute('aria-hidden', 'true'); Object.assign(cv.style, { width: '64px', height: '64px', imageRendering: 'pixelated', flex: 'none', borderRadius: '4px', boxShadow: '0 0 0 1px var(--line-soft, rgba(201,151,62,0.32))' }); }
-      const name = h('input.ec-copybox.ec-band-name', { type: 'text', maxlength: '24', value: c.name, 'data-act': 'band-name-' + n, 'aria-label': T.nameAria(n + 1), autocomplete: 'off', spellcheck: 'false',
-        style: { margin: '0', minHeight: '44px', fontSize: 'var(--fs-3, 16px)', fontFamily: 'inherit', minWidth: '0', width: '100%', boxSizing: 'border-box' } });
+      if (cv) { cv.setAttribute('aria-hidden', 'true'); cv.className = 'ec-band-face'; }
+      const name = h('input.ec-copybox.ec-band-name', { type: 'text', maxlength: '24', value: c.name, 'data-act': 'band-name-' + n, 'aria-label': T.nameAria(n + 1), autocomplete: 'off', spellcheck: 'false' });
       name.addEventListener('change', () => {
         const nm = st.prep.nm.slice(); nm[n] = name.value.trim() || null;
         st.prep = { ...st.prep, nm }; reparty();
       });
-      const sel = h('select.ec-band-anc', { 'data-act': 'band-anc-' + n, 'aria-label': T.people, style: { minHeight: '44px', fontSize: 'var(--fs-3, 16px)', flex: '1 1 auto', width: 'auto', minWidth: '120px', fontFamily: 'inherit', background: 'var(--surface-2, #261f23)', color: 'var(--text, #f6ead2)', border: '1px solid var(--line-soft, rgba(201,151,62,0.32))', borderRadius: '6px', padding: '0 8px' } });
+      const sel = h('select.ec-band-anc', { 'data-act': 'band-anc-' + n, 'aria-label': T.people });
       for (const p of peoples[n]) { const o = h('option', { value: p, text: isNewPeople(p) ? $t('uiart.newPeopleOpt', { p: peopleWord(p) }) : peopleWord(p) }); if (p === c.anc) o.selected = true; sel.append(o); }
       if (peoples[n].length < 2) { sel.disabled = true; sel.title = T.onlyPeople(peopleWord(c.anc)); }
       sel.addEventListener('change', () => keep(() => { const anc = st.prep.anc.slice(); anc[n] = sel.value; st.prep = { ...st.prep, anc }; }));
       const re = btn('.ec-band-reroll', 'band-reroll-' + n, T.reroll, null, () => keep(() => { const rr = st.prep.rr.slice(); rr[n] = (rr[n] | 0) + 1; const nm = st.prep.nm.slice(); nm[n] = null; st.prep = { ...st.prep, rr, nm }; }), { 'aria-label': T.rerollAria(c.name) });
-      Object.assign(re.style, { flex: 'none', width: 'auto', minWidth: '88px', minHeight: '44px', margin: '0' });
-      const card = h('section.ec-band-card', { 'data-card': String(n), style: { display: 'flex', flexDirection: 'column', gap: '6px', padding: '8px 10px', border: '1px solid var(--line-soft, rgba(201,151,62,0.32))', borderRadius: '6px', background: 'var(--surface-1, #2b2327)' } },
+      const card = h('section.ec-band-card', { 'data-card': String(n) },
         h('div', { style: { display: 'flex', gap: '10px', alignItems: 'flex-start' } }, cv || h('span'),
           h('div', { style: { display: 'flex', flexDirection: 'column', gap: '2px', minWidth: '0', flex: '1 1 auto' } }, name,
             para(L.who, { color: 'var(--text, #f6ead2)' }), para(L.skills), L.trait ? para(L.trait) : null, L.story ? para(L.story) : null)),
@@ -209,15 +212,14 @@ export function openBand(panel, opt) {
   function supplySeg() {
     const { budget, rows } = supplyRows(st.prep.start, difficulty), sup = st.prep.sup, spent = suppliesCost(sup) / 10;
     // the budget line stays in view while the rows scroll under it
-    const head = h('div.ec-band-budget-bar', { style: { display: 'flex', alignItems: 'center', gap: '8px', position: 'sticky', top: '0', zIndex: '1', background: 'var(--panel, rgba(30,25,29,0.98))', paddingBottom: '4px' } },
-      h('p.ec-band-budget', { role: 'status', text: T.budget(budget, Math.ceil(spent), Math.floor(budget - spent)), style: { margin: '0', flex: '1 1 auto', fontSize: 'var(--fs-2, 15px)', color: 'var(--text, #f6ead2)' } }),
+    const head = h('div.ec-band-budget-bar', null,
+      h('p.ec-band-budget', { role: 'status', text: T.budget(budget, Math.ceil(spent), Math.floor(budget - spent)) }),
       btn('.ec-band-reset', 'band-reset', T.reset, null, () => keep(() => { st.prep = { ...st.prep, sup: defaultSupplies(st.prep.start, difficulty) }; }), { 'aria-label': T.resetAria }));
-    Object.assign(head.lastChild.style, { flex: 'none', width: 'auto', minWidth: '88px', minHeight: '44px', margin: '0' });
     sc.append(head);
     for (const g of SUPPLY_GROUPS) {
       const gr = rows.filter((r) => r.group === g);
       if (!gr.length) continue;
-      sc.append(h('h3.ec-band-group', { text: T.group[g], style: { margin: '4px 0 0', fontSize: 'var(--fs-2, 15px)', color: 'var(--brass-hi, #f0c86a)' } }));
+      sc.append(h('h3.ec-band-group', { text: T.group[g] }));
       for (const r of gr) {
         const n = sup[r.key] | 0, left = budget * 10 - suppliesCost(sup);
         const less = ibtn('sup-less-' + r.key, '−', T.less(r.name), () => keep(() => { const s2 = { ...st.prep.sup }; s2[r.key] = Math.max(0, n - r.step); if (!s2[r.key]) delete s2[r.key]; st.prep = { ...st.prep, sup: s2 }; }));
@@ -226,11 +228,10 @@ export function openBand(panel, opt) {
         // the budget never goes negative: + is off when one more step would pass it
         const dearer = supplyCost(r.key, n + r.step) - supplyCost(r.key, n);
         more.disabled = dearer > left;
-        sc.append(h('div.ec-sup-row', { 'data-key': r.key, style: { display: 'flex', alignItems: 'center', gap: '6px', minHeight: '44px' } },
-          h('span', { style: { display: 'flex', flexDirection: 'column', minWidth: '0', flex: '1 1 auto' } },
-            h('span', { text: r.name, style: { fontSize: 'var(--fs-2, 15px)', color: 'var(--text, #f6ead2)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }),
-            h('span', { text: T.each(T.price(r.unit)), style: { fontSize: 'var(--fs-1, 14px)', color: 'var(--dim, #d3c3a3)' } })),
-          less, h('span.ec-sup-n', { text: String(n), 'aria-live': 'polite', style: { minWidth: '40px', textAlign: 'center', fontSize: 'var(--fs-3, 16px)', fontWeight: '650' } }), more));
+        sc.append(h('div.ec-sup-row' + (n ? '' : '.none'), { 'data-key': r.key },
+          h('span.ec-sup-art', { 'aria-hidden': 'true' }, supplyPic(r.key) || h('span.ec-embark-ic', { html: icon('crate') })),
+          h('span.ec-sup-t', null, h('span.ec-sup-name', { text: r.name }), h('span.ec-sup-each', { text: T.each(T.price(r.unit)) })),
+          less, h('span.ec-sup-n', { text: String(n), 'aria-live': 'polite' }), more));
       }
     }
     // a stepper scrolled into view (focus, a search) lands below the sticky budget line, not under it

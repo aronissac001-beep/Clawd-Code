@@ -16,11 +16,13 @@
 
 import { PAL, RAMP } from './palette.js';
 import { bake, skey, peek } from './pixel.js';
+import { KIN, KPAL, lump } from './kindled.js';
+import { wallBlock } from './walls.js';
 
 const P = PAL;
 /** Height (px) each base draws above the top of its footprint. */
 export const TOP = {
-  wallblock: 13, doorframe: 10, 'frame.bed': 5, 'frame.table': 4, 'frame.chair': 8, bench: 4, bracket: 10,
+  wallblock: 13, doorframe: 10, 'frame.bed': 5, 'frame.table': 4, 'frame.chair': 8, bench: 6, bracket: 10,
   'post.wood': 18, 'post.stone': 18, hearthring: 8, placeholder: 44, campfire: 2, brazier: 6, bloomery: 15, forgebed: 16,
   furnish: 16, airwork: 24,   // W6.3 (one base each, drawn by key: W6_ARTS)
   logs: 2, stonepile: 2, blocks: 3, orepile: 2, coalpile: 2, ingots: 2, crate: 3, timber: 2, drum: 2, roots: 3, meat: 2, eggs: 2, meal: 2, berries: 2, pickhead: 2, spearshaft: 2,
@@ -31,6 +33,8 @@ export const WHP = 8;
 
 const ramp = (o, fb = RAMP.wood) => o.r || fb;
 const vertical = (o) => o.H > o.W;
+/** A bed runs north and south: by its shape, and a double bed, which is square, by the way it is turned (its sleepers lie so). */
+const alongBed = (o) => (o.W === o.H && o.W > 16 ? !(o.rot & 1) : vertical(o));
 
 // ---- Flames ----------------------------------------------------------------------------------------
 const FLAME_SIZE = { s: [5, 7], m: [8, 10], l: [12, 14] };
@@ -112,181 +116,185 @@ function weather(p, o, wood, S) {
     }
   }
 }
+/** Iron ore: rust red, so it never reads as copper. */
+const RUST = Object.freeze(['#4d1b2b', '#7d2a34', '#a83a38', '#cf5a4a']);
+/** Where the lumps of a heap of 1 to 4 lie, back to front. */
+const HEAP = Object.freeze([[[5, 8]], [[2, 8], [8, 9]], [[5, 5], [2, 9], [8, 9]], [[8, 5], [3, 5], [1, 9], [9, 9]]]);
 export const boxOf = (o) => (o.fam === 'stone' || o.fam === 'metal' ? block : board);
 
 export const PARTS = {
   // ---- Walls and doors ------------------------------------------------------------------------------
-  wallblock(p, o) {
-    const m = o.mask | 0, S = m & 4, r = ramp(o, RAMP.granite), wood = o.fam === 'wood';
-    // the cap (top surface), lifted WHP px: rows -8..7. With natural rock to the south (o.fill) the cap runs on
-    // down to row 15 and meets the rock's top: the rock draws nothing above its tile, so a cap that stopped at
-    // row 7 left a strip of bare floor between the wall and the rock.
-    const cy = -WHP, ch = S && o.fill ? 16 + WHP : 16;
-    if (wood) {
-      p.rect(0, cy, 16, ch, r[1]);
-      for (let k = 0; k < 4; k++) { // log ends seen from above
-        const x = 2 + k * 4;
-        p.rect(x - 1, cy + 5, 3, 3, r[3]); p.px(x, cy + 6, r[1]); p.px(x + 1, cy + 7, r[0]);
-      }
-      p.hl(0, cy + 2, 16, r[0]); p.hl(0, cy + 12, 16, r[0]); p.hl(0, cy + 1, 16, r[2]);
-      if (ch > 16) p.hl(0, cy + 20, 16, r[0]);
-    } else {
-      p.rect(0, cy, 16, ch, r[2]);
-      const off = (o.v & 1) * 4;
-      for (let c = 0, y = cy; y < cy + ch; c++, y += 8) { // courses of 8 rows, the joints staggered
-        p.hl(0, y + 7, 16, r[1]);
-        if (c & 1) { p.vl((14 + off) % 16, y, 7, r[1]); p.vl((2 + off) % 16, y, 7, r[1]); } else p.vl((6 + off) % 16, y, 7, r[1]);
-      }
-      p.px((1 + off) % 16, cy + 1, r[3]); p.px((9 + off) % 16, cy + 9, r[3]);
-    }
-    if (!(m & 1)) p.hl(0, cy, 16, r[3]);
-    if (!(m & 8)) p.vl(0, cy, ch, r[3]);
-    if (!(m & 2)) p.vl(15, cy, ch, r[0]);
-    // the face toward the viewer (only where the south neighbour is not a wall): rows 8..15
-    if (!S) {
-      const fy = 16 - WHP;
-      if (wood) {
-        p.rect(0, fy, 16, WHP, r[1]);
-        for (let x = 3; x < 16; x += 4) p.vl(x, fy, WHP, r[0]);
-        p.hl(0, fy + 3, 16, r[0]); p.px(2, fy + 3, P.slate3); p.px(13, fy + 3, P.slate3);
-        p.hl(0, fy, 16, r[2]);
-      } else {
-        p.rect(0, fy, 16, WHP, r[1]);
-        p.hl(0, fy + 3, 16, r[0]); p.hl(0, fy + 7, 16, r[0]);
-        const off = (o.v & 1) * 4;
-        p.vl((4 + off) % 16, fy, 3, r[0]); p.vl((12 + off) % 16, fy, 3, r[0]); p.vl((8 + off) % 16, fy + 4, 3, r[0]); p.vl(off, fy + 4, 3, r[0]);
-        p.hl(0, fy, 16, r[2]);
-      }
-      if (!(m & 8)) p.vl(0, fy, WHP, r[2]);
-      if (!(m & 2)) p.vl(15, fy, WHP, r[0]);
-    }
-    weather(p, o, wood, S);
-  },
+  wallblock(p, o) { wallBlock(p, o); weather(p, o, o.fam === 'wood', o.mask & 4); },
   doorframe(p, o) {
     // horizontal: a door in an E-W run (faces the viewer); vertical: in a N-S run (edge on)
     const m = o.mask | 0, horiz = (m & 10) !== 0 || !(m & 5), r = ramp(o);
-    if (horiz) {
-      p.rect(0, -WHP - 1, 3, 16 + WHP + 1, r[1]); p.vl(0, -WHP - 1, 16 + WHP + 1, r[2]);
-      p.rect(13, -WHP - 1, 3, 16 + WHP + 1, r[1]); p.vl(15, -WHP - 1, 16 + WHP + 1, r[0]);
-      board(p, 0, -WHP - 2, 16, 3, r);
-    } else {
-      p.rect(5, 0, 6, 16, P.night);
-      block(p, 4, -WHP, 8, 4, r);
-      block(p, 4, 16 - WHP - 1, 8, WHP + 1, r);
+    if (horiz) { // two posts and a lintel as deep as the wall's cap: the top runs on in line with the wall
+      p.rect(0, -WHP, 16, 5, r[1]); p.hl(0, -WHP, 16, r[3]); p.hl(0, -WHP + 1, 16, r[2]); p.hl(0, -WHP + 4, 16, r[0]);
+      p.rect(0, -WHP + 5, 3, 19, r[1]); p.vl(0, -WHP + 5, 19, r[2]); p.vl(2, -WHP + 5, 19, r[0]);
+      p.rect(13, -WHP + 5, 3, 19, r[1]); p.vl(13, -WHP + 5, 19, r[2]); p.vl(15, -WHP + 5, 19, r[0]);
+    } else { // a N-S run: a jamb at each end, as wide as the wall and level with its cap
+      p.rect(0, -WHP, 16, 4, r[1]); p.hl(0, -WHP, 16, r[3]); p.hl(0, -WHP + 1, 16, r[2]); p.hl(0, -WHP + 3, 16, r[0]);
+      p.rect(0, 13, 16, 3, r[1]); p.hl(0, 13, 16, r[3]); p.hl(0, 15, 16, r[0]);
     }
   },
   doorleaf(p, o) {
-    const m = o.mask | 0, horiz = (m & 10) !== 0 || !(m & 5), k = o.key, r = k === 'struct.draft_curtain' ? RAMP.sandy : ramp(o);
-    if (k === 'struct.draft_curtain') { // hides on a rail: folds and a ragged hem; someone passing pushes them aside
-      const x0 = horiz ? 3 : 6, wd = horiz ? 10 : 4;
-      if (horiz) p.rect(3, -WHP + 1, 10, 16 + WHP - 2, P.night);
-      for (let x = 0; x < (o.open ? wd >> 1 : wd); x++) p.vl(x0 + x, -WHP + 2, 16 + WHP - 4 - ((x * 5) & 3), r[x % 3 === 2 ? 0 : x % 3 === 0 ? 3 : 2]);
-      p.hl(x0, -WHP + 1, wd, P.umber0);
+    const m = o.mask | 0, horiz = (m & 10) !== 0 || !(m & 5), k = o.key, curtain = k === 'struct.draft_curtain', felt = k === 'struct.padded_door';
+    const r = curtain ? KIN.sandstone : felt ? [KPAL.ember0, KPAL.ember1, KPAL.danger, KPAL.orange] : ramp(o), top = -WHP + 5;
+    if (curtain) { // hides on a rail: folds and a ragged hem; someone passing pushes them aside
+      const x0 = horiz ? 3 : 4, wd = horiz ? 10 : 8;
+      if (horiz) p.rect(3, top, 10, 19, P.ink);
+      for (let x = 0; x < (o.open ? wd >> 1 : wd); x++) p.vl(x0 + x, horiz ? top : top - 1, (horiz ? 18 : 17) - (x % 3 === 2 ? 1 : 0), r[x % 3 === 2 ? 0 : x % 3 === 0 ? 3 : 2]);
       return;
     }
     if (horiz) {
-      if (o.open) { // swung inward: a dark doorway and the leaf edge on against the west post
-        p.rect(3, -WHP + 1, 10, 16 + WHP - 2, P.night);
-        p.dither(3, 8, 10, 7, P.slate0, 6);
-        p.rect(3, -WHP + 2, 2, 16 + WHP - 3, r[2]); p.vl(4, -WHP + 2, 16 + WHP - 3, r[0]);
+      p.rect(3, top, 10, 19, P.ink);
+      if (o.open) { // swung inward: a dark doorway, the leaf edge on against the west post, the floor going on inside
+        p.rect(3, 10, 10, 6, P.night); p.rect(3, top + 1, 3, 17, r[1]); p.vl(3, top + 1, 17, r[3]); p.hl(3, top + 4, 3, P.slate2); p.hl(3, 10, 3, P.slate2);
       } else {
-        p.rect(3, -WHP + 1, 10, 16 + WHP - 2, r[2]);
-        for (const x of [5, 8, 11]) p.vl(x, -WHP + 1, 16 + WHP - 2, r[1]);
-        p.hl(3, -WHP + 1, 10, r[3]);
-        if (k === 'struct.padded_door') { // red felt, quilted with brass studs
-          p.rect(4, -WHP + 3, 8, 16 + WHP - 6, P.ember1); p.vl(4, -WHP + 3, 16 + WHP - 6, P.ember0);
-          for (let y = -WHP + 5; y < 12; y += 4) { p.px(6, y, P.gold); p.px(10, y, P.gold); p.px(8, y + 2, P.ember0); }
-        } else { p.hl(3, -WHP + 4, 10, P.slate1); p.hl(3, 11, 10, P.slate1); }
-        p.px(11, 4, P.gold); p.px(11, 5, P.umber0);
+        p.rect(3, top + 1, 10, 17, r[2]); p.hl(3, top + 1, 10, r[3]); p.vl(6, top + 1, 17, r[1]); p.vl(9, top + 1, 17, r[1]); p.vl(12, top + 1, 17, r[1]); p.hl(3, 15, 10, P.ink);
+        if (felt) for (let y = top + 3; y < 14; y += 4) { p.px(4, y, P.gold); p.px(11, y, P.gold); }
+        else for (const y of [top + 4, 10]) { p.hl(3, y, 8, P.slate2); p.hl(3, y + 1, 8, P.slate0); }
+        p.rect(10, 4, 2, 2, P.gold); p.px(11, 5, P.umber2);
       }
-    } else if (o.open) {
-      p.rect(5, -WHP + 4, 2, 16 + WHP - 8, r[2]);
-    } else {
-      p.rect(6, -WHP + 4, 4, 16 + WHP - 6, r[2]); p.vl(8, -WHP + 4, 16 + WHP - 6, k === 'struct.padded_door' ? P.ember1 : r[0]); p.px(7, 4, P.gold);
+    } else if (o.open) { // swung back flat on the north jamb: its face shows, the way through is clear
+      p.rect(1, -4, 14, 7, r[2]); p.hl(1, 2, 14, r[0]); for (const x of [5, 10]) p.vl(x, -4, 6, r[1]); p.hl(1, -3, 14, P.slate2); p.rect(12, -1, 2, 2, P.gold);
+    } else { // shut: a leaf of three boards, two iron straps across it and a brass ring
+      p.rect(1, -4, 14, 17, P.ink); p.rect(2, -4, 12, 17, r[2]); p.vl(2, -4, 17, r[3]); for (const x of [6, 10]) p.vl(x, -4, 17, r[1]); p.vl(13, -4, 17, r[1]); p.hl(2, -4, 12, r[1]);
+      for (const y of [-2, 9]) { p.hl(2, y, 12, P.slate2); p.hl(2, y + 1, 12, P.slate0); }
+      p.rect(11, 3, 2, 3, P.gold); p.px(11, 5, P.umber2);
     }
   },
 
   // ---- Furniture frames (wood and stone families) ---------------------------------------------------
   'frame.bed'(p, o) {
-    const r = ramp(o), W = o.W, Hh = o.H, rot = o.rot & 3, stone = o.fam !== 'wood', bx = boxOf(o);
-    // frame with corner posts
-    if (stone) { block(p, 1, 1, W - 2, Hh - 2, r); block(p, 2, Hh - 4, W - 4, 3, [r[0], r[0], r[1], r[1]]); }
-    else { board(p, 1, 1, W - 2, Hh - 2, r); for (const [x, y] of [[0, 0], [W - 3, 0], [0, Hh - 3], [W - 3, Hh - 3]]) p.rect(x, y, 3, 3, r[0]); }
-    // headboard at the head end (rot 0 north, 1 east, 2 south, 3 west), raised
-    if (vertical(o)) { const y = rot === 2 ? Hh - 4 : -4; bx(p, 0, y, W, 5, r); }
-    else { const x = rot === 1 ? W - 4 : 0; bx(p, x, -3, 4, Hh + 3, r); }
-    // mattress
-    p.rect(2, 2, W - 4, Hh - 4, P.mist); p.hl(2, 2, W - 4, P.bone); p.vl(W - 3, 2, Hh - 4, P.slate3);
+    const r = ramp(o), W = o.W, Hh = o.H, rot = o.rot & 3;
+    p.shadow(W / 2, Hh - 1, W / 2, 1.4);
+    // the frame, its foot board, and the head board standing up at the head end (rot 0 north, 1 east, 2 south, 3 west)
+    p.rect(1, 1, W - 2, Hh - 2, r[1]); p.hl(1, Hh - 2, W - 2, r[0]);
+    const post = (x, y, h) => { p.rect(x, y, 2, h, r[2]); p.hl(x, y, 2, r[3]); p.hl(x, y + h - 1, 2, r[0]); };
+    if (alongBed(o)) {
+      const up = rot === 2 ? Hh - 6 : -4, dn = rot === 2 ? 0 : Hh - 4;
+      p.rect(1, up, W - 2, 6, r[2]); p.hl(1, up, W - 2, r[3]); p.hl(1, up + 5, W - 2, r[0]); post(0, up - 1, 8); post(W - 2, up - 1, 8);
+      p.rect(1, dn, W - 2, 3, r[2]); p.hl(1, dn, W - 2, r[3]); p.hl(1, dn + 2, W - 2, r[0]); post(0, dn - 1, 5); post(W - 2, dn - 1, 5);
+      p.rect(2, rot === 2 ? 3 : 2, W - 4, Hh - 8 + (rot === 2 ? 1 : 2), P.bone); p.vl(W - 3, 2, Hh - 6, P.mist);
+    } else {
+      const x = rot === 1 ? W - 3 : 0, x2 = rot === 1 ? 0 : W - 3;
+      p.rect(2, 1, W - 4, Hh - 5, P.bone); p.hl(2, Hh - 5, W - 4, P.mist);
+      for (const [a, y0] of [[x, -4], [x2, -1]]) { p.rect(a, y0, 3, Hh - 1 - y0, r[2]); p.hl(a, y0, 3, r[3]); p.vl(a + 2, y0 + 1, Hh - 2 - y0, r[1]); p.hl(a, Hh - 2, 3, r[0]); }
+    }
   },
   pillow(p, o) {
-    const W = o.W, Hh = o.H, rot = o.rot & 3;
-    if (vertical(o)) { const y = rot === 2 ? Hh - 7 : 2; p.rect(3, y, W - 6, 4, P.bone); p.hl(3, y + 3, W - 6, P.mist); p.px(3, y, P.mist); }
-    else { const x = rot === 1 ? W - 7 : 2; p.rect(x, 3, 4, Hh - 6, P.bone); p.vl(x + 3, 3, Hh - 6, P.mist); }
+    const W = o.W, Hh = o.H, rot = o.rot & 3, c = '#fffaf0', s = '#cfc8da';
+    if (alongBed(o)) { const y = rot === 2 ? Hh - 12 : 3; for (let x = 3; x < W - 4; x += W > 16 ? 15 : 16) { const w = Math.min(11, W - 6); p.rect(x, y, w, 5, c); p.hl(x, y + 4, w, s); p.px(x, y, s); p.px(x + w - 1, y, s); } }
+    else { const x = rot === 1 ? W - 9 : 4; p.rect(x, 2, 5, Hh - 8, c); p.vl(x + 4, 2, Hh - 8, s); }
   },
-  blanket(p, o) {
-    const W = o.W, Hh = o.H, rot = o.rot & 3;
-    const RS = [RAMP.red, RAMP.water, RAMP.grass, RAMP.plum], r = RS[(o.v | 0) & 3];
-    let x, y, w, h;
-    if (vertical(o)) { x = 1; w = W - 2; h = Math.round(Hh * 0.55); y = rot === 2 ? 2 : Hh - h - 1; }
-    else { y = 1; h = Hh - 2; w = Math.round(W * 0.55); x = rot === 1 ? 2 : W - w - 1; }
-    p.rect(x, y, w, h, r[1]);
-    p.dither(x + (w >> 1), y, w - (w >> 1), h, r[0], 6);
-    if (vertical(o)) p.hl(x, rot === 2 ? y + h - 2 : y + 1, w, r[3]); else p.vl(rot === 1 ? x + w - 2 : x + 1, y, h, r[3]);
-    p.px(x + 1, y + 1, r[2]);
+  blanket(p, o) { // one plain colour with a turned-down edge and a stitched line
+    const W = o.W, Hh = o.H, rot = o.rot & 3, r = [KIN.cloth, KIN.blue, KIN.green, KIN.violet][(o.v | 0) & 3];
+    if (alongBed(o)) {
+      const h = Math.round(Hh * 0.55), y = rot === 2 ? 3 : Hh - 4 - h;
+      p.rect(2, y, W - 4, h, r[1]); p.vl(2, y, h, r[2]); p.vl(W - 3, y, h, r[0]);
+      if (h > 6) { if (rot === 2) { p.rect(2, y + h - 3, W - 4, 3, r[3]); p.hl(2, y + h - 1, W - 4, r[2]); } else { p.rect(2, y, W - 4, 3, r[3]); p.hl(2, y + 2, W - 4, r[2]); } p.hl(4, rot === 2 ? y + 3 : y + h - 4, W - 8, r[2]); }
+    } else {
+      const w = Math.round(W * 0.52), x = rot === 1 ? 3 : W - 3 - w;
+      p.rect(x, 1, w, Hh - 5, r[1]); p.hl(x, 1, w, r[2]); p.hl(x, Hh - 5, w, r[0]);
+      p.rect(rot === 1 ? x + w - 3 : x, 1, 3, Hh - 5, r[3]); p.vl(rot === 1 ? x + 3 : x + w - 4, 3, Hh - 9, r[2]);
+    }
   },
   'frame.table'(p, o) {
-    const r = ramp(o), W = o.W, Hh = o.H, stone = o.fam !== 'wood';
-    // legs, the front apron, then the top raised 3 px
-    p.rect(1, Hh - 6, 2, 6, r[0]); p.rect(W - 3, Hh - 6, 2, 6, r[0]);
-    p.rect(0, Hh - 8, W, 3, r[1]); p.hl(0, Hh - 6, W, r[0]);
-    if (stone) block(p, 0, -3, W, Hh - 5, r); else { board(p, 0, -3, W, Hh - 5, r); for (let y = 1; y < Hh - 9; y += 4) p.hl(1, y, W - 2, r[1]); }
+    const r = ramp(o), W = o.W, Hh = o.H, k = kOf(o);
+    p.shadow(W / 2, Hh - 1, W / 2, 1.4);
+    if (k === 'endtable') { // a bedside chest: a small top, one drawer, a brass knob
+      p.rect(2, 3, 12, 11, r[1]); p.vl(2, 3, 11, r[2]); p.vl(13, 3, 11, r[0]); p.hl(2, 13, 12, r[0]); p.rect(3, 14, 2, 1, r[0]); p.rect(11, 14, 2, 1, r[0]);
+      p.rect(1, -1, 14, 4, r[2]); p.hl(1, -1, 14, r[3]); p.hl(1, 3, 14, r[0]);
+      p.rect(4, 6, 8, 5, r[2]); p.hl(4, 6, 8, r[3]); p.hl(4, 10, 8, r[0]); p.rect(7, 8, 2, 1, P.gold); return;
+    }
+    if (k === 'dicetable') { // a round green cloth on a stout foot, a leather cup and two dice on it
+      p.rect(6, 7, 4, 6, r[1]); p.vl(6, 7, 6, r[2]); p.rect(3, 13, 10, 2, r[1]); p.hl(3, 13, 10, r[2]);
+      p.ellipse(8, 4, 8, 5.6, r[1]); p.ellipse(8, 3, 8, 5.4, r[3]); p.ellipse(8, 3, 6.6, 4.2, KIN.green[1]); p.ellipse(8, 3.6, 6, 3.4, KIN.green[2]);
+      p.rect(3, -2, 5, 7, KIN.green[0]); p.rect(3, -3, 4, 6, KIN.walnut[2]); p.vl(3, -3, 6, KIN.walnut[3]); p.vl(6, -2, 5, KIN.walnut[1]); p.hl(3, -3, 4, KIN.wood[3]); p.rect(4, -3, 2, 1, KIN.walnut[0]);
+      for (const [x, y] of [[8, 4], [11, 2]]) { p.rect(x, y, 3, 3, KIN.green[0]); p.rect(x - 1, y - 1, 3, 3, P.bone); p.px(x, y, P.ink); } return;
+    }
+    // legs, the front apron, then a clean top 3 px up with one seam between its boards
+    for (const x of [1, W - 4]) { p.rect(x, Hh - 6, 3, 5, r[1]); p.vl(x, Hh - 6, 5, r[2]); p.vl(x + 2, Hh - 6, 5, r[0]); }
+    p.rect(0, Hh - 9, W, 3, r[1]); p.hl(0, Hh - 7, W, r[0]);
+    p.rect(0, -3, W, Hh - 6, r[2]); p.hl(0, -3, W, r[3]); p.vl(0, -3, Hh - 6, r[3]); p.hl(1, Hh - 10, W - 2, r[3]);
+    if (W >= Hh) { for (let y = 1; y < Hh - 11; y += 5) p.hl(2, y, W - 4, r[1]); } else p.vl(W >> 1, -1, Hh - 10, r[1]);
+    if (k === 'surgery') { // a clean sheet with a stain on it, a saw, a knife and a bowl laid out at its end
+      const l = KIN.linen, s = KIN.steel, v = Hh > W, at = (x, y, w, h, c) => (v ? p.rect(y + 3, x - 3, h, w, c) : p.rect(x, y, w, h, c));
+      at(1, -2, 20, 9, l[3]); at(1, 6, 20, 2, l[1]); at(2, 0, 5, 5, P.bone); at(2, 4, 5, 1, l[0]); at(11, 2, 4, 2, KIN.cloth[2]);
+      at(23, -1, 6, 2, s[2]); at(23, -1, 6, 1, s[3]); at(29, -1, 2, 2, KIN.walnut[2]); at(24, 3, 5, 3, KIN.brass[2]); at(25, 4, 3, 1, KIN.cloth[1]);
+    }
   },
-  cloth(p, o) { // a runner along the long side, hanging over the front, with a candle
-    const W = o.W, Hh = o.H;
-    if (W >= Hh) { p.rect(4, -1, W - 8, Hh - 8, P.ember1); p.hl(4, -1, W - 8, P.orange); p.rect(4, Hh - 8, W - 8, 2, P.ember0); p.dither(4, -1, W - 8, Hh - 7, P.ember0, 3); }
-    else { p.rect(3, 1, W - 6, Hh - 10, P.ember1); p.vl(3, 1, Hh - 10, P.orange); }
-    const cx = (W >> 1) - 1;
-    p.rect(cx, -5, 2, 3, P.bone); p.px(cx, -6, P.gold); p.px(cx + 1, -3, P.mist);
+  cloth(p, o) { // a red runner with a gold edge, plates beside it, a candle on it
+    const W = o.W, Hh = o.H, r = KIN.cloth, cx = W >> 1;
+    const plate = (x, y, c) => { p.rect(x + 1, y, 4, 4, P.mist); p.rect(x, y + 1, 6, 2, P.mist); p.rect(x + 1, y + 1, 4, 2, P.bone); p.rect(x + 2, y + 1, 2, 1, c); };
+    let cy = -1;
+    if (W > 32) { // the long table: the runner goes its whole length
+      const y = (Hh >> 1) - 8; p.rect(0, y, W, 8, r[1]); p.hl(0, y, W, KIN.brass[2]); p.hl(0, y + 7, W, KIN.brass[2]); p.hl(0, y + 6, W, r[0]); cy = y + 1;
+      for (let x = 6; x < W - 6; x += 14) { plate(x, -2, x % 4 ? P.orange : P.moss3); plate(x + 2, Hh - 15, x % 4 ? P.moss3 : P.orange); }
+    } else if (W >= Hh) {
+      p.rect(cx - 5, -3, 10, Hh - 4, r[1]); p.vl(cx - 5, -3, Hh - 4, KIN.brass[2]); p.vl(cx + 4, -3, Hh - 4, KIN.brass[2]); p.hl(cx - 4, -3, 8, r[2]);
+      p.rect(cx - 5, Hh - 9, 10, 2, r[0]); p.hl(cx - 5, Hh - 7, 10, KIN.brass[2]);
+      plate(3, 0, P.orange); plate(W - 9, 0, P.moss3);
+    } else {
+      p.rect(4, -3, 8, Hh - 4, r[1]); p.vl(4, -3, Hh - 4, KIN.brass[2]); p.vl(11, -3, Hh - 4, KIN.brass[2]); p.hl(5, -3, 6, r[2]);
+      p.rect(4, Hh - 9, 8, 2, r[0]); p.hl(4, Hh - 7, 8, KIN.brass[2]); cy = (Hh >> 1) - 7;
+    }
+    p.rect(cx - 2, cy + 4, 4, 1, KIN.brass[2]); p.rect(cx - 1, cy, 2, 4, P.bone); p.vl(cx, cy, 4, P.mist); p.rect(cx - 1, cy - 2, 2, 2, P.gold); p.px(cx - 1, cy - 3, P.flame);
   },
-  'frame.chair'(p, o) {
-    const r = ramp(o), rot = o.rot & 3, bx = boxOf(o);
-    // legs, seat, and the back on the side the chair faces away from
-    p.rect(4, 11, 1, 4, r[0]); p.rect(11, 11, 1, 4, r[0]);
-    if (rot === 0) { bx(p, 4, -7, 8, 12, r); p.hl(5, -4, 6, r[1]); }
-    bx(p, 3, 6, 10, 5, r);
-    if (rot === 1) bx(p, 11, -4, 3, 12, r);
-    if (rot === 3) bx(p, 2, -4, 3, 12, r);
-    if (rot === 2) { bx(p, 4, 4, 8, 8, r); }
+  'frame.chair'(p, o) { // a plain chair: a solid back, a pale seat, square legs
+    const r = ramp(o), rot = o.rot & 3;
+    p.shadow(8, 14, 5.5, 1.4);
+    const leg = (x, y, h) => { p.rect(x, y, 2, h, r[1]); p.vl(x + 1, y, h, r[0]); };
+    const back = (x, y, w, h) => { p.rect(x, y, w, h, r[1]); p.rect(x, y, w, 2, r[2]); p.hl(x, y, w, r[3]); p.vl(x, y, h, r[2]); p.vl(x + w - 1, y + 2, h - 2, r[0]); };
+    if (rot === 0) back(3, -6, 10, 12);
+    leg(3, 9, 5); leg(11, 9, 5);
+    if (rot === 1) back(11, -6, 3, 17); if (rot === 3) back(2, -6, 3, 17);
+    p.rect(3, 4, 10, 5, r[2]); p.hl(3, 4, 10, r[3]); p.hl(3, 8, 10, r[1]);
+    if (rot === 1) p.vl(11, -5, 14, r[1]); if (rot === 3) p.vl(4, -5, 14, r[0]);
+    if (rot === 2) back(3, 0, 10, 10);
   },
-  bench(p, o) {
+  bench(p, o) { // a work bench: a thick pale top, a drawer with a brass pull, square legs, a low shelf between them
     const r = ramp(o), W = o.W, Hh = o.H;
-    // legs and a front apron with a drawer, the top raised 3 px
-    p.rect(1, Hh - 7, 2, 7, r[0]); p.rect(W - 3, Hh - 7, 2, 7, r[0]);
-    p.rect(1, Hh - 3, W - 2, 1, r[0]);
-    p.rect(0, Hh - 9, W, 4, r[1]); p.hl(0, Hh - 6, W, r[0]);
-    if (W >= Hh) { p.rect(W / 2 - 3, Hh - 8, 6, 2, r[0]); p.px(W / 2, Hh - 8, P.gold); }
-    boxOf(o)(p, 0, -3, W, Hh - 6, r);
+    p.shadow(W / 2, Hh - 1, W / 2, 1.4);
+    p.rect(2, Hh - 4, W - 4, 2, r[0]);
+    for (const x of [1, W - 4]) { p.rect(x, Hh - 8, 3, 7, r[1]); p.vl(x, Hh - 8, 7, r[2]); p.vl(x + 2, Hh - 8, 7, r[0]); }
+    p.rect(0, Hh - 10, W, 4, r[1]); p.hl(0, Hh - 7, W, r[0]);
+    if (W >= Hh) { p.rect(W / 2 - 5, Hh - 9, 10, 3, r[2]); p.hl(W / 2 - 5, Hh - 7, 10, r[0]); p.rect(W / 2 - 1, Hh - 8, 2, 1, P.gold); }
+    p.rect(0, -3, W, Hh - 7, r[2]); p.hl(0, -3, W, r[3]); p.vl(0, -3, Hh - 7, r[3]); p.hl(0, Hh - 11, W, r[3]);
+    if (W >= Hh) p.hl(2, 0, W - 4, r[1]); else p.vl(W >> 1, -1, Hh - 11, r[1]);
   },
-  'tool.saw'(p, o) { // a bow saw resting across the top
-    const x = o.W >= o.H ? 3 : 2, y = 0;
-    p.rect(x, y, 9, 2, P.mist); p.hl(x, y + 1, 9, P.slate2);
-    for (let i = x; i < x + 9; i += 2) p.px(i, y + 2, P.slate2);
-    p.rect(x + 9, y - 1, 3, 3, P.umber2); p.px(x + 9, y - 1, P.umber3);
+  'tool.saw'(p, o) { // a hand saw lying on the top
+    const x = 3, y = o.W >= o.H ? -1 : 1, wd = o.W >= o.H ? 9 : 6, s = KIN.steel;
+    p.rect(x + 3, y + 1, wd, 2, s[2]); p.hl(x + 3, y + 1, wd, s[3]); p.hl(x + 3, y + 3, wd - 2, s[0]);
+    p.rect(x - 1, y, 4, 4, KIN.walnut[1]); p.hl(x - 1, y, 4, KIN.walnut[2]); p.px(x + 1, y + 2, KIN.walnut[0]);
   },
-  'tool.plane'(p, o) { const x = o.W >= o.H ? o.W - 10 : 4, y = o.W >= o.H ? 1 : 16; p.rect(x, y, 5, 3, P.umber3); p.hl(x, y, 5, P.tan); p.rect(x + 2, y - 1, 1, 2, P.mist); },
-  'planks.offcut'(p, o) { if (o.W < o.H) return; for (let k = 0; k < 2; k++) board(p, o.W - 9 + k * 2, o.H - 4 - k * 2, 7, 2, RAMP.wood); },
-  'tool.mallet'(p, o) { const x = o.W >= o.H ? 4 : 3, y = 0; p.rect(x, y, 4, 4, P.umber3); p.hl(x, y, 4, P.tan); p.vl(x + 3, y, 4, P.umber1); p.rect(x + 4, y + 1, 5, 1, P.umber2); },
-  'tool.chisel'(p, o) { const x = o.W >= o.H ? 12 : 6, y = o.W >= o.H ? 1 : 14; p.rect(x, y, 4, 1, P.mist); p.rect(x - 3, y, 3, 1, P.umber2); p.px(x + 3, y, P.bone); },
-  'block.offcut'(p, o) { if (o.W < o.H) return; const r = ramp(o, RAMP.granite); block(p, o.W - 8, -1, 5, 4, r); block(p, o.W - 7, o.H - 4, 4, 3, r); },
-  bracket(p, o) { // torch sconce: an iron bracket on a short wooden post; the flame is drawn live above (FLAME_AT)
-    const r = ramp(o);
-    p.rect(7, -4, 2, 18, r[1]); p.vl(7, -4, 18, r[2]); p.rect(6, 13, 4, 2, r[0]);
-    p.rect(9, -6, 4, 1, P.slate2); p.rect(10, -9, 4, 3, P.slate1); p.hl(10, -9, 4, P.slate3); // the cup
-    p.rect(11, -10, 2, 1, P.umber1);
+  'tool.plane'(p, o) { const x = o.W >= o.H ? o.W - 13 : 4, y = o.W >= o.H ? 0 : 16; p.rect(x, y, 7, 3, KIN.walnut[1]); p.hl(x, y, 7, KIN.walnut[3]); p.rect(x + 3, y - 2, 2, 2, KIN.steel[2]); p.px(x + 1, y - 1, KIN.walnut[2]); p.rect(x + 8, y + 1, 3, 2, KIN.wood[3]); },
+  'planks.offcut'(p, o) { if (o.W < o.H) return; for (let k = 0; k < 2; k++) { p.rect(o.W - 13, o.H - 4 - k * 2, 8, 2, KIN.wood[2]); p.hl(o.W - 13, o.H - 4 - k * 2, 8, KIN.wood[3]); } },
+  'tool.mallet'(p, o) { const x = 3, y = 0; p.rect(x + 4, y + 1, 6, 2, KIN.wood[2]); p.hl(x + 4, y + 2, 6, KIN.wood[0]); p.rect(x, y - 1, 4, 5, KIN.wood[1]); p.hl(x, y - 1, 4, KIN.wood[3]); p.vl(x + 3, y, 4, KIN.wood[0]); },
+  'tool.chisel'(p, o) { if (o.W < o.H) { p.rect(6, 15, 4, 1, KIN.steel[3]); p.rect(4, 15, 2, 1, KIN.walnut[1]); return; } p.rect(3, 5, 3, 1, KIN.walnut[1]); p.rect(6, 5, 4, 1, KIN.steel[3]); },
+  'block.offcut'(p, o) { // the block being cut, half dressed, on the bench
+    if (o.W < o.H) return; const r = o.fam === 'stone' ? o.r : KIN.stone, x = o.W - 15;
+    p.rect(x - 1, -5, 13, 10, P.ink); p.rect(x, -4, 11, 4, r[3]); p.hl(x, -4, 11, '#ffffff'); p.rect(x, 0, 11, 4, r[2]); p.hl(x, 3, 11, r[1]); p.vl(x + 5, 0, 3, r[1]); p.vl(x + 10, -4, 8, r[1]);
+  },
+  bracket(p, o) { // a candle stand: an iron foot, a stem and three candles; the middle flame is live (FLAME_AT)
+    const c = KIN.iron;
+    p.shadow(8, 14, 5, 1.4);
+    p.rect(5, 12, 6, 2, c[1]); p.hl(5, 12, 6, c[3]); p.rect(4, 13, 8, 1, c[0]); p.rect(7, -3, 2, 15, c[2]); p.vl(8, -3, 15, c[0]); p.rect(6, 4, 4, 2, c[2]); p.hl(6, 4, 4, c[3]);
+    p.rect(2, 0, 12, 2, c[2]); p.hl(2, 0, 12, c[3]); p.hl(3, 1, 10, c[1]);
+    for (const x of [2, 12]) { p.rect(x - 1, -2, 4, 2, c[2]); p.hl(x - 1, -2, 4, c[3]); p.rect(x, -6, 2, 4, P.bone); p.vl(x + 1, -6, 4, P.mist); if (!o.cold) { p.rect(x, -8, 2, 2, P.gold); p.px(x, -9, P.flame); } }
+    p.rect(6, -4, 4, 2, c[2]); p.hl(6, -4, 4, c[3]); p.rect(7, -9, 2, 5, P.bone); p.vl(8, -9, 5, P.mist);
   },
   flame() {}, // live, drawn per frame (flameSprite)
   'post.wood'(p, o) {
     const r = ramp(o);
+    if (kOf(o) === 'lantern') { // a post with an arm, an iron lantern with a warm pane hung from it (the flame in it is live)
+      const i = KIN.iron; p.shadow(6, 14, 6, 1.4);
+      p.rect(3, -17, 4, 31, r[1]); p.vl(3, -17, 31, r[3]); p.vl(6, -17, 31, r[0]); p.rect(1, 11, 8, 4, r[1]); p.hl(1, 11, 8, r[3]);
+      p.rect(3, -18, 12, 2, r[2]); p.hl(3, -18, 12, r[3]); p.rect(11, -16, 2, 2, i[1]);
+      p.rect(8, -14, 8, 10, P.ink); p.rect(9, -14, 6, 9, KIN.walnut[2]); p.rect(9, -10, 6, 4, KIN.ember[2]); p.hl(8, -14, 8, i[3]); p.hl(8, -5, 8, i[2]); p.vl(8, -13, 8, i[2]); p.vl(15, -13, 8, i[1]);
+      return;
+    }
     p.shadow(8, 15, 5, 1.5, 8);
     p.rect(6, -14, 4, 29, r[1]); p.vl(6, -14, 29, r[2]); p.vl(9, -14, 29, r[0]);
     p.px(7, -6, r[0]); p.px(8, 3, r[0]);
@@ -301,21 +309,18 @@ export const PARTS = {
     block(p, 3, 12, 10, 3, r);
   },
   capital(p, o) { const r = ramp(o, RAMP.granite); block(p, 2, -16, 12, 4, r); p.hl(3, -12, 10, r[0]); },
-  hearthring(p, o) {
-    const W = o.W, Hh = o.H, cx = W / 2, cy = Hh / 2 + 2, r = ramp(o, RAMP.granite);
-    // the pit, its coals and the stone ring
-    // a cold Hearth (no fuel, or the ruin): grey ash and charred ends where the coals glowed
+  hearthring(p, o) { // the Hearth: a ring of dressed stones round a bed of coals, two logs on it
+    const W = o.W, Hh = o.H, cx = W / 2, cy = Hh / 2 + 2, r = KIN.stone;
+    p.shadow(cx, cy + 4, W / 2 - 1, Hh / 2 - 5);
     p.ellipse(cx, cy, W / 2 - 3, Hh / 2 - 6, P.ink);
-    p.ellipse(cx, cy, W / 2 - 6, Hh / 2 - 9, o.cold ? P.slate1 : P.ember0);
-    for (let k = 0; k < 14; k++) p.px(cx - 10 + ((k * 7) % 21), cy - 4 + ((k * 5) % 9), o.cold ? (k & 1 ? P.slate2 : P.slate0) : k & 1 ? P.orange : P.ember1);
+    p.ellipse(cx, cy, W / 2 - 6, Hh / 2 - 9, o.cold ? P.slate1 : P.ember0); p.ellipse(cx, cy, W / 2 - 10, Hh / 2 - 12, o.cold ? P.slate2 : P.ember1);
+    if (!o.cold) p.ellipse(cx, cy + 1, W / 2 - 14, Hh / 2 - 15, P.orange);
     const n = 16;
     for (let k = 0; k < n; k++) {
-      const a = (k / n) * Math.PI * 2, x = Math.round(cx + Math.cos(a) * (W / 2 - 5)) - 3, y = Math.round(cy + Math.sin(a) * (Hh / 2 - 8)) - 2;
-      block(p, x, y, 6, 4, (k & 1) ? r : [r[0], r[1], r[2], r[3]]);
+      const a = (k / n) * Math.PI * 2, x = Math.round(cx + Math.cos(a) * (W / 2 - 5)) - 3, y = Math.round(cy + Math.sin(a) * (Hh / 2 - 8)) - 3;
+      p.rect(x - 1, y, 8, 6, P.ink); p.rect(x, y, 6, 5, r[2]); p.hl(x, y, 6, r[3]); p.hl(x, y + 4, 6, r[0]); p.hl(x, y + 3, 6, r[1]);
     }
-    // andirons
-    p.rect(cx - 7, cy - 2, 2, 4, P.slate1); p.rect(cx + 5, cy - 2, 2, 4, P.slate1);
-    board(p, cx - 8, cy, 16, 2, RAMP.darkwood);
+    for (const [x, y, w] of [[cx - 9, cy + 1, 18], [cx - 6, cy - 3, 13]]) { p.rect(x, y, w, 3, KIN.walnut[1]); p.hl(x, y, w, KIN.walnut[2]); p.hl(x, y + 2, w, KIN.walnut[0]); p.rect(x + w - 1, y, 2, 3, KIN.wood[3]); }
   },
   kettle(p, o) { // a tripod and kettle on the east side of the ring
     const x = o.W - 12, y = 4;
@@ -324,18 +329,19 @@ export const PARTS = {
     p.rect(x + 3, y - 1, 2, 1, P.slate2);
   },
   campfire(p, o) { // a ring of stones around crossed logs; the flame is live (FLAME_AT)
-    const r = RAMP.granite;
-    p.ellipse(8, 10, 6, 3.5, P.ink); p.ellipse(8, 10, 4.5, 2.4, o.cold ? P.slate1 : P.ember0);
-    if (o.cold) { p.px(6, 10, P.slate2); p.px(9, 11, P.slate0); p.px(10, 9, P.slate2); } else { p.px(6, 10, P.orange); p.px(9, 11, P.ember1); p.px(10, 9, P.orange); }
-    p.line(3, 12, 12, 8, P.umber1); p.line(3, 11, 12, 7, P.umber2); p.line(4, 8, 13, 12, P.umber2); p.line(4, 7, 13, 11, P.umber3);
-    for (const [x, y] of [[1, 9], [4, 6], [9, 5], [13, 8], [12, 12], [6, 13], [2, 12]]) { p.rect(x, y, 3, 2, r[1]); p.px(x, y, r[3]); p.px(x + 2, y + 1, r[0]); }
+    const r = KIN.stone;
+    p.shadow(8, 11, 8, 4.5);
+    p.ellipse(8, 10, 6, 4, P.ink); p.ellipse(8, 10, 4.5, 2.6, o.cold ? P.slate1 : P.ember1); if (!o.cold) p.ellipse(8, 10.5, 3, 1.4, P.orange);
+    for (const [x, y] of [[1, 8], [3, 5], [7, 4], [11, 5], [13, 8]]) { p.rect(x - 1, y, 4, 3, r[2]); p.hl(x - 1, y, 4, r[3]); p.hl(x - 1, y + 2, 4, r[0]); }
+    p.line(3, 11, 12, 8, KIN.walnut[1]); p.line(3, 10, 12, 7, KIN.walnut[2]); p.line(4, 7, 13, 11, KIN.walnut[2]); p.line(4, 6, 13, 10, KIN.wood[2]);
+    for (const [x, y] of [[1, 11], [4, 13], [8, 13], [12, 12]]) { p.rect(x - 1, y, 4, 3, r[2]); p.hl(x - 1, y, 4, r[3]); p.hl(x - 1, y + 2, 4, r[0]); }
   },
   brazier(p, o) { // an iron bowl of coals on three legs; the flame is live (FLAME_AT)
-    p.shadow(8, 15, 5, 1.4, 8);
-    p.line(4, 15, 6, 8, P.slate1); p.line(12, 15, 10, 8, P.slate1); p.vl(8, 9, 6, P.slate0);
-    p.ellipse(8, 5, 6, 3, P.slate1); p.rect(2, 5, 12, 3, P.slate1); p.hl(2, 7, 12, P.slate0); p.hl(3, 5, 10, P.slate2);
-    if (o.cold) { p.ellipse(8, 4.5, 4.5, 1.6, P.slate0); p.px(6, 4, P.slate2); p.px(9, 5, P.slate1); p.px(10, 4, P.slate2); } else { p.ellipse(8, 4.5, 4.5, 1.6, P.ember0); p.px(6, 4, P.orange); p.px(9, 5, P.gold); p.px(10, 4, P.ember1); }
-    p.px(2, 5, P.slate3);
+    const c = KIN.iron;
+    p.shadow(8, 14, 5.5, 1.4);
+    p.line(4, 14, 6, 8, c[1]); p.line(5, 14, 7, 8, c[2]); p.line(11, 14, 9, 8, c[1]); p.line(12, 14, 10, 8, c[0]); p.rect(7, 9, 2, 5, c[1]);
+    p.rect(2, 3, 12, 4, c[1]); p.rect(3, 7, 10, 2, c[1]); p.hl(4, 8, 8, c[0]); p.vl(2, 4, 3, c[2]); p.vl(3, 5, 3, c[2]);
+    p.ellipse(8, 3, 7, 2.6, c[3]); p.ellipse(8, 3, 5.6, 1.6, o.cold ? P.slate1 : P.ember1); if (!o.cold) { p.hl(5, 3, 6, P.orange); p.hl(6, 2, 3, P.gold); }
   },
   bloomery(p, o) { // a squat shaft furnace of stone and clay on a plinth: the glowing mouth at the front,
     // leather bellows on the west side, a slag lump and a few coals; a small live flame licks the top
@@ -367,34 +373,24 @@ export const PARTS = {
     p.rect(23, 20, 4, 3, P.slate0); p.px(23, 20, P.slate2); p.px(25, 21, P.ember1);
     for (const [x, y] of [[26, 17], [28, 18], [27, 19]]) { p.rect(x, y, 2, 1, P.night); p.px(x, y, P.slate2); }
   },
-  forgebed(p, o) { // a smith's forge: a stone hearth with a hooded chimney and a coal bed (west), an anvil
-    // on a stump (south-east), a quench tub (north-east), tongs leaning; the coals' flame is live
-    const r = ramp(o, RAMP.granite), wd = RAMP.darkwood || RAMP.wood;
-    p.shadow(16, 29, 14, 2.5, 8);
-    // the chimney hood behind the hearth
-    p.rect(4, -14, 10, 4, r[1]); p.hl(4, -14, 10, r[2]); p.vl(13, -14, 4, r[0]);
-    p.rect(2, -10, 14, 12, r[1]); p.vl(2, -10, 12, r[2]); p.vl(3, -10, 12, r[2]); p.vl(15, -10, 12, r[0]); p.hl(2, -10, 14, r[2]);
-    for (let y = -7; y < 2; y += 4) for (let x = 4 + ((y >> 2) & 1) * 2; x < 15; x += 4) p.px(x, y, r[0]);
-    p.rect(4, 0, 10, 2, P.ink);
-    // the hearth: top (the coal bed) and front face
-    p.rect(1, 2, 16, 10, r[1]); p.hl(1, 2, 16, r[2]); p.vl(1, 2, 10, r[2]); p.px(1, 2, r[3]);
-    p.ellipse(9, 7, 6, 3, P.ink); p.ellipse(9, 7, 4.5, 2, P.ember0);
-    for (const [x, y, c] of [[6, 7, P.orange], [8, 6, P.gold], [10, 8, P.ember1], [11, 6, P.orange], [9, 8, P.flame], [7, 8, P.ember1]]) p.px(x, y, c);
-    p.rect(1, 12, 16, 12, r[0]); p.hl(1, 12, 16, r[1]); p.vl(1, 12, 12, r[1]);
-    p.hl(2, 17, 14, P.ink); p.vl(9, 13, 4, P.ink); p.vl(5, 18, 5, P.ink); p.vl(13, 18, 5, P.ink);
-    p.rect(6, 14, 6, 3, P.ink); p.hl(7, 15, 4, P.ember0);                                   // the ash door
-    // the quench tub (north-east): staves and dark water
-    p.rect(21, 2, 9, 9, wd[1]); p.vl(21, 2, 9, wd[2]); p.vl(29, 2, 9, wd[0]); p.hl(21, 5, 9, P.slate1); p.hl(21, 9, 9, P.slate1);
-    p.ellipse(25.5, 2.5, 4, 1.6, P.deep); p.px(24, 2, P.shallow);
-    // the stump and the anvil (south-east)
-    p.rect(21, 20, 7, 9, wd[1]); p.vl(21, 20, 9, wd[2]); p.vl(27, 20, 9, wd[0]); p.hl(21, 19, 7, P.tan); p.px(23, 19, wd[2]);
-    p.rect(18, 14, 13, 2, P.slate2); p.hl(18, 14, 13, P.slate3); p.px(30, 15, P.slate1);            // face and horn
-    p.px(17, 14, P.slate2); p.px(16, 15, P.slate1);
-    p.rect(22, 16, 5, 2, P.slate1); p.rect(20, 18, 9, 1, P.slate1); p.hl(20, 18, 9, P.slate0);
-    p.rect(24, 12, 4, 2, P.umber2); p.px(27, 12, P.slate2); p.hl(19, 13, 4, P.slate3);               // a hammer resting, a hot bar
-    p.px(19, 13, P.orange); p.px(20, 13, P.gold);
-    // tongs leaning on the hearth
-    p.line(17, 22, 19, 11, P.slate1); p.line(18, 23, 20, 12, P.slate2);
+  forgebed(p, o) { // a smith's forge: a hooded stone hearth with a wide mouth of coals (west), an anvil on a stump before it
+    // (south-east) and a quench tub (north-east); the coals' flame is live
+    const r = o.fam === 'stone' ? ramp(o, KIN.stone) : KIN.stone, i = KIN.iron, w = KIN.walnut;
+    p.shadow(10, 25, 11, 2); p.shadow(25, 29, 7, 1.6);
+    // the hood: an iron cap, then a stone flue widening to the hearth
+    for (let y = -13; y < 1; y++) { const hw = Math.round(5 + ((y + 13) / 13) * 4), x0 = 9 - hw; p.hl(x0, y, hw * 2, r[1]); p.rect(x0, y, 2, 1, r[2]); p.rect(9 + hw - 2, y, 2, 1, r[0]); }
+    p.rect(3, -15, 12, 3, r[2]); p.hl(3, -15, 12, r[3]); p.hl(3, -13, 12, r[0]);
+    p.rect(-1, 0, 20, 2, i[2]); p.hl(-1, 0, 20, i[3]);
+    // the mouth and its coals, between two cheeks
+    p.rect(0, 2, 18, 8, r[1]); p.vl(0, 2, 8, r[2]); p.vl(17, 2, 8, r[0]); p.rect(3, 2, 12, 8, P.ink); p.rect(3, 7, 12, 3, P.ember1); p.rect(4, 7, 10, 2, P.orange); p.hl(5, 7, 3, P.flame); p.hl(10, 7, 2, P.gold);
+    // the hearth's lip and its dressed front
+    p.rect(-1, 10, 20, 3, r[3]); p.hl(-1, 12, 20, r[1]); p.rect(0, 13, 18, 12, r[1]); p.vl(0, 13, 12, r[2]); p.vl(17, 13, 12, r[0]); p.hl(0, 24, 18, r[0]);
+    p.hl(1, 17, 16, r[0]); p.hl(1, 21, 16, r[0]); for (const [x, y] of [[6, 14], [13, 14], [3, 18], [9, 18], [15, 18], [6, 22], [13, 22]]) p.vl(x, y, y === 22 ? 2 : 3, r[0]);
+    // the quench tub
+    p.rect(22, 2, 9, 9, w[2]); p.vl(22, 2, 9, w[3]); p.vl(30, 2, 9, w[0]); p.hl(22, 5, 9, i[2]); p.hl(22, 9, 9, i[1]); p.ellipse(26.5, 2, 4.5, 2, w[3]); p.ellipse(26.5, 2, 3.4, 1.2, P.water); p.hl(25, 1, 3, P.shallow);
+    // the anvil on its stump
+    p.rect(21, 22, 9, 7, w[2]); p.vl(21, 22, 7, w[3]); p.vl(29, 22, 7, w[0]); p.hl(21, 25, 9, i[1]); p.rect(21, 21, 9, 1, KIN.wood[3]);
+    p.rect(23, 18, 5, 3, i[1]); p.rect(20, 14, 11, 4, i[2]); p.hl(18, 14, 13, i[3]); p.hl(19, 15, 2, i[2]); p.hl(20, 17, 11, i[0]); p.rect(25, 13, 4, 1, P.orange); p.px(26, 13, P.flame);
   },
   placeholder(p, o) { // a later structure: a staked plot with a sign (its art arrives in its stage)
     const W = o.W, Hh = o.H;
@@ -408,57 +404,58 @@ export const PARTS = {
   },
 
   // ---- Items (stacks on the ground; n = stack bucket 0-3) -------------------------------------------
-  logs(p, o) {
-    const r = ramp(o), k = [1, 2, 3, 4][o.n | 0];
-    p.shadow(8, 13, 7, 1.6, 8);
-    const at = [[2, 9], [6, 9], [4, 6], [5, 3]];
-    for (let i = 0; i < k; i++) {
-      const [x, y] = at[i];
-      p.rect(x, y, 8, 3, r[1]); p.hl(x, y, 8, r[2]); p.hl(x, y + 2, 8, r[0]);
-      p.rect(x + 8, y, 2, 3, r[3]); p.px(x + 8, y + 1, r[1]);
+  logs(p, o) { // logs in a stack, their cut ends to the east
+    const r = ramp(o), k = [1, 2, 3, 3][o.n | 0];
+    p.shadow(8, 13, 7, 1.4);
+    for (const [x, y] of [[1, 9], [2, 5], [3, 1]].slice(0, k)) {
+      p.rect(x, y + 4, 12, 1, P.ink); p.rect(x, y, 10, 4, r[1]); p.hl(x, y, 10, r[2]); p.hl(x, y + 3, 10, r[0]); p.px(x + 3, y + 1, r[0]); p.px(x + 4, y + 1, r[0]);
+      p.rect(x + 9, y, 4, 4, r[3]); p.rect(x + 10, y + 1, 2, 2, r[2]);
     }
   },
-  stonepile(p, o) {
-    const r = ramp(o, RAMP.granite), k = [1, 2, 4, 6][o.n | 0];
-    p.shadow(8, 13, 6.5, 1.6, 8);
-    const at = [[5, 9, 5, 4], [9, 10, 4, 3], [2, 10, 4, 3], [7, 6, 4, 4], [3, 7, 3, 3], [10, 7, 3, 3]];
-    for (let i = 0; i < k; i++) { const [x, y, w, h] = at[i]; block(p, x, y, w, h, r); }
+  stonepile(p, o) { // rounded stones: one, two, then a small heap
+    const r = ramp(o, KIN.stone), k = [1, 2, 3, 4][o.n | 0];
+    p.shadow(8, 13, 7, 1.4);
+    const at = HEAP[k - 1];
+    for (const [x, y] of at) lump(p, x, y, r);
   },
-  blocks(p, o) {
-    const r = ramp(o, RAMP.granite), k = [1, 2, 3, 5][o.n | 0];
-    p.shadow(8, 13, 7, 1.6, 8);
-    const at = [[2, 9], [8, 9], [5, 5], [2, 1], [8, 1]];
-    for (let i = 0; i < k; i++) { const [x, y] = at[i]; block(p, x, y, 6, 4, r); p.hl(x + 1, y + 1, 4, r[2]); }
+  blocks(p, o) { // dressed blocks, square and pale on top
+    const r = ramp(o, KIN.stone), k = [1, 2, 3, 3][o.n | 0];
+    p.shadow(8, 13, 7.5, 1.4);
+    for (const [x, y] of (k === 1 ? [[4, 7]] : [[0, 7], [8, 7], [4, 0]]).slice(0, k)) {
+      p.rect(x - (y ? 0 : 1), y - 1, y ? 8 : 10, 9, P.ink); p.rect(x, y, 8, 3, r[3]); p.rect(x, y + 3, 8, 4, r[2]); p.hl(x, y + 6, 8, r[1]); p.vl(x + 7, y + 3, 4, r[1]);
+    }
   },
-  orepile(p, o) { // host rock with metal flecks
-    const r = ramp(o, RAMP.copper), host = RAMP.slate, k = [1, 2, 3, 5][o.n | 0];
-    p.shadow(8, 13, 6.5, 1.6, 8);
-    const at = [[4, 9], [9, 9], [6, 6], [2, 7], [10, 6]];
-    for (let i = 0; i < k; i++) { const [x, y] = at[i]; block(p, x, y, 4, 4, host); p.px(x + 1, y + 1, r[2]); p.px(x + 2, y + 2, r[1]); p.px(x + 1, y + 1, r[3]); }
+  orepile(p, o) { // dark host stones with the metal showing in them (iron ore is rust red)
+    const r = o.mat === 'iron' ? RUST : ramp(o, KIN.copper), k = [1, 2, 3, 4][o.n | 0];
+    p.shadow(8, 13, 7, 1.4);
+    const at = HEAP[k - 1];
+    for (const [x, y] of at) { lump(p, x, y, KIN.iron); p.rect(x + 1, y + 1, 2, 2, r[2]); p.px(x + 1, y + 1, r[3]); p.px(x + 4, y + 2, o.mat === 'copper' ? KPAL.teal : r[2]); }
   },
-  coalpile(p, o) {
-    const k = [2, 3, 5, 7][o.n | 0];
-    p.shadow(8, 13, 6.5, 1.6, 8);
-    const at = [[4, 10], [8, 10], [6, 8], [10, 8], [3, 8], [7, 6], [5, 11]];
-    for (let i = 0; i < k; i++) { const [x, y] = at[i]; p.rect(x, y, 3, 2, P.night); p.px(x, y, P.slate2); }
+  coalpile(p, o) { // black lumps with a cold sheen
+    const k = [1, 2, 3, 4][o.n | 0], r = ['#1a1024', '#2c2540', '#474464', '#9a9cc0'];
+    p.shadow(8, 13, 7, 1.4);
+    const at = HEAP[k - 1];
+    for (const [x, y] of at) { p.rect(x - 1, y - 1, 8, 6, r[0]); p.rect(x, y + 1, 6, 3, r[1]); p.rect(x + 1, y, 3, 4, r[1]); p.rect(x + 1, y + 1, 2, 2, r[2]); p.hl(x + 1, y, 2, r[3]); p.px(x + 4, y + 2, o.mat === 'copper' ? KPAL.teal : r[2]); }
   },
-  ingots(p, o) {
-    const r = ramp(o, RAMP.iron), k = [1, 2, 3, 4][o.n | 0];
-    p.shadow(8, 13, 7, 1.5, 8);
-    const at = [[2, 10], [8, 10], [5, 7], [5, 4]];
-    for (let i = 0; i < k; i++) { const [x, y] = at[i]; p.rect(x + 1, y, 5, 1, r[3]); p.rect(x, y + 1, 7, 2, r[1]); p.hl(x, y + 1, 7, r[2]); p.px(x + 6, y + 2, r[0]); }
+  ingots(p, o) { // cast bars, stacked
+    const r = ramp(o, KIN.iron), k = [1, 2, 3, 3][o.n | 0];
+    p.shadow(8, 13, 7.5, 1.4);
+    for (const [x, y] of (k === 1 ? [[4, 8]] : [[0, 9], [8, 9], [4, 4]]).slice(0, k)) {
+      p.rect(x + 1, y - 1, 6, 1, P.ink); p.rect(x + 1, y, 6, 2, r[3]); p.rect(x, y + 2, 8, 3, r[2]); p.hl(x, y + 4, 8, r[1]); p.vl(x + 7, y + 2, 3, r[1]); p.hl(x, y + 5, 8, r[0]);
+    }
   },
   crate(p, o) { // installable furniture travels packed: a lashed crate in its material
     const r = ramp(o);
-    p.shadow(8, 13, 7, 1.6, 8);
-    (o.fam === 'stone' ? block : board)(p, 2, 3, 12, 10, r);
-    p.vl(2, 3, 10, r[0]); p.vl(13, 3, 10, r[0]); p.hl(2, 7, 12, r[0]);
-    p.vl(5, 3, 10, P.umber0); // the lashing
+    p.shadow(8, 13, 7, 1.4);
+    p.rect(2, 2, 12, 11, r[2]); p.hl(2, 2, 12, r[3]); p.vl(2, 2, 11, r[3]); p.vl(13, 2, 11, r[0]); p.hl(2, 12, 12, r[0]); p.rect(4, 4, 8, 7, r[1]); p.line(4, 10, 11, 4, r[2]); p.hl(2, 7, 12, P.umber0);
   },
   'tag.bed'(p) { p.rect(8, 9, 4, 2, P.bone); p.px(8, 8, P.bone); },
   'tag.table'(p) { p.hl(7, 8, 5, P.bone); p.px(8, 9, P.bone); p.px(11, 9, P.bone); },
   'tag.chair'(p) { p.vl(8, 7, 4, P.bone); p.hl(8, 9, 3, P.bone); p.px(10, 10, P.bone); },
-  timber(p, o) { const r = ramp(o); p.shadow(8, 13, 7.5, 1.5, 8); board(p, 1, 9, 14, 3, r); board(p, 3, 6, 10, 3, r); p.rect(14, 9, 1, 3, r[3]); },
+  timber(p, o) { // sawn boards, two and one across them
+    const r = ramp(o); p.shadow(8, 13, 7.5, 1.4);
+    for (const [x, y, w] of [[1, 9, 14], [2, 5, 12]]) { p.rect(x, y, w, 4, r[2]); p.hl(x, y, w, r[3]); p.hl(x, y + 3, w, r[0]); p.hl(x + 2, y + 2, w - 5, r[1]); }
+  },
   drum(p, o) { // a column section lying on its side
     const r = ramp(o, RAMP.granite);
     p.shadow(8, 13, 7, 1.5, 8);
@@ -466,17 +463,15 @@ export const PARTS = {
     p.ellipse(12.5, 9, 2, 3, r[2]); p.px(12, 8, r[3]);
   },
   roots(p, o) { // hearthroot: orange tubers with green tops
-    const k = [1, 2, 3, 4][o.n | 0];
-    p.shadow(8, 13, 6, 1.5, 8);
-    const at = [[4, 9], [8, 10], [6, 7], [10, 7]];
-    for (let i = 0; i < k; i++) { const [x, y] = at[i]; p.rect(x, y, 3, 3, P.orange); p.px(x, y, P.gold); p.px(x + 2, y + 2, P.ember1); p.px(x + 1, y - 1, P.moss3); p.px(x + 2, y - 2, P.moss2); }
+    const k = [1, 2, 3, 3][o.n | 0];
+    p.shadow(8, 13, 6, 1.4);
+    for (const [x, y] of (k === 1 ? [[5, 8]] : [[2, 8], [8, 8], [5, 4]]).slice(0, k)) { p.rect(x + 1, y - 3, 1, 3, P.moss2); p.rect(x + 3, y - 3, 1, 3, P.moss3); p.rect(x - 1, y - 1, 7, 7, P.ink); p.rect(x, y, 5, 4, P.orange); p.hl(x + 1, y + 4, 3, P.ember1); p.hl(x, y, 3, P.gold); p.vl(x + 4, y + 1, 3, P.ember1); p.vl(x + 1, y - 2, 2, P.moss2); p.vl(x + 3, y - 2, 2, P.moss3); }
   },
-  berries(p, o) { // a heap of red berries on leaves
-    const k = [3, 5, 8, 11][o.n | 0];
-    p.shadow(8, 13, 6, 1.5, 8);
-    p.rect(3, 10, 10, 2, P.moss1); p.px(2, 11, P.moss2); p.px(13, 10, P.moss2);
-    const at = [[5, 9], [8, 9], [10, 10], [6, 7], [9, 7], [4, 10], [7, 5], [11, 8], [3, 8], [8, 11], [12, 9]];
-    for (let i = 0; i < k; i++) { const [x, y] = at[i]; p.rect(x, y, 2, 2, P.danger); p.px(x, y, P.peach); p.px(x + 1, y + 1, P.ember1); }
+  berries(p, o) { // a wooden bowl of red berries
+    const k = o.n | 0, w = KIN.wood;
+    p.shadow(8, 13, 6, 1.4);
+    p.ellipse(8, 7, 5.6, k > 1 ? 4 : 2.6, KPAL.ember1); for (const [x, y] of [[4, 6], [7, 5], [10, 6], [6, 3], [9, 3]].slice(0, k > 1 ? 5 : 3)) { p.rect(x, y, 2, 2, P.danger); p.px(x, y, P.peach); }
+    p.rect(2, 8, 12, 2, w[3]); p.rect(3, 10, 10, 2, w[2]); p.rect(4, 12, 8, 1, w[0]); p.px(11, 2, P.moss3); p.px(12, 3, P.moss2);
   },
   pickhead(p) { // a pick lying on the ground: an ash haft and an iron head
     p.shadow(8, 13, 7, 1.4, 8);
@@ -489,9 +484,16 @@ export const PARTS = {
     p.px(10, 6, P.tan); p.px(11, 6, P.tan);
     p.rect(12, 4, 2, 2, P.slate2); p.px(14, 3, P.slate3); p.px(15, 2, P.mist); p.px(12, 4, P.mist); p.px(13, 5, P.slate1);
   },
-  meat(p) { p.shadow(8, 13, 6, 1.5, 8); p.rect(3, 7, 9, 5, P.ember1); p.hl(3, 7, 9, P.danger); p.rect(4, 8, 2, 2, P.peach); p.rect(12, 9, 2, 2, P.bone); p.hl(3, 11, 9, P.ember0); },
+  meat(p) { // a joint with its bone
+    p.shadow(8, 13, 6, 1.4);
+    p.ellipse(7, 8.5, 5.6, 4.2, KPAL.ember1); p.ellipse(6.5, 8, 4.4, 3, P.danger); p.ellipse(5, 7.5, 1.6, 1.4, P.peach); p.hl(4, 12, 7, P.ember0);
+    p.rect(11, 6, 3, 2, P.bone); p.rect(13, 4, 2, 2, P.bone); p.rect(14, 7, 2, 2, P.bone);
+  },
   eggs(p) { p.shadow(8, 13, 6, 1.5, 8); for (const [x, y] of [[4, 9], [8, 10], [10, 8], [6, 7]]) { p.rect(x, y, 3, 3, P.bone); p.px(x + 2, y + 2, P.mist); p.px(x, y, P.flame); } },
-  meal(p) { p.shadow(8, 13, 6.5, 1.5, 8); p.ellipse(8, 10, 6, 3, P.umber2); p.hl(3, 12, 10, P.umber1); p.ellipse(8, 9, 4.5, 1.6, P.gold); p.px(6, 9, P.ember1); p.px(10, 9, P.moss3); p.px(8, 8, P.flame); },
+  meal(p) { // a plate of food
+    p.shadow(8, 13, 6.5, 1.4);
+    p.ellipse(8, 9.5, 7, 3.8, P.mist); p.ellipse(8, 9, 6.6, 3.2, P.bone); p.ellipse(8, 9, 4.6, 2.2, P.umber3); p.rect(5, 7, 3, 2, P.orange); p.rect(9, 7, 3, 2, P.moss3); p.hl(6, 9, 5, P.gold);
+  },
 };
 
 // ---- W6.3: furniture, altars and air structures (EMBERCROWN-WORLD.md 5 rows 14-15). Two bases drawn by key, as
@@ -511,7 +513,7 @@ export const W6_ARTS = Object.freeze([
 const kOf = (o) => (o.key || '').replace(/^struct\./, '');
 const G = () => RAMP.granite, Wd = () => RAMP.wood;
 /** A stone altar table (2 x 1, or turned 1 x 2) with a lit top: the shared body of the creed altars. */
-function altarBody(p, r, W = 32, Hh = 16) { p.shadow(W >> 1, Hh - 2, (W >> 1) - 2, 2, 8); block(p, 2, 4, W - 4, Hh - 6, r); p.hl(3, 5, W - 6, r[3]); p.hl(4, Hh - 3, W - 8, r[0]); }
+function altarBody(p, r, W = 32, Hh = 16) { p.shadow(W >> 1, Hh - 2, (W >> 1) - 1, 1.6); p.rect(3, 6, W - 6, Hh - 8, r[1]); p.vl(3, 6, Hh - 8, r[2]); p.vl(W - 4, 6, Hh - 8, r[0]); p.hl(3, Hh - 3, W - 6, r[0]); p.rect(1, 2, W - 2, 5, r[2]); p.hl(1, 2, W - 2, r[3]); p.hl(1, 6, W - 2, r[0]); }
 /** A painter at half the width: what lies on a 2 x 1 top, on the same top turned 1 x 2. */
 const narrow = (p, dy) => ({ px: (x, y, c) => p.px(x >> 1, y + dy, c), rect: (x, y, w, h, c) => p.rect(x >> 1, y + dy, Math.max(1, w >> 1), h, c), hl: (x, y, w, c) => p.hl(x >> 1, y + dy, Math.max(1, w >> 1), c), vl: (x, y, h, c) => p.vl(x >> 1, y + dy, h, c),
   line: (x0, y0, x1, y1, c) => p.line(x0 >> 1, y0 + dy, x1 >> 1, y1 + dy, c), ellipse: (cx, cy, rx, ry, c) => p.ellipse(cx / 2, cy + dy, rx / 2, ry, c) });
@@ -541,9 +543,13 @@ PARTS.furnish = (p, o) => {
     block(p, 0, -5, 16, 37, g); p.rect(2, -2, 12, 32, P.umber0); p.rect(3, 2, 10, 26, P.plum1); p.rect(4, 2, 8, 4, P.bone); p.hl(3, 10, 10, P.plum0);
     p.rect(2, -2, 4, 32, P.rose); p.vl(3, -2, 32, P.plum1); return;
   }
-  if (k === 'hearthniche') { // an arched niche in a stone block with a small fire
-    block(p, 0, -10, 16, 24, g); p.rect(4, -2, 8, 12, P.umber0); p.hl(5, -3, 6, P.umber0); p.rect(5, 6, 6, 3, P.ember0);
-    p.px(6, 5, P.orange); p.px(8, 4, P.gold); p.px(9, 5, P.orange); p.px(7, 3, P.flame); p.hl(4, 10, 8, g[0]); return;
+  if (k === 'hearthniche') { // a small stone hearth: an arched mouth, a log and its fire
+    const t = o.fam === 'stone' && o.r ? o.r : KIN.stone;
+    p.shadow(8, 14, 8, 1.4); p.rect(0, -8, 16, 23, t[2]); p.vl(0, -8, 23, t[3]); p.vl(15, -8, 23, t[0]); p.hl(0, 14, 16, t[0]);
+    p.rect(-1, -11, 18, 4, t[3]); p.hl(-1, -8, 18, t[1]); p.hl(1, -3, 3, t[1]); p.hl(12, -3, 3, t[1]); p.hl(1, 4, 2, t[1]); p.hl(13, 4, 2, t[1]);
+    p.rect(3, -1, 10, 12, P.ink); p.rect(4, -2, 8, 1, P.ink); p.rect(5, -3, 6, 1, P.ink);
+    if (o.cold) p.rect(4, 9, 8, 2, P.slate1); else { p.rect(4, 7, 8, 4, P.ember1); p.rect(5, 4, 6, 6, P.orange); p.rect(6, 1, 2, 5, P.orange); p.rect(7, 4, 3, 5, P.gold); p.rect(7, 7, 2, 2, P.flame); }
+    p.rect(4, 9, 8, 2, KIN.walnut[2]); p.hl(4, 9, 8, KIN.wood[2]); p.rect(2, 11, 12, 2, t[3]); p.hl(2, 13, 12, t[1]); return;
   }
   if (k === 'feltrug' && !wide) { // laid north to south
     p.rect(3, 1, 10, 30, P.ember1); p.rect(5, 3, 6, 26, P.sand); p.hl(3, 1, 10, P.orange); p.hl(3, 30, 10, P.ember0);
@@ -557,9 +563,9 @@ PARTS.furnish = (p, o) => {
     p.shadow(8, 14, 7, 1.4, 8); for (let x = 2; x < 14; x += 2) { p.vl(x, -8, 21, x & 2 ? P.sand : P.tan); p.vl(x + 1, -8, 21, P.umber3); }
     p.hl(2, -4, 12, P.umber1); p.hl(2, 8, 12, P.umber1); return;
   }
-  if (k === 'shellbasin') { // a pedestal with a shell bowl
-    p.shadow(8, 14, 5, 1.4, 8); block(p, 6, 4, 4, 10, g); p.ellipse(8, 2, 6, 3, P.peach); p.ellipse(8, 2, 4, 1.6, P.shallow);
-    p.px(3, 2, P.rose); p.px(13, 2, P.rose); p.px(6, 0, P.bone); return;
+  if (k === 'shellbasin') { // a stone foot under a wide ribbed shell with clear water in it
+    const s = KIN.linen, b = KIN.blue; p.shadow(8, 14, 6, 1.4); p.rect(6, 5, 4, 7, g[2]); p.vl(6, 5, 7, g[3]); p.vl(9, 5, 7, g[0]); p.rect(4, 11, 8, 3, g[1]); p.hl(4, 11, 8, g[3]);
+    p.ellipse(8, 1, 8, 6, s[1]); p.ellipse(8, 0, 8, 5, s[3]); for (const x of [1, 4, 8, 12, 14]) p.vl(x, 3, 3, s[0]); p.ellipse(8, 0, 6, 3, b[1]); p.ellipse(8, 0.6, 5, 2, b[2]); p.hl(5, -1, 4, b[3]); return;
   }
   if (k === 'lanternshrine') { // a stone pillar with a lit lantern window and a roof cap
     p.shadow(8, 14, 6, 1.4, 8); block(p, 4, -4, 8, 18, g); p.rect(6, -1, 4, 5, P.gold); p.px(7, 0, P.flame); p.px(8, 2, P.flame);
@@ -579,9 +585,10 @@ PARTS.furnish = (p, o) => {
     if (f) { p.px(f === 1 ? 30 : 1, 8, P.plum0); p.px(f === 1 ? 2 : 29, 8, P.ink); }
     return;
   }
-  if (k === 'musicstand') { // a slanted desk on a post with a sheet, and a drum beside it
-    p.shadow(8, 14, 6, 1.4, 8); p.vl(8, -2, 14, w[0]); p.hl(5, 13, 7, w[0]); p.line(3, -4, 12, -8, w[1]); p.rect(4, -8, 8, 5, P.bone); p.hl(5, -6, 6, P.slate2);
-    p.ellipse(13, 10, 2.5, 2, P.ember1); p.hl(11, 9, 5, P.sand); return;
+  if (k === 'musicstand') { // a slanted desk on a post with an open sheet on it, a drum at its foot
+    const t = KIN.wood; p.shadow(8, 14, 6, 1.4); p.rect(6, 0, 2, 12, t[1]); p.vl(6, 0, 12, t[2]); p.rect(3, 12, 8, 2, t[1]); p.hl(3, 12, 8, t[3]);
+    p.rect(0, -8, 14, 9, t[1]); p.hl(0, 0, 14, t[3]); p.rect(1, -8, 12, 7, P.bone); p.vl(7, -8, 7, P.mist); p.hl(2, -6, 4, P.slate2); p.hl(9, -6, 3, P.slate2); p.hl(2, -4, 4, P.slate2); p.hl(9, -4, 3, P.slate2);
+    p.rect(9, 6, 7, 8, P.ink); p.rect(10, 8, 6, 5, KIN.cloth[1]); p.hl(10, 7, 6, KIN.linen[3]); p.hl(10, 8, 6, KIN.linen[2]); p.hl(10, 12, 6, KIN.brass[2]); return;
   }
   if (k === 'candlerack') { // an iron frame with two rows of candles
     p.shadow(8, 14, 6, 1.4, 8); p.vl(2, -4, 18, P.slate1); p.vl(13, -4, 18, P.slate1); p.hl(2, 0, 12, P.slate2); p.hl(2, 7, 12, P.slate2);
@@ -602,9 +609,9 @@ PARTS.furnish = (p, o) => {
     p.px(6, -6, P.moss3); p.px(7, -5, P.moss2); p.px(9, 4, P.moss3); p.px(8, 8, P.moss2); return;
   }
   if (k.startsWith('altar_')) {
-    altarBody(p, k === 'altar_green' || k === 'altar_road' ? w : g, o.W, o.H);
+    altarBody(p, k === 'altar_green' || k === 'altar_road' ? KIN.wood : o.mat && o.fam === 'stone' ? o.r : KIN.stone, o.W, o.H);
     if (!wide) p = narrow(p, 8);
-    if (k === 'altar_hearth') { p.ellipse(16, 2, 6, 2.5, P.slate1); p.hl(12, 1, 8, P.ember1); p.px(14, 0, P.orange); p.px(17, -1, P.gold); p.px(16, -2, P.flame); }
+    if (k === 'altar_hearth') { p.rect(9, -1, 14, 3, KIN.brass[2]); p.hl(9, -1, 14, KIN.brass[3]); p.rect(11, 2, 10, 2, KIN.brass[1]); p.rect(11, -3, 10, 2, P.ember1); p.rect(12, -5, 8, 3, P.orange); p.rect(14, -7, 4, 5, P.gold); p.rect(15, -4, 2, 2, P.flame); }
     else if (k === 'altar_delving') { p.rect(6, 0, 6, 4, P.slate2); p.px(7, 1, P.gold); p.px(10, 2, P.orange); p.line(14, 3, 26, -3, P.umber2); p.line(23, -5, 27, -1, P.slate3); }
     else if (k === 'altar_green') { p.ellipse(16, 2, 7, 3, P.moss1); p.vl(12, -6, 7, P.moss2); p.vl(19, -8, 9, P.moss3); p.px(11, -7, P.moss3); p.px(20, -9, P.leaf); p.px(16, -3, P.moss3); }
     else if (k === 'altar_tide') { p.ellipse(16, 3, 9, 2.5, P.deep); p.hl(9, 3, 14, P.water); p.hl(11, 2, 6, P.shallow); for (let x = 7; x < 26; x += 3) p.px(x, 6, P.bone); }
@@ -631,10 +638,11 @@ PARTS.airwork = (p, o) => {
     p.rect(3, 0, 8, 9, P.umber2); p.hl(3, 2, 8, P.umber1); p.hl(3, 5, 8, P.umber1); p.line(11, 4, 14, 4, P.slate2);
     p.ellipse(8, -5, 4, 4, P.slate1); p.ellipse(8, -5, 2, 2, w[2]); p.px(8, -5, P.slate3); p.line(8, -5, 11, -8, w[1]); return;
   }
-  if (k === 'damplamp') { // an iron cage round a glass chimney and a small sealed flame
-    p.shadow(8, 14, 4, 1.2, 8); p.rect(5, 11, 6, 3, P.slate1); p.rect(5, -6, 6, 3, P.slate1); p.px(8, -8, P.slate2);
-    p.rect(6, -3, 4, 14, P.shallow); p.vl(5, -3, 14, P.slate2); p.vl(10, -3, 14, P.slate2); p.vl(7, -3, 14, P.frost);
-    p.px(8, 5, P.gold); p.px(8, 4, P.flame); return;
+  if (k === 'damplamp') { // a miner's lamp: an iron foot and hood, a ring to carry it, a caged glass with a small sealed flame
+    const i = KIN.iron, b = KIN.brass; p.shadow(8, 14, 6, 1.4);
+    p.ring(8, -10, 3, i[3]); p.rect(4, -7, 8, 4, i[2]); p.hl(4, -7, 8, i[3]); p.rect(2, -3, 12, 2, i[1]); p.hl(2, -3, 12, i[2]);
+    p.rect(3, -1, 10, 10, KIN.blue[1]); p.vl(4, -1, 10, KIN.blue[3]); p.rect(6, 1, 4, 7, KIN.ember[2]); p.rect(7, 0, 2, 7, P.gold); p.rect(7, 4, 2, 3, P.bone); for (const x of [2, 13]) p.vl(x, -1, 10, i[2]);
+    p.rect(2, 9, 12, 5, b[1]); p.hl(2, 9, 12, b[3]); p.hl(2, 10, 12, b[2]); p.hl(2, 13, 12, b[0]); return;
   }
   if (k === 'lightningrod') { // a thin iron mast on a stone foot, a point and a ground wire
     p.shadow(8, 14, 4, 1.2, 8); block(p, 5, 9, 6, 5, g); p.vl(8, -22, 31, P.slate2); p.vl(7, -22, 31, P.slate3);
@@ -654,7 +662,7 @@ PARTS.airwork = (p, o) => {
 
 /** Where the live flame of a lit structure sits (footprint-local WORLD units, base centre), and its world radius. */
 export const FLAME_AT = {
-  'struct.sconce': (o) => [24, -20, 4],
+  'struct.sconce': (o) => [16, -18, 4],
   'struct.hearth': (o) => [o.W / 2, o.H / 2 + 2, 13],
   'struct.campfire': (o) => [16, 20, 8],
   'struct.brazier': (o) => [16, 8, 7],

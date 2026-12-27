@@ -11,7 +11,8 @@ import { W, H, PLANE, zS, TER, getBit } from '../../game/core/grid.js';
 import { bandOfRel } from '../../data/levels.js';
 import { levelText } from '../../game/tools/levels.js';
 import { tileTables } from './terrain.js';
-import { PAL } from '../art/palette.js';
+import { PAL, KIN } from '../art/palette.js';
+import { terrainColour } from '../art/ground.js';
 
 const FL_DEPTH = 7, FL_EMBER = 8;
 const hex = (c) => { const n = parseInt(String(c).slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
@@ -20,7 +21,6 @@ const rgb = (c) => { let v = CACHE.get(c); if (!v) { v = hex(c); CACHE.set(c, v)
 const darker = (c, k) => { const v = rgb(c); return [Math.round(v[0] * k), Math.round(v[1] * k), Math.round(v[2] * k)]; };
 const VOID = new Map();
 const voidOf = (z) => { const b = bandOfRel(z - zS); let v = VOID.get(b.id); if (!v) { v = darker(b.tint, 0.55); VOID.set(b.id, v); } return v; };
-const GREEN = new Set([TER.GRASS, TER.MEADOW, TER.MOSS, TER.MARSH, TER.TILLED]);
 let STONES = null;
 const stoneOf = (m) => { if (!STONES) { try { STONES = tileTables().stone; } catch (_) { STONES = []; } } return STONES[m] || PAL.stone1; };
 
@@ -30,20 +30,17 @@ export function sectionColour(s, i) {
   const seen = (L.known && getBit(L.known, i)) || (L.fog && getBit(L.fog, i));
   if (!seen) return voidOf(z);
   const fl = L.fluid ? L.fluid[i] : 0;
-  if (fl & FL_DEPTH) return rgb((fl & FL_EMBER) ? PAL.orange : (fl & FL_DEPTH) > 3 ? PAL.water : PAL.shallow);
+  if (fl & FL_DEPTH) return rgb((fl & FL_EMBER) ? PAL.orange : terrainColour((fl & FL_DEPTH) > 3 ? TER.DEEP : TER.SHALLOW));
   const t = L.terrain[i];
   switch (t) {
     case TER.ROCK: return rgb(stoneOf(L.mat[i]));
     case TER.AIR: case TER.RAMP_TOP: case TER.VOID: return z >= zS ? rgb('#2a3346') : rgb(PAL.ink);
     case TER.STAIR_U: case TER.STAIR_D: case TER.STAIR_UD: case TER.RAMP: return rgb(PAL.gold);
     case TER.LAVA: return rgb(PAL.orange);
-    case TER.SHALLOW: return rgb(PAL.shallow);
-    case TER.DEEP: return rgb(PAL.water);
-    case TER.ICE: return rgb(PAL.mist);
-    case TER.ROUGH: case TER.RUBBLE: return rgb(PAL.stone0);
+    case TER.ROUGH: case TER.RUBBLE: return rgb(KIN.earth[1]);
     default:
       if (L.floor && L.floor[i]) return rgb(PAL.tan);
-      return GREEN.has(t) ? rgb(PAL.moss2) : rgb(PAL.umber3);
+      return rgb(terrainColour(t));   // the ground as the map draws it
   }
 }
 

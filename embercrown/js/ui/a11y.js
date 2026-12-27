@@ -37,6 +37,8 @@ export function parseColor(str) {
     const v = [0, 2, 4].map((i) => parseInt(hx.slice(i, i + 2), 16));
     return [...v, hx.length === 8 ? parseInt(hx.slice(6, 8), 16) / 255 : 1];
   }
+  const mixed = /^color\(srgb ([^)]+)\)$/.exec(s);   // what color-mix() computes to: parts of 1
+  if (mixed) { const q = mixed[1].split(/[\s/]+/).map(parseFloat); return [q[0] * 255, q[1] * 255, q[2] * 255, q.length > 3 ? q[3] : 1]; }
   const m = /^rgba?\(([^)]+)\)$/.exec(s);
   if (!m) return null;
   const p = m[1].split(/[\s,/]+/).filter(Boolean).map((t, i) => (t.endsWith('%') ? (i < 3 ? parseFloat(t) * 2.55 : parseFloat(t) / 100) : parseFloat(t)));
@@ -85,7 +87,7 @@ export function sweepContrast(root = globalThis.document.body) {
   const stops = (img) => {
     if (!img || img === 'none') return [];
     const first = img.split(/,\s*(?=(?:linear|radial|conic|repeating)-gradient|url\()/)[0];
-    const all = (first.match(/rgba?\([^)]+\)|#[0-9a-f]{3,8}\b/gi) || []).map(parseColor).filter(Boolean);
+    const all = (first.match(/(?:rgba?|color)\([^)]+\)|#[0-9a-f]{3,8}\b/gi) || []).map(parseColor).filter(Boolean);
     return /^radial/.test(first) ? all.slice(0, 1) : all;
   };
   const walker = doc.createTreeWalker(root, NodeFilter.SHOW_TEXT);

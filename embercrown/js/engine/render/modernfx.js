@@ -235,7 +235,12 @@ export function drawModernDark(g, s, view, ctx, levelOf) {
     const m = SHOWN.list[k], q = m.st, r = m.b.rot & 3;
     if (!(q.v > 0) || (!CORE[m.look] && m.look !== 'arctower')) continue;
     const v = lv(m.x + m.w * 16, m.y + m.h * 16);
-    if (v >= 0 && v < 1.5 && CORE[m.look]) { g.globalAlpha = 0.8 * (1 - v / 1.5); CORE[m.look](g, m.x, m.y, q, r); g.globalAlpha = 1; }
+    if (v >= 0 && v < 1.5 && CORE[m.look]) {                 // behind whoever stands in front of it (entities.js cut)
+      const O = ctx.depth, x = m.x - 8, y = m.y - 40, w = m.w * T + 16, h = m.h * T + 48, k0 = O ? O.covered(O.placeOf(m.b), x, y, w, h) : -1;
+      g.globalAlpha = 0.8 * (1 - v / 1.5);
+      if (k0 < 0) CORE[m.look](g, m.x, m.y, q, r); else { CORE[m.look](O.open(x, y, w, h), m.x, m.y, q, r); O.close(g, k0); }
+      g.globalAlpha = 1;
+    }
     if (m.look === 'arctower' && q.v > 1 && v >= 0) {        // charged: a small spark now and then
       const n = (ck.now * 9) | 0, h = hash(m.b.id, n); if (ck.run && h % 6 === 0) put(g, spark(h >>> 5), m.x + 16 + ((h >>> 8) % 20) - 10, m.y - 32 + ((h >>> 13) % 16) - 8);
     }

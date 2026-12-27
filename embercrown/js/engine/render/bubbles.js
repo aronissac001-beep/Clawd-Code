@@ -5,6 +5,7 @@
 // emoji. Drawn after the darkness (render/index.js, one call), on the near bands only, on the viewed level only, at the
 // colonists' interpolated positions (EntityLayer.motion). Reduce motion: no bob and no fade, the bubble just shows.
 import { TALK2, TALK_KINDS } from '../../data/talk.js';
+import { bodyRow } from '../art/people.js';
 
 /** Glyphs, 7 x 5 art pixels ('x' set). */
 export const GLYPHS = Object.freeze({
@@ -87,7 +88,7 @@ export function drawBubbles(g, s, view, ctx, ent, lvl) {
       const left = TALK2.bubbleTicks - b.age;
       if (left < 30) g.globalAlpha = Math.max(0.2, left / 30);   // fades out over its last half second
     }
-    drawBubble(g, b.b, x, y - 27 + dy);
+    drawBubble(g, b.b, x, y - 59 + bodyRow(c.anc) * 2 + dy);   // over the hair, tall people or short
     g.globalAlpha = 1;
     n++;
   }

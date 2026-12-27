@@ -440,12 +440,12 @@ function stage2Health(s, col, every, t0, t1) {
   if (col.need[3] === 0) {
     const step = PEOPLE.warmth.frostEveryH * TICKS_PER_HOUR;
     if (Math.floor(t1 / step) > Math.floor(t0 / step)) {
-      // F-sim (H-sys 4): frost bites a limb that is still there (the hashed pick, else the next living one in
-      // order); with every limb gone it bites nothing (it used to stack 1-point wounds on dead limbs forever)
+      // F-sim (H-sys 4): frost bites a limb with feeling left (the hashed pick, else the next one in order), and leaves
+      // it its last point (v0.12.0: warmth and rest bring it back); with every limb numb it bites nothing
       const LIMBS = [PART.lleg, PART.rleg, PART.larm, PART.rarm], h0 = hash3(col.id, t1, 3) % 4;
       let part = -1;
-      for (let k = 0; k < 4 && part < 0; k++) if (hp.parts[LIMBS[(h0 + k) % 4]] > 0) part = LIMBS[(h0 + k) % 4];
-      if (part >= 0 && damage(s, col, part, 'frost', PEOPLE.warmth.frostDmg).dead) return true;
+      for (let k = 0; k < 4 && part < 0; k++) if (hp.parts[LIMBS[(h0 + k) % 4]] > 1) part = LIMBS[(h0 + k) % 4];
+      if (part >= 0) { damage(s, col, part, 'frost', PEOPLE.warmth.frostDmg); if (hp.parts[part] === 0) hp.parts[part] = 1; }
     }
   }
   return false;
@@ -503,6 +503,17 @@ export function burnDamage(s, tile, ids) {
 }
 
 /**
+ * An older hold may hold limbs that frostbite took to nothing: they are numb, not gone, and heal with rest like any other
+ * (v0.12.0; the cold itself now leaves a limb its last point). A limb cut or crushed away has another wound on it.
+ */
+export function frozenLimb(col, pi) {
+  const hp = col.hp;
+  if (hp.parts[pi] !== 0 || lethalPart(pi)) return false;
+  let frost = false;
+  for (const w of hp.wounds) if (w.part === pi) { if (w.kind !== 'frost') return false; frost = true; }
+  return frost;
+}
+/**
  * One healing step: every damaged part +1 HP, its oldest wound 1 point smaller (healed wounds go).
  * A big wound (Stage 2) that heals away leaves a scar scarPct of the time (hashed on the colonist,
  * part and wound age). Returns the part index of a new scar, or -1.
@@ -510,10 +521,15 @@ export function burnDamage(s, tile, ids) {
 export function healStep(col) {
   const hp = col.hp;
   for (let pi = 0; pi < hp.parts.length; pi++) {
-    if (hp.parts[pi] >= PART_HP[pi] || hp.parts[pi] === 0) continue;   // destroyed parts do not grow back
+    if (hp.parts[pi] >= PART_HP[pi]) continue;
+    if (hp.parts[pi] === 0) {   // a part cut or crushed away does not grow back; a numb one does, with one wound left on it
+      if (!frozenLimb(col, pi)) continue;
+      const first = hp.wounds.find((x) => x.part === pi); hp.wounds = hp.wounds.filter((x) => x.part !== pi || x === first);
+    }
     hp.parts[pi]++;
     const w = hp.wounds.find((x) => x.part === pi && x.kind !== 'fracture');
     if (w) w.dmg--;
+    if (hp.parts[pi] === PART_HP[pi]) for (const x of hp.wounds) if (x.part === pi && x.kind !== 'fracture') x.dmg = 0;   // whole again: no wound outlasts it
   }
   let scar = -1;
   for (const w of hp.wounds) {

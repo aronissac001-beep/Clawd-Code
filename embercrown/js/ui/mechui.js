@@ -17,6 +17,7 @@ import { BUS } from '../game/core/bus.js';
 import { structDef, hasFlag } from '../game/core/content.js';
 import { isLever, isPlate, linksOf, mechState, mechGraph, mechWhy, sensorState, sensorActs, bellRinging, linkInfo } from '../game/world/mechanisms.js';
 import { POWER, footprint, netOf, useNow, sourceMake } from '../game/world/power.js';
+import { sitePlaceWhy } from '../game/work/addons.js';
 import { SENSOR, LINK } from '../data/structures/utility.js';
 import { layoutWires, drawWires, markAt, WIRE } from '../engine/render/wires.js';
 import { isLinkSource, isLinkTarget, startLinking, startControl, leverHere, targetAt, partName, nearSpot, mechLine } from './linkui.js';
@@ -127,7 +128,7 @@ function fixOf(ctx, b, id, args = {}) {
     case 'link': return isLinkTarget(b) && !isLinkSource(b) ? r('mech2.fix.control', () => startControl(ctx, b.id)) : r('mech2.fix.link', () => startLinking(ctx, b.id));
     case 'control': case 'source': return src && id === 'source' ? r('mech2.fix.source', () => goTo(ctx, src)) : r('mech2.fix.control', () => startControl(ctx, b.id));
     case 'lever': return r('mech2.ctl.newLever', () => leverHere(ctx, b));
-    case 'power': case 'wheel': return r('mech2.fix.wheel', () => placeWheel(ctx));
+    case 'power': case 'wheel': return r('mech2.fix.wheel', () => placeWheel(ctx, b));
     case 'axle': case 'shaft': return r('mech2.fix.axle', () => place(ctx, 'axle'));
     case 'on': return !src && b.def === 'valve' ? flowFix(ctx, b, 'open') : r(b.def === 'valve' ? 'flow3.fix.open' : 'mech2.fix.on', () => turnOn(ctx, src || b));   // v0.10.2 FUI: a valve shut by hand
     case 'water': return r('mech2.fix.water', () => { if (ctx.overlays) ctx.overlays.set('water'); ctx.toast(t('mech2.fix.waterTip')); });
@@ -156,11 +157,13 @@ function turnOn(ctx, src) {
 const place = (ctx, id) => { const d = structDef(id), why = d ? lockedWhy(ctx.s, d) : 'x'; if (why) ctx.toast(`${d ? d.name : ''}: ${why}`, 'bad'); else ctx.startTool({ kind: 'place', def: id }); };
 /** The wheels a hold can build now, best first. */
 export function wheelDefs(s) { return ['waterwheel', 'windmill', 'treadwheel', 'boiler'].filter((id) => { const d = structDef(id); return d && POWER[id] && POWER[id].make > 0 && !lockedWhy(s, d); }); }
-function placeWheel(ctx) {
-  const ids = wheelDefs(ctx.s);
-  if (!ids.length) { place(ctx, 'waterwheel'); return; }
-  place(ctx, ids[0]);
+/** The best wheel for machine b: a water wheel only where water runs within 12 tiles of it (v0.12.0: it must stand beside some). */
+export function wheelFor(s, b) {
+  const d = structDef('waterwheel'), z = b ? b.z | 0 : 0, ids = wheelDefs(s);
+  const wet = () => { for (let y = b.y - 12; y <= b.y + 12; y++) for (let x = b.x - 12; x <= b.x + 12; x++) if (!sitePlaceWhy(s, d, x, y, 0, z)) return true; return false; };
+  return (b && ids.length > 1 && ids[0] === 'waterwheel' && !wet() ? ids[1] : ids[0]) || 'waterwheel';
 }
+const placeWheel = (ctx, b) => place(ctx, wheelFor(ctx.s, b));
 function goTo(ctx, b) {
   if (ctx.deep && ctx.setLevel) ctx.setLevel(b.z | 0);
   ctx.select({ kind: 'building', id: b.id, x: b.x, y: b.y, z: b.z | 0 });
@@ -253,7 +256,7 @@ export function mechPeek(ctx, b, acts) {
   else if (kind && kind !== 'power' && fixes !== 'link') out.push([t('mech2.b.link'), () => startLinking(ctx, b.id), 'link-start']);
   if (keep('mech-set')) out.push(keep('mech-set'));
   if (modern) out.push(...modern.acts);   // v0.11.0 MUI
-  if (pw && !(flow && (out.length > 1 || flow.piped || kind === 'target')) && !['power', 'wheel', 'axle', 'shaft'].includes(fixes)) out.push([t(pw.joined ? 'mech2.fix.wheel' : 'mech2.fix.axle'), () => (pw.joined ? placeWheel(ctx) : place(ctx, 'axle')), 'mech-wheel']);
+  if (pw && !(flow && (out.length > 1 || flow.piped || kind === 'target')) && !['power', 'wheel', 'axle', 'shaft'].includes(fixes)) out.push([t(pw.joined ? 'mech2.fix.wheel' : 'mech2.fix.axle'), () => (pw.joined ? placeWheel(ctx, b) : place(ctx, 'axle')), 'mech-wheel']);
   for (const id of ['bills', 'details', 'upgrade', 'takedown', 'copy']) { const a = keep(id); if (a && out.length < 3 && !a[3]) out.push(a); }
   if ((flow || modern) && out.length > 3) out.length = 3;
   const halted = kind === 'target' && why && fixes !== 'control' && famOf(b) === 'machine';   // no water, no power: it stands, whatever its lever says
@@ -450,7 +453,7 @@ export function setupCards(ctx, make) {
   const head = h('h3.ec-sub.ec-span', { text: t('mech2.su.head') });
   return [head, ...SETUPS.map((su) => {
     const [a, b] = su.parts(ctx.s), locked = setupLocked(ctx.s, su), src = structDef(su.src ? b : a) || structDef(b) || structDef(a);
-    const c = make(t('mech2.su.' + su.id), { thumb: src ? defThumb(src, 32) : null, ic: 'gear', cost: t('mech2.su.sub.' + su.id), locked, act: 'setup-' + su.id, text: t('mech2.su.text.' + su.id), toast: ctx.toast, onPick: () => startSetup(ctx, su.id) });
+    const c = make(t('mech2.su.' + su.id), { thumb: src ? defThumb(src, 48) : null, ic: 'gear', cost: t('mech2.su.sub.' + su.id), locked, act: 'setup-' + su.id, text: t('mech2.su.text.' + su.id), toast: ctx.toast, onPick: () => startSetup(ctx, su.id) });
     c.classList.add('ec-mech-card');
     shortWhy(c, locked);   // v0.10.3 SAFE
     return c;

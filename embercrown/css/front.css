@@ -1,0 +1,216 @@
+/* The screens around the game (v0.12.0): the title over its picture, holds and ruins, making a world, the world map with
+   its region card, and the pages of the guide. Loaded after css/style.css; every colour, frame and beam is the age's
+   (style.css :root[data-era], js/ui/era.js). Sizes in CSS px, text x --ts, targets 44 px and more. */
+
+/* ---- the title: the picture fills the screen, the name stands in its sky, the menu on the dark rock under the hold ---- */
+:root .ec-title { background: #14111a; align-items: stretch; padding: calc(var(--sa-t) + 14px) calc(var(--sa-r) + 14px) calc(var(--sa-b) + 12px) calc(var(--sa-l) + 14px); }
+:root .ec-title::before, :root .ec-title::after { content: none; }
+:root .ec-title-bg { position: fixed; inset: 0; height: auto; opacity: 1; overflow: hidden; }
+:root .ec-title-bg canvas.ec-title-art { opacity: 1; }
+.ec-title.sub .ec-title-bg::after { content: ""; position: absolute; inset: 0; background: rgba(10, 7, 14, 0.6); }
+:root .ec-title-col { width: min(362px, 100%); margin: 0 auto; min-height: 100%; display: flex; flex-direction: column; }
+:root .ec-title-name { background: none; color: var(--brass-hi); filter: none; line-height: 0; }
+.ec-title-mark { display: block; margin: 0 auto; max-width: 100%; height: auto; image-rendering: pixelated; }
+:root .ec-title-head .ec-title-sub { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }   /* the pixel letters say it */
+:root .ec-title:not(.sub) .ec-title-actions { margin-top: auto; padding: 0; border: 0; border-image: none; background: none; box-shadow: none; gap: 8px; }
+:root .ec-title .ec-title-actions::before { content: none; }
+:root .ec-title-pitch { display: none; }
+:root .ec-title.first:not(.sub) .ec-title-pitch { display: block; order: 1; margin: auto 0 10px; padding: 0 6px; color: var(--text); text-shadow: 0 1px 2px #000; }
+:root .ec-title.first:not(.sub) .ec-title-actions { order: 2; margin-top: 0; }
+.ec-title-status { order: 3; }
+:root .ec-title-status { margin: 0; min-height: 0; color: var(--text); text-shadow: 0 1px 2px #000; }
+:root .ec-title-status:not(:empty) { margin: 8px 0 0; }
+:root[data-era] .ec-title .ec-btn { border: 1px solid transparent; border-image: var(--fr) var(--px-e-btn-slice) / var(--px-e-btn-w) repeat; border-radius: var(--r-pill); }
+.ec-title:not(.sub) .ec-btn { min-height: 52px; padding: 5px 12px; }
+.ec-title:not(.sub) .ec-btn.primary { min-height: 60px; }
+.ec-title:not(.sub) .ec-btn:not(.primary) { background: linear-gradient(var(--raised-hi), var(--raised)); }
+.ec-title:not(.sub) .quiet .ec-btn { min-height: 44px; padding: 3px 6px; background: var(--surface); }
+.ec-title .quiet .ec-btn-label { font-size: var(--fs-2); font-weight: 600; color: var(--dim); }
+.ec-title .quiet .ec-import { flex: 1.35 1 0; }
+.ec-title-pair .ec-btn-label { overflow-wrap: anywhere; }
+:root .ec-title .ec-title-v { margin: 0; text-align: center; color: var(--dim); text-shadow: 0 1px 1px #000; }
+
+/* its other views stand on one framed board that scrolls inside its frame, the heading over a rule, Back always at hand */
+:root .ec-title.sub .ec-title-col { height: 100%; }
+.ec-title.sub .ec-title-head { margin-bottom: 12px; }
+.ec-title.sub .ec-title-mark { width: 216px !important; }
+:root .ec-title.sub .ec-title-actions { margin: auto 4px; min-height: 0; overflow: hidden auto; touch-action: pan-y; scroll-padding: 60px 0 70px; padding: 0 10px; background: var(--surface); box-shadow: 0 6px 0 rgba(0, 0, 0, 0.35); gap: 8px; text-align: left; }
+:root .ec-title-h { margin: 0; font-size: var(--fs-4); font-weight: 700; color: var(--brass-hi); }
+.ec-title .ec-title-h { padding: 10px 0 7px; background: linear-gradient(var(--line), var(--line)) 0 100% / 100% 2px no-repeat; }
+.ec-title.sub .ec-btn { min-height: 50px; }
+.ec-title-foot { flex: none; position: sticky; bottom: 0; z-index: 2; margin: 0 -4px; padding: 4px 4px 10px; background: var(--surface); }
+.ec-title.sub .ec-title-actions > * { flex: none; }
+.ec-title-foot > .ec-btn.primary { flex: 2 1 0; }
+:root .ec-title .ec-title-settings { max-height: none; overflow: visible; background: none; border: 0; border-radius: 0; padding: 0; }
+
+/* a hold, a world in its list */
+.ec-colony-row > .ec-btn:first-child, .ec-world-row > .ec-btn:first-child { align-items: flex-start; text-align: left; }
+.ec-worldlist { display: flex; flex-direction: column; gap: 8px; }
+.ec-world-row { display: flex; gap: 8px; align-items: stretch; }
+.ec-world-row > .ec-btn:first-child { flex: 1 1 auto; min-width: 0; }
+.ec-world-row > .ec-world-del { flex: none; width: auto; min-width: 88px; }
+
+@media (orientation: landscape) and (max-height: 500px) {
+  :root .ec-title { padding-top: calc(var(--sa-t) + 10px); padding-bottom: calc(var(--sa-b) + 8px); }
+  :root .ec-title-col { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) 340px; grid-template-rows: auto 1fr auto; gap: 0 24px; align-items: start; }
+  :root .ec-title-head { grid-column: 1; grid-row: 1; align-self: start; }
+  .ec-title-mark { margin: 0; max-width: 270px; }
+  :root .ec-title:not(.sub) .ec-title-actions, :root .ec-title.first:not(.sub) .ec-title-actions { grid-column: 2; grid-row: 1 / span 2; align-self: center; margin: 0; }
+  :root .ec-title.first:not(.sub) .ec-title-pitch { grid-column: 2; grid-row: 1; align-self: end; margin: 0 0 8px; padding: 0; }
+  :root .ec-title.first:not(.sub) .ec-title-actions { grid-row: 2; align-self: start; }
+  :root .ec-title.first:not(.sub) .ec-title-col { grid-template-rows: 1fr 1.6fr auto; }
+  :root .ec-title-status { grid-column: 2; grid-row: 3; }
+  .ec-title:not(.sub) .ec-btn { min-height: 48px; }
+  :root[data-ec-text="130"] .ec-title:not(.sub) .ec-title-pair .ec-btn-sub { display: none; }   /* the largest text: the names alone, so the menu fits the height */
+  :root .ec-title.sub .ec-title-col { grid-template-columns: 210px minmax(0, 1fr); }
+  :root .ec-title.sub .ec-title-actions { grid-column: 2; grid-row: 1 / span 2; max-height: 100%; align-self: center; margin: 0 4px; }
+  :root .ec-title.sub .ec-title-col { grid-template-rows: auto minmax(0, 1fr) auto; }
+}
+
+/* ---- the full pages (a world being made, its map, a page of the guide): the age's bar on top, its trim under it ---- */
+.ec-embark { position: absolute; inset: 0; z-index: 8; display: flex; flex-direction: column; box-sizing: border-box; overflow: hidden; background: var(--surface); color: var(--text); }
+.ec-embark-bar, :root .ec-gd-page > .ec-gd-head {
+  position: relative; z-index: 2; flex: none; display: flex; align-items: center; gap: 8px; min-height: calc(var(--sa-t) + 58px);
+  padding: calc(var(--sa-t) + 5px) calc(var(--sa-r) + 8px) calc(5px + var(--px-e-trim-h, 6px)) calc(var(--sa-l) + 8px);
+  background: var(--px-e-trim, none) 0 100% / var(--px-e-trim-w) var(--px-e-trim-h) repeat-x, linear-gradient(rgb(var(--ground-rgb) / 0.2), rgb(var(--ground-rgb) / 0.5)), var(--px-e-wall, none) 0 100% / var(--px-e-wall-w) var(--px-e-wall-h) repeat, var(--surface);
+  image-rendering: pixelated;
+}
+.ec-embark .ec-ibtn { flex: none; min-width: 44px; min-height: 44px; font-size: var(--fs-3); font-weight: 650; }
+.ec-embark-ic { display: inline-flex; width: 20px; height: 20px; }
+.ec-embark-bar .ec-title-h { flex: 1 1 auto; }
+.ec-embark-where { flex: 0 1 auto; min-width: 0; display: flex; flex-direction: column; }
+.ec-embark-name { font-size: var(--fs-3); font-weight: 700; color: var(--brass-hi); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ec-embark-year { font-size: var(--fs-1); color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ec-embark.side .ec-embark-where { flex: 0 0 auto; max-width: 30%; }
+.ec-embark-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; touch-action: pan-y; display: flex; flex-direction: column; gap: 6px; padding: 10px calc(var(--sa-r) + 12px) 10px calc(var(--sa-l) + 12px); }
+.ec-embark-foot { flex: none; padding: 8px calc(var(--sa-r) + 12px) calc(var(--sa-b) + 10px) calc(var(--sa-l) + 12px); background: linear-gradient(var(--line-soft), var(--line-soft)) 0 0 / 100% 2px no-repeat, var(--surface-2); }
+.ec-embark-line { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.ec-embark-lab { flex: 0 0 calc(76px * var(--ts)); font-size: var(--fs-2); color: var(--dim); overflow-wrap: anywhere; }
+.ec-embark-line > .ec-title-input { flex: 1 1 auto; min-width: 0; margin: 0; }
+.ec-embark-line > .ec-seg { flex: 1 1 auto; min-width: 0; margin: 0; }
+.ec-embark-line > .ec-seg > .ec-seg-b { flex: 1 1 auto; white-space: nowrap; }
+.ec-embark-what { margin: -4px 0 2px calc(76px * var(--ts) + 8px); }
+.ec-embark.side .ec-embark-body, .ec-embark.side .ec-embark-foot { padding-left: calc(var(--sa-l) + max(12px, 50vw - 330px)); padding-right: calc(var(--sa-r) + max(12px, 50vw - 330px)); }
+
+/* a line to write on is cut into the board, as every tray is */
+:root :is(.ec-copybox, .ec-gd-search, .ec-band-anc) { font-family: inherit; background: var(--well); border: 2px solid var(--edge); border-radius: var(--r-sm); box-shadow: inset 0 2px 0 rgba(0, 0, 0, 0.3), 0 1px 0 rgb(var(--hi-rgb) / 0.14); }
+
+/* the land forming, the years going by */
+.ec-gen { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: 22px; padding: calc(var(--sa-t) + 12px) calc(var(--sa-r) + 16px) calc(var(--sa-b) + 12px) calc(var(--sa-l) + 16px); }
+.ec-gen-cv { flex: none; align-self: center; image-rendering: pixelated; box-sizing: border-box; background: #1c2a3c; border: 1px solid transparent; border-image: var(--px-e-panel) var(--px-e-panel-slice) / var(--px-e-panel-w) / 5px repeat; }
+.ec-gen-text { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.ec-gen-phase { margin: 0; font-size: var(--fs-3); color: var(--text); }
+.ec-gen-line { display: flex; align-items: center; gap: 8px; }
+.ec-gen-track { flex: 1 1 auto; height: 16px; overflow: hidden; background: var(--well); border: 2px solid var(--edge); box-shadow: 0 1px 0 rgb(var(--hi-rgb) / 0.14); }
+.ec-gen-fill { height: 100%; background: linear-gradient(var(--brass-hi) 0 3px, var(--ember) 3px); }
+.ec-gen-pct { flex: 0 0 auto; min-width: 48px; text-align: right; font-size: var(--fs-2); color: var(--dim); }
+:root .ec-gen-cancel { flex: none; align-self: flex-end; width: auto; min-width: 120px; min-height: 48px; }
+.ec-embark.side .ec-gen { flex-direction: row; align-items: center; }
+.ec-embark.side .ec-gen-text { flex: 1 1 auto; }
+
+/* the map with its sheet: a beam above it upright, a post beside it sideways */
+.ec-embark-main { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+/* The world map (worldmap.js): the layers' keys and the legend on the page's own dark wood, then the sea to the edges.
+   Its keys are opaque, so a marker never shows through. */
+.ec-wmap { position: relative; display: flex; flex-direction: column; width: 100%; height: 100%; min-height: 0; overflow: hidden; background: var(--well); }
+.ec-wmap-chips { display: flex; flex: none; gap: 6px; padding: 4px 8px; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+.ec-wmap-chip { flex: none; min-width: 44px; height: 44px; padding: 0 12px; font-size: var(--fs-2); font-weight: 600; white-space: nowrap; }
+.ec-wmap-legrow { display: flex; flex: none; align-items: flex-start; min-width: 0; }
+.ec-wmap-legend { display: flex; flex: 1 1 auto; align-items: center; gap: 8px; min-width: 0; min-height: 20px; padding: 0 12px 4px; overflow-x: auto; overflow-y: hidden; scrollbar-width: none;
+  color: var(--dim); font-size: var(--fs-1); white-space: nowrap; }
+.ec-wmap-stage { position: relative; flex: 1 1 auto; min-height: 0; overflow: hidden; touch-action: none; }
+.ec-wmap-cv { position: absolute; left: 0; top: 0; touch-action: none; image-rendering: pixelated; outline: none; }
+.ec-wmap-live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.ec-wmap-hint { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); padding: 4px 12px; border: 1px solid var(--edge); background: var(--surface); color: var(--text); font-size: var(--fs-1);
+  pointer-events: none; white-space: nowrap; }
+.ec-wmap-hint[hidden] { display: none; }
+.ec-wmap-zoom { position: absolute; left: 8px; bottom: 8px; display: flex; gap: 6px; }
+.ec-wmap-zoom .ec-wmap-zb { width: 44px; font-size: var(--fs-3); font-weight: 650; opacity: 1; }
+.ec-wmap-zoom .ec-wmap-zb[data-act="wm-fit"] { width: 56px; }
+.ec-embark-map { position: relative; flex: 1 1 auto; min-width: 0; min-height: 0; overflow: hidden; }
+.ec-embark-panel {
+  flex: 0 0 auto; max-height: 58%; min-width: 0; min-height: 0; overflow: hidden; display: flex; flex-direction: column; gap: 8px; box-sizing: border-box;
+  padding: 8px calc(var(--sa-r) + 12px) calc(var(--sa-b) + 10px) calc(var(--sa-l) + 12px); background: var(--surface);
+  border: 0 solid transparent; border-top-width: var(--beam); border-image: var(--px-e-beam) var(--px-e-beam-n) 0 0 0 / var(--beam) 0 0 0 repeat;
+}
+.ec-embark-panel.band { max-height: 68%; }   /* the map keeps a usable third */
+.ec-embark.side .ec-embark-main { flex-direction: row; }
+.ec-embark.side .ec-embark-panel { flex: 0 0 45%; max-height: none; padding-left: 10px; border-width: 0 0 0 var(--beam); border-image: var(--px-e-beamV) 0 0 0 var(--px-e-beamV-n) / 0 0 0 var(--beam) repeat; }
+.ec-embark.side .ec-embark-panel.band { flex-basis: 56%; }   /* the people's cards and the steppers get more width */
+.ec-found-veil { position: absolute; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; padding: 16px; text-align: center; background: rgba(12, 9, 14, 0.78); color: var(--brass-hi); font-size: var(--fs-4); font-weight: 700; }
+
+/* a row that is one of several choices: the chosen one lit */
+:root .ec-btn[role="radio"].on { --fr: var(--px-e-btn-on); background: var(--sel); }
+:root .ec-btn[role="radio"].on .ec-btn-label { color: var(--brass-hi); }
+
+/* ---- the region card ---- */
+.ec-rc-grid { display: grid; grid-template-columns: repeat(3, 72px); grid-template-rows: repeat(3, 72px); gap: 3px; align-self: center; flex: none; padding: 3px; background: var(--edge); }
+.ec-rc-cell { position: relative; width: 72px; height: 72px; overflow: hidden; }
+.ec-rc-cell canvas, .ec-rc-big canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
+.ec-rc-cell.on::after { content: ""; position: absolute; inset: 0; border: 3px solid var(--brass-hi); box-shadow: inset 0 0 0 2px var(--edge); }
+.ec-rc-big { align-self: center; flex: none; width: 100%; max-width: 256px; aspect-ratio: 1; box-shadow: 0 0 0 3px var(--edge); }
+.ec-rc-sizes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+.ec-rc-size { min-height: 44px; min-width: 0; padding: 0 4px; }
+.ec-rc-size .ec-btn-label { font-size: var(--fs-2); }
+.ec-rc-switch { flex: none; flex-direction: row; justify-content: flex-start; gap: 12px; padding: 6px 12px; text-align: left; }
+.ec-rc-switch[aria-checked="true"] .ec-switch i { left: 20px; background-color: var(--brass-hi); }
+.ec-rc-swt { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; min-width: 0; }
+
+/* ---- the band: whom to bring and what to carry ---- */
+.ec-band-head { flex: none; display: flex; align-items: center; gap: 8px; }
+.ec-band-tabs { flex: 1 1 auto; min-width: 0; margin: 0; }
+.ec-band-tabs > .ec-seg-b { flex: 1 1 auto; padding: 0 4px; white-space: nowrap; }
+.ec-band-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; touch-action: pan-y; display: flex; flex-direction: column; gap: 8px; }
+.ec-band-foot { flex: none; display: flex; gap: 8px; }
+.ec-band-foot > .ec-btn { flex: 1 1 0; min-width: 0; min-height: 52px; }
+.ec-embark.side .ec-band-foot > .ec-btn { min-height: 44px; padding: 2px 8px; }
+.ec-embark.side .ec-band-foot .ec-btn-label { font-size: var(--fs-3); line-height: 1.15; }
+.ec-start-row { align-items: flex-start; text-align: left; min-height: 56px; }
+.ec-liege-row { flex-direction: row; align-items: flex-start; justify-content: flex-start; gap: 10px; text-align: left; }
+.ec-liege-t { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.ec-new-tag { display: inline-block; margin-left: 6px; padding: 0 7px; font-size: var(--fs-1); font-weight: 700; color: var(--on-primary); background: var(--brass-hi); vertical-align: middle; }
+.ec-band-card { flex: none; display: flex; flex-direction: column; gap: 8px; padding: 10px; border: 1px solid transparent; border-image: var(--px-e-btn) var(--px-e-btn-slice) / var(--px-e-btn-w) repeat; border-radius: var(--r-md); background: var(--surface-2); }
+.ec-band-face { flex: none; width: 64px; height: 64px; image-rendering: pixelated; box-shadow: 0 0 0 2px var(--edge), 0 0 0 3px rgb(var(--brass-rgb) / 0.6); margin: 3px; }
+.ec-band-name { width: 100%; min-width: 0; min-height: 44px; margin: 0; box-sizing: border-box; font-weight: 650; }
+.ec-band-anc { flex: 1 1 auto; width: auto; min-width: 120px; min-height: 44px; padding: 0 8px; font-size: max(16px, var(--fs-3)); color: var(--text); }
+.ec-band-reroll, .ec-band-reset { flex: none; width: auto; min-width: 88px; min-height: 44px; }
+.ec-band-budget-bar { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 8px; padding-bottom: 6px; background: var(--surface); }
+.ec-band-budget { flex: 1 1 auto; margin: 0; font-size: var(--fs-2); color: var(--text); }
+.ec-band-group { margin: 6px 0 0; padding-bottom: 3px; font-size: var(--fs-2); color: var(--brass-hi); background: linear-gradient(var(--line-soft), var(--line-soft)) 0 100% / 100% 1px no-repeat; }
+.ec-sup-row { flex: none; display: flex; align-items: center; gap: 8px; min-height: 48px; }
+.ec-sup-art { flex: none; display: grid; place-items: center; width: 40px; height: 40px; background: var(--well); box-shadow: inset 0 0 0 2px var(--edge); color: var(--dim); }
+.ec-sup-row.none .ec-sup-art { opacity: 0.55; }
+.ec-sup-t { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
+.ec-sup-name { font-size: var(--fs-2); color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ec-sup-each { font-size: var(--fs-1); color: var(--dim); }
+.ec-sup-n { min-width: 36px; text-align: center; font-size: var(--fs-3); font-weight: 700; }
+.ec-sup-row.none .ec-sup-n { color: var(--faint); font-weight: 500; }
+
+/* ---- the guide's full page ---- */
+:root .ec-gd-page { background: var(--surface); padding: 0; }
+:root .ec-gd-page > .ec-gd-body { padding: 8px calc(var(--sa-r) + 12px) calc(var(--sa-b) + 12px) calc(var(--sa-l) + 12px); }
+
+/* its lists: the same plates as everywhere; the picture of a row in a small dark tray */
+:root[data-era] .ec-gd-chip { --fr: var(--px-e-btn); background: var(--surface-2); border: 1px solid transparent; border-image: var(--fr) var(--px-e-btn-slice) / var(--px-e-btn-w) repeat; }
+:root[data-era] .ec-gd-chip.on { --fr: var(--px-e-btn-on); background: var(--sel); color: var(--brass-hi); }
+:root .ec-gd-gh { font-size: var(--fs-2); letter-spacing: 0; text-transform: none; padding-bottom: 4px; background: linear-gradient(var(--line-soft), var(--line-soft)) 0 100% / 100% 2px no-repeat; }
+:root :is(.ec-gd-art, .ec-hero-art) { border: 0; border-radius: 0; box-shadow: inset 0 0 0 2px var(--edge); }
+:root[data-era] .ec-gd-more { --fr: var(--px-e-btn); border: 1px solid transparent; border-image: var(--fr) var(--px-e-btn-slice) / var(--px-e-btn-w) repeat; }
+
+/* the page on the five ages */
+.ec-age b { font-size: var(--fs-4); }
+.ec-ages { display: grid; gap: 12px; margin: 6px 4px 10px; }
+.ec-age { display: flex; flex-direction: column; justify-content: center; gap: 1px; min-height: 58px; padding: 6px 14px; font-size: var(--fs-2); color: #fff3d8; text-shadow: 0 1px 0 #000, 0 0 3px #000;
+  background: linear-gradient(rgba(12, 8, 12, 0.52), rgba(12, 8, 12, 0.52)), var(--px-e-wall) 0 0 / var(--px-e-wall-w) var(--px-e-wall-h) repeat; image-rendering: pixelated;
+  border: 1px solid transparent; border-image: var(--px-e-panel) var(--px-e-panel-slice) / var(--px-e-panel-w) / 4px repeat; }
+
+/* ---- the first steps ---- */
+.ec-coach > .ec-guide-x { justify-self: end; margin-right: 6px; }
+:root .ec-guide.small { padding: 0; border: 0; border-image: none; background: none; box-shadow: none; }   /* folded, the count alone wears a frame */
+
+/* ---- a fallen hold: its card on the title and the last screen ---- */
+:root .ec-fallen { padding: 10px; border: 1px solid transparent; border-image: var(--px-e-btn) var(--px-e-btn-slice) / var(--px-e-btn-w) repeat; border-radius: 0; background: var(--surface-2); box-shadow: none; filter: saturate(0.55); }
+.ec-fallen-tag { letter-spacing: 0; text-transform: none; }
+:root[data-era] .ec-fallen-b { --fr: var(--px-e-btn); border: 1px solid transparent; border-image: var(--fr) var(--px-e-btn-slice) / var(--px-e-btn-w) repeat; border-radius: 0; background: var(--raised); box-shadow: none; }
+:root[data-era] .ec-fallen-b.bad { --fr: var(--px-e-btn-bad); }
+.ec-cold-ic { flex: none; display: grid; place-items: center; width: 56px; height: 56px; background: var(--well); box-shadow: inset 0 0 0 2px var(--edge); }

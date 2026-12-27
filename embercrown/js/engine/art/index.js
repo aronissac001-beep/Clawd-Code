@@ -31,6 +31,7 @@ import { trackMask, LINE } from '../../game/work/carts.js';
 import * as SP from '../sprites.js';
 import { fireCold } from '../render/kit.js';
 import { PAL, RAMP, rampOf } from './palette.js';
+import { kinRampOf } from './kindled.js';   // the Kindled look
 import { bake, Px, NPX, pixelRim, peek } from './pixel.js';
 import { TRACK_PARTS } from './vertical.js';
 import { MACH_PARTS, MACH_TOP, installMachines2 } from './machines2.js';   // v0.10.1 MART (machines at work)
@@ -43,12 +44,12 @@ import { WARE_PARTS, WARE_TOP } from './items2.js';
 import { WATER_PARTS, WATER_TOP } from './water.js';   // WATER track: the mist fountains
 import { ART, KIT_PARTS, artMeta, tintOf, familyOf, STONE_IDS, STONE_LOOK, ORE_LOOK } from './keys.js';
 import { PARTS, TOP, WH, WHP, FLAME_AT as FLAME_AT1, flame, flameSprite, bucketOf, weatherOf } from './kit.js';
-import { PARTS2, TOP2, FLAME_AT2, SMOKE_AT2, SWAY_KEYS, swayFrame, TURN_KEYS, turnFrame } from './kit2.js';
+import { PARTS2, TOP2, KEY_TOP, FLAME_AT2, SMOKE_AT2, SWAY_KEYS, swayFrame, TURN_KEYS, turnFrame } from './kit2.js';
 import { PEOPLE_PARTS, colonistSprite, downedSprite, drawColonist, toolOfJob, carryOf, selectRing, restFrame, FRAME, CW, CH, CAX, CAY } from './people.js';
 import { treeArt, stumpArt, logArt, tuftArt, speciesOf } from './trees.js';
 import { foeSprite, animalSprite, treeSprite, bushSprite, cropSprite, stageOf } from './beings.js';
 import { MARK_PARTS, markSprite, zoneSprite, ghostSprite, pipSprite, stripeSprite, previewSprite, pixelPath, drawDesigMark, drawZoneTile, zoneTint, drawPip, drawRaidBlob, edgeMarker, PATH_ROUTE, DESIG_MARKS } from './marks.js';
-import { paintGround, paintRockTile, paintMinedFloor, paintOreGlint, paintFloorTile, paintPileMark, paintSurfaceTile, paintShadowN, paintBlight, paintShimmer, rockColour, floorColour, terrainColour } from './ground.js';
+import { paintGround, paintRockTile, paintMinedFloor, paintOreGlint, paintFloorTile, paintPileMark, paintSurfaceTile, paintCreep, paintShadowN, paintBlight, paintShimmer, rockColour, floorColour, terrainColour } from './ground.js';
 
 export { paintGround, paintRockTile, paintMinedFloor, paintOreGlint, paintFloorTile, paintPileMark, paintSurfaceTile, rockColour, floorColour, terrainColour };
 export { treeArt, stumpArt, logArt, tuftArt, speciesOf };
@@ -57,10 +58,10 @@ export { markSprite, zoneSprite, ghostSprite, pipSprite, stripeSprite, previewSp
 
 const T = TILE;
 const FLAME_AT = { ...FLAME_AT1, ...FLAME_AT2 };
-const topOf = (base) => TOP[base] ?? TOP2[base] ?? WARE_TOP[base] ?? WATER_TOP[base] ?? MACH_TOP[base] ?? FLOW3_TOP[base] ?? MODERN_TOP[base] ?? 8;
+const topOf = (base, key) => KEY_TOP[key] ?? TOP[base] ?? TOP2[base] ?? WARE_TOP[base] ?? WATER_TOP[base] ?? MACH_TOP[base] ?? FLOW3_TOP[base] ?? MODERN_TOP[base] ?? 8;
 const M = 2; // sprite margin (px) around the footprint (outlines, shadows)
 /** Terrain painters for render/terrain.js (installed by useArtKit; not tile-art hooks). */
-export const GROUND_ART = Object.freeze({ surface: paintSurfaceTile, shadowN: paintShadowN, blight: paintBlight, shimmer: paintShimmer, colour: terrainColour });
+export const GROUND_ART = Object.freeze({ surface: paintSurfaceTile, creep: paintCreep, shadowN: paintShadowN, blight: paintBlight, shimmer: paintShimmer, colour: terrainColour });
 
 // Ground and creature parts drawn by the other modules, listed here so every KIT_PART has a drawer.
 const groundIn = (p, key, o) => { const g = p.g; g.save(); g.translate(p.ox, p.oy); g.scale(1 / NPX, 1 / NPX); paintGround(g, key, 0, 0, o); g.restore(); p.fs = null; };
@@ -105,6 +106,7 @@ function famFor(meta, mat) {
 /** The palette ramp a key draws with for material mat. */
 function rampFor(meta, mat) {
   const fam = famFor(meta, mat);
+  if (meta.base !== 'wallblock') return kinRampOf(meta.tint === 'mat' || (meta.tint === 'wood' && mat) || (meta.tint === 'stone' && mat && familyOf(mat, 'stone') !== 'wood') ? mat : null, fam);
   // a stone piece stays stone when the first thing carried to it was wood (a mason's bench, a quarry)
   if (meta.tint === 'mat' || (meta.tint === 'wood' && mat) || (meta.tint === 'stone' && mat && familyOf(mat, 'stone') !== 'wood')) return rampOf(mat, fam);
   return fam === 'stone' ? RAMP.granite : fam === 'metal' ? RAMP.iron : RAMP.wood;
@@ -136,7 +138,7 @@ export function kitSprite(key, scale, o = {}) {
   const sk = spriteKey(key, o.mat, vn), hit = peek(sk);
   if (hit) return hit;
   const [fw, fh] = meta.kind === 'item' ? [1, 1] : footOf(key, rot);
-  const Wd = fw * 16, Hd = fh * 16, top = topOf(meta.base);
+  const Wd = fw * 16, Hd = fh * 16, top = topOf(meta.base, key);
   const wall = meta.base === 'wallblock';
   const skip = wall ? (x, y) => ((mask & 2) && x >= M + Wd) || ((mask & 8) && x < M) || ((mask & 1) && y < M + top - WHP) || ((mask & 4) && y >= M + top + Hd) : null;
   const sp = bake(sk, Wd + M * 2, Hd + top + M * 2, M, M + top, (p) => {
@@ -146,7 +148,7 @@ export function kitSprite(key, scale, o = {}) {
     po.fam = famFor(meta, o.mat); po.r = rampFor(meta, o.mat); po.tint = resolveTint(meta, o.mat); po.key = key;
     ALL_PARTS[meta.base](q, po);
     for (const pp of meta.props) if (pp !== 'flame') { q.fs = null; ALL_PARTS[pp](q, po); }
-  }, wall ? { skip, after: (p) => { if (!(mask & 4)) { p.dither(M, M + top + Hd + 1, Wd, 1, PAL.ink, 8); } } } : null);
+  }, wall ? { plain: true, skip, after: (p) => { if (!(mask & 4)) { p.dither(M, M + top + Hd + 1, Wd, 1, PAL.ink, 8); } } } : null);
   sp.k = sk;
   return sp;
 }
@@ -190,7 +192,7 @@ function doorOpen(s, b) {
 /** Bed blanket colour (by building id) and the stone joint pattern of walls (by tile). */
 // W7.3: walls also carry a weathering level 0-3 (kit.js weatherOf, by tile only) in bits 1-2
 const WEATHERED = new Set(['wall', 'mortarwall', 'panel_wall', 'palisade', 'rwall', 'embrasure', 'window']);
-const variantOf = (b) => (b.def === 'bed' ? b.id & 3 : ((b.x * 7 + b.y * 3) & 1) | (WEATHERED.has(b.def) ? weatherOf(b) << 1 : 0));
+const variantOf = (b) => (b.def === 'bed' ? b.id & 3 : b.def === 'shelf' ? (b.x + b.y * 2) & 3 : ((b.x * 7 + b.y * 3) & 1) | (WEATHERED.has(b.def) ? weatherOf(b) << 1 : 0));
 
 /** Pixel scaffold over a frame being built (w tiles wide): poles, a cross brace and a plank. */
 export function scaffoldSprite(w = 1) {
@@ -221,9 +223,21 @@ export function entryFor(defId, key, getState) {
   const flameAt = FLAME_AT[key];
   const o = { mat: null, rot: 0, mask: 0, open: false, v: 0, n: 0, cold: false };
   const fo = { W: 0, H: 0 };
+  /** b's sprite as it stands now. */
+  const pose = (b, ctx, st) => {
+    o.mat = b.mat; o.rot = b.rot | 0; o.open = DOORISH.has(b.def) ? doorOpen(st, b) : b.def === 'liftbridge' && !!st && bridgeRaised(st, b); o.v = variantOf(b);
+    o.n = SWAY_KEYS.has(key) ? swayFrame(ctx.time, b.x, b.y, !!ctx.reduceMotion) // W7.3 banner sway frame
+      : TURN_KEYS.has(key) ? turnFrame(ctx.time, b.x, b.y, !!ctx.reduceMotion || b.st !== 'done') : 0; // C8.6 turning drive parts
+    o.mask = WALLISH.has(b.def) ? wallMask(st, b) : LINE_SET.has(b.def) ? trackMask(st, b) : 0;
+    // a fire that is out (no fuel, or the ruin of a fallen hold) shows ash and no flame
+    o.cold = !!flameAt && b.st === 'done' && fireCold(st, b);
+    return kitSprite(key, ctx.scale, o);
+  };
   return {
     key, size: Math.max(size[0], size[1]), w: size[0], h: size[1],
     sprite: null,
+    /** What hides whoever stands behind b (render/entities.js cut): its sprite; null for a floor. */
+    shape: (b, ctx) => (isFloor ? null : pose(b, ctx, ctx.state || (getState && getState()) || null)),
     draw(g, b, ctx, s) {
       const st = s || ctx.state || (getState && getState()) || null;
       const x = b.x * T, y = b.y * T;
@@ -234,13 +248,7 @@ export function entryFor(defId, key, getState) {
         if (b.st === 'frame') { g.fillStyle = PAL.ink; g.fillRect(x, y + T - laid - NPX, T, NPX); drawProgress(g, x + T / 2, y + 6, pr); }
         return;
       }
-      o.mat = b.mat; o.rot = b.rot | 0; o.open = DOORISH.has(b.def) ? doorOpen(st, b) : b.def === 'liftbridge' && !!st && bridgeRaised(st, b); o.v = variantOf(b);
-      o.n = SWAY_KEYS.has(key) ? swayFrame(ctx.time, b.x, b.y, !!ctx.reduceMotion) // W7.3 banner sway frame
-        : TURN_KEYS.has(key) ? turnFrame(ctx.time, b.x, b.y, !!ctx.reduceMotion || b.st !== 'done') : 0; // C8.6 turning drive parts
-      o.mask = WALLISH.has(b.def) ? wallMask(st, b) : LINE_SET.has(b.def) ? trackMask(st, b) : 0;
-      // a fire that is out (no fuel, or the ruin of a fallen hold) shows ash and no flame
-      o.cold = !!flameAt && b.st === 'done' && fireCold(st, b);
-      const sp = kitSprite(key, ctx.scale, o);
+      const sp = pose(b, ctx, st);
       if (!sp) return;
       const dx = x - sp.ax, dy = y - sp.ay;
       if (b.st === 'frame') {
@@ -259,7 +267,6 @@ export function entryFor(defId, key, getState) {
     },
   };
 }
-/** How far building b's picture stands up over the top of its footprint, in world units (the selection frame goes round it). */
 const STANDS = new Map(), LAID = new Map(), STILL = Object.freeze({ bld: [], col: [], tick: 0, L: {}, rt: {} });   // LAID: the entry each key was registered with last
 /** The first row of canvas c with something in it (its height when there is none). */
 function firstRow(c) {
@@ -267,6 +274,24 @@ function firstRow(c) {
   let k = 3; while (k < a.length && a[k] < 128) k += 4;
   return Math.min(c.height, (k >> 2) / c.width | 0);
 }
+const OUTLINE = new Map(), OVER = 48;   // how far a piece with a drawer of its own may reach above its kit sprite
+/**
+ * The picture of a piece with a drawer of its own (the alchemist's glass, a boiler's stack): drawn once, unlit and at rest,
+ * by its registered entry e. A sprite record at 1 px a world unit (ax, ay as kitSprite); null without a canvas.
+ */
+export function outlineOf(b, e) {
+  const d = CONTENT.get('structure', b.def), key = d && ART[d.art] ? d.art : `struct.${b.def}`;
+  if (!e || !ART[key] || typeof document === 'undefined') return null;
+  const id = `${b.def}:${b.rot & 3}`, was = OUTLINE.get(id);
+  if (was !== undefined) return was;
+  const sp = kitSprite(key, 2, { rot: b.rot | 0 }), c = document.createElement('canvas'), g = (c.width = sp.w, c.height = sp.h + OVER, c.getContext('2d'));
+  let out = null;
+  g.imageSmoothingEnabled = false; g.translate(sp.ax, sp.ay + OVER);
+  try { e.draw(g, { ...b, x: 0, y: 0, z: -1, st: 'done' }, { time: 0, scale: 2, reduceMotion: true, state: STILL }, STILL); out = { c, w: c.width, h: c.height, ax: sp.ax, ay: sp.ay + OVER }; } catch (_) { /* the kit's sprite stands in */ }
+  OUTLINE.set(id, out);
+  return out;
+}
+/** How far building b's picture stands up over the top of its footprint, in world units (the selection frame goes round it). */
 export function standsOver(b) {
   const d = CONTENT.get('structure', b.def), key = d && ART[d.art] ? d.art : `struct.${b.def}`;
   if (!ART[key] || ART[key].kind !== 'struct') return 0;
@@ -274,11 +299,8 @@ export function standsOver(b) {
   if (was !== undefined) return was;
   const sp = kitSprite(key, 2, { rot: b.rot | 0 }), e = LAID.get(b.def) || LAID.get(d.art);
   let up = Math.max(0, sp.ay - firstRow(sp.c) * NPX);
-  if (e && e.own && typeof document !== 'undefined') {   // its own drawer (the alchemist's glass, a boiler's stack) may reach higher than the kit's piece
-    const M = 48, c = document.createElement('canvas'), g = (c.width = sp.w, c.height = sp.ay + M, c.getContext('2d'));
-    g.imageSmoothingEnabled = false; g.translate(sp.ax, sp.ay + M);
-    try { e.draw(g, { ...b, x: 0, y: 0, z: -1, st: 'done' }, { time: 0, scale: 2, reduceMotion: true, state: STILL }, STILL); up = Math.max(up, sp.ay + M - firstRow(c)); } catch (_) { /* the kit's height stands */ }
-  }
+  const own = e && e.own ? outlineOf(b, e) : null;   // its own drawer may reach higher than the kit's piece
+  if (own) up = Math.max(up, own.ay - firstRow(own.c));
   STANDS.set(id, up);
   return up;
 }

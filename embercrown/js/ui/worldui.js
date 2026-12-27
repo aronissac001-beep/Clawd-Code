@@ -61,6 +61,8 @@ export const worldKeys = (s) => {
 /** UI memory (never saved): the last tab (null: the first tab), the Annals filter, the Map's selection. */
 const mem = { tab: null, annals: t('worldui.years'), select: null };
 const tabLabel = (k) => (k === 'map' ? WT.tabMap : k === 'peoples' ? PT.tab : k === PACTS_KEY ? PACTS_TEXT.tab : k === 'districts' ? DISTRICTS_TEXT.tab : t('world.tab.' + k));   // t-keys: world.tab.*
+/** The picture over each tab's name. */
+const TAB_IC = Object.freeze({ map: 'map', annals: 'book', peoples: 'pop', letters: 'export', dead: 'ruin', factions: 'banner', [ROADS_KEY]: 'merchant', [PACTS_KEY]: 'relic', districts: 'house' });
 let liveMap = null;
 const dropMap = () => { if (liveMap) { try { liveMap.destroy(); } catch (_) { /* gone */ } liveMap = null; } };
 /** The open map (tests, the bench): its worldmap.js handle, or null. */
@@ -98,7 +100,7 @@ export function openWorld(ctx, tab = null, opt = {}) {
     else if (k === 'factions') { if (S2) factionsBlock(box, ctx, true); else box.append(h('p.ec-note', { text: t('world.factions.later') })); }
     else if (k === 'dead') deadPanel(box, ctx.s, ctx);
     else annalsView(box, ctx.s, ctx, annals);
-  }, { tabs: labels, tab: tabLabel(k0), crumb: () => t('world.title'), intro, onClose: dropMap, detent: k0 === 'map' || k0 === 'peoples' ? 'large' : undefined });
+  }, { tabs: labels, tabIcons: keys.map((k) => TAB_IC[k]), tab: tabLabel(k0), crumb: () => t('world.title'), intro, onClose: dropMap, detent: k0 === 'map' || k0 === 'peoples' ? 'large' : undefined });
 }
 
 // ---- Map (W3.2; W3.9: pins, routes, wars, Neighbours and News) -------------------------------------------------
@@ -143,6 +145,7 @@ function mapTab(el, ctx, showSite) {
   };
   const mark = (rx, ry) => { mem.select = { rx, ry }; liveMap.select(rx, ry, { reveal: false }); liveMap.setMatches(rx === home.rx && ry === home.ry ? [] : [{ rx, ry }]); say(rx, ry); };
   liveMap = createWorldMap(host, realm, { atlas: keptAtlas(realm), readOnly: true, home, chips: true, settings: () => (ctx.settings ? ctx.settings() : {}), onPeek: (rx, ry) => mark(rx, ry) });
+  if (document.body.classList.contains('land')) liveMap.setInset({ l: 140 });   // sideways the legend stands on the left (style.css): the map fits beside it
   // C1.7: the hosts someone has seen, as tokens on the road still ahead of them (none before they are seen)
   let hosts = { pins: [], routes: [] };
   try { hosts = roadMarks(s); } catch (_) { hosts = { pins: [], routes: [] }; }

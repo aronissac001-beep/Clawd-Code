@@ -227,7 +227,7 @@ export class CritterLayer {
         case CK.PERCH: if (isGround(t) && open && this.clearBelow(s, tx, ty) && !this.near(s, tx * T + 16, ty * T + 16, 96)) return i; break;
         case CK.HERON: if (isWet(t) && open && this.clearBelow(s, tx, ty) && !this.near(s, tx * T + 16, ty * T + 16, 128)) return i; break;
         case CK.FIREFLY: if (isGreen(t) && open) return i; break;
-        case CK.FISH: if (isWater(t)) return i; break;
+        case CK.FISH: if (isWater(t) && !(s.rt && s.rt.occ && s.rt.occ[i] >= 0)) return i; break;   // not on a bridge
         case CK.FROG: if (isWet(t) && this.clearBelow(s, tx, ty) && !this.near(s, tx * T + 16, ty * T + 16, 64)) return i; break;
         case CK.BAT: if (t === TER.ROCK && ty > 0 && isFloor(L.terrain[i + W]) && L.roof[i + W] === ROOF.OPEN) return i; break;
         case CK.CRICKET: if (isFloor(t) && !isWater(t) && this.rockNext(L, tx, ty) && this.clearBelow(s, tx, ty)) return i; break;
@@ -480,14 +480,16 @@ export class CritterLayer {
     const L = this.s && this.s.L, tx = Math.floor(x / T), ty = Math.floor(y / T);
     return !!L && !!L.roof && tx >= 0 && ty >= 0 && tx < W && ty < H && L.roof[ty * W + tx] !== ROOF.OPEN;
   }
-  /** Ground shadows of what flies (under the entities). */
+  /** What lies on the ground, under the entities: the shadows of what flies and the rings where a fish rose. */
   drawShadows(g) {
     this.drawRuins(g);   // v0.8 CAV
+    this.st.drawn = this.st.moving = this.st.still = 0;
     if (!this.on || !this.st.live) return;
     if (!this.sheet && !(this.sheet = critterSheet())) return;
-    // the shadow frame is an ink checker (a baked 50 % dither): drawn opaque, no alpha state change per frame
+    // the shadow frame has its thin alpha baked in: no alpha state change per frame
     for (let i = 0; i < CRIT_MAX; i++) {
       const k = this.kind[i];
+      if (k === CK.FISH && this.inView(i, 24)) { this.blit(g, this.frameOf(i), Math.round(this.x[i] * 0.5), Math.round(this.y[i] * 0.5)); this.st.drawn++; this.st.moving++; continue; }
       if ((k !== CK.FLOCK && k !== CK.PERCH && k !== CK.HERON) || this.alt[i] < 8 || !this.inView(i, 16) || this.indoors(this.x[i], this.y[i])) continue;
       this.blit(g, CF.SHADOW, Math.round(this.x[i] * 0.5), Math.round(this.y[i] * 0.5));
     }
@@ -495,12 +497,11 @@ export class CritterLayer {
   /** The bodies (over the entities, under the darkness). */
   draw(g) {
     const st = this.st;
-    st.drawn = 0; st.moving = 0; st.still = 0;
     if (!this.on || !st.live) return;
     if (!this.sheet && !(this.sheet = critterSheet())) return;
     for (let i = 0; i < CRIT_MAX; i++) {
       const k = this.kind[i];
-      if (!k || EMISSIVE[k] || !this.inView(i, 24)) continue;
+      if (!k || k === CK.FISH || EMISSIVE[k] || !this.inView(i, 24)) continue;
       if (OUTDOOR[k] && this.indoors(this.x[i], this.y[i] - this.alt[i])) continue;
       this.blit(g, this.frameOf(i), Math.round(this.x[i] * 0.5), Math.round((this.y[i] - this.alt[i]) * 0.5));
       st.drawn++;

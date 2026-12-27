@@ -18,7 +18,7 @@ import { t } from './strings.js';
 import { nobles2On } from '../game/people/seizures.js';   // v0.8 NOB: the Demands list
 
 const ROW = { minHeight: '44px' };
-const CARD = { border: '1px solid var(--line-soft)', borderRadius: 'var(--r-lg)', padding: '10px 12px', margin: '10px 0', background: 'var(--surface-2)', boxShadow: 'var(--bevel)' };
+const CARD = { padding: '10px 12px', margin: '10px 0' };
 const MET = { color: 'var(--good)', fontWeight: '650' }, UNMET = { color: 'var(--bad-text)', fontWeight: '650' };
 /** What the Steward's add list offers (those the data has). */
 export const TARGET_KINDS = Object.freeze(['meal', 'finemeal', 'block', 'brick', 'cloth', 'bandage', 'ale']);

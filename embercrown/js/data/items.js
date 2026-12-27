@@ -430,7 +430,7 @@ export const DATA = {
     { id: 'circlet', name: 'Circlet', cat: 'art', stack: 1, mass: 1, value: 3200, mat: 'metal', slot: 'trinket', tags: ['unique', 'art', 'trade'], art: 'crown' },
     // ---- Trade goods ----
     { id: 'coins', name: 'Coins', cat: 'coins', stack: 500, mass: 0, value: 10, tags: ['trade'], art: 'gold', text: 'Struck silver and gold: what traders want.' },
-    { id: 'finepottery', name: 'Fine pottery', cat: 'goods', stack: 1, mass: 3, value: 260, tags: ['unique', 'trade'], art: 'crate', text: 'Glazed ware for traders; value by quality.' },
+    { id: 'finepottery', name: 'Glazed pottery', cat: 'goods', stack: 1, mass: 3, value: 260, tags: ['unique', 'trade'], art: 'crate', text: 'Glazed ware for traders; value by quality.' },
     { id: 'book', name: 'Book', cat: 'goods', stack: 1, mass: 2, value: 1000, tags: ['unique', 'trade'], art: 'book', text: 'A copied book: joy to read, and a trader\'s prize.' },
     { id: 'vials', name: 'Glass vials', cat: 'goods', stack: 25, mass: 1, value: 30, tags: ['trade'], art: 'eye', text: 'Traders pay well for clear glass.' },
     // ---- Corpses ----
@@ -575,15 +575,15 @@ export const DATA = {
   ],
   zonePreset: [
     { id: 'all', name: 'All', cats: ['raw', 'materials', 'food', 'medicine', 'apparel', 'weapons', 'armour', 'tools', 'furniture', 'art', 'gems', 'coins', 'goods'], pri: 1,
-      text: 'Takes everything except chunks and corpses.' },
-    { id: 'raw', name: 'Raw', cats: ['raw'], pri: 1, text: 'Wood, stone, ore and other raw goods.' },
-    { id: 'goods', name: 'Workshop goods', cats: ['materials', 'furniture', 'tools'], pri: 1, text: 'Blocks, ingots and furniture waiting to be installed.' },
-    { id: 'store', name: 'Food store', cats: ['food'], pri: 2, text: 'Food and drink, at higher priority.' },
+      text: 'All but chunks and corpses.' },
+    { id: 'raw', name: 'Raw', cats: ['raw'], pri: 1, text: 'Wood, stone, ore.' },
+    { id: 'goods', name: 'Workshop goods', cats: ['materials', 'furniture', 'tools'], pri: 1, text: 'Blocks, ingots, furniture.' },
+    { id: 'store', name: 'Food store', cats: ['food'], pri: 2, text: 'Food and drink, filled first.' },
     { id: 'armoury', name: 'Armoury', cats: ['weapons', 'armour', 'apparel'], pri: 1, text: 'Weapons, armour and clothes.' },
     { id: 'dump', name: 'Dump', cats: ['chunks', 'corpses'], pri: 0, text: 'Chunks and corpses, out of the way.' },
     // Stage 2
-    { id: 'medicine', name: 'Medicine', cats: ['medicine', 'herbs'], pri: 2, text: 'Herbs, bandages and salves, near the infirmary.' },
-    { id: 'valuables', name: 'Valuables', cats: ['gems', 'coins', 'art', 'goods'], pri: 1, text: 'Gems, coins, art and trade goods: keep them behind a door.' },
+    { id: 'medicine', name: 'Medicine', cats: ['medicine', 'herbs'], pri: 2, text: 'Herbs, bandages, salves.' },
+    { id: 'valuables', name: 'Valuables', cats: ['gems', 'coins', 'art', 'goods'], pri: 1, text: 'Gems, coins, art, trade goods.' },
   ],
   outfit: [
     { id: 'worker', name: 'Worker', allow: ['apparel', 'tools'] },

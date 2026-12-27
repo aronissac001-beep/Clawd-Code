@@ -12,7 +12,7 @@
 //   paintDim(g, tx, ty)              the 55% dark overlay on a tile that shows the level below
 //   paintLip(g, tx, ty, mask)        the 2 px cliff lip on the open-air sides that meet standing ground
 //                                    (mask: N 1, E 2, S 4, W 8)
-//   paintHatch(g, tx, ty)            the faint diagonal hatch of a floor with no ceiling on an underground level
+//   paintHatch(g, tx, ty)            a floor with no ceiling on an underground level: a breath of light from above
 //   paintVoid(g, tx, ty, band, air)  one unknown-rock tile in the band's void tint (air: seen through open air)
 //   voidPattern(g, band, air)        a repeat pattern of paintVoid in world units (32 per tile), for uniform chunks
 //   voidColour(band, air)            the flat colour of the tint (placeholder, minimap)
@@ -81,35 +81,37 @@ export function luminance(c) {
 export const MARKS = Object.freeze({ chevron: PAL.bone, chevron2: PAL.gold, lip: PAL.slate3 });
 
 // ---- tile painters -----------------------------------------------------------------------------------
-// Chevrons in 16 px art: ▲ is a 7 px wide, 4 px high wedge; ▼ its mirror; outlined in ink for any floor.
-function chevron(p, cx, cy, upward, c) {
-  for (let r = 0; r < 4; r++) {
-    const y = upward ? cy + r : cy + 3 - r, w = 1 + r * 2;
-    p.hl(cx - r - 1, y, w + 2, PAL.ink);
-  }
-  for (let r = 0; r < 3; r++) {
-    const y = upward ? cy + 1 + r : cy + 2 - r, w = 1 + r * 2;
-    p.hl(cx - r, y, w, c);
-  }
-}
 const STAIR_KEY = ['v:st:u', 'v:st:d', 'v:st:ud'];
-/** Steps and chevrons of a stair voxel. kind: TER.STAIR_U 17, STAIR_D 18, STAIR_UD 19. */
+// treads of cut stone, and a ramp of trodden earth: quieter than the arrow on them, which is what the eye should find
+const INK2 = '#1d1226', UP5 = ['#4b4550', '#5f5760', '#746a6e', '#897d7d', '#9f918b'], DOWN5 = ['#8f8380', '#726868', '#544d55', '#393441', '#231c30'];
+const UPR = ['#4c3b39', '#5e4a45', '#705a50', '#816a5c', '#927a69'], DOWNR = ['#84705f', '#6b5850', '#504142', '#372d35', '#231c2a'];
+/** A flight of five treads in a stone frame: they climb into the light, or sink into the dark. */
+function flight(p, x, w, shades) {
+  p.rect(x, 1, w, 15, INK2);
+  for (let s = 0; s < 5; s++) { const y = 13 - s * 3, c = shades[s]; p.rect(x + 1, y, w - 2, 2, c); p.hl(x + 1, y, w - 2, s < 4 && shades === UP5 ? UP5[s + 1] : c); }
+}
+/** A small gold (down) or pale (up) arrow on a dark plate, the same on every kind of stair and ramp. */
+function arrow(p, cx, cy, up) {
+  const c = up ? '#fff3d2' : '#fbbf45', rows = up ? [0, 1, 2, 3, 1, 1] : [1, 1, 3, 2, 1, 0]; // half widths, top to bottom
+  rows.forEach((h, r) => { p.rect(cx - h - 1, cy + r, h * 2 + 3, 1, INK2); p.rect(cx - h, cy + r - 1, h * 2 + 1, 3, INK2); });
+  rows.forEach((h, r) => p.hl(cx - (r > 3 && up || r < 2 && !up ? 1 : h), cy + r, (r > 3 && up || r < 2 && !up ? 1 : h) * 2 + 1, c));
+}
+/** Steps and an arrow of a stair voxel. kind: TER.STAIR_U 17, STAIR_D 18, STAIR_UD 19. */
 export function paintStair(g, tx, ty, kind) {
   const k = kind - 17;
   put(g, tileCanvas(STAIR_KEY[k] || STAIR_KEY[2], (p) => {
-    // four treads: light edge, dark riser
-    for (let s = 0; s < 4; s++) { p.hl(2, 2 + s * 3, 12, PAL.slate3); p.hl(2, 3 + s * 3, 12, PAL.slate0); }
-    p.vl(1, 2, 12, PAL.ink); p.vl(14, 2, 12, PAL.ink);
-    if (k !== 1) chevron(p, 7, 1, true, MARKS.chevron);          // up
-    if (k !== 0) chevron(p, 7, 11, false, MARKS.chevron2);       // down
+    if (k === 0) { flight(p, 1, 14, UP5); arrow(p, 7, 5, true); }
+    else if (k === 1) { flight(p, 1, 14, DOWN5); arrow(p, 7, 5, false); }
+    else { flight(p, 0, 8, UP5); flight(p, 8, 8, DOWN5); arrow(p, 3, 1, true); arrow(p, 11, 9, false); }
   }), tx, ty);
 }
-/** A ramp (top false: TER.RAMP, an up chevron) or a ramp top (top true: TER.RAMP_TOP, a down chevron). */
+/** A ramp (top false: TER.RAMP, climbing north) or a ramp top (top true: TER.RAMP_TOP, falling away). */
 export function paintRamp(g, tx, ty, top) {
   put(g, tileCanvas(top ? 'v:rp:t' : 'v:rp:b', (p) => {
-    if (!top) for (let s = 0; s < 5; s++) { p.hl(1 + s, 13 - s * 3, 14 - s * 2, PAL.slate2); p.hl(1 + s, 14 - s * 3, 14 - s * 2, PAL.slate0); }
-    else { p.hl(1, 1, 14, PAL.slate2); p.vl(1, 1, 14, PAL.slate2); }
-    chevron(p, 7, top ? 9 : 2, !top, top ? MARKS.chevron2 : MARKS.chevron);
+    const sh = top ? DOWNR : UPR;
+    for (let s = 0; s < 5; s++) p.rect(1, 13 - s * 3, 14, 3, sh[s]);
+    p.vl(0, 1, 15, INK2); p.vl(15, 1, 15, INK2);
+    arrow(p, 7, 5, !top);
   }), tx, ty);
 }
 let DIM_STYLE = null;
@@ -128,10 +130,8 @@ export function paintLip(g, tx, ty, mask) {
     if (mask & 2) { p.vl(15, 0, 16, MARKS.lip); p.vl(14, 0, 16, PAL.slate1); }
   }), tx, ty);
 }
-/** A faint diagonal hatch: this floor has no ceiling (open to the sky or a shaft) on an underground level. */
-export function paintHatch(g, tx, ty) {
-  put(g, tileCanvas('v:hatch', (p) => { for (let k = 0; k < 32; k += 4) for (let y = 0; y < 16; y++) { const x = k - y; if (x >= 0 && x < 16 && (y & 1) === 0) p.px(x, y, 'rgba(201,203,212,0.28)'); } }), tx, ty);
-}
+/** This floor has no ceiling (open to the sky or a shaft) on an underground level: a little light falls in from above. */
+export function paintHatch(g, tx, ty) { put(g, tileCanvas('v:hatch', (p) => p.rect(0, 0, 16, 16, 'rgba(201,203,212,0.07)')), tx, ty); }
 function voidTile(band, air) {
   return tileCanvas('v:void:' + band.id + (air ? ':a' : ''), (p) => {
     const a = air ? dimmed(band.tint) : band.tint, b = air ? dimmed(band.tint2) : band.tint2;
@@ -187,7 +187,7 @@ function rails(p, mask) {
 }
 export const TRACK_PARTS = Object.freeze({
   track(p, o) { rails(p, o.mask | 0); },
-  ramptrack(p, o) { rails(p, o.mask | 0); chevron(p, 7, 5, true, MARKS.chevron); },
+  ramptrack(p, o) { rails(p, o.mask | 0); arrow(p, 7, 5, true); },
   cartstop(p, o) {
     rails(p, o.mask | 0);
     p.rect(5, 1, 6, 5, PAL.ink); p.rect(6, 2, 4, 3, PAL.umber3); p.hl(6, 2, 4, PAL.tan);   // the bumper post

@@ -16,6 +16,7 @@
 
 import { PAL, RAMP, dith } from './palette.js';
 import { block, board } from './kit.js';
+import { KIN } from './kindled.js';
 
 const P = PAL, DW = RAMP.darkwood, WD = RAMP.wood, IR = RAMP.iron, ST = RAMP.steel, GR = RAMP.granite, WA = RAMP.water, GD = RAMP.gold;
 const k_ = (o) => (o.key || '').replace(/^(struct|item)\./, '');
@@ -42,16 +43,16 @@ export const TURN_KEYS = Object.freeze(new Set(['axle', 'gearbox', 'treadwheel',
 export function turnFrame(t, x = 0, y = 0, still = false) { return still ? 0 : (((t || 0) * 4 + ((x + y) & 1)) | 0) & 1; }
 
 // ---- pieces ----------------------------------------------------------------------------------------------------
-/** A gear of radius r at (cx, cy): rim, hub and 8 teeth; f 1 turns the teeth half a pitch. */
+/** A gear of radius r at (cx, cy): square teeth round a flat face, a dark eye with the hub in it; f 1 turns the teeth half a pitch. */
 function gear(p, cx, cy, r, f, rim = WD, hub = IR) {
-  p.disc(cx, cy, r, rim[1]); p.ring(cx, cy, r, rim[0]);
-  for (let a = 0; a < 8; a++) {
-    const t = (a + f * 0.5) * (Math.PI / 4);
-    const x = Math.round(cx + Math.cos(t) * (r + 1)), y = Math.round(cy + Math.sin(t) * (r + 1));
-    p.px(x, y, rim[2]);
-    if (r > 3) p.line(cx, cy, Math.round(cx + Math.cos(t) * (r - 1)), Math.round(cy + Math.sin(t) * (r - 1)), rim[0]);
+  const n = r > 3 ? 8 : 6, d = r > 2 ? 1 : 0;
+  for (let a = 0; a < n; a++) {
+    const t = (a + f * 0.5) * (Math.PI * 2 / n), s = Math.sin(t);
+    p.rect(Math.round(cx + Math.cos(t) * (r + 0.6)) - d, Math.round(cy + s * (r + 0.6)) - d, 2, 2, rim[s < 0 ? 3 : 1]);
   }
-  p.disc(cx, cy, Math.max(1, r >> 2), hub[2]); p.px(cx - 1, cy - 1, hub[3]);
+  p.disc(cx, cy, r, rim[2]); p.hl(cx - r + 2, cy + r - 2, r * 2 - 4, rim[1]); p.hl(cx - r + 2, cy - r + 1, r * 2 - 4, rim[3]);
+  if (r > 3) { p.disc(cx, cy, r - 2, rim[0]); for (const [x, y] of f ? [[-1, -1], [0, 0], [-2, 1], [1, -2]] : [[-1, 0], [0, 0], [-1, -2], [-1, 1]]) p.rect(cx + x, cy + y, 1, 2, rim[2]); }
+  p.rect(cx - 1, cy - 1, 2, 2, r > 3 ? hub[3] : rim[0]);
 }
 /** A spoked wheel of radius r (a water wheel, a treadwheel): two rims, 6 spokes, paddles or slats; f 1 a half step on. */
 function wheel(p, cx, cy, r, f, paddles) {
@@ -276,10 +277,9 @@ export const GEAR_KEYS = Object.freeze(GEAR_ARTS.map((r) => 'struct.' + r[0]));
 const EA = RAMP.earth, BR = RAMP.copper;
 /** Brick courses (fired clay) on a face. */
 function brick(p, x, y, w, h) {
-  p.rect(x, y, w, h, P.ember1);
-  for (let yy = y + 2; yy < y + h; yy += 3) p.hl(x, yy, w, P.ember0);
-  for (let i = 0, yy = y; yy < y + h; yy += 3, i++) for (let xx = x + 1 + (i & 1) * 2; xx < x + w; xx += 4) p.vl(xx, yy, 2, P.ember0);
-  p.hl(x, y, w, P.orange);
+  const c = KIN.clay;
+  p.rect(x, y, w, h, c[1]); for (let yy = y + 3, i = 0; yy < y + h; yy += 4, i++) { p.hl(x, yy, w, c[0]); for (let xx = x + 3 + (i & 1) * 3; xx < x + w - 1; xx += 6) p.vl(xx, yy + 1, Math.min(3, y + h - yy - 1), c[0]); }
+  p.hl(x, y, w, c[3]); p.vl(x, y, h, c[2]);
 }
 /** A chain from (x, y0) down len px; f shifts the links one step. */
 function chain(p, x, y0, len, f) { for (let y = y0; y < y0 + len; y++) p.px(x, y, ((y + f) & 1) ? IR[3] : IR[1]); }
@@ -305,7 +305,7 @@ Object.assign(WORK, {
     p.shadow(W >> 1, Hh - 2, 5, 2, 6);
     block(p, 3, Hh - 5, 10, 4, GR);
     p.rect(6, -8, 4, Hh + 4, DW[1]); p.vl(6, -8, Hh + 4, DW[3]);
-    gear(p, 8, -4, 5, 0, BR, IR);
+    gear(p, 8, -4, 5, 0, GD, IR);
     p.line(13, -10, 11, -7, IR[2]); p.px(13, -11, IR[3]);
     p.rect(2, 4, 12, 4, GD[1]); p.hl(2, 4, 12, GD[3]);
     for (let x = 3; x < 13; x += 2) p.vl(x, 5, x < 9 ? 2 : 1, P.ink);
@@ -326,7 +326,7 @@ Object.assign(WORK, {
     p.rect(1, -4, 3, Hh, DW[1]); p.rect(12, -4, 3, Hh, DW[1]);
     p.rect(4, -2, 8, 8, DW[2]); for (let y = -2 + f; y < 6; y += 2) p.hl(4, y, 8, IR[2]);
     p.hl(4, -2, 8, IR[3]); p.hl(4, 5, 8, IR[0]);
-    gear(p, 2, Hh - 9, 3, f, BR, IR);
+    gear(p, 2, Hh - 9, 3, f, GD, IR);
     p.line(8, 6, 8, Hh + 2, IR[1]); p.px(8, Hh - 1 - f, IR[3]);
   },
   screwpump(p, W, Hh, o, f) { // a timber tube tilted up the slope, the screw's flights showing through its open side
@@ -335,20 +335,16 @@ Object.assign(WORK, {
     for (let j = 0; j < 13; j++) { const x = 1 + j, y = Hh - 6 - j; p.rect(x, y - 3, 4, 6, DW[1]); p.px(x, y - 3, DW[3]); p.px(x + 3, y + 2, DW[0]); }
     for (let j = f * 2; j < 13; j += 4) { const x = 2 + j, y = Hh - 6 - j; p.line(x, y + 1, x + 2, y - 2, IR[3]); p.px(x + 1, y, IR[2]); }
     p.rect(12, -13, 4, 3, WA[2]); p.px(15, -10, WA[3]); p.px(14, -8, WA[2]);
-    gear(p, 3, Hh - 10, 2, f, BR, IR);
+    gear(p, 3, Hh - 10, 2, f, GD, IR);
   },
-  boltbattery(p, W, Hh) { // five heavy bows on one geared frame, a bundle of bolts beside it
-    const cx = W >> 1;
-    p.shadow(cx, Hh - 3, cx - 2, 3, 8);
-    p.rect(4, 6, W - 8, Hh - 10, DW[0]); board(p, 3, Hh - 7, W - 6, 3, WD);
-    p.rect(6, -6, W - 12, 12, DW[1]); p.hl(6, -6, W - 12, DW[3]);
-    for (let j = 0; j < 5; j++) {
-      const y = -4 + j * 2;
-      p.line(4, y + 3, cx, y, IR[2]); p.line(cx, y, W - 5, y + 3, IR[2]);
-      p.hl(cx - 4, y, 12, ST[2]); p.px(cx + 8, y, ST[3]);
-    }
-    gear(p, 8, Hh - 10, 3, 0, BR, IR); gear(p, W - 9, Hh - 10, 3, 1, BR, IR);
-    for (let j = 0; j < 3; j++) p.hl(W - 12, Hh - 3 - j, 10, j & 1 ? DW[2] : ST[1]);
+  boltbattery(p, W, Hh) { // three bolts side by side on a wheeled frame, one broad steel bow to throw them all
+    const cx = W >> 1, w = KIN.wood, d = KIN.walnut, s = KIN.steel;
+    p.shadow(cx, Hh - 3, cx - 1, 2);
+    for (const x of [1, W - 6]) { p.rect(x, 12, 5, 16, d[0]); p.vl(x, 12, 16, d[2]); p.rect(x + 1, 17, 3, 4, KIN.iron[2]); }   // the wheels, edge on
+    p.rect(5, 2, W - 10, 24, d[1]); p.hl(5, 2, W - 10, d[3]); p.hl(5, 25, W - 10, d[0]); p.rect(4, 22, W - 8, 4, w[2]); p.hl(4, 22, W - 8, w[3]); p.hl(4, 25, W - 8, w[0]);
+    for (const j of [0, 1, 2]) for (const q of [-1, 1]) p.line(cx, 0 + j, cx + q * 15, 8 + j, s[3 - j]);
+    for (const q of [-1, 1]) p.line(cx + q * 14, 10, cx, 18, P.bone);
+    for (const x of [8, 15, 22]) { p.rect(x - 1, -3, 4, 21, P.ink); p.rect(x, -3, 2, 20, w[3]); p.rect(x - 1, -8, 4, 5, s[2]); p.vl(x - 1, -8, 5, s[3]); p.rect(x, -10, 2, 2, s[3]); p.rect(x - 1, 14, 1, 4, P.danger); p.rect(x + 2, 14, 1, 4, P.danger); }
   },
   earthwork(p, W, Hh) { // a bank of packed earth faced with timber posts and a stone kerb
     p.shadow(W >> 1, Hh - 2, 7, 2, 6);
@@ -375,16 +371,16 @@ Object.assign(HALL, {
   hoist(p, W, Hh, o, f) { // a timber gantry over a shaft, a drum and gear on top, a cage on two chains (f moves the cage)
     const cx = W >> 1;
     p.shadow(cx, Hh - 3, cx - 2, 3, 8);
-    p.rect(4, 6, W - 8, Hh - 10, P.ink); p.rect(5, 7, W - 10, Hh - 12, P.night);
+    block(p, 4, 6, W - 8, Hh - 10, GR); p.rect(8, 9, W - 16, Hh - 18, P.ink);   // the shaft in its kerb
     p.rect(2, -30, 3, Hh + 28, DW[1]); p.rect(W - 5, -30, 3, Hh + 28, DW[1]); p.vl(2, -30, Hh + 28, DW[3]);
     board(p, 0, -32, W, 3, WD);
     p.rect(cx - 6, -38, 12, 6, DW[2]); for (let x = cx - 5 + f; x < cx + 6; x += 2) p.vl(x, -38, 6, IR[2]);
-    gear(p, W - 6, -36, 4, f, BR, IR);
+    gear(p, W - 6, -36, 4, f, GD, IR);
     const cy = f ? -14 : -18;
     chain(p, cx - 4, -31, cy + 31, f); chain(p, cx + 3, -31, cy + 31, f);
-    p.rect(cx - 7, cy, 14, 12, IR[0]); p.rect(cx - 6, cy + 1, 12, 10, P.umber0);
-    for (let x = cx - 5; x < cx + 6; x += 3) p.vl(x, cy + 1, 10, IR[1]);
-    p.rect(cx - 4, cy + 6, 4, 4, RAMP.sandy[2]); p.rect(cx + 1, cy + 7, 3, 3, GR[2]);
+    p.rect(cx - 7, cy, 14, 14, P.ink); p.rect(cx - 7, cy, 14, 3, WD[2]); p.hl(cx - 7, cy, 14, WD[3]); p.rect(cx - 7, cy + 11, 14, 3, WD[2]); p.hl(cx - 7, cy + 11, 14, WD[3]);
+    for (const x of [cx - 7, cx + 5]) { p.rect(x, cy + 3, 2, 8, IR[2]); p.vl(x, cy + 3, 8, IR[3]); }
+    p.rect(cx - 4, cy + 5, 5, 6, RAMP.sandy[2]); p.hl(cx - 4, cy + 5, 5, RAMP.sandy[3]); p.rect(cx + 1, cy + 7, 4, 4, GR[2]); p.hl(cx + 1, cy + 7, 4, GR[3]);
     board(p, 3, Hh - 6, W - 6, 3, WD);
   },
   boiler(p, W, Hh) { // a riveted iron drum on a brick firebox, a glowing fire door, a gauge and a stack
@@ -412,28 +408,26 @@ Object.assign(HALL, {
   siegeworkshop(p, W, Hh) { // a long open shed: a jig with a half-built arm, a great saw, gears and a bundle of bolts
     const { roof } = HOUSE;
     p.shadow(W >> 1, Hh - 3, (W >> 1) - 2, 3, 8);
-    roof(p, 2, -14, W - 4, Hh - 14, 'wood', 0);
-    p.rect(4, Hh - 20, W - 8, 18, P.umber0);
-    for (const x of [3, (W >> 1) - 1, W - 6]) p.rect(x, Hh - 22, 3, 20, DW[1]);
-    board(p, 6, Hh - 8, 18, 3, WD); p.line(7, Hh - 9, 22, Hh - 15, DW[2]); p.line(7, Hh - 10, 22, Hh - 16, DW[3]);
-    p.rect(W - 20, Hh - 18, 12, 2, ST[2]); for (let x = W - 20; x < W - 8; x += 2) p.px(x, Hh - 16, ST[3]);
-    gear(p, (W >> 1) + 6, Hh - 9, 3, 0, BR, IR);
-    for (let j = 0; j < 3; j++) p.hl(W - 18, Hh - 6 + j, 12, j & 1 ? DW[2] : ST[1]);
-    p.px(W - 7, Hh - 5, ST[3]);
+    const w = KIN.wood, s = KIN.steel;
+    p.rect(3, Hh - 24, W - 6, 21, KIN.walnut[0]); p.rect(3, Hh - 9, W - 6, 6, KIN.walnut[1]);
+    roof(p, 2, -14, W - 4, Hh - 8, 'wood', 0);
+    for (const x of [2, W - 5]) { p.rect(x, Hh - 23, 3, 21, w[1]); p.vl(x, Hh - 23, 21, w[3]); }
+    p.rect(7, Hh - 8, 17, 4, w[2]); p.hl(7, Hh - 8, 17, w[3]); p.rect(8, Hh - 4, 3, 2, w[0]); p.rect(20, Hh - 4, 3, 2, w[0]);
+    for (const q of [-1, 1]) for (let j = 0; j < 2; j++) p.line(15, Hh - 18 + j, 15 + q * 7, Hh - 13 + j, s[3 - j]); p.rect(14, Hh - 20, 3, 12, w[3]);   // a bow on the jig
+    gear(p, W - 13, Hh - 12, 5, 0, GD, IR); for (let j = 0; j < 2; j++) { p.rect(W - 20, Hh - 5 + j * 2 - 1, 12, 1, w[3 - j * 2]); p.rect(W - 8, Hh - 6 + j, 3, 2, s[3 - j]); }
   },
   stonethrower(p, W, Hh) { // a heavy frame on a sill, the arm cocked back, a weighted box, a sling and a stack of blocks
     const cx = W >> 1;
     p.shadow(cx, Hh - 3, cx - 2, 4, 8);
-    board(p, 2, Hh - 8, W - 4, 4, WD);
-    p.line(cx - 14, Hh - 8, cx, -8, DW[1]); p.line(cx - 13, Hh - 8, cx + 1, -8, DW[0]);
-    p.line(cx + 14, Hh - 8, cx, -8, DW[1]); p.line(cx + 13, Hh - 8, cx - 1, -8, DW[0]);
-    p.disc(cx, -8, 2, IR[1]); p.px(cx, -8, IR[3]);
-    p.line(cx, -8, cx + 18, -28, DW[2]); p.line(cx + 1, -8, cx + 19, -28, DW[1]);
-    p.line(cx, -8, cx - 8, 0, DW[2]);
-    p.rect(cx - 14, 0, 10, 10, DW[1]); p.hl(cx - 14, 0, 10, DW[3]); for (const y of [3, 7]) p.hl(cx - 14, y, 10, IR[1]);
-    p.line(cx + 19, -28, cx + 14, -18, RAMP.sandy[1]); p.rect(cx + 12, -18, 4, 3, RAMP.sandy[2]);
-    gear(p, cx + 8, Hh - 12, 3, 0, BR, IR);
-    stone(p, W - 12, Hh - 12); stone(p, W - 8, Hh - 12); stone(p, W - 10, Hh - 15);
+    const w = KIN.wood, d = KIN.walnut, i = KIN.iron;
+    const beam = (x0, y0, x1, y1, n, r) => { for (let k = 0; k < n; k++) p.line(x0 + k, y0, x1 + k, y1, k === 0 ? r[3] : k === n - 1 ? r[0] : r[2]); };
+    p.rect(cx + 8, -30, 7, 12, P.ink); p.rect(cx + 9, -29, 5, 6, KIN.stone[2]); p.hl(cx + 9, -29, 5, KIN.stone[3]);   // the shot in its sling
+    beam(cx - 13, 6, cx + 11, -23, 4, w);                                                                              // the arm
+    beam(cx - 18, Hh - 8, cx - 3, -8, 4, d); beam(cx + 14, Hh - 8, cx, -8, 4, d); p.rect(cx - 11, 16, 22, 4, w[1]); p.hl(cx - 11, 16, 22, w[3]);
+    p.disc(cx, -6, 4, i[1]); p.disc(cx, -6, 2, i[3]);
+    p.rect(cx - 21, 2, 15, 14, P.ink); p.rect(cx - 20, 3, 13, 12, d[2]); p.hl(cx - 20, 3, 13, d[3]); for (const y of [5, 11]) { p.rect(cx - 20, y, 13, 2, i[2]); p.hl(cx - 20, y, 13, i[3]); }   // the weight box
+    p.rect(1, Hh - 9, W - 2, 6, w[2]); p.hl(1, Hh - 9, W - 2, w[3]); p.hl(1, Hh - 4, W - 2, w[0]); gear(p, cx + 4, Hh - 13, 4, 0, GD, IR);
+    for (const [x, y] of [[W - 15, Hh - 12], [W - 8, Hh - 12], [W - 11, Hh - 17]]) { p.rect(x - 1, y - 1, 8, 7, P.ink); p.rect(x, y, 6, 5, KIN.stone[2]); p.hl(x, y, 6, KIN.stone[3]); p.hl(x, y + 4, 6, KIN.stone[0]); }
   },
   starbastion(p, W, Hh) { // a star fort of earth and stone: a square curtain, an arrow-head bastion at each corner, a keep
     const cx = W >> 1, x0 = 12, x1 = W - 12, y0 = 2, y1 = Hh - 12;
@@ -441,9 +435,8 @@ Object.assign(HALL, {
     p.rect(x0, y0, x1 - x0, y1 - y0, EA[1]); p.dither(x0, y0, x1 - x0, y1 - y0, P.moss1, 4);
     for (const [ax, ay, sx, sy] of [[x0, y0, -1, -1], [x1, y0, 1, -1], [x0, y1, -1, 1], [x1, y1, 1, 1]]) {
       const bx = ax + sx * 3, by = ay + sy * 3; // a diamond bastion on the corner, its point out along the diagonal
-      for (let dy = -10; dy <= 10; dy++) { const w = 10 - Math.abs(dy); p.hl(bx - w, by + dy, w * 2 + 1, (dy & 1) ? GR[1] : GR[2]); }
-      p.line(bx, by - 10, bx + 10, by, GR[3]); p.line(bx, by - 10, bx - 10, by, GR[3]);
-      p.px(bx, by, P.night); p.px(bx + sx * 6, by, GR[0]);
+      for (const [n, c] of [[13, P.ink], [12, GR[2]], [8, GR[0]], [7, EA[2]]]) for (let dy = -n; dy <= n; dy++) p.hl(bx - n + Math.abs(dy), by + dy, (n - Math.abs(dy)) * 2 + 1, c);
+      p.line(bx - 12, by, bx, by - 12, GR[3]); p.line(bx, by - 12, bx + 12, by, GR[3]); p.line(bx - 12, by, bx, by + 12, GR[1]); p.line(bx, by + 12, bx + 12, by, GR[1]); p.rect(bx - 2, by - 1, 5, 3, IR[1]); p.hl(bx - 2, by - 1, 5, IR[3]);
     }
     for (const y of [y0, y1 - 3]) { p.rect(x0, y, x1 - x0, 4, GR[2]); p.hl(x0, y, x1 - x0, GR[3]); }
     for (const x of [x0, x1 - 4]) { p.rect(x, y0, 4, y1 - y0, GR[1]); p.vl(x, y0, y1 - y0, GR[3]); }
@@ -452,11 +445,11 @@ Object.assign(HALL, {
     for (let x = cx - 8; x < cx + 8; x += 4) p.rect(x, (y0 + y1 >> 1) - 17, 2, 3, GR[2]);
     p.rect(cx - 2, (y0 + y1 >> 1) - 4, 4, 6, P.night);
     const fy = (y0 + y1 >> 1) - 28;
-    p.vl(cx, fy, 12, DW[1]); p.rect(cx + 1, fy, 6, 4, P.danger); p.hl(cx + 1, fy + 2, 6, P.ember1);
+    p.vl(cx, fy, 12, WD[3]); p.rect(cx + 1, fy, 6, 4, P.danger); p.hl(cx + 1, fy + 2, 6, P.ember1);
   },
 });
 Object.assign(WARES, {
-  gears(p, n) { const at = [[5, 10], [11, 10], [8, 6], [8, 2]]; for (let j = 0; j < n; j++) gear(p, at[j][0], at[j][1], 3, j & 1, BR, IR); },
+  gears(p, n) { const at = [[5, 10], [11, 10], [8, 6], [8, 2]]; for (let j = 0; j < n; j++) gear(p, at[j][0], at[j][1], 3, j & 1, GD, IR); },
   siegebolt(p, n) { for (let j = 0; j < n; j++) { const y = 12 - j * 3; p.hl(2, y, 10, DW[2]); p.hl(2, y + 1, 10, DW[0]); p.rect(12, y, 2, 2, ST[2]); p.px(14, y, ST[3]); p.px(1, y - 1, P.bone); p.px(1, y + 1, P.bone); } p.vl(6, 13 - n * 3, n * 3, RAMP.sandy[1]); },
 });
 export const POWER_PARTS = {

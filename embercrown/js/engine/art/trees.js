@@ -1,6 +1,6 @@
 // Trees and plants with seasons and sway (owner D; EMBERCROWN-WORLD.md 7.2 item 9, 7.1, W7.1). A part-based
-// painter: a trunk with a root flare and branch stubs, a canopy made of seeded blobs shaded by a top-left
-// normal with a 1 px highlight rim and a dithered core shadow, conifer tiers, bare branches with lying snow.
+// painter: a trunk with a root flare and branch stubs, a canopy made of seeded round clumps in three clean
+// tones lit from the top left, with a dark gap under each clump, conifer tiers, bare branches with lying snow.
 // Every species has 4 season looks and 2 baked sway frames (sub-pixel: the upper canopy, the tier tips or the
 // branch tips move 1 art px). Also the stump, the fallen log and grass tufts with flowers by region biome.
 // Render only, palette colours only, nothing per frame: every look is baked once into the sprites.js cache
@@ -20,7 +20,7 @@
 //   treeVariantCount()           how many sprites the full set bakes (the 40 MB budget check)
 //   treeArtSamples(doc)          contact-sheet figures { figures, keys }
 
-import { PAL, RAMP, dith } from './palette.js';
+import { PAL, RAMP, KIN } from './palette.js';
 import { bake, skey, peek } from './pixel.js';
 
 const P = PAL;
@@ -64,24 +64,27 @@ const DARK = RAMP.darkwood, WOOD = RAMP.wood;
 const BIRCH_BARK = [P.slate2, P.mist, P.bone, P.bone];
 const CEDAR_BARK = [P.umber1, P.umber2, P.umber3, P.tan];
 const SUCC_BARK = [P.stone0, P.stone1, P.tan, P.sand];
-const DECID = { blossom: [P.moss1, P.moss2, P.moss3, P.moss3], full: [P.moss0, P.moss1, P.moss2, P.moss3] };
+const DECID = { blossom: KIN.leafSpring, full: KIN.leaf };
+const INK = { ink: '#1a1d2b' };   // one soft dark line round every tree
 const SPEC = {
-  oak: { th: 9, tw: 4, bark: DARK, form: 'crown', rx: 10, ry: 7, br: 6, n: 6, bloom: [P.sand, P.moss3], ember: [P.umber1, P.ember1, P.orange, P.gold] },
-  birch: { th: 15, tw: 2, bark: BIRCH_BARK, form: 'crown', rx: 6, ry: 8, br: 4, n: 5, bloom: [P.sand, P.bone], ember: [P.umber2, P.umber3, P.gold, P.flame], marks: true },
-  alder: { th: 10, tw: 3, bark: [P.umber0, P.umber0, P.umber1, P.umber2], form: 'crown', rx: 5, ry: 9, br: 5, n: 5, bloom: [P.umber2, P.umber3], ember: [P.umber0, P.umber2, P.umber3, P.tan] },
-  willow: { th: 9, tw: 3, bark: DARK, form: 'willow', rx: 9, ry: 5, br: 6, n: 5, bloom: [P.gold, P.sand], ember: [P.umber2, P.tan, P.gold, P.sand], lean: 1 },
-  yew: { th: 5, tw: 4, bark: DARK, form: 'crown', rx: 9, ry: 8, br: 7, n: 6, ever: true, leaf: [P.night, P.moss0, P.leaf, P.moss1], tip: P.moss2, berry: P.danger },
-  pine: { th: 7, tw: 3, bark: DARK, form: 'cone', tiers: 4, ever: true, leaf: [P.moss0, P.leaf, P.moss1, P.moss2], tip: P.moss3, cone: P.umber2 },
-  cedar: { th: 9, tw: 3, bark: CEDAR_BARK, form: 'slab', tiers: 4, ever: true, leaf: [P.moss0, P.leaf, P.moss2, P.moss3], tip: P.teal, cone: P.umber3 },
-  succulent: { th: 10, tw: 4, bark: SUCC_BARK, form: 'rosette', ever: true, leaf: [P.moss0, P.leaf, P.moss2, P.moss3], bloom: [P.rose, P.peach], tip: P.ember1 },
+  oak: { th: 9, tw: 4, bark: DARK, form: 'crown', rx: 10, ry: 7, br: 6.5, n: 6, bloom: [P.sand, P.moss3], ember: KIN.leafAutumn },
+  birch: { th: 15, tw: 2, bark: BIRCH_BARK, form: 'crown', rx: 6, ry: 8, br: 4.8, n: 5, bloom: [P.sand, P.bone], ember: KIN.leafGold, marks: true },
+  alder: { th: 10, tw: 3, bark: [P.umber0, P.umber0, P.umber1, P.umber2], form: 'crown', rx: 5, ry: 9, br: 5, n: 5, bloom: [P.umber2, P.umber3], ember: KIN.leafAutumn },
+  willow: { th: 9, tw: 3, bark: DARK, form: 'willow', rx: 9, ry: 5, br: 6, n: 5, bloom: [P.gold, P.sand], ember: KIN.leafGold, lean: 1 },
+  yew: { th: 5, tw: 4, bark: DARK, form: 'crown', rx: 9, ry: 8, br: 7, n: 6, ever: true, leaf: KIN.yew, tip: '#6f9a58', berry: P.danger },
+  pine: { th: 7, tw: 3, bark: DARK, form: 'cone', tiers: 4, ever: true, leaf: KIN.conifer, tip: '#86b060', cone: P.umber2 },
+  cedar: { th: 9, tw: 3, bark: CEDAR_BARK, form: 'slab', tiers: 4, ever: true, leaf: KIN.conifer, tip: '#7fae8a', cone: P.umber3 },
+  succulent: { th: 10, tw: 4, bark: SUCC_BARK, form: 'rosette', ever: true, leaf: KIN.leaf, bloom: [P.rose, P.peach], tip: P.ember1 },
   cavefungus: { th: 13, tw: 3, bark: [P.slate2, P.mist, P.bone, P.bone], form: 'cap', ever: true },
 };
 const LEAF_OF = (sp, se) => (sp.ever ? sp.leaf : se === 0 ? DECID.blossom : se === 2 ? sp.ember : DECID.full);
 
 // ---- parts ---------------------------------------------------------------------------------------------
+/** Weathered bark of the leafless trees: lighter than the summer's, so a winter wood is not a black lattice. */
+const BARE = ['#553e3a', '#75574b', '#97755f'];
 /** The trunk: root flare, bark lit from the left, branch stubs. Returns { top, cx } (the crown seat). */
-function trunk(B, sp, s, st, R, sway) {
-  const th = Math.max(3, Math.round(sp.th * s) + 2), tw = st === 0 ? 2 : sp.tw, r = sp.bark, top = BASE - th + 1;
+function trunk(B, sp, s, st, R, sway, bare) {
+  const th = Math.max(3, Math.round(sp.th * s) + 2), tw = st === 0 ? 2 : sp.tw, r = bare && !sp.marks ? [BARE[0], BARE[0], BARE[1], BARE[2]] : sp.bark, top = BASE - th + 1;
   const x0 = AX - (tw >> 1);
   for (let y = top; y <= BASE; y++) {
     const lean = sp.lean && y < top + (th >> 1) ? sp.lean : 0;
@@ -100,32 +103,23 @@ function trunk(B, sp, s, st, R, sway) {
   }
   return { top, cx: AX + (sp.lean || 0), th };
 }
-/** Canopy of seeded blobs [cx, cy, rx, ry]: top-left normal shade with a dither between tones, a 1 px
- *  highlight rim on the lit side and a dithered core shadow low on the right. Returns the canopy mask. */
+/** Canopy of seeded blobs [cx, cy, rx, ry]: each a round clump in three clean tones, lit from the top left, with a dark
+ *  gap under it where it hangs over the clump behind. Returns the canopy mask. */
 function crown(B, blobs, r) {
-  const n = B.w * B.h, lit = new Float32Array(n), m = new Uint8Array(n);
-  let sx = 0, sy = 0, cnt = 0, y0 = 99, y1 = -99;
-  for (let y = 0; y < B.h; y++) for (let x = 0; x < B.w; x++) {
-    let best = -1, l = 0;
-    for (let k = 0; k < blobs.length; k++) {
-      const [cx, cy, rx, ry] = blobs[k], dx = (x + 0.5 - cx) / rx, dy = (y + 0.5 - cy) / ry, d = dx * dx + dy * dy;
-      if (d > 1) continue;
-      best = k; l = -(dx * 0.62 + dy * 0.78) * 0.9 + (1 - d) * 0.35; // later blobs sit in front
+  const m = new Uint8Array(B.w * B.h);
+  for (const [cx, cy, rx, ry] of blobs) {
+    const y0 = Math.floor(cy - ry - 1), y1 = Math.ceil(cy + ry + 2), x0 = Math.floor(cx - rx - 1), x1 = Math.ceil(cx + rx + 2);
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {   // the gap: the clump's own shape a step down and right, on leaf only
+      const dx = (x - 0.3 - cx) / rx, dy = (y - 0.7 - cy) / ry;
+      if (dx * dx + dy * dy <= 1.02 && B.in(x, y) && m[y * B.w + x]) B.put(x, y, r[0]);
     }
-    if (best < 0) continue;
-    const i = y * B.w + x; m[i] = 1; lit[i] = l; sx += x; sy += y; cnt++; y0 = Math.min(y0, y); y1 = Math.max(y1, y);
-  }
-  if (!cnt) return m;
-  const ccx = sx / cnt, ccy = sy / cnt, hy = Math.max(2, (y1 - y0) / 2);
-  for (let y = 0; y < B.h; y++) for (let x = 0; x < B.w; x++) {
-    const i = y * B.w + x;
-    if (!m[i]) continue;
-    const t = (lit[i] + 0.6) * 2.2, lv = Math.max(0, Math.min(3, Math.floor(t))), f = t - Math.floor(t);
-    let c = lv < 3 && f > 0.55 && dith(x, y, 8) ? r[lv + 1] : r[lv];
-    const up = y > 0 && m[i - B.w], left = x > 0 && m[i - 1];
-    if ((!up || !left) && x <= ccx + 1 && y <= ccy) c = r[3]; // highlight rim (top-left edge)
-    else if (y > ccy && x >= ccx - 1 && Math.abs(x - ccx) + (y - ccy) * 0.6 < hy * 0.9 && (up && left) && dith(x, y, 9)) c = r[0]; // core shadow
-    B.put(x, y, c);
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+      const dx = (x + 0.5 - cx) / rx, dy = (y + 0.5 - cy) / ry, d = dx * dx + dy * dy;
+      if (d > 1 || !B.in(x, y)) continue;
+      const hx = dx + 0.34, hy = dy + 0.42, hl2 = hx * hx + hy * hy, sx = dx + 0.3, sy = dy + 0.36;
+      m[y * B.w + x] = 1;
+      B.put(x, y, hl2 < 0.2 ? r[3] : sx * sx + sy * sy < 0.95 ? r[2] : r[1]);
+    }
   }
   return m;
 }
@@ -142,34 +136,43 @@ function blobsOf(sp, cx, cy, s, R, sway) {
   out.push([cx + (sway ? 1 : 0), cy - sp.ry * s * 0.7, br * 0.85, br * 0.8]); // the crown top
   return out;
 }
-/** Bare branches (Deepcold): forks from the trunk top; the tips move with the sway. */
+/** Bare boughs (Deepcold): a few stout ones fanned from the trunk top, each forked once, with a line of snow along them;
+ *  the tips move with the sway. */
 function branches(B, sp, t, s, R, sway) {
-  const r = sp.bark, n = 4, len = Math.max(3, sp.ry * s * 1.6);
-  for (let k = 0; k < n; k++) {
-    const a = -Math.PI / 2 + (k - (n - 1) / 2) * 0.55 + (R() - 0.5) * 0.25;
-    const x1 = t.cx + Math.cos(a) * len * 0.7, y1 = t.top + Math.sin(a) * len * 0.7;
-    B.line(t.cx, t.top + 1, x1, y1, k < 2 ? r[1] : r[0]);
-    for (const da of [-0.5, 0.45]) {
-      const tl = len * (0.35 + R() * 0.2);
-      B.line(x1, y1, x1 + Math.cos(a + da) * tl + (sway ? 1 : 0), y1 + Math.sin(a + da) * tl, r[1]);
+  const pale = sp.marks, r = pale ? [P.slate2, P.slate3, P.mist] : BARE, len = Math.max(3, (sp.ry + 3) * s), tw = sp.tw > 2 && s > 0.6 ? 2 : 1;
+  const bough = (x0, y0, x1, y1, w, snowy) => {
+    const n = Math.max(1, Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0))));
+    for (let k = 0; k <= n; k++) {
+      const x = Math.round(x0 + ((x1 - x0) * k) / n), y = Math.round(y0 + ((y1 - y0) * k) / n);
+      if (snowy && k > 1) B.put(x, y - 1, KIN.snow[2]);
+      B.put(x, y, r[w > 1 ? 2 : 1]); if (w > 1) B.put(x + 1, y, r[1]);
     }
+  };
+  const fan = [[-1.15, 0.8], [1.1, 0.78], [-0.5, 1], [0.46, 1.04]];
+  for (const [a0, l] of fan) {
+    const a = a0 + (R() - 0.5) * 0.2, mx = t.cx + Math.sin(a) * len * 0.62 * l, my = t.top + 1 - Math.cos(a) * len * 0.62 * l;
+    for (const da of [-0.42, 0.5]) { const tl = len * (0.44 + R() * 0.14) * l, tx = mx + Math.sin(a + da) * tl + (sway ? 1 : 0), ty = my - Math.cos(a + da) * tl; if (Math.abs(a0) > 0.7 ? s > 0.6 || da < 0 : da * a0 > 0) bough(mx, my, tx, ty, 1, false); }
+    bough(t.cx - (tw > 1 ? 1 : 0), t.top + 1, mx, my, tw, Math.abs(a) > 0.7);
   }
 }
-/** Snow lying on the tops: evergreens' top surfaces turn bone with frost below; thin branches carry it above. */
-function snow(B, onTop, seed) {
+/** Snow lying on the tops of an evergreen: every top edge white, with a soft shade under it. */
+function snow(B, seed) {
   const add = [];
-  for (let y = 1; y < B.h - 1; y++) for (let x = 0; x < B.w; x++) {
-    const c = B.get(x, y);
-    if (!c || B.get(x, y - 1)) continue;
-    if (y >= BASE - 1) continue;
-    if (onTop) { add.push([x, y, P.bone]); if (B.get(x, y + 1) && hh(x, y, seed) % 3) add.push([x, y + 1, P.frost]); }
-    else if ((B.get(x - 1, y) || B.get(x + 1, y)) && hh(x, y, seed) % 3) add.push([x, y - 1, P.bone]);
+  for (let y = 1; y < BASE - 1; y++) for (let x = 0; x < B.w; x++) {
+    if (!B.get(x, y) || B.get(x, y - 1)) continue;
+    add.push([x, y, KIN.snow[2]]); if (B.get(x, y + 1) && hh(x >> 1, y >> 1, seed) % 3) add.push([x, y + 1, KIN.snow[0]]);
   }
   for (const [x, y, c] of add) B.put(x, y, c);
 }
 /** Blossom or tip dots over a canopy mask (hashed, on lit pixels). */
 function dots(B, m, cols, every, seed) {
-  for (let y = 0; y < B.h; y++) for (let x = 0; x < B.w; x++) if (m[y * B.w + x] && hh(x, y, seed) % every === 0) B.put(x, y, cols[hh(y, x, seed) & 1 ? 1 : 0] || cols[0]);
+  // small clusters, one at most in a 4 x 4 cell, so blossom reads as blossom and not as noise
+  for (let cy = 0; cy < B.h; cy += 4) for (let cx = 0; cx < B.w; cx += 4) {
+    const h = hh(cx, cy, seed);
+    if (h % every > 2) continue;
+    const x = cx + ((h >>> 8) & 1), y = cy + ((h >>> 10) & 1), c = cols[(h >>> 12) & 1] || cols[0];
+    for (const [dx, dy] of [[0, 0], [1, 0], [0, 1]]) if (B.in(x + dx, y + dy) && m[(y + dy) * B.w + x + dx]) B.put(x + dx, y + dy, c);
+  }
 }
 /** Conifer tiers (pine: triangles; cedar: flat slabs); the upper half moves with the sway. */
 function tiers(B, sp, t, s, st, se, sway, seed) {
@@ -178,11 +181,13 @@ function tiers(B, sp, t, s, st, se, sway, seed) {
   if (sp.form === 'cone') {
     for (let k = 0; k < n; k++) {
       const w = Math.round((11 - k * 2.2) * s + 2), hgt = Math.round(6 * s + 2), yb = t.top + 1 - k * Math.round(5 * s + 1), dx = sway && k >= n / 2 ? 1 : 0;
+      if (k) for (let x = AX - w; x < AX + w; x++) if (B.in(x + dx, yb) && m[yb * B.w + x + dx]) { put(x + dx, yb, r[0]); if (Math.abs(x - AX) < w - 2) put(x + dx, yb + 1, r[1]); }   // the shade it throws on the tier below
       for (let j = 0; j < hgt; j++) {
         const hw = Math.max(1, Math.round((w * (j + 1)) / hgt)), y = yb - hgt + j;
         for (let x = AX - hw; x < AX + hw; x++) {
-          const c = j === 0 ? r[3] : x >= AX + 1 ? (dith(x, y, 6) ? r[0] : r[1]) : x < AX - hw + 2 ? r[3] : r[2];
-          put(x + dx, y, c);
+          if (j === hgt - 1 && ((x + k) % 3 + 3) % 3 === 0 && hw > 2) continue;                       // a ragged hem of boughs
+          const u = (x + 0.5 - AX) / hw, q = j / hgt;
+          put(x + dx, y, u > 0.3 + q * 0.25 ? r[1] : u < -0.3 && q > 0.25 && q < 0.8 ? r[3] : r[2]);
         }
       }
     }
@@ -190,9 +195,9 @@ function tiers(B, sp, t, s, st, se, sway, seed) {
   } else {
     for (let k = 0; k < n + 1; k++) {
       const y = t.top + 1 - k * Math.round(4 * s + 1), w = Math.max(2, Math.round((12 - k * 2.6) * s) + 2), dx = sway && k >= n / 2 ? 1 : 0;
-      for (let x = AX - w; x < AX + w; x++) { put(x + dx, y - 2, x < AX ? r[3] : r[2]); put(x + dx, y - 1, dith(x, y, 7) && x > AX ? r[0] : r[1]); }
-      for (let x = AX - w + 1; x < AX + w - 1; x++) put(x + dx, y, r[0]);
-      put(AX - w - 1 + dx, y - 1, r[2]); put(AX + w + dx, y - 1, r[0]);
+      for (let x = AX - w; x < AX + w; x++) { const u = (x - AX) / w; put(x + dx, y - 2, u < 0.1 ? r[3] : r[2]); put(x + dx, y - 1, u < 0.45 ? r[2] : r[1]); }
+      for (let x = AX - w + 1; x < AX + w - 1; x++) put(x + dx, y, x - AX < 0 ? r[1] : r[0]);
+      put(AX - w - 1 + dx, y - 1, r[2]); put(AX + w + dx, y - 1, r[1]);
     }
   }
   if (se === 0) dots(B, m, [sp.tip], 9, seed);
@@ -228,7 +233,7 @@ function cap(B, sp, t, s, st, se, v, sway) {
     const hw = Math.max(2, Math.round(w * Math.sqrt(1 - ((h - 1 - j) / h) ** 2)));
     for (let x = AX - hw; x < AX + hw; x++) {
       const y = t.top - h + 1 + j, lft = x < AX - hw / 3;
-      B.put(x, y, j === 0 ? C[2] : lft ? (dith(x, y, 8) ? C[2] : C[1]) : x > AX + hw / 3 && dith(x, y, 6) ? C[0] : C[1]);
+      B.put(x, y, j === 0 ? C[2] : lft && j < h * 0.6 ? C[2] : x > AX + hw * 0.55 ? C[0] : C[1]);
     }
   }
   for (let x = AX - w + 1; x < AX + w - 1; x += 2) B.put(x, t.top + 1, P.slate1); // gills
@@ -244,27 +249,27 @@ const TREE_N = TREE_LOOKS.length;
 /** A tree look (cached): look, shape v 0-2, stage 0-2, season 0-3, sway frame 0-1. */
 export function treeArt(look = 'oak', v = 0, stage = 2, season = 1, sway = 0) {
   const li = TREE_LOOKS.indexOf(speciesOf(look)), vv = ((v | 0) % 3 + 3) % 3, st = Math.max(0, Math.min(2, stage | 0)), se = (season | 0) & 3, sw = sway ? 1 : 0;
-  const key = skey('tree7', ((((li * 3 + vv) * 3 + st) * 4 + se) << 1) | sw), hit = peek(key);
+  const key = skey('tree8', ((((li * 3 + vv) * 3 + st) * 4 + se) << 1) | sw), hit = peek(key);
   if (hit) return hit;
-  return bake(key, TW, TH, AX, BASE + 1, (p) => { const B = paintTree(TREE_LOOKS[li], vv, st, se, sw); B.flush(p); });
+  return bake(key, TW, TH, AX, BASE + 1, (p) => { const B = paintTree(TREE_LOOKS[li], vv, st, se, sw); B.flush(p); }, INK);
 }
 /** The tree painted into a colour buffer (exported for the headless checks through treeBuffer). */
 function paintTree(look, v, st, se, sw) {
   const sp = SPEC[look], s = [0.45, 0.72, 1][st], seed = hh(TREE_LOOKS.indexOf(look) + 1, v + 1, st + 1);
-  const R = rng(seed), B = new Buf(TW, TH), t = trunk(B, sp, s, st, R, sw);
+  const R = rng(seed), B = new Buf(TW, TH), t = trunk(B, sp, s, st, R, sw, se === 3 && !sp.ever);
   switch (sp.form) {
     case 'crown': case 'willow': {
-      if (se === 3 && !sp.ever) { branches(B, sp, t, s, R, sw); if (sp.form === 'willow') willowStrands(B, sp, t, s, st, se, v, sw); snow(B, false, seed); break; }
+      if (se === 3 && !sp.ever) { branches(B, sp, t, s, R, sw); if (sp.form === 'willow') willowStrands(B, sp, t, s, st, se, v, sw); break; }
       const cy = t.top - Math.round(sp.ry * s * 0.6);
       const m = crown(B, blobsOf(sp, t.cx, cy, s, R, sw), LEAF_OF(sp, se));
       if (sp.form === 'willow') willowStrands(B, sp, t, s, st, se, v, sw);
       if (se === 0) dots(B, m, sp.ever ? [sp.tip] : sp.bloom, 7, seed);
       if (sp.berry && se === 2) dots(B, m, [sp.berry], 11, seed);
-      if (sp.ever && se === 3) snow(B, true, seed);
+      if (sp.ever && se === 3) snow(B, seed);
       break;
     }
-    case 'cone': case 'slab': tiers(B, sp, t, s, st, se, sw, seed); if (se === 3) snow(B, true, seed); break;
-    case 'rosette': rosettes(B, sp, t, s, st, se, R, sw); if (se === 3) snow(B, true, seed); break;
+    case 'cone': case 'slab': tiers(B, sp, t, s, st, se, sw, seed); if (se === 3) snow(B, seed); break;
+    case 'rosette': rosettes(B, sp, t, s, st, se, R, sw); if (se === 3) snow(B, seed); break;
     case 'cap': cap(B, sp, t, s, st, se, v, sw); break;
   }
   return B;
@@ -317,7 +322,7 @@ export function logArt(look = 'oak', v = 0, season = 1) {
 }
 /** Region biome tufts: blade ramp (dark .. light) and flower colours. */
 const TUFT = Object.freeze({
-  greenvale: { g: [P.moss1, P.moss2, P.moss3], f: [P.bone, P.gold] },
+  greenvale: { g: [KIN.grass[0], KIN.grass[2], KIN.grass[3]], f: [P.bone, P.gold] },
   elderwood: { g: [P.moss0, P.moss1, P.moss2], f: [P.violet, P.bone] },
   ruins: { g: [P.moss1, P.stone1, P.moss2], f: [P.rose, P.bone] },
   ashlands: { g: [P.umber1, P.stone0, P.umber3], f: [P.orange, P.ember1] },

@@ -40,7 +40,7 @@ export const DATA = {
       flags: ['grave', 'shell'], art: 'skull', stage: '2', text: 'A stone vault under the hold for eight of the dead.' },
     { id: 'waterwheel', name: 'Water wheel', cat: 'utility', kind: 'construct', size: [2, 1], cost: { wood: 60, 'ingot:iron': 10 }, work: 200, hp: 400, band: 'village', tech: 'waterworks',
       needs: ['riverEdge'], flags: ['flammable'], art: 'wheel', stage: '2',
-      text: 'On a river edge: benches within 6 tiles work 25% faster (bellows, mill, loom).' },
+      text: 'Beside water: benches within 6 tiles work 25% faster (bellows, mill, loom).' },
     { id: 'lever', name: 'Lever', cat: 'utility', kind: 'construct', size: [1, 1], cost: { wood: 8, block: 1 }, work: 40, hp: 100, band: 'camp', tech: 'simplemachines',
       flags: ['lever'], art: 'lock', stage: '2', text: 'Works two gates or machines from afar: open, shut or barred, running or still. Four with Mechanisms, eight with Linkage.' },
     { id: 'plate', name: 'Pressure plate', cat: 'utility', kind: 'construct', size: [1, 1], cost: { wood: 4, block: 4, 'ingot:iron': 1 }, work: 40, hp: 100, band: 'village', tech: 'mechanisms',

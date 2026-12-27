@@ -11,11 +11,11 @@
 //                       magma (the fluid layer's list), breath puffs below 0 C outdoors every 2.5 s per visible
 //                       colonist (hashed phase)
 //   glow.drawOver(g, real, vs, view, ctx) after the darkness (render/index.js, right after light.drawEmissive):
-//                       light shafts (below the surface by day: a baked dithered diagonal beam on each sky-open
+//                       light shafts (below the surface by day: a baked diagonal beam on each sky-open
 //                       standing tile, levelview.js __open; alpha 0.15-0.25 by daylight, slanted by the sun hour in 3
 //                       steps; motes), lit windows (gold, emissive, at night, when a colonist is in the roofed room
-//                       behind), aurora (cold clear Deepcold nights, chance from latitude; one dithered teal and violet
-//                       pattern, `lighter`, low alpha, stronger over snow), ember glow (a baked 3-ring dithered bloom halo
+//                       behind), aurora (cold clear Deepcold nights, chance from latitude; one teal and violet
+//                       pattern, `lighter`, low alpha, stronger over snow), ember glow (a baked smooth bloom halo
 //                       around magma edges and the lit Hearth, the warm band's slow pulse, rising sparks)
 //   auroraNight(seed, day, chance)   pure: does night `day` carry an aurora (chance 0-255)
 //   auroraChance(s)     0-255 from the embark latitude (north is likelier); 48 for a realm-less hold
@@ -57,8 +57,8 @@ export function auroraChance(s) {
 }
 
 // ---- baked frames -----------------------------------------------------------------------------------------------
-const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
-const on = (x, y, level) => BAYER[(y & 3) * 4 + (x & 3)] < level;   // level 0-16
+const rgba = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
+const FLAME_MAX = 48;   // flames that bloom in one frame
 let FR = null;
 function canvas(w, h, paint) {
   const c = document.createElement('canvas'); c.width = w; c.height = h;
@@ -69,54 +69,52 @@ function canvas(w, h, paint) {
 /** Bake every frame once (needs a document). */
 function bakeFrames() {
   if (FR || typeof document === 'undefined') return FR;
-  const puff = (r, core, edge) => canvas(2 * r + 1, 2 * r + 1, (px) => {
+  const puff = (r, core, edge, a) => canvas(2 * r + 1, 2 * r + 1, (px) => {
     for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) {
       const d = x * x + y * y;
       if (d > r * r) continue;
-      const inner = d <= (r - 1) * (r - 1);
-      if (inner) px(x + r, y + r, x + y < 0 ? edge : core);
-      else if (on(x + r, y + r, 9)) px(x + r, y + r, core);
+      if (d <= (r - 1) * (r - 1)) px(x + r, y + r, rgba(x + y < 0 ? edge : core, a));
+      else px(x + r, y + r, rgba(core, a * 0.45));
     }
   });
-  const smoke = [puff(2, PAL.slate2, PAL.slate3), puff(3, PAL.slate2, PAL.slate3), puff(4, PAL.slate1, PAL.slate2)];
-  const steam = [puff(2, PAL.mist, PAL.bone), puff(3, PAL.mist, PAL.bone)];
+  const smoke = [puff(2, PAL.slate2, PAL.slate3, 0.85), puff(3, PAL.slate2, PAL.slate3, 0.62), puff(4, PAL.slate2, PAL.slate3, 0.36)];
+  const steam = [puff(2, PAL.mist, PAL.bone, 0.8), puff(3, PAL.mist, PAL.bone, 0.55)];
   const breath = [canvas(3, 2, (px) => { px(0, 1, PAL.mist); px(1, 0, PAL.bone); px(1, 1, PAL.mist); px(2, 0, PAL.mist); }),
     canvas(4, 3, (px) => { px(1, 0, PAL.mist); px(2, 0, PAL.bone); px(0, 1, PAL.mist); px(1, 1, PAL.bone); px(2, 1, PAL.mist); px(3, 1, PAL.mist); px(2, 2, PAL.mist); })];
   // light shaft: a 16 x 28 beam, its foot on the tile (the bottom 16 rows), leaning by slant -1 / 0 / +1 per 4 rows
   const shaft = [-1, 0, 1].map((sl) => canvas(24, 28, (px, w, h) => {
     for (let y = 0; y < h; y++) {
-      const lean = Math.round(((h - 1 - y) * sl) / 4), fade = y < 8 ? 3 + y : 11;
-      // the full tile width, so the beams of neighbouring open tiles join into one shaft (the dither continues)
-      for (let x = 0; x < 16; x++) if (on(x + lean + 4, y, fade)) px(x + 4 + lean, y, (x * 3 + y) % 7 ? PAL.bone : PAL.flame);
+      const lean = Math.round(((h - 1 - y) * sl) / 4), fade = (y < 8 ? 3 + y : 11) / 16;
+      // the full tile width, so the beams of neighbouring open tiles join into one shaft
+      for (let x = 0; x < 16; x++) px(x + 4 + lean, y, rgba((x + lean + 16) & 4 ? '#f6e2b4' : PAL.bone, fade));
     }
   }));
   const mote = canvas(1, 1, (px) => px(0, 0, PAL.bone));
-  const win = canvas(6, 4, (px) => { for (let y = 0; y < 4; y++) for (let x = 0; x < 6; x++) if (x !== 0 && x !== 5 || (y === 1 || y === 2)) px(x, y, (x === 2 || x === 3) && y > 0 ? PAL.flame : PAL.gold); });
-  // aurora: 96 x 40 curtains, periodic in x (seamless when tiled); teal below, violet above, dithered out upward
+  // the pane of a lit window as the kit draws it (kit2.js wallmark): on the face, or edge on along the cap of a north-south run
+  const win = canvas(6, 4, (px) => { for (let y = 0; y < 4; y++) for (let x = 0; x < 6; x++) if (x !== 3) px(x, y, y === 0 || x === 5 ? PAL.gold : PAL.flame); });
+  const winNS = canvas(2, 10, (px) => { for (let y = 0; y < 10; y++) if (y !== 5) { px(0, y, PAL.flame); px(1, y, PAL.gold); } });
+  // aurora: 96 x 40 curtains, periodic in x (seamless when tiled); teal below, violet above, thinning upward
   const aurora = canvas(96, 40, (px, w, h) => {
     for (let x = 0; x < w; x++) {
       const a = (x / w) * Math.PI * 2, foot = 26 + Math.round(5 * Math.sin(a * 2) + 3 * Math.sin(a * 3 + 1));
       const hi = 10 + Math.round(4 * Math.sin(a * 5 + 2));
       for (let y = 0; y < h; y++) {
         if (y > foot + 3 || y < foot - hi - 10) continue;
-        const u = (foot + 3 - y) / (hi + 13), lv = Math.round(14 * (1 - u));
-        if (on(x, y, lv)) px(x, y, u < 0.45 ? PAL.teal : u < 0.7 ? PAL.leaf : PAL.violet);
+        const u = (foot + 3 - y) / (hi + 13), lv = Math.round(7 * (1 - u)) / 8;
+        if (lv > 0) px(x, y, rgba(u < 0.45 ? PAL.teal : u < 0.7 ? PAL.leaf : PAL.violet, lv));
       }
     }
   });
-  // bloom halo: 48 x 48, three dithered rings (orange, ember, deep ember), densest inside
-  const halo = canvas(48, 48, (px) => {
-    for (let y = 0; y < 48; y++) for (let x = 0; x < 48; x++) {
-      const d = Math.sqrt((x - 23.5) ** 2 + (y - 23.5) ** 2);
-      if (d <= 9) { if (on(x, y, 8)) px(x, y, PAL.orange); }
-      else if (d <= 16) { if (on(x, y, 5)) px(x, y, PAL.ember1); }
-      else if (d <= 23) { if (on(x, y, 2)) px(x, y, PAL.ember0); }
-    }
-  });
+  // bloom halo: 48 x 48, one smooth fall of warm light (no rings, no dither)
+  const halo = document.createElement('canvas'); halo.width = halo.height = 48;
+  const hg = halo.getContext('2d'), fall = hg && hg.createRadialGradient && hg.createRadialGradient(24, 24, 1, 24, 24, 24);
+  if (fall && fall.addColorStop) { for (const [k, c] of [[0, '255,182,96,0.85'], [0.35, '240,142,66,0.48'], [0.72, '190,92,46,0.15'], [1, '120,50,30,0']]) fall.addColorStop(k, `rgba(${c})`); hg.fillStyle = fall; hg.fillRect(0, 0, 48, 48); }
   const spark = canvas(1, 2, (px) => { px(0, 0, PAL.flame); px(0, 1, PAL.orange); });
-  FR = { smoke, steam, breath, shaft, mote, win, aurora, halo, spark };
+  FR = { smoke, steam, breath, shaft, mote, win, winNS, aurora, halo, spark };
   return FR;
 }
+/** The pane of a window in its tile (x, y, w, h in world units): on the face, or edge on along the cap where the wall runs on to the south (kit2.js wallmark). */
+export const PANE = Object.freeze([10, 18, 12, 8]), PANE_NS = Object.freeze([14, -10, 4, 20]);
 /** Draw frame c centred at world (x, y), snapped to art pixels, k world units an art pixel. */
 function put(g, c, x, y, k = AP) {
   const w = c.width * k, h = c.height * k;
@@ -132,7 +130,7 @@ export class GlowLayer {
     // there a double read or computed is boxed (an allocation); integers stay small integers
     this.fx = new Int32Array(LIST_MAX); this.fy = new Int32Array(LIST_MAX); this.fh = new Int32Array(LIST_MAX); this.nf = 0;
     this.dx = new Int32Array(DOOR_MAX); this.dy = new Int32Array(DOOR_MAX); this.nd = 0;
-    this.wx = new Int32Array(WIN_MAX); this.wy = new Int32Array(WIN_MAX); this.nw = 0;
+    this.wb = []; this.wv = new Uint8Array(WIN_MAX); this.nw = 0;   // the windows, and which are seen edge on
     this.occ = new Uint8Array(256);
     this.mb = []; this.mx = new Int32Array(256); this.my = new Int32Array(256); this.mk = new Uint8Array(256);   // flue memo by building slot
     this.hx = -1; this.hy = -1;           // the lit Hearth's centre on this level (world), -1 none
@@ -189,7 +187,7 @@ export class GlowLayer {
           const id = room[j], rm = id ? rooms[id] : null;
           if (rm && rm.roofed && id < occ.length && occ[id]) lit = true;
         }
-        if (lit) { this.wx[nw] = b.x * T + (T >> 1); this.wy[nw] = b.y * T + (T >> 1); nw++; }
+        if (lit) { this.wb[nw] = b; this.wv[nw] = kit && kit.wallMask && kit.wallMask(vs, b) & 4 ? 1 : 0; nw++; }
       }
     }
     this.nf = nf; this.nd = nd; this.nw = nw;
@@ -334,12 +332,17 @@ export class GlowLayer {
     // lit windows: at night on the surface (and above)
     if (rel >= 0 && A.night > 0.1 && this.nw) {
       g.globalAlpha = Math.min(1, A.night * 0.95);
+      g.globalCompositeOperation = 'source-over';   // the pane's own gold: added to a pane in lamplight it went white
+      const O = ctx.depth;
       let n = 0;
       for (let k = 0; k < this.nw; k++) {
-        const x = this.wx[k], y = this.wy[k];
+        const b = this.wb[k], ns = this.wv[k], P = ns ? PANE_NS : PANE, x = b.x * T + P[0], y = b.y * T + P[1];
         if (x < x0 || x > x1 || y < y0 || y > y1) continue;
-        put(g, F.win, x, y); n++;
+        const c = ns ? F.winNS : F.win, w = P[2], h = P[3], j = O ? O.placeOf(b) : -1;
+        if (j >= 0) O.cut(g, c, x, y, w, h, j); else g.drawImage(c, x, y, w, h);   // behind whoever stands before it
+        n++;
       }
+      g.globalCompositeOperation = 'lighter';
       st.windows = n;
     }
     // aurora: cold clear Deepcold nights; over the land, stronger over snow
@@ -355,6 +358,20 @@ export class GlowLayer {
         let n = 0;
         for (let y = sy; y < view.y1; y += ph) for (let x = sx; x < view.x1; x += pw) { g.drawImage(F.aurora, x, y, pw, ph); n++; }
         st.aurora = n;
+      }
+    }
+    // a soft bloom round every flame in view, under a roof or by night (rides on the light, never as large as its pool)
+    // (whole numbers to drawImage, and the strength set only where it changes: a double handed over is an allocation a call)
+    const fr = r && r.light ? r.light.pools : null, roof = vs.L ? vs.L.roof : null;
+    if (fr && !strategic && !battery) for (let pass = 0, m = 0; pass < 2; pass++) {
+      const a = pass ? 0.35 * A.night : 0.35;   // first what stands under a roof, then what stands in the open
+      if (a < 0.02) break;
+      g.globalAlpha = a;
+      for (let k = 0; k < fr.length && m < FLAME_MAX; k += 3) {
+        const x = fr[k] | 0, y = fr[k + 1] | 0, h = (20 + 4.5 * fr[k + 2]) | 0;
+        if (x < x0 - T || x > x1 + T || y < y0 - T || y > y1 + T) continue;
+        if ((roof && roof[((y / T) | 0) * W + ((x / T) | 0)] !== 0 ? 0 : 1) !== pass) continue;
+        g.drawImage(F.halo, x - h, y - h, 2 * h, 2 * h); m++;
       }
     }
     // ember glow: magma edge halos (the fluid layer's list) and the lit Hearth; the warm band pulses

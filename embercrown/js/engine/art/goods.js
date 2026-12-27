@@ -6,6 +6,7 @@
 // its own for each of the six kinds, rough and cut. Every kind reads apart by outline first (tools/tests/modern-art.test.mjs).
 
 import { PAL as P, RAMP, ORE_KEY } from './palette.js';
+import { KIN, pic } from './kindled.js';   // the Kindled look
 import { matR, shadow, blade, hilt, haft, helmShape, coat, bottle, jug, plate, book, bricks, sack, ringShape } from './items2.js';
 
 const IRON = RAMP.iron, STEEL = RAMP.steel, WOOD = RAMP.wood, DARK = RAMP.darkwood, GOLD = RAMP.gold;
@@ -122,7 +123,9 @@ export const GOOD_ART = {
   salt: (p, o) => { shadow(p, 8, 6); heap(p, [P.slate3, P.mist, P.bone, P.bone], 5 + ((o.n | 0) > 1 ? 1 : 0), 4 + (o.n | 0)); p.rect(3, 9, 3, 3, P.bone); p.px(5, 11, P.slate3); p.rect(9, 10, 3, 3, P.bone); p.px(11, 12, P.slate3); p.px(9, 10, P.frost); p.px(6, 7, P.shallow); p.px(10, 8, P.shallow); p.rect(13, 12, 2, 2, P.bone); p.rect(1, 12, 2, 2, P.bone); },
   // Building goods and parts
   brick: (p) => { shadow(p); bricks(p, [P.ember0, P.umber3, P.tan, P.sand]); p.rect(6, 1, 6, 3, P.ember1); p.hl(6, 1, 6, P.orange); p.hl(6, 3, 6, P.ember0); },
-  cloth: (p, o) => { const r = matR(o, CLOTH); shadow(p, 8, 6); roll(p, r); p.rect(2, 11, 6, 3, r[2]); p.hl(2, 13, 6, r[0]); p.px(3, 12, r[3]); },
+  cloth: (p) => { // two folded bolts
+    const a = KIN.linen; shadow(p, 8, 6); for (const [y, r] of [[9, KIN.blue], [5, a]]) { p.rect(2, y - 1, 12, 6, P.ink); p.rect(3, y, 10, 4, r[2]); p.hl(3, y, 10, r[3]); p.hl(3, y + 3, 10, r[1]); p.vl(12, y, 4, r[1]); }
+  },
   leather: (p, o) => { const r = matR(o, LEATHER); shadow(p, 8, 6); folds(p, r, 3); p.vl(5, 5, 9, P.umber0); p.px(5, 5, P.gold); },
   glass: (p) => { shadow(p); for (const [x, y] of [[2, 4], [5, 3], [8, 2]]) { p.rect(x, y, 6, 10, P.shallow); p.vl(x, y, 10, P.mist); p.hl(x, y, 6, P.bone); p.line(x + 1, y + 6, x + 4, y + 2, P.bone); p.vl(x + 5, y + 1, 9, P.water); } },
   ironbands: (p) => { shadow(p, 8, 6); p.ellipse(8, 6, 6, 3, IRON[2]); p.ellipse(8, 6, 4.5, 1.8, P.ink); p.rect(2, 6, 2, 5, IRON[2]); p.rect(12, 6, 2, 5, IRON[1]); p.ellipse(8, 11, 6, 3, IRON[1]); p.ellipse(8, 10, 4.5, 2, P.ink); p.hl(4, 13, 8, IRON[3]); p.px(3, 8, IRON[3]); p.px(12, 8, P.mist); },
@@ -130,9 +133,13 @@ export const GOOD_ART = {
   candle: (p) => { shadow(p); for (const [x, h] of [[4, 7], [8, 10], [12, 6]]) { p.rect(x - 1, 14 - h, 3, h, P.bone); p.vl(x + 1, 15 - h, h - 1, P.sand); p.px(x, 13 - h, P.ink); p.px(x, 12 - h, P.gold); } p.hl(3, 9, 11, P.danger); },
   millstone: (p, o) => { const r = matR(o, STONE); shadow(p, 8, 6); p.disc(8, 8, 6.4, r[1]); p.disc(7.4, 7.4, 5.2, r[2]); for (const a of [0, 1, 2, 3, 4, 5]) p.line(8, 8, Math.round(8 + Math.cos(a * 1.047) * 5), Math.round(8 + Math.sin(a * 1.047) * 5), r[0]); p.disc(8.5, 8.5, 1.8, P.ink); p.hl(5, 3, 4, r[3]); },
   carpetkit: (p, o) => { const r = matR(o, RAMP.red); shadow(p, 8, 6); roll(p, r, 1, 12); for (let x = 2; x < 11; x += 3) { p.px(x, 9, P.gold); p.px(x + 1, 10, P.gold); p.px(x, 11, P.gold); } p.hl(1, 6, 10, P.umber1); },
-  stave: (p) => { shadow(p); for (let i = 0; i < 4; i++) { const x = 2 + i * 3; for (let y = 2; y < 14; y++) { const b = Math.round(Math.sin(((y - 2) / 11) * Math.PI) * 1.6); p.rect(x + b, y, 2, 1, WOOD[i & 1 ? 1 : 2]); p.px(x + b, y, WOOD[3]); } } p.hl(2, 5, 12, LEATHER[1]); p.hl(2, 11, 12, LEATHER[1]); },
+  stave: (p) => { // five barrel staves standing in a bundle, two hoops of cord round them
+    const w = KIN.wood; shadow(p, 8, 5);
+    for (const [x, y] of [[2, 4], [5, 2], [8, 3], [11, 5]]) { p.rect(x, y, 3, 13 - y, w[2]); p.vl(x, y, 13 - y, w[3]); p.vl(x + 2, y, 13 - y, w[1]); p.hl(x, y, 3, w[3]); }
+    for (const y of [7, 11]) p.hl(2, y, 12, KIN.walnut[0]);
+  },
   hoop: (p) => { shadow(p, 8, 6); for (const [x, y, r] of [[6, 7, 4], [9, 9, 4]]) { p.ring(x, y, r, IRON[3]); p.ring(x, y, r - 1, IRON[1]); } p.rect(9, 12, 2, 2, IRON[3]); },
-  barrel: (p) => { shadow(p, 8, 6); cask(p); p.px(8, 8, P.ink); },
+  barrel: (p) => { shadow(p, 8, 6); p.rect(3, 3, 10, 11, KIN.wood[1]); p.rect(4, 3, 3, 11, KIN.wood[2]); p.vl(4, 4, 9, KIN.wood[3]); p.vl(12, 3, 11, KIN.wood[0]); p.rect(3, 2, 10, 2, KIN.wood[3]); for (const y of [5, 10]) { p.hl(3, y, 10, IRON[3]); p.hl(3, y + 1, 10, IRON[1]); } },
   strings: (p) => { shadow(p, 8, 6); for (const [x, y] of [[5, 8], [10, 9]]) { p.ring(x, y, 4, P.bone); p.ring(x, y, 3, P.sand); p.ring(x, y, 2, P.bone); p.hl(x - 1, y - 4, 3, P.danger); } p.line(13, 12, 15, 14, P.bone); },
   lens: (p) => { shadow(p); p.disc(8, 7, 5.4, GOLD[1]); p.disc(8, 7, 4.2, P.shallow); p.disc(7, 6, 2.4, P.mist); p.px(6, 5, P.bone); p.px(7, 4, P.bone); p.line(5, 3, 4, 4, GOLD[3]); p.line(12, 11, 14, 14, WOOD[2]); p.line(11, 11, 13, 14, WOOD[1]); },
   keystone: (p, o) => { const r = matR(o, STONE); shadow(p, 8, 6); for (let y = 3; y < 13; y++) { const hw = 6 - ((y - 3) >> 2); p.hl(8 - hw, y, hw * 2, r[1]); p.px(8 - hw, y, r[2]); p.px(7 + hw, y, r[0]); } p.hl(2, 3, 12, r[3]); p.hl(5, 13, 6, r[0]); p.disc(8, 8, 1.6, r[0]); p.px(7, 7, r[3]); },
@@ -145,7 +152,9 @@ export const GOOD_ART = {
   rushlight: (p) => { shadow(p); p.rect(6, 9, 4, 5, IRON[1]); p.hl(4, 13, 8, IRON[2]); p.hl(6, 9, 4, IRON[3]); p.line(7, 9, 12, 2, P.tan); p.line(8, 9, 13, 2, P.umber3); p.px(13, 1, P.flame); p.px(13, 0, P.gold); p.line(5, 9, 3, 4, P.tan); },
   hiveframe: (p) => { shadow(p, 8, 6); p.rect(1, 3, 14, 2, WOOD[3]); p.hl(1, 4, 14, WOOD[1]); p.rect(2, 5, 2, 9, WOOD[2]); p.rect(12, 5, 2, 9, WOOD[1]); p.hl(2, 13, 12, WOOD[1]); p.rect(4, 5, 8, 8, P.gold); for (let y = 6; y < 13; y += 2) for (let x = 4 + ((y >> 1) & 1); x < 12; x += 2) p.px(x, y, P.umber3); },
   fertiliser: (p) => { shadow(p, 8, 6); sack(p, [P.umber0, P.umber2, P.umber3, P.tan], P.moss2); p.rect(6, 3, 4, 2, P.umber0); p.vl(8, 7, 5, P.moss3); p.px(7, 8, P.moss3); p.px(9, 7, P.moss3); p.px(6, 7, P.moss3); p.px(10, 8, P.moss3); },
-  provisions: (p) => { shadow(p, 8, 6); p.rect(2, 8, 12, 6, WOOD[1]); p.hl(2, 8, 12, WOOD[3]); p.hl(2, 11, 12, WOOD[0]); p.vl(5, 8, 6, WOOD[2]); p.vl(11, 8, 6, WOOD[0]); p.ellipse(5, 6, 2.6, 2.4, CLOTH[2]); p.hl(4, 3, 3, CLOTH[1]); p.rect(9, 3, 4, 5, P.tan); p.hl(9, 3, 4, P.sand); p.px(10, 5, P.umber2); p.px(12, 6, P.umber2); },
+  provisions: (p) => { // an open box with a loaf and a sack in it
+    shadow(p, 8, 6); p.rect(3, 4, 5, 5, KIN.linen[2]); p.hl(4, 3, 3, KIN.linen[3]); p.vl(7, 4, 5, KIN.linen[1]); p.rect(8, 5, 6, 4, KIN.wood[2]); p.hl(9, 4, 4, KIN.wood[3]); p.rect(1, 8, 14, 6, KIN.walnut[2]); p.hl(1, 8, 14, KIN.wood[3]); p.hl(1, 11, 14, KIN.walnut[1]); p.hl(1, 13, 14, KIN.walnut[0]);
+  },
   lye: (p) => { shadow(p); bottle(p, P.slate2, [P.slate1, P.slate3, P.mist, P.bone], IRON); p.rect(6, 9, 4, 3, P.bone); p.px(7, 10, P.ink); p.px(8, 10, P.ink); p.px(7, 11, P.ink); p.hl(12, 12, 2, P.slate3); p.hl(1, 13, 3, P.slate3); },
   soap: (p) => { shadow(p, 8, 6); p.rect(2, 8, 9, 5, P.sand); p.hl(2, 8, 9, P.bone); p.hl(2, 12, 9, P.tan); p.px(5, 10, P.tan); p.px(7, 10, P.tan); for (const [x, y, r] of [[11, 5, 2], [8, 4, 1], [13, 8, 1]]) { p.ring(x, y, r, P.mist); p.px(x - 1, y - 1, P.bone); } },
   vials: (p) => { shadow(p, 8, 6); p.rect(1, 9, 14, 4, WOOD[1]); p.hl(1, 9, 14, WOOD[3]); p.hl(1, 12, 14, WOOD[0]); for (const [x, c] of [[3, P.shallow], [7, P.mist], [11, P.shallow]]) { p.rect(x, 3, 3, 7, c); p.vl(x, 3, 7, P.bone); p.hl(x - 0, 2, 3, WOOD[2]); } },
@@ -220,11 +229,11 @@ export const GOOD_ART = {
   doublebed: (p, o) => { const r = matR(o, WOOD); shadow(p, 8, 7); bed(p, r, 14, RAMP.red, 1); p.vl(8, 3, 3, P.mist); p.vl(8, 6, 6, P.ember0); },
   bunk: (p, o) => { const r = matR(o, WOOD); shadow(p, 8, 6); for (const y of [4, 10]) { p.rect(2, y, 12, 2, CLOTH[2]); p.rect(2, y - 1, 3, 1, P.bone); p.hl(2, y, 12, P.shallow); p.hl(2, y + 2, 12, r[2]); } p.vl(1, 1, 14, r[3]); p.vl(14, 1, 14, r[1]); for (let y = 3; y < 13; y += 3) p.hl(11, y, 3, r[3]); },
   wardrobe: (p, o) => { const r = matR(o, WOOD); shadow(p, 8, 6); p.rect(3, 1, 10, 13, r[1]); p.hl(2, 0, 12, r[3]); p.hl(2, 1, 12, r[2]); p.vl(3, 2, 11, r[2]); p.vl(8, 2, 11, P.ink); p.vl(12, 2, 12, r[0]); p.px(7, 7, GOLD[2]); p.px(9, 7, GOLD[2]); p.rect(3, 14, 2, 1, r[0]); p.rect(11, 14, 2, 1, r[0]); p.rect(5, 3, 2, 3, r[0]); p.rect(10, 3, 2, 3, r[0]); },
-  endtable: (p, o) => { const r = matR(o, WOOD); shadow(p, 8, 5); top(p, 3, 5, 10, 3, r); legs(p, [4, 11], 8, 6, r); p.rect(5, 8, 6, 3, r[1]); p.px(8, 9, GOLD[2]); p.rect(7, 1, 2, 4, P.bone); p.px(7, 0, P.gold); p.hl(6, 5, 4, IRON[2]); },
-  shelf: (p, o) => { const r = matR(o, WOOD); shadow(p, 8, 6); p.vl(2, 1, 14, r[2]); p.vl(13, 1, 14, r[0]); for (const y of [1, 5, 9, 13]) { p.hl(2, y, 12, r[3]); p.hl(2, y + 1, 12, r[0]); } p.rect(4, 3, 2, 2, P.danger); p.rect(8, 3, 3, 2, CLAY[2]); p.rect(9, 7, 2, 2, P.shallow); p.rect(4, 7, 3, 2, P.moss3); p.rect(5, 11, 5, 2, CLOTH[2]); },
-  longtable: (p, o) => { const r = matR(o, WOOD); shadow(p, 8, 7); top(p, 0, 5, 16, 4, r); p.hl(0, 7, 16, r[2]); legs(p, [1, 2, 13, 14], 9, 5, r); p.hl(3, 11, 10, r[1]); p.ellipse(5, 6, 1.6, 0.9, P.bone); p.ellipse(11, 6, 1.6, 0.9, P.bone); },
-  stool: (p, o) => { const r = matR(o, WOOD); shadow(p, 8, 5); p.ellipse(8, 6, 5, 2.4, r[1]); p.ellipse(8, 5.4, 4.4, 1.7, r[3]); p.line(4, 8, 3, 14, r[1]); p.line(12, 8, 13, 14, r[0]); p.vl(8, 8, 6, r[2]); p.hl(4, 11, 8, r[1]); },
-  bench: (p, o) => { const r = matR(o, WOOD); shadow(p, 8, 7); top(p, 0, 8, 16, 2, r); p.hl(0, 10, 16, r[0]); p.rect(2, 10, 2, 4, r[1]); p.rect(12, 10, 2, 4, r[0]); },
+  endtable: (p, o) => { const r = matR(o, KIN.wood); shadow(p, 8, 5); p.rect(4, 5, 8, 9, r[1]); p.vl(4, 5, 9, r[2]); p.vl(11, 5, 9, r[0]); p.rect(3, 3, 10, 3, r[2]); p.hl(3, 3, 10, r[3]); p.hl(3, 6, 10, r[0]); p.rect(5, 8, 6, 3, r[2]); p.rect(7, 9, 2, 1, P.gold); },
+  shelf: (p, o) => { const r = matR(o, KIN.wood); shadow(p, 8, 6); p.rect(2, 1, 12, 13, r[0]); p.rect(4, 4, 3, 3, KIN.clay[2]); p.rect(9, 4, 3, 3, KIN.blue[2]); p.rect(4, 9, 6, 3, KIN.linen[2]); p.vl(2, 1, 13, r[2]); p.vl(13, 1, 13, r[1]); for (const y of [1, 7, 12]) { p.rect(2, y, 12, 2, r[2]); p.hl(2, y, 12, r[3]); } },
+  longtable: (p, o) => { const r = matR(o, KIN.wood); shadow(p, 8, 7); for (const x of [1, 12]) p.rect(x, 9, 3, 5, r[1]); p.rect(0, 4, 16, 5, r[2]); p.hl(0, 4, 16, r[3]); p.hl(0, 9, 16, r[0]); p.rect(6, 4, 4, 6, KIN.cloth[1]); },
+  stool: (p, o) => { const r = matR(o, KIN.wood); shadow(p, 8, 5); pic(p, 3, 5, ['..333333..', '3322222233', '3222222221', '1222222211', '.11111111.', '..11..11..', '..10..10..', '..10..10..'], r); },
+  bench: (p, o) => { const r = matR(o, KIN.wood); shadow(p, 8, 7); p.rect(1, 9, 3, 5, r[1]); p.rect(12, 9, 3, 5, r[1]); p.rect(0, 7, 16, 3, r[2]); p.hl(0, 7, 16, r[3]); p.hl(0, 10, 16, r[0]); },
   cradle: (p, o) => { const r = matR(o, WOOD); shadow(p, 8, 6); p.rect(2, 7, 12, 5, r[1]); p.hl(2, 7, 12, r[3]); p.vl(2, 4, 8, r[2]); p.vl(13, 5, 7, r[0]); p.rect(3, 5, 9, 2, P.bone); p.disc(5, 5, 1.4, P.peach); p.rect(7, 5, 6, 3, P.shallow); for (let x = 0; x < 16; x++) p.px(x, 14 - Math.round(Math.pow(Math.abs(x - 7.5) / 7.5, 2) * 2), r[0]); p.rect(2, 2, 2, 5, r[2]); },
   medbed: (p, o) => { const r = matR(o, WOOD); shadow(p, 8, 6); bed(p, r, 10, [P.slate3, P.mist, P.bone, P.bone], 1); p.rect(7, 8, 2, 4, P.danger); p.rect(6, 9, 4, 2, P.danger); },
   sarcophagus: (p, o) => { const r = matR(o, STONE); shadow(p, 8, 7); p.rect(1, 7, 14, 7, r[1]); p.hl(1, 13, 14, r[0]); p.rect(1, 4, 14, 4, r[2]); p.hl(1, 4, 14, r[3]); p.hl(1, 7, 14, r[0]); p.disc(4, 5.5, 1.2, r[0]); p.rect(6, 5, 7, 1, r[0]); for (const x of [3, 7, 11]) p.rect(x, 9, 2, 3, r[0]); },
@@ -239,7 +248,10 @@ export const GOOD_ART = {
   ring: (p, o) => { const r = matR(o, GOLD); shadow(p, 8, 4); ringShape(p, r, null); p.rect(6, 2, 5, 3, r[3]); p.rect(7, 2, 3, 2, P.danger); p.px(7, 2, P.peach); },
   amulet: (p, o) => { const r = matR(o, GOLD); shadow(p, 8, 4); for (let i = 0; i < 7; i++) { const x = Math.round(Math.sin((i / 6) * 1.57) * 5); p.px(8 - x, 1 + i, r[i & 1 ? 3 : 1]); p.px(8 + x, 1 + i, r[i & 1 ? 3 : 1]); } p.line(3, 7, 7, 10, r[2]); p.line(13, 7, 9, 10, r[1]); p.rect(6, 9, 5, 5, r[1]); p.hl(6, 9, 5, r[3]); p.rect(7, 10, 3, 3, P.teal); p.px(7, 10, P.bone); },
   circlet: (p, o) => { const r = matR(o, GOLD); shadow(p, 8, 5); p.ellipse(8, 9, 6.4, 3.6, r[1]); p.ellipse(8, 9, 5, 2.4, P.ink); p.hl(3, 11, 10, r[2]); p.hl(4, 12, 8, r[3]); p.rect(7, 9, 3, 3, r[2]); p.rect(7, 10, 2, 2, P.water); p.px(7, 10, P.mist); p.px(8, 8, r[3]); },
-  coins: (p, o) => { const r = matR(o, GOLD); shadow(p, 8, 6); for (const [x, h] of [[4, 4], [8, 3], [12, 2]].slice(0, 1 + Math.max(1, o.n | 0))) for (let i = 0; i < h; i++) { p.ellipse(x, 12 - i * 2, 2.6, 1.4, r[i & 1 ? 1 : 2]); p.hl(x - 1, 11 - i * 2, 2, r[3]); } p.disc(12, 6, 2, r[2]); p.px(11, 5, r[3]); p.px(12, 6, r[0]); },
+  coins: (p, o) => { // a low stack or two of coins and one lying before them
+    const r = o.mat ? o.r : KIN.brass, st = (x, y, h) => { p.rect(x - 1, y - h * 2 + 1, 8, h * 2 + 1, P.ink); for (let i = 0; i < h; i++) { const yy = y - i * 2; p.rect(x, yy - 1, 6, 2, r[1]); p.hl(x, yy - 1, 4, r[2]); } p.hl(x, y - h * 2 + 1, 6, r[2]); p.hl(x + 1, y - h * 2 + 1, 2, r[3]); };
+    shadow(p, 8, 6); st(3, 11, 1 + (o.n | 0 ? 1 : 0)); if ((o.n | 0) > 1) st(9, 11, 2); p.rect(6, 11, 6, 3, P.ink); p.rect(7, 11, 4, 2, r[2]); p.hl(7, 11, 3, r[3]);
+  },
   finepottery: (p) => { shadow(p); pot(p, [P.ember0, P.ember1, P.orange, P.gold]); for (let x = 3; x < 13; x += 2) p.px(x, 9, P.bone); p.hl(4, 7, 8, P.ink); p.hl(4, 11, 8, P.ink); p.ring(13, 6, 1, P.ember1); p.ring(2, 6, 1, P.orange); },
   book: (p) => { shadow(p); book(p, [P.ember0, P.ember1, P.danger]); p.box(5, 5, 5, 5, [GOLD[1], P.ember1, GOLD[2], GOLD[3]]); },
   bonecraft: (p) => { shadow(p, 8, 6); p.rect(2, 3, 7, 2, BONE[2]); for (let x = 2; x < 9; x += 2) p.vl(x, 5, 4, BONE[1]); p.ellipse(11, 10, 3.4, 3, P.peach); p.line(11, 13, 9, 8, P.rose); p.line(11, 13, 13, 8, P.rose); p.px(10, 8, P.bone); for (const [x, y] of [[3, 12], [5, 13], [7, 12]]) p.disc(x, y, 1, BONE[2]); },

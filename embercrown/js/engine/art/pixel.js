@@ -17,13 +17,14 @@
 
 import * as SP from '../sprites.js';
 import { PAL, dith, rgbOf } from './palette.js';
+import { SWAP, plainKey, finish, KPAL } from './kindled.js';
 
 export const NPX = 2;
 const NATIVE = 0.5; // sprites.js scale: canvas px per world unit
 
 export class Px {
-  constructor(g, ox = 0, oy = 0) { this.g = g; this.ox = ox; this.oy = oy; this.fs = null; }
-  col(c) { if (c !== this.fs) { this.g.fillStyle = c; this.fs = c; } }
+  constructor(g, ox = 0, oy = 0) { this.g = g; this.ox = ox; this.oy = oy; this.fs = null; this.sw = g && g.ecKin ? SWAP : null; }   // sw: the Kindled colours of a baked sprite (kindled.js)
+  col(c) { if (c !== this.fs) { this.g.fillStyle = (this.sw && this.sw.get(c)) || c; this.fs = c; } }
   px(x, y, c) { this.col(c); this.g.fillRect((x | 0) + this.ox, (y | 0) + this.oy, 1, 1); }
   rect(x, y, w, h, c) { if (w <= 0 || h <= 0) return; this.col(c); this.g.fillRect((x | 0) + this.ox, (y | 0) + this.oy, w | 0, h | 0); }
   hl(x, y, w, c) { this.rect(x, y, w, 1, c); }
@@ -33,7 +34,26 @@ export class Px {
     if (level <= 0) return;
     if (level >= 16) { this.rect(x, y, w, h, c); return; }
     this.col(c);
+    if (this.sw) { this.tint(level / 20, () => this.g.fillRect((x | 0) + this.ox, (y | 0) + this.oy, w | 0, h | 0)); return; }
     for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) if (dith(i + this.ox, j + this.oy, level)) this.g.fillRect(i + this.ox, j + this.oy, 1, 1);
+  }
+  /** The same dither on the rows y to y + h of an ellipse only: moss and leaves on a round roof, none on the ground beside it. */
+  ditherIn(cx, cy, rx, ry, y, h, c, level) {
+    for (let j = y; j < y + h; j++) {
+      const v = (j + 0.5 - cy) / ry;
+      if (v * v > 1) continue;
+      const hw = rx * Math.sqrt(1 - v * v), x0 = Math.round(cx - hw), x1 = Math.round(cx + hw);
+      if (x1 > x0) this.dither(x0, j, x1 - x0, 1, c, level);
+    }
+  }
+  /** An even tint of strength k in place of a dither: full on what is painted, faint (under the outline's line) on bare ground
+   *  (none there when the painter keeps to what is painted itself: damage over a finished picture). */
+  tint(k, fill) {
+    const g = this.g, a0 = g.globalAlpha, op = g.globalCompositeOperation;
+    g.globalAlpha = a0 * k; g.globalCompositeOperation = 'source-atop'; fill();
+    if (op === 'source-atop') { g.globalAlpha = a0; return; }
+    g.globalAlpha = a0 * Math.min(k, 0.3); g.globalCompositeOperation = 'destination-over'; fill();
+    g.globalAlpha = a0; g.globalCompositeOperation = op;
   }
   /** Bresenham line. */
   line(x0, y0, x1, y1, c) {
@@ -83,6 +103,7 @@ export class Px {
   shadow(cx, cy, rx, ry, level = 8) {
     const g = this.g;
     this.col(PAL.ink);
+    if (this.sw) { const a0 = g.globalAlpha; g.globalAlpha = a0 * 0.3; this.ellipse(cx, cy, rx + 0.5, ry + 0.4, PAL.ink); g.globalAlpha = a0; return; }
     for (let y = Math.floor(cy - ry); y <= Math.ceil(cy + ry); y++) {
       const v = (y + 0.5 - cy) / ry;
       if (v * v > 1) continue;
@@ -121,9 +142,11 @@ export function bake(key, w, h, ax, ay, draw, opt = null) {
   return SP.sprite(key, NATIVE, w * NPX, h * NPX, ax * NPX, ay * NPX, (g) => {
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.imageSmoothingEnabled = false;
+    const kin = !(opt && opt.plain) && !plainKey(key);
+    g.ecKin = kin;
     const p = new Px(g);
     draw(p);
-    if (!opt || opt.outline !== false) p.outline(opt && opt.ink ? opt.ink : PAL.ink, opt && opt.skip);
+    if (!opt || opt.outline !== false) { if (kin) finish(g, g.canvas.width, g.canvas.height, opt && opt.ink ? opt.ink : KPAL.ink, opt && opt.skip); else p.outline(opt && opt.ink ? opt.ink : PAL.ink, opt && opt.skip); }
     if (opt && opt.after) { p.fs = null; opt.after(p); }
   });
 }
@@ -162,7 +185,8 @@ export const tileMemory = () => tileBytes;
 export const RIM_PX = Object.freeze([PAL.violet, '#e88cf0', PAL.orange]);
 /**
  * The emissive rim of a native sprite: a 1 px glow ring around its silhouette (outside it) and its
- * brightest pixels (eyes) lit. Returned record: { c, w, h, m } in world units, m = the margin.
+ * eyes lit: the pixels of the colours in sp.eyes, in their own colour (without that list its brightest pixels, so
+ * that a blade or a white helmet does not shine like an eye). Returned record: { c, w, h, m } in world units, m = the margin.
  */
 export function pixelRim(sp, ci = 0) {
   const r = sp.rim && sp.rim[ci];
@@ -190,11 +214,13 @@ export function pixelRim(sp, ci = 0) {
   }
   const on = (x, y) => x >= 0 && y >= 0 && x < w && y < h && op[y * w + x] === 1;
   const [rr, rg, rb] = rgbOf(RIM_PX[ci] || RIM_PX[0]);
-  const [er, eg, eb] = rgbOf(PAL.bone);
+  const [er, eg, eb] = rgbOf(PAL.bone), eyes = sp.eyes ? sp.eyes.map(rgbOf) : null;
   for (let y = -1; y <= h; y++) for (let x = -1; x <= w; x++) {
     const o = ((y + 1) * (w + 2) + x + 1) * 4;
     if (on(x, y)) {
-      const k = (y * w + x) * 4, lum = 0.2126 * data[k] + 0.7152 * data[k + 1] + 0.0722 * data[k + 2];
+      const k = (y * w + x) * 4;
+      if (eyes) { if (eyes.some((q) => Math.abs(q[0] - data[k]) + Math.abs(q[1] - data[k + 1]) + Math.abs(q[2] - data[k + 2]) < 12)) { d[o] = data[k]; d[o + 1] = data[k + 1]; d[o + 2] = data[k + 2]; d[o + 3] = 255; } continue; }
+      const lum = 0.2126 * data[k] + 0.7152 * data[k + 1] + 0.0722 * data[k + 2];
       if (lum > 190) { d[o] = er; d[o + 1] = eg; d[o + 2] = eb; d[o + 3] = 255; }
       continue;
     }

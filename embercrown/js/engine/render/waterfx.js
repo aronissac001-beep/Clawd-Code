@@ -16,7 +16,7 @@
 // arrays, colour strings built at load, the fountain list rebuilt only when s.bld changes length.
 
 import { TILE, W, H, PLANE, N, TER, DX4, DY4 } from '../../game/core/grid.js';
-import { PAL } from '../art/palette.js';
+import { KPAL as PAL } from '../art/kindled.js';   // the falls wear the tones of the drawn water
 import { structDef } from '../../game/world/defs.js';
 
 const T = TILE;
@@ -29,7 +29,7 @@ const RING = rgba(PAL.mist, 0.30);
 const SHEET = rgba(PAL.shallow, 0.78), SHEET_D = rgba(PAL.water, 0.85), SHEET_S = rgba(PAL.bone, 0.65), SHEET_E = rgba(PAL.deep, 0.55);
 const FOAM = rgba(PAL.bone, 0.70), FOAM2 = rgba(PAL.mist, 0.55), SPRAY = rgba(PAL.bone, 0.80);
 /** The foam where a fall lands, as rows of a round pool: [x, y, w, h] in the tile. */
-const POOL = [[10, 2, 12, 2], [6, 4, 20, 4], [2, 8, 28, 16], [6, 24, 20, 4], [10, 28, 12, 2]];
+const POOL = [[2, 2, 10], [4, 4, 6], [8, 16, 2], [24, 4, 6], [28, 2, 10]];   // the round pool of one tile, in bands: top, height, inset at each end
 const MIST_RGB = hex(PAL.mist);
 const JET = rgba(PAL.mist, 0.85), DROP = rgba(PAL.shallow, 0.9);
 const SPLASH = [rgba(PAL.bone, 0.85), rgba(PAL.mist, 0.6), rgba(PAL.mist, 0.3)];
@@ -108,17 +108,19 @@ export class WaterFx {
       if (a < 1.6) {
         const rr = 2 + ((a * 6) | 0) * 2, cx = px + 16, cy = py + 16;
         g.fillStyle = RING;
-        g.fillRect(cx - rr, cy - rr, rr * 2, 2); g.fillRect(cx - rr, cy + rr - 2, rr * 2, 2);
-        g.fillRect(cx - rr, cy - rr, 2, rr * 2); g.fillRect(cx + rr - 2, cy - rr, 2, rr * 2);
+        const ry = (rr >> 2) * 2 + 2, c = (rr >> 2) * 2;   // two low arcs, not a box
+        g.fillRect(cx - rr + c, cy - ry, (rr - c) * 2, 2); g.fillRect(cx - rr + c, cy + ry - 2, (rr - c) * 2, 2);
+        if (c) { g.fillRect(cx - rr, cy - ry + 2, c, 2); g.fillRect(cx + rr - c, cy - ry + 2, c, 2); g.fillRect(cx - rr, cy + ry - 4, c, 2); g.fillRect(cx + rr - c, cy + ry - 4, c, 2); }
       }
     }
   }
 
-  /** A falling sheet over hole tile (x, y). */
-  sheet(g, x, y, time) {
+  /** A falling sheet over hole tile (x, y), voxel i; the sheets of a broad fall run into one. */
+  sheet(g, x, y, time, fl, ter, i) {
     const px = x * T, py = y * T, hh = h8(x, y);
-    g.fillStyle = SHEET; g.fillRect(px + 2, py, T - 4, T);
-    g.fillStyle = SHEET_E; g.fillRect(px + 2, py, 2, T); g.fillRect(px + T - 4, py, 2, T);
+    const l = x > 0 && this.fallCol(fl, ter, i - 1) ? 0 : 2, r = x < W - 1 && this.fallCol(fl, ter, i + 1) ? 0 : 2;   // the dry margin left and right
+    g.fillStyle = SHEET; g.fillRect(px + l, py, T - l - r, T);
+    g.fillStyle = SHEET_E; if (l) g.fillRect(px + 2, py, 2, T); if (r) g.fillRect(px + T - 4, py, 2, T);
     g.fillStyle = SHEET_D;
     for (let k = 0; k < 3; k++) g.fillRect(px + 7 + k * 8 + ((hh >> k) & 1) * 2, py, 2, T);
     // bright streaks pouring down (at rest under Reduce motion)
@@ -134,17 +136,22 @@ export class WaterFx {
       g.fillStyle = SPRAY;
       for (let k = 0; k < 4; k++) {
         const t = (time * 1.3 + k * 0.25 + hh / 256) % 1, side = k & 1 ? 1 : -1;
+        if (!(k & 1 ? r : l)) continue;
         g.fillRect(px + 16 + side * (14 + t * 8) - 1, py + ((k * 9 + hh) % 28) + t * 6, 2, 2);
       }
     }
     this.falls++;
   }
 
-  /** A foam pool and spray where a fall lands on tile (x, y). */
-  foamAt(g, x, y, time) {
-    const px = x * T, py = y * T, hh = h8(x, y);
+  /** A foam pool and spray where a fall lands on tile (x, y), voxel i; the pools of a broad fall run into one. */
+  foamAt(g, fl, ter, i, x, y, time) {
+    const px = x * T, py = y * T, hh = h8(x, y), o = i + PLANE;
     const pulse = this.calm ? 0 : ((time * 6) | 0) & 1;
-    g.fillStyle = FOAM2; for (const r of POOL) g.fillRect(px + r[0], py + r[1], r[2], r[3]);
+    const l = x > 0 && this.fallCol(fl, ter, o - 1), r = x < W - 1 && this.fallCol(fl, ter, o + 1), u = y > 0 && this.fallCol(fl, ter, o - W), d = y < H - 1 && this.fallCol(fl, ter, o + W);
+    g.fillStyle = FOAM2;
+    if (u) g.fillRect(px, py, T, 8);
+    if (d) g.fillRect(px, py + 24, T, 8);
+    for (let k = u ? 2 : 0; k < (d ? 3 : 5); k++) { const b = POOL[k], x0 = l ? 0 : b[2], x1 = r ? T : T - b[2]; g.fillRect(px + x0, py + b[0], x1 - x0, b[1]); }
     g.fillStyle = FOAM;
     for (let k = 0; k < 6; k++) {
       const fx = px + 5 + (((hh >> k) * 5 + k * 9 + pulse * 3) % 18), fy = py + 8 + (((hh >> (k + 1)) * 3 + k * 7 + pulse * 2) % 13);

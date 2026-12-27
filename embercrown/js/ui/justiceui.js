@@ -16,7 +16,7 @@ import { TEXT, WARDEN } from '../data/laws.js';
 import { t } from './strings.js';
 
 const ROW = { minHeight: '44px' };
-const CARD = { border: '1px solid var(--line-soft)', borderRadius: 'var(--r-lg)', padding: '10px 12px', margin: '10px 0', background: 'var(--surface-2)', boxShadow: 'var(--bevel)' };
+const CARD = { padding: '10px 12px', margin: '10px 0' };
 const MET = { color: 'var(--good)', fontWeight: '650' }, UNMET = { color: 'var(--bad-text)', fontWeight: '650' };
 const CASES_SHOWN = 12;
 

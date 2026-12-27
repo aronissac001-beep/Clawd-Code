@@ -31,13 +31,8 @@ export function drawFurnTrim(g, s, b, w, h, T) {
   if (!tr) return;
   const x0 = b.x * T, y0 = b.y * T, x1 = (b.x + w) * T, y1 = (b.y + h) * T;
   const metal = tr.q >= 4 ? PAL.gold : PAL.sand || PAL.gold;
-  if (tr.q >= 2) { px(g, PAL.ink, x0 + 2, y1 - 6, 2, 2); px(g, metal, x0 + 2, y1 - 6); px(g, PAL.ink, x1 - 6, y1 - 6, 2, 2); px(g, metal, x1 - 4, y1 - 6); }
-  if (tr.q >= 3) px(g, metal, x0 + 6, y1 - 4, Math.max(1, ((x1 - x0) - 12) / P), 1);
-  if (tr.q >= 4) {
-    px(g, PAL.flame, x0 + ((x1 - x0) >> 1) - 1, y0 + 2);   // the glint
-    px(g, metal, x0 + 2, y0 + 2, 1, 2); px(g, metal, x1 - 4, y0 + 2, 1, 2);
-  }
-  if (tr.q >= 5) { const cx = x0 + ((x1 - x0) >> 1) - 2; px(g, PAL.ink, cx - 1, y1 - 6, 2, 2); px(g, PAL.ember1, cx, y1 - 5); }
+  // Kindled: no loose studs at the feet. The best pieces carry one small gold star at the top corner; the card says the rest.
+  if (tr.q >= 4) { const cx = x1 - 6, cy = y0 + 4; px(g, '#1d1226', cx - 2, cy, 3, 1); px(g, '#1d1226', cx, cy - 2, 1, 3); px(g, tr.q >= 5 ? '#ff9a5c' : metal, cx, cy); }
   if (tr.broken) {
     g.strokeStyle = 'rgba(28,20,16,0.85)'; g.lineWidth = 2;
     g.beginPath(); g.moveTo(x0 + 6, y0 + 8); g.lineTo(x0 + (x1 - x0) * 0.45, y0 + (y1 - y0) * 0.5); g.lineTo(x0 + (x1 - x0) * 0.35, y1 - 6); g.lineTo(x1 - 8, y1 - 10); g.stroke();

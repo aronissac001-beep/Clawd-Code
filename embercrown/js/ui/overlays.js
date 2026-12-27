@@ -347,12 +347,12 @@ export function skyView(s) {
   const f = forecast(s);
   if (f && !f.now) {
     const k = kindName(f.k);
-    return { stage: 'next', k: f.k, icon: WX_ICON[f.k] || 'forecast', tone: f.k === 'storm' || f.k === 'blizzard' ? 'warn' : '', text: say('sky.chip.next', { k, when: whenWord(s.tick, f.arrive) }), short: say('sky.chip.short', { k, n: f.hours }), label: say('sky.label.next', { k, from: fromWord(f.from), n: f.hours }) };
+    return { stage: 'next', k: f.k, icon: WX_ICON[f.k] || 'forecast', tone: f.k === 'storm' || f.k === 'blizzard' ? 'warn' : '', text: say('sky.chip.next', { k, when: whenWord(s.tick, f.arrive) }), short: say('sky.chip.short', { k, n: f.hours }), word: k, when: say('sky.chip.in', { n: f.hours }), label: say('sky.label.next', { k, from: fromWord(f.from), n: f.hours }) };
   }
   const k = weatherKind(s), left = f && f.now ? Math.max(1, Math.ceil((f.leave - s.tick) / TICKS_PER_HOUR)) : 0;
   const name = kindName(k), icn = w.cloud > 160 && k === 'clear' ? 'wx.cloud' : WX_ICON[k] || 'wx.clear';
-  if (left && f.k === k) return { stage: 'now', k, icon: icn, tone: k === 'storm' || k === 'blizzard' ? 'warn' : '', text: say('sky.chip.now', { k: name, n: left }), short: say('sky.chip.short', { k: name, n: left }), label: say('sky.label.now', { k: name, n: left }) };
-  return { stage: 'calm', k, icon: icn, tone: '', text: say('sky.chip.calm', { k: name }), label: say('sky.label.calm', { k: name }) };
+  if (left && f.k === k) return { stage: 'now', k, icon: icn, tone: k === 'storm' || k === 'blizzard' ? 'warn' : '', text: say('sky.chip.now', { k: name, n: left }), short: say('sky.chip.short', { k: name, n: left }), word: name, when: say('sky.chip.left', { n: left }), label: say('sky.label.now', { k: name, n: left }) };
+  return { stage: 'calm', k, icon: icn, tone: '', text: say('sky.chip.calm', { k: name }), word: name, when: '', label: say('sky.label.calm', { k: name }) };
 }
 const band = (v, cuts) => { let b = 0; for (const c of cuts) if (v > c) b++; return b; };
 /** The Sky sheet's lines: [now, ground, next, advice]. */
@@ -363,7 +363,7 @@ export function skyLines(s) {
   const left = weatherHoursLeft(s);
   const out = [say('sky.now', { k: kindName(k), left: left > 0 ? say('sky.now.left', { n: left }) : '', wind: w.wind[1] < 30 ? say('sky.wind.0') : t('overlays.fromThe', { v1: say('sky.wind.' + band(w.wind[1], [30, 110, 175])), v2: fromWord(w.wind[0]) }) }),
     say('sky.ground', { snow: say('sky.snow.' + band(w.snow, [16, 96, 192])), wet: say('sky.wet.' + band(w.wet, [40, 96, 128])) })];
-  if (f && f.now) out.push(say('sky.next.now', { k: kindName(f.k).toLowerCase(), from: fromWord(f.from), n: Math.max(1, Math.ceil((f.leave - s.tick) / TICKS_PER_HOUR)) }));
+  if (f && f.now) out.push(say('sky.next.now', { from: fromWord(f.from), n: Math.max(1, Math.ceil((f.leave - s.tick) / TICKS_PER_HOUR)) }));
   else if (f) out.push(say('sky.next', { k: kindName(f.k), from: fromWord(f.from), n: f.hours, when: whenWord(s.tick, f.arrive), d: Math.max(1, Math.round((f.leave - f.arrive) / TICKS_PER_HOUR)) }));
   else out.push(say('sky.next.none'));
   const tipK = f ? f.k : k;
@@ -528,10 +528,12 @@ export function mountOverlays(hooks) {
       sky.className = 'ec-chip ec-sky' + (v.tone ? ' ' + v.tone : '');
       sky.dataset.stage = v.stage; sky.dataset.k = v.k;
       sky.innerHTML = `${icon(v.icon)}<span class="ec-chip-t"></span>`;
-      sky.querySelector('.ec-chip-t').textContent = v.text;
+      const words = sky.querySelector('.ec-chip-t');
+      if (hooks.skyAt) { clear(words); words.append(h('span', { text: v.word }), v.when ? h('b', { text: v.when }) : ''); }   // the top row: the kind over the hours, as day and time stand
+      else words.textContent = v.text;
       sky.setAttribute('aria-label', v.label);
       // portrait: when the words would squeeze a colonist off the rail, the chip says "Storm 10h" (the label keeps all)
-      if (!st.land && v.short && typeof innerWidth === 'number') {
+      if (!hooks.skyAt && !st.land && v.short && typeof innerWidth === 'number') {
         const room = innerWidth - box.getBoundingClientRect().width - 28;
         if (room < s.col.length * 48) sky.querySelector('.ec-chip-t').textContent = v.short;
       }
@@ -689,6 +691,7 @@ export function mountOverlays(hooks) {
     },
     layout(land) {
       st.land = !!land;
+      if (hooks.skyAt && sky.nextSibling !== hooks.skyAt) hooks.skyAt.before(sky);   // the sky chip stands in the top row, upright and sideways
       if (st.land && hooks.top) { const anchor = hooks.rail && hooks.rail.parentElement === hooks.top ? hooks.rail.nextSibling : null; hooks.top.insertBefore(box, anchor); }
       else if (box.parentElement !== hooks.root) hooks.root.insertBefore(box, pick);
       st.skyKey = ''; renderSky(); fitRail();

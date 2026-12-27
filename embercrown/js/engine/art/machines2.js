@@ -21,6 +21,7 @@
 import { PAL as P, RAMP } from './palette.js';
 import { board, block } from './kit.js';
 import { bake, peek, NPX } from './pixel.js';
+import { KIN } from './kindled.js';
 import * as SP from '../sprites.js';
 import * as UT from '../../data/structures/utility.js';
 import * as ME from '../../game/world/mechanisms.js';
@@ -153,16 +154,14 @@ export const MACH = {
     board(p, 0, 12, 16, 3, WD); board(p, 1, -8, 5, 2, WD); board(p, 10, -8, 5, 2, WD);
     telltale(p, 11, -13, on);
   },
-  heat(p, o) {    // a coil of two metals on an iron plate; hot, it unwinds and swings its pointer to the red mark
+  heat(p, o) {    // a tall thermometer on a plank: the red stands low in its bulb, or climbs to the mark at the top
     p.shadow(8, 14, 6, 2, 6);
-    const on = o.v === 1, g = on && (o.n & 1);
-    p.rect(6, 6, 4, 9, IR[1]); p.vl(6, 6, 9, IR[3]); block(p, 3, 12, 10, 3, IR);
-    p.disc(8, 0, 8, IR[0]); p.disc(8, 0, 7, on ? P.ember0 : DW[0]);
-    let px = 7, py = 0;   // one clean spiral: two turns and a bit cold, let out to the rim when hot
-    for (let a = 1; a <= 26; a++) { const t = a * 0.6 + (on ? 1.2 : 0), r = a * (on ? 0.25 : 0.2), x = Math.round(7 + Math.cos(t) * r), y = Math.round(Math.sin(t) * r); p.line(px, py, x, y, on ? (a % 6 < 2 + g ? P.flame : P.orange) : CU[3]); px = x; py = y; }
-    p.rect(13, -8, 2, 3, P.danger); p.rect(1, -8, 2, 3, P.slate3);
-    if (on) p.line(8, -1, 13, -7, P.bone); else p.line(8, -1, 3, -7, P.bone);
-    p.hl(3, -11, 10, IR[2]); if (on) { p.px(5 + g, -13, P.orange); p.px(10 - g, -14, P.gold); }
+    const on = o.v === 1, g = on ? o.n & 1 : 0, w = KIN.wood, c = KIN.cloth;
+    block(p, 3, 12, 10, 3, IR); p.rect(2, -13, 12, 26, w[1]); p.hl(2, -13, 12, w[3]); p.vl(2, -13, 26, w[2]); p.vl(13, -13, 26, w[0]);
+    p.rect(5, -11, 6, 17, P.ink); p.rect(6, -10, 4, 16, P.bone); p.disc(8, 7, 5, P.ink); p.disc(8, 7, 4, on ? c[3] : c[2]); p.rect(6, 5, 2, 2, P.bone);
+    const h = on ? 14 + g : 3; p.rect(7, 5 - h, 2, h, on ? c[3] : c[1]);
+    p.rect(11, -9, 2, 2, P.danger); for (const y of [-5, -1, 3]) p.hl(11, y, 2, w[3]);
+    if (on) { p.rect(3, -16 - g, 2, 3, P.orange); p.px(3, -17 - g, P.gold); p.rect(11, -17 + g, 2, 3, P.orange); p.px(12, -18 + g, P.gold); }
   },
   air(p, o) {     // a brass lamp with a moth round it: a tall flame in good air; in bad air a blue bead, the moth fallen
     p.shadow(8, 14, 6, 2, 6);
@@ -179,14 +178,13 @@ export const MACH = {
     p.hl(2, -6, 12, GD[2]); p.hl(3, -7, 10, GD[1]); p.hl(5, -8, 6, GD[2]); p.rect(7, -11, 2, 3, IR[2]); p.hl(6, -12, 4, IR[3]);
     telltale(p, 12, -14, on);
   },
-  foe(p, o) {     // a great listening horn on a timber post; a carved eye in its mouth is lidded, or wide and red
+  foe(p, o) {     // a great carved eye in a brass ring on a post: lidded while all is quiet, wide and red when foes are near
     p.shadow(8, 14, 6, 2, 6);
-    const on = o.v === 1, r = on ? P.danger : null;
-    p.rect(6, 4, 4, 11, DW[1]); p.vl(6, 4, 11, WD[2]); p.line(3, 14, 6, 9, DW[2]); p.line(12, 14, 9, 9, DW[2]); board(p, 3, 13, 10, 2, WD);
-    p.rect(0, 1, 4, 3, CU[1]); p.hl(0, 1, 4, CU[3]); p.rect(3, 0, 5, 5, CU[1]); p.hl(3, 0, 5, CU[3]);   // the ear piece
-    p.ellipse(8, -4, 8, 8, CU[1]); p.ring(8, -4, 7, CU[3]); p.ellipse(8.5, -3.5, 6, 6, P.umber0);
-    if (on) { const lx = [0, 1, 0, -1][o.n & 3]; p.ellipse(8.5, -3.5, 5.5, 4, P.bone); p.rect(7 + lx, -6, 4, 5, r); p.rect(8 + lx, -5, 2, 3, P.ink); p.px(7 + lx, -6, P.flame); for (const y of [-12, 4]) { p.px(1, y, P.danger); p.px(15, y, P.danger); } }
-    else { p.ellipse(8.5, -3.5, 5.5, 3, WD[1]); p.hl(4, -4, 9, P.ink); for (const x of [5, 8, 11]) p.px(x, -3, P.ink); }
+    const on = o.v === 1, w = KIN.wood, b = KIN.brass, lx = [0, 1, 0, -1][o.n & 3];
+    p.rect(6, 5, 4, 9, w[1]); p.vl(6, 5, 9, w[3]); p.rect(3, 12, 10, 3, w[2]); p.hl(3, 12, 10, w[3]);
+    p.disc(8, -3, 9, b[0]); p.disc(8, -3, 8, b[2]); p.disc(8, -3, 6, on ? KIN.walnut[0] : KIN.walnut[1]); p.hl(4, -11, 8, b[3]);
+    if (on) { p.ellipse(8, -3, 6, 4, P.bone); p.disc(8 + lx, -3, 3, P.danger); p.rect(7 + lx, -4, 2, 3, P.ink); p.px(6 + lx, -5, P.bone); for (const x of [0, 15]) for (const y of [-13, 5]) p.rect(x - (x ? 1 : 0), y, 2, 2, P.danger); }
+    else { p.ellipse(8, -3, 6, 4, w[2]); p.hl(4, -6, 8, w[3]); p.rect(3, -2, 10, 1, P.ink); for (const x of [4, 7, 10]) p.vl(x, -1, 2, P.ink); }
   },
   pressure(p, o) {   // a brass dial on a copper stub: the needle lies left, or stands hard over in the red with steam at the valve
     p.shadow(8, 14, 6, 2, 6);
@@ -245,7 +243,7 @@ export const MACH = {
     const { W, H, n } = o, cx = W >> 1, cy = (H >> 1) - 5, r = Math.min(10, (W >> 1) - 3);
     p.rect(1, H - 7, W - 2, 7, WA[1]); p.hl(1, H - 7, W - 2, WA[2]);
     p.rect(cx - 13, cy - 1, 3, H - cy - 1, DW[1]); p.rect(cx + 11, cy - 1, 3, H - cy - 1, DW[1]); board(p, cx - 14, cy - 2, 5, 2, WD); board(p, cx + 10, cy - 2, 5, 2, WD);
-    wheel(p, cx, cy, r, n, 8, true);
+    p.disc(cx + 0.5, cy + 0.5, r, P.umber0); wheel(p, cx, cy, r, n, 8, true);
     p.rect(1, H - 4, W - 2, 4, WA[1]);
     for (let x = 2; x < W - 4; x += 8) { p.hl(x + n * 2 - (x + n * 2 > W - 4 ? 8 : 0), H - 3, 3, WA[3]); p.hl(x + ((n * 2 + 4) & 7), H - 5, 2, WA[2]); }
     p.px(cx - 4 + n, H - 6, P.frost); p.px(cx + 3 + n, H - 5, P.bone);
