@@ -128,6 +128,7 @@ export function mountTitle(root, api, opts = {}) {
   const heading = (text) => h('h2.ec-title-h', { text });
   const refresh = () => {
     clear(list);
+    node.classList.toggle('sub', view !== 'main');
     const cards = readCards();
     const plan = frontPlan(cards);
     const scene = titleSceneOfCard(plan.byPlayed[0] || null);
@@ -245,10 +246,10 @@ export function mountTitle(root, api, opts = {}) {
       h('p.ec-title-more', { text: t('front.diff.' + pick.difficulty) }));
     const name = h('input.ec-copybox.ec-title-input', { type: 'text', maxlength: '40', value: pick.name, 'aria-label': t('front.nameLabel'), 'data-act': 'opt-name' });
     name.addEventListener('input', () => { pick.name = name.value.slice(0, 40) || t('front.defaultName'); });
-    const seed = button('.ec-seed', 'opt-seed', t('front.map', { seed: pick.seed }), t('front.mapSub'), () => { pick.seed = randomSeedText(); refresh(); });
     // with REALM on the picks carry into the World step (the hold seed then comes from the region, G2)
-    const go = button('.primary', 'opt-found', t('front.foundIt'), null, () => (realmOn() ? show('world') : found({ seed: pick.seed, name: pick.name, storyteller: pick.storyteller, difficulty: pick.difficulty })));
-    list.append(h('p.ec-title-more', { text: t('front.nameLabel') }), name, seed, go, back());
+    const seed = realmOn() ? null : button('.ec-seed', 'opt-seed', t('front.map', { seed: pick.seed }), t('front.mapSub'), () => { pick.seed = randomSeedText(); refresh(); });
+    const go = button('.primary', 'opt-found', t(realmOn() ? 'front.toWorld' : 'front.foundIt'), null, () => (realmOn() ? show('world') : found({ seed: pick.seed, name: pick.name, storyteller: pick.storyteller, difficulty: pick.difficulty })));
+    list.append(h('p.ec-title-more', { text: t('front.nameLabel') }), name, ...(seed ? [seed] : []), go, back());
   }
 
   // ---- Holds and ruins -------------------------------------------------------------------------------
@@ -282,7 +283,7 @@ export function mountTitle(root, api, opts = {}) {
   // ---- Settings and Help -----------------------------------------------------------------------------
   function settingsView() {
     const box = h('div.ec-title-settings');
-    if (api.readSettings) settingsList(box, { read: () => api.readSettings(), write: (p) => { api.writeSettings(p); refresh(); }, toast: (x) => { status.textContent = x; }, standalone: !!(api.isStandalone && api.isStandalone()) });
+    if (api.readSettings) settingsList(box, { read: () => api.readSettings(), write: (p) => api.writeSettings(p), toast: (x) => { status.textContent = x; }, standalone: !!(api.isStandalone && api.isStandalone()) });
     storageBlock(box);
     list.append(heading(t('front.settings')), box, back());
   }
