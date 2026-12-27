@@ -218,3 +218,12 @@ test('a hold from before v0.10.0 that knows Mechanisms is given Simple machines 
     assert.equal(s.colony.know2.u.simplemachines | 0, 0, `${f}: not "begun" either`);
   }
 });
+test('a room drawn where it cannot stand says why and stays drawn, so Build throws nothing away', () => {
+  const s = hold('SHIP101-room'), z = holdCentre(s)[2], [x, y] = site(s, 9, 9, z, openFloor(s)), c = shell(s);
+  const t = createTool({ kind: 'stamp', stamp: 'plain' }, c);
+  assert.equal(t.refused(), null, 'nothing drawn');
+  t.strokeStart({ x: x + 1, y: y + 1 }); t.strokeMove({ x: x + 2, y: y + 1 }); t.strokeEnd(false);
+  assert.ok(t.refused(), 'too small'); assert.ok(t.pending);
+  t.strokeStart({ x: x + 1, y: y + 1 }); t.strokeMove({ x: x + 6, y: y + 6 }); t.strokeEnd(false);
+  assert.equal(t.refused(), null);
+});

@@ -221,3 +221,17 @@ test('the voices: known to the engine, quiet, capped, and nothing sounds when mu
   assert.equal(hear(E(), false), 2, 'one hum and one chuff'); assert.equal(hear(E(), false), 0, 'and no more, however many machines');
   assert.deepEqual([AU.DV.hum, AU.DV.chuff], [0, 0], 'read once');
 });
+
+test('every row of the Build menu draws itself, planned, half built and finished, whatever row it shares its key with', () => {
+  const s = scene(), ctx = { time: 1, alpha: 0, reduceMotion: false, lvl: Z, scale: 1, state: s, select: null };
+  NOW.s = s;
+  for (const d of all('structure')) {
+    const e = entry.get(d.art) || entry.get(d.id); if (!e || !e.draw) continue;
+    for (const st of ['bp', 'frame', 'done']) {
+      const b = addBuilding(s, d.id, 30, 30, 0, null, { z: Z, st }), n = COUNT.draw + COUNT.fill;
+      assert.doesNotThrow(() => e.draw(g, b, ctx, s), `${d.id} ${st}`);
+      if (st === 'done' && d.id === 'panel_wall') assert.ok(COUNT.draw + COUNT.fill > n, 'a panelled wall is seen');
+      s.bld[b.id] = null; s.rt.occ[idx(30, 30, Z)] = -1;
+    }
+  }
+});

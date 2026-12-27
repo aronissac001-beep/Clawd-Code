@@ -1,14 +1,14 @@
 // Overlays (owner C; doc 12.4, 13.1 NEW): zones, designations, blueprints, room outlines, and the
 // previews and order lines the tools hand in. Drawn after the darkness so they always read.
 // Only visible tiles are walked. Zones show only while the 'zones' overlay is on (the Zones menu or
-// a selected zone); designations always, at 50% alpha (12.4).
+// a selected zone); designations always (12.4).
 //
 // setOverlay(name, value) (C9, index.js) stores the per-overlay state here:
 //   'zones'   true | false | zoneId (highlight one)
 //   'rooms'   true | false | roomId (outline every room from s.rt.room in its role's colour, or one room
 //             brighter and the rest faint; Stage 2 roles from B's roomInfo, cached for 2 s)
 //   'preview' { tiles: [i...], ok: [bool...] } | { rect: {x0,y0,x1,y1}, ok } | null (stamp, carve, place); a rect with
-//             sel: true is the selection's frame (one outline round the footprint, the object left visible)
+//             sel: true is the selection's frame (one outline round the footprint, and up round the building b that stands on it)
 //   'stripes' [i...] | null (support plan: orange stripes on tiles whose mining would leave a roof unsupported)
 //   'path'    [i...] | null (order line / route preview)
 //   'chunks'  true | false (debug: chunk borders of the active band)
@@ -166,10 +166,10 @@ export class OverlayLayer {
         g.fillStyle = ZONE_TINT[z % ZONE_TINT.length]; g.fillRect(x * T, y * T, T, T);
       }
     }
-    // Designations at 80% alpha (at 50% they were lost on a tree): a corner-bracket mark in the kind's colour (D's marks when its kit is
-    // in). Each mark is a cached tile sprite per kind and line-width step, so a big carve plan costs
+    // Designations at 85% alpha (at half they were lost on pale stone): a mark in the kind's colour, bracketed at the
+    // corners of the marked area only (D's marks when its kit is in). Each mark is a cached tile sprite per kind and line-width step, so a big carve plan costs
     // one drawImage per tile.
-    g.globalAlpha = 0.8;
+    g.globalAlpha = 0.85;
     const kitMarks = !!(K && K.drawDesigMark && K.DESIG_MARKS);
     const M = kitMarks ? K.DESIG_MARKS : DESIG_STYLE;
     const kq = k <= 1 ? 1 : Math.round(k * 2) / 2;
@@ -178,7 +178,10 @@ export class OverlayLayer {
       if (!(d & 0x3f)) continue;
       for (let m = 0; m < M.length; m++) {
         if (!(d & M[m][0])) continue;
-        if (kitMarks && K.markSprite) { const sp = K.markSprite(M[m][1]); g.drawImage(sp.c, x * T, y * T, sp.w, sp.h); break; }
+        if (kitMarks && K.markSprite) {
+          const i = y * W + x, bit = M[m][0], n = y > 0 && L.desig[i - W] & bit, s1 = y < H - 1 && L.desig[i + W] & bit, w = x > 0 && L.desig[i - 1] & bit, e = x < W - 1 && L.desig[i + 1] & bit;
+          const sp = K.markSprite(M[m][1], (n || w ? 0 : 1) | (n || e ? 0 : 2) | (s1 || w ? 0 : 4) | (s1 || e ? 0 : 8)); g.drawImage(sp.c, x * T, y * T, sp.w, sp.h); break;
+        }
         MARK.kit = kitMarks ? K : null; MARK.m = M[m]; MARK.k = kq;
         const sp = SP.sprite(MARK_KEY + (kitMarks ? 0x8000 : 0) + m * 256 + ((kq * 2) | 0), ctx.scale, T, T, 0, 0, drawMark);
         g.drawImage(sp.c, x * T, y * T, T, T);
@@ -243,8 +246,8 @@ export class OverlayLayer {
       };
       if (pv.tiles) for (let j = 0; j < pv.tiles.length; j++) { const i = pv.tiles[j]; if (s.__lvl === undefined) tile(i, pv.ok ? pv.ok[j] !== false : true); else if (onLv(i)) tile(i % PLANE, pv.ok ? pv.ok[j] !== false : true); }
       else if (pv.rect && pv.sel) {
-        // a selection (v0.4.9): one frame round the footprint (no fill: it draws over the darkness), the bench left visible
-        const r = pv.rect, x = Math.max(0, r.x0) * T, y = Math.max(0, r.y0) * T, w = (Math.min(W - 1, r.x1) + 1) * T - x, h = (Math.min(H - 1, r.y1) + 1) * T - y;
+        // a selection (v0.4.9): one frame round the footprint and what stands up out of it (no fill: it draws over the darkness), the bench left visible
+        const r = pv.rect, x = Math.max(0, r.x0) * T, y = Math.max(0, r.y0) * T - (pv.b && K && K.standsOver ? K.standsOver(pv.b) : 0), w = (Math.min(W - 1, r.x1) + 1) * T - x, h = (Math.min(H - 1, r.y1) + 1) * T - y;
         const lw = Math.max(2, Math.round(k) * 2);
         g.fillStyle = PAL.flame; g.fillRect(x, y, w, lw); g.fillRect(x, y + h - lw, w, lw); g.fillRect(x, y, lw, h); g.fillRect(x + w - lw, y, lw, h);
       }

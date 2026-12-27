@@ -34,6 +34,7 @@ export class Loop {
     this.alpha = 0;             // interpolation of the last drawn picture (kept while frozen)
     this.host = null;           // v0.8 WRK: a worker sim host (core/simhost.js): it ticks; this loop only draws
     this.stops = 0;             // hit-stops played (tests)
+    this.faults = new Set();    // drawing faults logged
     this._frame = this._frame.bind(this);
   }
   start() {
@@ -65,7 +66,11 @@ export class Loop {
     // second frame of a 120 Hz display (ProMotion), so the target is a cap, never exceeded
     return now - this.lastDraw >= 1000 / fps - 4;
   }
-  _draw(now, alpha, dt) { this.lastDraw = now; this.draws++; this.render(alpha, dt); }
+  /** One picture. A fault in the drawing costs that picture only: the clock and the next frame go on (each kind is logged once). */
+  _draw(now, alpha, dt) {
+    this.lastDraw = now; this.draws++;
+    try { this.render(alpha, dt); } catch (e) { const k = String(e && e.message); if (!this.faults.has(k)) { this.faults.add(k); console.error('drawing fault:', k, (e && e.stack) || ''); } }
+  }
   _frame(now) {
     if (!this.running) return;
     this.frameNow = now;

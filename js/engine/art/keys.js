@@ -120,20 +120,22 @@ const STAGE2 = [
   ['hut', 'shell', [], 'wood', 3, 3], ['longhouse', 'shell', [], 'wood', 5, 3], ['stonehouse', 'shell', [], 'stone', 4, 4],
   // walls, doors, floors
   ['palisade', 'wallblock', ['wallmark'], 'wood', 1, 1], ['rwall', 'wallblock', ['wallmark'], 'mat', 1, 1], ['embrasure', 'wallblock', ['wallmark'], 'stone', 1, 1],
+  ['panel_wall', 'wallblock', ['wallmark'], 'mat', 1, 1], ['padded_door', 'doorframe', ['doorleaf'], 'wood', 1, 1], ['draft_curtain', 'doorframe', ['doorleaf'], 'wood', 1, 1],
   ['window', 'wallblock', ['wallmark'], 'stone', 1, 1], ['stonedoor', 'doorframe', ['doorleaf'], 'stone', 1, 1], ['gate', 'bigdoor', [], 'wood', 2, 1],
   // storage
   ['shelf', 'rack', [], 'mat', 1, 1], ['barrelrack', 'rack', [], 'wood', 2, 1], ['weaponrack', 'rack', [], 'wood', 2, 1], ['granary', 'shell', ['sign'], 'wood', 3, 3], ['depot', 'shell', ['sign'], 'wood', 3, 2],
-  ['strongbox', 'chest', [], 'wood', 1, 1], ['icehouse', 'shell', [], 'stone', 3, 3],
+  ['strongbox', 'chest', [], 'wood', 1, 1], ['medchest', 'chest', [], 'wood', 1, 1], ['icehouse', 'shell', [], 'stone', 3, 3],
   // farming and animals
   ['farm', 'field', [], 'wood', 4, 4], ['scarecrow', 'plot', [], 'wood', 1, 1], ['planter', 'plot', [], 'wood', 1, 1], ['mushbed', 'plot', [], 'wood', 2, 2],
   ['compost', 'plot', [], 'wood', 1, 1], ['beehive', 'plot', [], 'wood', 1, 1], ['fence', 'fence', [], 'wood', 1, 1], ['fencegate', 'fence', [], 'wood', 1, 1],
-  ['coop', 'shell', [], 'wood', 2, 2], ['barn', 'shell', [], 'wood', 4, 3], ['trough', 'vat', [], 'wood', 2, 1], ['huntstand', 'shell', [], 'wood', 2, 2], ['fisher', 'shell', [], 'wood', 2, 2],
+  ['coop', 'shell', [], 'wood', 2, 2], ['barn', 'shell', [], 'wood', 4, 3], ['trough', 'vat', [], 'wood', 2, 1], ['huntstand', 'shell', [], 'wood', 2, 2], ['kennel', 'shell', [], 'wood', 2, 2], ['archery_target', 'plot', [], 'wood', 1, 1], ['fisher', 'shell', [], 'wood', 2, 2],
   // workshops
   ['stove', 'stove', [], 'stone', 2, 1], ['butcher', 'bench', ['wares'], 'wood', 2, 1], ['smokehouse', 'shell', [], 'wood', 2, 2], ['windmill', 'mill', [], 'wood', 2, 2],
   ['watermill', 'mill', [], 'wood', 2, 2], ['brewery', 'vat', [], 'wood', 2, 2], ['cask', 'vat', [], 'wood', 1, 1], ['woodyard', 'yard', [], 'wood', 3, 3],
   ['fletcher', 'bench', ['wares'], 'wood', 2, 1], ['charkiln', 'kiln', [], 'stone', 2, 2], ['quarry', 'yard', [], 'stone', 3, 3], ['sculptor', 'bench', ['wares'], 'stone', 2, 2],
   ['blastfurnace', 'kiln', [], 'stone', 2, 3], ['tannery', 'vat', [], 'wood', 2, 2], ['loom', 'bench', ['wares'], 'wood', 2, 1], ['tailor', 'bench', ['wares'], 'wood', 2, 1],
-  ['potter', 'potwheel', [], 'wood', 1, 1], ['kiln', 'kiln', [], 'stone', 2, 2], ['glassworks', 'kiln', [], 'stone', 2, 2], ['apothecary', 'bench', ['wares'], 'wood', 2, 2],
+  ['potter', 'potwheel', [], 'wood', 1, 1], ['kiln', 'kiln', [], 'stone', 2, 2], ['glassworks', 'kiln', [], 'stone', 2, 2],
+  ['magma_smelter', 'bloomery', ['magmarun'], 'stone', 2, 2], ['magma_kiln', 'kiln', ['magmarun'], 'stone', 2, 2], ['magma_glass', 'kiln', ['magmarun'], 'stone', 2, 2], ['apothecary', 'bench', ['wares'], 'wood', 2, 2],
   ['jeweller', 'bench', ['wares'], 'wood', 2, 1], ['study', 'bench', ['wares'], 'wood', 2, 1], ['scriptorium', 'desks', [], 'wood', 3, 2], ['surveytable', 'bench', ['wares'], 'wood', 2, 1],
   ['trainingyard', 'yard', [], 'wood', 4, 4],
   // defence and light

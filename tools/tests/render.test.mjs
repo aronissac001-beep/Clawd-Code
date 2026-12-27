@@ -76,6 +76,17 @@ test('Loop throttle: draws per second follow the target at 60 and 120 Hz; sim ti
   delete globalThis.requestAnimationFrame;
 });
 
+test('a fault in the drawing costs one picture, never the game: the loop asks for the next frame and the clock goes on', () => {
+  let asked = 0, ticks = 0; const said = [], was = console.error;
+  globalThis.requestAnimationFrame = () => ++asked; console.error = (...a) => said.push(a);
+  try {
+    const loop = new Loop({ step: 1 / 20, update: () => { ticks++; }, render: () => { throw new Error('bad sprite'); } });
+    loop.running = true; loop.last = 0;
+    for (let k = 1; k <= 60; k++) loop._frame((k * 1000) / 60);
+    assert.equal(asked, 60); assert.ok(ticks >= 19); assert.equal(said.length, 1, 'told once');
+  } finally { delete globalThis.requestAnimationFrame; console.error = was; }
+});
+
 function tunnelColony() {
   const s = createColony('render-test', { w: 32, h: 24 });
   const L = s.L;
@@ -90,7 +101,7 @@ function tunnelColony() {
   return s;
 }
 
-test('light texture: a 1-tile rock wall is lit on its lit face only; light never shows through', () => {
+test('light texture: light falls off across a 1-tile rock wall and never shows through it', () => {
   const s = tunnelColony();
   const L = new LightLayer(cfg);
   L.setState(s, { ppt: 2 });
@@ -98,8 +109,8 @@ test('light texture: a 1-tile rock wall is lit on its lit face only; light never
   const a = (px, py) => L.img.data[((py * G.W * 2) + px) * 4 + 3];
   for (let x = 4; x < 26; x++) {
     assert.equal(a(x * 2, 8 * 2), 0, 'lit tunnel is clear');
-    assert.equal(a(x * 2, 9 * 2), 0, 'the wall face toward the lit tunnel (top half) is lit');
-    assert.equal(a(x * 2, 9 * 2 + 1), DARK_ALPHA[0], 'the wall face toward the dark tunnel (bottom half) is dark');
+    assert.ok(a(x * 2, 9 * 2) <= 50, 'the wall face toward the lit tunnel (top half) is lit');
+    assert.ok(a(x * 2, 9 * 2 + 1) >= 75, 'the wall face toward the dark tunnel (bottom half) is dim');
     assert.equal(a(x * 2, 10 * 2 + 1), DARK_ALPHA[0], 'the dark tunnel stays dark');
   }
   // a change: the dark tunnel gets a light; only dirty tiles are rewritten (no full rebuild)
@@ -109,6 +120,27 @@ test('light texture: a 1-tile rock wall is lit on its lit face only; light never
   assert.equal(L.st.full, full0);
   assert.ok(L.st.tiles >= 1);
   assert.ok(a(14 * 2, 10 * 2) < DARK_ALPHA[0]);
+});
+
+test('light texture: a flame makes a round pool with no tile edges, the wall stops it, and it goes out without a trace', () => {
+  const s = tunnelColony(), T0 = s.L.terrain;
+  for (let y = 2; y <= 20; y++) for (let x = 2; x <= 28; x++) T0[y * G.W + x] = x === 20 ? TER.ROCK : TER.ROUGH;   // two halls and the wall between
+  s.rt.light.fill(0); s.colony = { world: { fire: [[11 * G.W + 14, 9]] } };
+  const L = new LightLayer(cfg), P = 8, base = (tx, ty) => L.base[ty * G.W * P + tx];
+  L.setAmbient(0); L.setState(s, { ppt: P }); L.setAmbient(0); L.update(s);
+  assert.ok(L.src.size === 1);
+  const cx = 14.5 * P, cy = 11.5 * P;
+  assert.ok(base(cx, cy) < 60, `${base(cx, cy)} at the flame`);
+  for (let ty = 3 * P; ty < 20 * P; ty++) for (let tx = 3 * P; tx < 20 * P - 1; tx++) {
+    assert.ok(Math.abs(base(tx, ty) - base(tx + 1, ty)) <= 16 && Math.abs(base(tx, ty) - base(tx, ty + 1)) <= 16, `an edge at light pixel ${tx},${ty}`);
+    if (tx > cx) assert.ok(base(tx + 1, ty) + 1 >= base(tx, ty), 'darker the further out');
+  }
+  for (let ty = 3 * P; ty < 20 * P; ty++) for (let tx = 21 * P; tx < 28 * P; tx++) assert.equal(base(tx, ty), DARK_ALPHA[0], 'nothing beyond the wall');
+  // a wall goes up with a gap in it: the light goes through the gap only; the fire dies: all is dark again
+  s.tick++; for (let y = 2; y <= 20; y++) T0[y * G.W + 16] = y === 11 ? TER.ROUGH : TER.ROCK; L.update(s);
+  assert.ok(base(17 * P + 2, 11.5 * P) < DARK_ALPHA[0] - 20, 'through the gap'); assert.equal(base(17.5 * P, 8.5 * P), DARK_ALPHA[0], 'not beside it');
+  s.colony.world.fire = []; s.tick += 25; L.update(s);
+  assert.equal(L.src.size, 0); assert.ok(L.fire.every((v) => v === 0)); assert.equal(base(cx, cy), DARK_ALPHA[0]);
 });
 
 test('terrain: mining queues a 3 x 3 patch (not a bake); unchanged tiles are skipped; two adjacent bands at most', () => {

@@ -26,10 +26,10 @@ export const SIEGE_TAGS = Object.freeze(['sapper', 'breach', 'siege']);
 export const DATA = {
   structure: [
     { id: 'kennel', name: 'Kennel', cat: 'defence', tags: ['defence'], kind: 'construct', size: [2, 2], cost: { wood: 40 }, work: 120, hp: 300, band: 'hamlet', tech: 'watchtowers',
-      flags: ['flammable'], art: 'struct.coop', stage: '2',
+      flags: ['flammable'], art: 'struct.kennel', stage: '2',
       text: 'A handler with Animals 4 trains a tame dog, wolf or pack wolf here into a war animal in 5 days. It follows its squad into a fight.' },
     { id: 'archery_target', name: 'Archery target', cat: 'defence', tags: ['defence'], kind: 'construct', size: [1, 1], cost: { wood: 15, cloth: 2 }, work: 30, hp: 80, band: 'hamlet', tech: 'watchtowers',
-      flags: ['flammable'], art: 'struct.scarecrow', stage: '2',
+      flags: ['flammable'], art: 'struct.archery_target', stage: '2',
       text: 'Straw butts on a frame: ranged squads drill here. In a Fine barracks they learn half again as fast.' },
   ],
   itemCat: [

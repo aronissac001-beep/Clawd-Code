@@ -663,7 +663,7 @@ export function mountShell(root, api) {
       const b = sel.kind === 'building' && sel.id !== undefined ? s.bld[sel.id] : null;
       const rect = footRect(sel.x, sel.y, b ? footprint(s, b) : null);
       if (deep) rect.z = b ? b.z | 0 : sel.z !== undefined ? sel.z : sel.tile !== undefined ? (sel.tile / PLANE) | 0 : viewZ();
-      r.setOverlay('preview', { rect, ok: true, sel: true });
+      r.setOverlay('preview', { rect, ok: true, sel: true, b });
     }
     else r.setOverlay('preview', null);
     r.setOverlay('zones', ui.panel === 'zones' || (ui.panel === 'mark' && ui.markSeg === 'zones') || (ui.tool && ui.tool.overlay === 'zones') ? true : sel && sel.kind === 'zone' ? sel.id : !!(ov && ov.zonesOn && ov.zonesOn()));
@@ -865,7 +865,8 @@ export function mountShell(root, api) {
     if (t.pending && t.kind === 'carve') done.textContent = $t('shell.carve');
     if (t.kind === 'vert') done.textContent = $t('shell.done');
     if (t.doneLabel && t.doneLabel()) done.textContent = t.doneLabel();   // v0.10.2 FUI: Connect says Place
-    onTap(done, () => endTool(true));
+    // a room or a hall that cannot stand here stays on the map, with its reason: nothing drawn is thrown away
+    onTap(done, () => { const why = ui.tool && ui.tool.refused && ui.tool.refused(); if (why) ctx.toast(why, 'bad'); else endTool(true); });
     toolbar.append(chips, undo, done);
     // a chip row wider than its slot fades at the edge (it scrolls); the fade goes once at the end
     const fade = () => chips.classList.toggle('more', chips.scrollWidth > chips.clientWidth + 1 && chips.scrollLeft + chips.clientWidth < chips.scrollWidth - 2);

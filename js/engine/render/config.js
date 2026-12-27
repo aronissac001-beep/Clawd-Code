@@ -21,7 +21,7 @@ export const RENDER_DEFAULTS = Object.freeze({
   // Light texture (12.4, spike S2): px per tile and bilinear smoothing.
   lightPxPerTile: 2,
   lightSmoothing: true,
-  // Pixel style: the light texture is 8 px per tile (one light px per 2 x 2 art px), posterised to 5
+  // Pixel style: the light texture is 8 px per tile (one light px per 2 x 2 art px), posterised to 9
   // bands with dithered edges and drawn with smoothing off. These win over lightPxPerTile and
   // lightSmoothing (balance.js RENDER still holds the S2 spike values; see light.js).
   pixelLight: true,
