@@ -264,6 +264,10 @@ export class View {
       const inner = new Container(); inner.position.set(-0.5, -0.5); smooth(inner, t.p, 0, 0, same); a.box.addChild(inner); return;
     }
     if (t.p === 'Puddle') { const x = t.extra ?? {}; add(`Fluids/puddle.rsi#${x.v ? 'splat0' : x.m & 1 ? 'splata' : 'splatb'}`, { color: x.col }); a.box.alpha = 0.75; return; }
+    if (t.p === 'Crystal') { // bigger than anything else in the room, and lit by what it is holding
+      const n = Number(/\d$/.exec(t.extra?.is ?? '')?.[0] ?? 0), g = new Graphics(), c = [0xffd34d, 0xffd34d, 0xfff0a0, 0xff6a3c][n], r = [0.7, 1.7, 2.6, 2.4][n]; for (let i = 7; i > 0; i--) g.circle(0, -0.1, (r * i) / 7).fill({ color: c, alpha: n ? 0.075 : 0.03 });
+      add(t.extra?.is ?? 'own#Crystal'); a.box.scale.set(1.45); a.glow.addChild(g); return;
+    }
     if (t.extra?.is) { add(t.extra.is); return; }
     let any = false;
     const layer = (l: SpriteLayer) => {

@@ -6,7 +6,7 @@
    "Plasma": { "power": 1, "heat": 14, "resist": 0 }, "Tritium": { "power": 1, "heat": 10, "resist": 0 }, "WaterVapor": { "power": 0, "heat": 8, "resist": 0 },
    "Ammonia": { "power": 0, "heat": 1, "resist": 0 }, "NitrousOxide": { "power": 0, "heat": -5, "resist": 5 }, "Frezon": { "power": -1, "heat": -10, "resist": 1 }
   },
-  "share": 0.15, "beam": 16, "feed": 120, "joules": 300, "plasma": 5000, "oxygen": 2600, "watts": 8, "rads": 900
+  "share": 0.15, "beam": 16, "feed": 120, "joules": 300, "plasma": 5000, "oxygen": 2600, "watts": 12, "rads": 900
  },
  "solar": { "watts": 750, "look": 20 }
 }
