@@ -32,6 +32,7 @@ import * as SP from '../sprites.js';
 import { PAL } from '../art/palette.js';
 import { kitSprite, drawScaffold, drawItem, itemDot, fireCold } from './kit.js';
 import { CritterLayer } from './critters.js';
+import { darkOf } from './light.js';
 import { Groves } from './groves.js';
 import { swayFrame, idleFrame, wadeFrame } from '../art/critters.js';
 import { caravanAt } from '../../game/work/tradedepot.js';   // v0.8 W3-SHIP: walking caravans (TRADE2)
@@ -109,6 +110,10 @@ const PAL_BAR = { ink: PAL.ink, back: PAL.umber0, ok: PAL.moss3, warn: PAL.gold,
 const PIP_OPT = { kind: 'colonist', mood: 50, role: 'generalist', drafted: false, job: false, alert: false };
 const UNIT_OPT = { field: '', charge: '', second: '', hue: undefined, tool: undefined };
 function unitKey(type, frame, flip, opt) { return `u:${type}:${frame}:${flip ? 1 : 0}:${opt.tool || ''}:${opt.hue || 0}:${opt.field || ''}`; }
+
+/** How strongly people are drawn again over the darkness of light level lv: they keep nine tenths of their own colours from
+ *  full dark up to full light, so nobody turns darker by stepping from the dark into half light. */
+export function overDark(lv) { const d = darkOf(lv); return d > 0.1 ? (d - 0.1) / d : 0; }
 
 export class EntityLayer {
   constructor(cfg) {
@@ -714,10 +719,10 @@ export class EntityLayer {
   }
 
   /**
-   * Readability in the dark (render only, not light): a colonist or foe on a tile darker than level 2 (a night
-   * without a lamp, an unlit tunnel) is drawn again over the darkness at partial alpha, so the player can follow the
-   * digging and the watch, still behind whatever stands in front (cut). levelOf(i) is the light layer's level for tile i
-   * (or < 0 for fog and rock).
+   * Readability in the dark (render only, not light): a colonist or foe out of full light (a night without a lamp, an
+   * unlit tunnel) is drawn again over the darkness at partial alpha (overDark), so the player can follow the digging and
+   * the watch, still behind whatever stands in front (cut). levelOf(i) is the light layer's level for tile i (or < 0 for
+   * fog and rock).
    */
   drawOverDark(g, levelOf) {
     this.critters.drawEmissive(g);   // W5.5 fireflies, spores and sparks (added light, after the darkness)
@@ -726,8 +731,10 @@ export class EntityLayer {
       const i = L[k + 3];
       if (i < 0) continue;
       const lv = levelOf(i);
-      if (lv < 0 || lv >= 2) continue;
-      g.globalAlpha = 0.8 * (1 - lv / 2);
+      if (lv < 0) continue;
+      const a = overDark(lv);
+      if (a < 0.02) continue;
+      g.globalAlpha = a;
       this.again(g, k);
     }
     g.globalAlpha = 1;

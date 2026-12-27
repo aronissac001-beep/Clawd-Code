@@ -198,3 +198,10 @@ test('moss and leaves on a round roof fall on the roof, not on the ground beside
     assert.ok(bare <= 7, `${people} ${part}: ${bare} dots on bare ground`);   // the leaf roof's own fringe hangs free
   }
 });
+
+test('a person drawn over the dark never looks darker in half light than in full dark', async () => {
+  const { overDark } = await import('../../js/engine/render/entities.js'), { darkOf } = await import('../../js/engine/render/light.js');
+  let last = 0;
+  for (let lv = 0; lv <= 3; lv += 0.05) { const k = overDark(lv), kept = k + (1 - k) * (1 - darkOf(lv)); assert.ok(kept >= last - 1e-9 && kept > 0.89, `level ${lv.toFixed(2)}: ${kept.toFixed(3)} of the colour kept`); last = kept; }
+  assert.equal(overDark(3), 0, 'nothing is drawn twice in full light');
+});

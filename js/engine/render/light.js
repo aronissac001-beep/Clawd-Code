@@ -49,6 +49,8 @@ const SKY_ALPHA = [176, 146, 84, 0];
 export { NIGHT_AMB, ambientOf };
 const onScale = (S, lv) => { if (lv >= 3) return 0; if (lv <= 0) return S[0]; const k = lv | 0; return Math.round(S[k] + (S[k + 1] - S[k]) * (lv - k)); };
 const alphaOf = (lv) => onScale(DARK_ALPHA, lv), skyAlpha = (lv) => onScale(SKY_ALPHA, lv);
+/** The share of its colour a thing loses on light level lv (0 to 3), 0 to 1. */
+export const darkOf = (lv) => alphaOf(lv) / 255;
 const NIGHT_RGB = [10, 12, 34], UNDER_RGB = [15, 12, 26], FOG_RGB = [23, 19, 36], FOG_A = 245;
 const AMB_STEPS = 8;    // a debug ambient is quantised to these steps a level
 const HANG = { x: 0, y: 0, top: 0 };
