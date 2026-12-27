@@ -36,7 +36,7 @@ export function captivesOf(s, raid, live) {
     if (!f) continue;
     const r = nextU32(s, 'story') % 100;
     const story = r < 15 ? 'spy' : r < 55 ? 'deserter' : 'conscript';
-    const name = `${(def('raider', f.kind) || { name: 'Reaver' }).name}`;
+    const name = (def('raider', f.kind) || { name: 'Reaver' }).name.toLowerCase();
     out.push(sendLetter(s, 'choice', {
       inc: raid.inc, title: 'A captive', text: textOf('inc_captive', { name, story }),
       choices: ['Recruit', 'Ransom', 'Release'], deflt: 2, data: { k: 'captive', story, kind: f.kind, seed: nextU32(s, 'story') & 0xffff },

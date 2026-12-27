@@ -117,6 +117,7 @@ export function mountLetters(ctx, hooks = {}) {
   return api;
 }
 
+const captive = (l) => !!(l.data && l.data.k === 'captive');
 const hoursLeft = (s, until) => Math.max(0, Math.ceil((until - s.tick) / TICKS_PER_HOUR));
 /** A waiting choice letter (H): its text, the choices, and the default taken when time runs out. */
 export function openChoice(ctx, l, hooks = {}) {
@@ -135,11 +136,12 @@ export function openChoice(ctx, l, hooks = {}) {
     const acts = h('div.ec-choices');
     l.choices.forEach((label, k) => {
       const b = h('button.ec-act' + (k === 0 ? '.primary' : ''), { type: 'button', 'data-act': 'letter-choice-' + k, text: label });
-      onTap(b, () => { const r = ctx.send({ t: 'letter', id: l.id, choice: k }); if (r && r.ok) ctx.closeSheet(); });
+      onTap(b, () => { const r = ctx.send({ t: 'letter', id: l.id, choice: k }); if (r && r.ok) { ctx.closeSheet(); if (captive(l)) ctx.toast($t('letters.captive.' + k)); } });   // t-keys: letters.captive.0 letters.captive.1 letters.captive.2
       acts.append(b);
     });
     el.append(acts);
     if (l.deflt !== null && l.deflt !== undefined && l.choices[l.deflt]) el.append(h('p.ec-note', { text: $t('letters.ifYouDoNot', { v1: hoursLeft(s, l.until), v2: l.choices[l.deflt] }) }));
+    if (captive(l)) l.choices.forEach((label, k) => el.append(h('p.ec-note', null, h('b', { text: label + ': ' }), $t('letters.captive.' + k))));   // what each answer brings
     requestNote(el, ctx, l);   // T.5: a guest's request: where they stay (the Guests tab)
     petitionNote(el, ctx, l);  // C3.7: a petition: heard this season, and the Council
     termsNote(el, ctx, l);     // C6.7: a terms letter: the war score, their aim, what each answer does

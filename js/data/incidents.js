@@ -161,7 +161,7 @@ export const DATA = {
     { id: 'inc_herd_passing', text: 'A herd of deer is crossing the land. Good hunting.' },
     { id: 'inc_lost_cache', text: 'A lost caravan crate was found by the {edge} road.', vars: ['edge'] },
     { id: 'inc_starfall', text: 'A star fell in the night and struck the earth near the hold.' },
-    { id: 'inc_captive', text: '{name}, a {story}, was taken alive. What will we do with them?', vars: ['name', 'story'] },
+    { id: 'inc_captive', text: 'The {name} was taken alive: a {story}. What will we do with them?', vars: ['name', 'story'] },
     { id: 'inc_heirloom', text: 'The thieves carried off {item}. Word says their camp lies past the {edge} hills.', vars: ['item', 'edge'] },
     { id: 'inc_heros_memory', text: '{name} was a master of their craft. Raise a statue within 10 days, or they will be forgotten.', vars: ['name'] },
     { id: 'nem_made', text: '{nemesis} escaped. It will remember {target}.', vars: ['nemesis', 'target'] },
