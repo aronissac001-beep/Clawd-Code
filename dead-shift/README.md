@@ -3,6 +3,8 @@
 A multiplayer space-station game for phone browsers. You take a job on Overdue Station and bots fill the rest of the crew.
 **Status: milestone 6 of 7, "Full threat list".** Every department has work that matters, and a story director now picks the trouble: traitors, operatives with a bomb, zombies, revolution, wizard, cult, hostile cyborgs, plus some twenty smaller threats that can join a shift. The dead can come back as many of them. Bots play every role by the same rules as people. Balance is rough until milestone 7. See `PARITY.md` for exactly what exists.
 
+**Play alone:** in the Clawd Arcade, `https://aronissac001-beep.github.io/Clawd-Code/dead-shift/`. It is a copy, so refresh it after a milestone: `VITE_SOLO_ONLY=1 OUT=<folder> npx vite build`, leave out `sw.js`, and replace `dead-shift/` on the `gh-pages` branch.
+
 ## Play
 
 | Want | Do |
