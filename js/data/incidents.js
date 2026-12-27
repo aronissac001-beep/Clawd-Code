@@ -152,6 +152,7 @@ export const DATA = {
     { id: 'inc_cold_snap', text: 'The wind turns bitter. A cold snap is coming, and it will last for days.' },
     { id: 'inc_drought', text: 'No rain is coming. A drought will slow the crops and dry the timber.' },
     { id: 'inc_flood', text: 'The river swells. Low ground by the water will flood in {hours} hours.', vars: ['hours'] },
+    { id: 'inc_flood_now', text: 'The river is over its banks. The low ground by the water is flooding, for a day or so.' },
     { id: 'inc_vermin', text: 'Rats got into the stores in the night. Some of the food is spoiled.' },
     { id: 'inc_ember_gutter', text: 'The fire guttered in the night and drank deep of its fuel.' },   // retired (v0.6.2)
     { id: 'inc_wanderer', text: '{name} has come out of the wilds and asks to join the hold.', vars: ['name'] },

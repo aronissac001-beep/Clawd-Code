@@ -2,7 +2,7 @@
 //
 // Animal (schema C2) = { id, kind (js/data/animals.js id), name, x, y (world units), hp: { hp, max },
 // tame, owner (colonist id who tamed it, or null), pen (zone id or null), age (ticks), job, path,
-// st (AI state: { mode: 'wander'|'graze'|'flee'|'held'|'manhunt'|'follow', until, target, ... }) }.
+// st (AI state: { mode: 'wander'|'graze'|'flee'|'held'|'manhunt'|'follow'|'leave', until, target, ... }) }.
 // Ids come from s.next.anim. At most CAPS.animals (60) tame + wild: wild spawns and breeding stop.
 //
 // Stage 2:
@@ -24,7 +24,7 @@
 
 import { newAnimal } from '../core/schema.js';
 import { nextId } from '../core/state.js';
-import { ctrW, idx, W, H, TER_PASSABLE, TER_WATER, TILE, ROOF, D, PLANE } from '../core/grid.js';
+import { ctrW, idx, tz, W, H, TER_PASSABLE, TER_WATER, TILE, ROOF, D, PLANE } from '../core/grid.js';
 import { nextU32 } from '../core/rand.js';
 import { TICKS_PER_DAY, TICKS_PER_HOUR } from '../core/time.js';
 import { def, bal } from '../colony/defs.js';
@@ -32,6 +32,7 @@ import { spawn as spawnItem } from '../work/items.js';
 import { endJobsOn } from '../work/reserve.js';
 import { keyAnim } from '../work/jobs.js';
 import { cancelPath } from '../systems/pathing.js';
+import { compOf } from '../world/terrain.js';
 import { isCaveDweller } from './caverns.js';
 import { holdBiome, seedBiomeFlora } from '../world/plants.js';
 import { BIOME_FAUNA } from '../../data/animals.js';
@@ -76,6 +77,31 @@ export function spawnAnimal(s, kind, tx, ty, init = {}) {
   const a = newAnimal(nextId(s, 'anim'), kind, { x: ctrW(tx), y: ctrW(ty), hp: { hp: d.hp, max: d.hp }, st: { mode: 'wander', until: 0, target: null }, ...init });
   s.anim.push(a);
   return a;
+}
+/** The ground of the column at (x, y): the voxel under the open sky. */
+export const groundAt = (s, x, y) => idx(x, y, D > 1 && s.rt.skyZ ? Math.min(D - 1, s.rt.skyZ[y * W + x]) : 0);
+/** Ground an animal can stand on: walkable and dry. */
+export const openGround = (s, i) => s.rt.walkCost[i] > 0 && !TER_WATER[s.L.terrain[i]];
+const HERD_R = 12;
+/** Up to n open voxels round voxel i, nearest first, in walk component `comp` (null: any), on i's level or the open ground. */
+export function openAround(s, i, n, comp = null) {
+  const out = [], x0 = i % W, y0 = ((i % PLANE) / W) | 0, z = tz(i);
+  for (let r = 0; r <= HERD_R && out.length < n; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx += Math.abs(dy) === r ? 1 : 2 * r) {
+    const x = x0 + dx, y = y0 + dy;
+    if (x < 0 || y < 0 || x >= W || y >= H || out.length >= n) continue;
+    const j = [idx(x, y, z), groundAt(s, x, y)].find((v) => openGround(s, v) && (comp === null || compOf(s, v, 0) === comp));
+    if (j !== undefined) out.push(j);
+  }
+  return out;
+}
+/** A herd of n grown animals comes in at voxel i, each on open ground beside it. Returns the animals (fewer at the cap). */
+export function spawnHerd(s, kind, n, i) {
+  const at = openAround(s, i, n, compOf(s, i, 0)), out = [];
+  for (let k = 0; k < n && at.length; k++) {
+    const v = at[k % at.length], a = spawnAnimal(s, kind, v % W, ((v % PLANE) / W) | 0, { age: 2 * TICKS_PER_DAY, ...(D > 1 ? { z: tz(v) } : {}) });
+    if (a) out.push(a);
+  }
+  return out;
 }
 /** Remove an animal (death, slaughter, left the map). */
 export function removeAnimal(s, a) {
@@ -161,6 +187,9 @@ export function wildSpawnSystem(s) {
   }
   if (s.tick % TICKS_PER_DAY !== ANIMALS.spawnHour * TICKS_PER_HOUR) return;
   if (Math.floor(s.tick / TICKS_PER_DAY) % ANIMALS.spawnEveryD !== 0) return;
-  if (herdAnimals(s).length >= ANIMALS.wildMax || atCap(s)) return;
+  const herd = herdAnimals(s);
+  // the newest of what is over wildMax go on their way (wild.js): a herd that crosses the land leaves it again
+  for (const a of herd.slice(ANIMALS.wildMax)) if (animVoxel(a) === groundAt(s, animTile(a) % W, (animTile(a) / W) | 0) && a.st && a.st.mode !== 'held' && a.st.mode !== 'manhunt') a.st.mode = 'leave';
+  if (herd.length >= ANIMALS.wildMax || atCap(s)) return;
   wildGroup(s);
 }

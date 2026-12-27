@@ -41,7 +41,7 @@ import { addGas } from '../world/gas.js';   // v0.10.2 AIR
 import { AIR3 } from '../../data/flow3.js';
 import { tremor } from '../world/support.js';
 import { setPlant } from '../world/terrain.js';
-import { spawnAnimal } from '../animals/spawn.js';
+import { spawnHerd } from '../animals/spawn.js';
 import { consume } from '../work/items.js';
 import { legendOf } from '../colony/legends.js';
 import { factionOfCiv, addGoodwill, liegeCiv } from '../colony/factions.js';
@@ -283,8 +283,7 @@ const W6_START = Object.freeze({
   migration_herd(s, c) {
     const side = ['n', 'e', 's', 'w'][nextU32(s, 'story') % 4], i = edgeTile(s, side);
     if (i === null || i < 0) return null;
-    const n = rollIn(s, K6.herdN[0], K6.herdN[1]), x0 = i % W, y0 = ((i % PLANE) / W) | 0;
-    for (let k = 0; k < n; k++) spawnAnimal(s, c.vars.animal, Math.min(W - 1, Math.max(0, x0 + (k % 4) - 1)), Math.min(H - 1, Math.max(0, y0 + ((k / 4) | 0) - 1)), D > 1 ? { z: (i / PLANE) | 0 } : {});
+    spawnHerd(s, c.vars.animal, rollIn(s, K6.herdN[0], K6.herdN[1]), i);
     thoughtAll(s, 'herd_passed');
     return textOf('inc_migration_herd', { kind: c.vars.kind, edge: SIDE[side] });
   },
