@@ -15,6 +15,8 @@ import { foodDays } from '../../js/data/advice.js';
 import { nextSteps } from '../../js/ui/ledger.js';
 import { alertTracker } from '../../js/ui/alerts.js';
 import { coachSteps, nearTrees } from '../../js/ui/guide.js';
+import { sayKnow } from '../../js/ui/letters.js';
+import { KSRC_WORDS } from '../../js/data/knowsources.js';
 
 const advice = (id) => all('advice').find((r) => r.id === id);
 
@@ -85,4 +87,13 @@ test('the coach: enough trees for the first room, a bed for each person, a line 
   assert.equal(bed.partOf(s), 1);
   for (let k = 0; k < s.col.length; k++) { assert.equal(bed.done(s), false); s.bld.push({ id: s.bld.length, def: 'bed', x: 7 + k, y: 5, z: s.zS, st: 'bp', bills: [] }); }
   assert.equal(bed.done(s), true);
+});
+
+test('a newcomer\'s letter says its numbers are research; the saved words stay as they are', () => {
+  start();
+  assert.equal(sayKnow('They ask to stay. Ada was a smith in Coldfield: Smithing +170, Brewing +92. One more brings a trade of their own.'),
+    'They ask to stay. Ada was a smith in Coldfield and brings research: Smithing 17%, Brewing 9%. One more brings a trade of their own.');
+  assert.equal(sayKnow('From the arms of the Ashfang the hold learned: Steel +148'), 'From the arms of the Ashfang the hold learned: Steel 15%');
+  assert.equal(sayKnow('Goodwill +5: a fair trade.'), 'Goodwill +5: a fair trade.');
+  assert.equal(KSRC_WORDS.settler, '{who} was {job} {where}: {techs}.');
 });

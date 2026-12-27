@@ -59,7 +59,13 @@ function letterWords(s, e) {
   if (d.kind === 'envoy') { const f = def('faction', d.faction) || { name: d.faction }, it = def('item', d.k) || { name: d.k }; return { title: $t('letters.anEnvoyOfThe', { name: f.name }), text: $t('letters.theyAskForKeep', { n: d.n, v1: it.name.toLowerCase() }) }; }
   if (d.kind === 'envoyMet') { const f = def('faction', d.faction) || { name: d.faction }; return { title: $t('letters.theEnvoyIsPleased'), text: $t('letters.theTookWhatThey', { name: f.name }) }; }
   if (d.kind === 'envoyFailed') { const f = def('faction', d.faction) || { name: d.faction }; return { title: $t('letters.theEnvoyLeftEmpty'), text: $t('letters.theWillRememberIt', { name: f.name }) }; }
-  return { title: d.title || (def('incident', d.inc) || {}).name || incTitle(d.inc) || $t('letters.aLetter'), text: d.text || '' };
+  return { title: d.title || (def('incident', d.inc) || {}).name || incTitle(d.inc) || $t('letters.aLetter'), text: sayKnow(d.text || '') };
+}
+
+/** A saved letter names research as 'Smithing +170' (of 1000, knowsources.js): shown as '17%', and a newcomer's as what they bring. */
+export function sayKnow(text) {
+  const names = all('tech').map((d) => d.name).join('|');
+  return text.replace(new RegExp(`( was [^:.]*): (?=(?:${names}) \\+\\d)`, 'g'), (_, a) => a + $t('letters.bringsResearch')).replace(new RegExp(`(${names}) \\+(\\d+)`, 'g'), (_, n, k) => `${n} ${Math.round(k / 10)}%`);
 }
 
 const NEWS_MAX = 100;
@@ -129,7 +135,7 @@ export function openChoice(ctx, l, hooks = {}) {
     el.append(h('div.ec-letter-from', null, h('span.ec-irow-art', { html: icon(ic) }),
       h('span.ec-letter-from-t', null, h('b', { text: who ? $t('mx.let.from', { who }) : $t('mx.let.aChoice') }),
         h('span', { text: l.until ? $t('mx.let.answerIn', { n: hoursLeft(s, l.until) }) : $t('mx.let.noRush') }))),
-      h('p.ec-letter-t', { text: l.text || '' }));
+      h('p.ec-letter-t', { text: sayKnow(l.text || '') }));
     const left = letterById(s, l.id);
     if (!left) { el.append(h('p.ec-note', { text: $t('letters.thisLetterHasBeen') })); return; }
     const acts = h('div.ec-choices');

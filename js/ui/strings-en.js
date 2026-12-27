@@ -1296,6 +1296,7 @@ export const EN = Object.freeze({
   'letters.inc.minstrel_troupe': 'Minstrels',
   'letters.inc.crown_tax': "The crown's tax",
   'letters.inc.envoy_dispute': 'Envoys quarrel',
+  'letters.bringsResearch': ' and brings research: ',
   'letters.aLetter': 'A letter',
   'letters.tapTheTraderAlert': '{title}. Tap the trader alert to trade.',
   'letters.tapTheLetterAlert': '{v1}. Tap the letter alert to read it.',
