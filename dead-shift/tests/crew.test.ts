@@ -34,6 +34,6 @@ it('walking into a crate shoves it along, until there is something behind it', (
   run(r, 20 * 12, () => p.push(127, 0)); expect(Math.floor(c.x)).toBe(X + n); expect(w.wallAt(X + n, Y)).toBeFalsy();
 });
 it('an open locker takes what is in your hand from any side of it', () => {
-  const r = room({ seed: 5, crew: 0 }), w = r.w, p = new Phone(r, 'a').join('Ann Teller', 'Passenger'); run(r, 5); const [x, y] = clearing(r), box = w.create('ClosetMaintenanceFilledRandom', x, y); w.refreshSolid(box); run(r, 2); p.act({ t: 'verb', id: box.id, v: 'locker' }); run(r, 5);
+  const r = room({ seed: 5, crew: 0 }), w = r.w, p = new Phone(r, 'a').join('Ann Teller', 'Passenger'); run(r, 5); const [x, y] = clearing(r), box = w.create('ClosetMaintenanceFilledRandom', x, y); w.refreshSolid(box); w.moveTo(p.me, x, y + 1); run(r, 2); p.act({ t: 'verb', id: box.id, v: 'locker' }); run(r, 5);
   for (const [dx, dy] of [[0, 1], [0, -1], [1, 0]]) { w.moveTo(p.me, x + dx, y + dy); const it = w.create('Crowbar', p.me.x, p.me.y); w.toFloor(it, p.me.x, p.me.y); p.act({ t: 'tap', id: it.id }); run(r, 8); expect(it.holder).toBe(p.me.id); p.act({ t: 'tap', id: box.id }); run(r, 12); expect(it.holder).toBeFalsy(); expect(Math.hypot(it.x - box.x, it.y - box.y)).toBeLessThan(0.7); expect(box.locker!.open).toBe(true); }
 });

@@ -132,3 +132,7 @@
 | Doors jammed by the virus can be let go by the AI or by pulsing the bolt wire | They could never be shut again, by anybody |
 | Loose rock chips by one point a blow with bare hands | A rock anomaly could wall somebody in for the rest of the shift |
 | Walking into a crate, canister or tank for half a second shoves it one tile | SS14's crates are pushed about by whoever walks into them; a crate in a doorway could trap a person here |
+| Snakes carry 30 units of venom and never make more | SS14's own numbers; the import had them refilling every second |
+| With a pack of animals loose, the crew arm themselves and gather by the guards, or at the gate once the shuttle is called | Deaths in the pack tests fell from 27 to 10 over the same eight seeds. Behaviour only, no item or animal numbers changed |
+| Thieves shop out of sight, wait for an empty hall before breaking a door, keep credits for a second breaker, and hide the loot in a maintenance cupboard | One search early on ended most thefts for the whole shift |
+| Tapping an open locker with something in hand puts it in from any side | It closed instead when standing right above or below it |

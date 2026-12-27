@@ -35,7 +35,7 @@ export function* go(m: Mind, x: number, y: number, r = 1.3, run = false): Task {
 }
 /** Whatever door they were just stopped by, with a crowbar if they have one and by hand if not. */
 function* force(m: Mind): Task<void> {
-  const W = m.plan.w, k = m.blockedBy; if (m.plan.base[k] !== 3 && !m.plan.shutters.has(k)) return; const c = yield* hold(m, /^(Crowbar|JawsOfLife)/); m.way.forget(k); const id = yield* doorAt(m, (k % W) + 0.5, Math.floor(k / W) + 0.5); if (id) { if (c || !m.body.act({ t: 'verb', id, v: 'force' })) m.body.act({ t: 'tap', id }); yield* busy(m, 420); yield 12; }
+  const W = m.plan.w, k = m.blockedBy; if (m.plan.base[k] !== 3 && !m.plan.shutters.has(k)) return; const c = yield* hold(m, /^(Crowbar|JawsOfLife)/); m.way.forget(k); const id = yield* doorAt(m, (k % W) + 0.5, Math.floor(k / W) + 0.5); if (id) { if (c || m.body.access.includes('Engineering') || !m.body.act({ t: 'verb', id, v: 'force' })) m.body.act({ t: 'tap', id }); yield* busy(m, 420); yield 12; }
 }
 /** Hemmed in by a crate: lean on it until it moves. */
 function* shoulder(m: Mind): Task {
@@ -49,7 +49,7 @@ function* shift(m: Mind): Task<number> {
   if (m.body.feel().pulling) return 0; m.look(); const c = m.mem.all(/^Crate/).filter((t) => dist(m, t.x, t.y) < 1.75 && !(t.s & T.open)).sort((a, b) => dist(m, a.x, a.y) - dist(m, b.x, b.y))[0]; if (!c || !(yield* free(m))) return 0;
   m.body.act({ t: 'verb', id: c.id, v: 'pull' }); yield 3; m.f = m.body.feel(); if (m.f.pulling !== c.id) return 0; m.way.forget(Math.floor(c.y) * m.plan.w + Math.floor(c.x)); return c.id;
 }
-const dressed = (m: Mind) => /Hardsuit|SuitEmergency|SuitSpaceNinja/.test(m.f.worn.outer?.p ?? '') && m.f.alerts.includes('internals');
+export const dressed = (m: Mind) => /Hardsuit|SuitEmergency|SuitSpaceNinja/.test(m.f.worn.outer?.p ?? '') && m.f.alerts.includes('internals');
 /** Doors are not in what they track, so they look at the one in front of them. */
 function* doorAt(m: Mind, x: number, y: number): Task<number> { yield 2; return m.body.door(x, y); }
 export function* goTo(m: Mind, area: string, run = false): Task {

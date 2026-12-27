@@ -135,3 +135,8 @@ test('milestone check: 24 bots run a 30-minute shift with working power, food an
 test('and when things go wrong: a casualty, a hull breach, a blackout and a fire are all dealt with', () => {
   const o = trouble(2); expect(o.crashes).toEqual([]); expect(o.deaths).toEqual([]); expect(o.treated).toBeGreaterThan(0); expect(o.holeFixed).toBeGreaterThan(0); expect(o.darkFixed).toBeGreaterThan(0); expect(o.fireOut).toBeGreaterThan(0);
 }, 120_000);
+test('with every head of staff dead, the AI sends for the shuttle', () => {
+  const r = room({ seed: 9, threat: 'calm', solo: true }), w = r.w; new Phone(r, 'a').join('Ann Teller', 'Passenger'); run(r, 100); r.round.events!.next = 1e9; const ai = r.crewMinds.find((q) => q.mind.body.kind === 'ai')!; expect(ai).toBeTruthy();
+  r.round.mode = 'short'; let n = 0; for (const q of r.crewMinds) if (/^(Captain|HeadOfPersonnel|HeadOfSecurity|Botanist|Janitor|Chef)$/.test(q.job)) { n++; hurtBody(w, w.get(q.id)!, { Blunt: 400 }, { armour: false }); ai.mind.mem.note('dead', { who: q.name, src: 'heard' }); } expect(n).toBeGreaterThan(2);
+  run(r, 20 * 60 * 22); expect(r.round.ship).not.toBe('idle');
+});

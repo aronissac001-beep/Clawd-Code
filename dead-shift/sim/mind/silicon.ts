@@ -53,6 +53,10 @@ function* workDoor(m: Mind, who: string, area: string, lock: boolean, say: (a: s
   say('ai.dead'); return false;
 }
 
+function* summon(m: Mind, dead: boolean): Task {
+  for (const f of m.plan.find(/^ComputerComms/)) { look(m, f.x, f.y); yield 6; m.look(); const t = m.mem.all(/^ComputerComms/).find((q) => Math.hypot(q.x - f.x, q.y - f.y) < 0.6); if (!t) continue; m.body.act({ t: 'tap', id: t.id }); yield 10; const p = m.body.panel(); if (p?.kind !== 'comms' || !p.ok || p.why) { m.body.act({ t: 'close' }); continue; }
+    yield 30; const ok = m.body.act({ t: 'set', id: t.id, do: 'call', s: dead ? 'too many of us are dead' : 'end of shift' }); m.body.act({ t: 'close' }); if (ok) return true; } return false;
+}
 // ---- the AI's day ------------------------------------------------------------------------------------
 export function overhead(m: Mind, add: Offer) {
   const c = [cite(m)], after = (id: string, sec: number) => m.can(id) && (m.rest(id, sec), true), visit = (area: string) => m.plan.middle(area);
@@ -64,6 +68,8 @@ export function overhead(m: Mind, add: Offer) {
   const fire = m.mem.of('fire', 40).find((f) => f.src === 'saw' && m.now - f.t < 20); if (fire && !law(m, 'hush')) { const box = m.plan.find(/^FireAlarm/).sort((a, b) => Math.hypot(a.x - fire.x, a.y - fire.y) - Math.hypot(b.x - fire.x, b.y - fire.y))[0]; if (box && Math.hypot(box.x - fire.x, box.y - fire.y) < 14) add({ id: `alarm:${fire.area}`, name: `Drop the fire shutters round ${m.where(fire.area)}`, score: 90, why: 'shutters keep the fire in', cites: [fire], kind: 'duty', run: (m) => part(m, 'Pull the alarm', press(m, /^FireAlarm/, box)), cool: 240 }); }
   const dark = m.mem.of('dark', 30).find((f) => !m.plan.maint(f.area) && f.area !== law(m, 'dark')?.v && m.can(`relight:${f.area}`)); if (dark) add({ id: `relight:${dark.area}`, name: `Check the breaker in ${m.where(dark.area)}`, score: 66, why: 'the lights are off', cites: [dark], kind: 'duty', run: (m) => part(m, 'Check the breaker', breaker(m, dark.area, true)), cool: 200 });
   const code = m.mem.of('event', 1).find((f) => f.what === 'greytide'), stuck = `unjam:${Math.floor(code?.t ?? 0)}`; if (code && law(m, 'open') === undefined && m.can(stuck)) add({ id: 'unjam', name: 'Let go of the jammed doors', score: 82, why: 'something in the door code is holding them open', cites: [code], kind: 'duty', run: (m) => part(m, 'Go from door to door', unjam(m, stuck)), cool: 20 });
+  const ship = m.mem.has('shuttle', '', '', 1)?.s, heads = m.crew.filter((q) => /^(Captain|HeadOfPersonnel|HeadOfSecurity)$/.test(q.j.replace(/ /g, ''))), gone = m.mem.of('dead', 15).length; // nobody left to send for it
+  if (ship !== 'called' && ship !== 'docked' && ship !== 'left' && m.now > 900 && law(m, 'refuse') === undefined && m.can('sendfor') && (gone >= 3 && heads.every((q) => m.mem.has('dead', q.n)) || m.now > 5100)) add({ id: 'sendfor', name: 'Send for the shuttle', score: 83, why: gone >= 3 ? 'there is nobody left to do it' : 'it has been a long shift', cites: [m.mem.of('dead', 15)[0] ?? c[0]], kind: 'duty', run: (m) => part(m, 'Send for it', summon(m, gone >= 3)), cool: 120 });
   add({ id: 'patrol', name: 'Go round the cameras', score: 40, why: 'somebody ought to be watching', cites: c, kind: 'duty', run: (m) => part(m, 'Watch', patrol(m)), cool: 1 }); void after; void visit;
 }
 function* peek(m: Mind, f: Fact): Task { const [x, y] = f.x ? [f.x, f.y] : m.plan.middle(f.area); look(m, x, y); yield 8; for (let i = 0; i < 5; i++) { m.look(); yield 14; } if (f.src !== 'saw' && /fire|breach/.test(f.k) && !m.mem.of(f.k, 1).some((q) => q.area === f.area && q.src === 'saw')) { if (m.lit && f.k === 'fire') m.mem.drop(f); } return true; }
