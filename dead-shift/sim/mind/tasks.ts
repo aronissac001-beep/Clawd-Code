@@ -8,7 +8,7 @@ import type { Item, SeenPerson } from './types.ts';
 import { T } from './types.ts';
 
 export type Task<R = boolean> = Generator<number | void, R, void>;
-type Test = (i: { p: string; v: number; n: number }) => boolean;
+type Test = (i: {name?: string;  p: string; v: number; n: number }) => boolean;
 
 /** Names a part of the plan, so it can be shown and so a failure says where it failed. */
 export function* part<R>(m: Mind, name: string, t: Task<R>): Task<R> { m.steps.push(name); const n = m.steps.length; try { const r = yield* t; if (!r) m.fell = m.fell ? `${name} < ${m.fell}` : name; return r; } finally { m.steps.length = Math.min(m.steps.length, n - 1); } }

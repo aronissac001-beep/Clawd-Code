@@ -113,13 +113,15 @@ const translators: Record<string, Translate> = {
   Prying: (c, p) => { p.pry = { speed: Number(c.speedModifier ?? 1), force: !!c.force }; },
   ItemToggle: (c, p) => { p.toggle = { on: soundOf(c.soundActivate), off: soundOf(c.soundDeactivate), tap: c.onUse !== false }; },
   // ---- eating, drinking, cooking, growing
-  Solution: (c, p) => { const has = Object.fromEntries((c.solution?.reagents ?? []).map((r: Raw) => [r.ReagentId, Number(r.Quantity)])); const n = Object.values(has).reduce((a: number, b) => a + (b as number), 0); if (/^(food|drink|beaker|spray|hypospray)$/.test(c.id ?? 'food')) p.soln = { max: Number(c.solution?.maxVol ?? Math.max(n, 1)), has }; },
+  Solution: (c, p) => { const has = Object.fromEntries((c.solution?.reagents ?? []).map((r: Raw) => [r.ReagentId, Number(r.Quantity)])); const n = Object.values(has).reduce((a: number, b) => a + (b as number), 0); if (/^(food|drink|beaker|spray|hypospray|injector)$/.test(c.id ?? 'food')) p.soln = { max: Number(c.solution?.maxVol ?? Math.max(n, 1)), has }; },
   Edible: (c, p) => { if (c.solution !== 'puddle' && !c.requiresSpecialDigestion) p.food = { drink: c.edible === 'Drink', bite: Number(c.transferAmount ?? 5), delay: Number(c.delay ?? 1), keep: c.destroyOnEmpty === false, trash: (c.trash ?? []).map(need) }; },
   ToolRefinable: (c, p) => { if (c.qualityNeeded === 'Slicing') p.slice = (c.refineResult ?? []).map((r: Raw) => ({ id: need(r.id), n: r.amount ?? 1 })); },
   Seed: (c, p) => { p.seed = c.plantId; plantsWanted.add(c.plantId); },
   Microwave: (c, p) => { p.oven = { cap: c.capacity ?? 10 }; },
-  // Single-use pens only: refillable hyposprays and syringes come with chemistry.
-  Injector: (c, p) => { if (c.activeModeProtoId === 'HyposprayInjectMode') p.inject = true; },
+  // Single-use pens empty themselves in one go; the rest can be filled again.
+  Injector: (c, p) => { const m = P.get('injectorMode', c.activeModeProtoId) ?? {}, t = (m.transferAmounts ?? [1, 5, 10, 15]).map(Number); if (c.activeModeProtoId === 'HyposprayInjectMode') p.inject = true; else p.needle = { take: t, wait: Number(m.mobTime ?? 5), per: Number(m.delayPerVolume ?? 0.1) }; },
+  FlashImmunity: (_c, p) => { p.flashproof = true; },
+  SolutionScanner: (_c, p) => { p.reads = true; }, Pill: (_c, p) => { p.pill = true; }, SolutionHeater: (c, p) => { p.heater = Number(c.heatPerSecond ?? 100); },
   Extractable: (c, p) => { p.grind = c.juiceSolution ? { juice: Object.fromEntries((c.juiceSolution.reagents ?? []).map((r: Raw) => [r.ReagentId, Number(r.Quantity)])) } : {}; },
   Absorbent: (c, p, e) => { p.mop = { pick: Number(c.pickupAmount ?? 120), hold: Number(e.components.Solution?.solution?.maxVol ?? 120) }; },
   Tag: (c, p) => { p.tags = c.tags ?? []; },
@@ -361,27 +363,48 @@ while (queue.length) importEntity(queue.shift()!);
 // ---- the kitchen ---------------------------------------------------------------
 // Start from what the station can actually get hold of, then keep adding every meal, slice, dough
 // and crop that can be made from it until nothing new turns up.
-const reagents: Record<string, { name: string; color: string; hunger?: number; thirst?: number; drunk?: number; toxin?: number; slip?: number; rate?: number; fx?: { d: Record<string, number>; min?: number; max?: number; crit?: true }[] }> = {};
+const reagents: Record<string, { name: string; color: string; hunger?: number; thirst?: number; drunk?: number; toxin?: number; slip?: number; rate?: number; med?: 1; heat?: number; plant?: Record<string, number>; fx?: Raw[] }> = {};
+const STATES: Record<string, string> = { ForcedSleeping: 'sleep', Drowsiness: 'drowsy', Stunned: 'stun', Knockdown: 'stun', SeeingRainbow: 'rainbow', Drunk: 'drunk', Muted: 'mute', Adrenaline: 'numb', PainNumbness: 'numb', Blindness: 'blind' }, dullFx = new Map<string, number>();
+/** One SS14 metabolism effect as data the simulation can run. Those meant for species this game lacks are dropped. */
+function effect(id: string, e: Raw): Raw[] {
+  const of: Raw = {}, skip = (why: string) => { dullFx.set(why, (dullFx.get(why) ?? 0) + 1); return []; };
+  for (const c of (e.conditions ?? []) as Raw[]) {
+    if (c.$type === 'ReagentCondition') { if (!c.reagent || c.reagent === id) { if (c.min != null) of.min = Number(c.min); if (c.max != null) of.max = Number(c.max); } else (of.with ??= []).push([c.reagent, Number(c.min ?? 0), c.max != null ? Number(c.max) : 1e9]); }
+    else if (c.$type === 'MetabolizerTypeCondition') { if ((c.type ?? []).includes('Human') === !!c.inverted) return []; }
+    else if (c.$type === 'MobStateCondition') { if (c.mobstate === 'Critical') of.crit = true; else if (c.mobstate !== 'Alive') return skip(`${c.$type} ${c.mobstate}`); }
+    else if (c.$type === 'TemperatureCondition') of.temp = [Number(c.min ?? 0), Number(c.max ?? 1e9)];
+    else return skip(c.$type);
+  }
+  if (e.probability) of.p = Number(e.probability); const t = e.$type as string, as = (k: string, v: number, more: Raw = {}) => [{ ...of, k, v, ...more }];
+  if (t === 'HealthChange' || t === 'EvenHealthChange') {
+    of.d = {}; const raw = t === 'EvenHealthChange' ? e.damage : hurt(e.damage), parts: Record<string, string[]> = { Brute: ['Blunt', 'Slash', 'Piercing'], Burn: ['Heat', 'Shock', 'Cold', 'Caustic'], Airloss: ['Asphyxiation', 'Bloodloss'], Toxin: ['Poison'] };
+    if (t === 'EvenHealthChange') { of.g = Object.fromEntries(Object.entries(raw ?? {}).map(([k, v]) => [k, Number(v)])); delete of.d; return [of]; }
+    for (const [k, v] of Object.entries(raw ?? {})) for (const q of parts[k] ?? [k]) of.d[q] = (of.d[q] ?? 0) + Math.round((Number(v) / (parts[k]?.length ?? 1)) * 1000) / 1000; return Object.keys(of.d).length ? [of] : [];
+  }
+  if (t === 'ModifyBleed') return as('bleed', Number(e.amount ?? -1)); if (t === 'ModifyBloodLevel') return as('blood', Number(e.amount ?? 1)); if (t === 'AdjustTemperature') return as('heat', Number(e.amount)); if (t === 'AdjustReagent') return as('adjust', Number(e.amount), { to: e.reagent });
+  if (t === 'MovementSpeedModifier') return as('speed', Number(e.sprintSpeedModifier ?? 1)); if (t === 'Vomit') return as('vomit', 1); if (t === 'Oxygenate') return as('oxygen', Number(e.factor ?? 1)); if (t === 'Drunk') return as('drunk', Number(e.boozePower ?? 3)); if (t === 'Flammable') return as('fuel', Number(e.multiplier ?? 0.05)); if (t === 'Ignite') return as('ignite', 1); if (t === 'Extinguish') return as('douse', 1);
+  if (t === 'StaminaDamage') return as('stam', Number(e.damage)); if (t === 'Electrocute') return as('shock', 1); if (t === 'ModifyKnockdown' && e.type === 'Remove') return as('stun', -Number(e.time)); if (t === 'Jitter') return as('jitter', 2); if (t === 'Emote') return as('emote', 1, { say: String(e.emote) });
+  if (t === 'PopupMessage') { const say = ((e.messages ?? []) as string[]).map((q) => rebrand(L.get(q) ?? '')).filter(Boolean); return say.length ? as('feel', 1, { say, ...(e.type === 'Pvs' && { out: true }) }) : []; }
+  if (t === 'ModifyStatusEffect') { const k = STATES[String(e.effectProto).replace('StatusEffect', '')]; return k ? as(k, e.type === 'Remove' ? -Number(e.time ?? 2) : Number(e.time ?? 2)) : skip(String(e.effectProto)); }
+  if (t === 'Satiate') return []; return skip(t);
+}
 function reagent(id: string) {
   if (reagents[id]) return; const r = P.get('reagent', id); if (!r) return void warnings.push(`missing reagent ${id}`);
   const d = r.metabolisms?.Digestion, eff = (d?.effects ?? []) as Raw[], rate = Number(d?.metabolismRate ?? 0.5);
   const per = (t: string) => eff.filter((e) => e.$type === 'Satiate' && e.satiationType === t).reduce((n, e) => n + Number(e.factor ?? 1.5), 0) / rate;
   const poison = eff.filter((e) => e.$type === 'HealthChange' && !e.conditions?.length).reduce((n, e) => n + Math.max(0, Number(hurt(e.damage).Poison ?? 0)), 0);
-  // What it does in the blood each second: wounds closed or caused, with the dose it needs and the dose that harms.
-  const blood = r.metabolisms?.Bloodstream, fx = ((blood?.effects ?? []) as Raw[]).filter((e) => /^(Even)?HealthChange$/.test(e.$type) && !e.probability).flatMap((e) => {
-    const of: Raw = { d: {} }; for (const c of (e.conditions ?? []) as Raw[]) { if (c.$type === 'ReagentCondition' && c.reagent === id) { if (c.min != null) of.min = Number(c.min); if (c.max != null) of.max = Number(c.max); } else if (c.$type === 'MobStateCondition' && c.mobstate === 'Critical') of.crit = true; else return []; }
-    const raw = e.$type === 'EvenHealthChange' ? e.damage : hurt(e.damage), parts: Record<string, string[]> = { Brute: ['Blunt', 'Slash', 'Piercing'], Burn: ['Heat', 'Shock', 'Cold', 'Caustic'], Airloss: ['Asphyxiation', 'Bloodloss'], Toxin: ['Poison'] };
-    for (const [k, v] of Object.entries(raw ?? {})) for (const q of parts[k] ?? [k]) of.d[q] = (of.d[q] ?? 0) + Math.round((Number(v) / (parts[k]?.length ?? 1)) * 1000) / 1000; return Object.keys(of.d).length ? [of] : [];
-  });
-  reagents[id] = { ...(fx.length && { rate: Number(blood?.metabolismRate ?? 0.5), fx }), name: rebrand(L.get(r.name) ?? id), color: r.color ?? '#ffffff', ...(per('Hunger') && { hunger: per('Hunger') }), ...(per('Thirst') && { thirst: per('Thirst') }), ...(/Drunk|"Ethanol"/.test(JSON.stringify(r.metabolisms ?? {})) || id === 'Ethanol' ? { drunk: 1 } : {}), ...(r.slipData && { slip: 1 }), ...(poison && { toxin: poison / Math.max(rate, 0.1) }) };
+  // What it does in the blood each second: wounds closed or caused, and everything else it does to a body.
+  const blood = r.metabolisms?.Bloodstream, fx = ((blood?.effects ?? []) as Raw[]).flatMap((e) => effect(id, e));
+  const plant: Record<string, number> = {}; for (const e of (r.plantMetabolism ?? []) as Raw[]) { const m = /^PlantAdjust(Toxins|Health|Nutrition|Water|Weeds|Pests|MutationLevel|MutationMod)$/.exec(e.$type); if (m && !e.conditions?.length) plant[m[1]] = Number(e.amount); else if (e.$type === 'RobustHarvest') plant.Potency = 1; }
+  reagents[id] = { ...(r.group === 'Medicine' && { med: 1 }), ...(r.specificHeat && r.specificHeat !== 1 && { heat: Number(r.specificHeat) }), ...(Object.keys(plant).length && { plant }), ...(fx.length && { rate: Number(blood?.metabolismRate ?? 0.5), fx }), name: rebrand(L.get(r.name) ?? id), color: r.color ?? '#ffffff', ...(per('Hunger') && { hunger: per('Hunger') }), ...(per('Thirst') && { thirst: per('Thirst') }), ...(/Drunk|"Ethanol"/.test(JSON.stringify(r.metabolisms ?? {})) || id === 'Ethanol' ? { drunk: 1 } : {}), ...(r.slipData && { slip: 1 }), ...(poison && { toxin: poison / Math.max(rate, 0.1) }) };
 }
 const heatInto = (id: string): string | undefined => { const c = P.get('entity', id)?.components.Construction, g = c && P.get('constructionGraph', c.graph); if (!g) return; const n = (g.graph as Raw[]).find((x) => x.node === c.node), e = n?.edges?.find((x: Raw) => x.steps?.length === 1 && x.steps[0].minTemperature); const to = e && (g.graph as Raw[]).find((x) => x.node === e.to); return to?.entity; };
 reagent('Blood'); reagent('Water');
 const recipes: { id: string; to: string; time: number; solids: Record<string, number>; reagents: Record<string, number> }[] = [];
-const reactions: { id: string; from: Record<string, number>; to: Record<string, number>; spawn?: string }[] = [];
+const reactions: Raw[] = [];
 const plants: Record<string, object> = {};
 const cookable = P.ids('microwaveMealRecipe').map((id) => P.get('microwaveMealRecipe', id)!).filter((r) => !r.secretRecipe && !/Moth|Medicine/i.test(r.group ?? ''));
-const mixes = P.ids('reaction').map((id) => ({ ...P.get('reaction', id)!, id })).filter((r: Raw) => !r.minTemp && !r.mixingCategories?.length) as Raw[];
+const mixes = P.ids('reaction').map((id) => ({ ...P.get('reaction', id)!, id })).filter((r: Raw) => !r.mixingCategories?.length) as Raw[];
 for (let again = true; again;) {
   again = false; const add = (id: string) => { if (id && P.get('entity', id) && !out[id]) { need(id); while (queue.length) importEntity(queue.shift()!); again = true; } };
   for (const p of Object.values(out)) { for (const id of [...Object.keys(p.soln?.has ?? {}), ...Object.keys(p.grind?.juice ?? {})]) if (!reagents[id]) { reagent(id); again = true; } if ((p.food || p.soln) && !p.cook) { const h = heatInto(p.id); if (h && P.get('entity', h)) { p.cook = h; add(h); } } }
@@ -396,9 +419,12 @@ for (let again = true; again;) {
   }
   for (const r of mixes) if (!reactions.some((q) => q.id === r.id)) {
     const from = Object.fromEntries(Object.entries(r.reactants ?? {}).map(([k, v]: any) => [k, Number(v.amount ?? v)])), to = Object.fromEntries(Object.entries(r.products ?? {}).map(([k, v]) => [k, Number(v)]));
-    const spawn = (r.effects ?? []).find((e: Raw) => e.$type === 'SpawnEntity')?.entity, foody = Object.keys(to).every((k) => /Foods|Drinks/.test(P.get('reagent', k)?.group ?? ''));
-    if (!Object.keys(from).length || !Object.keys(from).every((k) => reagents[k]) || !(spawn || (Object.keys(to).length && foody)) || (r.effects ?? []).some((e: Raw) => e.$type !== 'SpawnEntity')) continue;
-    reactions.push({ id: r.id, from, to, ...(spawn && { spawn }) }); Object.keys(to).forEach(reagent); if (spawn) add(spawn); again = true;
+    const done = (r.effects ?? []) as Raw[], one = (t: string) => done.find((e) => e.$type === t), spawn = one('SpawnEntity')?.entity, area = one('AreaReactionEffect'), boom = one('Explosion'), gas = one('CreateGas');
+    if (!Object.keys(from).length || !Object.keys(from).every((k) => reagents[k]) || done.some((e) => /DnaImprinter|SpawnEntityTable|NestedSelector/.test(e.$type)) || (spawn && !P.get('entity', spawn))) continue;
+    if (area && !/^(Smoke|Foam)$/.test(area.prototypeId)) continue;
+    const more = { ...(r.minTemp && { min: Number(r.minTemp) }), ...(r.maxTemp && Number(r.maxTemp) < 1e6 && { max: Number(r.maxTemp) }), ...(r.priority && { rank: Number(r.priority) }), ...(area && { cloud: area.prototypeId, secs: Number(area.duration ?? 10) }), ...(gas && { gas: gas.gas, mult: Number(gas.multiplier ?? 1) }), ...(one('Flash') && { flash: 1 }), ...(one('Emp') && { emp: 1 }), ...(boom && { boom: { type: boom.explosionType ?? 'Default', per: Number(boom.intensityPerUnit ?? 1), slope: Number(boom.intensitySlope ?? 1), max: Number(boom.maxIntensity ?? 100), total: Number(boom.maxTotalIntensity ?? 100) } }), ...(one('AdjustSolutionThermalEnergy') && { warm: Number(one('AdjustSolutionThermalEnergy')!.delta ?? 0) }) };
+    const cat = Object.entries(r.reactants ?? {}).filter(([, v]: any) => v.catalyst).map(([k]) => k);
+    reactions.push({ id: r.id, from, to, ...(cat.length && { cat }), ...more, ...(spawn && { spawn }) }); Object.keys(to).forEach(reagent); if (spawn) add(spawn); again = true;
   }
 }
 // Belts and boxes accept some items by component. Keep just the component names they ask about.

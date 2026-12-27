@@ -60,6 +60,8 @@ export interface Ent {
   /** A cell door's sentence. */ timer?: { until: number; who: string };
   /** Extra radio keys in a headset. */
   keys?: string[];
+  /** How hot what it holds is, what is written on the label, and who last mixed in it. */
+  temp?: number; label?: string; touchedBy?: Eid;
 }
 /** One tile's hidden state: what is built on it and under it. */
 export interface Tile { f: number; w: number; g: number; u: number; c: number }
@@ -116,7 +118,7 @@ export class World {
   /** Counts the shuttle's comings and goings, so routes are worked out afresh. */
   hauled = 0;
   machinesOn = new Set<Eid>(); crops = new Set<Eid>(); puddles = new Set<Eid>();
-  canisters = new Set<Eid>(); alarms = new Set<Eid>();
+  clouds = new Set<Eid>(); benches = new Set<Eid>(); canisters = new Set<Eid>(); alarms = new Set<Eid>();
   private buckets: (Set<Eid> | undefined)[];
   private nextId = 1;
   readonly w: number;
@@ -252,11 +254,11 @@ export class World {
     if (def.telecom) this.servers.add(e.id);
     if (def.idCard) { e.idJob = def.idCard.job; e.access = def.idCard.job ? [...(JOB[def.idCard.job]?.access ?? []), ...(this.short ? JOB[def.idCard.job]?.extra ?? [] : [])] : (def.access ?? []).slice(); }
     if (def.tank ?? def.canister) { const t = (def.tank ?? def.canister)!; e.air = mix(t.volume, t.moles, T20); }
-    if (def.canister) this.canisters.add(e.id);
+    if (def.canister) this.canisters.add(e.id); if (def.heater || /^CryoPod/.test(p)) this.benches.add(e.id); if (/^(ChemMaster|CryoPod)/.test(p) || def.heater) e.items = [];
     if (/^AirAlarm/.test(p)) this.alarms.add(e.id);
     if (/^AmeController/.test(p)) { e.charge = 0; e.on = false; e.level = 2; } // the engine is cold until an engineer fuels it, as in SS14
     if (def.battery) e.charge = def.battery.start;
-    if (def.soln && !/^(Booze|Soda)D/.test(p)) e.soln = { ...def.soln.has };
+    if (def.soln && !/^(Booze|Soda|Chem)D/.test(p)) e.soln = { ...def.soln.has };
     if (def.oven || /ReagentGrinder|^SmartFridge/.test(p)) e.items = [];
     if (def.ammo) e.rounds = def.ammo.proto ? def.ammo.cap : 0;
     if (def.gun?.mags) { e.items = []; if (def.gun.mag) this.put(this.create(def.gun.mag, x, y), e, 'mag'); }

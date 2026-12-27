@@ -1,4 +1,5 @@
 // Everything on screen during a shift apart from the station itself.
+import { amount, amounts, book, labPanel } from './lab.ts';
 import { BRAND, CHANNELS, DEPARTMENTS, JOB, JOBS, KITCHEN, PROTOS, isTable, shapeOf } from '../sim/content.ts';
 import { cells, gridSize } from '../sim/world.ts';
 import type { ItemView, State } from './state.ts';
@@ -80,6 +81,7 @@ export class Hud {
       if (al.has('starving')) list.push(['hunger.rsi#starving', 'Starving', true]); else if (al.has('peckish')) list.push(['hunger.rsi#peckish', 'Hungry', false]);
       if (al.has('parched')) list.push(['thirst.rsi#parched', 'Parched', true]); else if (al.has('thirsty')) list.push(['thirst.rsi#thirsty', 'Thirsty', false]);
       if (m.st) list.push([`stamina.rsi#stamina${m.st * 2}`, ['', 'Winded', 'Worn out', 'Collapsed'][m.st], m.st > 1]);
+      if (al.has('trip')) list.push(['', 'Seeing colours', false]); if (al.has('drowsy')) list.push(['', 'Drowsy', false]); if (al.has('dazed')) list.push(['', 'Dazzled', true]);
       if (al.has('nogravity')) list.push(['pressure.rsi#lowpressure1', 'Drifting', false]); if (m.air === 2) list.push(['internals.rsi#internal1', 'On tank air', false]);
     }
     $('#alerts').replaceChildren(...list.map(([k, t, bad]) => h('div', { class: bad ? 'bad' : '' }, k ? pic(k) : null, h('span', {}, t))));
@@ -245,6 +247,7 @@ export class Hud {
     const step = (label: string, val: string, what: string, lo: number, hi: number) => h('div', { class: 'ctl' }, h('span', {}, label), h('div', { class: 'step' }, h('button', { class: 'round', 'aria-label': `Less ${label}`, onclick: set(what, lo) }, '−'), h('b', {}, val), h('button', { class: 'round', 'aria-label': `More ${label}`, onclick: set(what, hi) }, '+')));
     const kw = (n: number) => (n >= 1000 ? `${(n / 1000).toFixed(1)} kW` : `${n} W`), air = () => h('div', { class: 'read' }, h('p', { class: u.bad ? 'bad' : '' }, h('b', {}, `${u.kpa} kPa`), h('b', {}, `${u.c} °C`), h('span', {}, u.bad ? 'Danger' : 'Safe')), h('ul', {}, (u.mix as [string, number][]).map(([g, v]) => h('li', {}, h('span', {}, g), h('b', {}, `${v}%`)))));
     if (this.shift.panel(u, (t, ...b) => this.frame(t, ...(b.filter(Boolean) as Node[])), this.send, () => this.drawPanel(), this.now())) return;
+    if (labPanel(u, (t, ...b) => this.frame(t, ...(b.flat().filter(Boolean) as Node[])), this.send, () => this.drawPanel())) return;
     if (u.kind === 'apc') this.frame(`${u.area} power`, bar('Battery', u.pct, `${u.pct}%`, u.pct < 20), sw('Breaker', u.on, 'breaker'), h('p', { class: 'hint' }, `Using ${kw(u.load)}. ${['No power is coming in.', 'Not enough power is coming in.', 'Main power is good.'][u.main]}`));
     else if (u.kind === 'smes') this.frame(u.n, bar('Charge', u.pct, `${u.pct}%`, u.pct < 20), sw('Charging', u.in, 'in'), sw('Output', u.out, 'out'), step('Charge rate', kw(u.rate), 'rate', u.rate - 10000, u.rate + 10000), h('p', { class: 'hint' }, `${kw(u.got)} in, ${kw(u.load)} out.`));
     else if (u.kind === 'sub') this.frame(u.n, bar('Charge', u.pct, `${u.pct}%`, u.pct < 20), h('p', { class: 'hint' }, `Supplying ${kw(u.load)}.`));
@@ -256,10 +259,10 @@ export class Hud {
     else if (u.kind === 'vend') {
       this.frame(u.n, h('div', { class: 'vend' }, (u.stock as [string, number][]).map(([p, n]) => h('button', { disabled: !n, onclick: () => { buzz(10); this.send({ t: 'vend', id: u.id, item: p }); } }, icon(p), h('span', {}, PROTOS[p]?.name ?? p), h('em', {}, n || 'Sold out')))));
     } else if (u.kind === 'fridge') {
-      this.frame(u.n, u.stock.length ? h('div', { class: 'vend' }, (u.stock as [string, number][]).map(([p, n]) => h('button', { onclick: () => { buzz(10); this.send({ t: 'set', id: u.id, do: p }); } }, icon(p), h('span', {}, PROTOS[p]?.name ?? p), h('em', {}, n)))) : h('p', { class: 'hint' }, 'It is empty. Tap it holding food to put some in.'));
+      this.frame(u.n, u.stock.length ? h('div', { class: 'vend' }, (u.stock as [string, number][]).map(([p, n]) => h('button', { onclick: () => { buzz(10); this.send({ t: 'set', id: u.id, do: p }); } }, icon(p.split('|')[0]), h('span', {}, p.split('|')[1] ?? PROTOS[p]?.name ?? p), h('em', {}, n)))) : h('p', { class: 'hint' }, 'It is empty. Tap it holding food or medicine to put some in.'));
     } else if (u.kind === 'taps') {
       const cup = this.inv.hands[this.inv.active], room = cup && PROTOS[cup.p]?.soln;
-      this.frame(u.n, h('p', { class: 'hint' }, !u.power ? 'It has no power.' : room ? `Pouring into the ${cup.n}, 10 units a tap.` : 'Hold a glass or jug to fill it.'), h('div', { class: 'taps' }, (u.taps as [string, string, string, number][]).map(([k, n, c, left]) => h('button', { disabled: left < 1 || !room || !u.power, onclick: set(k) }, h('i', { style: { background: c } }), h('span', {}, n), h('em', {}, left)))));
+      this.frame(u.n, h('p', { class: 'hint' }, !u.power ? 'It has no power.' : room ? `Pouring into the ${cup.n}, ${u.lab ? amount() : 10} units a tap.` : `Hold a ${u.lab ? 'beaker' : 'glass or jug'} to fill it.`), u.lab ? amounts(() => this.drawPanel()) : null, h('div', { class: 'taps' }, (u.taps as [string, string, string, number][]).map(([k, n, c, left]) => h('button', { disabled: left < 1 || !room || !u.power, onclick: set(k, u.lab ? amount() : 10) }, h('i', { style: { background: c } }), h('span', {}, n), h('em', {}, left)))), u.lab ? book() : null);
     } else if (u.kind === 'oven') {
       const all = u.items as string[], held = this.inv.hands.filter(Boolean).map((i) => i!.p), have = new Set([...all, ...held]), book = KITCHEN.recipes.filter((r) => Object.keys(r.solids).some((k) => have.has(k)));
       const need = (r: (typeof book)[number]) => [...Object.entries(r.solids).map(([k, n]) => `${n > 1 ? `${n} ` : ''}${PROTOS[k]?.name ?? k}`), ...Object.entries(r.reagents).map(([k, n]) => `${n}u ${KITCHEN.reagents[k]?.name ?? k}`)].join(', ');

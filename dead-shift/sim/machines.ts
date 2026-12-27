@@ -9,6 +9,7 @@ import { closeDoor } from './systems.ts';
 import { GASES, pour, pressureOf, total } from './gas.ts';
 import { TICK_RATE } from './move.ts';
 import { dispense, foodPanel, runAppliance, takeOut, useOnThing } from './food.ts';
+import { benchRun } from './chem.ts';
 
 const at = (w: World, e: Ent) => w.at(Math.floor(e.x), Math.floor(e.y));
 const STATUSES: Status[] = ['none', 'suspected', 'wanted', 'detained', 'paroled', 'discharged'];
@@ -81,7 +82,8 @@ export function device(w: World, a: Ent, t: Ent, what: string, v: number, s = ''
   }
   if (t.def.oven || /ReagentGrinder/.test(t.p)) return runAppliance(w, a, t, what);
   if (/^SmartFridge/.test(t.p)) return takeOut(w, a, t, what);
-  if (/^(Booze|Soda)D/.test(t.p)) return dispense(w, a, t, what);
+  if (/^(Booze|Soda|Chem)D/.test(t.p)) return dispense(w, a, t, what, v);
+  { const did = benchRun(w, a, t, what, v); if (did != null) return did; }
   if (/^APC/.test(t.p) && what === 'breaker') { if (locked()) return false; t.on = t.on === false; w.sound(t.on ? 'power_on' : 'power_off', t.x, t.y, 0.8, 12); return done(t.on ? 'switched on' : 'switched off'); }
   if (/^SMES/.test(t.p)) { if (what === 'out') { t.on = t.on === false; return done('output'); } if (what === 'in') { t.valve = t.valve === false; return done('input'); } if (what === 'rate' && Number.isFinite(v)) { t.mode = Math.max(5000, Math.min(150000, Math.round(v))); return done(`charge rate ${t.mode}`); } }
   if (/^AirAlarm/.test(t.p) && what === 'mode' && v >= FILTER && v <= OFF) { if (t.powered === false || locked()) return false; const area = areaOf(w, t); setAlarm(w, area, v | 0); for (const id of w.machines) { const o = w.get(id)!; if (/^AirAlarm/.test(o.p) && areaOf(w, o) === area) w.touch(o); } return done(`air alarm mode ${v}`); }

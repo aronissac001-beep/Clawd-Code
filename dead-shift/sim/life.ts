@@ -19,8 +19,10 @@ export interface Life {
   internals: boolean; hurtAt: number; diedAt: number; alerts: string[]; /** Who last hurt them. */ byId?: number; asleep: number; gasp: number; by: string; foe: string;
   /** Hunger and thirst, what is still in the stomach, and how drunk. */
   food: number; water: number; gut: Record<string, number>; drunk: number;
+  /** Drugs in the blood, and what they are doing: how fast they walk, drowsy, seeing colours, dazzled, struck dumb, past feeling pain. */
+  chem: Record<string, number>; quick: number; drowsy: number; trip: number; dazed: number; mute: number; numb: number;
 }
-export const newLife = (): Life => ({ dmg: {}, state: 0, stam: 0, stamAt: 0, stunned: false, blood: BLOOD, bleed: 0, breath: 5, choking: false, temp: 310.15, fire: 0, burning: false, internals: false, hurtAt: -999, diedAt: 0, alerts: [], asleep: 0, gasp: 0, by: '', foe: '', food: KITCHEN.hunger.start[1], water: KITCHEN.thirst.start[1], gut: {}, drunk: 0 });
+export const newLife = (): Life => ({ dmg: {}, state: 0, stam: 0, stamAt: 0, stunned: false, blood: BLOOD, bleed: 0, breath: 5, choking: false, temp: 310.15, fire: 0, burning: false, internals: false, hurtAt: -999, diedAt: 0, alerts: [], asleep: 0, gasp: 0, by: '', foe: '', food: KITCHEN.hunger.start[1], water: KITCHEN.thirst.start[1], gut: {}, drunk: 0, chem: {}, quick: 1, drowsy: 0, trip: 0, dazed: 0, mute: 0, numb: 0 });
 export const sum = (h: Hurt, types?: string[]) => { let n = 0; for (const k in h) if (!types || types.includes(k)) n += h[k]; return n; };
 export const wounds = (e: Ent) => sum(e.body!.life.dmg);
 
@@ -91,7 +93,7 @@ export function revive(w: World, e: Ent): boolean {
 /** Slower when badly hurt or worn out, or in a heavy suit. */
 export function limp(w: World, e: Ent): number {
   const b = e.body!, l = b.life, n = wounds(e);
-  let f = n >= 80 ? 0.5 : n >= 60 ? 0.7 : 1;
+  let f = l.numb > w.tick ? 1 : n >= 80 ? 0.5 : n >= 60 ? 0.7 : 1; f *= l.quick;
   f *= l.stam >= 80 ? 0.5 : l.stam >= 60 ? 0.7 : 1;
   f *= l.temp < 260 ? 0.7 : l.temp < 280 ? 0.8 : l.temp < 293 ? 0.9 : 1;
   f *= hungrySpeed(l);

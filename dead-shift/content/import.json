@@ -526,7 +526,21 @@
    "MedkitOxygenFilled",
    "OxygenTankFilled",
    "EmergencyOxygenTankFilled",
-   "ClothingMaskBreath"
+   "ClothingMaskBreath",
+   "Pill",
+   "PillCanister",
+   "ChemistryEmptyBottle01",
+   "LargeBeaker",
+   "Syringe",
+   "Dropper",
+   "ChemistryHotplate",
+   "ClothingEyesGlassesChemical",
+   "Smoke",
+   "Foam",
+   "BoxSyringe",
+   "BoxPillCanister",
+   "BoxBottle",
+   "BoxBeaker"
   ],
   "weapons": [
    "WeaponPistolMk58",

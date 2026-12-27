@@ -6,6 +6,7 @@ import type { Ent, World } from './world.ts';
 import { dirOf } from './map.ts';
 import { use as useMachine, device } from './machines.ts';
 import { attack, load } from './combat.ts';
+import { doseOf, intoPod, isCup, known, listOf, prick } from './chem.ts';
 import { eat, pourInto, slice, tip, tintOf, trayText, useOnThing, volume } from './food.ts';
 import { force, forceable, has, make, take, workFloor, workThing, workTile } from './build.ts';
 import { cuff, emag, loose, resist, scan, strip, touchMark, uncuff, wipe } from './crime.ts';
@@ -28,7 +29,7 @@ export const REACH = C.interactRange;
 export const MAX_SAY = 240;
 
 const the = (e: Ent, w: World) => (e.body ? w.nameOf(e) : `the ${labelOf(e)}`);
-export const labelOf = (e: Ent) => (e.idName ? `${e.idName}'s ID card` : e.def.name) + (e.count && e.count > 1 ? ` (${e.count})` : '');
+export const labelOf = (e: Ent) => (e.idName ? `${e.idName}'s ID card` : e.def.name) + (e.label ? ` (${e.label})` : '') + (e.count && e.count > 1 ? ` (${e.count})` : '');
 
 /** Distance from a person to the nearest part of a thing. Furniture fills its tile; items are points. */
 function gap(from: Ent, e: Ent): number {
@@ -67,7 +68,7 @@ export function act(w: World, a: Ent, it: Intent): boolean {
     const words = clean(it.text, 30); if (words) say(w, a, 'whisper', `${words}...`);
     w.log(a.id, 'gave up'); die(w, a); return true;
   }
-  if (it.t === 'say') return b.life.asleep > w.tick ? false : say(w, a, it.ch, it.text);
+  if (it.t === 'say') return b.life.asleep > w.tick ? false : b.life.mute > w.tick && it.ch !== 'emote' ? (w.tell(a.id, 'No sound comes out.', 'warn'), false) : say(w, a, it.ch, it.text);
   if (it.t === 'close') { b.ui = 0; b.scan = 0; return true; }
   if (it.t === 'roll') return roll(w, a);
   if (it.t === 'internals') return toggleInternals(w, a);
@@ -121,6 +122,7 @@ export function tap(w: World, a: Ent, t: Ent): boolean {
   if (held && !t.holder && (t.door || (!t.body && !t.def.item && !t.locker?.open))) { const did = workThing(w, a, held, t); if (did != null) return did; }
   if (t.door) { if (t.door.state === DOOR.open) return closeDoor(w, t); if (forceable(w, t)) return force(w, a, t); tryDoor(w, t, a); return true; }
   if (t.locker) return tapLocker(w, a, t, held);
+  if (/^CryoPod/.test(t.p) && b.pulling) return intoPod(w, a, t);
   if (!t.holder && !t.body) { const did = useMachine(w, a, t, held); if (did != null) return did; }
   if (t.stock) { if (t.powered === false) { w.tell(a.id, 'It has no power.', 'warn'); return false; } b.ui = t.id; w.sound('keyboard', t.x, t.y, 0.3, 5); return true; }
   if (t.body && held) { const did = treat(w, a, t, held); if (did != null) return did; }
@@ -225,9 +227,10 @@ function treat(w: World, a: Ent, t: Ent, it: Ent): boolean | null {
       w.log(a.id, `defibrillated ${t.body!.name}${back ? ', who lives' : ''}`);
     }, t.id);
   }
+  if (it.def.needle) return prick(w, a, t, it);
   if (it.def.inject) {
     if (!volume(it.soln)) { w.tell(a.id, 'It has been used.'); return false; } if (l.state === IS_DEAD) { w.tell(a.id, 'It is too late for that.'); return false; }
-    return begin(w, a, `Injecting ${who}`, 0.5, () => { pourInto(it.soln!, l.gut, volume(it.soln)); w.touch(it); a.body!.invVer++; w.sound('hiss', t.x, t.y, 0.4, 5); w.tell(t.id, 'You feel a tiny prick.'); w.log(a.id, `injected ${t.body!.name} with the ${it.def.name}`); }, t.id);
+    return begin(w, a, `Injecting ${who}`, 0.5, () => { pourInto(it.soln!, l.chem, volume(it.soln)); w.touch(it); a.body!.invVer++; w.sound('hiss', t.x, t.y, 0.4, 5); w.tell(t.id, 'You feel a tiny prick.'); w.log(a.id, `injected ${t.body!.name} with the ${it.def.name}`); }, t.id);
   }
   if (!h) return null;
   if (l.state === IS_DEAD && !Object.values(h.damage).some((v) => v < 0)) { w.tell(a.id, 'It is too late for that.'); return false; }
@@ -449,6 +452,7 @@ export function verbsFor(w: World, a: Ent, t: Ent): Verb[] {
   const near = canReach(w, a, t), b = a.body!, held = activeItem(w, a);
   if (!t.holder) out.push({ v: 'point', name: 'Point at' });
   if (!near) return out;
+  if (/^CryoPod/.test(t.p)) out.push({ v: 'climb', name: b.pulling ? 'Put them in' : 'Climb in' });
   if (t.def.item) {
     if (w.owner(t) !== a || (t.holder === a.id && !HANDS.includes(t.slot as any)) || t.holder !== a.id) out.push({ v: 'take', name: t.holder === a.id ? 'Take off' : 'Pick up' });
     if (t.def.clothing && t.holder === a.id && HANDS.includes(t.slot as any)) out.push({ v: 'wear', name: 'Wear' });
@@ -457,6 +461,7 @@ export function verbsFor(w: World, a: Ent, t: Ent): Verb[] {
     if (t.def.pda && t.items?.length) out.push({ v: 'ejectId', name: 'Eject ID' });
     if (t.def.food && volume(t.soln)) { out.push({ v: 'eat', name: t.def.food.drink ? 'Drink' : 'Eat' }); }
     if (t.def.food?.keep && volume(t.soln)) out.push({ v: 'tip', name: 'Tip out' });
+    if (t.def.needle && t.def.needle.take.length > 1) out.push({ v: 'dose', name: `Dose: ${doseOf(t)}u` });
     if (t.def.slice && held?.def.tool?.includes('Slicing')) out.push({ v: 'slice', name: 'Slice' });
     if ((t.count ?? 1) > 1) out.push({ v: 'split', name: 'Split stack' });
   }
@@ -499,6 +504,8 @@ function doVerb(w: World, a: Ent, t: Ent, v: string): boolean {
     case 'tip': return tip(w, a, t);
     case 'slice': return slice(w, a, t);
     case 'air': return toggleInternals(w, a);
+    case 'dose': { const n = t.def.needle?.take; if (!n) return false; t.level = n[(n.indexOf(doseOf(t)) + 1) % n.length]; w.tell(a.id, `Each push now gives ${t.level} units.`); return true; }
+    case 'climb': return /^CryoPod/.test(t.p) && intoPod(w, a, t);
     case 'treat': return !!held && !!treat(w, a, t, held);
     case 'hood': { const h = w.get(b.slots.head); if (!h) hood(w, a, t, 'outer'); else if (h.mode === 7) w.remove(h); else { w.tell(a.id, 'Take off what is on your head first.'); return false; } w.sound('equip', a.x, a.y, 0.4, 6); return true; }
     case 'search': b.ui = t.id; touchMark(w, a, t); return true;
@@ -553,7 +560,7 @@ export function describe(w: World, a: Ent, t: Ent): string {
     const l = t.body.life, bad = (k: string[], words: [string, string, string]) => { const n = k.reduce((q, x) => q + (l.dmg[x] ?? 0), 0); if (n >= 10) lines.push(`They have ${words[n >= 60 ? 2 : n >= 30 ? 1 : 0]}.`); };
     if (l.state === IS_DEAD) lines.push('They are dead.'); else if (l.state !== ALIVE) lines.push('They are unconscious and barely breathing.'); else if (isDown(w, t)) lines.push('They are on the floor.');
     bad(['Blunt'], ['some bruises', 'heavy bruising', 'broken bones']); bad(['Slash', 'Piercing'], ['a few cuts', 'deep wounds', 'terrible wounds']); bad(['Heat', 'Shock', 'Caustic'], ['light burns', 'bad burns', 'horrific burns']); bad(['Cold'], ['frostnip', 'frostbite', 'severe frostbite']);
-    if ((l.gut.Epinephrine ?? 0) > 0.5) lines.push('There is a fresh needle mark on their arm.'); if (l.burning) lines.push('They are on fire!'); if (l.bleed > 0.5) lines.push(l.bleed > 4 ? 'They are bleeding heavily.' : 'They are bleeding.'); if (l.blood < 420) lines.push('They look deathly pale.');
+    if (volume(l.chem) > 0.5 && l.chem.Epinephrine) lines.push('There is a fresh needle mark on their arm.'); if (l.burning) lines.push('They are on fire!'); if (l.bleed > 0.5) lines.push(l.bleed > 4 ? 'They are bleeding heavily.' : 'They are bleeding.'); if (l.blood < 420) lines.push('They look deathly pale.');
     if (t.body.cuffs) lines.push('They are in handcuffs.'); if (t.body.bloody?.length) lines.push('There is blood on their clothes.');
     if (t.body.seat) lines.push('They are sitting down.');
     return lines.join('\n');
@@ -561,6 +568,7 @@ export function describe(w: World, a: Ent, t: Ent): string {
   const lines = [`${labelOf(t)[0].toUpperCase()}${labelOf(t).slice(1)}.`, t.def.desc];
   if (t.p === 'HydroponicsTray') lines.push(trayText(t));
   if (t.soln && t.def.food) { const f = volume(t.soln) / t.def.soln!.max; lines.push(!t.def.food.keep ? (f < 0.95 ? 'Some of it has been eaten.' : '') : f < 0.01 ? 'It is empty.' : `It is ${f > 0.95 ? 'full' : f > 0.6 ? 'more than half full' : f > 0.35 ? 'about half full' : 'nearly empty'}.`); }
+  if (t.soln && (isCup(t) || t.def.needle || t.def.pill) && volume(t.soln) && known(a, w)) lines.push(`Goggles: ${listOf(t.soln).map((q) => `${q[3]}u ${q[1]}`).join(', ')}.`);
   if (t.p === 'Puddle') lines.push(`It looks ${/^#[6-9a-f].0?[0-3]/.test(tintOf(t.soln!)) && t.soln!.Blood ? 'like blood' : 'wet'}.`);
   if (t.broken) lines.push('It is broken.');
   if (t.powered === false && t.def.power) lines.push('It has no power.');

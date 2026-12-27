@@ -165,3 +165,6 @@ label{display:grid;gap:5px;font-weight:600}.check{grid-template-columns:auto 1fr
 #end .words{list-style:none;display:grid;gap:12px}#end .words li{display:grid}#end .words span{color:var(--dim);font-size:.9em}#end q{margin-top:2px}#end footer{position:fixed;left:0;right:0;bottom:0;display:flex;gap:10px;justify-content:center;padding:14px 16px calc(14px + var(--sb));background:linear-gradient(#0d131200,#0d1312 34%)}#end footer .main{max-width:330px}
 #news p{color:#dfe3da;font-size:.96em;line-height:1.3}#hud:has(#news) #feed{visibility:hidden}
 @media (orientation:landscape) and (max-height:560px){#news{top:calc(8px + var(--st))}}
+.drop{flex:none;width:14px;height:22px;border-radius:3px 3px 7px 7px;box-shadow:inset 0 0 0 1px #0006}
+.mix{list-style:none;margin:0;padding:0;display:grid;gap:6px}.mix li{display:flex;align-items:center;gap:9px;min-height:46px}.mix li>span{flex:1;min-width:0}.mix b{display:block;text-transform:capitalize}.mix small{opacity:.7}.mix .pill{padding:0 12px}
+.book input{width:100%;min-height:44px;margin:8px 0}

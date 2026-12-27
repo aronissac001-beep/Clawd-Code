@@ -13737,6 +13737,43 @@
    "FitsInDispenser"
   ]
  },
+ "ChemistryHotplate": {
+  "id": "ChemistryHotplate",
+  "name": "hotplate",
+  "desc": "The descendent of the microwaves, our newest invention in beaker heating technology: the hotplate!",
+  "sprite": [
+   {
+    "rsi": "Structures/Machines/hotplate.rsi",
+    "state": "icon"
+   },
+   {
+    "rsi": "Structures/Machines/hotplate.rsi",
+    "state": "on",
+    "glow": true,
+    "key": "SolutionHeaterVisuals.IsOn"
+   }
+  ],
+  "depth": "SmallObjects",
+  "heater": 160,
+  "layers": [
+   "TabletopMachineLayer"
+  ],
+  "hp": {
+   "n": 100,
+   "mod": "SteelMod",
+   "sound": "MetalBreak"
+  },
+  "power": {
+   "load": 300
+  },
+  "tags": [
+   "Structure"
+  ],
+  "graph": {
+   "id": "Machine",
+   "node": "machine"
+  }
+ },
  "ChemistryPDA": {
   "id": "ChemistryPDA",
   "name": "chemistry PDA",
@@ -25032,6 +25069,7 @@
    "id": "Blindfold",
    "node": "blindfold"
   },
+  "flashproof": true,
   "item": {
    "size": "Small",
    "sprite": "Clothing/Eyes/Misc/blindfold.rsi"
@@ -25216,6 +25254,7 @@
    "sprite": "Clothing/Eyes/Glasses/science.rsi",
    "quickEquip": true
   },
+  "reads": true,
   "hidesFace": "eyes",
   "tags": [
    "PetWearable",
@@ -25251,6 +25290,7 @@
    "PetWearable",
    "WhitelistChameleon"
   ],
+  "flashproof": true,
   "hidesFace": "eyes",
   "item": {
    "size": "Small",
@@ -25459,6 +25499,7 @@
    "HamsterWearable",
    "WhitelistChameleon"
   ],
+  "flashproof": true,
   "hidesFace": "eyes",
   "item": {
    "size": "Small",
@@ -25501,6 +25542,7 @@
    "PetWearable",
    "WhitelistChameleon"
   ],
+  "flashproof": true,
   "hidesFace": "eyes",
   "item": {
    "size": "Small",
@@ -25546,7 +25588,8 @@
    "sprite": "Clothing/Eyes/Glasses/sunglasses.rsi"
   },
   "price": 10,
-  "layers": []
+  "layers": [],
+  "flashproof": true
  },
  "ClothingEyesGlassesThermal": {
   "id": "ClothingEyesGlassesThermal",
@@ -25598,6 +25641,7 @@
    "sprite": "Clothing/Eyes/Hud/beergoggles.rsi",
    "quickEquip": true
   },
+  "reads": true,
   "tags": [
    "PetWearable",
    "WhitelistChameleon"
@@ -31590,6 +31634,7 @@
    "size": "Small",
    "sprite": "Clothing/Head/Welding/welding.rsi"
   },
+  "flashproof": true,
   "hidesFace": "full",
   "price": 50,
   "soln": {
@@ -31622,6 +31667,7 @@
    "size": "Small",
    "sprite": "Clothing/Head/Welding/flame_welding_mask.rsi"
   },
+  "flashproof": true,
   "hidesFace": "full",
   "price": 50,
   "tags": [
@@ -31658,6 +31704,7 @@
    "size": "Small",
    "sprite": "Clothing/Head/Welding/blue_flame_welding_mask.rsi"
   },
+  "flashproof": true,
   "hidesFace": "full",
   "price": 50,
   "tags": [
@@ -31694,6 +31741,7 @@
    "size": "Small",
    "sprite": "Clothing/Head/Welding/paintedwelding.rsi"
   },
+  "flashproof": true,
   "hidesFace": "full",
   "price": 50,
   "tags": [
@@ -34031,6 +34079,7 @@
    "sprite": "Clothing/Mask/gassyndicate.rsi",
    "quickEquip": true
   },
+  "flashproof": true,
   "armor": {
    "Blunt": 0.95,
    "Slash": 0.95,
@@ -59134,6 +59183,17 @@
    }
   ],
   "depth": "Items",
+  "needle": {
+   "take": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "wait": 5,
+   "per": 0.1
+  },
   "item": {
    "size": "Tiny",
    "sprite": "Objects/Specific/Chemistry/dropper.rsi"
@@ -59142,6 +59202,10 @@
   "tags": [
    "Dropper"
   ],
+  "soln": {
+   "max": 15,
+   "has": {}
+  },
   "layers": [],
   "comps": [
    "Injector"
@@ -61131,6 +61195,26 @@
   "hp": {
    "n": 20,
    "sound": "MetalBreak"
+  },
+  "layers": []
+ },
+ "Foam": {
+  "id": "Foam",
+  "name": "foam",
+  "desc": "",
+  "sprite": [
+   {
+    "rsi": "Effects/foam.rsi",
+    "state": "foam",
+    "key": "FoamVisualLayers.Base"
+   }
+  ],
+  "tint": "#ffffffcc",
+  "depth": "Effects",
+  "slip": {
+   "stun": 0.5,
+   "down": 1.5,
+   "force": 1.5
   },
   "layers": []
  },
@@ -75538,6 +75622,13 @@
    "max": 30,
    "has": {}
   },
+  "needle": {
+   "take": [
+    5
+   ],
+   "wait": 0,
+   "per": 0
+  },
   "layers": [],
   "contraband": {
    "level": "GrandTheft",
@@ -75915,6 +76006,13 @@
   "soln": {
    "max": 15,
    "has": {}
+  },
+  "needle": {
+   "take": [
+    5
+   ],
+   "wait": 5,
+   "per": 0
   },
   "layers": [],
   "comps": [
@@ -82009,6 +82107,35 @@
   },
   "price": 0
  },
+ "MaterialGunpowder": {
+  "id": "MaterialGunpowder",
+  "name": "gunpowder",
+  "desc": "An explosive compound.",
+  "sprite": [
+   {
+    "rsi": "Objects/Misc/reagent_fillings.rsi",
+    "state": "powderpile"
+   }
+  ],
+  "tint": "darkgray",
+  "depth": "Items",
+  "stack": {
+   "type": "Gunpowder",
+   "count": 1
+  },
+  "item": {
+   "size": "Tiny",
+   "sprite": "Objects/Materials/materials.rsi"
+  },
+  "tags": [
+   "RawMaterial"
+  ],
+  "grind": {},
+  "layers": [],
+  "hp": {
+   "n": 50
+  }
+ },
  "MaterialWoodPlank": {
   "id": "MaterialWoodPlank",
   "name": "wood",
@@ -85082,6 +85209,46 @@
   "price": 200,
   "layers": []
  },
+ "Pill": {
+  "id": "Pill",
+  "name": "pill",
+  "desc": "It's not a suppository.",
+  "sprite": [
+   {
+    "rsi": "Objects/Specific/Chemistry/pills.rsi",
+    "state": "pill"
+   }
+  ],
+  "depth": "Items",
+  "item": {
+   "size": "Tiny",
+   "sprite": "Objects/Specific/Chemistry/pills.rsi"
+  },
+  "pill": true,
+  "food": {
+   "drink": false,
+   "bite": 5,
+   "delay": 0.6,
+   "keep": false,
+   "trash": []
+  },
+  "hp": {
+   "n": 10
+  },
+  "grind": {},
+  "price": 0,
+  "tags": [
+   "Pill"
+  ],
+  "soln": {
+   "max": 20,
+   "has": {}
+  },
+  "layers": [],
+  "comps": [
+   "Pill"
+  ]
+ },
  "PillCanister": {
   "id": "PillCanister",
   "name": "pill canister",
@@ -85399,6 +85566,7 @@
    }
   ],
   "depth": "Items",
+  "pill": true,
   "soln": {
    "max": 20,
    "has": {
@@ -85440,6 +85608,7 @@
    }
   ],
   "depth": "Items",
+  "pill": true,
   "soln": {
    "max": 20,
    "has": {
@@ -85481,6 +85650,7 @@
    }
   ],
   "depth": "Items",
+  "pill": true,
   "soln": {
    "max": 20,
    "has": {
@@ -85522,6 +85692,7 @@
    }
   ],
   "depth": "Items",
+  "pill": true,
   "soln": {
    "max": 20,
    "has": {
@@ -85563,6 +85734,7 @@
    }
   ],
   "depth": "Items",
+  "pill": true,
   "soln": {
    "max": 20,
    "has": {
@@ -85604,6 +85776,7 @@
    }
   ],
   "depth": "Items",
+  "pill": true,
   "soln": {
    "max": 20,
    "has": {
@@ -85645,6 +85818,7 @@
    }
   ],
   "depth": "Items",
+  "pill": true,
   "soln": {
    "max": 20,
    "has": {
@@ -96215,6 +96389,23 @@
    "Structure"
   ]
  },
+ "Smoke": {
+  "id": "Smoke",
+  "name": "smoke",
+  "desc": "",
+  "sprite": [
+   {
+    "rsi": "Effects/chemsmoke.rsi",
+    "state": "chemsmoke"
+   }
+  ],
+  "depth": "Effects",
+  "occluder": true,
+  "tags": [
+   "HideContextMenu"
+  ],
+  "layers": []
+ },
  "SmokingPipeFilledTobacco": {
   "id": "SmokingPipeFilledTobacco",
   "name": "pipe",
@@ -97638,6 +97829,7 @@
    "size": "Tiny",
    "sprite": "Objects/Specific/Chemistry/pills.rsi"
   },
+  "pill": true,
   "food": {
    "drink": false,
    "bite": 5,
@@ -98757,6 +98949,19 @@
    "size": "Tiny",
    "sprite": "Objects/Specific/Chemistry/syringe.rsi"
   },
+  "needle": {
+   "take": [
+    5,
+    10,
+    15
+   ],
+   "wait": 5,
+   "per": 0.1
+  },
+  "soln": {
+   "max": 15,
+   "has": {}
+  },
   "layers": [],
   "comps": [
    "Injector"
@@ -98774,6 +98979,21 @@
    }
   ],
   "depth": "Items",
+  "soln": {
+   "max": 15,
+   "has": {
+    "Ephedrine": 15
+   }
+  },
+  "needle": {
+   "take": [
+    5,
+    10,
+    15
+   ],
+   "wait": 5,
+   "per": 0.1
+  },
   "item": {
    "size": "Tiny",
    "sprite": "Objects/Specific/Chemistry/syringe.rsi"
@@ -98798,6 +99018,21 @@
    }
   ],
   "depth": "Items",
+  "soln": {
+   "max": 15,
+   "has": {
+    "Inaprovaline": 15
+   }
+  },
+  "needle": {
+   "take": [
+    5,
+    10,
+    15
+   ],
+   "wait": 5,
+   "per": 0.1
+  },
   "item": {
    "size": "Tiny",
    "sprite": "Objects/Specific/Chemistry/syringe.rsi"
@@ -98822,6 +99057,21 @@
    }
   ],
   "depth": "Items",
+  "soln": {
+   "max": 15,
+   "has": {
+    "Saline": 15
+   }
+  },
+  "needle": {
+   "take": [
+    5,
+    10,
+    15
+   ],
+   "wait": 5,
+   "per": 0.1
+  },
   "item": {
    "size": "Tiny",
    "sprite": "Objects/Specific/Chemistry/syringe.rsi"

@@ -114,7 +114,7 @@ describe('standing in for somebody who dropped out', () => {
 test('a medipen stabilises somebody unconscious, and two are one too many', () => {
   const r = room({ seed: 5, crew: 0 }), a = new Phone(r, 'a').join('Ann Teller'), b = new Phone(r, 'b').join('Bob Teller'), w = r.w; meet(r, a, b); const pen = () => { const p = w.create('EmergencyMedipen', a.me.x, a.me.y); w.put(p, a.me, 'hand1'); a.me.body!.active = 1; return p; };
   hurtBody(w, b.me, { Asphyxiation: 60, Blunt: 45 }); expect(b.me.body!.life.state).toBe(1); const p = pen(); a.act({ t: 'tap', id: b.id }); run(r, 20 * 26); expect(b.me.body!.life.state).toBe(0); expect(wounds(b.me)).toBeLessThan(100); a.act({ t: 'tap', id: b.id }); run(r, 30); w.remove(p);
-  hurtBody(w, b.me, { Blunt: 60 }); b.me.body!.life.gut.Epinephrine = 30; const before = b.me.body!.life.dmg.Poison ?? 0; run(r, 200); expect(b.me.body!.life.dmg.Poison ?? 0).toBeGreaterThan(before);
+  hurtBody(w, b.me, { Blunt: 60 }); b.me.body!.life.chem.Epinephrine = 30; const before = b.me.body!.life.dmg.Poison ?? 0; run(r, 200); expect(b.me.body!.life.dmg.Poison ?? 0).toBeGreaterThan(before);
 });
 
 // ---- the milestone ------------------------------------------------------------------

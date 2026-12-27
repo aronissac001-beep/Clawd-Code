@@ -43,6 +43,9 @@
  },
  "reagents": {
   "Blood": {
+   "plant": {
+    "Water": 0.5
+   },
    "rate": 0.5,
    "fx": [
     {
@@ -56,6 +59,9 @@
    "thirst": 2
   },
   "Water": {
+   "plant": {
+    "Water": 1
+   },
    "name": "water",
    "color": "#75b1f0",
    "thirst": 8,
@@ -67,48 +73,87 @@
    "hunger": 3
   },
   "Nutriment": {
+   "plant": {
+    "Nutrition": 1.5,
+    "Health": 0.75
+   },
    "name": "nutriment",
    "color": "#24591F",
    "hunger": 3
   },
   "MindbreakerToxin": {
+   "plant": {
+    "Toxins": 10
+   },
+   "rate": 0.5,
+   "fx": [
+    {
+     "k": "rainbow",
+     "v": 10
+    }
+   ],
    "name": "mindbreaker toxin",
    "color": "#77b58e"
   },
   "JuiceThatMakesYouWeh": {
+   "rate": 0.25,
+   "fx": [
+    {
+     "p": 0.5,
+     "k": "emote",
+     "v": 1,
+     "say": "Weh"
+    },
+    {
+     "min": 50,
+     "k": "adjust",
+     "v": -20,
+     "to": "JuiceThatMakesYouWeh"
+    }
+   ],
    "name": "juice that makes you Weh",
    "color": "#59b23a"
   },
   "Vitamin": {
+   "plant": {
+    "Nutrition": 0.5,
+    "Health": 1.5
+   },
    "name": "vitamin",
    "color": "#D3D3D3",
    "hunger": 3
   },
   "JuiceBanana": {
+   "plant": {
+    "Water": 1
+   },
    "name": "banana juice",
    "color": "#FFE777",
    "thirst": 6,
    "slip": 1
   },
   "PulpedBananaPeel": {
+   "med": 1,
+   "rate": 0.5,
+   "fx": [
+    {
+     "k": "bleed",
+     "v": -0.5
+    }
+   ],
    "name": "pulped banana peel",
    "color": "#FFE774"
   },
   "Omnizine": {
+   "med": 1,
    "rate": 0.5,
    "fx": [
     {
-     "d": {
-      "Heat": -0.5,
-      "Shock": -0.5,
-      "Cold": -0.5,
-      "Caustic": -0.5,
-      "Poison": -2,
-      "Asphyxiation": -1,
-      "Bloodloss": -1,
-      "Blunt": -0.667,
-      "Slash": -0.667,
-      "Piercing": -0.667
+     "g": {
+      "Burn": -2,
+      "Toxin": -2,
+      "Airloss": -2,
+      "Brute": -2
      }
     }
    ],
@@ -116,13 +161,18 @@
    "color": "#fcf7f9"
   },
   "TranexamicAcid": {
+   "med": 1,
    "rate": 0.5,
    "fx": [
     {
+     "k": "bleed",
+     "v": -1.5
+    },
+    {
+     "min": 15,
      "d": {
       "Bloodloss": 3
-     },
-     "min": 15
+     }
     }
    ],
    "name": "tranexamic acid",
@@ -132,77 +182,188 @@
    "rate": 0.5,
    "fx": [
     {
+     "k": "speed",
+     "v": 1.25
+    },
+    {
+     "k": "stun",
+     "v": -3.5
+    },
+    {
+     "k": "stun",
+     "v": -3.5
+    },
+    {
+     "k": "sleep",
+     "v": -3
+    },
+    {
+     "k": "numb",
+     "v": 3
+    },
+    {
+     "k": "jitter",
+     "v": 2
+    },
+    {
+     "min": 45,
      "d": {
       "Poison": 3
-     },
-     "min": 45
+     }
     },
     {
-     "d": {
-      "Heat": -0.125,
-      "Shock": -0.125,
-      "Cold": -0.125,
-      "Caustic": -0.125,
-      "Blunt": -0.167,
-      "Slash": -0.167,
-      "Piercing": -0.167
-     },
-     "crit": true
+     "with": [
+      [
+       "Haloperidol",
+       0,
+       0.01
+      ]
+     ],
+     "k": "drowsy",
+     "v": -10
     },
     {
+     "with": [
+      [
+       "ChloralHydrate",
+       1,
+       1000000000
+      ]
+     ],
+     "k": "adjust",
+     "v": -10,
+     "to": "ChloralHydrate"
+    },
+    {
+     "k": "bleed",
+     "v": -1.5
+    },
+    {
+     "crit": true,
+     "g": {
+      "Burn": -0.5,
+      "Brute": -0.5
+     }
+    },
+    {
+     "crit": true,
      "d": {
       "Asphyxiation": -2
-     },
-     "crit": true
+     }
     }
    ],
    "name": "hyperzine",
    "color": "#9A040E"
   },
   "Epinephrine": {
+   "med": 1,
    "rate": 0.5,
    "fx": [
     {
+     "with": [
+      [
+       "Histamine",
+       45,
+       1000000000
+      ]
+     ],
+     "k": "adjust",
+     "v": -5,
+     "to": "Histamine"
+    },
+    {
+     "crit": true,
+     "max": 20,
      "d": {
       "Asphyxiation": -3,
       "Poison": -0.5
-     },
-     "crit": true,
-     "max": 20
+     }
     },
     {
-     "d": {
-      "Blunt": -0.167,
-      "Slash": -0.167,
-      "Piercing": -0.167,
-      "Heat": -0.125,
-      "Shock": -0.125,
-      "Cold": -0.125,
-      "Caustic": -0.125
-     },
      "crit": true,
-     "max": 20
+     "max": 20,
+     "g": {
+      "Brute": -0.5,
+      "Burn": -0.5
+     }
     },
     {
+     "min": 20,
      "d": {
       "Asphyxiation": 1,
       "Poison": 1
-     },
-     "min": 20
+     }
+    },
+    {
+     "k": "adjust",
+     "v": -2,
+     "to": "HeartbreakerToxin"
+    },
+    {
+     "with": [
+      [
+       "HeartbreakerToxin",
+       1,
+       1000000000
+      ]
+     ],
+     "k": "adjust",
+     "v": -1,
+     "to": "Epinephrine"
+    },
+    {
+     "with": [
+      [
+       "HeartbreakerToxin",
+       1,
+       1000000000
+      ]
+     ],
+     "p": 0.1,
+     "k": "adjust",
+     "v": 4,
+     "to": "Histamine"
+    },
+    {
+     "k": "stun",
+     "v": -0.75
+    },
+    {
+     "k": "stun",
+     "v": -0.75
+    },
+    {
+     "k": "numb",
+     "v": 5
     }
    ],
    "name": "epinephrine",
    "color": "#d2fffa"
   },
   "PotassiumIodide": {
+   "med": 1,
    "name": "potassium iodide",
    "color": "#baa15d"
   },
   "RobustHarvest": {
+   "plant": {
+    "Nutrition": 0.05,
+    "Weeds": 1,
+    "Pests": 1,
+    "Potency": 1
+   },
    "name": "robust harvest",
    "color": "#3e901c"
   },
   "TableSalt": {
+   "plant": {
+    "Water": -3,
+    "Nutrition": -0.3,
+    "Toxins": 8,
+    "Weeds": -2,
+    "Pests": -1,
+    "Health": -2
+   },
    "name": "table salt",
    "color": "#cfd1d0",
    "thirst": -1
@@ -221,12 +382,23 @@
    "thirst": 4
   },
   "Ethanol": {
+   "plant": {
+    "Nutrition": 0.25,
+    "Water": 0.7
+   },
    "name": "ethanol",
    "color": "#b05b3c",
    "drunk": 1,
    "slip": 1
   },
   "SpaceGlue": {
+   "rate": 0.5,
+   "fx": [
+    {
+     "k": "rainbow",
+     "v": 5
+    }
+   ],
    "name": "space glue",
    "color": "#ffffff"
   },
@@ -236,6 +408,13 @@
    "slip": 1
   },
   "Bananadine": {
+   "rate": 0.5,
+   "fx": [
+    {
+     "k": "rainbow",
+     "v": 5
+    }
+   ],
    "name": "bananadine",
    "color": "#ffff00"
   },
@@ -248,21 +427,45 @@
    "color": "yellow"
   },
   "THC": {
+   "plant": {
+    "Nutrition": -5,
+    "Health": -1
+   },
+   "rate": 0.5,
+   "fx": [
+    {
+     "k": "rainbow",
+     "v": 16
+    }
+   ],
    "name": "THC",
    "color": "#808080"
   },
   "Sugar": {
+   "plant": {
+    "Nutrition": 0.1,
+    "Weeds": 2,
+    "Pests": 2
+   },
    "name": "sugar",
    "color": "white",
    "hunger": 2
   },
   "Absinthe": {
+   "plant": {
+    "Nutrition": 0.25,
+    "Water": 0.7
+   },
    "name": "absinthe",
    "color": "#33EE00",
    "drunk": 1,
    "slip": 1
   },
   "Ale": {
+   "plant": {
+    "Nutrition": 0.25,
+    "Water": 0.7
+   },
    "name": "ale",
    "color": "#663100",
    "thirst": 4,
@@ -270,6 +473,10 @@
    "slip": 1
   },
   "Beer": {
+   "plant": {
+    "Nutrition": 0.25,
+    "Water": 0.7
+   },
    "name": "beer",
    "color": "#e3e77b",
    "thirst": 4,
@@ -277,12 +484,20 @@
    "slip": 1
   },
   "BlueCuracao": {
+   "plant": {
+    "Nutrition": 0.25,
+    "Water": 0.7
+   },
    "name": "blue Curaçao",
    "color": "#0099FF",
    "drunk": 1,
    "slip": 1
   },
   "Champagne": {
+   "plant": {
+    "Nutrition": 0.25,
+    "Water": 0.7
+   },
    "name": "champagne",
    "color": "#FCFCEE",
    "thirst": 6,
@@ -290,6 +505,10 @@
    "slip": 1
   },
   "CoffeeLiqueur": {
+   "plant": {
+    "Nutrition": 0.25,
+    "Water": 0.7
+   },
    "name": "coffee liqueur",
    "color": "#664300",
    "thirst": 4,
@@ -297,18 +516,30 @@
    "slip": 1
   },
   "Cognac": {
+   "plant": {
+    "Nutrition": 0.25,
+    "Water": 0.7
+   },
    "name": "cognac",
    "color": "#AB3C05",
    "drunk": 1,
    "slip": 1
   },
   "Gin": {
+   "plant": {
+    "Nutrition": 0.25,
+    "Water": 0.7
+   },
    "name": "gin",
    "color": "#664300",
    "drunk": 1,
    "slip": 1
   },
   "Mead": {
+   "plant": {
+    "Nutrition": 0.25,
+    "Water": 0.7
+   },
    "name": "mead",
    "color": "#664300",
    "thirst": 4,
@@ -316,6 +547,10 @@
    "slip": 1
   },
   "MelonLiquor": {
+   "plant": {
+    "Nutrition": 0.25,
+    "Water": 0.7
+   },
    "name": "melon liquor",
    "color": "#00FF33",
    "thirst": 4,
@@ -323,18 +558,30 @@
    "slip": 1
   },
   "Rum": {
+   "plant": {
+    "Nutrition": 0.25,
+    "Water": 0.7
+   },
    "name": "rum",
    "color": "#f09f42",
    "drunk": 1,
    "slip": 1
   },
   "Tequila": {
+   "plant": {
+    "Nutrition": 0.25,
+    "Water": 0.7
+   },
    "name": "tequila",
    "color": "#d7d1d155",
    "drunk": 1,
    "slip": 1
   },
   "Vermouth": {
+   "plant": {
+    "Nutrition": 0.25,
+    "Water": 0.7
+   },
    "name": "vermouth",
    "color": "#91FF91",
    "thirst": 4,
@@ -342,18 +589,30 @@
    "slip": 1
   },
   "Vodka": {
+   "plant": {
+    "Nutrition": 0.25,
+    "Water": 0.7
+   },
    "name": "vodka",
    "color": "#d1d1d155",
    "drunk": 1,
    "slip": 1
   },
   "Whiskey": {
+   "plant": {
+    "Nutrition": 0.25,
+    "Water": 0.7
+   },
    "name": "whiskey",
    "color": "#ee7732",
    "drunk": 1,
    "slip": 1
   },
   "Wine": {
+   "plant": {
+    "Nutrition": 0.25,
+    "Water": 0.7
+   },
    "name": "wine",
    "color": "#7E4043",
    "thirst": 4,
@@ -361,18 +620,29 @@
    "slip": 1
   },
   "CoconutWater": {
+   "plant": {
+    "Water": 1
+   },
    "name": "coconut water",
    "color": "#f4eadb",
    "thirst": 8,
    "slip": 1
   },
   "Coffee": {
+   "plant": {
+    "Water": 1
+   },
    "name": "coffee",
    "color": "#664300",
    "thirst": 4,
    "slip": 1
   },
   "Cola": {
+   "plant": {
+    "Nutrition": 0.1,
+    "Water": 0.1,
+    "Health": -0.1
+   },
    "name": "Space Cola",
    "color": "#6c2828",
    "thirst": 4,
@@ -384,118 +654,193 @@
    "thirst": 2
   },
   "DrGibb": {
+   "plant": {
+    "Nutrition": 0.1,
+    "Water": 0.1,
+    "Health": -0.1
+   },
    "name": "Dr. Gibb",
    "color": "#102000",
    "thirst": 4,
    "slip": 1
   },
   "EnergyDrink": {
+   "plant": {
+    "Nutrition": 0.1,
+    "Water": 0.1,
+    "Health": -0.1
+   },
    "name": "Red Bool",
    "color": "#ffffbf",
    "thirst": 4,
    "slip": 1
   },
   "GreenTea": {
+   "plant": {
+    "Water": 1
+   },
    "name": "green tea",
    "color": "#7EB626",
    "thirst": 6,
    "slip": 1
   },
   "Grenadine": {
+   "plant": {
+    "Water": 1
+   },
    "name": "grenadine",
    "color": "#EA1D26",
    "thirst": 6,
    "slip": 1
   },
   "Ice": {
+   "plant": {
+    "Water": 1
+   },
    "name": "ice",
    "color": "#bed8e6",
    "thirst": 6,
    "slip": 1
   },
   "JuiceLemon": {
+   "plant": {
+    "Water": 1
+   },
    "name": "lemon juice",
    "color": "#fff690",
    "thirst": 6,
    "slip": 1
   },
   "JuiceLime": {
+   "plant": {
+    "Water": 1
+   },
    "name": "lime juice",
    "color": "#99bb43",
    "thirst": 6,
    "slip": 1
   },
   "JuiceOrange": {
+   "plant": {
+    "Water": 1
+   },
    "name": "orange juice",
    "color": "#E78108",
    "thirst": 6,
    "slip": 1
   },
   "JuicePineapple": {
+   "plant": {
+    "Water": 1
+   },
    "name": "pineapple juice",
    "color": "yellow",
    "thirst": 6,
    "slip": 1
   },
   "JuiceTomato": {
+   "plant": {
+    "Water": 1
+   },
    "name": "tomato juice",
    "color": "#731008",
    "thirst": 6,
    "slip": 1
   },
   "LemonLime": {
+   "plant": {
+    "Nutrition": 0.1,
+    "Water": 0.1,
+    "Health": -0.1
+   },
    "name": "Smite",
    "color": "#878F00",
    "thirst": 4,
    "slip": 1
   },
   "Milk": {
+   "plant": {
+    "Nutrition": 0.1,
+    "Water": 0.9
+   },
    "name": "milk",
    "color": "#DFDFDF",
    "thirst": 8
   },
   "RootBeer": {
+   "plant": {
+    "Nutrition": 0.1,
+    "Water": 0.1,
+    "Health": -0.1
+   },
    "name": "root beer",
    "color": "#381c07",
    "thirst": 4,
    "slip": 1
   },
   "SodaWater": {
+   "plant": {
+    "Water": 1
+   },
    "name": "soda water",
    "color": "#619494",
    "thirst": 6,
    "slip": 1
   },
   "SolDry": {
+   "plant": {
+    "Nutrition": 0.1,
+    "Water": 0.1,
+    "Health": -0.1
+   },
    "name": "Sol Dry",
    "color": "#ccb87e",
    "thirst": 4,
    "slip": 1
   },
   "SpaceMountainWind": {
+   "plant": {
+    "Nutrition": 0.1,
+    "Water": 0.1,
+    "Health": -0.1
+   },
    "name": "Space Solar Wind",
    "color": "#a6fa5a",
    "thirst": 4,
    "slip": 1
   },
   "SpaceUp": {
+   "plant": {
+    "Nutrition": 0.1,
+    "Water": 0.1,
+    "Health": -0.1
+   },
    "name": "Space-Up",
    "color": "#e3e3e37d",
    "thirst": 4,
    "slip": 1
   },
   "Tea": {
+   "plant": {
+    "Water": 1
+   },
    "name": "tea",
    "color": "#8a5a3a",
    "slip": 1
   },
   "TonicWater": {
+   "plant": {
+    "Water": 1
+   },
    "name": "tonic water",
    "color": "#0064C8",
    "thirst": 6,
    "slip": 1
   },
   "JuiceWatermelon": {
+   "plant": {
+    "Water": 1
+   },
    "name": "watermelon juice",
    "color": "#EF3520",
    "thirst": 6,
@@ -506,6 +851,12 @@
    "color": "#848789"
   },
   "Chlorine": {
+   "plant": {
+    "Water": -0.5,
+    "Toxins": 15,
+    "Weeds": -3,
+    "Health": -1
+   },
    "rate": 0.5,
    "fx": [
     {
@@ -518,10 +869,24 @@
    "color": "#a2ff00"
   },
   "Copper": {
+   "rate": 0.1,
+   "fx": [
+    {
+     "d": {
+      "Poison": 0.1
+     }
+    }
+   ],
    "name": "copper",
    "color": "#b05b3c"
   },
   "Fluorine": {
+   "plant": {
+    "Water": -0.5,
+    "Toxins": 25,
+    "Weeds": -4,
+    "Health": -2
+   },
    "rate": 0.5,
    "fx": [
     {
@@ -543,6 +908,13 @@
    "color": "#BC8A00"
   },
   "Iron": {
+   "rate": 0.1,
+   "fx": [
+    {
+     "k": "blood",
+     "v": 0.4
+    }
+   ],
    "name": "iron",
    "color": "#434b4d"
   },
@@ -553,6 +925,18 @@
      "d": {
       "Poison": 0.05
      }
+    },
+    {
+     "p": 0.05,
+     "k": "emote",
+     "v": 1,
+     "say": "Scream"
+    },
+    {
+     "p": 0.05,
+     "k": "emote",
+     "v": 1,
+     "say": "Laugh"
     }
    ],
    "name": "lithium",
@@ -583,10 +967,22 @@
    "color": "#a1e1ff"
   },
   "Oxygen": {
+   "rate": 0.5,
+   "fx": [
+    {
+     "k": "oxygen",
+     "v": 1
+    }
+   ],
    "name": "oxygen",
    "color": "#c4f5ff"
   },
   "Phosphorus": {
+   "plant": {
+    "Nutrition": 0.1,
+    "Water": -0.5,
+    "Weeds": -2
+   },
    "name": "phosphorus",
    "color": "#f5da9a"
   },
@@ -595,6 +991,12 @@
    "color": "#c6c8cc"
   },
   "Radium": {
+   "plant": {
+    "MutationLevel": 0.6,
+    "Toxins": 4,
+    "Health": -1.5,
+    "MutationMod": 0.1
+   },
    "rate": 0.5,
    "fx": [
     {
@@ -635,6 +1037,27 @@
    "color": "#fff385"
   },
   "UncookedAnimalProteins": {
+   "rate": 0.5,
+   "fx": [
+    {
+     "p": 0.5,
+     "k": "feel",
+     "v": 1,
+     "say": [
+      "You feel sick after consuming that..."
+     ]
+    },
+    {
+     "p": 0.1,
+     "k": "vomit",
+     "v": 1
+    },
+    {
+     "d": {
+      "Poison": 1
+     }
+    }
+   ],
    "name": "uncooked animal proteins",
    "color": "#FFFFE5"
   },
@@ -653,21 +1076,35 @@
    "thirst": -0.4
   },
   "Bicaridine": {
+   "med": 1,
    "rate": 0.5,
    "fx": [
     {
-     "d": {
-      "Blunt": -0.5,
-      "Slash": -0.5,
-      "Piercing": -0.5
+     "g": {
+      "Brute": -1.5
      }
     },
     {
+     "min": 15,
      "d": {
       "Asphyxiation": 0.5,
       "Poison": 1.5
-     },
-     "min": 15
+     }
+    },
+    {
+     "min": 30,
+     "p": 0.02,
+     "k": "vomit",
+     "v": 1
+    },
+    {
+     "min": 15,
+     "k": "jitter",
+     "v": 2
+    },
+    {
+     "k": "drunk",
+     "v": 3
     }
    ],
    "name": "bicaridine",
@@ -675,6 +1112,7 @@
    "drunk": 1
   },
   "Kelotane": {
+   "med": 1,
    "rate": 0.5,
    "fx": [
     {
@@ -683,12 +1121,28 @@
       "Shock": -0.33,
       "Cold": -0.33
      }
+    },
+    {
+     "min": 25,
+     "p": 0.1,
+     "k": "feel",
+     "v": 1,
+     "say": [
+      "You feel nauseous.",
+      "You feel thirsty.",
+      "You feel parched."
+     ]
     }
    ],
    "name": "kelotane",
    "color": "#bf3d19"
   },
   "Dylovene": {
+   "med": 1,
+   "plant": {
+    "Toxins": -10,
+    "Health": 1
+   },
    "rate": 0.5,
    "fx": [
     {
@@ -697,10 +1151,35 @@
      }
     },
     {
+     "min": 20,
      "d": {
       "Blunt": 2
-     },
-     "min": 20
+     }
+    },
+    {
+     "min": 20,
+     "k": "jitter",
+     "v": 2
+    },
+    {
+     "min": 20,
+     "p": 0.2,
+     "k": "feel",
+     "v": 1,
+     "say": [
+      "You feel nauseous."
+     ]
+    },
+    {
+     "min": 20,
+     "p": 0.02,
+     "k": "vomit",
+     "v": 1
+    },
+    {
+     "min": 15,
+     "k": "drunk",
+     "v": 3
     }
    ],
    "name": "dylovene",
@@ -708,19 +1187,25 @@
    "drunk": 1
   },
   "Inaprovaline": {
+   "med": 1,
    "rate": 0.1,
    "fx": [
     {
+     "crit": true,
      "d": {
       "Asphyxiation": -2
-     },
-     "crit": true
+     }
+    },
+    {
+     "k": "bleed",
+     "v": -0.25
     }
    ],
    "name": "inaprovaline",
    "color": "#731024"
   },
   "Dexalin": {
+   "med": 1,
    "rate": 0.5,
    "fx": [
     {
@@ -730,25 +1215,49 @@
      }
     },
     {
+     "min": 20,
      "d": {
       "Asphyxiation": 3,
       "Cold": 1
-     },
-     "min": 20
+     }
     }
    ],
    "name": "dexalin",
    "color": "#0041a8"
   },
   "Saline": {
+   "med": 1,
+   "rate": 0.5,
+   "fx": [
+    {
+     "k": "blood",
+     "v": 6
+    }
+   ],
    "name": "saline",
    "color": "#0064C8"
   },
   "Tricordrazine": {
+   "med": 1,
+   "rate": 0.5,
+   "fx": [
+    {
+     "g": {
+      "Brute": -1,
+      "Burn": -1
+     }
+    },
+    {
+     "d": {
+      "Poison": -0.5
+     }
+    }
+   ],
    "name": "tricordrazine",
    "color": "#00e5ff"
   },
   "Hyronalin": {
+   "med": 1,
    "rate": 0.5,
    "fx": [
     {
@@ -757,16 +1266,43 @@
      }
     },
     {
+     "p": 0.02,
+     "k": "vomit",
+     "v": 1
+    },
+    {
+     "min": 30,
      "d": {
       "Heat": 2
-     },
-     "min": 30
+     }
+    },
+    {
+     "min": 30,
+     "k": "jitter",
+     "v": 2
     }
    ],
    "name": "hyronalin",
    "color": "#4cb580"
   },
   "Laughter": {
+   "rate": 0.5,
+   "fx": [
+    {
+     "p": 0.3,
+     "k": "emote",
+     "v": 1,
+     "say": "Laugh"
+    },
+    {
+     "p": 0.2,
+     "k": "feel",
+     "v": 1,
+     "say": [
+      "You can't contain your laughter!"
+     ]
+    }
+   ],
    "name": "laughter",
    "color": "#FF4DD2",
    "slip": 1
@@ -778,6 +1314,11 @@
      "d": {
       "Poison": 1.5
      }
+    },
+    {
+     "k": "adjust",
+     "v": -2,
+     "to": "Inaprovaline"
     }
    ],
    "name": "plasma",
@@ -788,12 +1329,30 @@
    "color": "#bababa"
   },
   "Mopwata": {
+   "plant": {
+    "Water": 1
+   },
    "name": "mopwata",
    "color": "#59502b",
    "thirst": 1.2,
    "slip": 1
   },
   "JuiceThatMakesYouHew": {
+   "rate": 0.25,
+   "fx": [
+    {
+     "p": 0.5,
+     "k": "emote",
+     "v": 1,
+     "say": "Hew"
+    },
+    {
+     "min": 50,
+     "k": "adjust",
+     "v": -20,
+     "to": "JuiceThatMakesYouHew"
+    }
+   ],
    "name": "juice that makes you Hew",
    "color": "#a64dc5"
   },
@@ -802,52 +1361,88 @@
    "color": "#86530E"
   },
   "GrapeSoda": {
+   "plant": {
+    "Nutrition": 0.1,
+    "Water": 0.1,
+    "Health": -0.1
+   },
    "name": "grape soda",
    "color": "#ae94a6",
    "thirst": 4,
    "slip": 1
   },
   "IcedTea": {
+   "plant": {
+    "Water": 1
+   },
    "name": "iced tea",
    "color": "#6C3916",
    "slip": 1
   },
   "LemonLimeCranberry": {
+   "plant": {
+    "Nutrition": 0.1,
+    "Water": 0.1,
+    "Health": -0.1
+   },
    "name": "Smite Cranberry",
    "color": "#803C53",
    "thirst": 4,
    "slip": 1
   },
   "FourteenLoko": {
+   "plant": {
+    "Nutrition": 0.1,
+    "Water": 0.1,
+    "Health": -0.1
+   },
    "name": "Fourteen Loko",
    "color": "#deb928",
    "thirst": 4,
    "slip": 1
   },
   "CafeLatte": {
+   "plant": {
+    "Water": 1
+   },
    "name": "cafe latte",
    "color": "#664300",
    "thirst": 4,
    "slip": 1
   },
   "HotCocoa": {
+   "plant": {
+    "Water": 1
+   },
    "name": "hot cocoa",
    "color": "#664300",
    "slip": 1
   },
   "Gildlager": {
+   "plant": {
+    "Nutrition": 0.25,
+    "Water": 0.7
+   },
    "name": "Gildlager",
    "color": "#FFFF91",
    "drunk": 1,
    "slip": 1
   },
   "Patron": {
+   "plant": {
+    "Nutrition": 0.25,
+    "Water": 0.7
+   },
    "name": "Patrón",
    "color": "#585840",
    "drunk": 1,
    "slip": 1
   },
   "Sake": {
+   "plant": {
+    "Nutrition": 0.25,
+    "Water": 0.7
+   },
    "name": "sake",
    "color": "#DDDDDD",
    "drunk": 1,
@@ -898,29 +1493,82 @@
    "name": "ash",
    "color": "white"
   },
-  "PolypyryliumOligomers": {
+  "Ephedrine": {
    "rate": 0.5,
    "fx": [
     {
+     "k": "speed",
+     "v": 1.15
+    },
+    {
+     "k": "stun",
+     "v": -1
+    },
+    {
+     "k": "stun",
+     "v": -1
+    },
+    {
+     "k": "jitter",
+     "v": 2
+    },
+    {
+     "p": 0.05,
+     "k": "feel",
+     "v": 1,
+     "say": [
+      "You feel a tight pain in your chest.",
+      "Your heart pounds!"
+     ]
+    },
+    {
+     "min": 20,
      "d": {
-      "Blunt": -0.583,
-      "Slash": -0.583,
-      "Piercing": -0.583,
-      "Asphyxiation": -0.5,
-      "Bloodloss": -0.5
+      "Poison": 2,
+      "Asphyxiation": 2
      }
     },
     {
+     "with": [
+      [
+       "Haloperidol",
+       0,
+       0.01
+      ]
+     ],
+     "k": "drowsy",
+     "v": -10
+    }
+   ],
+   "name": "ephedrine",
+   "color": "#D2FFFA"
+  },
+  "PolypyryliumOligomers": {
+   "med": 1,
+   "rate": 0.5,
+   "fx": [
+    {
+     "g": {
+      "Brute": -1.75,
+      "Airloss": -1
+     }
+    },
+    {
+     "min": 30,
      "d": {
       "Asphyxiation": 3.5
-     },
-     "min": 30
+     }
+    },
+    {
+     "k": "bleed",
+     "v": -0.25
     }
    ],
    "name": "Polypyrylium Oligomers",
    "color": "#9423FF"
   },
   "Dermaline": {
+   "med": 1,
    "rate": 0.5,
    "fx": [
     {
@@ -931,36 +1579,134 @@
      }
     },
     {
+     "min": 10,
      "d": {
       "Asphyxiation": 1,
       "Cold": 2,
       "Blunt": 0.5
-     },
-     "min": 10
+     }
+    },
+    {
+     "min": 10,
+     "k": "jitter",
+     "v": 2
     }
    ],
    "name": "dermaline",
    "color": "#215263"
   },
   "Leporazine": {
+   "med": 1,
    "rate": 0.5,
    "fx": [
     {
      "d": {
       "Cold": -4
      }
+    },
+    {
+     "temp": [
+      0,
+      306.15
+     ],
+     "k": "heat",
+     "v": 1000000
+    },
+    {
+     "temp": [
+      306.15,
+      1000000000
+     ],
+     "k": "heat",
+     "v": -1000000
+    },
+    {
+     "p": 0.2,
+     "k": "feel",
+     "v": 1,
+     "say": [
+      "You feel your body's temperature adjust rapidly."
+     ]
+    },
+    {
+     "k": "adjust",
+     "v": -5,
+     "to": "Fresium"
     }
    ],
    "name": "leporazine",
    "color": "#ff7db5"
   },
   "Haloperidol": {
+   "med": 1,
+   "rate": 0.5,
+   "fx": [
+    {
+     "p": 0.1,
+     "k": "emote",
+     "v": 1,
+     "say": "Yawn"
+    },
+    {
+     "k": "drowsy",
+     "v": 4
+    },
+    {
+     "k": "rainbow",
+     "v": -10
+    },
+    {
+     "k": "adjust",
+     "v": -3,
+     "to": "Desoxyephedrine"
+    },
+    {
+     "k": "adjust",
+     "v": -3,
+     "to": "Ephedrine"
+    },
+    {
+     "k": "adjust",
+     "v": -3,
+     "to": "Stimulants"
+    },
+    {
+     "k": "adjust",
+     "v": -3,
+     "to": "THC"
+    },
+    {
+     "k": "adjust",
+     "v": -3,
+     "to": "SpaceDrugs"
+    },
+    {
+     "k": "adjust",
+     "v": -3,
+     "to": "Bananadine"
+    },
+    {
+     "k": "adjust",
+     "v": -3,
+     "to": "SpaceGlue"
+    },
+    {
+     "k": "adjust",
+     "v": -3,
+     "to": "MindbreakerToxin"
+    }
+   ],
    "name": "haloperidol",
    "color": "#27870a"
   },
   "Ethylredoxrazine": {
+   "med": 1,
    "rate": 0.5,
    "fx": [
+    {
+     "k": "drunk",
+     "v": -6
+    },
     {
      "d": {
       "Poison": -0.5
@@ -972,6 +1718,16 @@
    "drunk": 1
   },
   "Ipecac": {
+   "med": 1,
+   "rate": 0.5,
+   "fx": [
+    {
+     "min": 4,
+     "p": 0.3,
+     "k": "vomit",
+     "v": 1
+    }
+   ],
    "name": "ipecac",
    "color": "#422912"
   },
@@ -993,6 +1749,11 @@
    "hunger": 2
   },
   "CocoaPowder": {
+   "plant": {
+    "Nutrition": 0.1,
+    "Weeds": 2,
+    "Pests": 2
+   },
    "name": "cocoa powder",
    "color": "#800000",
    "hunger": 2
@@ -1002,11 +1763,15 @@
    "color": "white"
   },
   "JuiceCarrot": {
+   "plant": {
+    "Water": 1
+   },
    "name": "carrot juice",
    "color": "#FF8820",
    "slip": 1
   },
   "Oculine": {
+   "med": 1,
    "name": "oculine",
    "color": "#404040"
   },
@@ -1019,6 +1784,10 @@
    "color": "#F2E9D2"
   },
   "PumpkinFlesh": {
+   "plant": {
+    "Nutrition": 1.5,
+    "Health": 0.75
+   },
    "name": "pumpkin flesh",
    "color": "#fc9300",
    "hunger": 3
@@ -1028,6 +1797,10 @@
    "color": "tan"
   },
   "Aloe": {
+   "plant": {
+    "Nutrition": 0.25,
+    "Water": 0.7
+   },
    "name": "aloe",
    "color": "#192c00",
    "thirst": 4,
@@ -1035,45 +1808,86 @@
    "slip": 1
   },
   "Stellibinin": {
+   "med": 1,
+   "plant": {
+    "Toxins": -5
+   },
    "rate": 0.5,
    "fx": [
     {
      "d": {
       "Poison": -4
      }
+    },
+    {
+     "with": [
+      [
+       "Amatoxin",
+       1,
+       1000000000
+      ]
+     ],
+     "k": "adjust",
+     "v": -3,
+     "to": "Amatoxin"
     }
    ],
    "name": "stellibinin",
    "color": "#2b2f77"
   },
   "Ultravasculine": {
+   "med": 1,
    "rate": 0.5,
    "fx": [
     {
-     "d": {
-      "Poison": -6
-     },
      "min": 0,
-     "max": 20
+     "max": 20,
+     "g": {
+      "Toxin": -6
+     }
     },
     {
+     "min": 0,
+     "max": 20,
      "d": {
       "Blunt": 1.5
-     },
-     "min": 0,
-     "max": 20
+     }
     },
     {
-     "d": {
-      "Poison": -2
-     },
-     "min": 20
+     "min": 20,
+     "g": {
+      "Toxin": -2
+     }
     },
     {
+     "min": 20,
      "d": {
       "Blunt": 6
-     },
-     "min": 20
+     }
+    },
+    {
+     "with": [
+      [
+       "Histamine",
+       1,
+       1000000000
+      ]
+     ],
+     "k": "adjust",
+     "v": -1,
+     "to": "Histamine"
+    },
+    {
+     "with": [
+      [
+       "Histamine",
+       1,
+       1000000000
+      ]
+     ],
+     "k": "adjust",
+     "v": 0.5,
+     "to": "Ultravasculine"
     }
    ],
    "name": "ultravasculine",
@@ -1083,7 +1897,483 @@
    "name": "oil",
    "color": "#b67823"
   },
+  "CarbonDioxide": {
+   "rate": 0.5,
+   "fx": [
+    {
+     "d": {
+      "Poison": 0.4
+     }
+    },
+    {
+     "k": "oxygen",
+     "v": -4
+    }
+   ],
+   "name": "carbon dioxide",
+   "color": "#66ff33"
+  },
+  "Protein": {
+   "name": "protein",
+   "color": "#FFFFE5",
+   "hunger": 3
+  },
+  "EZNutrient": {
+   "plant": {
+    "Nutrition": 2
+   },
+   "name": "EZ nutrient",
+   "color": "#664330",
+   "hunger": 3
+  },
+  "Left4Zed": {
+   "plant": {
+    "Nutrition": 1,
+    "Health": -0.5,
+    "MutationMod": 0.4
+   },
+   "name": "left-4-zed",
+   "color": "#5b406c"
+  },
+  "Ammonia": {
+   "plant": {
+    "Nutrition": 1,
+    "Health": 0.5
+   },
+   "rate": 0.5,
+   "fx": [
+    {
+     "d": {
+      "Caustic": 1
+     }
+    }
+   ],
+   "name": "ammonia",
+   "color": "#77b58e"
+  },
+  "Diethylamine": {
+   "plant": {
+    "Nutrition": 0.1,
+    "Pests": -1,
+    "Health": 0.1
+   },
+   "rate": 0.5,
+   "fx": [
+    {
+     "d": {
+      "Caustic": 1
+     }
+    }
+   ],
+   "name": "diethylamine",
+   "color": "#a1000b"
+  },
+  "FoamingAgent": {
+   "plant": {
+    "Weeds": -2,
+    "Health": -2
+   },
+   "name": "foaming agent",
+   "color": "#215263"
+  },
+  "SulfuricAcid": {
+   "plant": {
+    "Toxins": 10,
+    "Weeds": -2,
+    "Health": -5
+   },
+   "rate": 3,
+   "fx": [
+    {
+     "d": {
+      "Caustic": 5
+     }
+    },
+    {
+     "p": 0.33,
+     "k": "feel",
+     "v": 1,
+     "say": [
+      "You feel your insides burning up!"
+     ]
+    },
+    {
+     "p": 0.2,
+     "k": "emote",
+     "v": 1,
+     "say": "Scream"
+    }
+   ],
+   "name": "sulfuric acid",
+   "color": "#BF8C00"
+  },
+  "FluorosulfuricAcid": {
+   "rate": 3,
+   "fx": [
+    {
+     "d": {
+      "Caustic": 8
+     }
+    },
+    {
+     "p": 0.33,
+     "k": "feel",
+     "v": 1,
+     "say": [
+      "You feel your insides burning up!"
+     ]
+    },
+    {
+     "p": 0.25,
+     "k": "emote",
+     "v": 1,
+     "say": "Scream"
+    }
+   ],
+   "name": "fluorosulfuric acid",
+   "color": "#5050ff"
+  },
+  "Thermite": {
+   "plant": {
+    "Weeds": -2,
+    "Health": -2
+   },
+   "rate": 0.5,
+   "fx": [
+    {
+     "d": {
+      "Heat": 2,
+      "Poison": 1
+     }
+    }
+   ],
+   "name": "thermite",
+   "color": "#757245"
+  },
+  "UnstableMutagen": {
+   "plant": {
+    "MutationLevel": 1
+   },
+   "rate": 0.5,
+   "fx": [
+    {
+     "d": {
+      "Radiation": 3
+     }
+    }
+   ],
+   "name": "unstable mutagen",
+   "color": "#00ff5f"
+  },
+  "Fluorosurfactant": {
+   "plant": {
+    "Weeds": -2,
+    "Health": -2
+   },
+   "name": "fluorosurfactant",
+   "color": "#9e6b38"
+  },
+  "Desoxyephedrine": {
+   "rate": 0.5,
+   "fx": [
+    {
+     "d": {
+      "Poison": 0.55,
+      "Blunt": 1.1
+     }
+    },
+    {
+     "min": 16,
+     "d": {
+      "Poison": 3,
+      "Asphyxiation": 2
+     }
+    },
+    {
+     "k": "speed",
+     "v": 1.2
+    },
+    {
+     "k": "numb",
+     "v": 3
+    },
+    {
+     "k": "jitter",
+     "v": 2
+    },
+    {
+     "k": "numb",
+     "v": 2
+    },
+    {
+     "with": [
+      [
+       "Haloperidol",
+       0,
+       0.01
+      ]
+     ],
+     "k": "drowsy",
+     "v": -10
+    }
+   ],
+   "name": "desoxyephedrine",
+   "color": "#FAFAFA"
+  },
+  "ChloralHydrate": {
+   "rate": 0.5,
+   "fx": [
+    {
+     "p": 0.1,
+     "k": "emote",
+     "v": 1,
+     "say": "Yawn"
+    },
+    {
+     "k": "speed",
+     "v": 0.65
+    },
+    {
+     "k": "drowsy",
+     "v": 4
+    },
+    {
+     "min": 20,
+     "d": {
+      "Poison": 1.5
+     }
+    }
+   ],
+   "name": "chloral hydrate",
+   "color": "#000067"
+  },
+  "Ethyloxyephedrine": {
+   "med": 1,
+   "rate": 0.5,
+   "fx": [
+    {
+     "k": "jitter",
+     "v": 2
+    },
+    {
+     "k": "drowsy",
+     "v": -10
+    },
+    {
+     "p": 0.1,
+     "k": "feel",
+     "v": 1,
+     "say": [
+      "You feel more awake.",
+      "The fog of sleep before you clears away."
+     ]
+    }
+   ],
+   "name": "ethyloxyephedrine",
+   "color": "#d5d5e4"
+  },
+  "SodiumCarbonate": {
+   "name": "sodium carbonate",
+   "color": "white"
+  },
+  "Benzene": {
+   "rate": 0.5,
+   "fx": [
+    {
+     "d": {
+      "Cellular": 1
+     }
+    }
+   ],
+   "name": "benzene",
+   "color": "#E7EA91"
+  },
+  "Hydroxide": {
+   "name": "hydroxide",
+   "color": "white"
+  },
+  "SodiumHydroxide": {
+   "rate": 0.5,
+   "fx": [
+    {
+     "d": {
+      "Heat": 1.5
+     }
+    },
+    {
+     "min": 5,
+     "p": 0.1,
+     "k": "vomit",
+     "v": 1
+    }
+   ],
+   "name": "sodium hydroxide",
+   "color": "white"
+  },
+  "Fersilicite": {
+   "name": "fersilicite",
+   "color": "#434b4d"
+  },
+  "SodiumPolyacrylate": {
+   "rate": 0.5,
+   "fx": [
+    {
+     "p": 0.1,
+     "k": "feel",
+     "v": 1,
+     "say": [
+      "You feel parched."
+     ]
+    }
+   ],
+   "name": "sodium polyacrylate",
+   "color": "#F0F0F0"
+  },
+  "Lye": {
+   "rate": 0.5,
+   "fx": [
+    {
+     "d": {
+      "Caustic": 1
+     }
+    }
+   ],
+   "name": "lye",
+   "color": "#e5420b"
+  },
+  "PhosphoricAcid": {
+   "plant": {
+    "Nutrition": 2,
+    "Health": -0.5
+   },
+   "rate": 0.2,
+   "fx": [
+    {
+     "d": {
+      "Caustic": 0.3
+     }
+    },
+    {
+     "p": 0.2,
+     "k": "feel",
+     "v": 1,
+     "say": [
+      "You feel your insides burning up!"
+     ]
+    },
+    {
+     "p": 0.1,
+     "k": "emote",
+     "v": 1,
+     "say": "Scream"
+    }
+   ],
+   "name": "phosphoric acid",
+   "color": "#236931"
+  },
+  "TearGas": {
+   "rate": 0.5,
+   "fx": [
+    {
+     "p": 0.08,
+     "k": "feel",
+     "v": 1,
+     "say": [
+      "Your eyes begin to slightly burn.",
+      "Your eyes burn a bit.",
+      "Your eyes start to tear up.",
+      "Your eyelids are rapidly twitching.",
+      "Your eyes feel itchy.",
+      "You feel your vision fading.",
+      "You can feel your vision failing you."
+     ]
+    },
+    {
+     "p": 0.03,
+     "k": "feel",
+     "v": 1,
+     "say": [
+      "Your eyes feel like they're disconnecting!",
+      "You feel a deep pain in your eyes!",
+      "You are plunged into a world of darkness!",
+      "Your eyes cease function!"
+     ]
+    },
+    {
+     "min": 4,
+     "p": 0.08,
+     "k": "emote",
+     "v": 1,
+     "say": "Scream"
+    },
+    {
+     "p": 0.08,
+     "k": "emote",
+     "v": 1,
+     "say": "Cough"
+    },
+    {
+     "min": 4,
+     "k": "blind",
+     "v": 2
+    },
+    {
+     "min": 4,
+     "k": "speed",
+     "v": 0.65
+    }
+   ],
+   "name": "tear gas",
+   "color": "#ffffff4d"
+  },
+  "Hypersomnolene": {
+   "med": 1,
+   "name": "hypersomnolene",
+   "color": "#068a01"
+  },
+  "Bleach": {
+   "rate": 0.5,
+   "fx": [
+    {
+     "d": {
+      "Poison": 2,
+      "Caustic": 2
+     }
+    },
+    {
+     "p": 0.33,
+     "k": "feel",
+     "v": 1,
+     "say": [
+      "You feel your insides burning up!"
+     ]
+    },
+    {
+     "p": 0.15,
+     "k": "emote",
+     "v": 1,
+     "say": "Scream"
+    }
+   ],
+   "name": "bleach",
+   "color": "#a1000b"
+  },
+  "AcidSpit": {
+   "plant": {
+    "Nutrition": 0.25,
+    "Water": 0.7
+   },
+   "name": "acidspit",
+   "color": "#365000",
+   "thirst": 4,
+   "drunk": 1,
+   "slip": 1
+  },
   "Amasec": {
+   "plant": {
+    "Nutrition": 0.25,
+    "Water": 0.7
+   },
    "name": "amasec",
    "color": "#124da7",
    "thirst": 4,
@@ -1091,6 +2381,10 @@
    "slip": 1
   },
   "Andalusia": {
+   "plant": {
+    "Nutrition": 0.25,
+    "Water": 0.7
+   },
    "name": "Andalusia",
    "color": "#665700",
    "thirst": 4,
@@ -1098,12 +2392,20 @@
    "slip": 1
   },
   "Antifreeze": {
+   "plant": {
+    "Nutrition": 0.25,
+    "Water": 0.7
+   },
    "name": "antifreeze",
    "color": "#ff7d63",
    "drunk": 1,
    "slip": 1
   },
   "BananaHonk": {
+   "plant": {
+    "Nutrition": 0.25,
+    "Water": 0.7
+   },
    "name": "Banana Honk",
    "color": "#ffff91",
    "thirst": 4,
@@ -1111,18 +2413,30 @@
    "slip": 1
   },
   "BeepskySmash": {
+   "plant": {
+    "Nutrition": 0.25,
+    "Water": 0.7
+   },
    "name": "Beepsky smash",
    "color": "#664300",
    "drunk": 1,
    "slip": 1
   },
   "BlackRussian": {
+   "plant": {
+    "Nutrition": 0.25,
+    "Water": 0.7
+   },
    "name": "Black Russian",
    "color": "#360000",
    "drunk": 1,
    "slip": 1
   },
   "BloodyMary": {
+   "plant": {
+    "Nutrition": 0.25,
+    "Water": 0.7
+   },
    "name": "Bloody Mary",
    "color": "#df6a50",
    "thirst": 4,
@@ -1130,6 +2444,10 @@
    "slip": 1
   },
   "Booger": {
+   "plant": {
+    "Nutrition": 0.25,
+    "Water": 0.7
+   },
    "name": "booger",
    "color": "#99ff00",
    "thirst": 4,
@@ -1137,12 +2455,20 @@
    "slip": 1
   },
   "BraveBull": {
+   "plant": {
+    "Nutrition": 0.25,
+    "Water": 0.7
+   },
    "name": "Brave Bull",
    "color": "#664300",
    "drunk": 1,
    "slip": 1
   },
   "Bronx": {
+   "plant": {
+    "Nutrition": 0.25,
+    "Water": 0.7
+   },
    "name": "Bronx",
    "color": "#d68829",
    "thirst": 4,
@@ -1150,24 +2476,39 @@
    "slip": 1
   },
   "CoconutRum": {
+   "plant": {
+    "Nutrition": 0.25,
+    "Water": 0.7
+   },
    "name": "coconut rum",
    "color": "#cccbc8",
    "drunk": 1,
    "slip": 1
   },
   "CreamOfCoconut": {
+   "plant": {
+    "Water": 1
+   },
    "name": "cream of coconut",
    "color": "#FFEABF",
    "thirst": 4,
    "slip": 1
   },
   "CubaLibre": {
+   "plant": {
+    "Nutrition": 0.25,
+    "Water": 0.7
+   },
    "name": "Cuba libre",
    "color": "#3E1B00",
    "drunk": 1,
    "slip": 1
   },
   "DarkandStormy": {
+   "plant": {
+    "Nutrition": 0.25,
+    "Water": 0.7
+   },
    "name": "dark & stormy",
    "color": "#cf7f17",
    "thirst": 4,
@@ -1175,6 +2516,10 @@
    "slip": 1
   },
   "DemonsBlood": {
+   "plant": {
+    "Nutrition": 0.25,
+    "Water": 0.7
+   },
    "name": "Demon's Blood",
    "color": "#a70000",
    "thirst": 4,
@@ -1182,6 +2527,10 @@
    "slip": 1
   },
   "DevilsKiss": {
+   "plant": {
+    "Nutrition": 0.25,
+    "Water": 0.7
+   },
    "name": "Devil's Kiss",
    "color": "#ff0033",
    "thirst": 4,
@@ -1189,6 +2538,9 @@
    "slip": 1
   },
   "DoctorsDelight": {
+   "plant": {
+    "Water": 1
+   },
    "name": "The Doctor's Delight",
    "color": "#FF8CFF",
    "hunger": -4,
@@ -1197,12 +2549,20 @@
    "slip": 1
   },
   "DriestMartini": {
+   "plant": {
+    "Nutrition": 0.25,
+    "Water": 0.7
+   },
    "name": "driest martini",
    "color": "#2E6671",
    "drunk": 1,
    "slip": 1
   },
   "Eggnog": {
+   "plant": {
+    "Nutrition": 0.25,
+    "Water": 0.7
+   },
    "name": "eggnog",
    "color": "#e6d6bc",
    "thirst": 4,
@@ -1210,6 +2570,10 @@
    "slip": 1
   },
   "ElectricShark": {
+   "plant": {
+    "Nutrition": 0.25,
+    "Water": 0.7
+   },
    "name": "electric shark",
    "color": "#3097cf",
    "thirst": 4,
@@ -1217,6 +2581,10 @@
    "slip": 1
   },
   "ErikaSurprise": {
+   "plant": {
+    "Nutrition": 0.25,
+    "Water": 0.7
+   },
    "name": "Erika surprise",
    "color": "#67bc50",
    "thirst": 4,
@@ -1224,24 +2592,40 @@
    "slip": 1
   },
   "GargleBlaster": {
+   "plant": {
+    "Nutrition": 0.25,
+    "Water": 0.7
+   },
    "name": "Pan-Galactic Gargle Blaster",
    "color": "#9cc8b4",
    "drunk": 1,
    "slip": 1
   },
   "GinFizz": {
+   "plant": {
+    "Nutrition": 0.25,
+    "Water": 0.7
+   },
    "name": "gin fizz",
    "color": "#664300",
    "drunk": 1,
    "slip": 1
   },
   "GinTonic": {
+   "plant": {
+    "Nutrition": 0.25,
+    "Water": 0.7
+   },
    "name": "gin and tonic",
    "color": "#004166",
    "drunk": 1,
    "slip": 1
   },
   "Grog": {
+   "plant": {
+    "Nutrition": 0.25,
+    "Water": 0.7
+   },
    "name": "grog",
    "color": "#e3e77b",
    "thirst": 4,
@@ -1249,6 +2633,10 @@
    "slip": 1
   },
   "HippiesDelight": {
+   "plant": {
+    "Nutrition": 0.25,
+    "Water": 0.7
+   },
    "name": "Hippie's Delight",
    "color": "#6eaa0c",
    "thirst": 4,
@@ -1256,12 +2644,21 @@
    "slip": 1
   },
   "IceCream": {
+   "plant": {
+    "Nutrition": 0.1,
+    "Water": 0.1,
+    "Health": -0.1
+   },
    "name": "ice cream",
    "color": "#fffbd6",
    "thirst": 4,
    "slip": 1
   },
   "IcedBeer": {
+   "plant": {
+    "Nutrition": 0.25,
+    "Water": 0.7
+   },
    "name": "iced beer",
    "color": "#664300",
    "thirst": 4,
@@ -1269,24 +2666,38 @@
    "slip": 1
   },
   "IcedCoffee": {
+   "plant": {
+    "Water": 1
+   },
    "name": "iced coffee",
    "color": "#102838",
    "thirst": 4,
    "slip": 1
   },
   "IcedGreenTea": {
+   "plant": {
+    "Water": 1
+   },
    "name": "iced green tea",
    "color": "#5B821B",
    "thirst": 6,
    "slip": 1
   },
   "IrishCream": {
+   "plant": {
+    "Nutrition": 0.25,
+    "Water": 0.7
+   },
    "name": "Irish cream",
    "color": "#664300",
    "drunk": 1,
    "slip": 1
   },
   "JungleBird": {
+   "plant": {
+    "Nutrition": 0.25,
+    "Water": 0.7
+   },
    "name": "jungle bird",
    "color": "#f27c3d",
    "thirst": 4,
@@ -1294,6 +2705,10 @@
    "slip": 1
   },
   "Kalimotxo": {
+   "plant": {
+    "Nutrition": 0.25,
+    "Water": 0.7
+   },
    "name": "kalimotxo",
    "color": "#360606",
    "thirst": 4,
@@ -1301,24 +2716,38 @@
    "slip": 1
   },
   "OrangeLimeSoda": {
+   "plant": {
+    "Water": 1
+   },
    "name": "citrus bikeshed",
    "color": "#CCCC99",
    "thirst": 6,
    "slip": 1
   },
   "Lemonade": {
+   "plant": {
+    "Water": 1
+   },
    "name": "lemonade",
    "color": "#FFFF00",
    "thirst": 4,
    "slip": 1
   },
   "LongIslandIcedTea": {
+   "plant": {
+    "Nutrition": 0.25,
+    "Water": 0.7
+   },
    "name": "Long Island iced tea",
    "color": "#664300",
    "drunk": 1,
    "slip": 1
   },
   "Manhattan": {
+   "plant": {
+    "Nutrition": 0.25,
+    "Water": 0.7
+   },
    "name": "Manhattan",
    "color": "#664300",
    "thirst": 4,
@@ -1326,6 +2755,10 @@
    "slip": 1
   },
   "ManlyDorf": {
+   "plant": {
+    "Nutrition": 0.25,
+    "Water": 0.7
+   },
    "name": "Manly Dorf",
    "color": "#664300",
    "thirst": 4,
@@ -1333,6 +2766,10 @@
    "slip": 1
   },
   "Margarita": {
+   "plant": {
+    "Nutrition": 0.25,
+    "Water": 0.7
+   },
    "name": "margarita",
    "color": "#8CFF8C",
    "thirst": 4,
@@ -1340,12 +2777,20 @@
    "slip": 1
   },
   "Martini": {
+   "plant": {
+    "Nutrition": 0.25,
+    "Water": 0.7
+   },
    "name": "classic martini",
    "color": "#664300",
    "drunk": 1,
    "slip": 1
   },
   "Mojito": {
+   "plant": {
+    "Nutrition": 0.25,
+    "Water": 0.7
+   },
    "name": "Mojito",
    "color": "#3ea99888",
    "thirst": 4,
@@ -1353,6 +2798,10 @@
    "slip": 1
   },
   "MonkeyBusiness": {
+   "plant": {
+    "Nutrition": 0.25,
+    "Water": 0.7
+   },
    "name": "monkey business",
    "color": "#d6b929",
    "thirst": 4,
@@ -1360,30 +2809,49 @@
    "slip": 1
   },
   "Moonshine": {
+   "plant": {
+    "Nutrition": 0.25,
+    "Water": 0.7
+   },
    "name": "moonshine",
    "color": "#d1d7d155",
    "drunk": 1,
    "slip": 1
   },
   "Painkiller": {
+   "plant": {
+    "Nutrition": 0.25,
+    "Water": 0.7
+   },
    "name": "painkiller",
    "color": "#e6cb47",
    "drunk": 1,
    "slip": 1
   },
   "PinaColada": {
+   "plant": {
+    "Nutrition": 0.25,
+    "Water": 0.7
+   },
    "name": "Piña Colada",
    "color": "#e8dba4",
    "drunk": 1,
    "slip": 1
   },
   "Posca": {
+   "plant": {
+    "Water": 1
+   },
    "name": "posca",
    "color": "#B3B599",
    "thirst": 6,
    "slip": 1
   },
   "Radler": {
+   "plant": {
+    "Nutrition": 0.25,
+    "Water": 0.7
+   },
    "name": "radler",
    "color": "#edff2b",
    "thirst": 4,
@@ -1391,30 +2859,51 @@
    "slip": 1
   },
   "RedMead": {
+   "plant": {
+    "Nutrition": 0.25,
+    "Water": 0.7
+   },
    "name": "red mead",
    "color": "#bc5550",
    "drunk": 1,
    "slip": 1
   },
   "Rewriter": {
+   "plant": {
+    "Water": 1
+   },
    "name": "Rewriter",
    "color": "#485000",
    "thirst": 6,
    "slip": 1
   },
   "RootBeerFloat": {
+   "plant": {
+    "Nutrition": 0.1,
+    "Water": 0.1,
+    "Health": -0.1
+   },
    "name": "root beer float",
    "color": "#4f361f",
    "thirst": 4,
    "slip": 1
   },
   "RoyRogers": {
+   "plant": {
+    "Nutrition": 0.1,
+    "Water": 0.1,
+    "Health": -0.1
+   },
    "name": "Roy Rogers",
    "color": "#262019",
    "thirst": 8,
    "slip": 1
   },
   "Rubberneck": {
+   "plant": {
+    "Nutrition": 0.25,
+    "Water": 0.7
+   },
    "name": "rubberneck",
    "color": "#f0d74a",
    "thirst": 2,
@@ -1422,6 +2911,10 @@
    "slip": 1
   },
   "Sbiten": {
+   "plant": {
+    "Nutrition": 0.25,
+    "Water": 0.7
+   },
    "name": "sbiten",
    "color": "#004166",
    "thirst": 4,
@@ -1429,24 +2922,41 @@
    "slip": 1
   },
   "ScrewdriverCocktail": {
+   "plant": {
+    "Nutrition": 0.25,
+    "Water": 0.7
+   },
    "name": "screwdriver",
    "color": "#A68310",
    "drunk": 1,
    "slip": 1
   },
   "ShirleyTemple": {
+   "plant": {
+    "Nutrition": 0.1,
+    "Water": 0.1,
+    "Health": -0.1
+   },
    "name": "Shirley Temple",
    "color": "#af2221",
    "thirst": 8,
    "slip": 1
   },
   "Silencer": {
+   "plant": {
+    "Nutrition": 0.25,
+    "Water": 0.7
+   },
    "name": "silencer",
    "color": "#878787",
    "thirst": 4,
    "slip": 1
   },
   "SnowWhite": {
+   "plant": {
+    "Nutrition": 0.25,
+    "Water": 0.7
+   },
    "name": "Snow White",
    "color": "#FFFFFF",
    "thirst": 4,
@@ -1454,18 +2964,30 @@
    "slip": 1
   },
   "SoyLatte": {
+   "plant": {
+    "Water": 1
+   },
    "name": "soy latte",
    "color": "#664300",
    "thirst": 4,
    "slip": 1
   },
   "Starkist": {
+   "plant": {
+    "Nutrition": 0.1,
+    "Water": 0.1,
+    "Health": -0.1
+   },
    "name": "Starkist",
    "color": "#9F3400",
    "thirst": 4,
    "slip": 1
   },
   "SuiDream": {
+   "plant": {
+    "Nutrition": 0.25,
+    "Water": 0.7
+   },
    "name": "sui dream",
    "color": "#00A86B",
    "thirst": 4,
@@ -1473,18 +2995,29 @@
    "slip": 1
   },
   "TequilaSunrise": {
+   "plant": {
+    "Nutrition": 0.25,
+    "Water": 0.7
+   },
    "name": "tequila sunrise",
    "color": "#FFE48C",
    "drunk": 1,
    "slip": 1
   },
   "Tortuga": {
+   "plant": {
+    "Water": 1
+   },
    "name": "Tortuga",
    "color": "#1c8c40",
    "thirst": 6,
    "slip": 1
   },
   "ToxinsSpecial": {
+   "plant": {
+    "Nutrition": 0.25,
+    "Water": 0.7
+   },
    "name": "toxins special",
    "color": "#665c00",
    "thirst": 4,
@@ -1492,6 +3025,10 @@
    "slip": 1
   },
   "Vampiro": {
+   "plant": {
+    "Nutrition": 0.25,
+    "Water": 0.7
+   },
    "name": "vampiro",
    "color": "#b51b1b",
    "thirst": 4,
@@ -1499,12 +3036,20 @@
    "slip": 1
   },
   "VodkaMartini": {
+   "plant": {
+    "Nutrition": 0.25,
+    "Water": 0.7
+   },
    "name": "vodka martini",
    "color": "#004666",
    "drunk": 1,
    "slip": 1
   },
   "VodkaRedBool": {
+   "plant": {
+    "Nutrition": 0.25,
+    "Water": 0.7
+   },
    "name": "vodka red bool",
    "color": "#c4c27655",
    "thirst": 2,
@@ -1512,18 +3057,30 @@
    "slip": 1
   },
   "VodkaTonic": {
+   "plant": {
+    "Nutrition": 0.25,
+    "Water": 0.7
+   },
    "name": "vodka tonic",
    "color": "#0064C8",
    "drunk": 1,
    "slip": 1
   },
   "WhiskeyCola": {
+   "plant": {
+    "Nutrition": 0.25,
+    "Water": 0.7
+   },
    "name": "whiskey cola",
    "color": "#3E1B00",
    "drunk": 1,
    "slip": 1
   },
   "WatermelonWakeup": {
+   "plant": {
+    "Nutrition": 0.25,
+    "Water": 0.7
+   },
    "name": "watermelon wakeup",
    "color": "#d49dca",
    "thirst": 2,
@@ -1531,18 +3088,30 @@
    "slip": 1
   },
   "WhiteRussian": {
+   "plant": {
+    "Nutrition": 0.25,
+    "Water": 0.7
+   },
    "name": "White Russian",
    "color": "#A68340",
    "drunk": 1,
    "slip": 1
   },
   "WhiskeySoda": {
+   "plant": {
+    "Nutrition": 0.25,
+    "Water": 0.7
+   },
    "name": "whiskey soda",
    "color": "#533600",
    "drunk": 1,
    "slip": 1
   },
   "XenoBasher": {
+   "plant": {
+    "Nutrition": 0.25,
+    "Water": 0.7
+   },
    "name": "Xeno Basher",
    "color": "#4d6600",
    "thirst": 2,
@@ -1550,12 +3119,19 @@
    "slip": 1
   },
   "Pilk": {
+   "plant": {
+    "Water": 1
+   },
    "name": "pilk",
    "color": "#e7c69f",
    "thirst": 2,
    "slip": 1
   },
   "TheMartinez": {
+   "plant": {
+    "Nutrition": 0.25,
+    "Water": 0.7
+   },
    "name": "The Martinez",
    "color": "#75b1f0",
    "thirst": 4,
@@ -1563,42 +3139,70 @@
    "slip": 1
   },
   "WhiteGilgamesh": {
+   "plant": {
+    "Nutrition": 0.25,
+    "Water": 0.7
+   },
    "name": "White Gilgamesh",
    "color": "#e5d27e",
    "drunk": 1,
    "slip": 1
   },
   "Caipirinha": {
+   "plant": {
+    "Nutrition": 0.25,
+    "Water": 0.7
+   },
    "name": "caipirinha",
    "color": "#E6EE9C",
    "drunk": 1,
    "slip": 1
   },
   "Daiquiri": {
+   "plant": {
+    "Nutrition": 0.25,
+    "Water": 0.7
+   },
    "name": "daiquiri",
    "color": "#DAC865",
    "drunk": 1,
    "slip": 1
   },
   "DeathInTheAfternoon": {
+   "plant": {
+    "Nutrition": 0.25,
+    "Water": 0.7
+   },
    "name": "death in the afternoon",
    "color": "#57A87D",
    "drunk": 1,
    "slip": 1
   },
   "Empress75": {
+   "plant": {
+    "Nutrition": 0.25,
+    "Water": 0.7
+   },
    "name": "empress 75",
    "color": "#900296",
    "drunk": 1,
    "slip": 1
   },
   "EspressoMartini": {
+   "plant": {
+    "Nutrition": 0.25,
+    "Water": 0.7
+   },
    "name": "espresso martini",
    "color": "#170a0c",
    "drunk": 1,
    "slip": 1
   },
   "Mayojito": {
+   "plant": {
+    "Nutrition": 0.25,
+    "Water": 0.7
+   },
    "name": "mayojito",
    "color": "#6FBE44",
    "thirst": 2,
@@ -1607,61 +3211,901 @@
    "toxin": 1
   },
   "Mimosa": {
+   "plant": {
+    "Nutrition": 0.25,
+    "Water": 0.7
+   },
    "name": "mimosa",
    "color": "#FFCA48",
    "drunk": 1,
    "slip": 1
   },
   "MoscowMule": {
+   "plant": {
+    "Nutrition": 0.25,
+    "Water": 0.7
+   },
    "name": "moscow mule",
    "color": "#CECBAD",
    "drunk": 1,
    "slip": 1
   },
   "TheSunAlsoRises": {
+   "plant": {
+    "Nutrition": 0.25,
+    "Water": 0.7
+   },
    "name": "the sun also rises",
    "color": "#DCE2DE",
    "drunk": 1,
    "slip": 1
   },
   "WhiskeySour": {
+   "plant": {
+    "Nutrition": 0.25,
+    "Water": 0.7
+   },
    "name": "whiskey sour",
    "color": "#8B7941",
    "drunk": 1,
    "slip": 1
   },
+  "ChangelingSting": {
+   "plant": {
+    "Nutrition": 0.1,
+    "Water": 0.1,
+    "Health": -0.1
+   },
+   "name": "Changeling Sting",
+   "color": "#2E6671",
+   "thirst": 4,
+   "slip": 1
+  },
+  "Mustard": {
+   "name": "mustard",
+   "color": "#ffdb58"
+  },
   "Ketchunaise": {
    "name": "ketchunaise",
    "color": "#fba399"
+  },
+  "Soysauce": {
+   "name": "soy sauce",
+   "color": "saddlebrown",
+   "hunger": 1,
+   "thirst": -1
   },
   "Vinaigrette": {
    "name": "vinaigrette",
    "color": "#efdaae"
   },
-  "Protein": {
-   "name": "protein",
-   "color": "#FFFFE5",
-   "hunger": 3
+  "Licoxide": {
+   "rate": 2,
+   "fx": [
+    {
+     "p": 0.5,
+     "k": "shock",
+     "v": 1
+    }
+   ],
+   "name": "licoxide",
+   "color": "#FDD023"
+  },
+  "Brass": {
+   "name": "brass",
+   "color": "#B8A603"
+  },
+  "Cryptobiolin": {
+   "med": 1,
+   "name": "cryptobiolin",
+   "color": "#081a80"
+  },
+  "Arithrazine": {
+   "med": 1,
+   "rate": 0.5,
+   "fx": [
+    {
+     "d": {
+      "Radiation": -3,
+      "Blunt": 1.5
+     }
+    }
+   ],
+   "name": "arithrazine",
+   "color": "#bd5902"
+  },
+  "Cryoxadone": {
+   "med": 1,
+   "plant": {
+    "Toxins": -5,
+    "Health": 5
+   },
+   "rate": 0.5,
+   "fx": [
+    {
+     "k": "heat",
+     "v": 60000
+    },
+    {
+     "temp": [
+      0,
+      273.15
+     ],
+     "g": {
+      "Airloss": -3,
+      "Brute": -2,
+      "Burn": -2,
+      "Toxin": -2
+     }
+    }
+   ],
+   "name": "cryoxadone",
+   "color": "#0091ff"
+  },
+  "Doxarubixadone": {
+   "med": 1,
+   "rate": 0.5,
+   "fx": [
+    {
+     "temp": [
+      0,
+      273.15
+     ],
+     "d": {
+      "Cellular": -2
+     }
+    }
+   ],
+   "name": "doxarubixadone",
+   "color": "#32cd32"
+  },
+  "DexalinPlus": {
+   "med": 1,
+   "rate": 0.5,
+   "fx": [
+    {
+     "d": {
+      "Asphyxiation": -3.5,
+      "Bloodloss": -3
+     }
+    },
+    {
+     "with": [
+      [
+       "HeartbreakerToxin",
+       1,
+       1000000000
+      ]
+     ],
+     "k": "adjust",
+     "v": -3,
+     "to": "HeartbreakerToxin"
+    },
+    {
+     "min": 25,
+     "d": {
+      "Asphyxiation": 5,
+      "Cold": 3
+     }
+    }
+   ],
+   "name": "dexalin plus",
+   "color": "#4da0bd"
+  },
+  "Phalanximine": {
+   "med": 1,
+   "plant": {
+    "Toxins": 6
+   },
+   "rate": 0.1,
+   "fx": [
+    {
+     "d": {
+      "Cellular": -0.3,
+      "Radiation": 0.15,
+      "Caustic": 0.15
+     }
+    },
+    {
+     "min": 11,
+     "d": {
+      "Radiation": 0.2
+     }
+    },
+    {
+     "with": [
+      [
+       "Arithrazine",
+       1,
+       1000000000
+      ]
+     ],
+     "d": {
+      "Caustic": 0.3
+     }
+    }
+   ],
+   "name": "phalanximine",
+   "color": "#c8ff75"
+  },
+  "Synaptizine": {
+   "med": 1,
+   "rate": 0.5,
+   "fx": [
+    {
+     "d": {
+      "Poison": 2
+     }
+    },
+    {
+     "k": "stun",
+     "v": -3
+    },
+    {
+     "k": "stun",
+     "v": -3
+    },
+    {
+     "k": "rainbow",
+     "v": -15
+    }
+   ],
+   "name": "synaptizine",
+   "color": "#d49a2f"
+  },
+  "HeartbreakerToxin": {
+   "plant": {
+    "Toxins": 10
+   },
+   "rate": 0.5,
+   "fx": [
+    {
+     "d": {
+      "Asphyxiation": 5
+     }
+    }
+   ],
+   "name": "heartbreaker toxin",
+   "color": "#5f959c"
+  },
+  "Impedrezene": {
+   "rate": 0.5,
+   "fx": [
+    {
+     "k": "speed",
+     "v": 0.65
+    },
+    {
+     "d": {
+      "Poison": 2
+     }
+    },
+    {
+     "k": "rainbow",
+     "v": 10
+    },
+    {
+     "p": 0.05,
+     "k": "vomit",
+     "v": 1
+    },
+    {
+     "k": "drunk",
+     "v": 5
+    }
+   ],
+   "name": "impedrezene",
+   "color": "#215263",
+   "drunk": 1
+  },
+  "Lipozine": {
+   "med": 1,
+   "name": "lipozine",
+   "color": "#2690b5"
+  },
+  "Mannitol": {
+   "med": 1,
+   "rate": 0.5,
+   "fx": [
+    {
+     "min": 15,
+     "p": 0.2,
+     "k": "feel",
+     "v": 1,
+     "say": [
+      "You feel ENLIGHTENED!"
+     ]
+    }
+   ],
+   "name": "mannitol",
+   "color": "#A0A0A0"
+  },
+  "SpaceDrugs": {
+   "rate": 0.5,
+   "fx": [
+    {
+     "k": "rainbow",
+     "v": 5
+    }
+   ],
+   "name": "space mirage",
+   "color": "#63806e"
+  },
+  "Histamine": {
+   "rate": 0.5,
+   "fx": [
+    {
+     "p": 0.1,
+     "d": {
+      "Blunt": 2
+     }
+    },
+    {
+     "min": 45,
+     "d": {
+      "Blunt": 2,
+      "Asphyxiation": 2,
+      "Poison": 2
+     }
+    },
+    {
+     "p": 0.1,
+     "k": "feel",
+     "v": 1,
+     "say": [
+      "You feel a little itchy..."
+     ]
+    },
+    {
+     "min": 45,
+     "p": 0.2,
+     "k": "feel",
+     "v": 1,
+     "say": [
+      "You feel REALLY itchy!"
+     ]
+    }
+   ],
+   "name": "histamine",
+   "color": "#FA6464"
+  },
+  "Siderlac": {
+   "med": 1,
+   "rate": 0.5,
+   "fx": [
+    {
+     "d": {
+      "Caustic": -5
+     }
+    }
+   ],
+   "name": "siderlac",
+   "color": "#f4dab8"
+  },
+  "Sigynate": {
+   "med": 1,
+   "rate": 0.25,
+   "fx": [
+    {
+     "d": {
+      "Caustic": -1.25
+     }
+    },
+    {
+     "min": 16,
+     "d": {
+      "Heat": 1
+     }
+    },
+    {
+     "min": 20,
+     "k": "jitter",
+     "v": 2
+    },
+    {
+     "min": 20,
+     "p": 0.2,
+     "k": "feel",
+     "v": 1,
+     "say": [
+      "You feel nauseous."
+     ]
+    },
+    {
+     "min": 30,
+     "p": 0.02,
+     "k": "vomit",
+     "v": 1
+    },
+    {
+     "with": [
+      [
+       "Arithrazine",
+       1,
+       1000000000
+      ]
+     ],
+     "p": 0.1,
+     "k": "vomit",
+     "v": 1
+    },
+    {
+     "with": [
+      [
+       "Arithrazine",
+       1,
+       1000000000
+      ]
+     ],
+     "p": 0.2,
+     "k": "feel",
+     "v": 1,
+     "say": [
+      "You feel nauseous."
+     ]
+    }
+   ],
+   "name": "sigynate",
+   "color": "#e0a5b9"
+  },
+  "Lacerinol": {
+   "med": 1,
+   "rate": 0.25,
+   "fx": [
+    {
+     "d": {
+      "Slash": -2,
+      "Heat": 0.2
+     }
+    },
+    {
+     "min": 12,
+     "d": {
+      "Cold": 1.5
+     }
+    }
+   ],
+   "name": "lacerinol",
+   "color": "#283332"
+  },
+  "Puncturase": {
+   "med": 1,
+   "rate": 0.25,
+   "fx": [
+    {
+     "d": {
+      "Piercing": -2.5,
+      "Radiation": 0.05
+     }
+    },
+    {
+     "min": 12,
+     "d": {
+      "Blunt": 3
+     }
+    }
+   ],
+   "name": "puncturase",
+   "color": "#b9bf93"
+  },
+  "Bruizine": {
+   "med": 1,
+   "rate": 0.25,
+   "fx": [
+    {
+     "d": {
+      "Blunt": -2.25
+     }
+    },
+    {
+     "min": 10.5,
+     "d": {
+      "Poison": 2.5
+     }
+    }
+   ],
+   "name": "bruizine",
+   "color": "#ff3636"
+  },
+  "Razorium": {
+   "rate": 3,
+   "fx": [
+    {
+     "d": {
+      "Slash": 9
+     }
+    },
+    {
+     "p": 0.33,
+     "k": "feel",
+     "v": 1,
+     "say": [
+      "You feel an incredibly sharp pain in your gut!"
+     ]
+    },
+    {
+     "p": 0.3,
+     "k": "emote",
+     "v": 1,
+     "say": "Scream"
+    }
+   ],
+   "name": "razorium",
+   "color": "#e3fffb",
+   "slip": 1
+  },
+  "Diphenhydramine": {
+   "med": 1,
+   "rate": 0.5,
+   "fx": [
+    {
+     "k": "adjust",
+     "v": -3,
+     "to": "Histamine"
+    },
+    {
+     "k": "drowsy",
+     "v": 1.5
+    },
+    {
+     "d": {
+      "Poison": -3
+     }
+    }
+   ],
+   "name": "diphenhydramine",
+   "color": "#64ffe6"
+  },
+  "Pyrazine": {
+   "med": 1,
+   "rate": 0.1,
+   "fx": [
+    {
+     "d": {
+      "Heat": -1
+     }
+    },
+    {
+     "min": 20,
+     "d": {
+      "Slash": 0.5,
+      "Piercing": 0.5
+     }
+    },
+    {
+     "min": 15,
+     "p": 0.1,
+     "k": "vomit",
+     "v": 1
+    },
+    {
+     "min": 20,
+     "p": 0.2,
+     "k": "emote",
+     "v": 1,
+     "say": "Scream"
+    }
+   ],
+   "name": "pyrazine",
+   "color": "#aa4308"
+  },
+  "Insuzine": {
+   "med": 1,
+   "rate": 0.25,
+   "fx": [
+    {
+     "d": {
+      "Shock": -1.5
+     }
+    },
+    {
+     "k": "adjust",
+     "v": -2,
+     "to": "Licoxide"
+    },
+    {
+     "k": "adjust",
+     "v": -2,
+     "to": "Tazinide"
+    },
+    {
+     "k": "heat",
+     "v": -2500
+    },
+    {
+     "min": 12,
+     "d": {
+      "Cold": 1
+     }
+    },
+    {
+     "min": 12,
+     "k": "heat",
+     "v": -30000
+    },
+    {
+     "min": 12,
+     "k": "jitter",
+     "v": 2
+    }
+   ],
+   "name": "insuzine",
+   "color": "#8147ff"
+  },
+  "Arcryox": {
+   "med": 1,
+   "rate": 0.5,
+   "fx": [
+    {
+     "k": "heat",
+     "v": 60000
+    },
+    {
+     "temp": [
+      0,
+      273.15
+     ],
+     "g": {
+      "Brute": -3,
+      "Burn": -3
+     }
+    }
+   ],
+   "name": "arcryox",
+   "color": "#0cbfe9"
+  },
+  "Aloxadone": {
+   "med": 1,
+   "rate": 0.5,
+   "fx": [
+    {
+     "k": "heat",
+     "v": 80000
+    },
+    {
+     "temp": [
+      0,
+      273.15
+     ],
+     "g": {
+      "Burn": -6
+     }
+    }
+   ],
+   "name": "aloxadone",
+   "color": "#89f77f"
+  },
+  "Psicodine": {
+   "med": 1,
+   "rate": 0.5,
+   "fx": [
+    {
+     "min": 30,
+     "d": {
+      "Poison": 2
+     }
+    },
+    {
+     "min": 30,
+     "k": "rainbow",
+     "v": 8
+    },
+    {
+     "k": "drunk",
+     "v": -6
+    },
+    {
+     "p": 0.2,
+     "k": "feel",
+     "v": 1,
+     "say": [
+      "You feel totally fearless!",
+      "All of your anxieties wash away!",
+      "You feel completely at peace."
+     ]
+    }
+   ],
+   "name": "psicodine",
+   "color": "#07E79E",
+   "drunk": 1
+  },
+  "Lipolicide": {
+   "name": "lipolicide",
+   "color": "#F0FFF0"
+  },
+  "Happiness": {
+   "rate": 0.5,
+   "fx": [
+    {
+     "max": 20,
+     "p": 0.1,
+     "k": "emote",
+     "v": 1,
+     "say": "Laugh"
+    },
+    {
+     "max": 20,
+     "p": 0.1,
+     "k": "emote",
+     "v": 1,
+     "say": "Whistle"
+    },
+    {
+     "min": 20,
+     "p": 0.1,
+     "k": "emote",
+     "v": 1,
+     "say": "Crying"
+    },
+    {
+     "max": 20,
+     "p": 0.2,
+     "k": "feel",
+     "v": 1,
+     "say": [
+      "You feel totally fearless!",
+      "All of your anxieties wash away!",
+      "You feel completely at peace."
+     ]
+    },
+    {
+     "k": "rainbow",
+     "v": 5
+    }
+   ],
+   "name": "happiness",
+   "color": "#EE35FF"
+  },
+  "Heparin": {
+   "med": 1,
+   "rate": 0.5,
+   "fx": [
+    {
+     "min": 15,
+     "k": "bleed",
+     "v": 0.25
+    }
+   ],
+   "name": "heparin",
+   "color": "#d0e21b"
+  },
+  "Hemorrhinol": {
+   "rate": 0.5,
+   "fx": [
+    {
+     "d": {
+      "Poison": 1.5
+     }
+    },
+    {
+     "k": "bleed",
+     "v": 1
+    },
+    {
+     "k": "blood",
+     "v": -5
+    },
+    {
+     "p": 0.1,
+     "k": "feel",
+     "v": 1,
+     "say": [
+      "Blood starts pouring from your eyes.",
+      "Blood drips from your mouth.",
+      "You feel cold.",
+      "You shake uncontrollably."
+     ]
+    },
+    {
+     "p": 0.25,
+     "k": "jitter",
+     "v": 2
+    }
+   ],
+   "name": "hemorrhinol",
+   "color": "#96424f"
+  },
+  "Phlogiston": {
+   "plant": {
+    "Weeds": -2,
+    "Health": -2
+   },
+   "rate": 0.5,
+   "fx": [
+    {
+     "d": {
+      "Heat": 3,
+      "Poison": 1
+     }
+    },
+    {
+     "k": "fuel",
+     "v": 0.1
+    },
+    {
+     "k": "heat",
+     "v": 6000
+    },
+    {
+     "k": "ignite",
+     "v": 1
+    }
+   ],
+   "name": "phlogiston",
+   "color": "#D4872A"
+  },
+  "ChlorineTrifluoride": {
+   "plant": {
+    "Weeds": -2,
+    "Health": -2
+   },
+   "rate": 0.5,
+   "fx": [
+    {
+     "d": {
+      "Heat": 2,
+      "Poison": 1,
+      "Caustic": 0.5
+     }
+    },
+    {
+     "k": "fuel",
+     "v": 0.2
+    },
+    {
+     "k": "heat",
+     "v": 6000
+    }
+   ],
+   "name": "chlorine trifluoride",
+   "color": "#FFC8C8"
+  },
+  "EggCooked": {
+   "name": "cooked egg",
+   "color": "white"
+  },
+  "Holywater": {
+   "med": 1,
+   "plant": {
+    "Water": 1
+   },
+   "name": "holy water",
+   "color": "#91C3F7",
+   "thirst": 8,
+   "slip": 1
   },
   "JuiceApple": {
+   "plant": {
+    "Water": 1
+   },
    "name": "apple juice",
    "color": "#FDAD01",
    "thirst": 6,
    "slip": 1
   },
   "JuiceBerry": {
+   "plant": {
+    "Water": 1
+   },
    "name": "berry juice",
    "color": "#660099",
    "thirst": 6,
    "slip": 1
   },
   "JuiceCherry": {
+   "plant": {
+    "Water": 1
+   },
    "name": "cherry juice",
    "color": "#84031a",
    "thirst": 6,
    "slip": 1
   },
   "Toxin": {
+   "plant": {
+    "Toxins": 10,
+    "Health": -5
+   },
    "rate": 0.5,
    "fx": [
     {
@@ -1674,6 +4118,9 @@
    "color": "#cf3600"
   },
   "JuiceGrape": {
+   "plant": {
+    "Water": 1
+   },
    "name": "grape juice",
    "color": "#512284",
    "thirst": 6,
@@ -1692,33 +4139,130 @@
    "name": "cellulose fibers",
    "color": "#E6E6DA"
   },
-  "EggCooked": {
-   "name": "cooked egg",
-   "color": "white"
-  },
   "Honk": {
-   "name": "honk",
-   "color": "#F2E9D2"
-  },
-  "Razorium": {
-   "rate": 3,
+   "rate": 0.05,
    "fx": [
     {
-     "d": {
-      "Slash": 9
-     }
+     "p": 0.2,
+     "k": "emote",
+     "v": 1,
+     "say": "Honk"
     }
    ],
-   "name": "razorium",
-   "color": "#e3fffb",
-   "slip": 1
+   "name": "honk",
+   "color": "#F2E9D2"
   },
   "TeaPowder": {
    "name": "tea powder",
    "color": "#7F8400",
    "thirst": -0.4
   },
+  "Ragorium": {
+   "name": "Ragorium",
+   "color": "#b32e35"
+  },
+  "MutagenicFertilizer": {
+   "plant": {
+    "MutationLevel": 1
+   },
+   "name": "mutagenic fertilizer",
+   "color": "#759923"
+  },
+  "Sedin": {
+   "plant": {
+    "Health": -2
+   },
+   "name": "sedin",
+   "color": "#3CB371"
+  },
+  "PlantBGone": {
+   "plant": {
+    "Toxins": 6,
+    "Weeds": -8,
+    "Health": -20,
+    "MutationMod": 0.1
+   },
+   "name": "plant-B-gone",
+   "color": "#49002E"
+  },
+  "Phenol": {
+   "rate": 0.5,
+   "fx": [
+    {
+     "d": {
+      "Caustic": 1,
+      "Poison": 2
+     }
+    }
+   ],
+   "name": "phenol",
+   "color": "#E7EA91"
+  },
+  "PolytrinicAcid": {
+   "plant": {
+    "Toxins": 20,
+    "Weeds": -4,
+    "Health": -8
+   },
+   "rate": 3,
+   "fx": [
+    {
+     "d": {
+      "Caustic": 11
+     }
+    },
+    {
+     "p": 0.33,
+     "k": "feel",
+     "v": 1,
+     "say": [
+      "You feel your insides burning up!"
+     ]
+    },
+    {
+     "p": 0.3,
+     "k": "emote",
+     "v": 1,
+     "say": "Scream"
+    }
+   ],
+   "name": "polytrinic acid",
+   "color": "#a1000b"
+  },
+  "StrawberryIce": {
+   "name": "Methylenedioxystraquinone",
+   "color": "#FF36AE"
+  },
+  "Pax": {
+   "name": "pax",
+   "color": "#AAAAAA"
+  },
+  "Diphenylmethylamine": {
+   "med": 1,
+   "rate": 0.5,
+   "fx": [
+    {
+     "k": "drowsy",
+     "v": -10
+    },
+    {
+     "p": 0.1,
+     "k": "feel",
+     "v": 1,
+     "say": [
+      "You feel more awake.",
+      "The fog of sleep before you clears away."
+     ]
+    }
+   ],
+   "name": "diphenylmethylamine",
+   "color": "#b0abaa"
+  },
   "AlienBrainHemorrhage": {
+   "plant": {
+    "Nutrition": 0.25,
+    "Water": 0.7
+   },
    "name": "alien brain hemorrhage",
    "color": "#FFFDD0",
    "thirst": 4,
@@ -1726,6 +4270,10 @@
    "slip": 1
   },
   "AlliesCocktail": {
+   "plant": {
+    "Nutrition": 0.25,
+    "Water": 0.7
+   },
    "name": "allies cocktail",
    "color": "#00664d",
    "thirst": 4,
@@ -1733,12 +4281,20 @@
    "slip": 1
   },
   "ArnoldPalmer": {
+   "plant": {
+    "Nutrition": 0.25,
+    "Water": 0.7
+   },
    "name": "Arnold Palmer",
    "color": "#d8cc5d",
    "thirst": 8,
    "slip": 1
   },
   "BudgetInsulsDrink": {
+   "plant": {
+    "Nutrition": 0.25,
+    "Water": 0.7
+   },
    "name": "budget insuls",
    "color": "#dede73",
    "thirst": 2,
@@ -1746,12 +4302,20 @@
    "slip": 1
   },
   "BlueHawaiian": {
+   "plant": {
+    "Nutrition": 0.25,
+    "Water": 0.7
+   },
    "name": "Blue Hawaiian",
    "color": "#47687b",
    "drunk": 1,
    "slip": 1
   },
   "BahamaMama": {
+   "plant": {
+    "Nutrition": 0.25,
+    "Water": 0.7
+   },
    "name": "Bahama Mama",
    "color": "#FF7F3B",
    "thirst": 4,
@@ -1759,6 +4323,10 @@
    "slip": 1
   },
   "Barefoot": {
+   "plant": {
+    "Nutrition": 0.25,
+    "Water": 0.7
+   },
    "name": "barefoot",
    "color": "#ff66cc",
    "thirst": 4,
@@ -1766,12 +4334,20 @@
    "slip": 1
   },
   "Cosmopolitan": {
+   "plant": {
+    "Nutrition": 0.25,
+    "Water": 0.7
+   },
    "name": "cosmopolitan",
    "color": "#f73030",
    "drunk": 1,
    "slip": 1
   },
   "CrushDepth": {
+   "plant": {
+    "Nutrition": 0.25,
+    "Water": 0.7
+   },
    "name": "crush depth",
    "color": "#0a0a33",
    "thirst": 4,
@@ -1779,18 +4355,30 @@
    "slip": 1
   },
   "IrishSlammer": {
+   "plant": {
+    "Nutrition": 0.25,
+    "Water": 0.7
+   },
    "name": "Grenade Penguin",
    "color": "#2E6671",
    "drunk": 1,
    "slip": 1
   },
   "IrishCoffee": {
+   "plant": {
+    "Nutrition": 0.25,
+    "Water": 0.7
+   },
    "name": "Irish coffee",
    "color": "#664300",
    "drunk": 1,
    "slip": 1
   },
   "JackRose": {
+   "plant": {
+    "Nutrition": 0.25,
+    "Water": 0.7
+   },
    "name": "Jack rose",
    "color": "#f53b3b",
    "thirst": 4,
@@ -1798,6 +4386,10 @@
    "slip": 1
   },
   "SyndicateBomb": {
+   "plant": {
+    "Nutrition": 0.25,
+    "Water": 0.7
+   },
    "name": "Undersigned bomb",
    "color": "#e3e77b",
    "thirst": 4,
@@ -1805,59 +4397,102 @@
    "slip": 1
   },
   "Mimeosa": {
+   "plant": {
+    "Nutrition": 0.25,
+    "Water": 0.7
+   },
    "name": "mimeosa",
    "color": "#939393",
    "thirst": 4,
    "drunk": 1,
    "slip": 1
   },
-  "Licoxide": {
-   "name": "licoxide",
-   "color": "#FDD023"
-  },
-  "SulfuricAcid": {
-   "rate": 3,
+  "Carpetium": {
+   "rate": 0.5,
    "fx": [
     {
-     "d": {
-      "Caustic": 5
-     }
+     "p": 0.1,
+     "k": "feel",
+     "v": 1,
+     "say": [
+      "Your blood feels oddly fibrous today.",
+      "You feel like there's a jumpsuit inside you, for some reason."
+     ]
+    },
+    {
+     "with": [
+      [
+       "CarpoToxin",
+       1,
+       1000000000
+      ]
+     ],
+     "k": "adjust",
+     "v": -3,
+     "to": "CarpoToxin"
     }
    ],
-   "name": "sulfuric acid",
-   "color": "#BF8C00"
+   "name": "carpetium",
+   "color": "#800000"
   },
-  "AcidSpit": {
-   "name": "acidspit",
-   "color": "#365000",
-   "thirst": 4,
-   "drunk": 1,
-   "slip": 1
+  "BuzzochloricBees": {
+   "name": "buzzochloric bees",
+   "color": "#FFD35D"
+  },
+  "Caninase": {
+   "rate": 0.2,
+   "fx": [
+    {
+     "min": 15,
+     "d": {
+      "Radiation": 0.5
+     }
+    },
+    {
+     "min": 30,
+     "k": "adjust",
+     "v": -5,
+     "to": "Caninase"
+    },
+    {
+     "min": 10,
+     "p": 0.05,
+     "k": "emote",
+     "v": 1,
+     "say": "Cough"
+    },
+    {
+     "p": 0.05,
+     "k": "feel",
+     "v": 1,
+     "say": [
+      "You feel a slight tingle in your throat..."
+     ]
+    }
+   ],
+   "name": "caninase",
+   "color": "#b87333"
   },
   "B52": {
+   "plant": {
+    "Nutrition": 0.25,
+    "Water": 0.7
+   },
    "name": "B-52",
    "color": "#664300",
    "drunk": 1,
    "slip": 1
   },
   "IrishBool": {
+   "plant": {
+    "Nutrition": 0.25,
+    "Water": 0.7
+   },
    "name": "Irish bool",
    "color": "#71672e99",
    "thirst": 2,
    "drunk": 1,
    "slip": 1
-  },
-  "ChangelingSting": {
-   "name": "Changeling Sting",
-   "color": "#2E6671",
-   "thirst": 4,
-   "slip": 1
-  },
-  "Soysauce": {
-   "name": "soy sauce",
-   "color": "saddlebrown",
-   "hunger": 1,
-   "thirst": -1
   }
  },
  "recipes": [
@@ -3093,6 +5728,30 @@
    "reagents": {}
   },
   {
+   "id": "RecipeMedicatedSuture",
+   "to": "MedicatedSuture",
+   "time": 10,
+   "solids": {
+    "FoodPoppy": 1
+   },
+   "reagents": {
+    "TranexamicAcid": 20,
+    "Cryptobiolin": 20
+   }
+  },
+  {
+   "id": "RecipeRegenerativeMesh",
+   "to": "RegenerativeMesh",
+   "time": 10,
+   "solids": {
+    "FoodAloe": 1
+   },
+   "reagents": {
+    "Sigynate": 20,
+    "Dermaline": 20
+   }
+  },
+  {
    "id": "RecipeAppleCake",
    "to": "FoodCakeApple",
    "time": 5,
@@ -3198,6 +5857,410 @@
   }
  ],
  "reactions": [
+  {
+   "id": "BloodBreakdown",
+   "from": {
+    "Blood": 20
+   },
+   "to": {
+    "Water": 11,
+    "Iron": 0.5,
+    "Sugar": 2,
+    "CarbonDioxide": 3,
+    "Protein": 4
+   }
+  },
+  {
+   "id": "EZNutrient",
+   "from": {
+    "Nitrogen": 1,
+    "Phosphorus": 1,
+    "Potassium": 1
+   },
+   "to": {
+    "EZNutrient": 3
+   }
+  },
+  {
+   "id": "Left4Zed",
+   "from": {
+    "EZNutrient": 1,
+    "Radium": 1
+   },
+   "to": {
+    "Left4Zed": 1
+   },
+   "cat": [
+    "Radium"
+   ]
+  },
+  {
+   "id": "Ammonia",
+   "from": {
+    "Hydrogen": 3,
+    "Nitrogen": 1
+   },
+   "to": {
+    "Ammonia": 4
+   },
+   "min": 370,
+   "warm": -92.28
+  },
+  {
+   "id": "AmmoniaBreakdown",
+   "from": {
+    "Ammonia": 4
+   },
+   "to": {
+    "Hydrogen": 3,
+    "Nitrogen": 1
+   }
+  },
+  {
+   "id": "Diethylamine",
+   "from": {
+    "Ammonia": 1,
+    "Ethanol": 1
+   },
+   "to": {
+    "Diethylamine": 2
+   }
+  },
+  {
+   "id": "FoamingAgent",
+   "from": {
+    "Lithium": 1,
+    "Hydrogen": 1
+   },
+   "to": {
+    "FoamingAgent": 2
+   }
+  },
+  {
+   "id": "SulfuricAcid",
+   "from": {
+    "Hydrogen": 1,
+    "Sulfur": 1,
+    "Oxygen": 2
+   },
+   "to": {
+    "SulfuricAcid": 3
+   }
+  },
+  {
+   "id": "FluorosulfuricAcid",
+   "from": {
+    "Fluorine": 1,
+    "Hydrogen": 1,
+    "Potassium": 1,
+    "SulfuricAcid": 1
+   },
+   "to": {
+    "FluorosulfuricAcid": 4
+   }
+  },
+  {
+   "id": "PotassiumExplosion",
+   "from": {
+    "Water": 1,
+    "Potassium": 1
+   },
+   "to": {},
+   "rank": 20,
+   "boom": {
+    "type": "Default",
+    "per": 0.25,
+    "slope": 4,
+    "max": 7,
+    "total": 100
+   }
+  },
+  {
+   "id": "Smoke",
+   "from": {
+    "Phosphorus": 1,
+    "Potassium": 1,
+    "Sugar": 1
+   },
+   "to": {},
+   "rank": -10,
+   "cloud": "Smoke",
+   "secs": 10
+  },
+  {
+   "id": "Flash",
+   "from": {
+    "Aluminium": 1,
+    "Potassium": 1,
+    "Sulfur": 1
+   },
+   "to": {},
+   "rank": 20,
+   "flash": 1
+  },
+  {
+   "id": "TableSalt",
+   "from": {
+    "Chlorine": 1,
+    "Sodium": 1
+   },
+   "to": {
+    "TableSalt": 2
+   },
+   "min": 370
+  },
+  {
+   "id": "TableSaltBreakdown",
+   "from": {
+    "TableSalt": 2
+   },
+   "to": {
+    "Chlorine": 1,
+    "Sodium": 1
+   }
+  },
+  {
+   "id": "Thermite",
+   "from": {
+    "Iron": 1,
+    "Aluminium": 1,
+    "Oxygen": 1
+   },
+   "to": {
+    "Thermite": 3
+   }
+  },
+  {
+   "id": "UnstableMutagen",
+   "from": {
+    "Radium": 1,
+    "Phosphorus": 1,
+    "Chlorine": 1
+   },
+   "to": {
+    "UnstableMutagen": 3
+   }
+  },
+  {
+   "id": "Fluorosurfactant",
+   "from": {
+    "Carbon": 2,
+    "Fluorine": 2,
+    "SulfuricAcid": 1
+   },
+   "to": {
+    "Fluorosurfactant": 5
+   }
+  },
+  {
+   "id": "Desoxyephedrine",
+   "from": {
+    "Ephedrine": 1,
+    "Carbon": 1,
+    "Iodine": 1,
+    "Phosphorus": 1
+   },
+   "to": {
+    "Desoxyephedrine": 4
+   },
+   "min": 370
+  },
+  {
+   "id": "Ephedrine",
+   "from": {
+    "Oil": 1,
+    "Hydrogen": 1,
+    "Sugar": 1,
+    "Diethylamine": 1
+   },
+   "to": {
+    "Ephedrine": 4
+   }
+  },
+  {
+   "id": "ChloralHydrate",
+   "from": {
+    "Chlorine": 3,
+    "Ethanol": 1,
+    "Water": 1
+   },
+   "to": {
+    "ChloralHydrate": 1
+   }
+  },
+  {
+   "id": "Charcoal",
+   "from": {
+    "Carbon": 1,
+    "Ash": 1
+   },
+   "to": {
+    "Charcoal": 1
+   }
+  },
+  {
+   "id": "Ethyloxyephedrine",
+   "from": {
+    "Desoxyephedrine": 1,
+    "Stellibinin": 1
+   },
+   "to": {
+    "Ethyloxyephedrine": 2
+   }
+  },
+  {
+   "id": "SodiumCarbonate",
+   "from": {
+    "Ammonia": 1,
+    "TableSalt": 1,
+    "Carbon": 1,
+    "Oxygen": 1
+   },
+   "to": {
+    "SodiumCarbonate": 4
+   }
+  },
+  {
+   "id": "Benzene",
+   "from": {
+    "Hydrogen": 1,
+    "Carbon": 1
+   },
+   "to": {
+    "Benzene": 1
+   },
+   "min": 310
+  },
+  {
+   "id": "Hydroxide",
+   "from": {
+    "Oxygen": 1,
+    "Hydrogen": 1
+   },
+   "to": {
+    "Hydroxide": 2
+   },
+   "min": 310,
+   "rank": -1
+  },
+  {
+   "id": "SodiumHydroxide",
+   "from": {
+    "Hydroxide": 1,
+    "Sodium": 1
+   },
+   "to": {
+    "SodiumHydroxide": 2
+   }
+  },
+  {
+   "id": "Fersilicite",
+   "from": {
+    "Iron": 1,
+    "Silicon": 1
+   },
+   "to": {
+    "Fersilicite": 2
+   },
+   "min": 310
+  },
+  {
+   "id": "SodiumPolyacrylate",
+   "from": {
+    "Oxygen": 2,
+    "Sodium": 1,
+    "Nitrogen": 1
+   },
+   "to": {
+    "SodiumPolyacrylate": 4
+   }
+  },
+  {
+   "id": "Lye",
+   "from": {
+    "Water": 1,
+    "Ash": 1
+   },
+   "to": {
+    "Lye": 2
+   }
+  },
+  {
+   "id": "PhosphoricAcid",
+   "from": {
+    "Phosphorus": 2,
+    "Oxygen": 5,
+    "Water": 3
+   },
+   "to": {
+    "PhosphoricAcid": 10
+   },
+   "min": 373.15
+  },
+  {
+   "id": "TearGas",
+   "from": {
+    "CapsaicinOil": 1,
+    "Phosphorus": 1,
+    "Chlorine": 1
+   },
+   "to": {
+    "TearGas": 3
+   }
+  },
+  {
+   "id": "Hypersomnolene",
+   "from": {
+    "Aluminium": 1,
+    "Hydroxide": 1,
+    "Mercury": 1
+   },
+   "to": {
+    "Hypersomnolene": 1
+   }
+  },
+  {
+   "id": "Bleach",
+   "from": {
+    "TableSalt": 2,
+    "SpaceCleaner": 2,
+    "SodiumHydroxide": 1
+   },
+   "to": {
+    "Bleach": 5
+   }
+  },
+  {
+   "id": "SpaceCleaner",
+   "from": {
+    "Ammonia": 1,
+    "Water": 1
+   },
+   "to": {
+    "SpaceCleaner": 2
+   }
+  },
+  {
+   "id": "SpaceLube",
+   "from": {
+    "Water": 1,
+    "Fersilicite": 1,
+    "Oxygen": 1
+   },
+   "to": {
+    "SpaceLube": 5
+   }
+  },
+  {
+   "id": "AcidSpit",
+   "from": {
+    "Wine": 2,
+    "SulfuricAcid": 1
+   },
+   "to": {
+    "AcidSpit": 3
+   }
+  },
   {
    "id": "Amasec",
    "from": {
@@ -3441,6 +6504,17 @@
    }
   },
   {
+   "id": "EthanolBreakdown",
+   "from": {
+    "Ethanol": 9
+   },
+   "to": {
+    "Hydrogen": 6,
+    "Carbon": 2,
+    "Oxygen": 1
+   }
+  },
+  {
    "id": "FourteenLoko",
    "from": {
     "Coffee": 1,
@@ -3505,6 +6579,17 @@
    "to": {
     "HippiesDelight": 2
    }
+  },
+  {
+   "id": "HotCocoa",
+   "from": {
+    "Water": 1,
+    "CocoaPowder": 1
+   },
+   "to": {
+    "HotCocoa": 2
+   },
+   "min": 350
   },
   {
    "id": "IceCream",
@@ -3867,6 +6952,16 @@
    }
   },
   {
+   "id": "SodaWater",
+   "from": {
+    "Water": 5,
+    "CarbonDioxide": 1
+   },
+   "to": {
+    "SodaWater": 6
+   }
+  },
+  {
    "id": "SoyLatte",
    "from": {
     "Coffee": 1,
@@ -4054,6 +7149,16 @@
    }
   },
   {
+   "id": "WaterBreakdown",
+   "from": {
+    "Water": 3
+   },
+   "to": {
+    "Hydrogen": 2,
+    "Oxygen": 1
+   }
+  },
+  {
    "id": "WhiteGilgamesh",
    "from": {
     "Beer": 2,
@@ -4184,12 +7289,27 @@
    }
   },
   {
+   "id": "ChangelingSting",
+   "from": {
+    "AcidSpit": 1,
+    "Whiskey": 1,
+    "SodaWater": 1,
+    "Ice": 1
+   },
+   "to": {
+    "ChangelingSting": 2
+   }
+  },
+  {
    "id": "Curdling",
    "from": {
     "Milk": 40,
     "Enzyme": 5
    },
    "to": {},
+   "cat": [
+    "Enzyme"
+   ],
    "spawn": "FoodCheese"
   },
   {
@@ -4279,6 +7399,9 @@
     "Enzyme": 5
    },
    "to": {},
+   "cat": [
+    "Enzyme"
+   ],
    "spawn": "FoodTofu"
   },
   {
@@ -4334,6 +7457,16 @@
    }
   },
   {
+   "id": "CookingMustard",
+   "from": {
+    "Bleach": 1,
+    "Ammonia": 1
+   },
+   "to": {
+    "Mustard": 2
+   }
+  },
+  {
    "id": "CookingKetchunaise",
    "from": {
     "Ketchup": 1,
@@ -4376,6 +7509,16 @@
    }
   },
   {
+   "id": "CookingSoysauce",
+   "from": {
+    "MilkSoy": 2,
+    "SulfuricAcid": 1
+   },
+   "to": {
+    "Soysauce": 3
+   }
+  },
+  {
    "id": "CookingVinaigrette",
    "from": {
     "Vinegar": 1,
@@ -4385,6 +7528,105 @@
    "to": {
     "Vinaigrette": 3
    }
+  },
+  {
+   "id": "BananaBreakdown",
+   "from": {
+    "JuiceBanana": 10
+   },
+   "to": {
+    "Sugar": 5,
+    "Potassium": 5
+   }
+  },
+  {
+   "id": "OilBreakdown",
+   "from": {
+    "Oil": 10
+   },
+   "to": {
+    "Fat": 6,
+    "Water": 3,
+    "Protein": 1
+   }
+  },
+  {
+   "id": "AllicinBreakdown",
+   "from": {
+    "Allicin": 4
+   },
+   "to": {
+    "Sulfur": 2,
+    "Carbon": 1,
+    "Water": 1
+   }
+  },
+  {
+   "id": "NutrimentBreakdown",
+   "from": {
+    "Nutriment": 5
+   },
+   "to": {
+    "Water": 2,
+    "Carbon": 2,
+    "Sugar": 1
+   }
+  },
+  {
+   "id": "FatBreakdown",
+   "from": {
+    "Fat": 15
+   },
+   "to": {
+    "Carbon": 5,
+    "Hydrogen": 10,
+    "Oxygen": 1
+   }
+  },
+  {
+   "id": "UncookedAnimalProteinBreakdown",
+   "from": {
+    "UncookedAnimalProteins": 10
+   },
+   "to": {
+    "Carbon": 2,
+    "Hydrogen": 4,
+    "Phosphorus": 3,
+    "Oxygen": 1
+   }
+  },
+  {
+   "id": "ProteinBreakdown",
+   "from": {
+    "Protein": 10
+   },
+   "to": {
+    "Carbon": 2,
+    "Hydrogen": 4,
+    "Phosphorus": 3,
+    "Oxygen": 1
+   }
+  },
+  {
+   "id": "VitaminBreakdown",
+   "from": {
+    "Vitamin": 4
+   },
+   "to": {
+    "Carbon": 1,
+    "Water": 1,
+    "Nitrogen": 2
+   }
+  },
+  {
+   "id": "ReduceMilk",
+   "from": {
+    "Milk": 2
+   },
+   "to": {
+    "Cream": 1
+   },
+   "min": 320
   },
   {
    "id": "Meatification",
@@ -4398,12 +7640,944 @@
    "spawn": "FoodMeat"
   },
   {
+   "id": "Licoxide",
+   "from": {
+    "Lithium": 1,
+    "Zinc": 1
+   },
+   "to": {
+    "Licoxide": 1
+   }
+  },
+  {
+   "id": "BrassAlloy",
+   "from": {
+    "Zinc": 3.3,
+    "Copper": 6.7
+   },
+   "to": {
+    "Brass": 10
+   },
+   "min": 1358
+  },
+  {
+   "id": "BrassBreakdown",
+   "from": {
+    "Brass": 10
+   },
+   "to": {
+    "Zinc": 3.3,
+    "Copper": 6.7
+   },
+   "min": 693
+  },
+  {
+   "id": "PlasticSheet",
+   "from": {
+    "Oil": 5,
+    "Ash": 3,
+    "SulfuricAcid": 2
+   },
+   "to": {},
+   "min": 374,
+   "spawn": "SheetPlastic1"
+  },
+  {
+   "id": "FiberBreakdown",
+   "from": {
+    "Fiber": 5,
+    "Water": 10
+   },
+   "to": {
+    "Carbon": 3,
+    "Sugar": 2
+   },
+   "cat": [
+    "Water"
+   ]
+  },
+  {
+   "id": "Laughter",
+   "from": {
+    "JuiceBanana": 1,
+    "Sugar": 1
+   },
+   "to": {
+    "Laughter": 2
+   }
+  },
+  {
+   "id": "Gunpowder",
+   "from": {
+    "Potassium": 6,
+    "Sulfur": 2,
+    "Charcoal": 2
+   },
+   "to": {},
+   "min": 374,
+   "spawn": "MaterialGunpowder"
+  },
+  {
+   "id": "WehHewExplosion",
+   "from": {
+    "JuiceThatMakesYouWeh": 1,
+    "JuiceThatMakesYouHew": 1
+   },
+   "to": {},
+   "rank": 20,
+   "boom": {
+    "type": "Radioactive",
+    "per": 2,
+    "slope": 1,
+    "max": 200,
+    "total": 250
+   }
+  },
+  {
+   "id": "CarbonDioxideBreakdown",
+   "from": {
+    "CarbonDioxide": 3
+   },
+   "to": {
+    "Carbon": 1,
+    "Oxygen": 2
+   }
+  },
+  {
+   "id": "Dylovene",
+   "from": {
+    "Silicon": 1,
+    "Nitrogen": 1,
+    "Potassium": 1
+   },
+   "to": {
+    "Dylovene": 3
+   }
+  },
+  {
+   "id": "Ethylredoxrazine",
+   "from": {
+    "Oxygen": 1,
+    "Dylovene": 1,
+    "Carbon": 1
+   },
+   "to": {
+    "Ethylredoxrazine": 3
+   }
+  },
+  {
+   "id": "Cryptobiolin",
+   "from": {
+    "Potassium": 1,
+    "Oxygen": 1,
+    "Sugar": 1
+   },
+   "to": {
+    "Cryptobiolin": 3
+   }
+  },
+  {
+   "id": "Arithrazine",
+   "from": {
+    "Hyronalin": 1,
+    "Hydrogen": 1
+   },
+   "to": {
+    "Arithrazine": 2
+   }
+  },
+  {
+   "id": "Bicaridine",
+   "from": {
+    "Inaprovaline": 1,
+    "Carbon": 1
+   },
+   "to": {
+    "Bicaridine": 2
+   }
+  },
+  {
+   "id": "Cryoxadone",
+   "from": {
+    "Dexalin": 1,
+    "Water": 1,
+    "Oxygen": 1
+   },
+   "to": {
+    "Cryoxadone": 3
+   }
+  },
+  {
+   "id": "Doxarubixadone",
+   "from": {
+    "Cryoxadone": 1,
+    "UnstableMutagen": 1
+   },
+   "to": {
+    "Doxarubixadone": 2
+   }
+  },
+  {
+   "id": "Dermaline",
+   "from": {
+    "Kelotane": 1,
+    "Oxygen": 1,
+    "Phosphorus": 1
+   },
+   "to": {
+    "Dermaline": 3
+   }
+  },
+  {
+   "id": "Dexalin",
+   "from": {
+    "Oxygen": 2,
+    "Plasma": 1
+   },
+   "to": {
+    "Dexalin": 3
+   },
+   "cat": [
+    "Plasma"
+   ]
+  },
+  {
+   "id": "DexalinPlus",
+   "from": {
+    "Dexalin": 1,
+    "Carbon": 1,
+    "Iron": 1
+   },
+   "to": {
+    "DexalinPlus": 3
+   }
+  },
+  {
+   "id": "Hyronalin",
+   "from": {
+    "Radium": 1,
+    "Dylovene": 1
+   },
+   "to": {
+    "Hyronalin": 2
+   }
+  },
+  {
+   "id": "Inaprovaline",
+   "from": {
+    "Oxygen": 1,
+    "Carbon": 1,
+    "Sugar": 1
+   },
+   "to": {
+    "Inaprovaline": 3
+   }
+  },
+  {
+   "id": "Ipecac",
+   "from": {
+    "Potassium": 1,
+    "Nitrogen": 1,
+    "Ammonia": 1
+   },
+   "to": {
+    "Ipecac": 2
+   }
+  },
+  {
+   "id": "TranexamicAcid",
+   "from": {
+    "Inaprovaline": 1,
+    "SulfuricAcid": 1,
+    "Sugar": 1
+   },
+   "to": {
+    "TranexamicAcid": 3
+   }
+  },
+  {
+   "id": "Kelotane",
+   "from": {
+    "Silicon": 1,
+    "Carbon": 1
+   },
+   "to": {
+    "Kelotane": 2
+   }
+  },
+  {
+   "id": "Leporazine",
+   "from": {
+    "Copper": 1,
+    "Fersilicite": 1,
+    "Plasma": 1
+   },
+   "to": {
+    "Leporazine": 2
+   },
+   "cat": [
+    "Plasma"
+   ]
+  },
+  {
+   "id": "Phalanximine",
+   "from": {
+    "Hyronalin": 1,
+    "Ethanol": 1,
+    "UnstableMutagen": 1
+   },
+   "to": {
+    "Phalanximine": 3
+   }
+  },
+  {
+   "id": "Synaptizine",
+   "from": {
+    "Lithium": 1,
+    "Sugar": 1,
+    "Water": 1
+   },
+   "to": {
+    "Synaptizine": 3
+   }
+  },
+  {
+   "id": "Tricordrazine",
+   "from": {
+    "Inaprovaline": 1,
+    "Dylovene": 1
+   },
+   "to": {
+    "Tricordrazine": 2
+   }
+  },
+  {
+   "id": "HeartbreakerToxin",
+   "from": {
+    "DexalinPlus": 1,
+    "MindbreakerToxin": 1
+   },
+   "to": {
+    "HeartbreakerToxin": 2
+   }
+  },
+  {
+   "id": "Impedrezene",
+   "from": {
+    "Mercury": 1,
+    "Oxygen": 1,
+    "Water": 1
+   },
+   "to": {
+    "Impedrezene": 1
+   },
+   "min": 370
+  },
+  {
+   "id": "Lipozine",
+   "from": {
+    "TableSalt": 1,
+    "Ethanol": 1,
+    "Radium": 1
+   },
+   "to": {
+    "Lipozine": 3
+   }
+  },
+  {
+   "id": "Mannitol",
+   "from": {
+    "Hydrogen": 1,
+    "Water": 1,
+    "Sugar": 1
+   },
+   "to": {
+    "Mannitol": 3
+   }
+  },
+  {
+   "id": "MindbreakerToxin",
+   "from": {
+    "Silicon": 1,
+    "Hydrogen": 1,
+    "Dylovene": 1
+   },
+   "to": {
+    "MindbreakerToxin": 3
+   },
+   "min": 370
+  },
+  {
+   "id": "SpaceDrugs",
+   "from": {
+    "Mercury": 1,
+    "Sugar": 1,
+    "Lithium": 1
+   },
+   "to": {
+    "SpaceDrugs": 3
+   }
+  },
+  {
+   "id": "Histamine",
+   "from": {
+    "Carbon": 6,
+    "Ammonia": 3,
+    "Oxygen": 2,
+    "PhosphoricAcid": 1
+   },
+   "to": {
+    "Histamine": 8
+   },
+   "cat": [
+    "PhosphoricAcid"
+   ],
+   "gas": "CarbonDioxide",
+   "mult": 1
+  },
+  {
+   "id": "Oculine",
+   "from": {
+    "TableSalt": 1,
+    "Blood": 1,
+    "Hydroxide": 2
+   },
+   "to": {
+    "Oculine": 4
+   }
+  },
+  {
+   "id": "Siderlac",
+   "from": {
+    "Aloe": 1,
+    "Stellibinin": 1
+   },
+   "to": {
+    "Siderlac": 2
+   }
+  },
+  {
+   "id": "Sigynate",
+   "from": {
+    "SodiumCarbonate": 1,
+    "SodiumHydroxide": 1,
+    "Kelotane": 1,
+    "Water": 1,
+    "Sugar": 1
+   },
+   "to": {
+    "Sigynate": 4
+   },
+   "min": 370
+  },
+  {
+   "id": "Saline",
+   "from": {
+    "Water": 4,
+    "TableSalt": 1
+   },
+   "to": {
+    "Saline": 5
+   }
+  },
+  {
+   "id": "Lacerinol",
+   "from": {
+    "Bicaridine": 1,
+    "Benzene": 1
+   },
+   "to": {
+    "Lacerinol": 2
+   },
+   "min": 335
+  },
+  {
+   "id": "Puncturase",
+   "from": {
+    "Bicaridine": 1,
+    "Hydroxide": 1
+   },
+   "to": {
+    "Puncturase": 2
+   },
+   "min": 325
+  },
+  {
+   "id": "Bruizine",
+   "from": {
+    "Bicaridine": 1,
+    "Lithium": 0.9,
+    "Sugar": 1
+   },
+   "to": {
+    "Bruizine": 2
+   }
+  },
+  {
+   "id": "BicarLacerinol",
+   "from": {
+    "Lacerinol": 1,
+    "Bicaridine": 1
+   },
+   "to": {
+    "Razorium": 1
+   }
+  },
+  {
+   "id": "BicarPuncturase",
+   "from": {
+    "Puncturase": 1,
+    "Bicaridine": 1
+   },
+   "to": {
+    "Razorium": 1
+   }
+  },
+  {
+   "id": "BicarBruizine",
+   "from": {
+    "Bruizine": 1,
+    "Bicaridine": 1
+   },
+   "to": {
+    "Razorium": 1
+   }
+  },
+  {
+   "id": "BruizineLacerinol",
+   "from": {
+    "Lacerinol": 1,
+    "Bruizine": 1
+   },
+   "to": {
+    "Razorium": 1
+   }
+  },
+  {
+   "id": "BruizinePuncturase",
+   "from": {
+    "Puncturase": 1,
+    "Bruizine": 1
+   },
+   "to": {
+    "Razorium": 1
+   }
+  },
+  {
+   "id": "PuncturaseLacerinol",
+   "from": {
+    "Lacerinol": 1,
+    "Puncturase": 1
+   },
+   "to": {
+    "Razorium": 1
+   }
+  },
+  {
+   "id": "Diphenhydramine",
+   "from": {
+    "Diethylamine": 1,
+    "Oil": 1,
+    "TableSalt": 1,
+    "Carbon": 1,
+    "Ethanol": 1
+   },
+   "to": {
+    "Diphenhydramine": 3
+   },
+   "min": 377.59
+  },
+  {
+   "id": "Pyrazine",
+   "from": {
+    "Leporazine": 1,
+    "Dermaline": 1,
+    "Carbon": 1
+   },
+   "to": {
+    "Pyrazine": 3
+   },
+   "min": 540
+  },
+  {
+   "id": "Insuzine",
+   "from": {
+    "Leporazine": 1,
+    "Kelotane": 1,
+    "Silicon": 1
+   },
+   "to": {
+    "Insuzine": 3
+   },
+   "min": 433
+  },
+  {
+   "id": "Arcryox",
+   "from": {
+    "Lithium": 1,
+    "Tricordrazine": 1,
+    "Cryoxadone": 1
+   },
+   "to": {
+    "Arcryox": 3
+   },
+   "min": 370
+  },
+  {
+   "id": "Aloxadone",
+   "from": {
+    "Cryoxadone": 2,
+    "Aloe": 1,
+    "Leporazine": 2
+   },
+   "to": {
+    "Aloxadone": 4
+   }
+  },
+  {
+   "id": "Psicodine",
+   "from": {
+    "Mannitol": 2,
+    "Impedrezene": 1,
+    "Water": 2
+   },
+   "to": {
+    "Psicodine": 4
+   }
+  },
+  {
+   "id": "Lipolicide",
+   "from": {
+    "Ephedrine": 1,
+    "Diethylamine": 1,
+    "Mercury": 1
+   },
+   "to": {
+    "Lipolicide": 3
+   }
+  },
+  {
+   "id": "Happiness",
+   "from": {
+    "Laughter": 2,
+    "Epinephrine": 1,
+    "Ethanol": 1,
+    "Plasma": 1
+   },
+   "to": {
+    "Happiness": 4
+   },
+   "cat": [
+    "Plasma"
+   ]
+  },
+  {
+   "id": "PotassiumIodide",
+   "from": {
+    "Potassium": 1,
+    "Iodine": 1
+   },
+   "to": {
+    "PotassiumIodide": 2
+   }
+  },
+  {
+   "id": "Haloperidol",
+   "from": {
+    "Aluminium": 1,
+    "Chlorine": 1,
+    "Fluorine": 1,
+    "Oil": 1,
+    "PotassiumIodide": 1
+   },
+   "to": {
+    "Haloperidol": 5
+   }
+  },
+  {
+   "id": "Heparin",
+   "from": {
+    "SulfuricAcid": 1,
+    "Nitrogen": 1,
+    "Sodium": 1
+   },
+   "to": {
+    "Heparin": 2
+   }
+  },
+  {
+   "id": "Hemorrhinol",
+   "from": {
+    "Heparin": 2,
+    "Razorium": 2,
+    "Plasma": 1
+   },
+   "to": {
+    "Hemorrhinol": 2
+   }
+  },
+  {
+   "id": "Phlogiston",
+   "from": {
+    "Phosphorus": 1,
+    "SulfuricAcid": 1,
+    "Plasma": 1
+   },
+   "to": {
+    "Phlogiston": 3
+   },
+   "gas": "Plasma",
+   "mult": 1
+  },
+  {
+   "id": "ChlorineTrifluoride",
+   "from": {
+    "Chlorine": 1,
+    "Fluorine": 3
+   },
+   "to": {
+    "ChlorineTrifluoride": 4
+   },
+   "min": 370,
+   "rank": 20,
+   "boom": {
+    "type": "Default",
+    "per": 5,
+    "slope": 5,
+    "max": 200,
+    "total": 200
+   }
+  },
+  {
+   "id": "Ash",
+   "from": {
+    "Oil": 1
+   },
+   "to": {
+    "Ash": 1
+   },
+   "min": 520
+  },
+  {
+   "id": "ProteinCooking",
+   "from": {
+    "UncookedAnimalProteins": 0.5
+   },
+   "to": {
+    "Protein": 0.5
+   },
+   "min": 347
+  },
+  {
+   "id": "EggCooking",
+   "from": {
+    "Egg": 0.5
+   },
+   "to": {
+    "EggCooked": 0.5
+   },
+   "min": 344
+  },
+  {
    "id": "BloodToWine",
    "from": {
     "Blood": 1
    },
    "to": {
     "Wine": 1
+   }
+  },
+  {
+   "id": "WatertoHolyWater",
+   "from": {
+    "Water": 1
+   },
+   "to": {
+    "Holywater": 1
+   }
+  },
+  {
+   "id": "CreateSoapRegular",
+   "from": {
+    "Oil": 20,
+    "Lye": 30,
+    "TableSalt": 10
+   },
+   "to": {},
+   "min": 373,
+   "rank": -1,
+   "spawn": "Soap"
+  },
+  {
+   "id": "CreateSoapNT",
+   "from": {
+    "Oil": 20,
+    "Lye": 25,
+    "TableSalt": 10,
+    "Plasma": 5
+   },
+   "to": {},
+   "min": 373,
+   "spawn": "SoapNT"
+  },
+  {
+   "id": "CreateSoapBlood",
+   "from": {
+    "Fat": 15,
+    "Lye": 25,
+    "TableSalt": 10,
+    "Blood": 10
+   },
+   "to": {},
+   "min": 373,
+   "spawn": "SoapHomemade"
+  },
+  {
+   "id": "CreateSoapSyndie",
+   "from": {
+    "Oil": 20,
+    "Lye": 25,
+    "TableSalt": 10,
+    "Stimulants": 5
+   },
+   "to": {},
+   "min": 373,
+   "spawn": "SoapSyndie"
+  },
+  {
+   "id": "Ragorium",
+   "from": {
+    "Lipozine": 5,
+    "Plasma": 5,
+    "Blood": 5
+   },
+   "to": {
+    "Ragorium": 5
+   }
+  },
+  {
+   "id": "RobustHarvest",
+   "from": {
+    "EZNutrient": 1,
+    "SulfuricAcid": 1
+   },
+   "to": {
+    "RobustHarvest": 1
+   },
+   "cat": [
+    "SulfuricAcid"
+   ]
+  },
+  {
+   "id": "MutagenicFertilizer",
+   "from": {
+    "EZNutrient": 1,
+    "UnstableMutagen": 1
+   },
+   "to": {
+    "MutagenicFertilizer": 1
+   },
+   "cat": [
+    "UnstableMutagen"
+   ]
+  },
+  {
+   "id": "Sedin",
+   "from": {
+    "Cryoxadone": 1,
+    "RobustHarvest": 3,
+    "Diethylamine": 3
+   },
+   "to": {
+    "Sedin": 1
+   }
+  },
+  {
+   "id": "PlantBGone",
+   "from": {
+    "Toxin": 1,
+    "Water": 4
+   },
+   "to": {
+    "PlantBGone": 5
+   }
+  },
+  {
+   "id": "CelluloseBreakdown",
+   "from": {
+    "Cellulose": 3
+   },
+   "to": {
+    "Sugar": 2,
+    "Carbon": 1
+   }
+  },
+  {
+   "id": "Phenol",
+   "from": {
+    "Hydroxide": 1,
+    "Benzene": 1
+   },
+   "to": {
+    "Phenol": 2
+   }
+  },
+  {
+   "id": "PolytrinicAcid",
+   "from": {
+    "SulfuricAcid": 1,
+    "Plasma": 1,
+    "Potassium": 1
+   },
+   "to": {
+    "PolytrinicAcid": 3
+   }
+  },
+  {
+   "id": "Foam",
+   "from": {
+    "Fluorosurfactant": 1,
+    "Water": 1
+   },
+   "to": {},
+   "rank": -10,
+   "cloud": "Foam",
+   "secs": 10
+  },
+  {
+   "id": "StrawberryIce",
+   "from": {
+    "Desoxyephedrine": 1,
+    "UnstableMutagen": 1,
+    "Benzene": 1,
+    "SodiumPolyacrylate": 1,
+    "Ice": 1
+   },
+   "to": {
+    "StrawberryIce": 4
+   },
+   "min": 370
+  },
+  {
+   "id": "Pax",
+   "from": {
+    "MindbreakerToxin": 1,
+    "Synaptizine": 1,
+    "Water": 1
+   },
+   "to": {
+    "Pax": 3
+   }
+  },
+  {
+   "id": "Diphenylmethylamine",
+   "from": {
+    "Ethyloxyephedrine": 1,
+    "SodiumCarbonate": 1,
+    "Coffee": 1
+   },
+   "to": {
+    "Diphenylmethylamine": 3
    }
   },
   {
@@ -4568,14 +8742,76 @@
    }
   },
   {
-   "id": "AcidSpit",
+   "id": "TeaPowderBreakdown",
    "from": {
-    "Wine": 2,
-    "SulfuricAcid": 1
+    "TeaPowder": 5
    },
    "to": {
-    "AcidSpit": 3
+    "Carbon": 2,
+    "Fluorine": 2,
+    "Hydrogen": 0.5,
+    "Oxygen": 0.5
    }
+  },
+  {
+   "id": "Carpetium",
+   "from": {
+    "SpaceDrugs": 1,
+    "Fiber": 2
+   },
+   "to": {
+    "Carpetium": 3
+   }
+  },
+  {
+   "id": "BuzzochloricBees",
+   "from": {
+    "Brass": 1,
+    "Fiber": 1,
+    "GroundBee": 1,
+    "Chlorine": 1,
+    "UnstableMutagen": 1
+   },
+   "to": {
+    "BuzzochloricBees": 3
+   }
+  },
+  {
+   "id": "Caninase",
+   "from": {
+    "Haloperidol": 3,
+    "Psicodine": 2,
+    "Happiness": 2,
+    "Enzyme": 1
+   },
+   "to": {
+    "Caninase": 2
+   }
+  },
+  {
+   "id": "Ultravasculine",
+   "from": {
+    "Histamine": 1,
+    "Plasma": 1
+   },
+   "to": {
+    "Ultravasculine": 1
+   },
+   "cat": [
+    "Plasma"
+   ]
+  },
+  {
+   "id": "CreateSoapDeluxe",
+   "from": {
+    "Oil": 20,
+    "Lye": 25,
+    "TableSalt": 10,
+    "JuiceBerry": 5
+   },
+   "to": {},
+   "min": 373,
+   "spawn": "SoapDeluxe"
   },
   {
    "id": "B52",
@@ -4596,28 +8832,6 @@
    },
    "to": {
     "IrishBool": 2
-   }
-  },
-  {
-   "id": "ChangelingSting",
-   "from": {
-    "AcidSpit": 1,
-    "Whiskey": 1,
-    "SodaWater": 1,
-    "Ice": 1
-   },
-   "to": {
-    "ChangelingSting": 2
-   }
-  },
-  {
-   "id": "CookingSoysauce",
-   "from": {
-    "MilkSoy": 2,
-    "SulfuricAcid": 1
-   },
-   "to": {
-    "Soysauce": 3
    }
   }
  ],

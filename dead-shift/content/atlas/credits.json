@@ -627,8 +627,8 @@
   "files": [
    "Objects/Specific/Chemistry/bottle.rsi",
    "Objects/Specific/Chemistry/beaker_large.rsi",
-   "Objects/Specific/Chemistry/pills_canister.rsi",
-   "Objects/Specific/Chemistry/pills.rsi"
+   "Objects/Specific/Chemistry/pills.rsi",
+   "Objects/Specific/Chemistry/pills_canister.rsi"
   ]
  },
  {
@@ -1856,6 +1856,13 @@
   "by": "Drawn by Ubaser, taken inspiration by /tg/'s vials. Edited and shrunk by iaada(GitHub)",
   "files": [
    "Objects/Specific/Chemistry/vial_mini.rsi"
+  ]
+ },
+ {
+  "licence": "CC0-1.0",
+  "by": "Created by EmoGarbage",
+  "files": [
+   "Structures/Machines/hotplate.rsi"
   ]
  },
  {
@@ -3848,6 +3855,13 @@
  },
  {
   "licence": "CC-BY-SA-3.0",
+  "by": "Taken from https://github.com/discordia-space/CEV-Eris/blob/81b3a082ccdfb425f36bbed6e5bc1f0faed346ec/icons/effects/effects.dmi, foam_directionals by brainfood1183 (github)",
+  "files": [
+   "Effects/foam.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
   "by": "Modified from https://github.com/space-wizards/space-station-14/tree/master/Resources/Textures/Objects/Weapons/Melee/captain_sabre.rsi by Taral#6480 (Discord) for ss14. Storage and Foam Storage sprites by RedBookcase on Github.",
   "files": [
    "Objects/Weapons/Melee/cutlass.rsi"
@@ -4471,6 +4485,13 @@
  },
  {
   "licence": "CC-BY-SA-3.0",
+  "by": "Taken from tgstation at commit https://github.com/tgstation/tgstation/commit/a7215663648f4289d2446a1c82aec1c9a406310c",
+  "files": [
+   "Objects/Misc/reagent_fillings.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
   "by": "Taken from Beestation-Hornet at https://github.com/BeeStation/BeeStation-Hornet/commit/d06dde90f7bb6e6ba1b4a34bcc2a4624dbb1518c, modified by ps3moira (github)",
   "files": [
    "Objects/Storage/medalcase.rsi"
@@ -5055,6 +5076,13 @@
   "by": "Taken from tgstation at https://github.com/tgstation/tgstation/commit/1516a728931b4985c1e86f0c5995a5aa1554a1ad and modified by Swept, modified by emisse for ss14",
   "files": [
    "Structures/Machines/smartfridge.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
+  "by": "Taken from https://github.com/discordia-space/CEV-Eris/blob/81b3a082ccdfb425f36bbed6e5bc1f0faed346ec/icons/effects/chemsmoke.dmi",
+  "files": [
+   "Effects/chemsmoke.rsi"
   ]
  },
  {

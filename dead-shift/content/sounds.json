@@ -358,5 +358,11 @@
  ],
  "briefing": [
   "own:briefing"
+ ],
+ "smoke": [
+  "Effects/smoke.ogg"
+ ],
+ "splat": [
+  "Effects/Fluids/splash.ogg"
  ]
 }

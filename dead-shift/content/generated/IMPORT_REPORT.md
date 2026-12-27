@@ -2,10 +2,10 @@
 
 Source commit `0dda6d2266d54c45aa5137e77d93f23666045f3d` (2218 files, 22132 prototypes read).
 
-- Imported entities: 2282
+- Imported entities: 2287
 - Imported jobs: 36
 - Imported tiles: 29
-- Entities in the source not imported yet: 8888
+- Entities in the source not imported yet: 8883
 
 ## Warnings
 - none
@@ -15,26 +15,26 @@ These exist in the source data and have no behaviour in this build yet.
 
 | Component | Entities |
 |---|---|
-| Clickable | 2280 |
-| Pullable | 2229 |
-| InteractionOutline | 2220 |
-| GravityAffected | 2153 |
-| Rotatable | 2070 |
-| Animateable | 2046 |
-| MovedByPressure | 1931 |
-| DamageOnHighSpeedImpact | 1931 |
-| EmitSoundOnLand | 1893 |
-| DamageExaminable | 1893 |
-| EmitSoundOnCollide | 1892 |
-| CollisionWake | 1892 |
-| FlavorProfile | 905 |
-| PhysicalComposition | 830 |
-| Injurable | 638 |
+| Clickable | 2283 |
+| Pullable | 2232 |
+| InteractionOutline | 2223 |
+| GravityAffected | 2156 |
+| Rotatable | 2072 |
+| Animateable | 2049 |
+| MovedByPressure | 1933 |
+| DamageOnHighSpeedImpact | 1933 |
+| EmitSoundOnLand | 1895 |
+| DamageExaminable | 1895 |
+| EmitSoundOnCollide | 1894 |
+| CollisionWake | 1894 |
+| FlavorProfile | 906 |
+| PhysicalComposition | 831 |
+| Injurable | 641 |
 | SpaceGarbage | 392 |
 | RefillableSolution | 391 |
 | InjectableSolution | 371 |
 | DeviceNetwork | 329 |
-| Anchorable | 322 |
+| Anchorable | 323 |
 | WirelessNetwork | 308 |
 | UseDelay | 286 |
 | Speech | 216 |
@@ -46,9 +46,9 @@ These exist in the source data and have no behaviour in this build yet.
 | DrainableSolution | 189 |
 | SolutionTransfer | 188 |
 | DrawableSolution | 181 |
-| ExtensionCableReceiver | 169 |
+| ExtensionCableReceiver | 170 |
+| LightningTarget | 162 |
 | ActivatableUI | 161 |
-| LightningTarget | 161 |
 | WiresPanel | 157 |
 | DnaSubstanceTrace | 154 |
 | MixableSolution | 153 |
@@ -75,7 +75,7 @@ These exist in the source data and have no behaviour in this build yet.
 | SecretStash | 100 |
 | Label | 100 |
 | ToolOpenable | 92 |
-| AnimationPlayer | 87 |
+| AnimationPlayer | 89 |
 | PaperLabel | 86 |
 | GroupExamine | 85 |
 | Shakeable | 83 |
@@ -85,9 +85,9 @@ These exist in the source data and have no behaviour in this build yet.
 | PlacementReplacement | 79 |
 | Airtight | 77 |
 | WallMount | 77 |
+| ExplosionResistance | 77 |
 | StructureAlignerPylon | 76 |
 | BlockWeather | 76 |
-| ExplosionResistance | 76 |
 | DeviceLinkSource | 75 |
 | RadiationBlocker | 73 |
 | NavMapDoor | 70 |
@@ -110,7 +110,7 @@ These exist in the source data and have no behaviour in this build yet.
 | SpeakOnTrigger | 62 |
 | ActivatableUIRequiresPower | 60 |
 | SentienceTarget | 59 |
-| PlaceableSurface | 57 |
+| PlaceableSurface | 58 |
 | ProtectedFromStepTriggers | 57 |
 | Foldable | 57 |
 | FoldableClothing | 53 |
@@ -120,11 +120,11 @@ These exist in the source data and have no behaviour in this build yet.
 | AmbientSound | 47 |
 | ResistLocker | 46 |
 | ZombificationResistance | 45 |
-| Machine | 42 |
+| Machine | 43 |
+| RequireProjectileTarget | 41 |
 | Produce | 41 |
 | PotencyVisuals | 41 |
 | BlockMovement | 40 |
-| RequireProjectileTarget | 40 |
 | IngestionBlocker | 39 |
 | DamageOnInteractProtection | 38 |
 | StationRecordKeyStorage | 37 |
@@ -135,9 +135,9 @@ These exist in the source data and have no behaviour in this build yet.
 | CartridgeLoader | 36 |
 | RemoteStore | 36 |
 | Reactive | 36 |
+| Material | 33 |
 | HeldSpeedModifier | 33 |
 | AmbientOnPowered | 33 |
-| Material | 32 |
 | PowerState | 32 |
 | ExtinguishableSetCollisionWake | 32 |
 | Circuitboard | 32 |
@@ -159,8 +159,8 @@ These exist in the source data and have no behaviour in this build yet.
 | IntrinsicRadioReceiver | 24 |
 | Examiner | 24 |
 | MagazineVisuals | 23 |
+| StepTrigger | 23 |
 | StackPrice | 22 |
-| StepTrigger | 22 |
 | Vocalizer | 22 |
 | VocalizerRequiresPower | 22 |
 | SpookySpeaker | 22 |
@@ -176,12 +176,12 @@ These exist in the source data and have no behaviour in this build yet.
 | LightBehaviour | 19 |
 | VendingMachineVisuals | 19 |
 | ItemToggleExaminableStatus | 19 |
+| BadFood | 19 |
 | ChameleonClothing | 19 |
 | LimitedCharges | 18 |
 | Stamp | 18 |
 | RandomSprite | 18 |
 | DatasetVocalizer | 18 |
-| BadFood | 18 |
 | MultiHandedItem | 17 |
 | MaxPressureVisuals | 17 |
 | SpeakOnUIClosed | 17 |
@@ -194,14 +194,14 @@ These exist in the source data and have no behaviour in this build yet.
 | WiredNetwork | 14 |
 | IgnitionSource | 14 |
 | Dumpable | 14 |
+| SolutionSpiker | 14 |
+| TimedDespawn | 14 |
 | ThrowingAngle | 14 |
 | Climbable | 13 |
 | Wieldable | 13 |
 | TriggerOnUse | 13 |
-| SolutionSpiker | 13 |
 | Reflective | 13 |
 | FlyBySound | 13 |
-| TimedDespawn | 13 |
 | Matchbox | 12 |
 | DeleteOnTrigger | 12 |
 | EmbeddableProjectile | 12 |
@@ -212,7 +212,6 @@ These exist in the source data and have no behaviour in this build yet.
 | DisarmMalus | 11 |
 | SpawnAfterInteract | 11 |
 | TrayScanReveal | 10 |
-| FlashImmunity | 10 |
 | Crayon | 10 |
 | Instrument | 10 |
 | ItemCounter | 10 |
@@ -238,7 +237,6 @@ These exist in the source data and have no behaviour in this build yet.
 | SubFloorHide | 8 |
 | CollideOnAnchor | 8 |
 | Visibility | 8 |
-| Pill | 8 |
 | ReplacementAccent | 8 |
 | DoorRemote | 8 |
 | ChamberMagazineAmmoProvider | 7 |
@@ -339,6 +337,8 @@ These exist in the source data and have no behaviour in this build yet.
 | RadioMicrophone | 3 |
 | RadioSpeaker | 3 |
 | IncreaseDamageOnWield | 3 |
+| ActiveEdgeSpreader | 3 |
+| EdgeSpreader | 3 |
 | ItemTogglePrefix | 3 |
 | StaminaDamageOnCollide | 3 |
 | EnergySword | 3 |
@@ -377,6 +377,7 @@ These exist in the source data and have no behaviour in this build yet.
 | CargoOrderConsole | 2 |
 | ActivatableUIRequiresVision | 2 |
 | LatheAnnouncing | 2 |
+| ItemPlacer | 2 |
 | BatteryWeaponFireModes | 2 |
 | HolidayVisuals | 2 |
 | RotatingLight | 2 |
@@ -406,6 +407,8 @@ These exist in the source data and have no behaviour in this build yet.
 | Flammable | 2 |
 | FireVisuals | 2 |
 | SpraySafety | 2 |
+| SmokeVisuals | 2 |
+| Smoke | 2 |
 | GunSpreadModifier | 2 |
 | GasMiner | 2 |
 | ToggleClothingPrefix | 2 |
@@ -422,7 +425,6 @@ These exist in the source data and have no behaviour in this build yet.
 | CombatMode | 2 |
 | Cash | 2 |
 | StackLayerThreshold | 2 |
-| SolutionScanner | 2 |
 | RandomFillSolution | 2 |
 | RgbLightController | 2 |
 | MovementIgnoreGravity | 2 |
@@ -485,7 +487,6 @@ These exist in the source data and have no behaviour in this build yet.
 | ResearchServer | 1 |
 | CloningPod | 1 |
 | ArtifactAnalyzer | 1 |
-| ItemPlacer | 1 |
 | AnomalyVessel | 1 |
 | AutoShootGun | 1 |
 | NetworkPoweredAmmoProvider | 1 |
@@ -546,11 +547,10 @@ These exist in the source data and have no behaviour in this build yet.
 | SpillWhenWorn | 1 |
 | LightBulb | 1 |
 | Puddle | 1 |
-| ActiveEdgeSpreader | 1 |
-| EdgeSpreader | 1 |
 | BadDrink | 1 |
 | IgnoresFingerprints | 1 |
 | AmeFuelContainer | 1 |
+| FoamVisuals | 1 |
 | ItemToggleRequiresCharge | 1 |
 | MeleeBatteryHitsLeft | 1 |
 | StaminaDamageOnHitRequiresToggle | 1 |

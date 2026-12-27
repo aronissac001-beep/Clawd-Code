@@ -653,6 +653,12 @@
    "ive got you",
    "stay with me {first}"
   ],
+  "pills": [
+   "Fresh pills in the medbay fridge.",
+   "{n} pills in the fridge. Read the labels, please.",
+   "Medicine's stocked. One each, not a handful.",
+   "Fridge has {n} more in it."
+  ],
   "treated": [
    "you will live",
    "all patched. try not to do it again",

@@ -1,5 +1,6 @@
 // The routines of each job. Every one of these does the real work with the real tools, so if it
 // stops, the station feels it.
+import { chemist, pillFor, pillGoal } from './crafts.ts';
 import { PROTOS } from '../content.ts';
 import type { Goal, Mind } from './mind.ts';
 import type { Fact } from './memory.ts';
@@ -7,8 +8,8 @@ import { T } from './types.ts';
 import { away, active, beat, breathe, busy, deptOf, dist, fetch, find, free, go, goTo, has, hold, lying, mendTile, part, pause, pick, place, reach, seat, seeing, sit, stow, stowAll, fireproof, suitUp } from './tasks.ts';
 import type { Task } from './tasks.ts';
 
-type Offer = (g: Omit<Goal, 'kind' | 'cites'> & { cites: (Fact | undefined)[]; kind?: string }) => void;
-const duty = (m: Mind) => m.mem.has('job', '', '', 0)!;
+export type Offer = (g: Omit<Goal, 'kind' | 'cites'> & { cites: (Fact | undefined)[]; kind?: string }) => void;
+export const duty = (m: Mind) => m.mem.has('job', '', '', 0)!;
 /** Is somebody else already seeing to it? */
 const taken = (m: Mind, what: string, area = '') => m.mem.of('claim', 35).filter((f) => f.what === what && f.who !== m.body.name && (!area || !f.area || f.area === area)).length;
 /** A call on the radio takes a moment to sink in, longer for some than others, so not everybody answers at once. */
@@ -19,7 +20,7 @@ const claim = (m: Mind, what: string, area: string, slots: Record<string, string
 
 export function duties(m: Mind, add: Offer) {
   const j = m.body.job, d = deptOf(j); shared(m, add);
-  if (d === 'Engineering') engineer(m, add, /Atmos/.test(j)); else if (/Medical|Paramedic/.test(j)) medic(m, add); else if (j === 'Chef') chef(m, add); else if (j === 'Bartender') bartender(m, add); else if (j === 'Botanist') botanist(m, add); else if (j === 'Janitor') janitor(m, add);
+  if (d === 'Engineering') engineer(m, add, /Atmos/.test(j)); else if (/Medical|Paramedic/.test(j)) medic(m, add); else if (j === 'Chemist') chemist(m, add); else if (j === 'Chef') chef(m, add); else if (j === 'Bartender') bartender(m, add); else if (j === 'Botanist') botanist(m, add); else if (j === 'Janitor') janitor(m, add);
   else if (d === 'Security') security(m, add);
   post(m, add);
 }
@@ -140,6 +141,7 @@ function* airround(m: Mind): Task { const l = m.plan.find(/^AirAlarm/).filter((f
 // ---- medical --------------------------------------------------------------------------------
 const MEDS: [RegExp, string][] = [[/^Brutepack$/, 'bruise packs'], [/^Ointment$/, 'ointment'], [/^Gauze$/, 'gauze'], [/HealthAnalyzer/, 'an analyzer'], [/^Bloodpack$/, 'a blood pack'], [/Medipen$/, 'a medipen']];
 function medic(m: Mind, add: Offer) {
+  pillGoal(m, add);
   const short = MEDS.filter(([re]) => !has(m, re)); if (short.length > 1 && m.can('meds')) add({ id: 'meds', name: 'Stock up on medicine', score: 60, why: `no ${short[0][1]} on them`, cites: [duty(m)], run: (m) => part(m, 'Stock up', medstock(m)), cool: 240 });
   for (const f of [...m.mem.of('hurt', 15), ...m.mem.of('dead', 40)].slice(0, 5)) {
     if (f.who === m.body.name || !f.who || (f.k === 'dead' && (!m.can(`treat:${f.who}`) || m.now - f.first > 900))) continue; const o = m.mem.of_(f.who), near = Math.hypot(f.x - m.f.x, f.y - m.f.y) < 12 || !f.x;
@@ -168,6 +170,8 @@ export function* treat(m: Mind, f: Fact): Task {
     if (dead && (total < 185 || !want || i > 12)) { const d = yield* fetch(m, /^Defibrillator$/, 'a defibrillator'); if (!d || !(yield* find(m, who, 1.25))) return false; m.body.act({ t: 'tap', id }); yield* busy(m); yield 6; m.look(); p = seeing(m, who); if (p?.dead) { m.rest(`treat:${who}`, 90); return false; } dead = false; did++; continue; }
     // Out cold and not breathing: the pen from a survival box buys them half a minute.
     if (p?.out && !dead && (dmg.Asphyxiation ?? 0) > 22 && !m.missed.has(-id) && !/needle mark/.test(m.body.examine(id))) { const pen = yield* hold(m, /Medipen$/, (q) => q.v > 0); if (pen && (yield* find(m, who, 1.25))) { m.body.act({ t: 'tap', id }); yield* busy(m); m.missed.set(-id, m.now - 140); yield* stow(m); continue; } }
+    // Awake and able to swallow: a pill works on while they dress the rest.
+    if (!dead && !p?.out && total >= 14) { const w = yield* pillFor(m, who, dmg, id); if (w) did++; }
     if (!want) break; const it = yield* fetch(m, want, 'the right dressing'); if (!it || !(yield* find(m, who, 1.25))) { if (did) break; return false; } yield* hold(m, it.id); m.body.act({ t: 'tap', id }); yield* busy(m, 1200); did++; yield 3;
   }
   yield* stowAll(m); for (const k of ['hurt', 'dead']) { const h = m.mem.has(k, who, '', 0); if (h && !dead) m.mem.drop(h); } if (did) { m.done.push({ act: 'treat', t: m.now }); m.pride = Math.min(100, m.pride + 6); m.mem.feel(who, { like: 3 }); m.tell(['treated'], {}, { to: who }); } return did > 0 || !dead;

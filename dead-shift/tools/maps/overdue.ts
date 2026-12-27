@@ -171,16 +171,16 @@ export const ROOMS: Room[] = [
 
   // ---- medical
   { id: 'medLobby', name: 'Medical Reception', dept: 'Medical', x: 57, y: 16, floor: white, sign: 'SignMedical', rows: ['.O.f.p', '.oG...', '......', 'c.....', 'c....V'], key: { O: 'ComputerMedicalRecords', V: 'VendingMachineCoffee' } },
-  { id: 'chem', name: 'Chemistry', dept: 'Medical', x: 57, y: 8, floor: 'FloorWhiteMini', sign: 'SignChem', jobs: ['Chemist'], rows: ['DGCG.L', '......', '......', 'G.GG..', '..GB..', '......', 'S....K'], key: { D: 'ChemDispenser', C: 'ChemMaster', L: 'LockerChemistryFilled', S: 'Sink', B: ['TableGlass', 'KitchenReagentGrinder'] } },
+  { id: 'chem', name: 'Chemistry', dept: 'Medical', x: 57, y: 8, floor: 'FloorWhiteMini', sign: 'SignChem', jobs: ['Chemist'], rows: ['DGCG.L', '......', '......', 'H.TG..', '..GB..', '......', 'S....K'], key: { D: 'ChemDispenser', C: 'ChemMaster', L: 'LockerChemistryFilled', S: 'Sink', H: ['TableGlass', 'ChemistryHotplate'], T: ['TableGlass', 'LargeBeaker', 'LargeBeaker', 'Beaker', 'Syringe', 'Syringe', 'ClothingEyesGlassesChemical'], B: ['TableGlass', 'KitchenReagentGrinder'] } },
   { id: 'medbay', name: 'Medbay', dept: 'Medical', x: 64, y: 14, floor: white, sign: 'SignMedical', jobs: ['MedicalDoctor', 'Paramedic', 'MedicalIntern'], rows: [
-    'm...LLP..V.',
+    'm...LLPF.V.',
     '...........',
     'm.........Y',
     '...DGK.....',
     'm..........',
     '..........M',
     'mXX.....E.M',
-  ], key: { L: 'LockerMedicalFilled', P: 'LockerParamedicFilled', V: 'VendingMachineMedical', Y: 'CryoPod', K: ['TableGlass', 'MedkitFilled', 'HandheldHealthAnalyzer', 'Defibrillator'], D: ['TableGlass', 'MedkitBurnFilled', 'MedkitBruteFilled', 'Bloodpack'], M: 'MedicalScanner', E: 'ComputerCrewMonitoring', X: 'StasisBed' } },
+  ], key: { L: 'LockerMedicalFilled', P: 'LockerParamedicFilled', F: 'SmartFridge', V: 'VendingMachineMedical', Y: 'CryoPod', K: ['TableGlass', 'MedkitFilled', 'HandheldHealthAnalyzer', 'Defibrillator'], D: ['TableGlass', 'MedkitBurnFilled', 'MedkitBruteFilled', 'Bloodpack', 'Syringe'], M: 'MedicalScanner', E: 'ComputerCrewMonitoring', X: 'StasisBed' } },
   { id: 'surgery', name: 'Surgery', dept: 'Medical', x: 64, y: 8, floor: 'FloorWhiteMini', sign: 'SignSurgery', rows: ['LGG..S', '......', '...O..', '......', 'C.....'], key: { L: 'LockerMedicineFilled', S: 'Sink', O: 'OperatingTable', C: 'CloningPod' } },
   { id: 'morgue', name: 'Morgue', dept: 'Medical', x: 71, y: 8, floor: 'FloorFreezer', sign: 'SignMorgue', light: '#bcd8ff', rows: ['D..D', '....', 'D..D', '....', 'D..D'], key: { D: 'Morgue' } },
   { id: 'psych', name: 'Therapy Room', dept: 'Medical', x: 76, y: 8, floor: wood, sign: 'SignPsychology', jobs: ['Psychologist'], light: '#ffdca8', rows: ['pBBf.p', '......', 'WzW...', '.q....', '...bq.', '......', '.....p'] },
