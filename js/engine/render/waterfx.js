@@ -115,11 +115,12 @@ export class WaterFx {
     }
   }
 
-  /** A falling sheet over hole tile (x, y). */
-  sheet(g, x, y, time) {
+  /** A falling sheet over hole tile (x, y), voxel i; the sheets of a broad fall run into one. */
+  sheet(g, x, y, time, fl, ter, i) {
     const px = x * T, py = y * T, hh = h8(x, y);
-    g.fillStyle = SHEET; g.fillRect(px + 2, py, T - 4, T);
-    g.fillStyle = SHEET_E; g.fillRect(px + 2, py, 2, T); g.fillRect(px + T - 4, py, 2, T);
+    const l = x > 0 && this.fallCol(fl, ter, i - 1) ? 0 : 2, r = x < W - 1 && this.fallCol(fl, ter, i + 1) ? 0 : 2;   // the dry margin left and right
+    g.fillStyle = SHEET; g.fillRect(px + l, py, T - l - r, T);
+    g.fillStyle = SHEET_E; if (l) g.fillRect(px + 2, py, 2, T); if (r) g.fillRect(px + T - 4, py, 2, T);
     g.fillStyle = SHEET_D;
     for (let k = 0; k < 3; k++) g.fillRect(px + 7 + k * 8 + ((hh >> k) & 1) * 2, py, 2, T);
     // bright streaks pouring down (at rest under Reduce motion)
@@ -135,6 +136,7 @@ export class WaterFx {
       g.fillStyle = SPRAY;
       for (let k = 0; k < 4; k++) {
         const t = (time * 1.3 + k * 0.25 + hh / 256) % 1, side = k & 1 ? 1 : -1;
+        if (!(k & 1 ? r : l)) continue;
         g.fillRect(px + 16 + side * (14 + t * 8) - 1, py + ((k * 9 + hh) % 28) + t * 6, 2, 2);
       }
     }

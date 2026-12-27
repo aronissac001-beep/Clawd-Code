@@ -229,3 +229,12 @@ test('the wash of a zone and of a planned building lies on the ground: over peop
   assert.equal(log.filter((q) => q[0] === 'zone whole').length, 25, 'in the dark the zone still shows');
   assert.ok(log.every((q) => !/zone whole/.test(q[0]) || q[3] < 1), 'and more thinly');
 });
+
+test('the water of a broad fall is one sheet: no ground shows between two falling tiles, and only its outer ends have an edge', async () => {
+  const { WaterFx } = await import('../../js/engine/render/waterfx.js');
+  const fx = new WaterFx(); fx.calm = true; fx.fallCol = (fl, ter, i) => i === 10 || i === 11;
+  const columns = (x, i) => { const seen = new Set(); fx.sheet({ fillStyle: '', fillRect(px, py, w, h) { if (h === T) for (let q = 0; q < w; q++) seen.add(px + q); } }, x, 0, 0, null, null, i); return seen; };
+  const a = columns(10, 10), b = columns(11, 11);
+  for (let q = 10 * T + 2; q < 12 * T - 2; q++) assert.ok(a.has(q) || b.has(q), `dry strip at ${q - 10 * T}`);
+  assert.ok(!a.has(10 * T) && !b.has(12 * T - 1), 'the outer ends stay narrower than the tile');
+});

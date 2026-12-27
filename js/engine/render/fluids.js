@@ -71,7 +71,7 @@ export class FluidLayer {
         const i = row + x, v = fl[i], d = v & 7, t = ter[i];
         if (!d) {
           if (t === TER.LAVA) this.hot(fl, ter, i, x, y);
-          else if (FX_HOLE_T[t]) { if (fx.fallCol(fl, ter, i)) fx.sheet(g, x, y, time); }
+          else if (FX_HOLE_T[t]) { if (fx.fallCol(fl, ter, i)) fx.sheet(g, x, y, time, fl, ter, i); }
           else if (up && !FX_SOLID_T[t] && FX_HOLE_T[ter[i + PLANE]] && fx.fallCol(fl, ter, i + PLANE)) fx.foamAt(g, fl, ter, i, x, y, time);
           continue;
         }
@@ -88,7 +88,7 @@ export class FluidLayer {
           for (let k = 0; k < 4; k++) { const u = x + NX[k], q = y + NY[k], j = base + q * W + u; if (u >= 0 && q >= 0 && u < W && q < H && !(fl[j] & 7) && !FX_SOLID_T[ter[j]] && !FX_HOLE_T[ter[j]] && ter[j] !== TER.SHALLOW && ter[j] !== TER.DEEP) paintFoam(g, x, y, k); }
           if (this.nSteam < STEAM_MAX && ((x > 0 && hotAt(fl, ter, i - 1)) || (x < W - 1 && hotAt(fl, ter, i + 1)) || (y > 0 && hotAt(fl, ter, i - W)) || (y < H - 1 && hotAt(fl, ter, i + W)))) this.steam[this.nSteam++] = i - base;
           const dir = flowDirAt(s, i);
-          if (dir === 4 || (FX_HOLE_T[t] && fx.fallCol(fl, ter, i))) fx.sheet(g, x, y, time);
+          if (dir === 4 || (FX_HOLE_T[t] && fx.fallCol(fl, ter, i))) fx.sheet(g, x, y, time, fl, ter, i);
           else {
             fx.flow(g, fl, ter, i, x, y, d, time, dir);
             if (up && FX_HOLE_T[ter[i + PLANE]] && fx.fallCol(fl, ter, i + PLANE)) fx.foamAt(g, fl, ter, i, x, y, time);
@@ -99,7 +99,7 @@ export class FluidLayer {
           g.fillStyle = WATER[d]; g.fillRect(x * TILE, y * TILE, TILE, TILE);
           if (d >= 4) { g.fillStyle = RIM; g.fillRect(x * TILE + 4, y * TILE + ((x * 7 + y * 3) & 15) + 6, TILE - 8, 2); }
           if (this.nSteam < STEAM_MAX && ((x > 0 && hotAt(fl, ter, i - 1)) || (x < W - 1 && hotAt(fl, ter, i + 1)) || (y > 0 && hotAt(fl, ter, i - W)) || (y < H - 1 && hotAt(fl, ter, i + W)))) this.steam[this.nSteam++] = i - base;
-          if (FX_HOLE_T[t] && fx.fallCol(fl, ter, i)) fx.sheet(g, x, y, time);
+          if (FX_HOLE_T[t] && fx.fallCol(fl, ter, i)) fx.sheet(g, x, y, time, fl, ter, i);
           else {
             fx.flow(g, fl, ter, i, x, y, d, time);
             if (up && FX_HOLE_T[ter[i + PLANE]] && fx.fallCol(fl, ter, i + PLANE)) fx.foamAt(g, fl, ter, i, x, y, time);
