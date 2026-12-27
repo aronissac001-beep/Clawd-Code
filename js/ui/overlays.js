@@ -363,7 +363,7 @@ export function skyLines(s) {
   const left = weatherHoursLeft(s);
   const out = [say('sky.now', { k: kindName(k), left: left > 0 ? say('sky.now.left', { n: left }) : '', wind: w.wind[1] < 30 ? say('sky.wind.0') : t('overlays.fromThe', { v1: say('sky.wind.' + band(w.wind[1], [30, 110, 175])), v2: fromWord(w.wind[0]) }) }),
     say('sky.ground', { snow: say('sky.snow.' + band(w.snow, [16, 96, 192])), wet: say('sky.wet.' + band(w.wet, [40, 96, 128])) })];
-  if (f && f.now) out.push(say('sky.next.now', { k: kindName(f.k).toLowerCase(), from: fromWord(f.from), n: Math.max(1, Math.ceil((f.leave - s.tick) / TICKS_PER_HOUR)) }));
+  if (f && f.now) out.push(say('sky.next.now', { from: fromWord(f.from), n: Math.max(1, Math.ceil((f.leave - s.tick) / TICKS_PER_HOUR)) }));
   else if (f) out.push(say('sky.next', { k: kindName(f.k), from: fromWord(f.from), n: f.hours, when: whenWord(s.tick, f.arrive), d: Math.max(1, Math.round((f.leave - f.arrive) / TICKS_PER_HOUR)) }));
   else out.push(say('sky.next.none'));
   const tipK = f ? f.k : k;

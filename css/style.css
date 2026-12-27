@@ -184,7 +184,7 @@ body.rail-hidden:not(.land) .ec-rail { display: none; }
 .ec-stockstrip {
   position: fixed; left: 0; right: 0; top: calc(var(--sa-t) + var(--top)); z-index: 13;
   display: flex; flex-wrap: wrap; gap: 4px 12px; padding: 6px max(var(--gutter), var(--sa-r)) 6px max(var(--gutter), var(--sa-l));
-  background: var(--panel); border-bottom: 1px solid var(--line);
+  background: rgb(var(--ground-rgb)); border-bottom: 1px solid var(--line);   /* whole: a card behind it must not show through */
 }
 .ec-stock-cell { display: flex; align-items: center; gap: 6px; min-height: 40px; font-size: var(--fs-2); color: var(--dim); }
 .ec-stock-cell b { color: var(--text); font-variant-numeric: tabular-nums; }

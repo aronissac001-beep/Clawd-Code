@@ -542,7 +542,7 @@ export const EN = Object.freeze({
   'sky.now': 'Now: {k}{left}. Wind {wind}.', 'sky.now.left': ', {n} h left',
   'sky.ground': 'Snow cover {snow}; ground {wet}.',
   'sky.next': 'Next: {k} from the {from} in {n} hours ({when}), lasting about {d} hours.',
-  'sky.next.now': 'The {k} has arrived from the {from} and lasts about {n} more hours.',
+  'sky.next.now': 'It came from the {from} and lasts about {n} more hours.',
   'sky.next.none': 'No front in sight. A front shows here up to a day before it arrives.',
   'sky.wind.0': 'still', 'sky.wind.1': 'light', 'sky.wind.2': 'brisk', 'sky.wind.3': 'a gale',
   'sky.snow.0': 'none', 'sky.snow.1': 'light', 'sky.snow.2': 'deep (slow going)', 'sky.snow.3': 'very deep (slow going)',
