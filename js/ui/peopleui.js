@@ -64,7 +64,7 @@ export function openPeople(ctx, { view = null, filter = null, military = false }
     if (v === 'Grid') gridView(el, ctx, ui);
     else if (v === 'Schedule') scheduleTab(el, ctx);
     else listView(el, ctx);
-  }, { tabs: PEOPLE_VIEWS, tab: mem.view, crumb: () => t('people.title'), intro: { key: 'people', text: t('people.intro') } });
+  }, { tabs: PEOPLE_VIEWS, tabIcons: ['pop', 'hammer', 'sun'], tab: mem.view, crumb: () => t('people.title'), intro: { key: 'people', text: t('people.intro') } });
   if (military) openMilitary(ctx);
 }
 /** The squad screen inside the People sheet ("People / Squads"). */

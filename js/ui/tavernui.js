@@ -149,8 +149,7 @@ function tavernSub(el, ctx, loc) {
   if (v.closed) el.append(h('div.ec-row.warn', { 'data-row': 'tav-closed', style: row44 }, main(t('tav.closed'))));
   // the tier, renown toward the next floor, and what the next tier still needs
   const top = nx ? nx.renown : TAV.renown.max, pct = Math.max(0, Math.min(100, Math.round((v.renown * 100) / Math.max(1, top))));
-  const bar = h('span', { 'aria-hidden': 'true', style: { flex: '1 1 auto', height: '10px', minWidth: '60px', background: 'var(--line, #3a3128)', borderRadius: '3px', overflow: 'hidden' } },
-    h('i', { style: { display: 'block', height: '100%', width: pct + '%', background: 'var(--gold, #c9973e)' } }));
+  const bar = h('span.ec-tav-bar', { 'aria-hidden': 'true', style: { flex: '1 1 auto', minWidth: '60px' } }, h('i', { style: { width: pct + '%' } }));
   el.append(h('div.ec-row', { 'data-row': 'tav-tier', style: { ...row44, gap: '8px' } }, h('b', { text: v.tier }), bar, h('span', { text: t('tav.renown', { n: v.renown, m: top }) })));
   if (nx) {
     const need = tierNeed(s, loc, tier + 1);

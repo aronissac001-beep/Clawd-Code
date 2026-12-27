@@ -254,8 +254,8 @@ export function drawIcon(g, name, x, y, { scale = 1, color = P.bone } = {}) {
 // rivets and an ember seam; cut stone, gilt and a little blue enamel; brass, copper pipe and cream dials; dark enamelled
 // steel, glass and warm lamps. Pure grids at the world's pixel (1 art px = 2 pt), baked once per age into CSS images.
 //   ERA_RAMP[age]            { ink, m: 5 steps of the main stuff, a: 4 steps of the second, x: 3 steps of the third }
-//   eraGrid(age, piece)      'btn' 'btn.on' 'btn.go' 'btn.warn' 'btn.bad' (9-slice, controls), 'panel' (9-slice, cards and
-//                            letters), 'beam' 'trim' (tiles along x: a sheet's top, a bar's edge), 'beamV' 'trimV' (along
+//   eraGrid(age, piece)      'btn' 'btn.on' 'btn.go' 'btn.warn' 'btn.bad' (9-slice, controls), 'card' (9-slice, dim:
+//                            what is only read), 'panel' (9-slice, cards that float and letters), 'beam' 'trim' (tiles along x: a sheet's top, a bar's edge), 'beamV' 'trimV' (along
 //                            y), 'wall' (the bars' ground), 'grab' (a sheet's handle), 'rule' 'boss' (a section's line)
 //   eraVars(age, { k, dpr }) the same as CSS custom properties, --px-e-<piece>[-slice|-w|-h]
 //   drawDial(g, age, hour, u)            a 24-hour dial, noon at the top (17 x 17 art px, u units per art px)
@@ -379,6 +379,8 @@ export function eraGrid(age, piece) {
     const B0 = BTN[age], goLine = age === 1 ? ['#ffeab8', R.a[3], R.a[1]] : age === 2 ? [R.a[3], R.a[2], R.a[1]] : age === 5 ? [R.a[3], R.a[2], R.a[1]] : [age === 3 ? '#fff2c0' : R.m[4], age === 3 ? R.a[3] : R.m[4], age === 3 ? R.a[1] : R.m[2]];
     const line = state === 'warn' || state === 'bad' ? STATE_LINE[state] : state ? goLine : age === 3 ? [R.a[2], R.a[1], R.a[0]] : null;
     g = nine(4, 4, B0.at, state === 'on' && (age === 2 || age === 5) ? 'kLg.' : B0.ring, letter(R, line));
+  } else if (kind === 'card') {
+    g = nine(4, 4, age === 2 ? ['kkkk', 'kDDD', 'kDL.', 'kD..'] : age === 4 ? ['.kkk', 'kbDD', 'kD..', 'kD..'] : ['.kkk', 'kDDD', 'kD..', 'kD..'], 'kD..', letter(R, null));
   } else if (kind === 'panel') {
     const P0 = PANEL[age];
     g = nine(6, 8, P0.at, P0.ring, letter(R, null), P0.along && P0.along(R));
@@ -402,7 +404,7 @@ export function eraGrid(age, piece) {
   ERA_GRIDS.set(key, Object.freeze(g));
   return g;
 }
-export const ERA_PIECES = Object.freeze(['btn', 'btn.on', 'btn.go', 'btn.warn', 'btn.bad', 'panel', 'beam', 'beamV', 'trim', 'trimV', 'wall', 'grab', 'rule', 'boss']);
+export const ERA_PIECES = Object.freeze(['btn', 'btn.on', 'btn.go', 'btn.warn', 'btn.bad', 'card', 'panel', 'beam', 'beamV', 'trim', 'trimV', 'wall', 'grab', 'rule', 'boss']);
 
 /** The pieces of one age as CSS custom properties: --px-e-<piece> (url), -w and -h (px), -n (a tile's short side in image px, for border-image) and for the frames -slice. */
 export function eraVars(age, { k = 2, dpr = (typeof window !== 'undefined' && window.devicePixelRatio) || 1 } = {}) {

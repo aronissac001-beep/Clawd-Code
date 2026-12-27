@@ -241,7 +241,7 @@ function peekBody(ctx, sel) {
       h('div.ec-peek-txt', null,
         h('div.ec-peek-name', null, h('b', { text: c.name })),
         h('div.ec-peek-sub' + (mp ? '.ec-mood-sub' : ''), { text: ctx.deep ? `${mp ? mp.line : job} · ${levelName(c.z | 0)}` : mp ? mp.line : job }),   // v0.8 W3-SHIP: built with the mood line (no DOM query)
-        h('div.ec-moodbar', { role: 'meter', 'aria-label': $t('peek.mood'), 'aria-valuenow': String(mood), 'aria-valuemin': '0', 'aria-valuemax': '100' }, h('i', { style: { width: mood + '%' } }))));
+        h('div.ec-moodbar.' + (mood < 25 ? 'bad' : mood < 45 ? 'warn' : 'good'), { role: 'meter', 'aria-label': $t('peek.mood'), 'aria-valuenow': String(mood), 'aria-valuemin': '0', 'aria-valuemax': '100' }, h('i', { style: { width: mood + '%' } }))));
     // v0.10.3 SAFE: someone cut off from the hold: how long, and the one button that gets them out (work/escape.js)
     const cut = c.hp.dead ? null : shutInPeople(s).find((x) => x.id === c.id) || null;
     if (cut) {

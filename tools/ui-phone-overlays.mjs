@@ -155,6 +155,9 @@ async function runVp(browser, srv, which, vp, groups) {
       for (let r = 4; r < 30 && at < 0; r++) for (let d = -r; d <= r && at < 0; d++) { const i = G.idx(c.x + d, c.y - r, z); let ok = true; for (let v = -2; v <= 2; v++) for (let u = -2; u <= 2; u++) if (!G.TER_MINEABLE[s.L.terrain[i + v * G.W + u]]) ok = false; if (ok) at = i; }
       if (at >= 0) { for (let v = -1; v <= 1; v++) for (let u = -1; u <= 1; u++) T.mineTile(s, at + v * G.W + u); (await import('/js/game/world/fog.js')).revealAround(s, at, 4); tick(s); tick(s); A.addGas(s, at, 'smoke', A.gasNode(s, A.nodeOf(s, at)).volume * 1250); }
       sh.setLevel(z); ov.set('air'); sh.loop.poke(); await wait(); ov.frame(); await wait();
+      // v0.10.3 (SAFE): a strip that has been read is one line; a tap opens it to its reading
+      const fold = document.querySelector('.ec-ov-legend [data-act=ov-open]');
+      if (fold) { for (const n of ['pointerdown', 'pointerup']) fold.dispatchEvent(new PointerEvent(n, { bubbles: true, pointerId: 1, isPrimary: true })); fold.click(); await wait(); }
       // v0.9.7 (UX2): the legend's how-it-works line comes first, the reading after it
       const lgd = [...document.querySelectorAll('.ec-ov-legend .ec-ov-lg-sum')].map((e) => e.textContent).join(' ');
       out.air = { ...r.overlays.fieldStats(), z, sum: lgd, hasAir: !!a };
@@ -181,7 +184,7 @@ async function runVp(browser, srv, which, vp, groups) {
   }
 
   if (groups.has('forecast')) {
-    const chip = () => page.evaluate(() => { const c = document.querySelector('[data-act=sky]'); if (!c) return null; const r = c.getBoundingClientRect(); return { hidden: c.hidden || r.width === 0, text: c.textContent.trim(), label: c.getAttribute('aria-label') || '', warn: c.classList.contains('warn'), stage: c.dataset.stage }; });
+    const chip = () => page.evaluate(() => { const c = document.querySelector('[data-act=sky]'); if (!c) return null; const r = c.getBoundingClientRect(); return { hidden: c.hidden || r.width === 0, text: [...((c.querySelector('.ec-chip-t') || c).childNodes)].map((n) => n.textContent.trim()).filter(Boolean).join(' '), label: c.getAttribute('aria-label') || '', warn: c.classList.contains('warn'), stage: c.dataset.stage }; });
     const refresh = () => page.evaluate(() => { const sh = window.__ecUI.shell; sh.state.tick += 10; sh.overlays.frame(); });
     // F1
     await page.evaluate(() => { const w = window.__ec.state.colony.world.weather; w.front = null; w.kind = 'clear'; });

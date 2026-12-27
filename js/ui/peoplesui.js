@@ -278,12 +278,12 @@ export function civCard(ctx, R, id, opt = {}) {
   const seat = (V.sites.find((x) => x.id === c.cap && x.civ === id) || V.sites.filter((x) => x.civ === id).sort((a, b) => V.days(a.x, a.y) - V.days(b.x, b.y) || a.id - b.id)[0]) || null;
   const nearest = V.sites.filter((x) => x.civ === id).sort((a, b) => V.days(a.x, a.y) - V.days(b.x, b.y) || a.id - b.id)[0] || seat;
   const card = h('section.ec-civ-card', { 'data-civ': String(id), 'data-role': liege ? 'liege' : 'civ', 'data-fac': fac,
-    style: { display: 'flex', flexDirection: 'column', gap: '6px', padding: '10px 12px', margin: '0 0 10px', border: '1px solid ' + (liege ? 'var(--brass-hi, #f0c86a)' : 'var(--line-soft, rgba(201,151,62,0.32))'), borderRadius: '6px', background: 'var(--surface-1, #2b2327)' } });
+    style: { display: 'flex', flexDirection: 'column', gap: '6px', padding: '10px 12px', margin: '0 0 10px' } });
   card.append(h('div', { style: { display: 'flex', alignItems: 'center', gap: '10px' } }, crestCanvas(c, 3),
     h('div', { style: { display: 'flex', flexDirection: 'column', minWidth: '0', flex: '1 1 auto' } },
       h('b', { text: civName(c), style: { fontSize: 'var(--fs-3, 16px)', overflowWrap: 'anywhere' } }),
       line(`${P.civSub(peopleWord(c.people), String(CIVKIND_WORDS[kindOf(c)] || '').toLowerCase())}${seat ? ' \u00b7 ' + WT.capital(R.tables.sites[seat.id].name).replace(/\.$/, '') : ''}`)),
-    h('span', { text: word, 'data-word': word, style: { flex: 'none', fontSize: 'var(--fs-1, 14px)', fontWeight: '650', padding: '2px 8px', borderRadius: '11px', color: war ? 'var(--bad-text, #ff8a7a)' : liege ? 'var(--brass-hi, #f0c86a)' : 'var(--dim, #d3c3a3)', border: '1px solid currentColor' } })));
+    h('span', { text: word, 'data-word': word, style: { flex: 'none', fontSize: 'var(--fs-1, 14px)', fontWeight: '650', padding: '2px 8px', borderRadius: '2px', color: war ? 'var(--bad-text, #ff8a7a)' : liege ? 'var(--brass-hi, #f0c86a)' : 'var(--dim, #d3c3a3)', border: '1px solid currentColor' } })));
   card.append(standingBar(g, standingWord(g)));
   card.append(h('div.ec-civ-ethic', { style: { display: 'flex', flexDirection: 'column', gap: '2px' } }, ...[E.strong, E.leans, E.none ? P.noEthic : null, E.refuses].filter(Boolean).map((x) => line(x))));
   card.append(line(P.oath(oathText(c.oath))));

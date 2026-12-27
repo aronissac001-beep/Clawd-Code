@@ -6,6 +6,8 @@
 //      tab per branch (v0.10 TREE, js/ui/techtree.js)
 //   R2 any technology reachable in 2 taps from the tab: its branch (1), then the technology (2) opens its own screen
 //   R3 a technology that needs another says which in words, and opening it teaches nothing
+//   R4 the look of the ages: a hold that already knows much opens in its own age at once and says nothing of it; Smithing
+//      learned in a running hold turns the screen to Forge, is told once, and the game runs on
 // Plus the 14.4 probe (no horizontal overflow, targets >= 44 pt, text >= 14 px, no console errors) on every screen.
 // Screenshots: tools/out/ui-phone/research-<vp>-<screen>.png. Exit 0 pass, 1 fail, 2 browser unavailable.
 import { writeFileSync, mkdirSync } from 'node:fs';
@@ -14,7 +16,7 @@ import { serve, ROOT } from './lib/static-server.mjs';
 import { launch, UNAVAILABLE } from './lib/browsers.mjs';
 
 const OUT = join(ROOT, 'tools', 'out', 'ui-phone');
-const NFLOWS = 3;
+const NFLOWS = 4;
 
 const PROBE = () => {
   const vis = (el) => { const r = el.getBoundingClientRect(); const cs = getComputedStyle(el); return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none' && +cs.opacity > 0.05 && r.bottom > 0 && r.right > 0 && r.top < innerHeight && r.left < innerWidth; };
@@ -61,7 +63,8 @@ const SETUP = async () => {
   await App.enter(App.foundNew('research-1', { aid: false }));
   const sh = window.__ecUI && window.__ecUI.shell; if (sh && sh.setSpeed) sh.setSpeed(0);
   const C = await import('/js/game/core/content.js'), T = await import('/js/ui/techtree.js');
-  return { branches: T.BRANCHES.map((id) => ({ id, techs: C.all('tech').filter((x) => x.branch === id).map((x) => x.id) })) };
+  const M = await import('/js/ui/modernui.js'), of = (x) => (M.MODERN_TECHS.includes(x.id) ? 'modern' : x.branch);   // the modern age has a column of its own
+  return { branches: T.branchesNow().map((id) => ({ id, techs: C.all('tech').filter((x) => of(x) === id).map((x) => x.id) })) };
 };
 
 async function runVp(browser, srv, which, vp) {
@@ -128,6 +131,32 @@ async function runVp(browser, srv, which, vp) {
   const after = await count();
   flow('R3', 'a technology that needs another says so in words; opening it teaches nothing', /Needs .* first/.test(words) && before === after, `"${words}"; known ${before} -> ${after}`);
 
+  // R4: an old hold opens in its age without a word (one age a viewport, all five over the eight); a new age is told once
+  const want = 1 + (vp.at % 5);
+  const age = await page.evaluate(async (want) => {
+    const App = await import('/js/ui/app.js'), R = await import('/js/game/colony/research.js'), wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    const told = [], root = document.documentElement;
+    const seen = new MutationObserver((l) => { for (const m of l) for (const n of m.addedNodes) if (n.isConnected && /A new age/.test(n.textContent || '')) told.push(n.textContent.trim()); });
+    seen.observe(document.body, { childList: true, subtree: true });
+    const open = async (name, techs) => { if (App.ui.shell) { App.ui.shell.destroy(); App.ui.shell = null; } const s = App.foundNew(name, { aid: false }); for (const id of techs) R.grantTech(s, id); await App.enter(s); await wait(900); return window.__ecUI.shell; };
+    const KNOWN = { 1: ['pottery'], 2: ['smithing'], 3: ['smithing', 'steel', 'glassblowing', 'coinage', 'lime'], 4: ['steam'], 5: ['steam', 'electricity'] };
+    await open('research-old', KNOWN[want]);
+    const old = { era: +root.dataset.era, told: told.length };
+    told.length = 0;
+    const sh = await open('research-new', []), first = +root.dataset.era;
+    if (sh.loop.host) return { old, skip: 'the sim runs in a worker' };
+    sh.setSpeed(1);
+    R.grantTech(sh.ctx.s, 'smithing');
+    await wait(1500);
+    const out = { old, first, era: +root.dataset.era, told: [...told], speed: sh.ui.speed };
+    await wait(1200);
+    out.after = told.length;
+    sh.setSpeed(0);
+    seen.disconnect();
+    return out;
+  }, want);
+  flow('R4', 'an old hold opens in its age without a word; a new age is told once and nothing pauses', age.old.era === want && !age.old.told && age.first === 1 && age.era === 2 && age.told.length === 1 && age.after === 1 && age.speed > 0, JSON.stringify({ want, ...age }));
+
   await bctx.close();
   return { vp: vp.name, flows, screens, problems: [...errs, ...problems] };
 }
@@ -139,7 +168,8 @@ export async function runResearchFlows({ which = 'webkit', only = null, viewport
   const srv = await serve(0);
   const rep = [];
   let nbad = 0;
-  for (const vp of viewports) {
+  for (const [at, v] of viewports.entries()) {
+    const vp = { ...v, at };
     if (only && !only.split(',').includes(vp.name)) continue;
     let r;
     try { r = await runVp(browser, srv, which, vp); } catch (e) { r = { vp: vp.name, flows: [], screens: [], problems: ['harness: ' + String(e && e.stack || e).slice(0, 400)] }; }

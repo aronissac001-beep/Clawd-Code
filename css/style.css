@@ -2400,32 +2400,32 @@ body.land .ec-rule-s { line-height: 48px; }
    ==================================================================================================================== */
 /* ---- the colours of each age: every rule above follows, because it takes its colours from these tokens ---- */
 :root[data-era="1"] {
-  --surface: #211915; --surface-2: #2a201a; --raised: #34271e; --raised-hi: #423225; --sel: #573e27; --ground-rgb: 30 22 18;
-  --brass: #c39a62; --brass-hi: #efcf9b; --ember: #f0964a; --amber: #f0a840; --brass-rgb: 190 152 100; --ember-rgb: 240 150 74; --hi-rgb: 255 232 190;
+  --surface: #1f1a18; --surface-2: #28211e; --raised: #332822; --raised-hi: #423329; --sel: #503923; --ground-rgb: 29 23 21;
+  --faint: #b4a893; --brass: #c9a472; --brass-hi: #efcf9b; --ember: #f0964a; --amber: #f0a840; --brass-rgb: 190 152 100; --ember-rgb: 240 150 74; --hi-rgb: 255 232 190;
   --primary-bg: linear-gradient(#e2b577, #bd8650); --primary-line: #ffe6b6; --edge: #17100d;
 }
 :root[data-era="2"] {
   --surface: #1b1a1f; --surface-2: #222128; --raised: #2c2b33; --raised-hi: #3a3944; --sel: #54301c; --ground-rgb: 24 23 28;
-  --brass: #e58a40; --brass-hi: #ffbe6e; --ember: #ff9a42; --amber: #ffae42; --brass-rgb: 142 144 160; --ember-rgb: 255 138 52; --hi-rgb: 226 228 240;
+  --brass: #e7914b; --brass-hi: #ffbe6e; --ember: #ff9a42; --amber: #ffae42; --brass-rgb: 142 144 160; --ember-rgb: 255 138 52; --hi-rgb: 226 228 240;
   --text: #f4eee6; --dim: #cbc6c8; --faint: #aaa6ad; --dim-rgb: 203 198 200;
   --primary-bg: linear-gradient(#ffb25a, #d8702c); --primary-line: #ffdc9a; --on-primary: #24120a; --edge: #0d0c11;
 }
 :root[data-era="3"] {
   --surface: #201f29; --surface-2: #282733; --raised: #31303f; --raised-hi: #403f52; --sel: #2a4180; --ground-rgb: 27 26 35;
-  --brass: #dca63c; --brass-hi: #f8d680; --ember: #f2a24a; --amber: #f3b545; --brass-rgb: 220 172 84; --ember-rgb: 242 170 84; --hi-rgb: 236 236 255;
-  --text: #f5f0e4; --dim: #d0cbd2; --faint: #aca8b6; --dim-rgb: 208 203 210;
+  --brass: #ddaa44; --brass-hi: #f8d680; --ember: #f2a24a; --amber: #f3b545; --brass-rgb: 220 172 84; --ember-rgb: 242 170 84; --hi-rgb: 236 236 255;
+  --text: #f5f0e4; --dim: #d0cbd2; --faint: #b4b1bd; --dim-rgb: 208 203 210;
   --primary-bg: linear-gradient(#f6d071, #cc9331); --primary-line: #fff2c0; --on-primary: #2a1c0c; --edge: #14121b;
 }
 :root[data-era="4"] {
-  --surface: #241a17; --surface-2: #2d211c; --raised: #3b2a21; --raised-hi: #4d382a; --sel: #6b3a22; --ground-rgb: 32 23 20;
-  --brass: #cf9640; --brass-hi: #f8dc96; --ember: #ef8a50; --amber: #f3b04a; --brass-rgb: 212 158 86; --ember-rgb: 238 146 88; --hi-rgb: 255 236 196;
-  --text: #f9f0de; --dim: #dac7aa; --faint: #b7a68f; --dim-rgb: 218 199 170;
+  --surface: #241a17; --surface-2: #2d211c; --raised: #3b2a21; --raised-hi: #48342a; --sel: #5f331e; --ground-rgb: 32 23 20;
+  --brass: #d4a153; --brass-hi: #f8dc96; --ember: #f0935e; --amber: #f3b04a; --brass-rgb: 212 158 86; --ember-rgb: 238 146 88; --hi-rgb: 255 236 196;
+  --text: #f9f0de; --dim: #dac7aa; --faint: #b8a891; --dim-rgb: 218 199 170;
   --primary-bg: linear-gradient(#f0ca6c, #bf8636); --primary-line: #ffecb6; --on-primary: #2a1a10; --edge: #160f0b;
 }
 :root[data-era="5"] {
   --surface: #122020; --surface-2: #182a29; --raised: #1f3735; --raised-hi: #2a4b47; --sel: #5a3c12; --ground-rgb: 15 27 27;
-  --brass: #86b6ae; --brass-hi: #ffdc90; --ember: #ffb55a; --amber: #ffc25a; --brass-rgb: 128 176 169; --ember-rgb: 255 196 104; --hi-rgb: 214 255 246;
-  --text: #eff7f0; --dim: #bcd1cc; --faint: #96b0ab; --dim-rgb: 188 209 204; --well: rgba(2, 8, 8, 0.42);
+  --brass: #90bcb4; --brass-hi: #ffdc90; --ember: #ffb55a; --amber: #ffc25a; --brass-rgb: 128 176 169; --ember-rgb: 255 196 104; --hi-rgb: 214 255 246;
+  --text: #eff7f0; --dim: #bcd1cc; --faint: #a1b8b3; --dim-rgb: 188 209 204; --well: rgba(2, 8, 8, 0.42);
   --primary-bg: linear-gradient(#ffdf94, #eda940); --primary-line: #fff4cc; --on-primary: #2a1c08; --edge: #050a0a;
 }
 /* a pixel frame has small corners: the soft radii of before would show the ground outside it */
@@ -2493,10 +2493,12 @@ body.land .ec-tab.on::before { width: 4px; height: auto; border-radius: 0; backg
 :root[data-ec-text="130"] body.land .ec-top .ec-clock-d .ec-season-name { display: none; } :root[data-ec-text="130"] body.land .ec-top .ec-clock-d .ec-season { display: grid; }
 :root[data-ec-text="115"] .ec-top .ec-sky .ec-chip-t, :root[data-ec-text="130"] .ec-top .ec-sky .ec-chip-t { font-size: 16px; line-height: 1.05; }
 .ec-top.t3 .ec-sky .ec-chip-t > span:not(:last-child) { display: none; }
-.ec-top.t4 .ec-sky .ec-chip-t { display: none; } .ec-top.ec-top.t4 .ec-sky { min-width: 38px; padding: 0 9px; } .ec-top.t5 .ec-dial { display: none; }
+.ec-top.t4 .ec-sky .ec-chip-t { display: none; } .ec-top.ec-top.t4 .ec-sky { min-width: 44px; padding: 0 12px; } .ec-top.t5 .ec-dial { display: none; }
 .ec-clock-h { font-size: var(--fs-3); font-weight: 700; color: var(--text); }
-.ec-top .ec-sky { flex: none; height: 38px; min-width: 0; padding: 0 8px 0 6px; gap: 5px; margin: 0; position: relative; }
-.ec-top .ec-sky::before { content: ""; position: absolute; inset: -3px 0; }   /* 44 pt for the finger, 38 to the eye */
+.ec-top .ec-sky { flex: none; height: 44px; min-width: 0; padding: 0 8px 0 6px; gap: 5px; margin: 0; position: relative; isolation: isolate; }
+:root[data-era] .ec-top .ec-sky.ec-sky { background: none; border-image: none; box-shadow: none; }   /* 44 pt for the finger; its plate below is 38 to the eye */
+.ec-top .ec-sky::before { content: ""; position: absolute; z-index: -1; inset: 2px -1px; border: 1px solid transparent; border-image: var(--fr) var(--px-e-btn-slice) / var(--px-e-btn-w) repeat; background: linear-gradient(rgba(0, 0, 0, 0.38), rgba(0, 0, 0, 0.22)), var(--surface-2); border-radius: 3px; box-shadow: 0 2px 0 rgba(0, 0, 0, 0.35); }
+:root[data-era="5"] .ec-top .ec-sky::before { background: #07100f; }
 .ec-top .ec-sky .ic { color: var(--brass-hi); width: 18px; height: 18px; }
 .ec-top .ec-sky .ec-chip-t { display: flex; flex-direction: column; align-items: flex-start; text-align: left; line-height: 1.12; font-size: var(--fs-1); font-weight: 500; color: var(--text); }
 .ec-top .ec-sky .ec-chip-t b { font-weight: 700; color: var(--dim); }
@@ -2656,6 +2658,160 @@ body.land .ec-chead-mood { flex: 1; min-width: 120px; }
 .ec-switch { background: var(--well); box-shadow: 0 0 0 2px var(--edge), 0 0 0 3px rgb(var(--brass-rgb) / 0.5), inset 0 4px 0 rgba(0, 0, 0, 0.35); }
 .ec-switch i { background: linear-gradient(rgba(255, 255, 255, 0.35) 0 2px, transparent 2px calc(100% - 3px), rgba(0, 0, 0, 0.3) calc(100% - 3px)), var(--dim); }
 .ec-swrow[aria-checked="true"] .ec-switch i { background: linear-gradient(rgba(255, 255, 255, 0.45) 0 2px, transparent 2px calc(100% - 3px), rgba(0, 0, 0, 0.3) calc(100% - 3px)), var(--brass-hi); }
+
+/* ====================================================================================================================
+   ONE SYSTEM FOR EVERY SHEET. What can be tapped wears the age's bright frame; what is only read lies on a dim one; art,
+   numbers in a row and text fields lie in a sunken well. A gold frame marks the one card that matters. The rules above
+   give each part its place and size; these give it its stuff, so a new part joins by naming its class here.
+   ==================================================================================================================== */
+/* ---- picture tabs in the head row: Build, Mark, Hold, People and World alike (the lit tab says what the title would) ---- */
+.ec-panel[data-panel="mark"] .ec-panel-head { min-height: 62px; margin: 0 0 -62px; justify-content: flex-end; }
+.ec-panel[data-panel="mark"] .ec-panel-head h2, .ec-sheet.main:has(> .ec-strip.pics) .ec-crumbs { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.ec-panel[data-panel="mark"] .ec-head-r, .ec-sheet.main:has(> .ec-strip.pics) .ec-head-r { margin-left: auto; }
+.ec-sheet.main:has(> .ec-strip.pics) .ec-sheet-head, body.land .ec-sheet.main:has(> .ec-strip.pics) .ec-sheet-head { min-height: 62px; padding-top: 0; }
+:root body .ec-strip.pics, :root body.land .ec-sheet.main > .ec-strip.pics {
+  position: relative; z-index: 2; display: flex; flex-wrap: nowrap; flex: none; height: 62px; margin: -62px 96px 4px -4px; padding: 5px 0; gap: 0; overflow-x: auto; background: var(--surface); box-shadow: none; border-radius: 0;
+}
+:root body .ec-panel[data-panel="mark"] .ec-strip.pics { position: sticky; top: 0; margin: 0 92px 4px -4px; }
+:root body .ec-strip.pics > .ec-strip-tab { flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; height: 52px; min-width: 60px; padding: 3px 9px 2px; font-size: var(--fs-1); line-height: 1.15; }
+:root body .ec-strip.pics > .ec-strip-tab .ic { display: block; width: 24px; height: 24px; color: var(--brass-hi); opacity: 0.8; }
+:root body .ec-strip.pics > .ec-strip-tab.on .ic { opacity: 1; }
+:root body.land .ec-strip.pics > .ec-strip-tab { min-width: 54px; padding: 3px 6px 2px; }
+body:not(.land) .ec-panel[data-panel="mark"] { height: var(--detent-mid); max-height: calc(100% - var(--sa-t) - var(--top) - var(--bar) - var(--sa-b)); }
+body.land .ec-panel[data-panel="mark"] { padding-left: 6px; padding-right: 8px; }
+.ec-strip:not(.pics) { margin-top: 0; }
+
+/* ---- the cards of Mark: the sign on its shelf, the name, and what it is for in two or three words ---- */
+.ec-grid > .ec-card.ec-bc:not(.ec-bt) { gap: 8px; min-height: 54px; padding: 4px 6px 4px 4px; background: linear-gradient(var(--raised-hi), var(--raised) 60%); }
+.ec-grid > .ec-card.ec-bc:not(.ec-bt) .ec-bc-art { width: 44px; height: 44px; border-radius: 2px;
+  background: linear-gradient(transparent calc(100% - 4px), rgb(var(--brass-rgb) / 0.42) calc(100% - 4px) calc(100% - 2px), rgba(0, 0, 0, 0.45) calc(100% - 2px)), radial-gradient(ellipse at 50% 92%, rgb(var(--ember-rgb) / 0.2), transparent 66%), var(--well); }
+.ec-grid > .ec-card.ec-bc:not(.ec-bt) .ec-bc-art .ic { width: 32px; height: 32px; margin-top: -4px; }
+.ec-grid > .ec-card.ec-bc:not(.ec-bt) .ec-card-n { font-size: var(--fs-2); line-height: 1.15; }
+.ec-grid > .ec-card.ec-bc:not(.ec-bt) :is(.ec-card-sub, .ec-card-why) { font-weight: 500; line-height: 1.18; } .ec-grid > .ec-card.ec-bc:not(.ec-bt) .ec-card-sub { color: var(--dim); }
+.ec-grid > .ec-card.ec-bc.locked:not(.ec-bt) { background: var(--surface-2); }
+.ec-grid > .ec-card.ec-bc.on:not(.ec-bt) { background: var(--sel); }
+/* sideways: three in a row, the sign over the name; the tool says the rest once it is in the hand */
+body.land .ec-panel[data-panel="mark"] .ec-grid:has(> .ec-card.ec-bc) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+:root:is([data-ec-text="115"], [data-ec-text="130"]) body.land .ec-panel[data-panel="mark"] .ec-grid:has(> .ec-card.ec-bc) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+body.land .ec-panel[data-panel="mark"] .ec-grid > .ec-card.ec-bc:not(.ec-bt) { flex-direction: column; justify-content: flex-start; gap: 3px; min-height: 74px; padding: 4px 3px; }
+body.land .ec-panel[data-panel="mark"] .ec-grid > .ec-card.ec-bc:not(.ec-bt) .ec-bc-art { width: 100%; height: 42px; }
+body.land .ec-panel[data-panel="mark"] .ec-grid > .ec-card.ec-bc:not(.ec-bt) .ec-bc-t { flex: none; text-align: center; }
+body.land .ec-panel[data-panel="mark"] .ec-grid > .ec-card.ec-bc:not(.ec-bt) .ec-card-n { font-size: var(--fs-1); overflow-wrap: normal; }
+body.land .ec-panel[data-panel="mark"] .ec-grid > .ec-card.ec-bc:not(.ec-bt) .ec-card-sub { display: none; }
+/* Build sideways: two whole rows stand under the tabs */
+body.land .ec-bt .ec-bc-art { height: 46px; } body.land .ec-card.ec-bt { min-height: 88px; }
+body.land .ec-bt .ec-bc-t { padding: 2px 0 1px; gap: 0; } body.land .ec-bt .ec-costs { min-height: 20px; }
+body.land .ec-bgrid.ec-bgrid2:has(> .ec-bt .room) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.ec-bt .ec-bc-art.room + .ec-bc-t { justify-content: flex-start; }
+
+/* ---- what can be tapped: the bright frame ---- */
+:root :is(.ec-ov-pick button, .ec-ux2-seg button, .ec-rule-tab, .ec-gol2-pin, .ec-med-q, .ec-mood-row, .ec-mood-banner, .ec-cav-row, .ec-tt-node, .ec-gd-chip, .ec-gem-pick, .ec-mech-c, .ec-alch-fx, .ec-alch-way, .ec-alch-slot, .ec-alch-pm, .ec-alch-opt, .ec-alch-choice, .ec-alch-use, .ec-mil2-raise, .ec-hour, .ec-cav-item.link, .ec-later, .ec-guide-chip, .ec-rule-p) { --fr: var(--px-e-btn); }
+:root :is(.ec-ux2-seg button, .ec-rule-tab, .ec-gol2-pin, .ec-gd-chip, .ec-mech-c, .ec-alch-way, .ec-alch-slot, .ec-alch-opt, .ec-alch-row, .ec-rule-p, .ec-hour).on, :root .ec-tt-node.known, :root .ec-gd-chip[aria-pressed="true"] { --fr: var(--px-e-btn-on); }
+:root :is(.ec-mech-c.fix, .ec-tt-node.learning) { --fr: var(--px-e-btn-go); }
+:root :is(.ec-mil2-raise, .ec-mech-c.bad) { --fr: var(--px-e-btn-bad); }
+:root[data-era] :is(.ec-ov-pick button, .ec-ux2-seg button, .ec-rule-tab, .ec-gol2-pin, .ec-med-q, .ec-mood-row, .ec-mood-banner, .ec-cav-row, .ec-tt-node, .ec-gd-chip, .ec-gem-pick, .ec-mech-c, .ec-alch-fx, .ec-alch-way, .ec-alch-slot, .ec-alch-pm, .ec-alch-opt, .ec-alch-row.on, .ec-alch-choice, .ec-alch-use, .ec-mil2-raise, .ec-hour, .ec-cav-item.link, .ec-later, .ec-rule-p) {
+  border: 1px solid transparent; border-image: var(--fr) var(--px-e-btn-slice) / var(--px-e-btn-w) repeat; border-radius: 3px; box-shadow: none;
+}
+:root[data-era] :is(.ec-gol2-pin, .ec-med-q, .ec-mood-row, .ec-mood-banner, .ec-cav-row, .ec-gd-chip, .ec-mech-c, .ec-alch-fx, .ec-alch-way, .ec-alch-slot, .ec-alch-pm, .ec-alch-opt, .ec-alch-choice, .ec-alch-use, .ec-rule-tab, .ec-ux2-seg button, .ec-ov-pick button, .ec-cav-item.link):not(.on) { background: linear-gradient(var(--raised-hi), var(--raised) 60%); }
+:root[data-era] :is(.ec-gol2-pin, .ec-gd-chip, .ec-mech-c, .ec-alch-way, .ec-alch-slot, .ec-alch-opt, .ec-rule-tab, .ec-ux2-seg button, .ec-ov-pick button).on { background: var(--sel); color: var(--brass-hi); }
+:root[data-era] .ec-mech-c.fix:not(.on) { background: var(--primary-bg); color: var(--on-primary); }
+:root[data-era] .ec-later { background: var(--surface-2); }
+:root[data-era] .ec-gem-pick { background: var(--surface-2); color: var(--text); }
+/* a segment without its frame is a word in a groove */
+.ec-strip:not(.pics), .ec-seg, .ec-mech-seg { border-radius: 2px; background: var(--well); box-shadow: inset 0 2px 0 rgba(0, 0, 0, 0.35), 0 1px 0 rgb(var(--hi-rgb) / 0.06); }
+:root[data-era] .ec-mech-seg .ec-mech-c:not(.on) { border-image: none; background: none; }
+/* the step buttons - and + stand together with their number in one groove */
+.ec-mech-step { border-radius: 2px; box-shadow: inset 0 2px 0 rgba(0, 0, 0, 0.35); }
+
+/* ---- what is only read: the dim frame ---- */
+:root[data-era] :is(div.ec-tile, .ec-tt-card, .ec-tt-read, .ec-ore-dep, .ec-ore-cell, .ec-area-card, .ec-fsh2-body, .ec-med-card, .ec-mood-card, .ec-rule, .ec-alch-card, .ec-talk-line, .ec-cav-item:not(.link), .ec-letter-from, .ec-menu-group, .ec-gd-fact, .ec-attr, .ec-trd-facts > div, .ec-office, .ec-demands, .ec-civ-card, .ec-laws[data-laws], .ec-empty, .ec-tip-pop, .ec-cover) {
+  border: 1px solid transparent; border-image: var(--px-e-card) var(--px-e-card-slice) / var(--px-e-card-w) repeat; border-radius: 3px; background: var(--surface-2); box-shadow: none;
+}
+:root[data-era] .ec-hero {
+  border: 1px solid transparent; border-image: var(--px-e-card) var(--px-e-card-slice) / var(--px-e-card-w) repeat; border-radius: 3px; box-shadow: none;
+  background: radial-gradient(ellipse at 0% 0%, rgb(var(--ember-rgb) / 0.13), transparent 62%), var(--surface-2);
+}
+:root[data-era] div.ec-tile { padding: 8px 10px; }
+:root[data-era] body.land .ec-tiles.ec-tiles-4 .ec-tile { padding: 8px 3px 6px 6px; }
+body.land .ec-tiles.ec-tiles-4 .ec-tile-v:not(.txt) { font-size: 18px; letter-spacing: -0.01em; }   /* four across: a number is never cut */
+:root[data-era] div.ec-tile.bad { border-image-source: var(--px-e-btn-bad); }
+:root[data-era] :is(.ec-ore-dep.miss, .ec-alch-card.untried) { opacity: 1; background: transparent; }
+:root[data-era] .ec-empty { background: radial-gradient(ellipse at 50% 0%, rgb(var(--ember-rgb) / 0.09), transparent 70%), var(--surface-2); }
+.ec-empty-ic { border-radius: 2px; border: 0; box-shadow: inset 0 2px 0 rgba(0, 0, 0, 0.35); }
+/* the one that matters: what brings the next step */
+:root[data-era] :is(.ec-tt-tier, .ec-wsh2-mw) {
+  border: 1px solid transparent; border-image: var(--px-e-btn-on) var(--px-e-btn-slice) / var(--px-e-btn-w) repeat; border-radius: 3px; box-shadow: none;
+  background: radial-gradient(ellipse at 0% 50%, rgb(var(--ember-rgb) / 0.14), transparent 60%), linear-gradient(color-mix(in srgb, var(--sel) 48%, var(--surface-2)), var(--surface-2));
+}
+:root[data-era] .ec-nemcard { border: 1px solid transparent; border-image: var(--px-e-btn-bad) var(--px-e-btn-slice) / var(--px-e-btn-w) repeat; border-radius: 3px; }
+:root[data-era] :is(.ec-mech-why, .ec-rule-why) { border: 1px solid transparent; border-image: var(--px-e-btn-warn) var(--px-e-btn-slice) / var(--px-e-btn-w) repeat; border-radius: 3px; }
+
+/* ---- sunken wells: pictures, text fields, the note a "?" opens ---- */
+.ec-irow-art, .ec-hero-art, .ec-tt-pic, .ec-menu-ic, .ec-peek-ic.ec-peek-art, .ec-gd-art, .ec-mech-fig, .ec-alch-fig, .ec-trade-art, .ec-bcard .ec-card-ic.ec-bcard-art, .ec-sheet-intro, .ec-alch-intro {
+  border: 0; border-radius: 2px; background: var(--well); box-shadow: inset 0 2px 0 rgba(0, 0, 0, 0.35), 0 1px 0 rgb(var(--hi-rgb) / 0.06);
+}
+.ec-ore-art { border: 0; border-radius: 2px; box-shadow: 0 0 0 2px var(--edge); }
+.ec-gd-search, .ec-copybox, .ec-input {
+  border: 1px solid rgb(var(--brass-rgb) / 0.5); border-radius: 2px; background: var(--well); box-shadow: inset 0 2px 0 rgba(0, 0, 0, 0.4), inset 0 0 0 1px var(--edge); color: var(--text);
+}
+.ec-note.ec-why { border-radius: 0; }
+
+/* ---- headings: the big ones with their sign in a well, the small ones with the age's boss before the word ---- */
+.ec-sh, .ec-sub.ec-banner { border-radius: 0; }
+.ec-sub.ec-banner { min-height: 36px; margin: 14px 0 8px; padding-right: 0; }
+.ec-banner-ic { width: 36px; height: 36px; }
+.ec-sub.ec-banner, .ec-sh-t { font-size: var(--fs-1); }
+.ec-sub.ec-banner::after { height: var(--px-e-boss-h, 8px); background: var(--px-e-boss) 0 50% / var(--px-e-boss-w) var(--px-e-boss-h) no-repeat, var(--px-e-rule) 6px 50% / var(--px-e-rule-w) var(--px-e-rule-h) repeat-x; }
+.ec-sub:not(.ec-banner) { min-height: 26px; padding: 0; border: 0; border-radius: 0; background: none; }
+.ec-sub:not(.ec-banner)::before { width: var(--px-e-boss-w, 8px); height: var(--px-e-boss-h, 8px); background: var(--px-e-boss) 0 0 / 100% 100% no-repeat; transform: none; box-shadow: none; }
+.ec-sub:not(.ec-banner)::after { height: var(--px-e-rule-h, 4px); background: var(--px-e-rule) 0 0 / var(--px-e-rule-w) var(--px-e-rule-h) repeat-x; opacity: 0.6; }
+.ec-sh-n { color: var(--brass-hi); background: var(--well); border-radius: 2px; box-shadow: inset 0 0 0 1px rgb(var(--brass-rgb) / 0.45); }
+
+/* ---- bars: one sunken track with a lit fill in two flat steps ---- */
+.ec-tt-bar, .ec-mech-bar, .ec-gol2-bar, .ec-deadline, .ec-flow-tank, .ec-tav-bar { height: 8px; border: 0; border-radius: 0; background: rgba(0, 0, 0, 0.45); box-shadow: 0 0 0 2px var(--edge), 0 0 0 3px rgb(var(--brass-rgb) / 0.35); overflow: visible; }
+.ec-flow-tank { height: 10px; }
+.ec-wbar, .ec-skill-pg { border-radius: 0; background: rgba(0, 0, 0, 0.45); }
+.ec-tt-bar i, .ec-mech-bar i, .ec-gol2-bar i, .ec-flow-tank i, .ec-deadline i, .ec-tav-bar i { display: block; height: 100%; border-radius: 0; }
+.ec-tt-bar i, .ec-gol2-bar i, .ec-tav-bar i { background: linear-gradient(rgba(255, 255, 255, 0.34) 0 2px, transparent 2px calc(100% - 2px), rgba(0, 0, 0, 0.28) calc(100% - 2px)), var(--ember); }
+/* a mood is one colour, the colour of its word: green, amber, red */
+.ec-moodbar i { background: var(--fill, var(--good)); } .ec-moodbar.warn { --fill: var(--warn); } .ec-moodbar.bad { --fill: var(--bad); }
+.ec-meter i, .ec-moodbar i { box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.28), inset 0 -2px 0 rgba(0, 0, 0, 0.25); }
+.ec-meter.good i { background: var(--good); } .ec-meter.warn i { background: var(--warn); } .ec-meter.bad i { background: var(--bad); } .ec-meter.brass i { background: var(--ember); }
+
+/* ---- words on a small plate: square, one pixel of line ---- */
+.ec-pill, .ec-tag, .ec-best, .ec-tier, .ec-alch-need, .ec-alch-state, .ec-trd-chip, .ec-eco2-trend { border-radius: 2px; }
+
+/* ---- the work table and the hours: cells of the age ---- */
+.ec-wcell { border: 1px solid rgb(var(--brass-rgb) / 0.28); border-radius: 2px; background: linear-gradient(var(--raised), var(--surface-2)); box-shadow: inset 0 0 0 1px var(--edge); }
+.ec-wcell.p1 { background: color-mix(in srgb, var(--sel) 70%, var(--surface-2)); border-color: rgb(var(--brass-rgb) / 0.75); }
+.ec-wcell.off { background: repeating-linear-gradient(135deg, rgba(0, 0, 0, 0.28) 0 4px, transparent 4px 8px); border-color: rgb(var(--brass-rgb) / 0.14); }
+.ec-wh { border-radius: 2px; } .ec-wh.on { background: var(--sel); }
+.ec-sched { height: 16px; gap: 0; border-radius: 0; box-shadow: 0 0 0 2px var(--edge), 0 0 0 3px rgb(var(--brass-rgb) / 0.35); }
+.ec-sched i { box-shadow: inset 1px 0 0 rgba(0, 0, 0, 0.35), inset 0 2px 0 rgba(255, 255, 255, 0.16), inset 0 -2px 0 rgba(0, 0, 0, 0.22); }
+.ec-sched-key i { border-radius: 0; box-shadow: 0 0 0 1px var(--edge), inset 0 2px 0 rgba(255, 255, 255, 0.16); }
+.sleep, .ec-seg-b.on.ec-brush-sleep { background: #41539a; } .work, .ec-seg-b.on.ec-brush-work { background: #96682a; } .joy, .ec-seg-b.on.ec-brush-joy { background: #43803f; } .any, .ec-seg-b.on.ec-brush-any { background: #5f5a68; }
+
+/* ---- the technology tree ---- */
+:root[data-era] .ec-tt-node { background: linear-gradient(var(--raised-hi), var(--raised) 60%); }
+:root[data-era] .ec-tt-node.known { background: color-mix(in srgb, var(--sel) 78%, var(--surface-2)); }
+:root[data-era] .ec-tt-node.needs { border: 1px dashed var(--line-soft); border-image: none; background: transparent; }
+:root[data-era] .ec-tt-node.open { box-shadow: 0 0 0 1px var(--text); }
+
+/* ---- what lies on the map: a plate of the age, no more than it needs ---- */
+:root[data-era] :is(.ec-hint, .ec-ov-legend, .ec-lv-plate, .ec-lv-bubble, .ec-guide-chip, .ec-ledger.small, .ec-wmap-season) {
+  border: 1px solid transparent; border-image: var(--px-e-btn) var(--px-e-btn-slice) / var(--px-e-btn-w) repeat; border-radius: 3px; background: rgb(var(--ground-rgb) / 0.95); box-shadow: 0 2px 0 rgba(0, 0, 0, 0.35);
+}
+.ec-ov-sw i { border-radius: 0; border: 0; box-shadow: 0 0 0 1px var(--edge), inset 0 2px 0 rgba(255, 255, 255, 0.22), inset 0 -2px 0 rgba(0, 0, 0, 0.25); }
+.ec-ctx-i { border-radius: 0; }
+.ec-hint { padding: 5px 14px; }
+/* a tool's row is a bar like the main one: a word under a sign, and only what is on wears a frame */
+:root[data-era] :is(.ec-tchips.tight, body.land .ec-tchips) .ec-tchip:not(.on) { border-image: none; background: none; }
+.ec-tchips.tighter .ec-tchip.on { padding: 0 5px; }
+body.land .ec-tchips:not(.ec-chipset) > .ec-tchip.on { width: 62px; max-width: 62px; margin-left: -3px; margin-right: -3px; letter-spacing: -0.035em; }   /* sideways: the frame stands clear of the longest word */
+:root[data-era] .ec-alert-more { border: 2px solid color-mix(in srgb, var(--brass) 72%, var(--surface)); border-image: none; border-radius: 14px; }
+.ec-lv-tick { border: 2px solid color-mix(in srgb, var(--brass) 72%, var(--surface)); border-radius: 14px; }
+/* while a tool's own rows or its levels stand at the foot of the map, the lit pause button says it alone */
+body.tooling:not(.land):is(.has-lvrow, :has(.ec-lv-ghost:not([hidden]))) .ec-paused-tag { display: none; }
 
 /* what floats over the map is round (portraits in their mood ring, buttons, the level pill), in the age's own colours */
 :root[data-era] .ec-rail .ec-portrait, :root[data-era] .ec-rail .ec-portrait.has-fig { border-radius: 50%; box-shadow: 0 2px 0 rgba(0, 0, 0, 0.35); }

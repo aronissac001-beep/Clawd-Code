@@ -131,7 +131,7 @@ const RUIN_TABS = [
   { id: 'leave', label: $t('shell.leave'), icon: 'back' },
 ];
 const PANEL_TITLE = { build: $t('shell.build'), orders: $t('shell.orders'), zones: $t('shell.zones'), mark: $t('shell.markOrdersZones') };
-const MARK_SEGS = [['orders', $t('shell.orders')], ['zones', $t('shell.zones')]];
+const MARK_SEGS = [['orders', $t('shell.orders'), 'pick'], ['zones', $t('shell.zones'), 'region']];
 const CLOTH = ['#8a4a3a', '#3f5f8a', '#5f7a3a', '#7a5a2a', '#6a3f7a', '#2f6f6a', '#8a6f3a', '#5a5a66'];
 const SKIN = ['#f1d2b0', '#e2b98f', '#c99a6e', '#a8774f', '#7e5536', '#5a3b26'];
 
@@ -623,10 +623,11 @@ export function mountShell(root, api) {
     const zones = id === 'zones' || (id === 'mark' && ui.markSeg === 'zones');
     panel.append(panelHead(zones && ui.zonesState.pick ? $t('shell.stockpile') : PANEL_TITLE[id]));
     if (id === 'mark') {
-      // Mark (8.1): Orders and Zones, two segments of one panel; both are drag tools that stay armed until Done
-      const seg = h('div.ec-seg', { role: 'radiogroup', 'aria-label': $t('shell.mark') });
-      for (const [v, label] of MARK_SEGS) {
-        const b = h('button.ec-seg-b' + (ui.markSeg === v ? '.on' : ''), { type: 'button', role: 'radio', 'aria-checked': ui.markSeg === v ? 'true' : 'false', 'data-act': 'mark-' + v, text: label });
+      // Mark (8.1): Orders and Zones, two picture tabs in the head row, as in Build; both are drag tools that stay armed until Done
+      const seg = h('div.ec-strip.pics', { role: 'radiogroup', 'aria-label': $t('shell.mark') });
+      for (const [v, label, ic] of MARK_SEGS) {
+        const b = h('button.ec-strip-tab' + (ui.markSeg === v ? '.on' : ''), { type: 'button', role: 'radio', 'aria-checked': ui.markSeg === v ? 'true' : 'false', 'data-act': 'mark-' + v },
+          h('span', { html: icon(ic), 'aria-hidden': 'true' }), h('span', { text: label }));
         onTap(b, () => { if (ui.markSeg === v) return; ui.markSeg = v; ui.zonesState.pick = false; renderPanel(); updateSelOverlay(); });
         seg.append(b);
       }
