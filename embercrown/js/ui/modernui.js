@@ -21,13 +21,13 @@
 // t-keys: modern.*
 import { h, onTap, icon } from './kit.js';
 import { t, has, list } from './strings.js';
-import { TILE, W, H, PLANE, TER, TER_FLOOR, TER_WATER, getBit } from '../game/core/grid.js';
+import { TILE, W, H, PLANE, TER, TER_FLOOR, TER_WATER, TER_UP, TER_DOWN, getBit } from '../game/core/grid.js';
 import { BUS } from '../game/core/bus.js';
 import { structDef, hasFlag, def, sizeOf } from '../game/core/content.js';
 import { ELECTRIC, MOTOR, ORDERS } from '../data/modern.js';
 import { CHEM as CHEM_N } from '../data/alchemy.js';
 import { footprint, netOf, isCarrier, accepts, POWER_ROW } from '../game/world/power.js';
-import { roomInfo } from '../game/world/rooms.js';
+import { roomInfo, roomById } from '../game/world/rooms.js';
 import { ghost, sumNeeds } from '../game/tools/place.js';
 import { stampPlan, stampCommand } from '../game/tools/stamp.js';
 import { levelText } from '../game/tools/levels.js';
@@ -183,10 +183,22 @@ function sayWhy(ctx, b, w) {
 }
 /** Is a canister of `key` on a bench's list? */
 const making = (s, key) => s.bld.some((x) => x && x.bills && x.bills.some((l) => l && l.ingredients && l.ingredients.mix === key && l.recipe === 'mix_canister'));
-/** The canister it waits for is not in the hold: { key, text, fix } or null. */
+const STUCK = Object.freeze({ way: 'modern.why.canWay', can: 'modern.why.canCan', kept: 'modern.why.canKept', who: 'modern.why.canWho' });
+/** Why the canister that lies in the hold does not come: a sentence, with a button where one helps. */
+function stuckWhy(ctx, key, how) {
+  const s = ctx.s, it = s.items.find((x) => x && x.k === 'canister' && x.n > 0 && MIX.mixOf(x) === key);
+  const fix = how === 'who' ? { id: 'work', label: t('modern.fix.work'), run: () => ctx.openColony(t('shell.work')) }
+    : how === 'kept' ? { id: 'allow', label: t('modern.fix.allow'), run: () => ctx.send({ t: 'forbid', ids: s.items.filter((x) => x && x.f && x.k === 'canister' && MIX.mixOf(x) === key).map((x) => x.id), on: false }, t('peek.allowed'), false, () => again(ctx)) }
+      : how === 'can' && it ? { id: 'see', label: t('modern.fix.see', { name: t('modern.can.word') }), run: () => showTile(ctx, it) } : null;
+  return { key: 'can', text: t(STUCK[how], { mix: low(mixName(key)) }), fix };
+}
+/** Bring a stack into view, on its level. */
+function showTile(ctx, it) { if (ctx.deep && ctx.setLevel) ctx.setLevel(it.z | 0); ctx.select({ kind: 'item', id: it.id, x: it.x, y: it.y, z: it.z | 0 }); ctx.centerOn((it.x + 0.5) * T, (it.y + 0.5) * T); }
+/** The canister it waits for is not in the hold, or lies there and does not come: { key, text, fix } or null. */
 function canWhy(ctx, b) {
-  const s = ctx.s, key = ask(M, 'wantOf', s, b);
-  if (key && !inStock(s, key)) {
+  const s = ctx.s, key = ask(M, 'wantOf', s, b), how = key ? ask(M, 'loadStuck', s, b) : null;
+  if (how) return stuckWhy(ctx, key, how);
+  if (key && !inStock(s, key) && !ask(M, 'beingLoaded', s, b)) {
     const bench = ALCH.benchFor(s), v = ALCH.mixView(s, key, 'machine'), going = making(s, key);
     return { key: 'can', text: t(going ? 'modern.why.canBeing' : 'modern.why.can', { mix: low(mixName(key)) }), fix: going || !v ? null : bench ? { id: 'make', label: t('modern.can.make'), run: () => { ALCH.addMixBill(ctx, bench, key, 'machine', 2, false, v); again(ctx); } } : modernFix(ctx, b, 'alchemist') };
   }
@@ -285,9 +297,9 @@ const keepOf = (s, b) => { const l = loadOf(s, b); if (l && l.keep !== undefined
 function canisterRow(ctx, b) {
   const s = ctx.s;
   if (!loadsFor(s, b).length) return null;
-  const l = loadOf(s, b), next = ask(M, 'wantOf', s, b), key = l ? l.key : next, got = next && inStock(s, next);
+  const l = loadOf(s, b), next = ask(M, 'wantOf', s, b), key = l ? l.key : next, got = next && (inStock(s, next) || ask(M, 'beingLoaded', s, b)), stuck = next ? ask(M, 'loadStuck', s, b) : null;
   const name = key ? mixName(key) : t('modern.can.none');
-  const sub = !key ? t('modern.can.sub') : next ? t(l ? 'modern.can.next' : got ? 'modern.can.coming' : making(s, next) ? 'modern.can.being' : 'modern.can.waits', { mix: low(mixName(next)) }) : l.left < 0 ? t('modern.can.sealed') : b.def === 'sprayer' ? t(keepOf(s, b) ? 'modern.can.spraysKept' : 'modern.can.sprays', { n: l.left }) : t(keepOf(s, b) ? 'modern.can.leftKept' : 'modern.can.left', { n: l.pct });
+  const sub = !key ? t('modern.can.sub') : stuck ? t('modern.can.stuck.' + stuck) : next ? t(l ? 'modern.can.next' : got ? 'modern.can.coming' : making(s, next) ? 'modern.can.being' : 'modern.can.waits', { mix: low(mixName(next)) }) : l.left < 0 ? t('modern.can.sealed') : b.def === 'sprayer' ? t(keepOf(s, b) ? 'modern.can.spraysKept' : 'modern.can.sprays', { n: l.left }) : t(keepOf(s, b) ? 'modern.can.leftKept' : 'modern.can.left', { n: l.pct });
   const row = h('button.ec-alch-choice.ec-mod-can', { type: 'button', 'data-act': 'modern-can', 'aria-label': `${t('modern.can')} ${name}. ${sub}` }, h('span.ec-alch-pic', null, key ? ALCH.mixPic(key, 'machine', 32) : h('span', { html: icon('plus') })),
     h('span.ec-alch-ot', null, h('b', null, h('span', { text: t('modern.can') + ' ' }), h('em', { text: name })), h('span', { text: sub })), h('span.ec-irow-chev', { html: icon('chev'), 'aria-hidden': 'true' }));
   onTap(row, () => openCanister(ctx, b));
@@ -296,7 +308,8 @@ function canisterRow(ctx, b) {
 /** The picker: in stock, then what the book can make; 'Keep it loaded' above. */
 export function openCanister(ctx, b) {
   const s = ctx.s, cur = loadOf(s, b), fits = loadsFor(s, b), keep = { v: keepOf(s, b) };
-  const send = (key) => ctx.send({ t: 'load', id: b.id, key, keep: keep.v }, key ? t(inStock(s, key) ? 'modern.did.load' : 'modern.did.loadWait', { mix: low(mixName(key)) }) : t('modern.did.unload'));
+  const said = (key) => { const how = ask(M, 'loadStuck', s, b, key); return t(how ? STUCK[how] : inStock(s, key) ? 'modern.did.load' : 'modern.did.loadWait', { mix: low(mixName(key)) }); };
+  const send = (key) => ctx.send({ t: 'load', id: b.id, key, keep: keep.v }, key ? said(key) : t('modern.did.unload'));
   ALCH.openMixPicker(ctx, { title: t('modern.can.title', { name: low(nameOf(b)) }), way: 'machine', cur: cur ? cur.key : null, none: t('modern.can.none'), noneSub: '', fits: (key) => !ask(MIX, 'whyNot', 'canister', key, b),
     say: (v) => { const f = fits.find((x) => v.effects.some((e) => e.id === x.aspect)); return f && f.why ? cap(f.why) : null; },
     extra: () => {
@@ -749,7 +762,20 @@ function planGrow(s, z, tile) {
   const both = (g) => nearestRect(at[0], at[1], 6, 5, g(test(false)), R) || nearestRect(at[0], at[1], 5, 6, g(test(true)), R);
   return (!tile && both((q) => outOfRooms(s, z, q))) || both((q) => q) || bad(t('modern.su.noRoom'));
 }
-/** Gas trap: a sprayer in the room foes come in by, a desk near by to set it off. */
+/** What a trap may be planned in unasked: a hall or corridor first, else a room people only work or meet in. Never a store, a kitchen or a room
+ *  people sleep, eat from or lie ill in (a tap may still put one there). */
+const TRAP_ROOMS = Object.freeze({ hall: 0, workshop: 1, tavern: 1, dining: 1, temple: 1, tomb: 1 });
+/** Does room `id` lead on: a second door to another room, or stairs or a ramp? */
+function leadsOn(s, id, not, z) {
+  const R0 = s.rt.room, r = roomById(s, id);
+  if (!r) return false;
+  for (let y = r.y0; y <= r.y1; y++) for (let x = r.x0; x <= r.x1; x++) { const i = vox(x, y, z), q = s.L.terrain[i]; if (R0[i] === id && (TER_UP[q] || TER_DOWN[q])) return true; }
+  return s.bld.some((b) => {
+    if (!b || b === not || b.st !== 'done' || (b.z | 0) !== z || !hasFlag(structDef(b.def), 'door')) return false;
+    const to = SIDES.map(([, dx, dy]) => (inMap(b.x + dx, b.y + dy) ? R0[vox(b.x + dx, b.y + dy, z)] | 0 : 0));
+    return to.includes(id) && to.some((k) => k > 0 && k !== id);
+  });
+}
 /** Where the sprayer stands: in the room behind the door, by a wall when it can, never where people come in. */
 function trapSpot(s, door, room, z) {
   let best = null, bs = Infinity;
@@ -761,11 +787,14 @@ function trapSpot(s, door, room, z) {
   }
   return best;
 }
+/** Gas trap: a sprayer in the room foes come in by, a desk near by to set it off. */
 function planTrap(s, z, tile) {
   const R0 = s.rt.room, roomIs = (x, y) => (inMap(x, y) && R0 ? R0[vox(x, y, z)] | 0 : 0), c = holdCentre(s);
   let spot = null;
   if (tile) { if (!roomIs(tile.x, tile.y)) return bad(t('modern.su.trapRoom')); const g = ghost(s, 'sprayer', tile.x, tile.y, 0, z); if (!g.ok) return bad(g.why); spot = { x: tile.x, y: tile.y }; } else {
-    const doors = s.bld.filter((b) => b && b.st === 'done' && (b.z | 0) === z && hasFlag(structDef(b.def), 'door')).map((b) => { const sd = SIDES.map(([, dx, dy]) => [b.x + dx, b.y + dy]), in1 = sd.find(([x, y]) => roomIs(x, y) > 0 && bare(s, x, y, z)), out = sd.some(([x, y]) => roomIs(x, y) === 0 && bare(s, x, y, z)); return in1 && out ? { b, room: roomIs(...in1), d: Math.hypot(b.x - c[0], b.y - c[1]) } : null; }).filter(Boolean).sort((a, b) => a.d - b.d || a.b.id - b.b.id);
+    const doors = s.bld.filter((b) => b && b.st === 'done' && (b.z | 0) === z && hasFlag(structDef(b.def), 'door')).map((b) => { const sd = SIDES.map(([, dx, dy]) => [b.x + dx, b.y + dy]), in1 = sd.find(([x, y]) => roomIs(x, y) > 0 && bare(s, x, y, z)), out = sd.some(([x, y]) => roomIs(x, y) === 0 && bare(s, x, y, z)); return in1 && out ? { b, room: roomIs(...in1), d: Math.hypot(b.x - c[0], b.y - c[1]) } : null; }).filter(Boolean)
+      .map((e) => { const kind = TRAP_ROOMS[(roomInfo(s, e.room) || {}).role]; return kind === undefined ? null : { ...e, kind: kind * 2 + (leadsOn(s, e.room, e.b, z) ? 0 : 1) }; }).filter(Boolean)
+      .sort((a, b) => a.kind - b.kind || a.d - b.d || a.b.id - b.b.id);
     for (const e of doors.slice(0, 8)) if ((spot = trapSpot(s, e.b, e.room, z))) break;
     if (!spot) return bad(t('modern.su.noTrap'));
   }

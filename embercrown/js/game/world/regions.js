@@ -368,7 +368,15 @@ export function regionsPass(s, d = s.rt.dirty) {
 
 // ---- Read API (re-exported by terrain.js) ------------------------------------------------------
 const labOf = (s, side) => (sideOf(side) === 1 ? s.rt.regionH : s.rt.region);
-const graphOf = (s, side) => { const g = s.rt.regionGraph; return g && (sideOf(side) === 1 ? g.hos : g.col); };
+const graphOf = (s, side) => { let g = s.rt.regionGraph; if (g && g.stale) g = freshen(s, g); return g && (sideOf(side) === 1 ? g.hos : g.col); };
+/** v0.11.1: the screen's copy of a hold (core/mirror.js) gets labels and terrain in patches, never the graph. A patch writes the
+ *  clusters it changed on g.stale; the graph is patched for them here, when somebody asks. The sim itself never has a stale one. */
+function freshen(s, g) {
+  if (!mark || mark.length !== CLUSTERS) mark = new Uint8Array(CLUSTERS);
+  mark.fill(0);
+  for (const c of g.stale) if (c < CLUSTERS) mark[c] = 1;
+  return (s.rt.regionGraph = { col: updateGraph(g.col, s.rt.region, s.L.terrain, mark), hos: updateGraph(g.hos, s.rt.regionH, s.L.terrain, mark) });
+}
 
 /** linkStamp of a side (C13 v3, 6.2): a value hash of the link set; changes only when a link or its cost does. */
 export const linkStamp = (s, side = 0) => { const g = graphOf(s, side); return g ? g.stamp : 0; };

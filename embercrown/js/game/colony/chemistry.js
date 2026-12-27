@@ -27,6 +27,7 @@
 //                       (0 for 'coolant'). Another use is a row in CHEM.what and a call where it matters
 //   sprayState(s, b)    { on, key, left, reach, words, ours, danger: null | 'ours' | 'fire', why: null | { text, fix } }
 //   refuse(s, b, key)   why this canister does nothing there, in a sentence, or null
+//   beingLoaded(s, b)   is somebody bringing it a canister now; loadStuck(s, b, key?) why nobody does: 'way' | 'can' | 'kept' | 'who' | null
 // COMMANDS  load { id, key | null, keep? }, spray { id, sure? }
 
 import { W, H, PLANE, TER, idx, tileOfW, cheb } from '../core/grid.js';
@@ -48,6 +49,8 @@ import { T, NEXT, makeJob, keyBld, keyItem, registerToil } from '../work/jobs.js
 import { colTile } from '../work/reserve.js';
 import { candidates as itemCands, carried, spawn } from '../work/items.js';
 import { boardOnce, openTarget, reachableFrom } from '../work/windex.js';
+import { goalReachable, GOAL } from '../systems/pathing.js';
+import { WORK_IDS } from '../core/schema.js';
 import { sendLetter } from '../threat/letters.js';
 import { useMix, areaOf, lookIn } from '../threat/alchfight.js';
 import { hasTech } from './research.js';
@@ -175,6 +178,22 @@ function dryWall(s, b) { for (const i of seepsBy(s, b)) lineSeep(s, i); }
 
 const stackFor = (s, col, key) => itemCands(s, { k: CAN, holder: col.id, minN: 1, pred: (q) => mixOf(q) === key }, colTile(col), (i) => reachableFrom(s, col, i), 1)[0] || null;
 const inStock = (s) => { const l = s.rt.idx && s.rt.idx.items ? s.rt.idx.items[CAN] : null; return !!l && l.length > 0; };
+const HAUL = WORK_IDS.indexOf('haul');
+/** Is a hauler busy with b's canister (on the way to it, or carrying it)? */
+export const beingLoaded = (s, b) => s.col.some((c) => c.job && c.job.type === 'chemload' && c.job.target === keyBld(b.id));
+/** Why a canister of `key` that lies in the hold does not come to b, for the screen (it reads only): 'kept' every one is forbidden, 'who'
+ *  nobody does hauling, 'way' no hauler can get beside b, 'can' nor to a canister; null: it comes, or there is none. */
+export function loadStuck(s, b, key = wantOf(s, b)) {
+  if (!key || !b || b.st !== 'done' || beingLoaded(s, b)) return null;
+  const all = s.items.filter((it) => it && it.k === CAN && it.n > 0 && mixOf(it) === key), free = all.filter((it) => !it.f);
+  if (!all.length) return null;
+  if (!free.length) return 'kept';
+  const who = s.col.filter((c) => !(c.hp && c.hp.dead) && c.prio && c.prio[HAUL] > 0);
+  if (!who.length) return 'who';
+  const near = who.filter((c) => goalReachable(s, colTile(c), vox(b), GOAL.ADJ4));
+  if (!near.length) return 'way';
+  return near.some((c) => free.some((it) => reachableFrom(s, c, idx(it.x, it.y, it.z | 0)))) ? null : 'can';
+}
 /** Haul: the machines that wait for a canister, one canister each. */
 export const CHEM_GIVER = Object.freeze({
   id: 'chemload', work: 'haul', order: -1,
@@ -186,7 +205,7 @@ export const CHEM_GIVER = Object.freeze({
     return out.sort((a, b) => a.d - b.d || a.id - b.id).slice(0, k);
   },
   valid(s, col, t) {
-    const b = bldById(s, t.id), key = due(s, b, rowOf(s, b)), it = key && stackFor(s, col, key);
+    const b = bldById(s, t.id), key = due(s, b, rowOf(s, b)), it = key && goalReachable(s, colTile(col), vox(b), GOAL.ADJ4) && stackFor(s, col, key);   // nobody sets out for a machine they cannot get to
     if (!it) return false;
     t.plan = { job: makeJob('chemload', keyBld(b.id), [T.goto(idx(it.x, it.y, it.z | 0)), T.pickup(it.id, 1), T.goto(vox(b), true), T.wait(CHEM.pour), { t: 'chemStow', b: b.id }]), claims: [[keyBld(b.id), 0], [keyItem(it.id), 1]] };
     return true;
@@ -272,7 +291,7 @@ export function sprayState(s, b) {
   const look = () => seen || (seen = lookIn(s, m.key, mistOf(s, b))), halt = () => (stop === undefined ? (stop = stops(s, b, e, m, look)) : stop);
   const v = {
     on: !!e && e[LAST] >= 0 && s.tick - e[LAST] < CHEM.gap, key: m ? m.key : null, left: m ? e[SPRAYS] : 0, reach: FULL(s, b) ? CHEM.reach : CHEM.thin,
-    words: m ? fill(FULL(s, b) ? WD.spray.ready : WD.spray.thin, { n: e[SPRAYS], name, r: CHEM.thin }) : want ? fill(inStock(s) && s.rt.idx.items[CAN].some((id) => mixOf(s.items[id]) === want) ? WD.spray.coming : WD.spray.want, { name: low(mixName(want)) }) : WD.spray.empty,
+    words: m ? fill(FULL(s, b) ? WD.spray.ready : WD.spray.thin, { n: e[SPRAYS], name, r: CHEM.thin }) : want ? fill(beingLoaded(s, b) || (inStock(s) && s.rt.idx.items[CAN].some((id) => mixOf(s.items[id]) === want)) ? WD.spray[loadStuck(s, b, want) || 'coming'] : WD.spray.want, { name: low(mixName(want)) }) : WD.spray.empty,
     get ours() { return this.danger === 'ours'; },
     /** What a person has to hold the button for. */
     get danger() { return !m ? null : m.lights ? 'fire' : m.harms && look().ours ? 'ours' : null; },
