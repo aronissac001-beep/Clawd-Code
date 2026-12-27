@@ -47,6 +47,14 @@ test('a people\'s own need: Tarnfolk go to the water, and come back when they ar
   assert.ok(until(s, H1, () => !c.job || c.job.type !== 'seekNeed'), 'and then they are done');
 });
 
+test('people with nothing to do stroll about the hold, and still take work at once', () => {
+  const s = hold('WEEKS-idle'); s.rules = 2;
+  for (const c of s.col) { c.prio = c.prio.map(() => 0); c.custom = true; c.sched = c.sched.map(() => SCHED.WORK); }
+  const at = new Map(s.col.map((c) => [c.id, new Set()]));
+  for (let k = 0; k < 10 * H1; k++) { tick(s); for (const c of s.col) if (c.job && c.job.type === 'idle' && c.job.toils[c.job.i].t === 'idlewait') at.get(c.id).add(colTile(c)); }
+  for (const [id, set] of at) assert.ok(set.size >= 3, `${id} stood on ${set.size} tiles in ten hours`);
+});
+
 test('a herd comes in on open ground, never in deep water or the air, and leaves the land again', () => {
   const s = hold('WEEKS-herd');
   while (s.tick < 10) tick(s);

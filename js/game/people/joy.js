@@ -28,12 +28,13 @@ import { colTile } from '../work/reserve.js';
 import { reachableFrom, standSpot } from '../work/windex.js';
 import { footprint } from '../work/construct.js';
 import { def, traitFlag, PEOPLE } from './defs.js';
-import { NEED, NEED_MAX, satisfy } from './needs.js';
+import { NEED, NEED_MAX, satisfy, warmBelow } from './needs.js';
 import { awardXp } from './skills.js';
 import { addThought } from './mood.js';
 import { hash3 } from './peoplerec.js';
 import { listenLocs } from './perform.js';
 import { roomTiles } from '../world/rooms.js';
+import { tempAt } from '../world/terrain.js';
 import { isBurning } from '../world/fuel.js';
 import { holdCentre } from '../colony/centre.js';
 
@@ -94,6 +95,15 @@ function hearthSpot(s, col, centre = false) {
     if (TER_PASSABLE[s.L.terrain[i]] === 1 && !TER_WATER[s.L.terrain[i]] && s.rt.occ[i] < 0 && reachableFrom(s, col, i)) return i;
   }
   return -1;
+}
+/** Where someone with nothing to do strolls to: by the nearest lit fire, else about the hold centre; -1 to stay put (half the
+ *  time, with enemies about, or when it is colder there than where they stand and too cold for them). */
+export function idleSpot(s, col) {
+  if (s.foes.length || hash3(col.id, s.tick, 0x1d1e) % 2) return -1;
+  const a = hearthSpot(s, col), i = a >= 0 ? a : hearthSpot(s, col, true);
+  if (i < 0) return -1;
+  const t = tempAt(s, i);
+  return t >= warmBelow(col) || t >= tempAt(s, colTile(col)) ? i : -1;
 }
 /** A drink in the stores the colonist can reach: the stack, or null. */
 function drinkFor(s, col) {
