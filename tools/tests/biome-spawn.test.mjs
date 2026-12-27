@@ -103,7 +103,9 @@ test('a founded hold of each biome shows >= 3 of its own plants and draws its ow
 // v0.10.2 W13-SHIP re-baselined it: the air of every room and open stretch is one record (s.rt.air v3), kept in the save.
 // v0.11.0 re-baselined it: a 'keep N' bill counts every unused piece at hand, not only stockpiled ones, and the early-food letter is
 // reworded. With only those two (work/bills.js, data/fish.js) put back, the v0.10.4 hash returns: the modern age is not in it.
-const LEGACY = { seed: 7, days: 3, hash: 'f2a65a2ae570ec20' };
+// v0.11.2 re-baselined it: letters name the menus as they are now (the text is kept in the save), and the tools in the stores are
+// lent to workers each hour (s.colony.gear). Checked commit by commit: nothing else since v0.11.1 moves it.
+const LEGACY = { seed: 7, days: 3, hash: '6690d33f7a7c333d' };
 test('v1 worlds spawn as before: today\'s weights and first herds, the same hash after 3 days', () => {
   const s = foundColony({ seed: LEGACY.seed, name: 'Pin Hold', d: 20 });
   assert.equal(holdBiome(s), null);
