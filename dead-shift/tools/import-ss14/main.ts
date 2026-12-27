@@ -102,6 +102,7 @@ const translators: Record<string, Translate> = {
   TimerTriggerVisuals: (c, p) => { p.primeSound = soundOf(c.primingSound); },
   Emag: (c, p, e) => { p.emag = { type: c.emagType ?? 'Interaction', charges: Number(e.components.LimitedCharges?.maxCharges ?? 3), refill: Number(e.components.AutoRecharge?.rechargeDuration ?? 90) }; },
   Handcuff: (c, p) => { p.cuff = { on: Number(c.cuffTime ?? 3.5), off: Number(c.uncuffTime ?? 3.5), out: Number(c.breakoutTime ?? 15), bonus: Number(c.stunBonus ?? 2), breaks: !!c.breakOnRemove }; },
+  Flash: (c, p, e) => { p.flash = { charges: Number(e.components.LimitedCharges?.maxCharges ?? 5), wait: Number(e.components.UseDelay?.delay ?? 4), sec: Number(c.meleeDuration ?? 5), stun: Number(c.meleeStunDuration ?? 1.5), wide: Number(c.aoeFlashDuration ?? 2), range: Number(c.range ?? 7), slow: Number(c.slowTo ?? 0.5) }; },
   Implanter: (c, p) => { if (c.implant) p.implant = String(c.implant); },
   AgentIDCard: (_c, p) => { p.agent = true; },
   Wires: (c, p) => { if (c.layoutId) p.wires = String(c.layoutId); },
@@ -341,7 +342,7 @@ function importJob(id: string): JobDef {
   for (const g of j.accessGroups ?? []) for (const t of P.get('accessGroup', g)?.tags ?? []) access.add(t);
   return {
     id, name: rebrand(L.get(j.name) ?? id).replace(/^Security Cadet$/, 'Cadet'), desc: rebrand(L.get(j.description) ?? ''), department: primary?.id ?? 'Civilian',
-    head: depts.some((d) => d.id === 'Command'), weight: j.weight ?? 0, access: [...access].sort(), ...(j.extendedAccess?.length && { extra: j.extendedAccess }),
+    head: depts.some((d) => d.id === 'Command'), weight: j.weight ?? 0, access: [...access].sort(), ...(j.extendedAccess?.length && { extra: j.extendedAccess }), ...((j.special ?? []).some((q: Raw) => q.implants?.length) && { implants: j.special.flatMap((q: Raw) => q.implants ?? []) }),
     supervisors: rebrand(L.get(j.supervisors) ?? ''),
     base: j.startingGear ? gearOf({ startingGear: j.startingGear }) : { equipment: {}, back: [], hands: [] }, gear,
   };
@@ -425,7 +426,7 @@ function effect(id: string, e: Raw): Raw[] {
   if (t === 'StaminaDamage') return as('stam', Number(e.damage)); if (t === 'Electrocute') return as('shock', 1); if (t === 'ModifyKnockdown' && e.type === 'Remove') return as('stun', -Number(e.time)); if (t === 'Jitter') return as('jitter', 2); if (t === 'Emote') return as('emote', 1, { say: String(e.emote) });
   if (t === 'PopupMessage') { const say = ((e.messages ?? []) as string[]).map((q) => rebrand(L.get(q) ?? '')).filter(Boolean); return say.length ? as('feel', 1, { say, ...(e.type === 'Pvs' && { out: true }) }) : []; }
   if (t === 'ModifyStatusEffect') { const k = STATES[String(e.effectProto).replace('StatusEffect', '')]; return k ? as(k, e.type === 'Remove' ? -Number(e.time ?? 2) : Number(e.time ?? 2)) : skip(String(e.effectProto)); }
-  if (t === 'Satiate') return []; return skip(t);
+  if (t === 'CureZombieInfection') return as('cure', e.innoculate ? 2 : 1); if (t === 'Satiate') return []; return skip(t);
 }
 /** What a reagent in the soil does every time it is used up: [what, how much, how likely, at least this many units]. */
 function plantDoes(e: Raw): (string | number)[][] {
@@ -445,7 +446,7 @@ function reagent(id: string) {
   reagents[id] = { ...(r.group === 'Medicine' && { med: 1 }), ...(r.specificHeat && r.specificHeat !== 1 && { heat: Number(r.specificHeat) }), ...(plant.length && { plant }), ...(fx.length && { rate: Number(blood?.metabolismRate ?? 0.5), fx }), name: rebrand(L.get(r.name) ?? id), color: r.color ?? '#ffffff', ...(per('Hunger') && { hunger: per('Hunger') }), ...(per('Thirst') && { thirst: per('Thirst') }), ...(/Drunk|"Ethanol"/.test(JSON.stringify(r.metabolisms ?? {})) || id === 'Ethanol' ? { drunk: 1 } : {}), ...(r.slipData && { slip: 1 }), ...(poison && { toxin: poison / Math.max(rate, 0.1) }) };
 }
 const heatInto = (id: string): string | undefined => { const c = P.get('entity', id)?.components.Construction, g = c && P.get('constructionGraph', c.graph); if (!g) return; const n = (g.graph as Raw[]).find((x) => x.node === c.node), e = n?.edges?.find((x: Raw) => x.steps?.length === 1 && x.steps[0].minTemperature); const to = e && (g.graph as Raw[]).find((x) => x.node === e.to); return to?.entity; };
-reagent('Blood'); reagent('Water');
+reagent('Blood'); reagent('ZombieBlood'); reagent('AmbuzolPlus'); reagent('Water');
 const recipes: { id: string; to: string; time: number; solids: Record<string, number>; reagents: Record<string, number> }[] = [];
 const reactions: Raw[] = [];
 const plants: Record<string, object> = {};
@@ -459,7 +460,7 @@ const mutations = Object.fromEntries([['random', 'RandomPlantMutations'], ['farm
   const what = ({ PlantMutateSpeciesChange: 'species', PlantMutateExudeGases: 'breathes', PlantMutateConsumeGases: 'eats', PlantMutateHarvest: 'again', Slipify: 'slip' } as Record<string, string>)[t]; if (!what) warnings.push(`plant mutation left out: ${m.name}`); return what ? [{ ...n, does: what }] : [];
 })]));
 const cookable = P.ids('microwaveMealRecipe').map((id) => P.get('microwaveMealRecipe', id)!).filter((r) => !r.secretRecipe && !/Moth|Medicine/i.test(r.group ?? ''));
-const mixes = P.ids('reaction').map((id) => ({ ...P.get('reaction', id)!, id })).filter((r: Raw) => !r.mixingCategories?.length) as Raw[];
+const mixes = P.ids('reaction').map((id) => ({ ...P.get('reaction', id)!, id })) as Raw[];
 for (let again = true; again;) {
   again = false; const add = (id: string) => { if (id && P.get('entity', id) && !out[id]) { need(id); while (queue.length) importEntity(queue.shift()!); again = true; } };
   for (const p of Object.values(out)) { for (const id of [...Object.keys(p.soln?.has ?? {}), ...Object.keys(p.grind?.juice ?? {})]) if (!reagents[id]) { reagent(id); again = true; } if ((p.food || p.soln) && !p.cook) { const h = heatInto(p.id); if (h && P.get('entity', h)) { p.cook = h; add(h); } } }
@@ -481,7 +482,8 @@ for (let again = true; again;) {
     if (area && !/^(Smoke|Foam)$/.test(area.prototypeId)) continue;
     const more = { ...(r.minTemp && { min: Number(r.minTemp) }), ...(r.maxTemp && Number(r.maxTemp) < 1e6 && { max: Number(r.maxTemp) }), ...(r.priority && { rank: Number(r.priority) }), ...(area && { cloud: area.prototypeId, secs: Number(area.duration ?? 10) }), ...(gas && { gas: gas.gas, mult: Number(gas.multiplier ?? 1) }), ...(one('Flash') && { flash: 1 }), ...(one('Emp') && { emp: 1 }), ...(boom && { boom: { type: boom.explosionType ?? 'Default', per: Number(boom.intensityPerUnit ?? 1), slope: Number(boom.intensitySlope ?? 1), max: Number(boom.maxIntensity ?? 100), total: Number(boom.maxTotalIntensity ?? 100) } }), ...(one('AdjustSolutionThermalEnergy') && { warm: Number(one('AdjustSolutionThermalEnergy')!.delta ?? 0) }) };
     const cat = Object.entries(r.reactants ?? {}).filter(([, v]: any) => v.catalyst).map(([k]) => k);
-    reactions.push({ id: r.id, from, to, ...(cat.length && { cat }), ...more, ...(spawn && { spawn }) }); Object.keys(to).forEach(reagent); if (spawn) add(spawn); again = true;
+    const mix = ((r.requiredMixerCategories ?? []) as string[]).find((c) => /^(Centrifuge|Electrolysis|Holy)$/.test(c)); /* stirring and shaking a drink goes without saying */
+    reactions.push({ id: r.id, from, to, ...(mix && { mix }), ...(cat.length && { cat }), ...more, ...(spawn && { spawn }) }); Object.keys(to).forEach(reagent); if (spawn) add(spawn); again = true;
   }
 }
 // Belts and boxes accept some items by component. Keep just the component names they ask about.

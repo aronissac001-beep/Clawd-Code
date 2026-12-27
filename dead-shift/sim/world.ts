@@ -46,7 +46,7 @@ export interface Body {
   downUntil: number; seat: Eid; inside: Eid; pulling: Eid; ui: Eid; wiring?: Eid; resistAt: number; standAt: number;
   slideX: number; slideY: number; slideUntil: number; stepped: number; lookVer: number; invVer: number; nextUse: number;
   /** Handcuffs in place, whose blood is on them, and what is under their skin. */
-  cuffs?: string; bloody?: string[]; implants?: Record<string, number>;
+  cuffs?: string; slowUntil?: number; bloody?: string[]; implants?: Record<string, number>;
   life: Life; doing: Doing | null; hitAt: number; combat: boolean; driftX: number; driftY: number; aim: Aim | null; queued: { a: number; id: Eid; x: number; y: number; wide: boolean; until: number } | null; lag: number; recoil: number; trail: [number, number][]; scan: Eid;
 }
 /** Something that takes a moment: it stops if you move, get hurt or let go of the tool. */
@@ -98,7 +98,7 @@ export type Happening =
   | { k: 'boom'; x: number; y: number; r: number }
   | { k: 'took'; who: Eid; from: Eid; item: string } | { k: 'cell'; door: Eid; open: boolean }
   | { k: 'record'; name: string; status: Status; was: Status; why: string; by: string }
-  | { k: 'vision'; to: Eid } | { k: 'role'; to: Eid } | { k: 'end' } | { k: 'laws'; to: Eid } | { k: 'born'; x: number; y: number; by: Eid }
+  | { k: 'vision'; to: Eid } | { k: 'role'; to: Eid } | { k: 'end' } | { k: 'rose'; who: Eid } | { k: 'glare'; x: number; y: number; who?: Eid; by?: Eid } | { k: 'laws'; to: Eid } | { k: 'born'; x: number; y: number; by: Eid }
   | { k: 'log'; who: Eid; text: string };
 
 export const HANDS = ['hand0', 'hand1'] as const;
@@ -281,7 +281,7 @@ export class World {
     if (/^AmeController/.test(p)) { e.charge = 0; e.on = false; e.level = 2; } // the engine is cold until an engineer fuels it, as in SS14
     if (def.battery) e.charge = def.battery.start;
     if (def.soln && !/^(Booze|Soda|Chem)D/.test(p)) e.soln = { ...def.soln.has };
-    if (def.oven || /ReagentGrinder|^SmartFridge/.test(p)) e.items = [];
+    if (def.oven || /ReagentGrinder|^SmartFridge|^MachineCentrifuge|^MachineElectrolysis/.test(p)) e.items = [];
     if (def.ammo) e.rounds = def.ammo.proto ? def.ammo.cap : 0;
     if (def.gun?.mags) { e.items = []; if (def.gun.mag) this.put(this.create(def.gun.mag, x, y), e, 'mag'); }
     if (/Recharger/.test(p)) e.items = [];
@@ -469,6 +469,7 @@ export class World {
       const card = pda?.def.idCard ? pda : pda?.items?.length ? this.get(pda.items[0]) : undefined;
       if (card) { card.idName = name; card.idJob = job; }
     }
+    if (def?.implants?.some((i) => /MindShield/.test(i))) e.body.implants = { MindShieldImplant: 1 };
     if (job === 'StationAi' || job === 'Borg') wake(this, e);
     return e;
   }

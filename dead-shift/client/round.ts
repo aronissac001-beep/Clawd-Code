@@ -10,7 +10,12 @@ const LEVELS = office.levels;
 type Level = keyof typeof LEVELS;
 type Send = (m: object) => void;
 type Kid = Node | string | null | false;
-export interface Role { tc: number; words: string[]; goals: [string, number][]; shop: [string, number][] }
+export interface Role { tc: number; words: string[]; goals: [string, number][]; shop: [string, number][]; /** Whose side they are on, and who else is, as far as they have been told. */ side?: { k: string; text: string; mates: string[]; n?: number; ready?: number } }
+/** What each side calls itself, on the card that breaks the news and on the page in the PDA. */
+export const SIDES: Record<string, { call: string; you: string; tag: string }> = {
+  infected: { call: 'Something is wrong with you', you: 'You are infected.', tag: 'Carried it aboard' }, zombie: { call: 'You got up again', you: 'You are one of the dead.', tag: 'Dead' },
+  headrev: { call: 'The revolution starts with you', you: 'You lead the revolution.', tag: 'Led the revolution' }, rev: { call: 'You see it now', you: 'You are with the revolution.', tag: 'Won over' },
+};
 const mmss = (s: number) => `${Math.floor(Math.max(0, s) / 60)}:${String(Math.floor(Math.max(0, s)) % 60).padStart(2, '0')}`;
 interface Ware { id: string; item: string; name: string; desc: string; cost: number; cat: string }
 const WARES = new Map((uplink.items as Ware[]).map((i) => [i.id, i]));
@@ -41,6 +46,11 @@ export class Shift {
   drawRole(job: string, send: Send, again: () => void): Kid[] {
     const J = JOB[job], r = this.role;
     const out: Kid[] = [];
+    const s = r?.side; if (s) {
+      out.push(h('p', { class: 'secret' }, h('b', {}, SIDES[s.k]?.you ?? ''), ' Nobody else can see this page.'), h('p', {}, s.text), s.k === 'headrev' ? h('p', { class: 'hint' }, s.n ? `Won over by you: ${s.n}.` : 'Nobody has been won over yet.') : null,
+        s.mates.length ? h('h3', {}, 'With you') : null, s.mates.length ? h('ul', { class: 'mates' }, s.mates.map((n) => h('li', {}, n))) : null, s.ready ? h('button', { class: 'wide main', onclick: () => { buzz(30); send({ t: 'turn' }); } }, 'Let it happen') : null);
+      if (!r!.goals.length) return out;
+    }
     if (!r?.goals.length) return [h('h3', {}, J?.name ?? job), h('p', {}, J?.desc ?? ''), h('p', { class: 'hint' }, 'Do your job, look after the crew, and be on the shuttle when it leaves.')];
     out.push(h('p', { class: 'secret' }, h('b', {}, 'You work for the Undersigned.'), ' Nobody else can see this page.'),
       h('ul', { class: 'goals' }, r.goals.map(([t, done]) => h('li', { class: done ? 'done' : '' }, t))),
@@ -109,13 +119,16 @@ export class Shift {
   // ---- the end ----------------------------------------------------------------------------
   end(m: any, next: () => void, leave: () => void) {
     this.ended = m; document.querySelector('#end')?.remove(); const T = m.traitors as any[], won = T.filter((t) => t.won).length, me = m.crew.find((c: any) => c.name === m.you), mine = T.find((t) => t.name === m.you);
-    const head = !T.length ? 'A quiet shift' : won === T.length ? 'The Undersigned win' : won ? 'A split decision' : 'The station held';
+    const S = (m.sides ?? []) as any[], side = S.find((t) => t.name === m.you), revs = S.filter((t) => t.k === 'rev');
+    const head = m.head ? m.head : !T.length ? 'A quiet shift' : won === T.length ? 'The Undersigned win' : won ? 'A split decision' : 'The station held';
     const sub = `${mmss(m.time)} on the clock. ${m.aboard} got home, ${m.left} missed the shuttle, ${m.dead} died.`;
     const go = h('button', { class: 'wide main', onclick: () => { this.asked = true; go.disabled = true; go.textContent = 'Waiting for the others…'; next(); } }, 'Next shift');
     const el = h('section', { id: 'end', role: 'dialog', 'aria-label': 'How the shift ended' }, h('div', { class: 'panel' },
-      h('h1', {}, head), h('p', { class: 'sub' }, sub),
-      me && h('div', { class: `mine${mine ? ' bad' : ''}` }, h('b', {}, mine ? (mine.won ? 'You did it' : 'You were one of them') : me.fate), h('p', {}, mine ? `${me.fate}.` : `You were ${me.name}, ${me.job}.`)),
-      T.length ? h('h2', {}, T.length === 1 ? 'The traitor' : 'The traitors') : h('p', {}, 'There was no traitor. Whatever went wrong, you did it yourselves.'),
+      h('h1', {}, head), h('p', { class: 'sub' }, sub), m.text ? h('p', {}, m.text) : null,
+      me && h('div', { class: `mine${mine || side ? ' bad' : ''}` }, h('b', {}, side && !mine ? SIDES[side.k]?.you.replace('are', 'were').replace('lead', 'led') : mine ? (mine.won ? 'You did it' : 'You were one of them') : me.fate), h('p', {}, mine ? `${me.fate}.` : `You were ${me.name}, ${me.job}.`)),
+      ...S.filter((t) => t.k !== 'rev').map((t) => h('article', {}, h('header', {}, h('b', {}, t.name), h('span', {}, `${t.job}${t.bot ? ', stand-in' : ''}`), h('em', {}, t.first && /infected|zombie/.test(t.k) ? SIDES.infected.tag : SIDES[t.k]?.tag ?? '')), h('p', { class: 'hint' }, `${t.fate}.${t.k === 'headrev' ? ` Won over ${t.n === 1 ? 'one person' : `${t.n || 'nobody'}${t.n ? ' people' : ''}`}.` : ''}`))),
+      revs.length ? h('article', {}, h('header', {}, h('b', {}, 'Won over')), h('p', {}, revs.map((t) => t.name).join(', '))) : null,
+      T.length ? h('h2', {}, T.length === 1 ? 'The traitor' : 'The traitors')  : S.length ? null : h('p', {}, 'There was no traitor. Whatever went wrong, you did it yourselves.'),
       ...T.map((t) => h('article', { class: t.won ? 'won' : '' }, h('header', {}, h('b', {}, t.name), h('span', {}, `${t.job}${t.bot ? ', stand-in' : ''}`), h('em', {}, t.won ? 'Won' : 'Failed')),
         h('ul', { class: 'goals' }, t.goals.map((g: any) => h('li', { class: g.done ? 'done' : 'not' }, g.text))),
         h('p', { class: 'hint' }, `${t.fate}. ${t.bought.length ? `Bought ${[...new Set(t.bought as string[])].join(', ')} for ${t.spent} telecrystals.` : 'Bought nothing.'} Style: ${t.style}.`))),

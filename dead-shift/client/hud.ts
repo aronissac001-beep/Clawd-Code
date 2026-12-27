@@ -1,4 +1,5 @@
 // Everything on screen during a shift apart from the station itself.
+import { SIDES } from './round.ts';
 import { amount, amounts, book, labPanel } from './lab.ts';
 import { BRAND, CHANNELS, DEPARTMENTS, JOB, JOBS, KITCHEN, PROTOS, isTable, shapeOf } from '../sim/content.ts';
 import { cells, gridSize } from '../sim/world.ts';
@@ -89,7 +90,7 @@ export class Hud {
       if (al.has('nogravity')) list.push(['pressure.rsi#lowpressure1', 'Drifting', false]); if (m.air === 2) list.push(['internals.rsi#internal1', 'On tank air', false]);
     }
     $('#alerts').replaceChildren(...list.map(([k, t, bad]) => h('div', { class: bad ? 'bad' : '' }, k ? pic(k) : null, h('span', {}, t))));
-    const v = $('#veil'); v.dataset.hp = String(m.dead === 2 ? 9 : m.dead ? 5 + Math.min(3, m.hp - 5) : m.hp); v.classList.toggle('thin', al.has('breath'));
+    const v = $('#veil'); v.dataset.hp = String(m.dead === 2 ? 9 : m.dead ? 5 + Math.min(3, m.hp - 5) : m.hp); v.classList.toggle('thin', al.has('breath')); v.classList.toggle('white', al.has('dazed') && !m.dead);
     const q = (n: string, fn: () => void, hot = false) => h('button', { class: `pill${hot ? ' hot' : ''}`, onclick: () => { buzz(10); fn(); } }, n), low = al.has('breath') || al.has('toxin') || al.has('lowpressure') || al.has('lowpressure2');
     $('#quick').replaceChildren(...[(m.cuffs || m.shut) && !m.dead && q(m.cuffs ? 'Struggle free' : 'Break out', () => this.send({ t: 'resist' }), true), m.cuffs && m.free > 0 && !m.dead && q('Use implant', () => this.send({ t: 'free' }), true), al.has('fire') && !m.dead && q('Stop, drop, roll', () => this.send({ t: 'roll' }), true), m.air && !m.dead && q(m.air === 2 ? 'Tank off' : 'Use tank', () => this.send({ t: 'internals' }), m.air === 1 && low), m.make && !m.dead && q('Build', () => this.toggle('build'))].filter(Boolean) as Node[]);
     document.body.classList.toggle('machine', !!m.si); document.body.classList.toggle('core', m.si === 'ai');
@@ -200,7 +201,8 @@ export class Hud {
   newRole() { $('#b-pda').classList.toggle('secret', !!this.shift.role); if (this.sheet === 'pda' && this.tab === 'Job') this.drawPda(); }
   /** The call comes: you are one of them. */
   hired() {
-    buzz([30, 80, 30, 80, 200]); this.close(); this.card('hired', h('div', {}, h('b', {}, 'The Undersigned have a job for you'), h('p', {}, 'You are a traitor. Your orders and a shop are in your PDA, and only you can see them.'), h('div', { class: 'row' }, h('button', { class: 'main', onclick: () => { this.card('hired'); this.tab = 'Job'; this.open('pda'); } }, 'Read the orders'), h('button', { class: 'pill', onclick: () => this.card('hired') }, 'Later'))));
+    const s = this.shift.role?.side, orders = !!this.shift.role?.goals.length; buzz([30, 80, 30, 80, 200]); this.close(); this.card('ghost-bar');
+    this.card('hired', h('div', {}, h('b', {}, s ? SIDES[s.k].call : 'The Undersigned have a job for you'), h('p', {}, s ? s.text : 'You are a traitor. Your orders and a shop are in your PDA, and only you can see them.'), h('div', { class: 'row' }, h('button', { class: 'main', onclick: () => { this.card('hired'); this.tab = 'Job'; this.open('pda'); } }, s && !orders ? 'Read more' : 'Read the orders'), h('button', { class: 'pill', onclick: () => this.card('hired') }, 'Later'))));
   }
   private frame(title: Node | string, ...body: (Node | string | null)[]) {
     $('#sheet').replaceChildren(h('header', {}, h('h2', {}, title), h('button', { class: 'round flat', 'aria-label': 'Close', onclick: () => this.close() }, glyph('close'))), h('div', { class: 'body' }, ...body));
@@ -284,8 +286,8 @@ export class Hud {
       const need = (r: (typeof book)[number]) => [...Object.entries(r.solids).map(([k, n]) => `${n > 1 ? `${n} ` : ''}${PROTOS[k]?.name ?? k}`), ...Object.entries(r.reagents).map(([k, n]) => `${n}u ${KITCHEN.reagents[k]?.name ?? k}`)].join(', ');
       this.frame(u.n, u.power ? null : h('p', { class: 'hint' }, 'It has no power.'), h('div', { class: 'row oven' }, all.length ? all.map((p) => icon(p)) : h('span', { class: 'hint' }, 'Empty. Tap it holding something to put it in.')),
         u.busy ? h('p', { class: 'hint' }, `Working: ${u.busy} s left.`) : u.makes ? h('p', {}, `Will make ${u.makes[1] > 1 ? `${u.makes[1]} × ` : ''}${PROTOS[u.makes[0]]?.name}.`) : null,
-        h('div', { class: 'row' }, u.grind ? [h('button', { class: 'pill', disabled: !!u.busy || !all.length, onclick: set('grind') }, 'Grind'), h('button', { class: 'pill', disabled: !!u.busy || !all.length, onclick: set('juice') }, 'Juice')] : h('button', { class: 'pill lit', disabled: !!u.busy || !all.length, onclick: set('start') }, 'Cook'), h('button', { class: 'pill', disabled: !!u.busy || !all.length, onclick: set('eject') }, 'Take all out')),
-        u.grind ? null : h('details', { class: 'book', open: !all.length }, h('summary', {}, book.length ? `Recipes using what you have (${book.length})` : 'All recipes'), h('ul', {}, (book.length ? book : KITCHEN.recipes).map((r) => h('li', {}, icon(r.to), h('span', {}, h('b', {}, PROTOS[r.to]?.name ?? r.to), h('small', {}, need(r))))))));
+        h('div', { class: 'row' }, u.grind ? [h('button', { class: 'pill', disabled: !!u.busy || !all.length, onclick: set('grind') }, 'Grind'), h('button', { class: 'pill', disabled: !!u.busy || !all.length, onclick: set('juice') }, 'Juice')] : h('button', { class: 'pill lit', disabled: !!u.busy || !all.length, onclick: set('start') }, u.spin ? (u.spin === 'Centrifuge' ? 'Spin' : 'Run the current') : 'Cook'), h('button', { class: 'pill', disabled: !!u.busy || !all.length, onclick: set('eject') }, 'Take all out')),
+        u.spin ? h('p', { class: 'hint' }, u.spin === 'Centrifuge' ? 'Ten seconds of spinning pulls some mixtures apart. The recipe book says which.' : 'Ten seconds of current splits some liquids into what they are made of.') : null, u.grind || u.spin ? null : h('details', { class: 'book', open: !all.length }, h('summary', {}, book.length ? `Recipes using what you have (${book.length})` : 'All recipes'), h('ul', {}, (book.length ? book : KITCHEN.recipes).map((r) => h('li', {}, icon(r.to), h('span', {}, h('b', {}, PROTOS[r.to]?.name ?? r.to), h('small', {}, need(r))))))));
     } else if (u.kind === 'paper') {
       const pen = this.inv.hands.some((i) => i && /Pen/.test(i.p)), ta = h('textarea', { value: u.text, readOnly: !pen, maxLength: 1200, placeholder: pen ? 'Write here' : 'Nothing written. Hold a pen to write.', 'aria-label': 'Paper' });
       this.frame(u.n, ta, pen ? h('button', { class: 'main', onclick: () => { this.send({ t: 'write', id: u.id, text: ta.value }); this.close(); } }, 'Done writing') : null);

@@ -1,0 +1,46 @@
+// The director: a budget of trouble, spent by weight on whatever the crew is big enough for.
+// It picks what kind of shift this is, then something more every few minutes. It works on the
+// same numbers for players and stand-ins, and never says a word about what it chose.
+import { LEVELS } from './office.ts';
+import data from '../content/ours/threats.json' with { type: 'json' };
+import { EVENT_IDS, startEvent } from './events.ts';
+import { IS_DEAD } from './life.ts';
+import { infect } from './zombie.ts';
+import { enlist } from './revolt.ts';
+import type { Round } from './round.ts';
+
+export const MAJORS = data.major.map((m) => m.id);
+export interface Story { money: number; income: number; next: number; used: Set<string>; major: string; at: number; begun: boolean; force: string }
+export function newStory(r: Round, force = ''): Story {
+  const g = r.rng; return { money: g.range(data.budget[0], data.budget[1]), income: g.range(data.income[0], data.income[1]), next: g.range(data.every[0], data.every[1]) * r.scale, used: new Set(), major: '', at: 0, begun: false, force };
+}
+const crewOf = (r: Round) => [...r.w.bodies].filter((id) => r.w.get(id)!.body!.life.state !== IS_DEAD).length;
+
+/** Once a second. */
+export function direct(r: Round) {
+  const d = r.story, now = r.now; d.money += d.income;
+  if (!d.major && now >= data.decide * r.scale) decide(r);
+  if (d.major && !d.begun && now >= d.at) { d.begun = true; begin(r, d.major); }
+  if (now < d.next) return; d.next = now + r.rng.range(data.every[0], data.every[1]) * r.scale;
+  if (r.ship === 'docked' || r.ship === 'flight' || (r.ship === 'called' && !r.canRecall)) return; // too late to be worth starting anything
+  const n = crewOf(r), may = data.mid.filter((m) => m.cost <= d.money && n >= m.crew && now >= m.from * 60 * r.scale && !d.used.has(m.id)); if (!may.length || d.force === 'calm') return;
+  const m = r.rng.weighted(may, (q) => q.weight);
+  if (m.id === 'calm') { const list = Object.entries(data.calm).filter(([id, c]) => c <= d.money && EVENT_IDS.includes(id) && !r.events.running.some((q) => q.def.id === id)); if (!list.length) return; const [id, cost] = r.rng.pick(list); if (startEvent(r.w, r, id)) d.money -= cost; return; }
+  if (begin(r, m.id)) { d.money -= m.cost; d.used.add(m.id); }
+}
+/** What kind of shift this will be. The crew has to be large enough, and the budget has to stretch to it. */
+function decide(r: Round) {
+  const d = r.story, n = crewOf(r); let m = data.major.find((q) => q.id === d.force); if (!m && d.force !== 'calm') { const may = data.major.filter((q) => n >= q.crew && q.cost <= d.money); if (may.length) m = r.rng.weighted(may, (q) => q.weight); }
+  d.major = m?.id ?? 'none'; if (!m) { d.begun = true; return; } d.money -= m.cost; d.at = r.rng.range(m.from[0], m.from[1]) * r.scale; r.w.log(0, `the director chose: ${m.id}`);
+}
+/** Sets one of them going. False if there was nobody for it. */
+export function begin(r: Round, id: string): boolean {
+  const n = crewOf(r), Z = data.zombie, V = data.revolt;
+  switch (id) {
+    case 'traitor': r.activate(); return true;
+    case 'sleepers': { const l = r.activate(1 + r.rng.int(2)); if (!l.length) return false; r.w.announce('Communications', data.say.sleepers, 'warn', 'sleepers'); if (r.w.alert === 'green') { r.w.alert = 'blue'; r.w.announce(`Alert level ${LEVELS.blue.name}`, LEVELS.blue.text, LEVELS.blue.tone as 'warn', 'alert:blue'); } r.moment('Head Office caught a message to sleeping agents.', true); return true; }
+    case 'zombies': case 'outbreak': { const count = id === 'outbreak' ? 1 + r.rng.int(3) : Math.max(1, Math.min(Z.max, Math.floor(n / Z.each))), l = r.choose(count, 'zombies'); for (const e of l) { infect(r.w, e, r.rng.range(Z.grace[0], Z.grace[1]) * r.scale, true); r.join(e, 'infected', true); } if (l.length) r.plague = true; return l.length > 0; }
+    case 'revolution': { const l = r.choose(Math.max(1, Math.min(V.max, Math.floor(n / V.each))), 'revolution'); for (const e of l) enlist(r, e); return l.length > 0; }
+  }
+  return false;
+}

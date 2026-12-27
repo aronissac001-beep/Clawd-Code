@@ -171,7 +171,7 @@ export const ROOMS: Room[] = [
 
   // ---- medical
   { id: 'medLobby', name: 'Medical Reception', dept: 'Medical', x: 57, y: 16, floor: white, sign: 'SignMedical', rows: ['.O.f.p', '.oG...', '......', 'c.....', 'c....V'], key: { O: 'ComputerMedicalRecords', V: 'VendingMachineCoffee' } },
-  { id: 'chem', name: 'Chemistry', dept: 'Medical', x: 57, y: 8, floor: 'FloorWhiteMini', sign: 'SignChem', jobs: ['Chemist'], rows: ['DGCG.L', '......', '......', 'H.TG..', '..GB..', '......', 'S....K'], key: { D: 'ChemDispenser', C: 'ChemMaster', L: 'LockerChemistryFilled', S: 'Sink', H: ['TableGlass', 'ChemistryHotplate'], T: ['TableGlass', 'LargeBeaker', 'LargeBeaker', 'Beaker', 'Syringe', 'Syringe', 'ClothingEyesGlassesChemical'], B: ['TableGlass', 'KitchenReagentGrinder'] } },
+  { id: 'chem', name: 'Chemistry', dept: 'Medical', x: 57, y: 8, floor: 'FloorWhiteMini', sign: 'SignChem', jobs: ['Chemist'], rows: ['DYCZ.L', '......', '......', 'H.TG..', '..GB..', '......', 'S....K'], key: { D: 'ChemDispenser', Y: ['TableGlass', 'MachineElectrolysisUnit'], Z: ['TableGlass', 'MachineCentrifuge'], C: 'ChemMaster', L: 'LockerChemistryFilled', S: 'Sink', H: ['TableGlass', 'ChemistryHotplate'], T: ['TableGlass', 'LargeBeaker', 'LargeBeaker', 'Beaker', 'Syringe', 'Syringe', 'ClothingEyesGlassesChemical'], B: ['TableGlass', 'KitchenReagentGrinder'] } },
   { id: 'medbay', name: 'Medbay', dept: 'Medical', x: 64, y: 14, floor: white, sign: 'SignMedical', jobs: ['MedicalDoctor', 'Paramedic', 'MedicalIntern'], rows: [
     'm...LLPF.V.',
     '...........',

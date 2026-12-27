@@ -245,6 +245,30 @@
   ]
  },
  {
+  "id": "revolution",
+  "title": "The revolution",
+  "about": ["Flash"],
+  "text": [
+   "Some shifts have a leader who is winning the crew over. They strike people with a flash, up close, and those people are theirs.",
+   "Security and the heads of staff carry a mindshield and cannot be won over. Dark glasses and welding masks keep anybody safe from the light.",
+   "A flash has five charges. After that the bulb is burnt out.",
+   "The revolution wins when every head of staff is dead, in handcuffs or off the station at the same time. It loses when its leaders are dead, and everyone they won over comes to their senses.",
+   "A mindshield implant brings a follower back. It does nothing to a leader."
+  ]
+ },
+ {
+  "id": "dead",
+  "title": "When the dead walk",
+  "about": ["MachineCentrifuge", "Syringe"],
+  "text": [
+   "Somebody brought an infection aboard. After a few minutes it makes them ill, and when they die they get up again and bite.",
+   "Three bites in four pass it on. Thick clothing and armour help. You have about two minutes before you start to feel it, and then you are dying slowly.",
+   "Anyone who dies of it, or is bitten while they are down, gets up on the other side. If that is you, keep playing: bite the living.",
+   "The dead claw doors open. They cannot open a bolted or welded one. They do not need air, and they heal by themselves.",
+   "There is a cure. Draw blood from a zombie that is down. Spin it in the centrifuge in Chemistry to get romerodone. Mix one part of that with one part ultravasculine and two parts mannitol to make ambuzol. It stops the infection if they are still alive. It does nothing for the first ones who carried it."
+  ]
+ },
+ {
   "id": "law",
   "title": "Crime and evidence",
   "about": [

@@ -1,5 +1,8 @@
 // What a person can do. Players and bots both come through here, and every rule
 // (reach, line of sight, hands, access) is checked here and nowhere else.
+import threats from '../content/ours/threats.json' with { type: 'json' };
+import { pry, turnSelf, undead } from './zombie.ts';
+import { flashAll, shieldGoesIn } from './revolt.ts';
 import { CHASSIS, aiDo, aiVerbs, assemble, choose, flat, hack, lawsOf, mend, moveEye, nextPart, numbered, remote } from './silicon.ts';
 import { nextFor } from './frame.ts';
 import { PARTICLES } from './anomaly.ts';
@@ -30,7 +33,7 @@ export type Intent =
   | { t: 'hit'; id?: number; x: number; y: number } | { t: 'swing'; a: number } | { t: 'aim'; a: number | null; go?: boolean; id?: number; x?: number; y?: number } | { t: 'combat'; on: boolean }
   | { t: 'build'; id: string; x: number; y: number } | { t: 'internals' } | { t: 'roll' } | { t: 'last'; text: string } | { t: 'set'; id: number; do: string; v?: number; s?: string }
   | { t: 'eye'; x?: number; y?: number; who?: string } | { t: 'chassis'; s: string } | { t: 'laws'; ch?: string }
-  | { t: 'resist' } | { t: 'free' } | { t: 'strip'; id: number; slot: string } | { t: 'buy'; id: string };
+  | { t: 'resist' } | { t: 'free' } | /** The first to carry it stop holding it back. */ { t: 'turn' } | { t: 'strip'; id: number; slot: string } | { t: 'buy'; id: string };
 export interface Verb { v: string; name: string }
 
 export const REACH = C.interactRange;
@@ -72,6 +75,7 @@ const freeHand = (a: Ent) => (!a.body!.hands[a.body!.active] ? a.body!.active : 
 export function act(w: World, a: Ent, it: Intent): boolean {
   const b = a.body!;
   if (b.life.state === IS_DEAD) return false;
+  if (it.t === 'turn') return turnSelf(w, a);
   if (b.life.state === IN_CRIT) { // SS14: one last whisper, or let go
     if (it.t !== 'last') return false;
     const words = clean(it.text, 30); if (words) say(w, a, 'whisper', `${words}...`);
@@ -83,6 +87,7 @@ export function act(w: World, a: Ent, it: Intent): boolean {
   if (it.t === 'internals') return toggleInternals(w, a);
   if (it.t === 'combat') { b.combat = it.on === true; if (!b.combat) { b.aim = null; b.queued = null; } return true; }
   if (it.t === 'aim' && it.a == null) { b.aim = null; return true; }
+  if (b.life.zombie && !/^(aim|hit|swing|tap|point|verb)$/.test(it.t)) return false; // clever things are behind them now
   if (it.t === 'resist') return b.life.stunned ? false : resist(w, a);
   if (it.t === 'free') { const n = b.implants?.FreedomImplant ?? 0; if (!n || !b.cuffs) return false; b.implants!.FreedomImplant = n - 1; loose(w, a); w.log(a.id, 'slipped the cuffs with an implant'); return true; }
   if (isDown(w, a)) return false;
@@ -125,12 +130,16 @@ export function tap(w: World, a: Ent, t: Ent): boolean {
   if (b.eye) { if (t.body || t.def.item) { w.tell(a.id, describe(w, a, t)); return true; } if (!canReach(w, a, t)) { w.tell(a.id, 'You have no line to that.'); return false; } return t.door ? aiDo(w, a, t, 'ai:open') : useMachine(w, a, t, undefined) ?? (w.tell(a.id, describe(w, a, t)), true); }
   if (t.id === held?.id) return useInHand(w, a, t);
   if (!canReach(w, a, t)) { if (!t.holder) w.tell(a.id, 'Too far away.'); return false; }
-  if (!t.holder) face(a, t); touchMark(w, a, t);
+  if (!t.holder) face(a, t);
+  if (b.life.zombie) { if (t.door) return w.opens(a, t) && t.powered !== false ? (tryDoor(w, t, a), true) : pry(w, a, t); return t.holder ? false : t.body && !undead(t) || t.locker && !t.locker.open ? attack(w, a, { id: t.id, x: t.x, y: t.y, wide: false }) : false; }
+  touchMark(w, a, t);
   if (held) {
     if (held.def.emag) { const did = emag(w, a, t, held); if (did != null) return did; }
     if (t.body?.chassis) { const did = mend(w, a, t, held); if (did != null) return did; if (held.def.cuff) { w.tell(a.id, 'It has no wrists.'); return false; } }
     { const did = assemble(w, a, t, held); if (did != null) return did; }
     if (held.def.cuff && t.body) return cuff(w, a, t, held);
+    if (held.def.flash && t.body && t !== a) return attack(w, a, { id: t.id, x: t.x, y: t.y, wide: false });
+    if (held.def.implant && t.body && t !== a) return inject(w, a, t, held);
     if (held.def.forensic && !t.holder) return scan(w, a, t, held);
     if ((held.def.cleans || held.def.residue) && wipe(w, a, t, held)) return true;
     if (held.def.fuse?.stick && !held.fuse && !t.holder && !t.def.item && !t.body) return plant(w, a, held, t.x, t.y);
@@ -241,7 +250,7 @@ function treat(w: World, a: Ent, t: Ent, it: Ent): boolean | null {
   if (it.def.scanner === 'health') return begin(w, a, `Scanning ${who}`, 0.8, () => { a.body!.ui = t.id; a.body!.scan = t.id; w.sound('scanner', t.x, t.y, 0.6, 6); }, t.id);
   if (it.def.defib) {
     if (it.charge == null) it.charge = 360; if (it.charge < 60) { w.tell(a.id, 'The defibrillator is flat.', 'warn'); return false; }
-    if (l.state !== IS_DEAD) { w.tell(a.id, 'They still have a pulse.'); return false; }
+    if (l.state !== IS_DEAD) { w.tell(a.id, 'They still have a pulse.'); return false; } if (l.zombie) { w.tell(a.id, 'Better not.', 'warn'); return false; }
     w.sound('defib_charge', t.x, t.y, 0.7);
     return begin(w, a, `Defibrillating ${who}`, it.def.defib.wait, () => {
       it.charge! -= 60; heal(w, t, it.def.defib!.heal); w.sound('defib_zap', t.x, t.y, 1); const back = revive(w, t);
@@ -409,6 +418,11 @@ function moveItem(w: World, a: Ent, t: Ent, to: Place): boolean {
   return done;
 }
 
+/** Puts an implant in somebody. */
+function inject(w: World, a: Ent, t: Ent, it: Ent): boolean {
+  if (t.body!.chassis || undead(t)) { w.tell(a.id, 'There is nothing in there for it to work on.'); return false; } if (t !== a) w.tell(t.id, `${w.nameOf(a)} is putting something under your skin!`, 'warn');
+  return begin(w, a, t === a ? 'Implanting' : `Implanting ${w.nameOf(t)}`, 5, () => { if (it.holder !== a.id || Math.hypot(a.x - t.x, a.y - t.y) > 1.7) return; const kind = it.def.implant!; w.remove(it); a.body!.invVer++; const said = kind === 'MindShieldImplant' ? shieldGoesIn(w, t) : ((t.body!.implants ??= {})[kind] = (t.body!.implants![kind] ?? 0) + 3, ''); w.tell(a.id, said || 'It is in.'); w.log(a.id, `implanted ${t.body!.name} (${kind})`); }, t.id);
+}
 function useInHand(w: World, a: Ent, t: Ent): boolean {
   if (w.tick < a.body!.nextUse) return false;
   a.body!.nextUse = w.ticks(0.4);
@@ -417,6 +431,8 @@ function useInHand(w: World, a: Ent, t: Ent): boolean {
   if (t.p === 'BoxMouthSwab') { if (!t.rounds) { w.tell(a.id, 'It is empty.'); return false; } t.rounds--; handOver(w, a, w.create('DiseaseSwab', a.x, a.y)); a.body!.invVer++; w.sound('rustle', a.x, a.y, 0.4, 5); return true; }
   if (t.post) return openMail(w, a, t);
   if (t.def.unwrap) { const { x, y } = a, ids = t.def.unwrap; w.remove(t); for (const p of ids) if (PROTOS[p]) { const e = w.create(p, x, y), f = freeHand(a); if (f != null) w.put(e, a, HANDS[f]); else w.toFloor(e, x, y); } w.sound('rustle', x, y, 0.4, 5); return true; }
+  if (t.def.flash) return flashAll(w, a, t);
+  if (t.def.implant === 'MindShieldImplant') return inject(w, a, a, t);
   if (t.def.implant) { return begin(w, a, 'Implanting', 5, () => { if (t.holder !== a.id) return; const m = (a.body!.implants ??= {}); m[t.def.implant!] = (m[t.def.implant!] ?? 0) + 3; w.remove(t); a.body!.invVer++; w.tell(a.id, t.def.implant === 'FreedomImplant' ? 'You feel a small, cold confidence. It will open three pairs of cuffs.' : 'Something small is in there now.'); }); }
   if (t.def.fuse?.stick) { const o = t.def.fuse.options!, i = o.indexOf(t.mode || o[0]); t.mode = o[(i + 1) % o.length]; w.tell(a.id, `Timer: ${t.mode} seconds. Use it on a wall, a door or a machine to plant it.`); w.sound('click', a.x, a.y, 0.3, 3); return true; }
   if (t.def.fuse && (t.def.bomb?.total || t.def.emp)) { if (prime(w, t, a)) w.tell(a.id, `${t.def.fuse.sec} seconds. Throw it!`, 'warn'); return true; }
@@ -591,7 +607,8 @@ export function describe(w: World, a: Ent, t: Ent): string {
     const hold = t.body.hands.map((h) => w.get(h)?.def.name).filter(Boolean);
     if (hold.length) lines.push(`Holding: ${hold.join(' and ')}.`);
     const l = t.body.life, bad = (k: string[], words: [string, string, string]) => { const n = k.reduce((q, x) => q + (l.dmg[x] ?? 0), 0); if (n >= 10) lines.push(`They have ${words[n >= 60 ? 2 : n >= 30 ? 1 : 0]}.`); };
-    if (l.state === IS_DEAD) lines.push('They are dead.'); else if (l.state !== ALIVE) lines.push('They are unconscious and barely breathing.'); else if (isDown(w, t)) lines.push('They are on the floor.');
+    if (l.zombie) lines.push(l.state === IS_DEAD ? 'They are dead, and this time they mean it.' : 'Their skin has gone green and their eyes are red. They died, and it did not stop them.');
+    else if (l.state === IS_DEAD) lines.push('They are dead.'); else if (l.state !== ALIVE) lines.push('They are unconscious and barely breathing.'); else if (isDown(w, t)) lines.push('They are on the floor.');
     bad(['Blunt'], ['some bruises', 'heavy bruising', 'broken bones']); bad(['Slash', 'Piercing'], ['a few cuts', 'deep wounds', 'terrible wounds']); bad(['Heat', 'Shock', 'Caustic'], ['light burns', 'bad burns', 'horrific burns']); bad(['Cold'], ['frostnip', 'frostbite', 'severe frostbite']);
     if (volume(l.chem) > 0.5 && l.chem.Epinephrine) lines.push('There is a fresh needle mark on their arm.'); if (l.burning) lines.push('They are on fire!'); if (l.bleed > 0.5) lines.push(l.bleed > 4 ? 'They are bleeding heavily.' : 'They are bleeding.'); if (l.blood < 420) lines.push('They look deathly pale.');
     if (t.body.cuffs) lines.push('They are in handcuffs.'); if (t.body.bloody?.length) lines.push('There is blood on their clothes.');
@@ -638,8 +655,8 @@ export const channelUp = (w: World, ch: string) => ch === 'Syndicate' || ch === 
 /** Drink thickens the tongue: SS14's slurred accent, for anyone. */
 function slur(w: World, a: Ent, t: string): string { const d = a.body!.life.drunk; return d < 20 ? t : [...t].map((c) => (w.rng.chance(Math.min(0.3, d / 700)) ? (({ s: 'sh', S: 'Sh', o: 'oo', a: 'ah', u: 'oo', c: 'k' }) as Record<string, string>)[c] ?? c + c.toLowerCase() : c)).join('').slice(0, MAX_SAY); }
 function say(w: World, a: Ent, ch: string, raw: string): boolean {
-  const text = slur(w, a, clean(raw));
-  if (!text) return false;
+  let text = slur(w, a, clean(raw));
+  if (!text) return false; if (a.body!.life.zombie && ch !== 'emote') { text = w.rng.pick(threats.groans); ch = 'local'; w.sound('groan', a.x, a.y, 0.7, 10); }
   if (ch === 'emote') return emote(w, a, text);
   if (ch !== 'local' && ch !== 'whisper') {
     if (!Object.hasOwn(CHANNELS, ch) || !channelsFor(w, a).includes(ch)) { w.tell(a.id, 'Your headset does not have that channel.', 'warn'); return false; }

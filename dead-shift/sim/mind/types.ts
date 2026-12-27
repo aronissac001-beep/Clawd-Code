@@ -5,7 +5,7 @@ export type { Intent };
 
 export interface Item { id: number; p: string; n: number; on: boolean; /** How full, in quarters. */ v: number; name: string }
 /** A person as an onlooker sees them. */
-export interface SeenPerson { id: number; name: string; job: string; x: number; y: number; down: boolean; out: boolean; dead: boolean; fire: boolean; bleeding: boolean; cuffed: boolean; bloody: boolean; /** Worn in plain sight and not for everyone. */ wears: string[]; holds: string[]; seated: boolean; /** A machine, and one that shows the damage. */ metal: boolean; dented: boolean }
+export interface SeenPerson { id: number; name: string; job: string; x: number; y: number; down: boolean; out: boolean; dead: boolean; fire: boolean; bleeding: boolean; cuffed: boolean; bloody: boolean; /** Worn in plain sight and not for everyone. */ wears: string[]; holds: string[]; seated: boolean; /** A machine, and one that shows the damage. */ metal: boolean; dented: boolean; /** Dead, and up again. */ zombie: boolean; /** Eyes covered by something dark. */ shades: boolean }
 /** Something that is not a person. `s` is a set of the flags below. */
 export interface SeenThing { id: number; p: string; x: number; y: number; s: number; n: number; v: number }
 export const T = { open: 1, broken: 2, dark: 4, on: 8, ripe: 16, withered: 32, growing: 64, slick: 128, taken: 256, poorly: 512 } as const;
@@ -20,14 +20,14 @@ export type Event = { k: 'hit'; who: string; id: number; by: string; how: string
 export interface Percepts { people: SeenPerson[]; things: SeenThing[]; gone: number[]; tiles: SeenTile[]; fire: number[]; events: Event[]; lit: boolean }
 /** How it feels to be this body right now: what a player reads off their own screen. */
 export interface Feel {
-  x: number; y: number; hp: number; tired: number; state: 0 | 1 | 2; down: boolean; alerts: string[]; foe: string; busy: boolean; seat: number; inside: number; pulling: number; /** What is left in a machine's battery, in per cent. */ power: number; active: 0 | 1; /** Somebody is playing within earshot. */ music: boolean; combat: boolean; cuffed: boolean; free: number;
+  x: number; y: number; hp: number; tired: number; state: 0 | 1 | 2; down: boolean; alerts: string[]; foe: string; busy: boolean; seat: number; inside: number; pulling: number; /** What is left in a machine's battery, in per cent. */ power: number; active: 0 | 1; /** Somebody is playing within earshot. */ music: boolean; combat: boolean; cuffed: boolean; free: number; /** What they are now. */ zombie: boolean;
   hands: (Item | null)[]; worn: Record<string, Item>; channels: string[]; offer: { from: string; id: number; item: Item } | null;
 }
 export interface Heard { from: number; name: string; text: string; ch: string; near: boolean }
 export interface Scan { name: string; state: number; total: number; dmg: Record<string, number>; blood: number; bleed: number }
 
 /** What the other side wants of somebody. Goals carry only what a player reads on their own screen. */
-export interface Orders { tc: number; words: string[]; goals: { k: string; item: string; who: string; done: boolean }[]; shop: { id: string; item: string; cost: number; left: number }[] }
+export interface Orders { tc: number; words: string[]; goals: { k: string; item: string; who: string; done: boolean }[]; shop: { id: string; item: string; cost: number; left: number }[]; /** Whose side they have come down on, who else is on it as far as they were told, and for how long. */ side?: { k: 'infected' | 'zombie' | 'headrev' | 'rev'; mates: string[]; /** Who leads it. */ lead: string[]; ready: boolean; age: number } }
 
 /** Everything a mind may do. Each of these goes through the same rules as a player's tap. */
 export interface Body {

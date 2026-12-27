@@ -12,8 +12,8 @@ import type { Task } from './tasks.ts';
 
 // ---- chemistry -------------------------------------------------------------------------
 /** What medbay runs on, and how many pills of each the chemist likes to see in the fridge. */
-const WANTED: [string, number][] = [['Bicaridine', 6], ['Dermaline', 6], ['Dylovene', 6], ['Tricordrazine', 4], ['Kelotane', 4]];
-const MAKES = new Map(KITCHEN.reactions.filter((r) => !r.min && !r.boom && !r.cloud).flatMap((r) => Object.keys(r.to).map((k) => [k, r] as const)));
+const WANTED: [string, number][] = [['Bicaridine', 6], ['Dermaline', 6], ['Dylovene', 6], ['Tricordrazine', 4], ['Kelotane', 4], ['Hyronalin', 3]];
+const MAKES = new Map(KITCHEN.reactions.filter((r) => !r.min && !r.mix && !r.boom && !r.cloud).flatMap((r) => Object.keys(r.to).map((k) => [k, r] as const)));
 /** Which taps to press, in order, for this much of something. Null when the dispenser cannot do it. */
 export function steps(id: string, n: number, taps: Set<string>, depth = 0): [string, number][] | null {
   if (taps.has(id)) return [[id, n]]; const r = MAKES.get(id); if (!r || depth > 4) return null; const f = n / r.to[id], out: [string, number][] = [];
@@ -60,13 +60,17 @@ function* fridge(m: Mind): Task<number> { const at = m.plan.find(/^SmartFridge/)
 function* read(m: Mind, f: number): Task { yield* free(m); m.body.act({ t: 'tap', id: f }); yield 6; const p = m.body.panel(); if (p?.kind !== 'fridge') return false; for (const [id] of WANTED) m.mem.note('stock', { what: id, src: 'saw', v: (p.stock as [string, number][]).filter(([k]) => k.startsWith(`Pill|${nameOf(id)}`)).reduce((n, q) => n + q[1], 0) }); m.mem.note('machine', { what: 'pills', src: 'saw' }); return true; }
 
 // ---- medicine -------------------------------------------------------------------------------
-const CURES: [string, string[]][] = [['Bicaridine', ['Blunt', 'Slash', 'Piercing']], ['Dermaline', ['Heat', 'Shock', 'Cold', 'Caustic']], ['Kelotane', ['Heat', 'Shock', 'Cold']], ['Dylovene', ['Poison']], ['Tricordrazine', ['Blunt', 'Slash', 'Piercing', 'Heat', 'Poison']]];
+const CURES: [string, string[]][] = [['Bicaridine', ['Blunt', 'Slash', 'Piercing']], ['Dermaline', ['Heat', 'Shock', 'Cold', 'Caustic']], ['Kelotane', ['Heat', 'Shock', 'Cold']], ['Dylovene', ['Poison']], ['Hyronalin', ['Radiation']], ['Tricordrazine', ['Blunt', 'Slash', 'Piercing', 'Heat', 'Poison']]];
 const pillOf = (id: string) => (i: { name?: string }) => !!i.name && i.name.includes(nameOf(id));
 /** Medics carry a couple of each when the chemist has been busy. */
 export function pillGoal(m: Mind, add: Offer) { if (m.can('pills') && [...m.own.values()].filter((i) => i.p === 'Pill').length < 2) add({ id: 'pills', name: 'See what chemistry has made', score: 47, why: 'pills reach what bandages cannot', cites: [duty(m)], run: (m) => part(m, 'Take some medicine', takePills(m)), cool: 260 }); }
 function* takePills(m: Mind): Task { const f = yield* fridge(m); if (!f || !(yield* read(m, f))) return false; let n = 0; const p = m.body.panel(); if (p?.kind !== 'fridge') return false; for (const [k, c] of (p.stock as [string, number][]).filter(([k]) => /^Pill\|/.test(k)).slice(0, 4)) for (let i = 0; i < Math.min(2, c); i++) { yield* free(m); if (!m.body.act({ t: 'set', id: f, do: k })) break; n++; yield 4; yield* stow(m); } m.body.act({ t: 'close' }); return true; }
 /** Gives somebody the right pill for what ails them, once. A careful medic checks what they have already had. */
 export function* pillFor(m: Mind, who: string, dmg: Record<string, number>, id: number): Task {
+  // Nothing in a first aid kit touches radiation, so that pill is worth the walk to the fridge.
+  if ((dmg.Radiation ?? 0) > 14 && !has(m, /^Pill$/, pillOf('Hyronalin')) && !lately(m, 'gave', who, 'Hyronalin', 30) && m.can('radpill')) {
+    m.rest('radpill', 60); const f = yield* fridge(m); if (f && (yield* read(m, f))) { const p = m.body.panel(), k = p?.kind === 'fridge' && (p.stock as [string, number][]).find(([k]) => k.startsWith(`Pill|${nameOf('Hyronalin')}`)); if (k) for (let i = 0; i < Math.min(2, k[1]); i++) { yield* free(m); if (!m.body.act({ t: 'set', id: f, do: k[0] })) break; yield 4; yield* stow(m); } m.body.act({ t: 'close' }); }
+  }
   let best = '', worst = 11; for (const [k, ts] of CURES) { const n = ts.reduce((s, t) => s + (dmg[t] ?? 0), 0); if (n > worst && has(m, /^Pill$/, pillOf(k))) { worst = n; best = k; } } if (!best || lately(m, 'gave', who, best, m.trait('competence') < 25 ? 6 : 30)) return false;
   if (!(yield* hold(m, /^Pill$/, pillOf(best))) || !(yield* find(m, who, 1.25))) return false; if (!m.body.act({ t: 'verb', id, v: 'feed' })) return false; yield 65; m.mem.note('gave', { who, what: best, src: 'felt' }); return true;
 }

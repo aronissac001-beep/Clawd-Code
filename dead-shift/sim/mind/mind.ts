@@ -69,7 +69,7 @@ export class Mind {
       this.f = this.body.feel(); if (this.f.state) { this.halt(); this.here = []; return; }
       if (this.first) this.arrive();
       if (beat % 20 === 0 || this.stress > 45 || this.here.length > 1) this.look();
-      if (this.reflex()) return;
+      if (!this.f.zombie && this.reflex()) return;
     }
     if (this.f.state) return;
     if (this.saying && t >= this.saying.at) this.speak();
@@ -111,7 +111,10 @@ export class Mind {
     const p = this.body.sense(), m = this.mem, [x, y] = [this.f.x, this.f.y]; this.lit = p.lit; const at = this.plan.areaAt(x, y) || this.area; this.way.inside = this.f.cuffed ? -1 : rules.latch.findIndex((l) => l.inside.includes(at)); if (at !== this.area && !/^hall|^maint/.test(this.area)) this.came = this.area; this.area = at;
     this.here = p.people; if (this.nature.has('faceblind')) for (const q of this.here) if (!q.job) q.name = 'Someone';
     for (const q of p.people) {
-      const area = this.plan.areaAt(q.x, q.y); eye(this, q, area); const doing = q.dead ? 'dead' : q.out ? 'out cold' : q.down ? 'on the floor' : q.holds[0] ? `holding ${PROTOS[q.holds[0]]?.name ?? 'something'}` : q.seated ? 'sitting' : 'walking about';
+      if (q.zombie) { // whoever that was, it is not them any more
+        if (this.f.zombie) continue; const a = this.plan.areaAt(q.x, q.y) || this.area, f = m.note('undead', { who: q.name, x: q.x, y: q.y, area: a, src: 'saw', s: q.dead ? 'dead' : q.out ? 'out' : 'up', v: q.id }); if (f.n === 1) this.shock(30); for (const k of ['dead', 'hurt', 'person', 'wanted']) { const o = m.has(k, q.name, '', 0); if (o) m.drop(o); } continue;
+      }
+      const area = this.plan.areaAt(q.x, q.y); if (this.f.zombie) { m.met(q, area, 'warm'); continue; } eye(this, q, area); const doing = q.dead ? 'dead' : q.out ? 'out cold' : q.down ? 'on the floor' : q.holds[0] ? `holding ${PROTOS[q.holds[0]]?.name ?? 'something'}` : q.seated ? 'sitting' : 'walking about';
       if (q.name !== 'Someone' && q.name !== 'Unknown') m.met(q, area, doing);
       if (q.metal) { if (q.dead || q.out || q.dented) m.note('scrap', { who: q.name, x: q.x, y: q.y, area, src: 'saw', s: q.dead || q.out ? 'out' : 'dented' }); else { const s = m.has('scrap', q.name, '', 1); if (s) m.drop(s); } continue; }
       if (q.dead) { const f = m.note('dead', { who: q.name, x: q.x, y: q.y, area, src: 'saw', v: q.id }); if (f.n === 1) { this.shock(25); overBody(this, q); } const h = m.has('hurt', q.name); if (h) m.drop(h); }
@@ -222,7 +225,7 @@ export class Mind {
 
   // ---- choosing ----------------------------------------------------------------------
   private think() {
-    pipeUp(this);
+    if (!this.f.zombie) pipeUp(this);
     if (this.task && this.t % 40 < 20 && this.stress < 40) return; // busy people look up less often
     const list = goals(this); if (!list.length) return; const cur = this.goal; for (const g of list) if (!g.urgent) g.score += this.r.range(-2, 2) * (1.2 - this.trait('competence') / 100);
     list.sort((a, b) => b.score - a.score); this.lastGoals = list.slice(0, 6).map((g) => [g.name, Math.round(g.score)]);
@@ -237,7 +240,7 @@ export class Mind {
   }
 
   // ---- speaking ----------------------------------------------------------------------
-  hear(h: Heard) { if (this.f?.state || this.first) return; this.heardAt.push(this.now); if (this.heardAt.length > 8) this.heardAt.shift(); this.voice.heard(h.text); listen(this, h); }
+  hear(h: Heard) { if (this.f?.state || this.f?.zombie || this.first) return; this.heardAt.push(this.now); if (this.heardAt.length > 8) this.heardAt.shift(); this.voice.heard(h.text); listen(this, h); }
   read(h: Heard) { if (!this.f?.state && !this.first) reads(this, h); }
   where(id = this.area) { const n = this.plan.nameOf(id); return n === 'outside' ? 'outside' : n; }
   /** The channel to use: a department's own if they have it, otherwise everyone's, otherwise their own voice. */

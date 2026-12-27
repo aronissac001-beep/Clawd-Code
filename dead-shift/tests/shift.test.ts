@@ -4,7 +4,7 @@ import { cuff } from '../sim/crime.ts';
 import { explode } from '../sim/blast.ts';
 
 /** Two people on an otherwise empty ship, with accidents and automatic traitors switched off. */
-const two = (o = {}) => { const r = room({ crew: 2, ...o }); r.round.picked = true; r.round.events.next = r.round.events.rocks = 1e9; const a = new Phone(r, 'tok-a').join('Ann Archer'), b = new Phone(r, 'tok-b').join('Bob Baker', 'Botanist'); run(r, 2); return { r, a, b }; };
+const two = (o = {}) => { const r = room({ crew: 2, ...o }); r.round.picked = true; r.round.story.force = 'calm'; r.round.story.next = 1e9; r.round.events.next = r.round.events.rocks = 1e9; const a = new Phone(r, 'tok-a').join('Ann Archer'), b = new Phone(r, 'tok-b').join('Bob Baker', 'Botanist'); run(r, 2); return { r, a, b }; };
 const turn = (r: ReturnType<typeof room>, p: Phone, goals: any[] = []) => { const o = r.round.turn(p.me); o.goals = goals; r.w.happenings.push({ k: 'role', to: p.id }); run(r, 25); return o; };
 const to = (r: ReturnType<typeof room>, s: number) => { r.w.tick = Math.max(r.w.tick, s * 20); };
 

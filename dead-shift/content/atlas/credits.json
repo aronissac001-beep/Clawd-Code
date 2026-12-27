@@ -1493,6 +1493,14 @@
   ]
  },
  {
+  "licence": "CC0-1.0",
+  "by": "Adapted from CEV-Eris by EmoGarbage404 (github) for Space Station 14.",
+  "files": [
+   "Structures/Machines/Medical/centrifuge.rsi",
+   "Structures/Machines/Medical/electrolysis.rsi"
+  ]
+ },
+ {
   "licence": "CC-BY-SA-3.0",
   "by": "https://github.com/tgstation/tgstation/pull/1684/commits/19e51caef09e78ca1122d26455b539ff5968d334, https://github.com/tgstation/tgstation/blob/master/icons/obj/weapons/guns/ammo.dmi, inhands by TiniestShark (GitHub), stripes by SeamLesss (GitHub)",
   "files": [

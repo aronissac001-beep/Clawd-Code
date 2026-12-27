@@ -37,7 +37,7 @@ export function gearOf(job: string, body: 'm' | 'f') {
 }
 const picture = (c: Character, dir = 0) => (c.job === 'StationAi' || c.job === 'Borg') ? portrait(personLayers({ n: '', l: c.look, w: {}, h: [], c: c.job === 'Borg' ? 'robot' : 'ai' })) : portrait(personLayers({ n: '', l: c.look, w: gearOf(c.job, c.look.body), h: [] }), dir);
 
-export interface Go { solo(plan: string, mode: string): void; edit(): void; join(code: string): void; host(o: { public: boolean; name: string; station?: string; mode?: string }): Promise<void> }
+export interface Go { solo(plan: string, mode: string): void; edit(): void; join(code: string): void; host(o: { public: boolean; name: string; station?: string; mode?: string; threat?: string }): Promise<void> }
 let go: Go;
 export function setGo(g: Go) { go = g; }
 
@@ -48,8 +48,8 @@ export function title(note = '') {
     h('div', { class: 'sign' }, h('h1', {}, BRAND.game), h('p', {}, `${BRAND.station}, a ${BRAND.company} workplace`)),
     note ? h('p', { class: 'note' }, note) : null,
     h('button', { class: 'who', onclick: () => { buzz(6); character(() => title()); } }, picture(me), h('span', {}, h('b', {}, me.name), h('small', {}, 'Change how you look'))),
-    btn('Play alone', () => { if (saves().length) soloScreen(); else go.solo('', store('mode', 'classic')); }, 'wide main'),
-    saves().length ? null : h('button', { class: 'link', onclick: () => { buzz(6); soloScreen(); } }, store<string>('mode', 'classic') === 'short' ? 'Length: Short Shift' : 'Length: Classic'),
+    btn('Play alone', () => { if (saves().length) soloScreen(); else go.solo('', `${store('mode', 'classic')}:${kindOf()}`); }, 'wide main'),
+    saves().length ? null : h('button', { class: 'link', onclick: () => { buzz(6); soloScreen(); } }, `${KINDS.find(([id]) => id === kindOf())![1]}, ${store<string>('mode', 'classic') === 'short' ? 'Short Shift' : 'Classic'}. Change`),
     hasServer ? btn('Host a shift', () => hostScreen()) : null,
     hasServer ? h('form', { class: 'join', onsubmit: (e: Event) => { e.preventDefault(); if (code.value.length === 4) { wakeAudio(); go.join(code.value); } } }, code, h('button', { class: 'wide' }, 'Join')) : h('p', { class: 'hint' }, 'This copy plays alone with a full stand-in crew. To play with friends, run the online host; the project notes say how.'),
     btn('Build a station', () => go.edit()),
@@ -62,12 +62,19 @@ export function title(note = '') {
 function stations(chosen: string, pick: (id: string) => void) { return h('div', { class: 'joblist' }, [{ id: '', name: BRAND.station }, ...saves().sort((a, b) => b.at - a.at)].map((s) => h('button', { class: s.id === chosen ? 'on' : '', onclick: () => { buzz(6); pick(s.id); } }, s.name, h('small', {}, s.id ? 'Yours' : 'Full crew')))); }
 /** How long the shift runs. Only the big timers differ. */
 const length = () => { const v = () => store('mode', 'classic'); const box = h('div', { class: 'joblist' }); const draw = () => box.replaceChildren(...[['classic', 'Classic', 'Up to two hours'], ['short', 'Short Shift', 'About an hour at most']].map(([id, n, s]) => h('button', { class: v() === id ? 'on' : '', onclick: () => { keep('mode', id); buzz(6); draw(); } }, n, h('small', {}, s)))); draw(); return box; };
-const wish = () => { const box = h('div', { class: 'chips' }); const draw = () => box.replaceChildren(...['Never', 'By chance', 'Ask for it'].map((n, i) => h('button', { class: wishOf() === i ? 'on' : '', 'aria-pressed': wishOf() === i, onclick: () => { keep('wish', i); buzz(6); draw(); } }, n))); draw(); return box; };
-function soloScreen(chosen = '') { screen('', () => title(), 'Play alone', h('h3', {}, 'Station'), stations(chosen, soloScreen), h('h3', {}, 'Length'), length(), btn('Start', () => go.solo(chosen ? savedText(chosen) : '', store('mode', 'classic')), 'wide main')); }
+/** What sort of trouble to expect. Kept to whoever sets the shift up. */
+export const KINDS: [string, string, string][] = [['', 'Surprise', 'The director decides'], ['traitor', 'Traitors', 'Some of the crew have secret orders'], ['revolution', 'Revolution', 'Somebody is winning the crew over'], ['zombies', 'Outbreak', 'The dead get up again'], ['calm', 'No villains', 'Only the station itself']];
+export const kindOf = () => { const v = store('threat', ''); return KINDS.some(([id]) => id === v) ? v : ''; };
+const kinds = () => { const box = h('div', { class: 'joblist' }); const draw = () => box.replaceChildren(...KINDS.map(([id, n, s]) => h('button', { class: kindOf() === id ? 'on' : '', 'aria-pressed': kindOf() === id, onclick: () => { keep('threat', id); buzz(6); draw(); } }, n, h('small', {}, s)))); draw(); return box; };
+/** Hidden parts they would rather not play. */
+export const skipOf = (): string[] => { const v = store<string[]>('skip', []); return Array.isArray(v) ? v : []; };
+const parts = () => { const box = h('div', { class: 'chips' }); const draw = () => box.replaceChildren(...[['traitor', 'Traitor'], ['revolution', 'Revolutionary'], ['zombies', 'Infected']].map(([id, n]) => h('button', { class: skipOf().includes(id) ? '' : 'on', 'aria-pressed': !skipOf().includes(id), onclick: () => { keep('skip', skipOf().includes(id) ? skipOf().filter((q) => q !== id) : [...skipOf(), id]); buzz(6); draw(); } }, n))); draw(); return box; };
+const wish = (then?: () => void) => { const box = h('div', { class: 'chips' }); const draw = () => box.replaceChildren(...['Never', 'By chance', 'Ask for it'].map((n, i) => h('button', { class: wishOf() === i ? 'on' : '', 'aria-pressed': wishOf() === i, onclick: () => { keep('wish', i); buzz(6); draw(); then?.(); } }, n))); draw(); return box; };
+function soloScreen(chosen = '') { screen('', () => title(), 'Play alone', h('h3', {}, 'Station'), stations(chosen, soloScreen), h('h3', {}, 'Kind of shift'), kinds(), h('h3', {}, 'Length'), length(), btn('Start', () => go.solo(chosen ? savedText(chosen) : '', `${store('mode', 'classic')}:${kindOf()}`), 'wide main')); }
 export function hostScreen(plan = '', back = () => title(), chosen = '') {
   const name = h('input', { value: `${me.name.split(' ')[0]}'s shift`, maxLength: 32, 'aria-label': 'Shift name' }), pub = h('input', { type: 'checkbox' }), err = h('p', { class: 'note', hidden: true });
-  screen('', back, 'Host a shift', h('label', {}, 'Name', name), !plan && saves().length ? h('h3', {}, 'Station') : null, !plan && saves().length ? stations(chosen, (id) => hostScreen('', back, id)) : null, h('h3', {}, 'Length'), length(), h('label', { class: 'check' }, pub, 'Show it in the list of open shifts'), h('p', { class: 'hint' }, 'You get a four-letter code to share. Empty jobs are filled by stand-ins, up to a full crew.'), err,
-    btn('Open the shift', (e) => { const b = e.target as HTMLButtonElement; b.disabled = true; go.host({ mode: store('mode', 'classic'), public: pub.checked, name: name.value, station: plan || (chosen ? savedText(chosen) : undefined) }).catch((x) => { err.textContent = String(x.message ?? x); err.hidden = false; b.disabled = false; }); }, 'wide main'));
+  screen('', back, 'Host a shift', h('label', {}, 'Name', name), !plan && saves().length ? h('h3', {}, 'Station') : null, !plan && saves().length ? stations(chosen, (id) => hostScreen('', back, id)) : null, h('h3', {}, 'Kind of shift'), kinds(), h('h3', {}, 'Length'), length(), h('label', { class: 'check' }, pub, 'Show it in the list of open shifts'), h('p', { class: 'hint' }, 'You get a four-letter code to share. Empty jobs are filled by stand-ins, up to a full crew.'), err,
+    btn('Open the shift', (e) => { const b = e.target as HTMLButtonElement; b.disabled = true; go.host({ mode: store('mode', 'classic'), threat: kindOf(), public: pub.checked, name: name.value, station: plan || (chosen ? savedText(chosen) : undefined) }).catch((x) => { err.textContent = String(x.message ?? x); err.hidden = false; b.disabled = false; }); }, 'wide main'));
 }
 
 export function character(back: () => void) {
@@ -96,7 +103,7 @@ export function jobs(m: { code: string; name: string; humans: number; crew: numb
       m.solo ? null : h('p', { class: 'hint' }, `Code ${m.code}. ${m.humans ? `${m.humans === 1 ? '1 player' : `${m.humans} players`} aboard, ${Math.floor(m.clock / 60)} minutes in.` : 'You are the first one here.'}`),
       h('div', { class: 'desk' }, h('button', { class: 'stage', 'aria-label': 'Change how you look', onclick: () => character(() => draw()) }, picture(me)), h('div', {}, h('b', {}, me.name), h('strong', {}, J.name), h('p', {}, J.desc))),
       m.over ? h('p', { class: 'note' }, 'This shift is over. The next one starts in a moment.') : null,
-      h('section', {}, h('h3', {}, 'Be a traitor?'), wish(), h('p', { class: 'hint' }, m.solo ? 'Ask for it and you will get the call a few minutes in. Security and heads are never picked.' : 'Some of the crew get a secret call a few minutes in. Security and heads are never picked.')),
+      h('section', {}, h('h3', {}, 'Play a hidden part?'), wish(draw), wishOf() ? parts() : null, h('p', { class: 'hint' }, m.solo ? 'Ask for it and, if the shift has a villain, it will be you. The call comes a few minutes in. Security and heads are never picked.' : 'Some of the crew get a secret call during the shift. Turn off any part you would rather not play. Security and heads are never picked.')),
       ...order.map((d) => { const list = JOBS.filter((j) => j.department === d.id && m.open[j.id] != null).sort((a, b) => b.weight - a.weight); return list.length ? h('section', {}, h('h3', { class: 'dept' }, h('i', { style: { background: d.color.slice(0, 7) } }), d.name), h('div', { class: 'joblist' }, list.map((j) => h('button', { class: j.id === me.job ? 'on' : '', disabled: m.open[j.id] <= 0, onclick: () => { me.job = j.id; save(); buzz(6); draw(); } }, j.name, m.open[j.id] <= 0 ? h('small', {}, 'Taken') : null)))) : null; }),
       h('footer', {}, btn('Start the shift', start, 'wide main')));
     box().scrollTop = y;

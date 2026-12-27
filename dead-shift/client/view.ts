@@ -229,6 +229,8 @@ export class View {
         const bits = Array.from({ length: emp ? 0 : 16 }, (_, i) => [Math.cos(i * 2.4) * (0.5 + (i % 5) * 0.18), Math.sin(i * 2.4) * (0.5 + (i % 5) * 0.18)]);
         this.effect(g, emp ? 0.5 : 0.75, (f) => { g.clear(); const e = 1 - (1 - f) ** 3; if (emp) { g.circle(0, 0, R * e).stroke({ color: 0x7fd8ff, width: 0.16 * (1 - f), alpha: 0.9 * (1 - f) }).circle(0, 0, R * e * 0.7).stroke({ color: 0xd9f4ff, width: 0.08 * (1 - f), alpha: 0.7 * (1 - f) }); return; }
           g.circle(0, 0, R * (0.35 + e * 0.65)).fill({ color: 0x3a332e, alpha: 0.55 * (1 - f) }); if (f < 0.5) g.circle(0, 0, R * (0.3 + e * 0.5)).fill({ color: 0xff8a3c, alpha: 0.85 * (1 - f * 2) }).circle(0, 0, R * (0.2 + e * 0.3)).fill({ color: 0xfff0c2, alpha: 1 - f * 2 }); for (const [bx, by] of bits) g.circle(bx * R * e, by * R * e, 0.07 * (1 - f)).fill({ color: 0xffb35a, alpha: 1 - f }); });
+      } else if (m[0] === 'f') {
+        const [, x, y] = m, g = new Graphics(); g.position.set(x, y); this.effect(g, 0.35, (f) => { g.clear().circle(0, 0, 0.5 + f * 2.2).fill({ color: 0xffffff, alpha: 0.7 * (1 - f) }); });
       } else if (m[0] === 'b') {
         const [, x, y, a, d, kind] = m, g = new Graphics(), dx = Math.cos(a), dy = Math.sin(a);
         if (kind === 3) { g.moveTo(x, y).lineTo(x + dx * d, y + dy * d).stroke({ color: 0xff6a55, width: 0.09, cap: 'round' }).moveTo(x, y).lineTo(x + dx * d, y + dy * d).stroke({ color: 0xffe0d5, width: 0.035 }); this.effect(g, 0.2, (f) => { g.alpha = 1 - f; }); }

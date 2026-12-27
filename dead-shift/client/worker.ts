@@ -7,8 +7,8 @@ import map from '../content/maps/overdue.json' with { type: 'json' };
 
 /** Starts a solo shift. Used from the worker, or directly on the page if workers are not allowed. */
 export function soloHost(send: (d: string | Uint8Array) => void, plan = '', mode = 'classic') {
-  const seed = crypto.getRandomValues(new Uint32Array(1))[0] >>> 1;
-  const room = new Room(plan ? finish(readDraft(plan)).map : map as unknown as StationMap, { code: 'SOLO', seed, solo: true, maxHumans: 1, plan, mode: mode === 'short' ? 'short' : 'classic' });
+  const [length, threat = ''] = mode.split(':'), seed = crypto.getRandomValues(new Uint32Array(1))[0] >>> 1;
+  const room = new Room(plan ? finish(readDraft(plan)).map : map as unknown as StationMap, { code: 'SOLO', seed, solo: true, maxHumans: 1, plan, mode: length === 'short' ? 'short' : 'classic', threat });
   let s: Session | null = null, paused = false, next = performance.now();
   const conn: Conn = { send, close: () => {}, buffered: () => 0 };
   const loop = () => {

@@ -9,7 +9,7 @@ export interface Opinion { name: string; job: string; trust: number; like: numbe
 export interface Known extends SeenThing { t: number }
 
 /** Minutes until a memory of each kind is half as sure. Things that matter stick. */
-const HALF: Record<string, number> = { person: 4, dead: 60, attack: 25, accuse: 20, theft: 25, breach: 12, noair: 10, broken: 20, fire: 5, dark: 8, hurt: 3, job: 90, claim: 3, order: 6, want: 4, machine: 12, mess: 8, chat: 5, noise: 2, event: 8, contraband: 14, bloody: 5, trespass: 3, near: 16, wanted: 60, shuttle: 999, orders: 999, alibi: 12, threat: 15, gift: 20 };
+const HALF: Record<string, number> = { person: 4, dead: 60, undead: 12, attack: 25, accuse: 20, theft: 25, breach: 12, noair: 10, broken: 20, fire: 5, dark: 8, hurt: 3, job: 90, claim: 3, order: 6, want: 4, machine: 12, mess: 8, chat: 5, noise: 2, event: 8, contraband: 14, bloody: 5, trespass: 3, near: 16, wanted: 60, shuttle: 999, orders: 999, alibi: 12, threat: 15, gift: 20 };
 const clamp = (v: number) => Math.max(0, Math.min(100, v));
 
 export class Memory {
@@ -20,7 +20,7 @@ export class Memory {
 
   // ---- facts ----------------------------------------------------------------
   note(k: string, f: Partial<Fact> & { src: Source }): Fact {
-    const key = `${k}|${f.who ?? ''}|${k === 'person' || k === 'hurt' || k === 'dead' || k === 'wanted' || k === 'alibi' ? '' : (f.what ?? '')}|${/person|dead|hurt|claim|machine|order|bloody|trespass|shuttle|alibi/.test(k) ? '' : (f.area ?? '')}`, old = this.keys.get(key), sure = f.sure ?? 100;
+    const key = `${k}|${f.who ?? ''}|${k === 'person' || k === 'hurt' || k === 'dead' || k === 'undead' || k === 'wanted' || k === 'alibi' ? '' : (f.what ?? '')}|${/person|dead|hurt|claim|machine|order|bloody|trespass|shuttle|alibi/.test(k) ? '' : (f.area ?? '')}`, old = this.keys.get(key), sure = f.sure ?? 100;
     if (old && this.facts.has(old.id)) {
       // Second-hand news never overrides something fresher seen with one's own eyes.
       if (/heard|told/.test(f.src) && /saw|felt/.test(old.src) && this.now - old.t < 20) return old;

@@ -1,5 +1,6 @@
 // Conversation: what they make of what they hear, what they answer, and what they bring up
 // themselves. Every claim about the station made here comes out of the speaker's own memory.
+import { mate } from './sides.ts';
 import { hushed, machineHears, machineTalk, obeys } from './silicon.ts';
 import { Mind } from './mind.ts';
 import type { Fact } from './memory.ts';
@@ -186,12 +187,12 @@ export function pipeUp(m: Mind) {
   if (m.f.state || m.f.down || m.speaking) return; if (m.f.offer) return offered(m); if (m.caretaker) return; if (!hushed(m) && alarm(m)) return; if (m.body.kind) return machineTalk(m); if (lead(m)) return;
   if (m.stress > 65 || m.goal?.urgent) return; meet(m); idle(m);
 }
-const KINDS: [string, string[], string[]][] = [['fire', ['fire'], ['Engineering', 'Common']], ['breach', ['breach'], ['Engineering', 'Common']], ['dead', ['dead'], ['Common']], ['attack', ['attack'], ['Security', 'Common']], ['hurt', ['hurt'], ['Medical', 'Common']], ['dark', ['dark'], ['Engineering', 'Common']]];
+const KINDS: [string, string[], string[]][] = [['undead', ['zombie'], ['Common']], ['fire', ['fire'], ['Engineering', 'Common']], ['breach', ['breach'], ['Engineering', 'Common']], ['dead', ['dead'], ['Common']], ['attack', ['attack'], ['Security', 'Common']], ['hurt', ['hurt'], ['Medical', 'Common']], ['dark', ['dark'], ['Engineering', 'Common']]];
 function alarm(m: Mind): boolean {
   if (m.now - m.spoke < 5) return false;
   for (const [k, acts, ch] of KINDS) for (const f of m.mem.facts.values()) {
-    if (f.k !== k || f.told || (f.src !== 'saw' && f.src !== 'felt') || m.now - f.t > 60 || m.now - f.first < 1.5 || f.area === 'rock') continue; f.told = 1; if (k === 'hurt' && f.s !== 'out') continue; if (k === 'fire' && f.what) continue; if ((k === 'hurt' || k === 'dead' || k === 'attack') && !known(f.who)) continue;
-    if (k === 'attack' && f.who === m.body.name) continue; // nobody turns themselves in
+    if (f.k !== k || f.told || (f.src !== 'saw' && f.src !== 'felt') || m.now - f.t > 60 || m.now - f.first < 1.5 || f.area === 'rock') continue; f.told = 1; if (k === 'hurt' && f.s !== 'out') continue; if (k === 'fire' && f.what) continue; if ((k === 'hurt' || k === 'dead' || k === 'undead' || k === 'attack') && !known(f.who)) continue;
+    if (k === 'undead' && f.s === 'dead') continue; if (k === 'attack' && mate(m, f.who)) continue; if (k === 'attack' && f.who === m.body.name) continue; // nobody turns themselves in
     if (k === 'dark' && (m.plan.maint(f.area) || m.dice(0.4))) continue; const friend = f.k === 'attack' && m.mem.of_(f.who).like > 74 && m.trait('honesty') < 50; if (friend) continue;
     const me = f.what === m.body.name; return m.tell(k === 'attack' && me ? ['attack.me'] : acts, { who: f.who, whom: f.what, where: m.where(f.area) }, { ch: m.radio(...ch.filter((c) => c === 'Common' || m.f.channels.includes(c))), quick: true });
   }

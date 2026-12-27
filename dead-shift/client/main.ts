@@ -14,7 +14,7 @@ import { View } from './view.ts';
 import { loadAtlas } from './atlas.ts';
 import { Hud } from './hud.ts';
 import { $, applySettings, buzz, h, settings } from './dom.ts';
-import { hideMenu, hostScreen, jobs, me, setGo, settingsScreen, title } from './menu.ts';
+import { hideMenu, hostScreen, jobs, me, setGo, settingsScreen, title, skipOf } from './menu.ts';
 import { Editor } from './editor.ts';
 import { hasServer, online, solo } from './net.ts';
 import type { Link } from './net.ts';
@@ -65,11 +65,11 @@ function home() { stationId = 'home'; if (useMap()) view.station(); backdrop(); 
 function message(m: any) {
   switch (m.t) {
     case 'station': stationId = m.id; if (useMap(m.plan ? moored(finish(readDraft(m.plan)).map) : undefined)) { st.reset(st.me); view.station(); } break;
-    case 'lobby': joinCode = m.code; if (!m.solo) history.replaceState(null, '', `?join=${m.code}`); jobs(m, () => { ask({ t: 'join', name: me.name, job: me.job, look: me.look, wish: wishOf() }); }, () => leave()); break;
+    case 'lobby': joinCode = m.code; if (!m.solo) history.replaceState(null, '', `?join=${m.code}`); jobs(m, () => { ask({ t: 'join', name: me.name, job: me.job, look: me.look, wish: wishOf(), skip: skipOf() }); }, () => leave()); break;
     case 'welcome': welcome(m); break;
     case 'news': shift.news = m.l; break;
     case 'ship': if (!!m.out !== !!shift.ship.out || !!m.sup !== !!shift.ship.sup) haul(!!m.out, !!m.sup); shift.ship = m; hud?.watching(m.watch); break;
-    case 'role': shift.role = m.goals.length ? m : null; hud?.newRole(); break;
+    case 'role': shift.role = m.goals.length || m.side ? m : null; hud?.newRole(); break;
     case 'activated': hud?.hired(); break;
     case 'end': shift.end(m, () => ask({ t: 'next' }), () => leave()); break;
     case 'reset': shift.clear(); haul(false); hud = null; playing = false; $('#hud').replaceChildren(); $('#hud').hidden = true; st.reset(0); view.menu = true; break;

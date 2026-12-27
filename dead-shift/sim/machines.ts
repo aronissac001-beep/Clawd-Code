@@ -14,7 +14,7 @@ import { TICK_RATE } from './move.ts';
 import { officePanel, officeRun } from './office.ts';
 import { enginePanel, engineRun, feedGen } from './engines.ts';
 import { plantPanel } from './plants.ts';
-import { dispense, foodPanel, runAppliance, takeOut, useOnThing } from './food.ts';
+import { APPLIANCE, dispense, foodPanel, runAppliance, takeOut, useOnThing } from './food.ts';
 import { cargoPanel, cargoRun } from './cargo.ts';
 import { feed, lathePanel, latheRun } from './lathe.ts';
 import { anomalyPanel, anomalyRun, touchAnomaly, vessel } from './anomaly.ts';
@@ -98,7 +98,7 @@ export function device(w: World, a: Ent, t: Ent, what: string, v: number, s = ''
     if (what === 'start' && v > 0) { const min = Math.min(15, v); t.bolt = undefined; w.happenings.push({ k: 'cell', door: t.id, open: false }); t.timer = { until: w.seconds + min * 60, who: s.slice(0, 40) }; if (t.door.state !== DOOR.closed) closeDoor(w, t); t.bolt = 'shut'; return done(`set a cell timer for ${min} minutes`); }
     if (what === 'stop' && t.timer) { t.timer = { ...t.timer, until: 0 }; return done('let a prisoner out'); } return false;
   }
-  if (t.def.oven || /ReagentGrinder/.test(t.p)) return runAppliance(w, a, t, what);
+  if (t.def.oven || APPLIANCE.test(t.p)) return runAppliance(w, a, t, what);
   if (/^SmartFridge/.test(t.p)) return takeOut(w, a, t, what);
   if (/^(Booze|Soda|Chem)D/.test(t.p)) return dispense(w, a, t, what, v);
   { const did = latheRun(w, a, t, what, v) ?? magnetRun(w, a, t, what, v) ?? anomalyRun(w, a, t, what) ?? engineRun(w, a, t, what, v) ?? officeRun(w, a, t, what, s) ?? artifactRun(w, a, t, what); if (did != null) return did; }

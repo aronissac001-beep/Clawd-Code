@@ -91158,6 +91158,15 @@
    }
   ],
   "depth": "Items",
+  "flash": {
+   "charges": 5,
+   "wait": 4,
+   "sec": 5,
+   "stun": 1.5,
+   "wide": 2,
+   "range": 7,
+   "slow": 0.5
+  },
   "melee": {
    "damage": {
     "Blunt": 0
@@ -117045,6 +117054,15 @@
    "toggle": true,
    "on": false
   },
+  "flash": {
+   "charges": 15,
+   "wait": 1,
+   "sec": 5,
+   "stun": 1.5,
+   "wide": 2,
+   "range": 7,
+   "slow": 0.5
+  },
   "melee": {
    "damage": {
     "Blunt": 0
@@ -123202,6 +123220,89 @@
    "color": "#b53ca1",
    "toggle": false,
    "on": true
+  },
+  "tags": [
+   "Structure"
+  ],
+  "graph": {
+   "id": "Machine",
+   "node": "machine"
+  }
+ },
+ "MachineCentrifuge": {
+  "id": "MachineCentrifuge",
+  "name": "tabletop centrifuge",
+  "desc": "Around and around it goes...",
+  "sprite": [
+   {
+    "rsi": "Structures/Machines/Medical/centrifuge.rsi",
+    "state": "base",
+    "key": "beyblade"
+   },
+   {
+    "rsi": "Structures/Machines/Medical/centrifuge.rsi",
+    "state": "unshaded",
+    "glow": true,
+    "key": "PowerDeviceVisualLayers.Powered"
+   }
+  ],
+  "offset": [
+   0,
+   0.4
+  ],
+  "depth": "SmallObjects",
+  "power": {
+   "load": 5
+  },
+  "layers": [
+   "TabletopMachineLayer"
+  ],
+  "panel": true,
+  "hp": {
+   "n": 100,
+   "mod": "SteelMod",
+   "sound": "MetalGlassBreak"
+  },
+  "tags": [
+   "Structure"
+  ],
+  "graph": {
+   "id": "Machine",
+   "node": "machine"
+  }
+ },
+ "MachineElectrolysisUnit": {
+  "id": "MachineElectrolysisUnit",
+  "name": "electrolysis unit",
+  "desc": "The latest in medicinal electrocution technology.",
+  "sprite": [
+   {
+    "rsi": "Structures/Machines/Medical/electrolysis.rsi",
+    "state": "base"
+   },
+   {
+    "rsi": "Structures/Machines/Medical/electrolysis.rsi",
+    "state": "unshaded",
+    "glow": true,
+    "key": "PowerDeviceVisualLayers.Powered"
+   }
+  ],
+  "offset": [
+   0,
+   0.4
+  ],
+  "depth": "SmallObjects",
+  "power": {
+   "load": 5
+  },
+  "layers": [
+   "TabletopMachineLayer"
+  ],
+  "panel": true,
+  "hp": {
+   "n": 100,
+   "mod": "SteelMod",
+   "sound": "MetalGlassBreak"
   },
   "tags": [
    "Structure"
@@ -147975,6 +148076,15 @@
    }
   ],
   "depth": "Items",
+  "flash": {
+   "charges": 2,
+   "wait": 4,
+   "sec": 5,
+   "stun": 1.5,
+   "wide": 2,
+   "range": 7,
+   "slow": 0.5
+  },
   "melee": {
    "damage": {
     "Blunt": 0
@@ -161135,6 +161245,15 @@
    }
   ],
   "depth": "Items",
+  "flash": {
+   "charges": 4,
+   "wait": 4,
+   "sec": 5,
+   "stun": 1.5,
+   "wide": 2,
+   "range": 7,
+   "slow": 0.5
+  },
   "melee": {
    "damage": {
     "Blunt": 0

@@ -1,7 +1,8 @@
 // What keeps a person alive, and what stops them. Every number is SS14's; the constants
 // below name the prototype or component they come from. Bots and players share all of it.
 import { METAL, SCRAP } from './silicon.ts';
-import { KITCHEN } from './content.ts';
+import { KITCHEN, MODS } from './content.ts';
+import { Z, shamble, sicken } from './zombie.ts';
 import type { Hurt } from './content.ts';
 import { digest, hungrySpeed, spill } from './food.ts';
 import { clearLine } from './actions.ts';
@@ -23,12 +24,14 @@ export interface Life {
   food: number; water: number; gut: Record<string, number>; drunk: number;
   /** Drugs in the blood, and what they are doing: how fast they walk, drowsy, seeing colours, dazzled, struck dumb, past feeling pain. */
   chem: Record<string, number>; quick: number; drowsy: number; trip: number; dazed: number; mute: number; numb: number;
+  /** Up again after dying; carrying what does that, and from which tick it bites; safe from it. */ zombie?: boolean; rot?: { at: number; first: boolean; told?: boolean }; immune?: boolean;
 }
 export const newLife = (): Life => ({ dmg: {}, state: 0, stam: 0, stamAt: 0, stunned: false, blood: BLOOD, bleed: 0, breath: 5, choking: false, temp: 310.15, fire: 0, burning: false, internals: false, hurtAt: -999, diedAt: 0, alerts: [], asleep: 0, gasp: 0, by: '', foe: '', food: KITCHEN.hunger.start[1], water: KITCHEN.thirst.start[1], gut: {}, drunk: 0, chem: {}, quick: 1, drowsy: 0, trip: 0, dazed: 0, mute: 0, numb: 0 });
 export const sum = (h: Hurt, types?: string[]) => { let n = 0; for (const k in h) if (!types || types.includes(k)) n += h[k]; return n; };
 export const wounds = (e: Ent) => sum(e.body!.life.dmg);
 
 const WORN = ['outer', 'head', 'jumpsuit', 'gloves', 'shoes', 'mask', 'eyes', 'neck'];
+export const armourOf = (w: World, e: Ent): Hurt[] => WORN.map((s) => w.get(e.body!.slots[s])?.def.armor).filter((a) => !!a) as Hurt[];
 /** Armour multiplies damage by type, one worn piece after another. */
 export function armoured(w: World, e: Ent, d: Hurt): Hurt {
   const out: Hurt = { ...d };
@@ -43,9 +46,10 @@ export interface HurtOpt { by?: Ent; armour?: boolean; quiet?: boolean; jolt?: b
 export function hurtBody(w: World, e: Ent, d: Hurt, o: HurtOpt = {}): number {
   const b = e.body!, l = b.life;
   const metal = !!b.chassis; if (metal) d = Object.fromEntries(Object.entries(d).filter(([k]) => METAL.has(k)));
+  if (l.zombie) d = Object.fromEntries(Object.entries(d).map(([k, v]) => [k, v * (MODS.Zombie?.coef[k] ?? 1)]));
   const got = o.armour === false ? d : armoured(w, e, d); let n = 0, bleed = 0;
   for (const k in got) { const v = got[k]; if (!v || k === 'Structural') continue; // flesh is not a wall
-    l.dmg[k] = Math.max(0, (l.dmg[k] ?? 0) + v); if (v > 0) { n += v; bleed += metal ? 0 : v * (BLEEDS[k] ?? 0); } }
+    l.dmg[k] = Math.max(0, (l.dmg[k] ?? 0) + v); if (v > 0) { n += v; bleed += metal || l.zombie ? 0 : v * (BLEEDS[k] ?? 0); } }
   if (n > 0) {
     l.hurtAt = w.tick;
     if (o.by?.body && o.by !== e && !o.quiet) { l.byId = o.by.id; w.round?.count('hurt', o.by.id, n); }
@@ -96,6 +100,7 @@ export function revive(w: World, e: Ent): boolean {
 /** Slower when badly hurt or worn out, or in a heavy suit. */
 export function limp(w: World, e: Ent): number {
   const b = e.body!, l = b.life, n = wounds(e);
+  if (l.zombie) return Z.speed * (n >= 80 ? 0.5 : n >= 60 ? 0.7 : 1);
   let f = l.numb > w.tick ? 1 : n >= 80 ? 0.5 : n >= 60 ? 0.7 : 1; f *= l.quick;
   f *= l.stam >= 80 ? 0.5 : l.stam >= 60 ? 0.7 : 1;
   f *= l.temp < 260 ? 0.7 : l.temp < 280 ? 0.8 : l.temp < 293 ? 0.9 : 1;
@@ -203,6 +208,8 @@ export function live(w: World, e: Ent) {
   const b = e.body!, l = b.life, t = w.tick + e.id * 7;
   if (b.chassis) return; // no lungs, no blood, no stomach: silicon.ts looks after the battery
   if (l.stam > 0 && w.tick - l.stamAt > 3 * TICK_RATE) { l.stam = Math.max(0, l.stam - 3 * DT * (l.stunned ? 5 : 1)); if (!l.stam) l.stunned = false; }
+  if (l.rot && t % TICK_RATE === 0) { sicken(w, e); if (l.zombie) return; }
+  if (l.zombie && l.state !== IS_DEAD) { if (t % TICK_RATE === 0) { flames(w, e, tileOf(w, e)); shamble(w, e); flag(l, 'fire', l.burning); } return; }
   if (l.state === IS_DEAD) { if (t % TICK_RATE === 0 && l.burning) flames(w, e, tileOf(w, e)); return; }
   if (t % TICK_RATE === 0) {
     const k = tileOf(w, e), p = w.gas.pressure(k);

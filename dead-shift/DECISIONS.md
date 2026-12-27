@@ -74,3 +74,8 @@
 | Engineering starts with more steel, rods and glass than it did | The crew ran out half way through a shift and stopped closing holes |
 | Medbay and surgery doors open from inside without a card, like the way out of the brig | Patients were healed and then locked in until the shuttle left |
 | Once the shuttle has been at the dock for a minute and a half, bots drop their chores and board | People wandered off it to sweep up and missed it |
+| The kind of shift can be chosen by whoever sets it up, and joiners are not told | Friends often want a particular round, and telling everybody would spoil it |
+| Head Office's quiet trouble (anomalies, leaks, kudzu) comes from the director as well as from accidents | SS14's Dynamic preset runs both |
+| Bots of the revolution all go after the same head of staff, and hide the body | One at a time they were beaten, and medbay brought every victim back |
+| Zombie voices and the flash are synthesised here | SS14's zombie sounds are licensed non-commercial |
+| Bots who go to medbay say where they are sitting, and medics fetch radiation pills | Patients and medics walked past each other until the patient died |

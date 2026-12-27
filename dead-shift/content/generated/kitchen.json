@@ -63,6 +63,37 @@
    "color": "#800000",
    "thirst": 2
   },
+  "ZombieBlood": {
+   "rate": 0.5,
+   "fx": [
+    {
+     "d": {
+      "Poison": 4
+     }
+    },
+    {
+     "p": 0.25,
+     "k": "vomit",
+     "v": 1
+    }
+   ],
+   "name": "zombie blood",
+   "color": "#2b0700",
+   "thirst": -1
+  },
+  "AmbuzolPlus": {
+   "med": 1,
+   "rate": 0.5,
+   "fx": [
+    {
+     "min": 5,
+     "k": "cure",
+     "v": 2
+    }
+   ],
+   "name": "ambuzol plus",
+   "color": "#1274b5"
+  },
   "Water": {
    "plant": [
     [
@@ -4294,6 +4325,36 @@
    "name": "carbon dioxide",
    "color": "#66ff33"
   },
+  "Romerodone": {
+   "rate": 0.5,
+   "fx": [
+    {
+     "d": {
+      "Poison": 2
+     }
+    },
+    {
+     "p": 0.5,
+     "k": "vomit",
+     "v": 1
+    }
+   ],
+   "name": "romerodone",
+   "color": "#e62600",
+   "thirst": -1
+  },
+  "Mold": {
+   "rate": 0.5,
+   "fx": [
+    {
+     "d": {
+      "Poison": 1
+     }
+    }
+   ],
+   "name": "mold",
+   "color": "#8a9a5b"
+  },
   "Miniozine": {
    "med": 1,
    "name": "Miniozine",
@@ -6401,6 +6462,26 @@
    "drunk": 1,
    "slip": 1
   },
+  "ZombieCocktail": {
+   "plant": [
+    [
+     "Nutrition",
+     0.25,
+     1,
+     0
+    ],
+    [
+     "Water",
+     0.7,
+     1,
+     0
+    ]
+   ],
+   "name": "Zombie",
+   "color": "#d17844",
+   "drunk": 1,
+   "slip": 1
+  },
   "Mustard": {
    "name": "mustard",
    "color": "#ffdb58"
@@ -7345,17 +7426,18 @@
    "drunk": 1,
    "slip": 1
   },
-  "Mold": {
+  "Ambuzol": {
+   "med": 1,
    "rate": 0.5,
    "fx": [
     {
-     "d": {
-      "Poison": 1
-     }
+     "min": 15,
+     "k": "cure",
+     "v": 1
     }
    ],
-   "name": "mold",
-   "color": "#8a9a5b"
+   "name": "ambuzol",
+   "color": "#86caf7"
   },
   "B52": {
    "plant": [
@@ -9118,7 +9200,8 @@
     "Sugar": 2,
     "CarbonDioxide": 3,
     "Protein": 4
-   }
+   },
+   "mix": "Centrifuge"
   },
   {
    "id": "SlimeBloodBreakdown",
@@ -9128,7 +9211,8 @@
    "to": {
     "Water": 4,
     "Nitrogen": 1
-   }
+   },
+   "mix": "Centrifuge"
   },
   {
    "id": "SapBloodBreakdown",
@@ -9138,7 +9222,20 @@
    "to": {
     "Water": 9,
     "Sugar": 1
-   }
+   },
+   "mix": "Centrifuge"
+  },
+  {
+   "id": "ZombieBloodBreakdown",
+   "from": {
+    "ZombieBlood": 4
+   },
+   "to": {
+    "Romerodone": 2,
+    "Protein": 1,
+    "Mold": 1
+   },
+   "mix": "Centrifuge"
   },
   {
    "id": "Miniozine",
@@ -9262,7 +9359,8 @@
     "Ethanol": 2,
     "Mercury": 1.5,
     "Chlorine": 1.5
-   }
+   },
+   "mix": "Centrifuge"
   },
   {
    "id": "Ammonia",
@@ -9284,7 +9382,8 @@
    "to": {
     "Hydrogen": 3,
     "Nitrogen": 1
-   }
+   },
+   "mix": "Electrolysis"
   },
   {
    "id": "Diethylamine",
@@ -9420,7 +9519,8 @@
    "to": {
     "Chlorine": 1,
     "Sodium": 1
-   }
+   },
+   "mix": "Electrolysis"
   },
   {
    "id": "Thermite",
@@ -10016,7 +10116,8 @@
     "Hydrogen": 6,
     "Carbon": 2,
     "Oxygen": 1
-   }
+   },
+   "mix": "Electrolysis"
   },
   {
    "id": "FourteenLoko",
@@ -10381,7 +10482,8 @@
     "Water": 2,
     "Sugar": 2,
     "Uranium": 1
-   }
+   },
+   "mix": "Centrifuge"
   },
   {
    "id": "Patron",
@@ -10755,7 +10857,8 @@
    "to": {
     "Hydrogen": 2,
     "Oxygen": 1
-   }
+   },
+   "mix": "Electrolysis"
   },
   {
    "id": "WhiteGilgamesh",
@@ -10885,6 +10988,17 @@
    },
    "to": {
     "WhiskeySour": 6
+   }
+  },
+  {
+   "id": "ZombieCocktail",
+   "from": {
+    "Rum": 2,
+    "Grenadine": 1,
+    "ZombieBlood": 1
+   },
+   "to": {
+    "ZombieCocktail": 4
    }
   },
   {
@@ -11147,7 +11261,8 @@
    "to": {
     "Sugar": 5,
     "Potassium": 5
-   }
+   },
+   "mix": "Centrifuge"
   },
   {
    "id": "OilBreakdown",
@@ -11158,7 +11273,8 @@
     "Fat": 6,
     "Water": 3,
     "Protein": 1
-   }
+   },
+   "mix": "Centrifuge"
   },
   {
    "id": "AllicinBreakdown",
@@ -11169,7 +11285,8 @@
     "Sulfur": 2,
     "Carbon": 1,
     "Water": 1
-   }
+   },
+   "mix": "Centrifuge"
   },
   {
    "id": "NutrimentBreakdown",
@@ -11180,7 +11297,8 @@
     "Water": 2,
     "Carbon": 2,
     "Sugar": 1
-   }
+   },
+   "mix": "Centrifuge"
   },
   {
    "id": "FatBreakdown",
@@ -11191,7 +11309,8 @@
     "Carbon": 5,
     "Hydrogen": 10,
     "Oxygen": 1
-   }
+   },
+   "mix": "Electrolysis"
   },
   {
    "id": "UncookedAnimalProteinBreakdown",
@@ -11203,7 +11322,8 @@
     "Hydrogen": 4,
     "Phosphorus": 3,
     "Oxygen": 1
-   }
+   },
+   "mix": "Electrolysis"
   },
   {
    "id": "ProteinBreakdown",
@@ -11215,7 +11335,8 @@
     "Hydrogen": 4,
     "Phosphorus": 3,
     "Oxygen": 1
-   }
+   },
+   "mix": "Electrolysis"
   },
   {
    "id": "VitaminBreakdown",
@@ -11226,7 +11347,8 @@
     "Carbon": 1,
     "Water": 1,
     "Nitrogen": 2
-   }
+   },
+   "mix": "Centrifuge"
   },
   {
    "id": "ReduceMilk",
@@ -11300,6 +11422,7 @@
     "Zinc": 3.3,
     "Copper": 6.7
    },
+   "mix": "Centrifuge",
    "min": 693
   },
   {
@@ -11335,6 +11458,7 @@
     "Carbon": 3,
     "Sugar": 2
    },
+   "mix": "Centrifuge",
    "cat": [
     "Water"
    ]
@@ -11453,7 +11577,8 @@
    "to": {
     "Carbon": 1,
     "Oxygen": 2
-   }
+   },
+   "mix": "Electrolysis"
   },
   {
    "id": "Dylovene",
@@ -11683,7 +11808,8 @@
    },
    "to": {
     "ApotheosoticExtract": 5
-   }
+   },
+   "mix": "Electrolysis"
   },
   {
    "id": "HeartbreakerToxin",
@@ -12159,7 +12285,8 @@
     "Ethanol": 5,
     "Hydrogen": 3,
     "Sulfur": 2
-   }
+   },
+   "mix": "Centrifuge"
   },
   {
    "id": "ProteinCooking",
@@ -12200,7 +12327,8 @@
    },
    "to": {
     "Wine": 1
-   }
+   },
+   "mix": "Holy"
   },
   {
    "id": "WatertoHolyWater",
@@ -12209,7 +12337,8 @@
    },
    "to": {
     "Holywater": 1
-   }
+   },
+   "mix": "Holy"
   },
   {
    "id": "CreateSoapRegular",
@@ -12322,7 +12451,8 @@
    "to": {
     "Sugar": 2,
     "Carbon": 1
-   }
+   },
+   "mix": "Electrolysis"
   },
   {
    "id": "Phenol",
@@ -12551,7 +12681,8 @@
     "Fluorine": 2,
     "Hydrogen": 0.5,
     "Oxygen": 0.5
-   }
+   },
+   "mix": "Electrolysis"
   },
   {
    "id": "BuzzochloricBees",
@@ -12564,6 +12695,17 @@
    },
    "to": {
     "BuzzochloricBees": 3
+   }
+  },
+  {
+   "id": "Ambuzol",
+   "from": {
+    "Ultravasculine": 1,
+    "Mannitol": 2,
+    "Romerodone": 1
+   },
+   "to": {
+    "Ambuzol": 4
    }
   },
   {

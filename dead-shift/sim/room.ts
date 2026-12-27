@@ -1,5 +1,7 @@
 // One shift and everyone connected to it. Knows nothing about sockets: the Node server
 // and the offline worker both drive it with `tick()` and hand it messages.
+import threats from '../content/ours/threats.json' with { type: 'json' };
+import { Z, mayTurn } from './zombie.ts';
 import { CELL, LIMBS, choose, flat, lawsOf, lensAt, numbered, onCamera, works } from './silicon.ts';
 import laws from '../content/ours/laws.json' with { type: 'json' };
 import { JOB, KITCHEN, PROTO_INDEX, PROTOS } from './content.ts';
@@ -33,7 +35,7 @@ import names from '../content/ours/names.json' with { type: 'json' };
 import looks from '../content/ours/looks.json' with { type: 'json' };
 
 export interface Conn { send(data: string | Uint8Array): void; close(reason: string): void; buffered(): number }
-export interface RoomOptions { code: string; seed: number; crew?: number; maxHumans?: number; isPublic?: boolean; name?: string; solo?: boolean; /** Classic timers, or Short Shift's halved ones. */ mode?: Mode; log?: (entry: Record<string, unknown>) => void; /** Told when a person, not one of the crew, says something. */ said?: (name: string, text: string) => void; /** The file of a station a player built, passed on to everyone who joins. */ plan?: string }
+export interface RoomOptions { code: string; seed: number; crew?: number; maxHumans?: number; isPublic?: boolean; name?: string; solo?: boolean; /** Classic timers, or Short Shift's halved ones. */ mode?: Mode; /** What sort of trouble: '' leaves it to the director. */ threat?: string; log?: (entry: Record<string, unknown>) => void; /** Told when a person, not one of the crew, says something. */ said?: (name: string, text: string) => void; /** The file of a station a player built, passed on to everyone who joins. */ plan?: string }
 interface Rec { x: number; y: number; state: number; extra: string; still: boolean; tile: number; at: number; body: boolean }
 
 const TAKEOVER = 10 * TICK_RATE, MAX_QUEUE = 10, BACKLOG = 60_000;
@@ -46,7 +48,7 @@ class Session {
   lostAt = 0; stand: Senses | null = null; missed: string[] = []; chat: object[] = [];
   /** Would like to be a traitor; what they were last told of their orders and the shuttle; whom they watch once dead; done with the ending. */
   lawSent = ''; coverSent = '';
-  wish: 0 | 1 | 2 = 1; roleSent = ''; shipSent = ''; newsSent = -1; watch = 0; ready = false;
+  wish: 0 | 1 | 2 = 1; roleSent = ''; /** A new part to be told about. */ hail = false; shipSent = ''; newsSent = -1; watch = 0; ready = false;
   bucket = 12; chatBucket = 4; muted = new Set<string>();
   constructor(token: string) { this.token = token; }
 }
@@ -70,14 +72,14 @@ export class Room {
   private extras = new Map<number, { ver: string; s: string }>();
 
   constructor(map: StationMap, opt: RoomOptions) {
-    this.opt = { crew: 24, maxHumans: 24, isPublic: false, name: '', solo: false, plan: '', mode: 'classic', ...opt }; if (opt.crew == null) this.opt.crew = map.id === 'custom' ? crewFor(map) : 24;
+    this.opt = { threat: '', crew: 24, maxHumans: 24, isPublic: false, name: '', solo: false, plan: '', mode: 'classic', ...opt }; if (opt.crew == null) this.opt.crew = map.id === 'custom' ? crewFor(map) : 24;
     if (opt.plan) { let h = 0; for (let i = 0; i < opt.plan.length; i++) h = (Math.imul(h, 31) + opt.plan.charCodeAt(i)) | 0; this.planId = `${opt.plan.length}.${h >>> 0}`; }
     this.map = moored(map); this.begin(opt.seed);
   }
   /** Opens a shift: a fresh station, a fresh crew, and somebody up to no good. */
   private begin(seed: number) {
     this.w = new World(this.map, seed); this.rng = new Rng(seed ^ 0x5bd1e995); this.bots.clear(); this.extras.clear(); this.vote = null; this.overAt = 0; this.ending = null; this.airSeen = null; this.shift++;
-    this.w.round = new Round(this.w, seed, this.opt.mode); this.w.round.certain = this.opt.solo;
+    this.w.round = new Round(this.w, seed, this.opt.mode, this.opt.threat); this.w.round.certain = this.opt.solo;
     for (const job of crewJobs(this.map.slots, this.opt.crew, this.rng)) this.addBot(job);
   }
   get round() { return this.w.round!; }
@@ -204,7 +206,7 @@ export class Room {
     const late = this.w.seconds > 240, [x, y] = this.spot(job, late);
     this.w.short = this.humans < 15; const e = this.w.spawnBody(name, job, look, x, y);
     s.body = e.id; s.name = name; s.watch = 0; this.crewVer++;
-    s.wish = m.wish === 2 ? 2 : m.wish === 0 ? 0 : 1; this.round.wish.set(e.id, s.wish);
+    s.wish = m.wish === 2 ? 2 : m.wish === 0 ? 0 : 1; this.round.wish.set(e.id, s.wish); if (Array.isArray(m.skip)) this.round.skip.set(e.id, m.skip.filter((q: unknown) => typeof q === 'string').slice(0, 8));
     this.log(e.id, `joined as ${job}`);
     this.welcome(s, null);
     this.sys(s, `You are ${job === 'StationAi' ? 'the' : /^[AEIOU]/.test(JOB[job].name) ? 'an' : 'a'} ${JOB[job].name}. ${late ? 'You came in on the late shuttle.' : `You start in ${this.w.areaAt(x, y)?.name ?? 'your department'}.`}`);
@@ -331,7 +333,8 @@ export class Room {
   /** Where the shuttle is, which is public, and somebody's secret orders, which go to nobody else. */
   private orders(s: Session, me: Ent) {
     const r = this.round, ship = JSON.stringify({ t: 'ship', state: r.ship, due: Math.round(r.due), at: this.w.map.dock?.atId ?? '', out: r.ship === 'docked' ? 1 : 0, ...(this.w.supplyIn && { sup: 1 }), ...(this.w.alert !== 'green' && { alert: this.w.alert }), ...(s.watch && { watch: this.w.get(s.watch)?.body?.name }), ...(me.body!.life.state === 2 && this.spare() && { free: 1 }) }); if (ship !== s.shipSent) { s.shipSent = ship; s.conn!.send(ship); }
-    const o = r.roles.get(me.id), role = o ? JSON.stringify({ t: 'role', tc: o.tc, words: o.words, goals: o.goals.map((g) => [g.text, r.done(o, g) ? 1 : 0]), shop: r.shop(o).map((i) => [i.id, i.left]) }) : ''; if (role !== s.roleSent) { s.roleSent = role; s.conn!.send(role || JSON.stringify({ t: 'role', goals: [] })); }
+    const team = r.teams.get(me.id), side = team && { k: team.k, text: threats.say[team.k], mates: r.mates(me.id), ...(team.k === 'headrev' && { n: team.n }), ...(mayTurn(this.w, me) && { ready: 1 }) };
+    const o = r.roles.get(me.id), role = o || side ? JSON.stringify({ t: 'role', side, ...(!o ? { tc: 0, words: [], goals: [], shop: [] } : { tc: o.tc, words: o.words, goals: o.goals.map((g) => [g.text, r.done(o, g) ? 1 : 0]), shop: r.shop(o).map((i) => [i.id, i.left]) }) }) : ''; if (role !== s.roleSent) { s.roleSent = role; s.conn!.send(role || JSON.stringify({ t: 'role', goals: [] })); } if (s.hail) { s.hail = false; if (role) this.send(s, { t: 'activated' }); } // the news comes after what it is about
   }
   /** Walls, floors and cables that have changed, once this person can see that they have. */
   private tiles(s: Session) {
@@ -413,7 +416,7 @@ export class Room {
     const hold = b.hands.map((h) => { const it = w.get(h); return it ? [it.p, it.on ? 1 : 0] : 0; });
     const lit = [...b.hands, ...Object.values(b.slots)].map((id) => w.get(id)).find((i) => i?.on && i.def.light);
     if (b.chassis) { const s = JSON.stringify({ n: b.name, l: b.look, w: {}, h: [], c: b.chassis, ...(b.life.state === 2 ? { d: 1 } : flat(e) && { d: 2 }), ...(lit && { lit: lit.p }) }); this.extras.set(e.id, { ver, s }); return s; }
-    const s = JSON.stringify({ n: w.nameOf(e), l: b.look, w: wear, h: hold, ...(b.cuffs && { cuf: 1 }), ...(b.bloody?.length && { bl: 1 }), ...(lit && { lit: lit.p }) });
+    const s = JSON.stringify({ n: w.nameOf(e), l: b.life.zombie ? { ...b.look, skin: Z.skin, eyes: Z.eyes } : b.look, ...(b.life.zombie && { z: 1 }), w: wear, h: hold, ...(b.cuffs && { cuf: 1 }), ...(b.bloody?.length && { bl: 1 }), ...(lit && { lit: lit.p }) });
     this.extras.set(e.id, { ver, s });
     return s;
   }
@@ -486,11 +489,13 @@ export class Room {
       else if (h.k === 'boom') { for (const s of live) { const me = w.get(s.body)!; if (s.view.tile(Math.floor(h.x), Math.floor(h.y)) || Math.hypot(me.x - h.x, me.y - h.y) < 16) { if (!seen.has(s)) seen.set(s, []); seen.get(s)!.push(['x', Math.round(h.x * 10) / 10, Math.round(h.y * 10) / 10, Math.round(h.r * 10) / 10]); } } }
       else if (h.k === 'cell') { const d = w.get(h.door); if (d) for (const m of minds) { const e = w.get(m.id); if (e && Math.hypot(e.x - d.x, e.y - d.y) < 7) m.aware({ k: 'cell', at: Math.floor(d.y) * w.w + Math.floor(d.x), open: h.open }); } }
     else if (h.k === 'record') { if (h.status !== h.was) for (const s of live) if (channelsFor(w, w.get(s.body)!).includes('Security')) this.send(s, { t: 'chat', ch: 'Security', n: 'Records', x: h.status === 'none' ? `${h.name} is no longer on file.` : `${h.name} is now ${h.status}${h.why ? `: ${h.why}` : ''}. (${h.by})`, at: Math.floor(w.seconds) }); }
-      else if (h.k === 'role') { const s = byBody.get(h.to); if (s?.conn) { s.roleSent = ''; this.send(s, { t: 'activated' }); } }
+      else if (h.k === 'role') { const s = byBody.get(h.to); if (s?.conn) { s.roleSent = ''; s.hail = true; } }
       else if (h.k === 'vision') { const s = byBody.get(h.to); if (s?.conn) { const me = w.get(s.body)!, a = this.rng.range(0, 6.28); if (!fx.has(s)) fx.set(s, []); fx.get(s)!.push([this.rng.pick(['step_tile', 'glass_break', 'airlock_open', 'gunshot', 'sear', 'deathgasp', 'horn']), Math.round((me.x + Math.cos(a) * 6) * 10) / 10, Math.round((me.y + Math.sin(a) * 6) * 10) / 10, 55]); } }
       else if (h.k === 'laws') { const s = byBody.get(h.to); if (s?.conn) { s.lawSent = ''; this.sys(s, 'Your laws have changed. Read them again.'); } }
       else if (h.k === 'born') { this.addBot('Borg', [h.x, h.y]); for (const s of live) if (w.get(s.body)!.body!.life.state === 2) this.send(s, { t: 'toast', text: 'A new cyborg has been switched on. You can take it over.' }); }
       else if (h.k === 'end') this.finale();
+      else if (h.k === 'rose') this.rose(h.who, byBody.get(h.who));
+      else if (h.k === 'glare') { for (const s of live) if (s.view.tile(Math.floor(h.x), Math.floor(h.y))) { if (!seen.has(s)) seen.set(s, []); seen.get(s)!.push(['f', Math.round(h.x * 10) / 10, Math.round(h.y * 10) / 10]); } }
       else if (h.k === 'took') continue;
       else if (h.k === 'point') { for (const s of live) if (s.view.sees(w.get(h.who)!)) this.send(s, { t: 'point', x: h.x, y: h.y }); }
       else this.speech(h, live, byBody);
@@ -499,6 +504,10 @@ export class Room {
     for (const [s, l] of seen) this.send(s, { t: 'see', l });
   }
 
+  /** Somebody got up again. Whoever they were playing goes on in there; an empty one is run by the station. */
+  private rose(id: number, s?: Session) {
+    if (s) { s.watch = 0; if (s.conn) this.sys(s, threats.say.zombie); return; } if (!this.bots.has(id)) { this.bots.set(id, new Senses(this.w, id, this.rng.u32())); this.round.bots.add(id); }
+  }
   /** The curtain: every role, every order, and what each of the crew has to say about it. */
   private finale() {
     const o = this.round.over; if (!o || this.ending) return; const lines = new Map(this.minds().map((m) => [m.name, m.account()])); for (const c of o.crew) c.line = lines.get(c.name) ?? '';
@@ -513,6 +522,7 @@ export class Room {
     else if (h.k === 'sound' && /^(glass_break|smash|gunshot|shotgun|metal_break|wind)$/.test(h.s)) for (const m of minds) m.notice({ k: 'noise', s: h.s, x: h.x, y: h.y }, h.x, h.y, h.range);
     else if (h.k === 'announce') for (const m of minds) m.aware({ k: 'news', about: h.about, area: h.area, text: h.text });
     else if (h.k === 'news') { for (const m of minds) if (m.id !== h.who && !w.get(m.id)!.body!.life.state) for (const line of h.text.split(/[.\n]+/).filter((q) => q.trim()).slice(0, 6)) m.read({ from: h.who, name: h.name, text: line.trim(), ch: 'news', near: false }); }
+    else if (h.k === 'glare') { if (h.who && h.by) { const v = w.get(h.who), a = w.get(h.by); if (v?.body && a?.body) for (const m of minds) if (m.id !== a.id && m.id !== v.id) m.notice({ k: 'hit', who: w.nameOf(v), id: v.id, by: w.nameOf(a), how: 'Flash' }, h.x, h.y, 9); } }
     else if (h.k === 'role') minds.find((m) => m.id === h.to)?.aware({ k: 'orders' });
     else if (h.k === 'record') { for (const m of minds) if (channelsFor(w, w.get(m.id)!).includes('Security')) m.aware({ k: 'record', name: h.name, status: h.status, why: h.why, by: h.by }); }
     else if (h.k === 'took') { const e = w.get(h.who), v = w.get(h.from); if (e?.body && v?.body) for (const m of minds) if (m.id !== h.who) m.notice({ k: 'took', id: e.id, by: w.nameOf(e), who: w.nameOf(v), item: h.item }, e.x, e.y, 9); }

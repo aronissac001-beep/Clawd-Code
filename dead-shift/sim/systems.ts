@@ -198,7 +198,7 @@ export function speedFactor(w: World, e: Ent): number {
   const b = e.body!;
   if (b.eye) return b.life.state || flat(e) ? 0 : 1.6;
   if (isDown(w, e) || b.seat || b.inside || w.adrift(e.x, e.y)) return 0;
-  return tangle(w, e) * (b.pulling ? PULL_FACTOR : 1) * (b.chassis ? (flat(e) ? 0.25 : 1) : limp(w, e));
+  return tangle(w, e) * ((b.slowUntil ?? 0) > w.tick ? 0.5 : 1) * (b.pulling ? PULL_FACTOR : 1) * (b.chassis ? (flat(e) ? 0.25 : 1) : limp(w, e));
 }
 
 /** One movement step. Runs only on the authority; the client predicts with the same `slide`. */

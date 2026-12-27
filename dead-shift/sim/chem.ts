@@ -1,5 +1,6 @@
 // Chemistry: mixing, heating, what drugs do in the blood, needles, pills, smoke and the cryo pod.
 // Every recipe and effect comes from content/generated/kitchen.json, which is SS14's data.
+import { cure } from './zombie.ts';
 import { KITCHEN, PROTOS } from './content.ts';
 import type { Fx, Reaction } from './content.ts';
 import type { Ent, World } from './world.ts';
@@ -30,12 +31,12 @@ export function pour2(from: Ent, to: Ent, n: number): number {
 const BOOK = new Map<string, Reaction[]>(); for (const r of KITCHEN.reactions) { const k = Object.keys(r.from)[0]; let l = BOOK.get(k); if (!l) BOOK.set(k, (l = [])); l.push(r); }
 const size = (r: Reaction) => Object.keys(r.from).length;
 /** Runs every mixture that can happen at this heat, the most pressing first. */
-export function react(w: World, e: Ent) {
+export function react(w: World, e: Ent, mix?: Reaction['mix']) {
   const s = e.soln!;
   for (let i = 0; i < 12; i++) {
     let best: Reaction | null = null, times = 0; const t = e.temp ?? ROOM;
     for (const key in s) for (const r of BOOK.get(key) ?? []) {
-      if ((r.min && t < r.min) || (r.max && t > r.max)) continue; let n = Infinity;
+      if ((r.mix && r.mix !== mix) || (r.min && t < r.min) || (r.max && t > r.max)) continue; let n = Infinity;
       for (const k in r.from) { const have = s[k] ?? 0; if (r.cat?.includes(k)) { if (have < r.from[k] * 0.01) { n = 0; break; } continue; } n = Math.min(n, have / r.from[k]); if (n <= 0) break; }
       if (r.spawn) n = Math.floor(n + 1e-6);
       if (n > 0.01 && n < Infinity && (!best || (r.rank ?? 0) > (best.rank ?? 0) || ((r.rank ?? 0) === (best.rank ?? 0) && size(r) > size(best)))) { best = r; times = n; }
@@ -92,7 +93,7 @@ export function metabolise(w: World, e: Ent, l: Life, flag: (a: string, on: bool
         case 'bleed': l.bleed = Math.max(0, l.bleed + v); break; case 'blood': l.blood = Math.max(0, Math.min(600, l.blood + v)); break;
         case 'heat': l.temp = Math.max(2.7, l.temp + v / BODY_HEAT); break; case 'adjust': put(l.chem, q.to!, v); break;
         case 'speed': l.quick *= q.v!; break; case 'oxygen': l.breath = Math.max(-2, Math.min(5, l.breath + v)); break;
-        case 'vomit': vomit(w, e); break; case 'drunk': l.drunk = Math.max(0, Math.min(300, l.drunk + (q.v! < 0 ? v : 1 + 0.3 * v))); break;
+        case 'vomit': vomit(w, e); break; case 'cure': cure(w, e, q.v === 2); break; case 'drunk': l.drunk = Math.max(0, Math.min(300, l.drunk + (q.v! < 0 ? v : 1 + 0.3 * v))); break;
         case 'fuel': l.fire = Math.min(10, l.fire + v); break; case 'ignite': setAlight(w, e, 1); break; case 'douse': putOut(w, e); break;
         case 'stam': l.stam = Math.min(120, l.stam + v); l.stamAt = w.tick; if (l.stam >= 100) w.fall(e, 5); break;
         case 'shock': w.fall(e, 2); w.sound('spark', e.x, e.y, 0.7); break;
@@ -127,13 +128,13 @@ export function draw(w: World, a: Ent, t: Ent, it: Ent): boolean {
 /** Into a person's blood, or a sample of theirs back out. */
 export function prick(w: World, a: Ent, t: Ent, it: Ent): boolean {
   const l = t.body!.life, n = it.def.needle!, who = t === a ? 'yourself' : w.nameOf(t), have = volume(it.soln);
-  if (!have && !n.wait) return no(w, a, `The ${it.def.name} is empty.`); if (l.state === 2 && have) return no(w, a, 'It is too late for that.');
+  if (!have && !n.wait) return no(w, a, `The ${it.def.name} is empty.`); if ((l.state === 2 || l.zombie) && have) return no(w, a, 'It is too late for that.');
   const amount = have ? Math.min(doseOf(it), have) : Math.min(doseOf(it), it.def.soln!.max), sec = n.wait ? n.wait * (t === a || l.state || t.body!.downUntil > w.tick ? 0.5 : 1) + n.per * Math.max(0, amount - 5) : 0.15;
   if (have && t !== a && n.wait) w.tell(t.id, `${w.nameOf(a)} is trying to inject you!`, 'warn');
   return begin(w, a, have ? `Injecting ${who}` : `Drawing blood from ${who}`, sec, () => {
     if (!w.get(it.id) || !it.soln) return;
     if (have) { const what = mainOf(it.soln), m = pourInto(it.soln, l.chem, Math.min(amount, MOST - volume(l.chem))); w.tell(t.id, 'You feel a tiny prick.'); w.log(a.id, `injected ${t.body!.name} with ${Math.round(m)}u from a ${it.def.name} (${what})`); }
-    else { const f = amount / Math.max(1, l.blood + volume(l.chem)); l.blood = Math.max(0, l.blood - amount); put(it.soln, 'Blood', amount); for (const k in l.chem) { const q = l.chem[k] * Math.min(1, f * 20); put(it.soln, k, q * 0.05); } w.log(a.id, `drew blood from ${t.body!.name}`); }
+    else { const f = amount / Math.max(1, l.blood + volume(l.chem)); l.blood = Math.max(0, l.blood - amount); put(it.soln, l.zombie ? 'ZombieBlood' : 'Blood', amount); for (const k in l.chem) { const q = l.chem[k] * Math.min(1, f * 20); put(it.soln, k, q * 0.05); } w.log(a.id, `drew blood from ${t.body!.name}`); }
     w.sound('hiss', t.x, t.y, 0.3, 5); changed(w, it);
   }, t.id);
 }

@@ -382,5 +382,16 @@
  ],
  "tune_strings": [
   "own:tune_strings"
+ ],
+ "groan": [
+  "own:groan1",
+  "own:groan2",
+  "own:groan3"
+ ],
+ "bite": [
+  "Effects/bite.ogg"
+ ],
+ "flash": [
+  "own:flash"
  ]
 }

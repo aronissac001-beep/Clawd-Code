@@ -71,7 +71,7 @@ export function eat(w: World, a: Ent, t: Ent, it: Ent): boolean {
 /** Pouring, filling, planting and mopping: using what you hold on something that takes it. Null when it means nothing. */
 export function useOnThing(w: World, a: Ent, t: Ent, held: Ent | undefined): boolean | null {
   const b = a.body!;
-  if (t.def.oven || /ReagentGrinder/.test(t.p)) return appliance(w, a, t, held);
+  if (t.def.oven || APPLIANCE.test(t.p)) return appliance(w, a, t, held);
   if (/^SmartFridge/.test(t.p)) { if (held?.def.food) { w.put(held, t, 'store'); w.sound('rustle', t.x, t.y, 0.4, 6); w.touch(t); return true; } b.ui = t.id; w.sound('locker_open', t.x, t.y, 0.3, 6); return true; }
   { const did = bench(w, a, t, held); if (did != null) return did; }
   if (isMixer(t.p)) { b.ui = t.id; w.sound('keyboard', t.x, t.y, 0.3, 5); return true; }
@@ -117,10 +117,15 @@ export function cookable(items: { p: string; soln?: Soln }[]): { r: Cooking; n: 
   }
   return best;
 }
+/** Machines that work on whatever has been put inside them. */
+export const APPLIANCE = /ReagentGrinder|^MachineCentrifuge|^MachineElectrolysis/;
+/** Which kind of mixing a machine does, if it is one that spins or splits a beaker. */
+const spins = (e: Ent) => (/^MachineCentrifuge/.test(e.p) ? 'Centrifuge' as const : /^MachineElectrolysis/.test(e.p) ? 'Electrolysis' as const : undefined);
 function appliance(w: World, a: Ent, t: Ent, held?: Ent): boolean {
   if (t.powered === false) return no(w, a, 'It has no power.');
   if (held && held.def.item && !held.def.tool?.length && (t.busyUntil ?? 0) <= w.tick && (held.soln || held.def.food || t.def.oven)) {
-    if ((t.items ??= []).length >= (t.def.oven?.cap ?? 6)) return no(w, a, 'It is full.');
+    if (spins(t) && !isCup(held)) return no(w, a, 'It takes a beaker.');
+    if ((t.items ??= []).length >= (t.def.oven?.cap ?? (spins(t) ? 1 : 6))) return no(w, a, 'It is full.');
     w.put(held, t, 'store'); w.sound('rustle', t.x, t.y, 0.4, 6); w.touch(t);
   }
   a.body!.ui = t.id; return true;
@@ -133,7 +138,8 @@ export function runAppliance(w: World, a: Ent, t: Ent, what: string): boolean {
   if (t.def.oven && what === 'start') {
     const c = cookable(items), sec = Math.min(30, c ? c.r.time * c.n : 10); t.busyUntil = w.ticks(sec); t.on = true; w.sound('microwave', t.x, t.y, 0.6, 9); w.machinesOn.add(t.id); w.touch(t); w.log(a.id, `started the microwave${c ? ` (${nameOf(c.r.to)})` : ''}`); return true;
   }
-  if (!t.def.oven && (what === 'grind' || what === 'juice')) {
+  if (spins(t) && what === 'start') { t.busyUntil = w.ticks(10); t.on = true; w.sound('grinder', t.x, t.y, 0.4, 7); w.machinesOn.add(t.id); w.touch(t); return true; }
+  if (!t.def.oven && !spins(t) && (what === 'grind' || what === 'juice')) {
     const cup = items.find((i) => isCup(i) && !i.def.grind); if (!cup) return no(w, a, 'It needs a beaker or bowl to catch the result.');
     if (!items.some((i) => i.def.grind && (what === 'grind' || i.def.grind.juice))) return no(w, a, `Nothing in it can be ${what === 'grind' ? 'ground' : 'juiced'}.`);
     t.work = what === 'juice' ? 1 : 0; t.busyUntil = w.ticks(3.5); t.on = true; w.sound('grinder', t.x, t.y, 0.7, 9); w.machinesOn.add(t.id); w.touch(t); return true;
@@ -153,6 +159,7 @@ function finish(w: World, t: Ent) {
     }
     for (const e of inside(w, t)) if (e.def.cook) { w.remove(e); w.create(e.def.cook, ...spot(w, t)); } else w.toFloor(e, ...spot(w, t));
     w.sound('ding', t.x, t.y, 0.8, 10);
+  } else if (spins(t)) { for (const e of items) { react(w, e, spins(t)); w.touch(e); } w.sound('ding', t.x, t.y, 0.5, 7);
   } else {
     const cup = items.find((i) => isCup(i) && !i.def.grind);
     if (cup) for (const e of items) if (e !== cup && e.def.grind && (!t.work || e.def.grind.juice)) { const s = t.work ? { ...e.def.grind.juice! } : { ...e.soln! }; pourInto(s, cup.soln!, cup.def.soln!.max - volume(cup.soln)); w.remove(e); }
@@ -184,7 +191,7 @@ export function takeOut(w: World, a: Ent, t: Ent, p: string): boolean {
 }
 /** What the sheets of these machines show. */
 export function foodPanel(w: World, e: Ent): object | null {
-  if (e.def.oven || /ReagentGrinder/.test(e.p)) return { kind: 'oven', grind: !e.def.oven, busy: (e.busyUntil ?? 0) > w.tick ? Math.ceil((e.busyUntil! - w.tick) / TICK_RATE) : 0, power: e.powered !== false, items: inside(w, e).map((i) => i.p), makes: e.def.oven ? (() => { const c = cookable(inside(w, e)); return c ? [c.r.to, c.n] : null; })() : null };
+  if (e.def.oven || APPLIANCE.test(e.p)) return { kind: 'oven', grind: !e.def.oven && !spins(e), spin: spins(e), busy: (e.busyUntil ?? 0) > w.tick ? Math.ceil((e.busyUntil! - w.tick) / TICK_RATE) : 0, power: e.powered !== false, items: inside(w, e).map((i) => i.p), makes: e.def.oven ? (() => { const c = cookable(inside(w, e)); return c ? [c.r.to, c.n] : null; })() : null };
   if (/^SmartFridge/.test(e.p)) { const n: Record<string, number> = {}; for (const i of inside(w, e)) n[stockKey(i)] = (n[stockKey(i)] ?? 0) + 1; return { kind: 'fridge', stock: Object.entries(n).sort() }; }
   { const p = benchPanel(w, e); if (p) return p; }
   if (isMixer(e.p)) return { kind: 'taps', lab: /^Chem/.test(e.p) || undefined, power: e.powered !== false, taps: Object.entries(tapOf(e)).map(([k, v]) => [k, KITCHEN.reagents[k]?.name ?? k, KITCHEN.reagents[k]?.color ?? '#fff', Math.round(v)]) };

@@ -2,10 +2,10 @@
 
 Source commit `0dda6d2266d54c45aa5137e77d93f23666045f3d` (2218 files, 22132 prototypes read).
 
-- Imported entities: 3393
+- Imported entities: 3395
 - Imported jobs: 38
 - Imported tiles: 29
-- Entities in the source not imported yet: 7777
+- Entities in the source not imported yet: 7775
 
 ## Warnings
 - plant mutation left out: Sentient
@@ -15,11 +15,11 @@ These exist in the source data and have no behaviour in this build yet.
 
 | Component | Entities |
 |---|---|
-| Clickable | 3377 |
-| InteractionOutline | 3280 |
-| Pullable | 3280 |
-| GravityAffected | 3180 |
-| Animateable | 3017 |
+| Clickable | 3379 |
+| InteractionOutline | 3282 |
+| Pullable | 3282 |
+| GravityAffected | 3182 |
+| Animateable | 3019 |
 | Rotatable | 2933 |
 | DamageOnHighSpeedImpact | 2788 |
 | MovedByPressure | 2787 |
@@ -28,11 +28,11 @@ These exist in the source data and have no behaviour in this build yet.
 | DamageExaminable | 2733 |
 | EmitSoundOnCollide | 2732 |
 | FlavorProfile | 1153 |
-| Injurable | 977 |
+| Injurable | 979 |
 | SpaceGarbage | 588 |
 | RefillableSolution | 552 |
 | InjectableSolution | 546 |
-| Anchorable | 499 |
+| Anchorable | 501 |
 | UseDelay | 355 |
 | DeviceNetwork | 346 |
 | WirelessNetwork | 324 |
@@ -52,21 +52,21 @@ These exist in the source data and have no behaviour in this build yet.
 | DnaSubstanceTrace | 191 |
 | MixableSolution | 187 |
 | SolutionItemStatus | 187 |
-| LightningTarget | 183 |
+| LightningTarget | 185 |
 | SolutionAppearance | 183 |
+| RequireProjectileTarget | 180 |
 | PlaceableSurface | 178 |
-| RequireProjectileTarget | 178 |
-| ExtensionCableReceiver | 175 |
+| ExtensionCableReceiver | 177 |
 | ContainerAir | 170 |
 | MeleeSound | 167 |
 | TrashOnSolutionEmpty | 167 |
 | SolutionContainerVisuals | 164 |
 | ResistLocker | 162 |
 | DeviceLinkSink | 145 |
+| WiresVisuals | 145 |
 | StationLimitedNetwork | 144 |
 | StationTracker | 144 |
 | SuitSensor | 143 |
-| WiresVisuals | 143 |
 | Electrified | 140 |
 | HideLayerClothing | 140 |
 | FoodSequenceElement | 139 |
@@ -134,9 +134,9 @@ These exist in the source data and have no behaviour in this build yet.
 | MultiHandedItem | 52 |
 | ExtinguishableSetCollisionWake | 50 |
 | TimedDespawn | 50 |
+| Machine | 49 |
 | RadiationBlockingContainer | 49 |
 | DamageOnInteractProtection | 47 |
-| Machine | 47 |
 | DoAfter | 47 |
 | Actions | 45 |
 | Reflective | 43 |
@@ -148,6 +148,7 @@ These exist in the source data and have no behaviour in this build yet.
 | AmmoCounter | 39 |
 | PaperVisuals | 39 |
 | PowerCellSlot | 38 |
+| PowerState | 38 |
 | StationRecordKeyStorage | 37 |
 | PdaBorderColor | 36 |
 | PdaVisuals | 36 |
@@ -155,7 +156,6 @@ These exist in the source data and have no behaviour in this build yet.
 | RingerUplink | 36 |
 | CartridgeLoader | 36 |
 | RemoteStore | 36 |
-| PowerState | 36 |
 | AtmosDevice | 35 |
 | TemperatureDamage | 35 |
 | AtmosExposed | 35 |
@@ -321,6 +321,7 @@ These exist in the source data and have no behaviour in this build yet.
 | Visibility | 9 |
 | PacifismAllowedGun | 9 |
 | TabletopGame | 9 |
+| ReactionMixer | 8 |
 | Dice | 8 |
 | EmptyOnMachineDeconstruct | 8 |
 | PowerMonitoringDevice | 8 |
@@ -353,7 +354,6 @@ These exist in the source data and have no behaviour in this build yet.
 | SpeedLoader | 7 |
 | Bonkable | 6 |
 | ShowJobIcons | 6 |
-| ReactionMixer | 6 |
 | RandomMetadata | 6 |
 | TypingIndicatorClothing | 6 |
 | RadarConsole | 6 |
@@ -398,7 +398,6 @@ These exist in the source data and have no behaviour in this build yet.
 | ImageOverlay | 5 |
 | TransformableContainer | 5 |
 | DamageVisuals | 4 |
-| Flash | 4 |
 | ShowMindShieldIcons | 4 |
 | ShowCriminalRecordIcons | 4 |
 | ShowContrabandDetails | 4 |
@@ -484,6 +483,7 @@ These exist in the source data and have no behaviour in this build yet.
 | MagicMirror | 2 |
 | Rummageable | 2 |
 | DisposalUnit | 2 |
+| SolutionContainerMixer | 2 |
 | CrewMonitoringConsole | 2 |
 | CargoOrderConsole | 2 |
 | ActivatableUIRequiresVision | 2 |

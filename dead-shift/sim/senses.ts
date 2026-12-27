@@ -1,5 +1,6 @@
 // The only bridge between a bot's mind and the station. It reports what a person standing there
 // would perceive, and passes on what the mind wants to do through the same `act` players use.
+import { mayTurn } from './zombie.ts';
 import { CELL, CHASSIS, lawsOf } from './silicon.ts';
 import { poke } from './artifact.ts';
 import { ACCESS, PROTOS } from './content.ts';
@@ -57,13 +58,14 @@ export class Senses implements Body {
   aware(ev: Event) { if (this.events.length < 24) this.events.push(ev); }
   /** One line about their shift, for the end of it. */
   account() { return this.mind.account(); }
-  orders() { const r = this.w.round, o = r?.roles.get(this.id); return !r || !o ? null : { tc: o.tc, words: o.words, goals: o.goals.map((g) => ({ k: g.k, item: 'item' in g ? g.item : '', who: 'name' in g ? g.name : '', done: r.done(o, g) })), shop: r.shop(o).map((i) => ({ id: i.id, item: i.item, cost: i.cost, left: i.left })) }; }
+  orders() { const r = this.w.round, o = r?.roles.get(this.id), t = r?.teams.get(this.id), side = r && t ? { k: t.k, mates: r.mates(this.id), lead: /rev/.test(t.k) ? [...r.teams.values()].filter((q) => q.k === 'headrev').map((q) => q.name) : [], ready: mayTurn(this.w, this.me), age: r.now - t.at } : undefined; return !r || (!o && !side) ? null : !o ? { tc: 0, words: [], goals: [], shop: [], side } : { side, tc: o.tc, words: o.words, goals: o.goals.map((g) => ({ k: g.k, item: 'item' in g ? g.item : '', who: 'name' in g ? g.name : '', done: r.done(o, g) })), shop: r.shop(o).map((i) => ({ id: i.id, item: i.item, cost: i.cost, left: i.left })) }; }
   told(text: string) { if (this.events.length < 20) this.events.push({ k: 'told', text }); }
   private sees(x: number, y: number) { this.view.update(this.w, this.me); return this.view.tile(Math.floor(x), Math.floor(y)); }
 
   sense(): Percepts {
     const w = this.w, body = this.me, me = { x: this.at.x, y: this.at.y, dir: body.dir, body: body.body }, all = !!body.body!.eye, out: Percepts = { people: [], things: [], gone: [], tiles: [], fire: [], events: this.events, lit: true }; this.events = [];
     this.view.update(w, body); const lamp = [...me.body!.hands, ...Object.values(me.body!.slots)].some((i) => { const t = w.get(i); return t?.on && t.def.light; });
+    if (me.body!.life.dazed > w.tick) { out.lit = false; return out; } // nothing but white
     out.lit = all || lamp || lit(w, me.x, me.y);
     // Eyes face forward. Behind them, and in the dark, people only catch what is close.
     const fx = [0, 0, 1, -1][me.dir & 3], fy = [1, -1, 0, 0][me.dir & 3], far = out.lit ? 12 : 3.5;
@@ -88,14 +90,14 @@ export class Senses implements Body {
     return out;
   }
   private person(e: Ent, b = e.body!): SeenPerson {
-    const w = this.w, l = b.life; return { id: e.id, name: w.nameOf(e), job: w.wornId(e)?.idJob ?? '', x: e.x, y: e.y, down: isDown(w, e), out: l.state === 1, dead: l.state === 2, fire: l.burning, bleeding: l.bleed > 0.5, cuffed: !!b.cuffs, bloody: !!b.bloody?.length, wears: Object.values(b.slots).map((i) => w.get(i)?.p ?? '').filter((p) => PROTOS[p]?.contraband), holds: b.hands.map((h) => w.get(h)?.p ?? '').filter(Boolean), seated: !!b.seat, metal: !!b.chassis, dented: !!b.chassis && wounds(e) >= 30 };
+    const w = this.w, l = b.life; return { id: e.id, name: w.nameOf(e), job: w.wornId(e)?.idJob ?? '', x: e.x, y: e.y, down: isDown(w, e), out: l.state === 1, dead: l.state === 2, fire: l.burning, bleeding: l.bleed > 0.5, cuffed: !!b.cuffs, bloody: !!b.bloody?.length, wears: Object.values(b.slots).map((i) => w.get(i)?.p ?? '').filter((p) => PROTOS[p]?.contraband), holds: b.hands.map((h) => w.get(h)?.p ?? '').filter(Boolean), seated: !!b.seat, metal: !!b.chassis, dented: !!b.chassis && wounds(e) >= 30, zombie: !!l.zombie, shades: Object.values(b.slots).some((i) => w.get(i)?.def.flashproof) };
   }
   feel(): Feel {
     const w = this.w, me = this.me, b = me.body!, l = b.life, n = wounds(me) * (b.chassis ? 0.6 : 1), worn: Record<string, Item> = {}, o = offerTo(w, this.id);
     for (const [s, id] of Object.entries(b.slots)) { const t = w.get(id); if (t) worn[s] = item(t); }
     return {
       x: this.at.x, y: this.at.y, hp: l.state === 2 ? 9 : n >= 100 ? 5 : Math.min(4, Math.ceil(n / 25)), tired: l.stam >= 100 || l.stunned ? 3 : l.stam >= 60 ? 2 : l.stam >= 25 ? 1 : 0, state: l.state, down: isDown(w, me), alerts: l.alerts.filter((a) => a !== 'internals').concat(l.internals || b.chassis ? ['internals'] : [], !b.inside && !b.chassis && w.gas.open[w.at(Math.floor(me.x), Math.floor(me.y))] && w.gas.temp[w.at(Math.floor(me.x), Math.floor(me.y))] > 335 && shield(w, me) > 0.3 ? ['swelter'] : []), foe: w.tick - b.hitAt < 160 ? l.foe : '', busy: !!b.doing,
-      seat: b.seat, inside: b.inside, pulling: b.pulling, active: b.active, power: b.chassis ? Math.round(((b.power ?? 0) / CELL) * 100) : 100, music: w.playing.size > 0 && music(w, me.x, me.y), combat: b.combat, cuffed: !!b.cuffs, free: b.implants?.FreedomImplant ?? 0, hands: b.hands.map((h) => { const t = w.get(h); return t ? item(t) : null; }), worn, channels: channelsFor(w, me), offer: o ? { from: w.nameOf(o.from), id: o.from.id, item: item(o.item) } : null,
+      seat: b.seat, inside: b.inside, pulling: b.pulling, active: b.active, power: b.chassis ? Math.round(((b.power ?? 0) / CELL) * 100) : 100, music: w.playing.size > 0 && music(w, me.x, me.y), combat: b.combat, cuffed: !!b.cuffs, free: b.implants?.FreedomImplant ?? 0, zombie: !!l.zombie, hands: b.hands.map((h) => { const t = w.get(h); return t ? item(t) : null; }), worn, channels: channelsFor(w, me), offer: o ? { from: w.nameOf(o.from), id: o.from.id, item: item(o.item) } : null,
     };
   }
   pos(): [number, number] { const e = this.at; return [e.x, e.y]; }

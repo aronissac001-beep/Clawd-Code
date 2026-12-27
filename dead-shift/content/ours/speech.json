@@ -566,6 +566,18 @@
    "found {who} dead in {where}",
    "there is a body in {where}. its {who}"
   ],
+  "zombie": [
+   "{who} is dead and walking around in {where}!!",
+   "{who} died and got back up. {where}. they bite",
+   "zombies! {where}! {who} is one of them",
+   "stay out of {where}, {who} is a zombie"
+  ],
+  "zombie.run": [
+   "run!",
+   "theyre dead! theyre DEAD!",
+   "dont let them bite you!",
+   "get away from me!"
+  ],
   "attack": [
    "{who} attacked {whom} in {where}",
    "{who} is attacking {whom}, {where}",

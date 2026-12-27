@@ -41,6 +41,9 @@
    "Service",
    "Theatre"
   ],
+  "implants": [
+   "MindShieldImplant"
+  ],
   "supervisors": "Head Office",
   "base": {
    "equipment": {
@@ -219,6 +222,9 @@
    "Service",
    "Theatre"
   ],
+  "implants": [
+   "MindShieldImplant"
+  ],
   "supervisors": "the Captain",
   "base": {
    "equipment": {
@@ -355,6 +361,9 @@
    "HeadOfSecurity",
    "Maintenance",
    "Security"
+  ],
+  "implants": [
+   "MindShieldImplant"
   ],
   "supervisors": "the Captain",
   "base": {
@@ -551,6 +560,9 @@
    "Maintenance",
    "Security"
   ],
+  "implants": [
+   "MindShieldImplant"
+  ],
   "supervisors": "the Head of Security",
   "base": {
    "equipment": {
@@ -721,6 +733,9 @@
    "External",
    "Maintenance",
    "Security"
+  ],
+  "implants": [
+   "MindShieldImplant"
   ],
   "supervisors": "the Head of Security",
   "base": {
@@ -927,6 +942,9 @@
    "Maintenance",
    "Security"
   ],
+  "implants": [
+   "MindShieldImplant"
+  ],
   "supervisors": "the Head of Security",
   "base": {
    "equipment": {
@@ -1106,6 +1124,9 @@
    "Maintenance",
    "Security"
   ],
+  "implants": [
+   "MindShieldImplant"
+  ],
   "supervisors": "Security Officers, the Warden, and the Head of Security",
   "base": {
    "equipment": {
@@ -1202,6 +1223,9 @@
    "Engineering",
    "External",
    "Maintenance"
+  ],
+  "implants": [
+   "MindShieldImplant"
   ],
   "supervisors": "the Captain",
   "base": {
@@ -1756,6 +1780,9 @@
    "Cryogenics",
    "Maintenance",
    "Medical"
+  ],
+  "implants": [
+   "MindShieldImplant"
   ],
   "supervisors": "the Captain",
   "base": {
@@ -2601,6 +2628,9 @@
    "Research",
    "ResearchDirector"
   ],
+  "implants": [
+   "MindShieldImplant"
+  ],
   "supervisors": "the Captain",
   "base": {
    "equipment": {
@@ -3085,6 +3115,9 @@
    "Maintenance",
    "Quartermaster",
    "Salvage"
+  ],
+  "implants": [
+   "MindShieldImplant"
   ],
   "supervisors": "the Captain",
   "base": {
@@ -4483,6 +4516,9 @@
   "access": [
    "Maintenance",
    "Theatre"
+  ],
+  "implants": [
+   "SadTromboneImplant"
   ],
   "supervisors": "the Head of Personnel",
   "base": {

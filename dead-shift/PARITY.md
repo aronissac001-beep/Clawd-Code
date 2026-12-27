@@ -48,7 +48,7 @@ What exists compared with Space Station 14. **Done** means finished for its scop
 | Food and drink | partial | `Nutrition`, `Kitchen` | Hunger, thirst, 146 recipes in microwaves and ovens, drinks machines, vending, drunkenness |
 | Botany | partial | `Botany` | 72 plants, water, food, weeds, pests, mutagen, fertiliser, cross-pollination, seed extractor, kudzu. Water goes straight in and other reagents soak at 1 unit every 3 seconds. No sentient plants |
 | Medicine by injection | partial | `Injector` | Pens, pills, syringes, hyposprays, the hypopen, overdoses |
-| Chemistry | partial | `Reagents`, `Reactions` | 310 reactions, dispenser, ChemMaster, hotplate, grinder, smoke and foam. No splashing or skin contact, no centrifuge, holy or DNA reactions. Smoke does not block sight, and drowsiness is simplified |
+| Chemistry | partial | `Reagents`, `Reactions` | 310 reactions, dispenser, ChemMaster, hotplate, grinder, smoke and foam. No splashing or skin contact, centrifuge and electrolysis unit, no holy or DNA reactions. Smoke does not block sight, and drowsiness is simplified |
 | Cargo | partial | `CargoProduct`, `CargoBounty` | 139 wares (102 not importable yet), 60 of 73 bounties, department accounts, mail, supply shuttle. The shuttle flies itself on our timing. No fragile, priority or late mail, and no skipping bounties |
 | Salvage | partial | `Salvage` | Magnet offers of rocks and wrecks, 17 ores, drill, ore processor. Rocks are held at the airlock. No expeditions or creatures |
 | Research and lathes | partial | `Research`, `Lathe` | 58 technologies, 423 recipes (16 not yet). No better machine parts, as in SS14 at this commit |
@@ -69,4 +69,9 @@ What exists compared with Space Station 14. **Done** means finished for its scop
 | Explosions | partial | `ExplosionSystem` | Damage by distance, holes in the deck, broken walls. Emagged doors stay open to anyone |
 | Ghosts | partial | own layout | Watch anybody, talk to the dead, return as new crew. No haunting or special roles |
 | Ending | done | own text | Every role, order and result, key moments, statistics, and a line from each bot |
-| Other threats, silicon-led rounds, story director | missing |  | Milestone 6 |
+| Story director | partial | `dynamic_rules.yml`, `events.yml` | Budget 150 to 350, income, weights, costs, minimum crew and 3 to 9 minute picks. It can only choose threats that are built |
+| Zombies | partial | `ZombieRule`, `PendingZombie`, `Zombie` | Infection, bites, armour, turning, healing, prying doors, the cure, the 70% shuttle and five endings. Late outbreaks. Bots do not brew the cure. Dead stand-ins are played by the station, not offered to ghosts |
+| Revolution | partial | `RevolutionaryRule`, `Flash` | Flash conversion, mindshields, both endings. Bots do not order mindshields from cargo |
+| Sleeper agents | done | `SleeperAgents` | One or two late traitors, announced, alert goes to blue |
+| Opting in | done | own | Never, by chance or ask, and each hidden part can be refused |
+| Creatures, operatives, wizard, thief, changeling, xenoborgs, dragon, ninja, revenant and other visitors | missing |  | Milestone 6, later slices |

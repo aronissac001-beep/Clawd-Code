@@ -1,4 +1,6 @@
 // Fighting: swings, shots and what they hit. SS14 rules; bots and players use the same calls.
+import { Z, bitten, undead } from './zombie.ts';
+import { flashAt } from './revolt.ts';
 import { struck, touchAnomaly } from './anomaly.ts';
 import { bruise, poke } from './artifact.ts';
 import { oreIn } from './salvage.ts';
@@ -24,6 +26,7 @@ export function throughArmour(d: Hurt, set?: string): Hurt {
 const at = (e: Ent, w: World) => w.at(Math.floor(e.x), Math.floor(e.y));
 
 export function swingOf(w: World, a: Ent): { damage: Hurt; rate: number; range: number; angle: number; stun: number; item?: Ent; sound: string } {
+  if (undead(a)) return { damage: Z.bite, rate: 1, range: Z.range, angle: 60, stun: 0, sound: 'bite' };
   const it = w.get(a.body!.hands[a.body!.active]), m = it?.def.melee, live = it?.on && it.def.lit;
   if (!it) return { ...FIST, range: MELEE, angle: 60, stun: 0, sound: 'punch' };
   const damage = live ? it.def.lit!.damage : m?.damage ?? { Blunt: 1 };
@@ -40,12 +43,14 @@ function closest(a: Ent, t: Ent): number { let d = Math.hypot(t.x - a.x, t.y - a
 
 function strike(w: World, a: Ent, t: Ent, s: ReturnType<typeof swingOf>, f = 1) {
   const d: Hurt = {}; for (const k in s.damage) d[k] = s.damage[k] * f;
+  if (t.body && s.item?.def.flash) { flashAt(w, a, t, s.item); return; }
+  if (t.body && undead(a) && undead(t)) return;
   if (t.body) {
     const got = hurtBody(w, t, d, { by: a, stamina: s.stun + (d.Blunt ?? 0) * (s.item?.def.melee?.stamina ?? 0.5) });
-    if (got > 0) bloodMark(w, a, s.item, t);
+    if (got > 0) bloodMark(w, a, s.item, t); if (undead(a)) bitten(w, a, t);
     if (s.stun && s.item) spend(w, a, s.item, 50);
     if (s.item?.on && d.Heat && t.body.life.burning === false && /Lighter|Welder/.test(s.item.p) && w.gas.fire[at(t, w)]) setAlight(w, t, 1);
-    w.sound(s.stun ? 'stun' : s.sound, t.x, t.y, 0.8); w.log(a.id, `hit ${t.body.name} with ${s.item ? `the ${s.item.def.name}` : 'their fists'} (${Math.round(got)})`);
+    w.sound(s.stun ? 'stun' : s.sound, t.x, t.y, 0.8); w.log(a.id, `hit ${t.body.name} with ${s.item ? `the ${s.item.def.name}` : undead(a) ? 'their teeth' : 'their fists'} (${Math.round(got)})`);
   } else hurtThing(w, t, d, a);
 }
 export function spend(w: World, a: Ent, it: Ent, n: number) { it.charge = Math.max(0, (it.charge ?? 0) - n); if (it.charge < n && it.on) { it.on = false; w.sound('sparks', a.x, a.y, 0.5); a.body!.lookVer++; } a.body!.invVer++; }
@@ -54,7 +59,7 @@ export function spend(w: World, a: Ent, it: Ent, n: number) { it.charge = Math.m
 export function inReach(w: World, a: Ent, ang: number): Ent | undefined {
   const s = swingOf(w, a); let best: Ent | undefined, score = 1;
   for (const t of w.near(a.x, a.y, s.range + 1)) {
-    if (!t.body || t === a || t.holder || t.body.inside || t.body.life.state === 2) continue;
+    if (!t.body || t === a || t.holder || t.body.inside || (undead(a) ? undead(t) || !!t.body.chassis && t.body.life.state === 2 : t.body.life.state === 2)) continue;
     const d = closest(a, t); if (d > s.range || !clearLine(w, a.x, a.y, t.x, t.y)) continue;
     const [x, y] = seenAt(t, a.body!.lag), off = Math.abs(turn(Math.atan2(y - a.y, x - a.x) - ang)); if (off > 0.75 && d > 0.45) continue;
     const v = off / 1.5 + d / s.range / 3 + (t.body.downUntil > w.tick ? 0.25 : 0); if (v < score) { score = v; best = t; }
@@ -78,7 +83,7 @@ export function attack(w: World, a: Ent, o: { id: number; x: number; y: number; 
 }
 /** A finger held down: face that way, and strike whenever ready and something is in reach. */
 function hold(w: World, a: Ent) {
-  const b = a.body!, m = b.aim!; let t = m.id ? w.get(m.id) : undefined; if (t === a || t?.holder || (t?.body && t.body.life.state === 2)) t = undefined;
+  const b = a.body!, m = b.aim!; let t = m.id ? w.get(m.id) : undefined; if (t === a || t?.holder || (t?.body && t.body.life.state === 2 && !undead(a))) t = undefined;
   const [x, y] = t ? seenAt(t, b.lag) : [m.x ?? a.x + Math.cos(m.a), m.y ?? a.y + Math.sin(m.a)], ang = m.x == null && !t ? m.a : Math.atan2(y - a.y, x - a.x);
   if (!b.seat) a.dir = dirOf(Math.cos(ang), Math.sin(ang), a.dir);
   if (!m.go || w.tick < b.nextUse) return;
