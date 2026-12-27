@@ -29,6 +29,7 @@ import { SHELL2_ON } from './peopleui.js';
 import { COACH_END_TICK, migratedHold } from './guide.js';
 import { COACH_TEXT, HINT_TEXT, WHATSNEW_TEXT } from '../data/text/help.js';
 import { openGuideAt } from './widgets.js';
+import { savedBy } from '../game/save/colonysave.js';
 import { LEVELS } from '../data/levels.js';
 import { dayOf, phaseOf, TICKS_PER_HOUR } from '../game/core/time.js';
 import { fluidRec, FLOW } from '../game/world/fluids.js';
@@ -85,7 +86,7 @@ export const INTROS = Object.freeze([
     how: $t('tree.studyIntro'),
     when: (s) => done(s, 'study'), go: { label: $t('intros.research'), colony: $t('intros.research') } },
   { id: 'rooms', title: $t('intros.rooms'),
-    how: 'Walls, a door and a roof make a room. What is inside sets its role (bedroom, dining hall, workshop); wealth, beauty, space and light set its tier. Fine rooms lift the mood.',
+    how: 'Walls, a door and a roof make a room. What is inside says what it is for; wealth, beauty, space and light make it fine. Fine rooms lift the mood.',
     when: (s) => dayOf(s.tick) >= 4 && s.bld.some((b) => b && (b.def === 'bed' || b.def === 'table') && b.st === 'done'), go: { label: $t('intros.build'), panel: 'build' } },
   { id: 'trader', title: $t('intros.aTraderIsHere'),
     how: $t('intros.aCaravanStaysOne'),
@@ -133,7 +134,7 @@ export function flooding(s) {
 function frontSoon(s) {
   const w = s.colony && s.colony.world && s.colony.world.weather;
   const f = w && w.v >= 2 ? w.front : null;
-  return !!(f && typeof f.arrive === 'number' && s.tick >= f.arrive - 24 * TICKS_PER_HOUR);
+  return !!(f && ['storm', 'coldsnap'].includes(f.k) && typeof f.arrive === 'number' && s.tick >= f.arrive - 24 * TICKS_PER_HOUR);
 }
 /** Foul or smoky air past the first thought (6.3: smoke or foul > 96 in any cell). */
 function airBad(s) {
@@ -318,6 +319,11 @@ export const DECK = Object.freeze([
 ]);
 /** A hold played before the new shell: past the coach's days, or a Stage 2 hold given depth. */
 export const olderHold = (s) => s.tick >= COACH_END_TICK || migratedHold(s);
+/** Did a deck set ('v0110' is 0.11.0; the older named sets have no number) come after game version `ver` ('0.11.2')? */
+export function newerThan(set, ver) {
+  const a = /^v(\d)(\d+)(\d)$/.exec(set), b = /^(\d+)\.(\d+)\.(\d+)/.exec(ver || ''), n = (m) => (m ? +m[1] * 1e6 + +m[2] * 1e3 + +m[3] : 0);
+  return !b || n(a) > n(b);
+}
 /** Queue deck cards again for colony `id` (9.4 part 2: the world card after the migration). */
 export function queueWhatsNew(id, cards = DECK.map((c) => c.id)) {
   const k = 'ec2.whatsnew.' + (id || 'colony');
@@ -346,7 +352,8 @@ export function mountIntros(root, ctx, opts) {
     let raw = null;
     try { raw = localStorage.getItem(DKEY(s)); } catch (_) { raw = null; }
     // a hold founded under the new shell has nothing to catch up on: every card counts as seen
-    if (raw === null && !olderHold(s)) saveList(DKEY(s), DECK.map((c) => c.id));
+    // and one first opened on this device has missed only what came after the version that saved it
+    if (raw === null) saveList(DKEY(s), DECK.filter((c) => !olderHold(s) || !newerThan(c.set, savedBy(s))).map((c) => c.id));
     deckSeen = loadList(DKEY(s));
   }
   const due = (x) => { try { return !!x.when(s); } catch (_) { return false; } };

@@ -24,6 +24,7 @@
 //                            default: the blob's embedded copy, then one this page already holds.
 
 import { LAYERS, setMapSize } from '../core/grid.js';
+import { GAME_VERSION } from '../../engine/version.js';
 import { STATE_VERSION, COLLECTIONS, fromRow, colonyToPlain, colonyFromPlain, storyToPlain, storyFromPlain } from '../core/schema.js';
 import { initRuntime, raidLive, migrate } from '../core/state.js';
 import { migrateHearth } from '../colony/centre.js';
@@ -83,6 +84,10 @@ export function openEntities(text) {
   return ent;
 }
 
+const MADE = new WeakMap();
+/** The game version that wrote the save a state came from ('' for a save from before it was noted), or null for a hold founded on this page. */
+export const savedBy = (s) => (MADE.has(s) ? MADE.get(s) : null);
+
 /** Does this state save as EC3 (a world with depth)? */
 export const isDeep = (s) => (s.d || 1) > 1;
 
@@ -93,7 +98,7 @@ export function snapshot(s, opts = {}) {
   for (const l of LAYERS) layers[l.name] = s.L[l.name].slice();
   const ent = {
     fl: fieldLists(),
-    meta: { v: s.v, id: s.id, name: s.name, seed: s.seed, w: s.w, h: s.h, tick: s.tick, speed: s.speed },
+    meta: { v: s.v, id: s.id, name: s.name, seed: s.seed, w: s.w, h: s.h, tick: s.tick, speed: s.speed, app: GAME_VERSION },
     rng: s.rng, next: s.next, colony: colonyToPlain(s.colony), st: storyToPlain(s.st), rel: packRel(s.rel), chron: s.chron,
     ...(typeof s.legend === 'string' && s.legend ? { legend: s.legend } : {}),   // Z2: the Annals (OPTIONAL_KEYS)
     ...(s.realm ? { realm: s.realm } : {}),   // state v5 (EMBERCROWN-WORLD.md 9.1): only while non-null
@@ -120,7 +125,7 @@ const zeros = (n) => { let z = ZEROS.get(n); if (!z) { z = new Uint8Array(n); ZE
 function entitiesOfState(s) {
   const ent = {
     fl: fieldLists(),
-    meta: { v: s.v, id: s.id, name: s.name, seed: s.seed, w: s.w, h: s.h, d: s.d, zS: s.zS, tick: s.tick, speed: s.speed },
+    meta: { v: s.v, id: s.id, name: s.name, seed: s.seed, w: s.w, h: s.h, d: s.d, zS: s.zS, tick: s.tick, speed: s.speed, app: GAME_VERSION },
     rng: s.rng, next: s.next, colony: colonyToPlain(s.colony), st: storyToPlain(s.st), rel: packRel(s.rel), chron: s.chron,
     ...(typeof s.legend === 'string' && s.legend ? { legend: s.legend } : {}),   // Z2: the Annals (OPTIONAL_KEYS)
     ...(s.realm ? { realm: s.realm } : {}),   // state v5 (EMBERCROWN-WORLD.md 9.1): only while non-null
@@ -264,6 +269,7 @@ function build(ent, layers, runtime, fmt) {
   }
   s.rt = null;
   s._rt = rt;
+  MADE.set(s, typeof m.app === 'string' ? m.app : '');
   return s;
 }
 function finish(s) {

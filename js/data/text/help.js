@@ -20,15 +20,15 @@ export const COACH_TEXT = Object.freeze({
   showMe: 'Show me',
   done: 'Done: {what}.',
   steps: Object.freeze({
-    chop: { title: 'Chop some trees', how: 'Wood builds walls, doors and beds, and feeds your fires.' },
-    stockpile: { title: 'Make a stockpile', how: 'Haulers bring what you gather to it. Put it near your camp.' },
-    bed: { title: 'Build a bedroom', how: "A carpenter's bench first: it makes the bed. Then a room for each person." },
-    food: { title: 'Feed the hold', how: 'Cooks make meals at a campfire; grow zones sow hearthroot.' },
-    dig: { title: 'Dig into the rock', how: 'Mark some rock to mine: it gives stone. Then stairs down, to coal and iron.' },
-    carve: { title: 'Carve into the mountain', how: 'Drag over rock: the pillars are planned for you.' },
-    defend: { title: 'Warm the bedroom', how: 'Put a brazier inside. One in the open warms only the ground beside it.' },
+    chop: { title: 'Chop some trees', how: ['Drag a box over eight trees or more: a bedroom takes all that wood.'] },
+    stockpile: { title: 'Make a stockpile', how: ['Haulers bring what you gather to it. Drag about 6 by 6 tiles near your camp.'] },
+    bed: { title: 'Build a bedroom', how: ["First a carpenter's bench: it makes the beds.", 'Now one room for all. Tap where it goes, then Build.', 'A bed for each person: place the others in the same room.'] },
+    food: { title: 'Feed the hold', how: ['Build a campfire, away from anything wooden. Cooks make meals there.', 'Now a field: drag a grow zone. Hearthroot is ripe in 6 days.'] },
+    dig: { title: 'Dig into the rock', how: ['Mark some rock to mine: it gives stone.', 'Now stairs down: coal and iron lie below.'] },
+    carve: { title: 'Carve into the mountain', how: ['Drag over rock: the pillars are planned for you.'] },
+    defend: { title: 'Warm the bedroom', how: ['Put a brazier inside. One in the open warms only the ground beside it.'] },
   }),
-  end: { title: 'Your hold has begun', how: 'Keep the fires fed and dig for coal and iron. Threats are known only once someone sees them.' },
+  end: { title: 'Your hold has begun', how: 'Not sure what comes next? Tap the crown at the right edge: it shows what the hold needs most.' },
 });
 
 /** One-line hints, each shown once per hold the first time its moment comes (8.8), listed under Help / Hints. */

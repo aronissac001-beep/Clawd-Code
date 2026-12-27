@@ -20,7 +20,6 @@ import { levelName } from './levels.js';
 import { announce } from './a11y.js';
 import { holdWaits, foodCutOff } from './why.js';
 import { holdFloodVoxel } from './fluids2text.js';
-import { tierAlert } from './techtree.js';   // v0.10 TREE
 import { shutInPeople } from '../game/work/escape.js';   // v0.10.3 SAFE
 
 // Z3.5: a threat that enters below the surface (a breach up a seep, a cavern pack, the Lamplost) is the
@@ -307,9 +306,11 @@ export const ALERT_RULES = Object.freeze([
     id: 'bed', icon: 'bed', tone: 'warn',
     test(s) {
       if (!stage2(s) || s.tick < TICKS_PER_DAY) return null;
-      const beds = s.bld.filter((b) => b && b.st === 'done' && /bed|cot|bunk|bedroll|infirmary/.test(b.def)).length;
+      const all = s.bld.filter((b) => b && /bed|cot|bunk|bedroll|infirmary/.test(b.def)), beds = all.filter((b) => b.st === 'done').length;
       const n = alive(s).length;
       if (beds >= n) return null;
+      const plan = all.length >= n ? all.find((b) => b.st !== 'done') : null;   // enough are planned: go to one, it says what it waits for
+      if (plan) return { text: $t('alerts.withoutABed', { v1: n - beds }), why: $t('alerts.bedsPlanned'), target: { building: plan.id } };
       return { text: $t('alerts.withoutABed', { v1: n - beds }), why: $t('alerts.sleepingOnTheFloor'), target: { open: 'build' } };
     },
   },
@@ -322,9 +323,14 @@ export const ALERT_RULES = Object.freeze([
     },
   },
   {
-    // v0.10 TREE: the next tier waits for one building or technology only
-    id: 'tier', icon: 'crown', tone: '',
-    test(s) { return tierAlert(s); },
+    // what to do next: the first of the next steps (ledger.js), once the coach has ended. The tap arms its tool.
+    id: 'next', icon: 'crown', tone: '',
+    test(s, view, x) {
+      if (!x || !x.nextStep) return null;
+      if (!view.stepIn) { view.step = x.nextStep(); view.stepIn = 2; }   // looked up every other second
+      view.stepIn--;
+      return view.step ? { text: $t('alerts.next', { what: view.step.text }), why: '', target: { step: view.step } } : null;
+    },
   },
   {
     id: 'rumble', icon: 'alert', tone: 'bad',

@@ -21,7 +21,7 @@ import { roomAirInfo } from '../game/world/atmos2.js';
 import { floodWarning } from '../game/world/fluids2.js';
 import { holdFloodVoxel } from './fluids2text.js';
 import { billWhy, holdWaits } from './why.js';
-import { oreNeedNow, prospectAt, mineAll, oreTitle, knownOf as oreDeposit } from './ores.js';   // v0.9.8 ORE
+import { oreNeedNow, prospectAt, mineAll, oreTitle, knownOf as oreDeposit, READ_MS } from './ores.js';   // v0.9.8 ORE
 import { levelText } from '../game/tools/levels.js';
 import { openSubjectSheet } from './sheet.js';
 
@@ -117,7 +117,9 @@ export function oreNow(s) {
   return { tile: b ? (b.z | 0) * PLANE + b.y * W + b.x : -1, ore: n.name, z: n.plan.z, known: !!n.plan.known,
     title: t('ore.need.title', { name: oreTitle(n.name).toLowerCase() }), msg: (n.row && n.row.text ? n.row.title + ': ' : '') + n.plan.text };
 }
-const COND = { cold: coldNow, smoke: smokeNow, flood: floodNow, ore: oreNow, bill: billNow };
+/** The brazier hint is for a hold with no fire indoors, built or planned. */
+const coldFirst = (s) => (s.bld.some((b) => b && (b.def === 'brazier' || b.def === 'hearthfire')) ? null : coldNow(s));
+const COND = { cold: coldFirst, smoke: smokeNow, flood: floodNow, ore: oreNow, bill: billNow };
 
 /** The first unseen hint whose condition holds now (null when hints are off or none is due). */
 export function dueHint(s) {
@@ -150,7 +152,6 @@ function goTile(ctx, i) {
   if (ctx.centerOn) ctx.centerOn(((p % W) + 0.5) * TILE, (((p / W) | 0) + 0.5) * TILE);
 }
 
-const READ_MS = 4000;
 // ---- the hint card -----------------------------------------------------------------------------------------------
 /**
  * Mount the hint card. hooks: { busy() (a sheet, tool or panel is open: wait) }. check() runs once a second (the shell's

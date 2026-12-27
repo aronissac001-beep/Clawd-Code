@@ -415,35 +415,36 @@ export function prospectAt(ctx, z) {
 // ---- the one-time key card --------------------------------------------------------------------------------------------
 const KEY = 'ec2.ore.key';
 const seenKey = () => { try { return typeof localStorage !== 'undefined' && localStorage.getItem(KEY) === '1'; } catch (_) { return false; } };
-const markKey = () => { try { if (typeof localStorage !== 'undefined') localStorage.setItem(KEY, '1'); } catch (_) { /* private mode */ } };
+/** A card or hint put away before this many ms was too short to read: it comes again. */
+export const READ_MS = 4000;
+const markKey = (seen = true) => { try { if (typeof localStorage !== 'undefined') { if (seen) localStorage.setItem(KEY, '1'); else localStorage.removeItem(KEY); } } catch (_) { /* private mode */ } };
 /** Tests: forget that the key card was shown. */
 export function resetOreKey() { try { if (typeof localStorage !== 'undefined') localStorage.removeItem(KEY); } catch (_) { /* private mode */ } }
 /**
  * The key card: once per device, the first time the hold knows an ore or gem (and nothing else is up), a card with the
- * art and name of each kind it knows, and buttons to the full key and the Minerals list. hooks: { busy() }.
+ * art and name of each kind it knows, and a button to the Minerals list (the full key is there). It goes by itself once
+ * it has been up long enough to read. hooks: { busy() }.
  */
 export function mountOreKey(root, ctx, hooks = {}) {
   const el = h('div.ec-ux2-hint.ec-ore-card', { hidden: true, role: 'status', 'aria-live': 'polite' });
   root.append(el);
-  let n = 0, on = false;
+  let n = 0, on = false, at = 0;
   function hide() { el.hidden = true; on = false; }
   function show() {
     const names = knownDeposits(ctx.s).map((d) => d.name).slice(0, 6);
     markKey();
-    on = true;
-    const all = h('button.ec-ux2-hint-fix', { type: 'button', 'data-act': 'ore-card-key', text: t('ore.key.all') });
+    on = true; at = Date.now();
     const min = h('button.ec-ux2-hint-fix', { type: 'button', 'data-act': 'ore-card-minerals', text: t('ore.min.open') });
     const x = h('button.ec-ux2-hint-x', { type: 'button', 'data-act': 'ore-card-x', 'aria-label': t('ux2.hint.close'), html: icon('x') });
-    onTap(all, () => { hide(); openOreKey(ctx); });
     onTap(min, () => { hide(); openMinerals(ctx); });
     onTap(x, hide);
-    el.replaceChildren(h('div.ec-ux2-hint-body', null, h('b', { text: t('ore.key.cardTitle') }), h('p', { text: t('ore.key.cardText') }), oreKeyGrid(names, 36), h('div.ec-ore-acts', null, all, min)), x);
+    el.replaceChildren(h('div.ec-ux2-hint-body', null, h('b', { text: t('ore.key.cardTitle') }), h('p', { text: t('ore.key.cardText') }), oreKeyGrid(names, 36), h('div.ec-ore-acts', null, min)), x);
     el.hidden = false;
   }
   return {
     el, show, hide, current: () => on,
     check() {
-      if (on) { if (hooks.busy && hooks.busy()) hide(); return; }
+      if (on) { const up = Date.now() - at; if (hooks.busy && hooks.busy()) { if (up < READ_MS) markKey(false); hide(); } else if (up > 5 * READ_MS) hide(); return; }
       if (seenKey() || n++ % 5) return;
       if (hooks.busy && hooks.busy()) return;
       let any = false;

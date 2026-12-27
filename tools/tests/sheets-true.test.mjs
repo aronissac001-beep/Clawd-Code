@@ -57,7 +57,7 @@ const city = async () => { installSim({ stage: '2', reset: true, checks: false }
 const fresh = () => { installSim({ stage: '2', reset: true, checks: false }); return foundColony({ seed: 'SHEETS', name: 'True Hold', d: 20 }); };
 /** A shell context over a state: openSheet draws at once into .sheet. */
 const ctxOf = (s) => { const c = { s, deep: true, sheet: null, said: [], portrait: () => new El('span'), openSheet: (title, fill) => { c.sheet = new El('div'); fill(c.sheet, 'Overview'); }, sheets: { setTab() {} }, isLand: () => false,
-  closeSheet() {}, closePeek() {}, send: (cmd, msg) => { const r = applyCommand(s, cmd); c.said.push(r.ok ? msg : r.reason); return r; }, toast() {}, select() {}, centerOn() {}, setLevel() {}, refreshSheet() {}, settings: () => ({}), z: () => 0 }; return c; };
+  closeSheet() {}, closePeek() {}, send: (cmd, msg) => { const r = applyCommand(s, cmd); c.said.push(r.ok ? msg : r.reason); return r; }, toast() {}, select() {}, centerOn() {}, setLevel() {}, refreshSheet() {}, settings: () => ({}), z: () => 0, nextSteps: () => [] }; return c; };
 
 test('every chronicle entry the sim writes has words, and "a" becomes "an" before a vowel', () => {
   installSim({ stage: '2', reset: true, checks: false });
