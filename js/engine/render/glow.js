@@ -352,13 +352,18 @@ export class GlowLayer {
       }
     }
     // a soft bloom round every flame in view, under a roof or by night (rides on the light, never as large as its pool)
+    // (whole numbers to drawImage, and the strength set only where it changes: a double handed over is an allocation a call)
     const fr = r && r.light ? r.light.pools : null, roof = vs.L ? vs.L.roof : null;
-    if (fr && !strategic && !battery) for (let k = 0, m = 0; k < fr.length && m < FLAME_MAX; k += 3) {
-      const x = fr[k], y = fr[k + 1], d = 40 + 9 * fr[k + 2];
-      if (x < x0 - T || x > x1 + T || y < y0 - T || y > y1 + T) continue;
-      const a = 0.35 * (roof && roof[((y / T) | 0) * W + ((x / T) | 0)] !== 0 ? 1 : A.night);
-      if (a < 0.02) continue;
-      g.globalAlpha = a; g.drawImage(F.halo, x - d / 2, y - d / 2, d, d); m++;
+    if (fr && !strategic && !battery) for (let pass = 0, m = 0; pass < 2; pass++) {
+      const a = pass ? 0.35 * A.night : 0.35;   // first what stands under a roof, then what stands in the open
+      if (a < 0.02) break;
+      g.globalAlpha = a;
+      for (let k = 0; k < fr.length && m < FLAME_MAX; k += 3) {
+        const x = fr[k] | 0, y = fr[k + 1] | 0, h = (20 + 4.5 * fr[k + 2]) | 0;
+        if (x < x0 - T || x > x1 + T || y < y0 - T || y > y1 + T) continue;
+        if ((roof && roof[((y / T) | 0) * W + ((x / T) | 0)] !== 0 ? 0 : 1) !== pass) continue;
+        g.drawImage(F.halo, x - h, y - h, 2 * h, 2 * h); m++;
+      }
     }
     // ember glow: magma edge halos (the fluid layer's list) and the lit Hearth; the warm band pulses
     const fl = this.fluid, surf = rel >= 0;
