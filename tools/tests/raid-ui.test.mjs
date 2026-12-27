@@ -21,6 +21,9 @@ import { completeBuilding } from '../../js/game/work/construct.js';
 import { step } from '../../js/game/core/sim.js';
 import { WORK_IDS } from '../../js/game/core/schema.js';
 import { sendLetter } from '../../js/game/threat/letters.js';
+import { surroundings } from '../../js/game/people/surround.js';
+import { spawn, storeBldAt } from '../../js/game/work/items.js';
+import { SIM_RULES } from '../../js/game/threat/events2.js';
 import { ALERT_RULES } from '../../js/ui/alerts.js';
 import { reportCrime } from '../../js/game/colony/justice.js';
 import { generateColonist, spawnColonist } from '../../js/game/people/colonists.js';
@@ -150,4 +153,22 @@ test('in a deep hold the dead lie where they fell and are buried; ransom coins a
   const l = sendLetter(s, 'choice', { title: 'A captive', text: '', choices: ['Recruit', 'Ransom', 'Release'], deflt: 2, data: { k: 'captive', story: 'deserter', kind: 'reaver', seed: 1 } });
   assert.equal(applyCommand(s, { t: 'letter', id: l.id, choice: 1 }).ok, true);
   assert.ok(coins() - had >= 30, 'the ransom lies in the hold');
+});
+
+test('what is near a person is asked on their own level: a body upstairs grieves nobody below, vermin leave a granary alone', () => {
+  const s = hold(), c = s.col[0], cz = s.colony.centre.z | 0;
+  kill(s, s.col[2], 'wounds');
+  const body = corpseOf(s, s.col[2].id);
+  c.x = (body.x + 1.5) * TILE; c.y = (body.y + 0.5) * TILE; c.z = cz;
+  const felt = () => { c.thoughts = c.thoughts.filter((t) => t[0] !== 'saw_corpse'); surroundings(s, c); return c.thoughts.some((t) => t[0] === 'saw_corpse'); };
+  assert.equal(felt(), true);
+  body.z = cz - 1;
+  assert.equal(felt(), false, 'a floor below');
+  // a granary on the hold's level
+  const i0 = [...Array(16384).keys()].find((k) => { const x = k % 128, y = (k / 128) | 0; if (x < 60 || x > 100 || y < 40 || y > 90) return false; return [0, 1, 2].every((a) => [0, 1, 2].every((b) => { const i = cz * 16384 + (y + b) * 128 + x + a; return s.rt.walkCost[i] > 0 && s.rt.occ[i] < 0 && s.rt.itemAt[i] < 0; })); });
+  const g = addBuilding(s, 'granary', i0 % 128, (i0 / 128) | 0, 0, null, { z: cz }); completeBuilding(s, g);
+  const inside = s.items[spawn(s, 'berries', null, 0, 50, g.x, g.y, { z: cz })];
+  assert.equal(storeBldAt(s, cz * 16384 + inside.y * 128 + inside.x), g);
+  SIM_RULES.vermin.fire(s);
+  assert.equal(inside.n, 50, 'the granary keeps it');
 });
