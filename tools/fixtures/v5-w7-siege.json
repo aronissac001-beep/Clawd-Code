@@ -224,30 +224,30 @@
  },
  "ms": 303493,
  "rebaselined": {
-  "commit": "3e8d414",
+  "commit": "bcfa37b",
   "dirty": false,
   "date": "2026-12-27",
-  "note": "v0.11.2: tools in the stores are lent to workers and heavy armour, roads, beds and talents act as their texts say; rain, heat and wind are felt; the freezing go to a room that stops the cold; wood without a material builds; any warm fire serves a Kilnfolk",
+  "note": "v0.11.3: the thoughts of laws and offices are felt; the dead, ransom and trade goods land on the level of the hold; what stands near is looked for on the own level of a person; the fire letter says what caught",
   "hour": {
    "tick": 734529,
-   "hash": "38484b6a6db67380",
+   "hash": "267729f8c9bcf63a",
    "moods": [
     {
      "id": 1,
      "name": "Merrow Wick",
-     "mood": 4688,
+     "mood": 4294,
      "dead": false
     },
     {
      "id": 2,
      "name": "Garrow Hollins",
-     "mood": 4492,
+     "mood": 4448,
      "dead": false
     },
     {
      "id": 3,
      "name": "Tamsin Briggs",
-     "mood": 6042,
+     "mood": 5998,
      "dead": false
     },
     {
@@ -265,7 +265,7 @@
     {
      "id": 7,
      "name": "Hesse Low-Lamp",
-     "mood": 5812,
+     "mood": 5768,
      "dead": false
     },
     {
@@ -283,7 +283,7 @@
     {
      "id": 10,
      "name": "Oska of the High Fold",
-     "mood": 5462,
+     "mood": 5330,
      "dead": false
     },
     {
@@ -295,7 +295,7 @@
     {
      "id": 12,
      "name": "Zhanna Charmark",
-     "mood": 3857,
+     "mood": 3726,
      "dead": false
     },
     {
@@ -319,13 +319,13 @@
     {
      "id": 16,
      "name": "Thessa Dewmantle",
-     "mood": 3812,
+     "mood": 3635,
      "dead": false
     },
     {
      "id": 18,
      "name": "Scoria In-Basalt",
-     "mood": 3088,
+     "mood": 3045,
      "dead": false
     },
     {
@@ -337,7 +337,7 @@
     {
      "id": 20,
      "name": "Faelan Willowmere",
-     "mood": 5127,
+     "mood": 5358,
      "dead": false
     },
     {
@@ -349,18 +349,18 @@
     {
      "id": 22,
      "name": "Oonra Yuulas",
-     "mood": 5070,
+     "mood": 5026,
      "dead": false
     }
    ]
   },
   "day": {
    "tick": 748329,
-   "hash": "c4a523879fe0ad39"
+   "hash": "c129bcc698a600b8"
   },
   "day2": {
    "tick": 762729,
-   "hash": "2255f9a6ca4c34a0"
+   "hash": "754edf7c23dc527e"
   },
   "checks": {
    "reloadAtHourSameDayHash": true,

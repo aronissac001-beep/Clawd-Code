@@ -148,13 +148,13 @@
  },
  "ms": 33664,
  "rebaselined": {
-  "commit": "3e8d414",
+  "commit": "bcfa37b",
   "dirty": false,
   "date": "2026-12-27",
-  "note": "v0.11.2: tools in the stores are lent to workers and heavy armour, roads, beds and talents act as their texts say; rain, heat and wind are felt; the freezing go to a room that stops the cold; wood without a material builds; any warm fire serves a Kilnfolk",
+  "note": "v0.11.3: the thoughts of laws and offices are felt; the dead, ransom and trade goods land on the level of the hold; what stands near is looked for on the own level of a person; the fire letter says what caught",
   "hour": {
    "tick": 417133,
-   "hash": "a3ba43f6f772724c",
+   "hash": "5d2686bf609829fd",
    "moods": [
     {
      "id": 1,
@@ -238,7 +238,7 @@
   },
   "day": {
    "tick": 430933,
-   "hash": "8c83dfff49dbbb85"
+   "hash": "a2ed714bf753052d"
   },
   "checks": {
    "reloadAtHourSameDayHash": true,

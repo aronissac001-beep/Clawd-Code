@@ -239,10 +239,10 @@
  },
  "ms": 727316,
  "rebaselined": {
-  "commit": "2188583",
+  "commit": "bcfa37b",
   "dirty": false,
   "date": "2026-12-27",
-  "note": "v0.11.2: tools, armour, roads, folk and weather act as their texts say; the walking rule holds from the first tick of a page; any warm fire serves a Kilnfolk",
+  "note": "v0.11.3: the thoughts of laws and offices are felt; the dead, ransom and trade goods land on the level of the hold; what stands near is looked for on the own level of a person; the fire letter says what caught",
   "hour": {
    "tick": 1732200,
    "hash": "afbcfa65b912c5b7",
@@ -383,11 +383,11 @@
   },
   "day": {
    "tick": 1746000,
-   "hash": "20d19b2f88eefff5"
+   "hash": "e8e58433dbcde14d"
   },
   "day2": {
    "tick": 1760400,
-   "hash": "411197b4f12c6516"
+   "hash": "75ffac147875ef36"
   },
   "checks": {
    "reloadAtHourSameDayHash": true,
