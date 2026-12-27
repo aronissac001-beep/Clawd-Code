@@ -22,7 +22,7 @@
 // are that level's; the index lists ('preview' tiles, 'stripes', 'path') hold VOXEL indexes (C3 v3) and only
 // those on the view level draw; a preview rect with a `z` draws only on its level; blueprints filter by b.z.
 
-import { TILE, W, H, PLANE, DESIG } from '../../game/core/grid.js';
+import { TILE, W, H, PLANE, DESIG, getBit } from '../../game/core/grid.js';
 import * as SP from '../sprites.js';
 import { PAL, ORE_KEY } from '../art/palette.js';
 import { DEPOSITS } from '../../data/worldgen.js';
@@ -209,7 +209,7 @@ export class OverlayLayer {
       let last = -1;
       for (let y = ty0; y <= ty1; y++) for (let x = tx0; x <= tx1; x++) {
         const i = y * W + x, r = R[i];
-        if (!r) continue;
+        if (!r || (s.L.fog && !getBit(s.L.fog, i))) continue;   // a room nobody has seen has no outline
         if (r !== last) { last = r; g.fillStyle = col[r] || PAL.bone; g.globalAlpha = one && r !== one ? 0.35 : 0.85; }
         const w2 = one && r === one ? lw * 2 : lw;
         if (x === W - 1 || R[i + 1] !== r) g.fillRect((x + 1) * T - w2, y * T, w2, T);

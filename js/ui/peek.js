@@ -16,6 +16,7 @@ import { h, icon, onTap } from './kit.js';
 import { defThumb, itemThumb } from './thumbs.js';
 import { t, t as $t } from './strings.js';
 import { W, PLANE, TER, TER_FLOOR, TER_NAMES, TER_MINEABLE, TER_WATER, DESIG, idx } from '../game/core/grid.js';
+import { hiddenAt } from '../game/tools/pick.js';
 import { def, all, structDef, hasFlag } from '../game/core/content.js';
 import { FIX, WORK_IDS } from '../game/core/schema.js';
 import { isTreeCode } from '../game/world/defs.js';
@@ -357,12 +358,12 @@ function peekBody(ctx, sel) {
     ] };
   }
   // tile
-  { let fp = null; try { fp = airPeek(ctx, sel.tile) || pipePeek(ctx, sel.tile); } catch (_) { fp = null; } if (fp) return fp; }   // v0.10.2 FUI: a room's air, a pipe
-  const i = sel.tile, t = s.L.terrain[i];
+  if (!hiddenAt(s, sel.tile)) { let fp = null; try { fp = airPeek(ctx, sel.tile) || pipePeek(ctx, sel.tile); } catch (_) { fp = null; } if (fp) return fp; }   // v0.10.2 FUI: a room's air, a pipe
+  const i = sel.tile, hid = hiddenAt(s, i), t = hid ? TER.ROCK : s.L.terrain[i];   // what nobody has seen reads as rock
   const mat = s.L.mat[i];
   const rock = TER_MINEABLE[t] === 1;
   const tree = isTreeCode(s.L.plant[i]);
-  const rid = roomAt(s, i);
+  const rid = hid ? 0 : roomAt(s, i);
   const sub = [];
   if (s.L.desig[i] & DESIG.MINE) sub.push($t('peek.markedForMining'));
   if (s.L.desig[i] & DESIG.CHOP) sub.push($t('peek.markedToChop'));

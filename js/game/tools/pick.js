@@ -5,7 +5,7 @@
 // > zone > tile (the cycle list is built here from what lies on the tile).
 // Stage Z1 (EMBERCROWN-FORTRESS.md 4.4): with a level z, only entities on that level are picked (a tap within
 // 22 pt of a colonist on another level does not select it) and the tile index is the voxel on level z.
-import { W, H, TILE, PLANE } from '../core/grid.js';
+import { W, H, TILE, PLANE, TER, ROOF, getBit, zS } from '../core/grid.js';
 import { isMount } from '../colony/verbs/lightnet.js';
 
 export const PICK = Object.freeze({ colonistPt: 22, pipHitPt: 44, strategicZoom: 0.5 });
@@ -35,8 +35,11 @@ export function pickTile(wx, wy, z = null) {
   if (!(x >= 0 && y >= 0 && x < W && y < H)) return null;
   return z === null ? { x, y, i: y * W + x } : { x, y, z, i: z * PLANE + y * W + x };
 }
+/** Is tile i a roofed place nobody has seen (a sealed vault, an unknown cavern)? It is drawn, picked and named as plain rock. */
+export const hiddenAt = (s, i) => !!s.L.fog && s.L.terrain[i] !== TER.ROCK && (i < zS * PLANE || s.L.roof[i] !== ROOF.OPEN) && !getBit(s.L.fog, i);   // (a wall has no roof of its own: below the surface all is roofed)
 /** Selection candidates on a tile in cycle order: a wall light, a plan or frame, items, a finished building, the zone, the tile. */
 export function tileCandidates(s, t) {
+  if (hiddenAt(s, t.i)) return [{ kind: 'tile', id: t.i }];
   const out = [];
   const it = s.rt && s.rt.itemAt ? s.rt.itemAt[t.i] : -1;
   if (it >= 0) out.push({ kind: 'item', id: it });
