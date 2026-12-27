@@ -831,6 +831,7 @@ export function mountShell(root, api) {
     tabs.hidden = false; toolbar.hidden = true; hint.hidden = true; lvrow.hidden = true; body.classList.remove('has-lvrow');
     r.setOverlay('preview', null); r.setOverlay('stripes', null);
     syncChrome();
+    setTimeout(() => { if (!ruin.on && guide.el.isConnected) guide.check(); }, 60);   // the coach's card moves on with the work, not at its next look
   }
   let barDown = false;
   toolbar.addEventListener('pointerdown', () => { barDown = true; }, true);

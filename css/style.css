@@ -1520,7 +1520,7 @@ button.ec-irow.pressed { background: var(--tint); }
 .ec-reasons .ec-pill { white-space: normal; }
 .ec-mood-card { display: grid; grid-template-columns: 64px 1fr; gap: 4px 12px; align-items: center; margin: 4px 0 8px; padding: 10px; border-radius: var(--r-lg); background: linear-gradient(var(--raised), var(--surface-2)); border: 1px solid var(--line-soft); box-shadow: var(--bevel); }
 .ec-mood-big { grid-row: span 2; width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; font-size: calc(24px * var(--ts)); font-weight: 800; color: var(--on-primary);
-  background: conic-gradient(var(--mc, var(--good)) calc(var(--mp, 50) * 1%), rgba(255, 255, 255, 0.08) 0); box-shadow: inset 0 0 0 7px var(--surface-2); }
+  background: radial-gradient(circle closest-side, var(--surface-2) calc(100% - 7px), transparent calc(100% - 6px)), conic-gradient(var(--mc, var(--good)) calc(var(--mp, 50) * 1%), rgba(255, 255, 255, 0.12) 0); }
 .ec-mood-big span { color: var(--text); font-size: calc(20px * var(--ts)); }
 .ec-mood-word { font-size: var(--fs-3); font-weight: 700; color: var(--text); }
 .ec-skill-pg { grid-column: 1 / -1; height: 3px; border-radius: 2px; background: rgba(255, 255, 255, 0.06); overflow: hidden; margin-top: -4px; }

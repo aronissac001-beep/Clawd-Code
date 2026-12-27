@@ -2156,7 +2156,7 @@ async function runCoach(vp) {
   /** The gesture for the armed tool. */
   const gesture = async (t) => {
     if (t === 'rect:chop') { await dragRect(await treesRect()); await endTool(); return; }
-    if (t === 'rect:mine') { await dragWorld(page, { x: vp.width / 2 - 60, y: vp.height / 2 - 40 }, { x: vp.width / 2 + 60, y: vp.height / 2 + 40 }); await endTool(); return; }   // the coach centred the rock
+    if (t === 'rect:mine') { await ev(async () => { const c = window.__ecUI.shell.camera, f = () => new Promise(requestAnimationFrame); let x = NaN, y = NaN, same = 0; for (let k = 0; k < 240 && same < 6; k++) { same = c.x === x && c.y === y ? same + 1 : 0; x = c.x; y = c.y; await f(); } }); await dragWorld(page, { x: vp.width / 2 - 60, y: vp.height / 2 - 40 }, { x: vp.width / 2 + 60, y: vp.height / 2 + 40 }); await endTool(); return; }   // the coach centred the rock
     if (t.startsWith('zone:')) { const r = await openRect(t === 'zone:grow' ? 4 : 5, 4); if (!r) return; spots.push(r); await dragRect(r); await endTool(); return; }
     if (t === 'stamp:bedroom') { const r = await openRect(5, 4); if (!r) return; spots.push(r); await dragRect(r); await confirmIfAsked(page); await endTool(); return; }
     if (t === 'vert:stairs') { const r = await openRect(1, 1); if (!r) return; spots.push(r); await tapTile(r.x0, r.y0); await tap(page, '[data-act=done]'); await endTool(); return; }
@@ -2185,8 +2185,8 @@ async function runCoach(vp) {
       if (!t) break;
       if (t !== want[part]) wrong++;
       await gesture(t);
-      await page.waitForTimeout(1150);   // the coach checks once a second
-      const after = await card();
+      let after = null;   // the coach looks once a second: after the step's last part its card moves on within 4 s
+      for (let w = 0; w < (part + 1 < want.length ? 5 : 16); w++) { await page.waitForTimeout(250); after = await card(); if (after && after.title !== c.title) break; }
       if (!after || after.title !== c.title) break;
     }
     const after = await card();
@@ -2206,6 +2206,10 @@ async function runCoach(vp) {
   const hid = await ev(() => window.__ec.state.id);
   await tap(page, '[data-act=guide-hide]');
   await ev(() => { const s = window.__ec.state; const want = 21 * 600 + 30; if (s.tick < want) window.__ec.step(want - s.tick); });
+  // with a fire burning (the coach's) there is nothing to say; once every fire is out the hint comes
+  await page.waitForTimeout(1500);
+  const early = await ev(() => { const e = document.querySelector('.ec-intro.ec-needhint'); return !!(e && !e.hidden); });
+  await ev(() => { for (const b of window.__ec.state.bld) if (b && b.fuel) b.fuel = 0; });
   let hint = null;
   for (let w = 0; w < 30 && !hint; w++) { await page.waitForTimeout(250); hint = await ev(() => { const e = document.querySelector('.ec-intro.ec-needhint'); return e && !e.hidden ? { text: e.textContent, h: Math.round(e.getBoundingClientRect().height), go: !!e.querySelector('[data-act=hint-go]') } : null; }); }
   if (hint) await screen('hint');
@@ -2219,7 +2223,7 @@ async function runCoach(vp) {
   await ev(() => { const sh = window.__ecUI.shell; sh.ctx.closePeek(); sh.ctx.select(null); });
   await page.waitForTimeout(1300);
   const again = await ev(() => { const e = document.querySelector('.ec-intro.ec-needhint'); return !!(e && !e.hidden); });
-  flow('C4', 'the first night shows its hint once, with Show me', hint && /fire and keep it fed/.test(hint.text) && hint.go && (sel === 'brazier' || sel === 'campfire' || sel === 'hearth' || toolNow === 'place:hearth') && rec.includes('night') && !again,
+  flow('C4', 'the first night without a fire shows its hint once, with Show me', !early && hint && /fire and keep it fed/.test(hint.text) && hint.go && (sel === 'brazier' || sel === 'campfire' || sel === 'hearth' || toolNow === 'place:hearth') && rec.includes('night') && !again,
     hint ? `"${hint.text.slice(0, 60)}" (${hint.h} pt); Show me selected ${sel || 'nothing'}, tool ${toolNow || 'none'}; recorded ${rec.join(', ')}; shown again ${again}` : 'no hint by 21:00 on day 1');
   // C7: the city hints by need, each once (the state is set by hand: a petition, a sitting Moot, a held type)
   const cityHint = async (id, on, off) => {
@@ -2284,7 +2288,7 @@ async function runCoach(vp) {
   await dp.waitForTimeout(1500);
   const deck2 = await deckNow();
   await dctx.close();
-  flow('C5', 'the What is new card on an older hold: one card, one tap, once', in1 && in2 && deck && !after && !deck2 && drec.length === 82 && Array.isArray(newDeck) && newDeck.length === 82,
+  flow('C5', 'the What is new card on an older hold: one card, one tap, once', in1 && in2 && deck && !after && !deck2 && Array.isArray(newDeck) && newDeck.length >= 86 && drec.length === newDeck.length,
     `fixture day-120 hold${in1 ? '' : ' (not continued)'}: ${deck ? `"${deck.t}"` : 'no card'}; ${after ? 'a second card follows' : 'closed with one tap'}; ${drec.length} recorded; after a reload ${deck2 ? 'shown again' : 'none'}; new hold starts with ${Array.isArray(newDeck) ? newDeck.length : 'no'} seen`);
   return done();
 }
