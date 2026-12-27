@@ -1,6 +1,7 @@
 // What somebody from elsewhere does with an evening: the thief's shopping list, the wizard's
 // practical exam, the ninja's errands, a changeling's appetite. They know what their own screen
 // shows them and what they see, and they act through the same buttons a player has.
+import { pages } from './rites.ts';
 import type { Mind } from './mind.ts';
 import type { Offer } from './jobs.ts';
 import type { SeenPerson } from './types.ts';
@@ -15,6 +16,7 @@ export function cast(m: Mind, id: string, x?: number, y?: number): boolean { con
 const BUILDS: Record<string, string[][]> = {
   thief: [['setSyndie', 'setTools'], ['setSyndie', 'setSleep'], ['setSyndie', 'setSmoke'], ['setTools', 'setChem']],
   wizard: [['fireball', 'jaunt', 'knock', 'slip', 'repulse', 'blink'], ['smite', 'jaunt', 'knock', 'slip', 'repulse'], ['mjollnir', 'fireball', 'jaunt', 'wall', 'knock'], ['swap', 'blink', 'slip', 'repulse', 'knock', 'smoke', 'jaunt']],
+  reader: [['knit', 'emberRing', 'lastPage'], ['readBlade', 'knit', 'lastPage'], ['ashStep', 'knit', 'lastPage'], ['emberRing', 'ashStep', 'lastPage']],
   ling: [['armblade', 'mend', 'sting', 'acid'], ['armblade', 'mend', 'hush', 'sting'], ['armblade', 'blind', 'mend', 'sting']],
 };
 export const choices = (m: Mind): string[] | null => { const o = m.orders, l = BUILDS[o?.k ?? '']; if (!l) return null; let left = o!.tc; return l[m.body.id % l.length].filter((id) => { const s = o!.shop.find((q) => q.id === id); if (!s || s.left === 0 || s.cost > left || m.got.includes(id)) return false; left -= s.cost; return true; }); };
@@ -31,7 +33,7 @@ export function instinct(m: Mind) {
 /** Everything on the list that is not theft or killing as usual. */
 export function errands(m: Mind, add: Offer, nerve: number, late: boolean) {
   const o = m.orders!, cite = m.mem.note('orders', { what: 'orders', src: 'read', by: 'nobody else', sure: 100 }), go_ = (id: string, score: number, run: () => Task, cool = 20) => add({ id: `plot:${id}`, name: 'See to a private matter', about: 'nobody', score: score + nerve - Math.min(4, m.fails.get(id) ?? 0) * 5, why: 'orders', cites: [cite], kind: 'plot', run: (q) => part(q, 'See to something', tried(q, id, run())), cool });
-  if (o.k === 'ninja' && m.f.juice < 130) go_('charge up', 66, () => feed(m), 5);
+  if (o.k === 'ninja' && m.f.juice < 130) go_('charge up', 66, () => feed(m), 5); if (o.k === 'reader') { pages(m, go_, late); return; }
   for (const g of o.goals) {
     if (g.done && g.k !== 'chaos') continue;
     if (g.k === 'take') go_(`take:${g.item}`, 58, () => lift(m, g.item), 20);

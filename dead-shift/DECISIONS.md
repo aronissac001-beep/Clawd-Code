@@ -111,3 +111,6 @@
 | The AI's core takes 12% of a blow during its countdown | At full strength the head of security ended it alone in twenty seconds |
 | A countdown stops only when the core is dead or flat | Critical is something it can mend |
 | Raw materials are worth what SS14 says they are made of | They had been worth nothing at the cargo shuttle |
+| Cult: hands-on conversion needs only one cultist, three dead, a quarter of the living, 90 s for the great circle; eyes turn red at half the crew or when the circle starts | Phones make gathering three people for each convert miserable. Red eyes give the crew something fair to act on. Numbers are mine, set from simulated rounds |
+| Heretic's victims are given back alive in maintenance | Being chosen should cost a few minutes, not the round |
+| Two SS14 sounds (narsie_rises, voidblink) have no licence on record; ours are synthesised | Licence |

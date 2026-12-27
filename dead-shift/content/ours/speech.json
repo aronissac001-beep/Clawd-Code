@@ -585,6 +585,12 @@
    "theres xenoborgs in {where}, they drag people off",
    "stay out of {where}, hostile cyborgs"
   ],
+  "cult": [
+   "{what} in {where}, look at the eyes!",
+   "somebody in {where} has red eyes and they are not well",
+   "theres a {what} in {where}. do NOT let them touch you",
+   "{what}! {where}! stay away from the circles"
+  ],
   "pirates": [
    "pirates in {where}!!",
    "pirates! {where}! theyre taking everything!",

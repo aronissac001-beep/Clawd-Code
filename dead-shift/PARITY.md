@@ -85,5 +85,7 @@ What exists compared with Space Station 14. **Done** means finished for its scop
 | Bluespace locker, clerical errors, greytide virus | done | `events.yml` |  |
 | Xenoborgs, derelict cyborgs | partial | `XenoborgsRule`, `MothershipCore`, `XenoborgExtractor`, `DerelictCyborgSpawn` | Ship, core, four kinds, conversion, extractors, the 70% shuttle, six endings, derelicts with ion laws and assault cyborgs. Nobody plays the core, a body goes straight in without an empty shell, no camera computer, no module upgrades |
 | Space pirates | partial | None in SS14's rules; its `PirateGear` and prices | Ransom, boarding, loot counted at cargo prices, accounts drained. No ship guns or boarding pods |
+| Blood cult | partial | None in SS14's rules; its dagger, robes and rune art | Converting, offerings, travel circles, great circle, exorcism, mindshields. No constructs, blood magic list, teleporting shuttle curse or cult armour |
+| Heretic | partial | None in SS14's rules; its eldritch blade | Thin places, five pages to choose, sacrifices who come back, ascension. One path, not many; no mansus, no monsters |
 | Rogue station AI | partial | None in SS14; built from behaviour | Boxes drawn, five powers, countdown. No control of cyborgs, no turrets, no moving into a breaker box |
 | Sworn pair | partial | None in SS14; built from behaviour | Two people, shared orders, one of three goals each. No recruiting, no hidden stash |

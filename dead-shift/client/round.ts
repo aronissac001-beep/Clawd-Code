@@ -13,7 +13,7 @@ const LEVELS = office.levels;
 type Level = keyof typeof LEVELS;
 type Send = (m: object) => void;
 type Kid = Node | string | null | false;
-export interface Role { /** Neither crew nor the Undersigned's: which kind. */ k?: string; /** Whoever shares these orders. */ with?: string[]; tc: number; words: string[]; goals: [string, number][]; shop: [string, number][]; /** Whose side they are on, and who else is, as far as they have been told. */ side?: { k: string; text: string; mates: string[]; n?: number; ready?: number } }
+export interface Role { /** Neither crew nor the Undersigned's: which kind. */ k?: string; /** Whoever shares these orders. */ with?: string[]; tc: number; words: string[]; goals: [string, number][]; shop: [string, number][]; /** Whose side they are on, and who else is, as far as they have been told. */ side?: { k: string; text: string; mates: string[]; n?: number; ready?: number; /** How the cult is getting on. */ rite?: { given: number; need: number; n: number; few: number; names: string[] } } }
 /** What each side calls itself, on the card that breaks the news and on the page in the PDA. */
 export const SIDES: Record<string, { call: string; you: string; tag: string }> = {
   infected: { call: 'Something is wrong with you', you: 'You are infected.', tag: 'Carried it aboard' }, zombie: { call: 'You got up again', you: 'You are one of the dead.', tag: 'Dead' },
@@ -21,7 +21,7 @@ export const SIDES: Record<string, { call: string; you: string; tag: string }> =
 };
 SIDES.raider = { call: 'You work for the Undersigned', you: 'You are an operative.', tag: 'Came for the disk' };
 SIDES.xeno = { call: 'You are something else now', you: 'You are a xenoborg.', tag: 'Served the core' }; SIDES.stray = { call: 'You were made for war', you: 'You are an assault cyborg.', tag: 'Came out of a wreck' };
-SIDES.pirate = { call: 'You go where the money is', you: 'You are a pirate.', tag: 'Came for the money' }; SIDES.beast = { call: 'Something else entirely', you: 'You are not crew any more.', tag: '' };
+SIDES.pirate = { call: 'You go where the money is', you: 'You are a pirate.', tag: 'Came for the money' }; SIDES.cult = { call: 'It chose you', you: 'You are in the cult.', tag: 'Heard it calling' }; SIDES.beast = { call: 'Something else entirely', you: 'You are not crew any more.', tag: '' };
 const mmss = (s: number) => `${Math.floor(Math.max(0, s) / 60)}:${String(Math.floor(Math.max(0, s)) % 60).padStart(2, '0')}`;
 interface Ware { id: string; item: string; name: string; desc: string; cost: number; cat: string }
 const WARES = new Map((uplink.items as Ware[]).map((i) => [i.id, i])); for (const i of visitors.wares as unknown as (Ware & { items?: string[]; for: string })[]) WARES.set(i.id, { ...i, item: i.items?.[0] ?? '' });
@@ -57,7 +57,7 @@ export class Shift {
     const out: Kid[] = [];
     const s = r?.side; if (s) {
       out.push(h('p', { class: 'secret' }, h('b', {}, SIDES[s.k]?.you ?? ''), ' Nobody else can see this page.'), s.text ? h('p', {}, s.text) : null, s.k === 'headrev' ? h('p', { class: 'hint' }, s.n ? `Won over by you: ${s.n}.` : 'Nobody has been won over yet.') : null,
-        s.mates.length ? h('h3', {}, 'With you') : null, s.mates.length ? h('ul', { class: 'mates' }, s.mates.map((n) => h('li', {}, n))) : null, s.ready ? h('button', { class: 'wide main', onclick: () => { buzz(30); send({ t: 'turn' }); } }, 'Let it happen') : null);
+        s.rite ? h('div', { class: 'tally' }, h('p', {}, h('b', {}, `${s.rite.given} of ${s.rite.need}`), ' of the dead given'), h('p', {}, h('b', {}, `${s.rite.n} of ${s.rite.few}`), ' people it takes')) : null, s.mates.length ? h('h3', {}, 'With you') : null, s.mates.length ? h('ul', { class: 'mates' }, s.mates.map((n) => h('li', {}, n))) : null, s.ready ? h('button', { class: 'wide main', onclick: () => { buzz(30); send({ t: 'turn' }); } }, 'Let it happen') : null);
       if (!r!.goals.length && !r!.shop.length) return out;
     }
     const v = KIND[r?.k ?? '']; if (v) out.push(...(s ? [] : [h('p', { class: 'secret' }, h('b', {}, v.you), ' Nobody else can see this page.')]), h('p', {}, v.text), ...(r?.with?.length ? [h('h3', {}, 'Sworn to you'), h('ul', { class: 'mates' }, r.with.map((n) => h('li', {}, n)))] : []));

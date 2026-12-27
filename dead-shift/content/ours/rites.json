@@ -1,0 +1,85 @@
+{
+ "comment": "The cult under the station and the reader of things best left shut. Built from how such roles behave; every number and word is ours.",
+ "channels": {
+  "Murmur": {
+   "id": "Murmur",
+   "key": "x",
+   "color": "#d0505a",
+   "longRange": true
+  }
+ },
+ "cult": {
+  "each": 10,
+  "least": 2,
+  "max": 4,
+  "blood": 40,
+  "draw": 6,
+  "offer": 6,
+  "need": 3,
+  "part": 0.25,
+  "few": 4,
+  "hold": 3,
+  "rite": 90,
+  "near": 3,
+  "show": 0.5,
+  "stun": 8,
+  "hush": 12,
+  "bind": "Zipties",
+  "wipe": 4,
+  "bible": 8,
+  "spread": 2.5,
+  "kit": [
+   "RitualDagger",
+   "ClothingHeadHatHoodCulthood",
+   "ClothingOuterRobesCult"
+  ]
+ },
+ "reader": {
+  "holes": 5,
+  "every": 240,
+  "near": 1.3,
+  "look": 8,
+  "worth": 1,
+  "gave": 2,
+  "marks": 4,
+  "want": 3,
+  "draw": 10,
+  "offer": 8,
+  "fade": 240,
+  "rise": 20,
+  "shell": 0.35,
+  "burn": {
+   "Heat": 9
+  },
+  "hurt": 45,
+  "rest": 20
+ },
+ "end": {
+  "cult": [
+   [
+    "The Tenant woke",
+    "It had been waiting a long time, and it was very glad of the company."
+   ],
+   [
+    "The rite was never finished",
+    "The circles have been scrubbed off. Some of them came back twice."
+   ],
+   [
+    "The cult is gone",
+    "Whatever they were calling, nobody is left who knows its name."
+   ]
+  ]
+ },
+ "say": {
+  "cult": "There is something asleep under this station, older than the station, and it chose you. Lay hands on people, put them in a circle and they will understand. Give it {need} of the dead. Then gather, draw the great circle, and hold it for a minute and a half. Mindshields keep it out of security and command: those have to be given dead. You all know the place to meet: {den}.",
+  "joined": "You understand now. It is under the floor, and it knows your name.",
+  "freed": "The voice under the floor stops in the middle of your name.",
+  "murmur": "Only those who understand can hear you.",
+  "rite": "Something is being drawn on the floor of the {where}, and every sensor aboard is pointing at it. If the circle there is finished, the station is lost. Break it. Wipe it out, or drive off the people around it.",
+  "riteOff": "The readings have stopped.",
+  "woke": "It is awake.",
+  "shown": "Their eyes have changed.",
+  "back": "You remember lying in a ring of ash, and being read like a book. Then this place.",
+  "rise": "Somebody in the {where} has read to the end. What stands there now is not quite a person, and it is on fire."
+ }
+}

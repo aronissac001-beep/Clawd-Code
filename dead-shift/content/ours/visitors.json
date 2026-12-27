@@ -105,6 +105,17 @@
     ""
    ],
    "text": "They were asked nicely and did not pay. Launch from the helm, then carry and drag anything worth money back to your boat. A locker is worth what is in it. At a cargo computer you can empty the station's accounts. Then cast off."
+  },
+  "reader": {
+   "call": "You have been reading",
+   "you": "You are a heretic.",
+   "tag": "Heretic",
+   "title": "Heretic",
+   "coin": [
+    "page",
+    "pages"
+   ],
+   "text": "The station is full of places where the world wears thin. Your needle points to the nearest one: stand in it and reach in, and you will understand a little more. Then the readings want people. Draw a ring of ash, lay one of the names below in it while they are down or dead, and offer them up. They are given back somewhere else, mostly whole. Give enough, and you may read the last page."
   }
  },
  "thief": {
@@ -695,6 +706,58 @@
    "cat": "Large thoughts",
    "gift": "doom",
    "stock": 1
+  },
+  {
+   "id": "ashStep",
+   "for": "reader",
+   "name": "Ashen step",
+   "desc": "For two seconds you are nowhere anybody can touch.",
+   "cost": 1,
+   "cat": "Pages",
+   "stock": 1,
+   "gift": "ashstep"
+  },
+  {
+   "id": "readBlade",
+   "for": "reader",
+   "name": "Crooked blade",
+   "desc": "A sword that hums under its breath. It cuts deeper than any knife aboard.",
+   "cost": 2,
+   "cat": "Pages",
+   "stock": 1,
+   "items": [
+    "EldritchBlade"
+   ]
+  },
+  {
+   "id": "knit",
+   "for": "reader",
+   "name": "Knit",
+   "desc": "Close your own wounds, a little at a time.",
+   "cost": 1,
+   "cat": "Pages",
+   "stock": 1,
+   "gift": "knit"
+  },
+  {
+   "id": "emberRing",
+   "for": "reader",
+   "name": "Ring of embers",
+   "desc": "Everybody within two steps of you catches fire. You do not.",
+   "cost": 2,
+   "cat": "Pages",
+   "stock": 1,
+   "gift": "embers"
+  },
+  {
+   "id": "lastPage",
+   "for": "reader",
+   "name": "The last page",
+   "desc": "Draw it out loud in your ring. It takes twenty seconds, and then you are finished with being a person. It opens only to somebody who has given all they were asked for.",
+   "cost": 6,
+   "cat": "The end",
+   "stock": 1,
+   "gift": "lastpage"
   }
  ],
  "gifts": {
@@ -1071,6 +1134,102 @@
    "at": "self",
    "cool": [
     9999
+   ]
+  },
+  "grasp": {
+   "name": "Grasp",
+   "at": "touch",
+   "cool": [
+    20
+   ],
+   "sec": 4,
+   "stamina": 60,
+   "harm": {
+    "Heat": 10
+   }
+  },
+  "reach": {
+   "name": "Reach in",
+   "at": "self",
+   "cool": [
+    1
+   ]
+  },
+  "ashring": {
+   "name": "Ring of ash",
+   "at": "self",
+   "cool": [
+    5
+   ]
+  },
+  "ashstep": {
+   "name": "Ashen step",
+   "at": "self",
+   "cool": [
+    30
+   ],
+   "last": [
+    2
+   ]
+  },
+  "knit": {
+   "name": "Knit",
+   "at": "self",
+   "cool": [
+    25
+   ],
+   "heal": {
+    "Blunt": -15,
+    "Slash": -15,
+    "Piercing": -15,
+    "Heat": -15,
+    "Asphyxiation": -15
+   }
+  },
+  "embers": {
+   "name": "Ring of embers",
+   "at": "self",
+   "cool": [
+    45
+   ],
+   "range": 2.4,
+   "harm": {
+    "Heat": 8
+   }
+  },
+  "lastpage": {
+   "name": "Read the last page",
+   "at": "self",
+   "cool": [
+    30
+   ]
+  },
+  "stupor": {
+   "name": "Stupor",
+   "at": "touch",
+   "cool": [
+    45
+   ]
+  },
+  "offerrune": {
+   "name": "Circle",
+   "at": "self",
+   "cool": [
+    3
+   ]
+  },
+  "doorrune": {
+   "name": "Way through",
+   "at": "self",
+   "cool": [
+    3
+   ]
+  },
+  "greatrune": {
+   "name": "Great circle",
+   "at": "self",
+   "cool": [
+    60
    ]
   }
  },

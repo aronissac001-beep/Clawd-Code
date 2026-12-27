@@ -2,10 +2,10 @@
 
 Source commit `0dda6d2266d54c45aa5137e77d93f23666045f3d` (2218 files, 22132 prototypes read).
 
-- Imported entities: 3519
+- Imported entities: 3522
 - Imported jobs: 38
 - Imported tiles: 29
-- Entities in the source not imported yet: 7651
+- Entities in the source not imported yet: 7648
 
 ## Warnings
 - plant mutation left out: Sentient
@@ -15,19 +15,19 @@ These exist in the source data and have no behaviour in this build yet.
 
 | Component | Entities |
 |---|---|
-| Clickable | 3501 |
-| InteractionOutline | 3402 |
-| Pullable | 3395 |
-| GravityAffected | 3295 |
-| Animateable | 3127 |
-| Rotatable | 3042 |
-| DamageOnHighSpeedImpact | 2894 |
-| MovedByPressure | 2893 |
-| CollisionWake | 2854 |
-| EmitSoundOnLand | 2838 |
-| DamageExaminable | 2838 |
-| EmitSoundOnCollide | 2837 |
-| FlavorProfile | 1214 |
+| Clickable | 3504 |
+| InteractionOutline | 3405 |
+| Pullable | 3398 |
+| GravityAffected | 3298 |
+| Animateable | 3130 |
+| Rotatable | 3045 |
+| DamageOnHighSpeedImpact | 2897 |
+| MovedByPressure | 2896 |
+| CollisionWake | 2857 |
+| EmitSoundOnLand | 2841 |
+| DamageExaminable | 2841 |
+| EmitSoundOnCollide | 2840 |
+| FlavorProfile | 1215 |
 | Injurable | 998 |
 | SpaceGarbage | 615 |
 | RefillableSolution | 577 |
@@ -62,7 +62,7 @@ These exist in the source data and have no behaviour in this build yet.
 | SolutionContainerVisuals | 171 |
 | MeleeSound | 170 |
 | ResistLocker | 164 |
-| HideLayerClothing | 154 |
+| HideLayerClothing | 155 |
 | WiresVisuals | 148 |
 | DeviceLinkSink | 146 |
 | StationLimitedNetwork | 144 |
@@ -197,6 +197,7 @@ These exist in the source data and have no behaviour in this build yet.
 | Dumpable | 21 |
 | MobState | 21 |
 | TrayScanReveal | 20 |
+| DisarmMalus | 20 |
 | MovementSpeedModifier | 20 |
 | SolutionSpiker | 20 |
 | GunWieldBonus | 20 |
@@ -207,7 +208,6 @@ These exist in the source data and have no behaviour in this build yet.
 | Mask | 18 |
 | Stamp | 18 |
 | ComponentToggler | 18 |
-| DisarmMalus | 18 |
 | Execution | 18 |
 | DatasetVocalizer | 18 |
 | ItemToggleSize | 18 |

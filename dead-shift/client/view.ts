@@ -68,7 +68,7 @@ export function personLayers(e: Person): Layer[] {
   const l = e.l, sex = l.body, out: Layer[] = [];
   if (e.bn) { for (const p of ['torso_m', 'head_m', 'r_arm', 'l_arm', 'r_leg', 'l_leg', 'l_foot', 'r_foot', 'l_hand', 'r_hand']) out.push({ key: `Mobs/Species/Skeleton/parts.rsi#${strip(`Mobs/Species/Skeleton/parts.rsi#${p}`) ? p : p.replace('_m', '')}` }); }
   else for (const p of [`torso_${sex}`, `head_${sex}`, 'r_arm', 'l_arm', 'r_leg', 'l_leg', 'l_foot', 'r_foot', 'l_hand', 'r_hand']) out.push({ key: `${PARTS}#${p}`, color: l.skin });
-  if (!e.bn) out.push({ key: 'Mobs/Customization/eyes.rsi#eyes', color: l.eyes });
+  if (!e.bn) out.push({ key: 'Mobs/Customization/eyes.rsi#eyes', color: e.mk ? (e.mk === 'heretic' ? '#7fffd0' : '#ff2424') : l.eyes, ...(e.mk && { glow: true }) });
   for (const [slot, place] of WEAR) if (e.w[slot]) out.push(...worn(e.w[slot], slot, place));
   if (l.beard) out.push({ key: `Mobs/Customization/human_facial_hair.rsi#${l.beard}`, color: l.hairColor });
   if (l.hair) out.push({ key: `Mobs/Customization/human_hair.rsi#${l.hair}`, color: l.hairColor });

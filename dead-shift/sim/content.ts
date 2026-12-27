@@ -1,5 +1,6 @@
 // Types for imported content, and the loaded data itself.
 // Everything here is data: adding an item, job or tile needs no code change.
+import rites from '../content/ours/rites.json' with { type: 'json' };
 import access from '../content/generated/access.json' with { type: 'json' };
 import protoJson from '../content/generated/prototypes.json' with { type: 'json' };
 import jobsJson from '../content/generated/jobs.json' with { type: 'json' };
@@ -82,7 +83,7 @@ for (const [id, j] of Object.entries(xenoJson.jobs)) JOB[id] = { id, name: j.nam
 delete PROTOS.MothershipCore.lathe; delete (PROTOS.MothershipCore as { takes?: unknown }).takes;
 export const TILES = miscJson.tiles as unknown as Record<string, TileDef>;
 export const SIZES = miscJson.sizes as unknown as Record<string, { weight: number; shape: number[][] }>;
-export const CHANNELS = miscJson.channels as unknown as Record<string, ChannelDef>;
+export const CHANNELS = { ...miscJson.channels, ...rites.channels } as unknown as Record<string, ChannelDef>;
 export const DEPARTMENTS = miscJson.departments as unknown as Record<string, { id: string; name: string; color: string; weight: number }>;
 export const MODS = miscJson.mods as unknown as Record<string, { coef: Hurt; flat: Hurt }>;
 export const GRAPHS = miscJson.graphs as unknown as Record<string, Graph>;

@@ -777,6 +777,11 @@
    "WeaponRevolverPirate",
    "PiratePDA",
    "PirateIDCard"
+  ],
+  "rites": [
+   "RitualDagger",
+   "EldritchBlade",
+   "ClothingHeadHatHoodCulthood"
   ]
  },
  "graphs": {

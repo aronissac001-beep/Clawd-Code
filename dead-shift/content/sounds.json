@@ -429,6 +429,12 @@
  "knock": [
   "Magic/knock.ogg"
  ],
+ "chant": [
+  "own:chant"
+ ],
+ "woke": [
+  "own:woke"
+ ],
  "ethereal": [
   "Magic/ethereal_enter.ogg",
   "Magic/ethereal_exit.ogg"

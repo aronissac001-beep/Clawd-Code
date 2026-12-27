@@ -1,5 +1,6 @@
 // The flash, and what can be done with it. In the right hands it wins people over; anybody can
 // blind somebody with it. Numbers from SS14's FlashComponent and RevolutionaryRuleComponent.
+import { release } from './rites.ts';
 import data from '../content/ours/threats.json' with { type: 'json' };
 import { JOB } from './content.ts';
 import { TICK_RATE } from './move.ts';
@@ -38,7 +39,7 @@ export function enlist(r: Round, e: Ent) {
 }
 /** A mindshield goes in. It clears a follower's head, and does nothing at all for a leader. */
 export function shieldGoesIn(w: World, t: Ent): string {
-  const r = w.round, k = r?.teams.get(t.id)?.k; if (k === 'headrev') return 'Something in them pushes it straight back out.'; (t.body!.implants ??= {}).MindShieldImplant = 1; if (k === 'rev') { free(r!, t); return 'They blink, and look around as if they had just woken up.'; } return '';
+  const r = w.round, k = r?.teams.get(t.id)?.k; if (k === 'headrev') return 'Something in them pushes it straight back out.'; if (k === 'cult' && r!.teams.get(t.id)!.first) return 'Something in them pushes it straight back out.'; (t.body!.implants ??= {}).MindShieldImplant = 1; if (k === 'cult') { release(w, t); return 'They blink, and look around as if they had just woken up.'; } if (k === 'rev') { free(r!, t); return 'They blink, and look around as if they had just woken up.'; } return '';
 }
 function free(r: Round, e: Ent) { r.leave(e.id); r.w.fall(e, V.stun); r.w.tell(e.id, data.say.freed, 'warn'); r.w.happenings.push({ k: 'emote', who: e.id, name: r.w.nameOf(e), text: 'remembers who they work for.', x: e.x, y: e.y }); r.w.log(e.id, 'gave up the revolution'); }
 

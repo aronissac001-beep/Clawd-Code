@@ -1,5 +1,7 @@
 // What to do next. Everything somebody could do is given a score from their needs, duty, orders,
 // friends, grudges and fears, weighed by who they are. Each points at the memories behind it.
+import { mate } from './sides.ts';
+import { chant, scour } from './rites.ts';
 import { barter, swag } from './pirates.ts';
 import { scheming, smash } from './rogue.ts';
 import { alien, swarm } from './xeno.ts';
@@ -51,7 +53,7 @@ function wants(m: Mind): Goal[] {
   const starving = al.includes('starving'), peckish = al.includes('peckish') || starving, parched = al.includes('parched'), thirsty = al.includes('thirsty') || parched;
   if (peckish || m.now > m.appetite) add({ id: 'eat', name: 'Get something to eat', score: starving ? 86 : peckish ? 64 : 47, why: starving ? 'starving' : 'hungry', cites: [need('hungry')], kind: 'eat', run: (m) => part(m, 'Eat', eat(m)), cool: 60 });
   if (thirsty || m.now > m.thirst) add({ id: 'drink', name: 'Get something to drink', score: parched ? 88 : thirsty ? 66 : 46, why: parched ? 'parched' : 'thirsty', cites: [need('thirsty')], kind: 'eat', run: (m) => part(m, 'Drink', drink(m)), cool: 60 });
-  sides(m, add as Offer); defuse(m, add as Offer); smash(m, add as Offer); barter(m, add as Offer); shift(m, add); if (m.f.cuffed) return out; tank(m, add, need);
+  sides(m, add as Offer); defuse(m, add as Offer); smash(m, add as Offer); chant(m, add as Offer); scour(m, add as Offer); barter(m, add as Offer); shift(m, add); if (m.f.cuffed) return out; tank(m, add, need);
   if (m.caretaker) { caretake(m, add, need); return out; }
   orders(m, add); duties(m, add); people(m, add, need); habits(m, add, need); return out;
 }
@@ -70,7 +72,7 @@ function danger(m: Mind, add: Add, need: Need) {
   if (((here && !sealed) || fire || bare) && !stay) add({ id: 'flee', name: 'Get out of here', score: fire && fighting ? 30 : bare && m.goal?.id.startsWith('breach') && m.f.hp < 2 ? 40 : 128, why: fire ? 'it is burning' : 'there is no air', cites: [here ?? m.mem.of('fire', 20)[0] ?? need('in danger')], kind: 'safety', urgent: true, run: (m) => part(m, 'Run for it', flee(m)), cool: 1 });
   // Nobody has to be told twice about the crystal, unless they are at the controls and think they can still stop it.
   const boom = m.mem.has('machine', '', 'crystal', 0); if (boom?.s === 'going' && m.now - boom.t < 45 && !m.goal?.id.startsWith('coolcrystal') && hazard(m)) add({ id: 'run', name: 'Get away from the crystal', score: 127, why: 'it is about to go', cites: [boom], kind: 'safety', urgent: true, run: (m) => part(m, 'Run for it', clearOut(m)), cool: 1 });
-  if (m.f.foe && !m.mem.has('undead', m.f.foe, '', 5)) {
+  if (m.f.foe && !mate(m, m.f.foe) && !m.mem.has('undead', m.f.foe, '', 5)) {
     const w = m.mem.has('attack', m.f.foe, '', 20), o = m.mem.of_(m.f.foe), armed = has(m, /^Stunbaton|^Weapon/), nerve = t.bravery * 0.6 + t.temper * 0.4 + (armed ? 22 : 0) + (/Security|Warden/.test(m.body.job) ? 30 : 0) - m.f.hp * 16 - o.fear * 0.25 - (m.caretaker ? 200 : 0);
     if (nerve > 52) add({ id: `fight:${m.f.foe}`, name: `Fight ${m.f.foe} off`, score: 105, why: `${m.f.foe} attacked them`, cites: [w], kind: 'safety', urgent: true, run: (m) => part(m, 'Fight back', fight(m, w?.who ?? '')), cool: 3 });
     else add({ id: 'escape', name: `Get away from ${m.f.foe}`, score: 106, why: `${m.f.foe} attacked them`, cites: [w], kind: 'safety', urgent: true, run: (m) => part(m, 'Get away', flee(m, true)), cool: 6 });

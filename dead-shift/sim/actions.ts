@@ -1,5 +1,6 @@
 // What a person can do. Players and bots both come through here, and every rule
 // (reach, line of sight, hands, access) is checked here and nowhere else.
+import { exorcise, inCult, invoke, runeVerbs, scrub } from './rites.ts';
 import { canDrain, drain } from './pirates.ts';
 import { drawn } from './rogue.ts';
 import { convert, maker, morsel } from './xeno.ts';
@@ -143,7 +144,7 @@ export function tap(w: World, a: Ent, t: Ent): boolean {
   if (!t.holder) face(a, t);
   if (b.life.zombie) { if (t.door) return w.opens(a, t) && t.powered !== false ? (tryDoor(w, t, a), true) : pry(w, a, t); return t.holder ? false : t.body && !undead(t) || t.locker && !t.locker.open ? attack(w, a, { id: t.id, x: t.x, y: t.y, wide: false }) : false; }
   if (t.body?.beast) { const did = pet(w, a, t, held); if (did != null) return did; }
-  touchMark(w, a, t);
+  touchMark(w, a, t); if (/^Rune/.test(t.p) && runeVerbs(w, a, t)[0].v === 'invoke') return invoke(w, a, t);
   if (held) {
     if (held.def.emag) { const did = emag(w, a, t, held); if (did != null) return did; }
     if (t.body?.chassis) { const did = mend(w, a, t, held); if (did != null) return did; if (held.def.cuff) { w.tell(a.id, 'It has no wrists.'); return false; } }
@@ -164,7 +165,7 @@ export function tap(w: World, a: Ent, t: Ent): boolean {
   if (/^CryoPod/.test(t.p) && b.pulling) return intoPod(w, a, t);
   if (!t.holder && !t.body) { const did = useMachine(w, a, t, held); if (did != null) return did; }
   if (t.stock) { if (t.powered === false) { w.tell(a.id, 'It has no power.', 'warn'); return false; } b.ui = t.id; w.sound('keyboard', t.x, t.y, 0.3, 5); return true; }
-  if (t.body && held?.p === 'Bible' && t !== a) return bless(w, a, t, held);
+  if (t.body && held?.p === 'Bible' && t !== a && exorcise(w, a, t)) return true; if (t.body && held?.p === 'Bible' && t !== a) return bless(w, a, t, held);
   if (t.body && held) { const did = treat(w, a, t, held); if (did != null) return did; }
   if (t.body) return held ? offer(w, a, t, held) : t.id === a.id ? false : pat(w, a, t);
   if (t.core) return touchCore(w, a, t, held);
@@ -546,7 +547,7 @@ export function verbsFor(w: World, a: Ent, t: Ent): Verb[] {
     if (t.locker.open && Math.hypot(a.x - t.x, a.y - t.y) < REACH && !/Crate/.test(t.p)) out.push({ v: 'hide', name: 'Hide inside' });
   }
   { const v = morsel(w, a, t); if (v) out.push({ v: 'convert', name: `Put ${v.body!.name} in` }); }
-  if (t.stock) out.push({ v: 'shop', name: 'Browse' }); if (canDrain(w, a, t)) out.push({ v: 'drain', name: 'Empty the accounts' });
+  if (t.stock) out.push({ v: 'shop', name: 'Browse' }); if (/^Rune/.test(t.p)) out.push(...runeVerbs(w, a, t)); if (canDrain(w, a, t)) out.push({ v: 'drain', name: 'Empty the accounts' });
   if (t.def.tank && w.owner(t) === a) out.push({ v: 'air', name: b.life.internals ? 'Stop using air' : 'Breathe from it' });
   if (t.def.hood && t.slot === 'outer' && t.holder === a.id) out.push({ v: 'hood', name: b.slots.head ? 'Lower helmet' : 'Raise helmet' });
   if (t.body && held) { if (held.def.heal) out.push({ v: 'treat', name: `Use ${held.def.name}` }); if (held.def.scanner === 'health') out.push({ v: 'treat', name: 'Scan' }); if (held.def.defib) out.push({ v: 'treat', name: 'Defibrillate' }); }
@@ -581,7 +582,7 @@ function doVerb(w: World, a: Ent, t: Ent, v: string): boolean {
     case 'treat': return !!held && !!treat(w, a, t, held);
     case 'hood': { const h = w.get(b.slots.head); if (!h) hood(w, a, t, 'outer'); else if (h.mode === 7) w.remove(h); else { w.tell(a.id, 'Take off what is on your head first.'); return false; } w.sound('equip', a.x, a.y, 0.4, 6); return true; }
     case 'search': b.ui = t.id; touchMark(w, a, t); return true;
-    case 'cell': b.ui = t.id; return true; case 'drain': return drain(w, a, t);
+    case 'cell': b.ui = t.id; return true; case 'drain': return drain(w, a, t); case 'invoke': return invoke(w, a, t); case 'scrub': return scrub(w, a, t);
     case 'cuff': return !!held?.def.cuff && cuff(w, a, t, held);
     case 'force': return force(w, a, t);
     case 'uncuff': return uncuff(w, a, t);
@@ -677,9 +678,10 @@ export function clean(s: unknown, max = MAX_SAY, lines = false): string {
   if (!lines) t = t.replace(/\s+/g, ' ');
   return [...t.trim()].slice(0, max).join('');
 }
-export function channelsFor(w: World, a: Ent): string[] { if (a.body!.beast) return []; if (a.body!.chassis) return flat(a) ? [] : maker(a) ? [maker(a) === 'xeno' ? 'Xenoborg' : 'Syndicate'] : a.body!.eye ? Object.keys(CHANNELS).filter((c) => !/^(Syndicate|Xenoborg|Freelance)$/.test(c)) : ['Common', ...(CHASSIS[a.body!.chassis]?.radio ? [CHASSIS[a.body!.chassis].radio!] : []), 'Science', 'Binary']; const h = w.get(a.body!.slots.ears); return !h || (h.dead ?? 0) > w.tick ? [] : h.keys ? [...(h.def.headset ?? []), ...h.keys] : h.def.headset ?? []; }
+export const channelsFor = (w: World, a: Ent): string[] => (inCult(w, a) && !a.body!.beast ? [...tuned(w, a), 'Murmur'] : tuned(w, a));
+function tuned(w: World, a: Ent): string[] { if (a.body!.beast) return []; if (a.body!.chassis) return flat(a) ? [] : maker(a) ? [maker(a) === 'xeno' ? 'Xenoborg' : 'Syndicate'] : a.body!.eye ? Object.keys(CHANNELS).filter((c) => !/^(Syndicate|Xenoborg|Freelance|Murmur)$/.test(c)) : ['Common', ...(CHASSIS[a.body!.chassis]?.radio ? [CHASSIS[a.body!.chassis].radio!] : []), 'Science', 'Binary']; const h = w.get(a.body!.slots.ears); return !h || (h.dead ?? 0) > w.tick ? [] : h.keys ? [...(h.def.headset ?? []), ...h.keys] : h.def.headset ?? []; }
 /** A department's channel only works while a telecoms server is running it. */
-export const channelUp = (w: World, ch: string) => ch === 'Syndicate' || ch === 'Binary' || ch === 'Xenoborg' || ch === 'Freelance' || !w.jammed.has(ch) && [...w.servers].some((id) => { const e = w.get(id)!; return e.powered !== false && e.def.telecom!.includes(ch); });
+export const channelUp = (w: World, ch: string) => ch === 'Syndicate' || ch === 'Binary' || ch === 'Xenoborg' || ch === 'Freelance' || ch === 'Murmur' || !w.jammed.has(ch) && [...w.servers].some((id) => { const e = w.get(id)!; return e.powered !== false && e.def.telecom!.includes(ch); });
 
 /** Drink thickens the tongue: SS14's slurred accent, for anyone. */
 function slur(w: World, a: Ent, t: string): string { const d = a.body!.life.drunk; return d < 20 ? t : [...t].map((c) => (w.rng.chance(Math.min(0.3, d / 700)) ? (({ s: 'sh', S: 'Sh', o: 'oo', a: 'ah', u: 'oo', c: 'k' }) as Record<string, string>)[c] ?? c + c.toLowerCase() : c)).join('').slice(0, MAX_SAY); }

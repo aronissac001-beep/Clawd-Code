@@ -1,6 +1,7 @@
 // What some people can do that nobody else can: spells, a suit full of tricks, a body that is not
 // really a person's. Every gift goes through `use`, which checks that they have it, that it is
 // ready and paid for, and that it can reach. Numbers are SS14's, in content/ours/visitors.json.
+import { isRite, rite } from './rites.ts';
 import { scheme } from './rogue.ts';
 import xeno from '../content/ours/xeno.json' with { type: 'json' };
 import data from '../content/ours/visitors.json' with { type: 'json' };
@@ -51,6 +52,7 @@ export function use(w: World, a: Ent, id: string, x = NaN, y = NaN): boolean {
   if ((g.ready[key] ?? 0) > w.tick) return no(`Not yet. ${Math.ceil((g.ready[key] - w.tick) / TICK_RATE)} seconds.`);
   if (g.kind === 'ninja' && !suited(w, a)) return no('That is the suit\'s doing, and you are not wearing it.');
   if (g.kind === 'ninja' && b.cuffs) return no('Your hands are cuffed.');
+  if (isRite(key)) { if (!rite(w, a, key, D, x, y, no)) return false; g.ready[key] = w.ticks(by(D.cool, 1)); return true; }
   if (g.kind === 'rogue') { if (!scheme(w, a, g, key, D, x, y, no)) return false; g.ready[key] = w.ticks(by(D.cool, 1)); w.log(a.id, `used ${D.name.toLowerCase()}`); return true; }
   if (D.robe && !robed(w, a)) return no('It does not work without the robe and the hat.');
   if (D.say && b.life.mute > w.tick) return no('No sound comes out, and nothing happens.');

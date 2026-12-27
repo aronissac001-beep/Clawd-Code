@@ -536,6 +536,18 @@
    "idle",
    "harvesting",
    "stunned"
+  ],
+  "Structures/Magic/Cult/rune.rsi": [
+   "cult1",
+   "cult4",
+   "cult5",
+   "cult7"
+  ],
+  "Structures/Magic/Cult/trap.rsi": [
+   "trap"
+  ],
+  "Mobs/Demons/narsie.rsi": [
+   "narsie"
   ]
  },
  "smooth": {

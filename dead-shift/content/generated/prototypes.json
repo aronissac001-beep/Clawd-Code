@@ -41173,6 +41173,40 @@
   "price": 10,
   "layers": []
  },
+ "ClothingHeadHatHoodCulthood": {
+  "id": "ClothingHeadHatHoodCulthood",
+  "name": "cult hood",
+  "desc": "There's no cult without cult hoods.",
+  "sprite": [
+   {
+    "rsi": "Clothing/Head/Hoods/cult.rsi",
+    "state": "icon"
+   }
+  ],
+  "depth": "Items",
+  "clothing": {
+   "slots": [
+    "head"
+   ],
+   "sprite": "Clothing/Head/Hoods/cult.rsi",
+   "quickEquip": true
+  },
+  "tags": [
+   "WhitelistChameleon"
+  ],
+  "item": {
+   "size": "Small",
+   "sprite": "Clothing/Head/Hoods/cult.rsi"
+  },
+  "soln": {
+   "max": 15,
+   "has": {
+    "Fiber": 15
+   }
+  },
+  "price": 10,
+  "layers": []
+ },
  "ClothingHeadHatHoodGoliathCloak": {
   "id": "ClothingHeadHatHoodGoliathCloak",
   "name": "goliath cloak hood",
@@ -92101,6 +92135,39 @@
   "comps": [
    "Seed"
   ]
+ },
+ "EldritchBlade": {
+  "id": "EldritchBlade",
+  "name": "eldritch blade",
+  "desc": "A sword humming with unholy energy.",
+  "sprite": [
+   {
+    "rsi": "Objects/Weapons/Melee/cult_blade.rsi",
+    "state": "icon"
+   }
+  ],
+  "depth": "Items",
+  "tool": [
+   "Slicing"
+  ],
+  "melee": {
+   "damage": {
+    "Slash": 16
+   },
+   "rate": 0.75
+  },
+  "item": {
+   "size": "Normal",
+   "sprite": "Objects/Weapons/Melee/cult_blade.rsi"
+  },
+  "clothing": {
+   "slots": [
+    "back"
+   ],
+   "sprite": "Objects/Weapons/Melee/cult_blade.rsi",
+   "quickEquip": true
+  },
+  "layers": []
  },
  "ElectricGrillMachineCircuitboard": {
   "id": "ElectricGrillMachineCircuitboard",
@@ -151997,6 +152064,39 @@
   "item": {
    "size": "Ginormous",
    "sprite": "Objects/Specific/Mech/Construction/ripley_construction.rsi"
+  },
+  "layers": []
+ },
+ "RitualDagger": {
+  "id": "RitualDagger",
+  "name": "ritual dagger",
+  "desc": "A strange dagger used by sinister groups for rituals and sacrifices.",
+  "sprite": [
+   {
+    "rsi": "Objects/Weapons/Melee/cult_dagger.rsi",
+    "state": "icon"
+   }
+  ],
+  "depth": "Items",
+  "tool": [
+   "Slicing"
+  ],
+  "melee": {
+   "damage": {
+    "Slash": 12
+   },
+   "rate": 1.5
+  },
+  "item": {
+   "size": "Normal",
+   "sprite": "Objects/Weapons/Melee/cult_dagger.rsi"
+  },
+  "clothing": {
+   "slots": [
+    "back"
+   ],
+   "sprite": "Objects/Weapons/Melee/cult_dagger.rsi",
+   "quickEquip": true
   },
   "layers": []
  },

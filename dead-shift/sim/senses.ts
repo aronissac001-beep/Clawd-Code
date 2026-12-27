@@ -1,5 +1,6 @@
 // The only bridge between a bot's mind and the station. It reports what a person standing there
 // would perceive, and passes on what the mind wants to do through the same `act` players use.
+import { allowed, nearestHole, progress } from './rites.ts';
 import { maker } from './xeno.ts';
 import { roundsIn } from './combat.ts';
 import { needle } from './ops.ts';
@@ -62,7 +63,7 @@ export class Senses implements Body {
   aware(ev: Event) { if (this.events.length < 24) this.events.push(ev); }
   /** One line about their shift, for the end of it. */
   account() { return this.mind.account(); }
-  orders() { const r = this.w.round, o = r?.roles.get(this.id), t = r?.teams.get(this.id), side = r && t ? { k: t.k, mates: r.mates(this.id), lead: /rev/.test(t.k) ? [...r.teams.values()].filter((q) => q.k === 'headrev').map((q) => q.name) : [], ready: mayTurn(this.w, this.me), age: r.now - t.at } : undefined; return !r || (!o && !side) ? null : !o ? { tc: 0, words: [], goals: [], shop: [], side } : { side, ...(o.k && o.k !== 'ops' && { k: o.k }), ...(o.with && { with: o.with.map((i) => this.w.get(i)?.body?.name ?? '').filter(Boolean) }), tc: o.tc, words: o.words, goals: o.goals.map((g) => ({ k: g.k, item: 'item' in g ? g.item : 'what' in g ? g.what : '', who: 'name' in g ? g.name : '', at: ('at' in g && g.at) || '', done: r.done(o, g) })), shop: r.shop(o).map((i) => ({ id: i.id, item: i.item, cost: i.cost, left: i.left })) }; }
+  orders() { const r = this.w.round, o = r?.roles.get(this.id), t = r?.teams.get(this.id), side = r && t ? { k: t.k, mates: r.mates(this.id), lead: /rev/.test(t.k) ? [...r.teams.values()].filter((q) => q.k === 'headrev').map((q) => q.name) : [], ready: mayTurn(this.w, this.me), age: r.now - t.at, ...(t.k === 'cult' && r.cult && { rite: { ...progress(r), den: r.cult.den, may: allowed(r) === 'ok', on: r.cult.rite ? r.cult.rite.id : 0 } }) } : undefined; const hole = o?.k === 'reader' ? nearestHole(this.w, this.me) : undefined; return !r || (!o && !side) ? null : !o ? { tc: 0, words: [], goals: [], shop: [], side } : { side, ...(o.k && o.k !== 'ops' && { k: o.k }), ...(o.k === 'reader' && { hole, marks: (r.readers.get(this.id)?.marks ?? []).map((i) => this.w.get(i)?.body?.name ?? '') }), ...(o.with && { with: o.with.map((i) => this.w.get(i)?.body?.name ?? '').filter(Boolean) }), tc: o.tc, words: o.words, goals: o.goals.map((g) => ({ k: g.k, item: 'item' in g ? g.item : 'what' in g ? g.what : '', who: 'name' in g ? g.name : '', at: ('at' in g && g.at) || '', done: r.done(o, g) })), shop: r.shop(o).map((i) => ({ id: i.id, item: i.item, cost: i.cost, left: i.left })) }; }
   told(text: string) { if (this.events.length < 20) this.events.push({ k: 'told', text }); }
   private sees(x: number, y: number) { this.view.update(this.w, this.me); return this.view.tile(Math.floor(x), Math.floor(y)); }
 
@@ -95,7 +96,7 @@ export class Senses implements Body {
     return out;
   }
   private person(e: Ent, b = e.body!): SeenPerson {
-    const w = this.w, l = b.life; return { id: e.id, name: w.nameOf(e), job: w.wornId(e)?.idJob ?? '', x: e.x, y: e.y, down: isDown(w, e), out: l.state === 1, dead: l.state === 2, fire: l.burning, bleeding: l.bleed > 0.5, cuffed: !!b.cuffs, bloody: !!b.bloody?.length, wears: Object.values(b.slots).map((i) => w.get(i)?.p ?? '').filter((p) => PROTOS[p]?.contraband), holds: b.hands.map((h) => w.get(h)?.p ?? '').filter(Boolean), seated: !!b.seat, metal: !!b.chassis, ...(b.chassis && maker(e) && { alien: maker(e) }), dented: !!b.chassis && wounds(e) >= 30, zombie: !!l.zombie, shades: Object.values(b.slots).some((i) => w.get(i)?.def.flashproof) };
+    const w = this.w, l = b.life; return { id: e.id, name: w.nameOf(e), job: w.wornId(e)?.idJob ?? '', x: e.x, y: e.y, down: isDown(w, e), out: l.state === 1, dead: l.state === 2, fire: l.burning, bleeding: l.bleed > 0.5, cuffed: !!b.cuffs, bloody: !!b.bloody?.length, wears: Object.values(b.slots).map((i) => w.get(i)?.p ?? '').filter((p) => PROTOS[p]?.contraband), holds: b.hands.map((h) => w.get(h)?.p ?? '').filter(Boolean), seated: !!b.seat, metal: !!b.chassis, ...(b.chassis && maker(e) && { alien: maker(e) }), dented: !!b.chassis && wounds(e) >= 30, zombie: !!l.zombie, ...(b.mark && { mark: b.mark }), shades: Object.values(b.slots).some((i) => w.get(i)?.def.flashproof) };
   }
   feel(): Feel {
     const w = this.w, me = this.me, b = me.body!, l = b.life, n = wounds(me) * (maker(me) ? 80 / limits(me)[0] : b.chassis ? 0.6 : 1), worn: Record<string, Item> = {}, o = offerTo(w, this.id);

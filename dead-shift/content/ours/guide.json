@@ -323,6 +323,33 @@
   ]
  },
  {
+  "id": "cult",
+  "title": "Circles on the floor",
+  "about": [
+   "RitualDagger",
+   "Bible"
+  ],
+  "text": [
+   "A red circle on the floor was drawn by somebody. Scrub it out with your hands: tap it and hold still. It takes a few seconds.",
+   "People who draw them recruit. One hand on you and you are on the floor, silent, with your wrists tied. They need you alive and lying in a circle. Do not walk maintenance alone.",
+   "A mindshield keeps the voice out. Giving one to somebody afterwards lets them go, unless they were there from the start. So does a chaplain reading over somebody who is cuffed or down.",
+   "Once enough people are in it, their eyes turn red and stay that way. Then they draw a great circle, and the whole station is told where. It takes a minute and a half with three of them beside it. Scrub it out, or drive them off. If it is finished, nobody who is still aboard survives."
+  ]
+ },
+ {
+  "id": "reader",
+  "title": "Rings of ash",
+  "about": [
+   "EldritchBlade"
+  ],
+  "text": [
+   "A ring of pale ash, or a green hole in the air, means somebody aboard has been reading.",
+   "They are after a few people by name, not everybody. Those they catch wake up somewhere in maintenance, hurt and dazed. They remember the ring, and not who drew it.",
+   "A headset and company are the best protection. If you find the ring, scrub it out.",
+   "If somebody reads to the end, you will be told where. They burn whatever stands near them and most of a blow does nothing. Bring guns, and keep three steps away."
+  ]
+ },
+ {
   "id": "changelings",
   "title": "Changelings",
   "about": [

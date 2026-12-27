@@ -22,6 +22,7 @@
    "Clothing/Head/Soft/greensoft.rsi",
    "Clothing/Head/Soft/greysoft.rsi",
    "Clothing/Head/Hoods/chaplain.rsi",
+   "Clothing/Head/Hoods/cult.rsi",
    "Clothing/Head/Hoods/nun.rsi",
    "Clothing/Head/Hats/hopcap.rsi",
    "Clothing/Head/Soft/mimesoft.rsi",
@@ -4914,6 +4915,13 @@
  },
  {
   "licence": "CC-BY-SA-3.0",
+  "by": "Taken/modified from tgstation at https://github.com/tgstation/tgstation/commit/115340490365e480b80adc06da54ee52aa99f653",
+  "files": [
+   "Objects/Weapons/Melee/cult_blade.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
   "by": "Taken from tgstation wiki at https://tgstation13.org/wiki/File:Emag.png, inhand sprites modified from tgstation at commit https://github.com/tgstation/tgstation/commit/d917f4c2a088419d5c3aec7656b7ff8cebd1822e , icon by CrudeWax (github), edited by DinnerCalzone (github)",
   "files": [
    "Objects/Tools/emag.rsi"
@@ -6587,6 +6595,13 @@
  },
  {
   "licence": "CC-BY-SA-3.0",
+  "by": "Taken from tgstation at https://github.com/tgstation/tgstation/commit/115340490365e480b80adc06da54ee52aa99f653",
+  "files": [
+   "Objects/Weapons/Melee/cult_dagger.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
   "by": "icon.png taken from https://github.com/DesertRose2/desertrose/blob/0348c98f8343b5cb82d87df12411ba647b2b1b4f/icons/obj/kitchen.dmi. Inhand sprites created by TiniestShark (Github). Belt sprite taken from unknown file in tgstation at commit https://github.com/tgstation/tgstation/commit/dc89ef0239830774bd3d9d7d6c8da2856da2b869 and edited by TiniestShark (Github)",
   "files": [
    "Objects/Tools/rolling_pin.rsi"
@@ -7500,6 +7515,27 @@
   "by": "Taken from vgstation13 at https://github.com/vgstation-coders/vgstation13/blob/15121b534f4ef10339d96412e22fe3ce4d15a45d/icons/obj/coins.dmi; coinIron_2, coinSilver_2, coinGold_2, coinDiamond_2 and coinAdamantine_2 edited by Miguel4387 (Github)",
   "files": [
    "Objects/Misc/coins.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
+  "by": "https://github.com/Citadel-Station-13/Citadel-Station-13/commit/f7c09077d2fb8a11fdc11e5e780f8e337f60ef85",
+  "files": [
+   "Structures/Magic/Cult/rune.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
+  "by": "https://github.com/Citadel-Station-13/Citadel-Station-13/commit/95db5084abc411e77b5d994b473f4456ac72139a",
+  "files": [
+   "Structures/Magic/Cult/trap.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
+  "by": "Taken from tgstation at https://github.com/tgstation/tgstation/blob/b44fcdedfb7c7d8425bd75b9caf71644a86375d1/icons/obj/antags/cult/narsie.dmi",
+  "files": [
+   "Mobs/Demons/narsie.rsi"
   ]
  },
  {

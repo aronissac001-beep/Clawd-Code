@@ -79,6 +79,17 @@
     0,
     10
    ]
+  },
+  {
+   "id": "cult",
+   "name": "Cult",
+   "weight": 5,
+   "cost": 200,
+   "crew": 20,
+   "from": [
+    60,
+    180
+   ]
   }
  ],
  "side": [
@@ -130,6 +141,16 @@
    "from": [
     300,
     600
+   ]
+  },
+  {
+   "id": "reader",
+   "odds": 0.12,
+   "cost": 75,
+   "crew": 15,
+   "from": [
+    240,
+    420
    ]
   }
  ],
@@ -319,7 +340,8 @@
   "alone": "It is very quiet. You may be the last one left.",
   "plague": "Biological scans show most of the station's crew are no longer alive, and are walking about anyway. A shuttle is coming for whoever is left. It docks at the {where} in {min} minutes.",
   "coup": "Head Office can no longer reach any head of staff. A shuttle has been sent to restore order. It docks at the {where} in {min} minutes.",
-  "sleepers": "Head Office intercepted a message to somebody on your station. We could not read who it was for."
+  "sleepers": "Head Office intercepted a message to somebody on your station. We could not read who it was for.",
+  "cult": "There is something asleep under this station, older than the station, and it chose you. Lay hands on people, put them in a circle and they will understand. Give it {need} of the dead. Then gather, draw the great circle, and hold it for a minute and a half. Mindshields keep it out of security and command: those have to be given dead. You all know the place to meet: {den}."
  },
  "groans": [
   "Brains...",

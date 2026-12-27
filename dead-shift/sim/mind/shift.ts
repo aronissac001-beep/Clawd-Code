@@ -84,8 +84,8 @@ function tattle(m: Mind) {
 
 /** Command send for the shuttle when the station is past saving, or the shift has gone on long enough. */
 function boss(m: Mind, add: Add) {
-  if (!/^(Captain|HeadOfPersonnel|HeadOfSecurity)$/.test(m.body.job) || m.mem.has('shuttle', '', '', 1)?.s === 'called' || m.mem.has('shuttle', '', '', 1)?.s === 'docked' || m.now < 900 && !m.mem.of('beast', 45).some((f) => /dragon|operative|cyborg|pirate/.test(f.who)) && !m.mem.has('event', '', 'bomb', 0)) return;
-  const dead = m.mem.of('dead', 20).length, holes = m.mem.of('breach', 30).length, up = m.mem.of('undead', 30).length, bad = up * 14 + dead * 9 + holes * 6 + m.mem.of('fire', 30).length * 5 + (m.mem.of('beast', 45).some((f) => /dragon|operative|cyborg|pirate/.test(f.who) && f.s !== 'dead') ? 24 : 0) + (m.mem.has('event', '', 'bomb', 0) && m.now - m.mem.has('event', '', 'bomb', 0)!.t < 400 ? 60 : 0), late = Math.max(0, m.now / 60 - (m.body.short ? 32 : 62)), order = m.mem.has('asked', '', 'shuttle'); const n = bad + late * 3 + (order ? 45 : 0) - m.trait('bravery') / 10; if (n < 30) return;
+  if (!/^(Captain|HeadOfPersonnel|HeadOfSecurity)$/.test(m.body.job) || m.mem.has('shuttle', '', '', 1)?.s === 'called' || m.mem.has('shuttle', '', '', 1)?.s === 'docked' || m.now < 900 && !m.mem.of('beast', 45).some((f) => /dragon|operative|cyborg|pirate|cultist|heretic/.test(f.who)) && !m.mem.has('event', '', 'bomb', 0)) return;
+  const dead = m.mem.of('dead', 20).length, holes = m.mem.of('breach', 30).length, up = m.mem.of('undead', 30).length, bad = up * 14 + dead * 9 + holes * 6 + m.mem.of('fire', 30).length * 5 + (m.mem.of('beast', 45).some((f) => /dragon|operative|cyborg|pirate|cultist|heretic/.test(f.who) && f.s !== 'dead') ? 24 : 0) + (m.mem.has('event', '', 'bomb', 0) && m.now - m.mem.has('event', '', 'bomb', 0)!.t < 400 ? 60 : 0), late = Math.max(0, m.now / 60 - (m.body.short ? 32 : 62)), order = m.mem.has('asked', '', 'shuttle'); const n = bad + late * 3 + (order ? 45 : 0) - m.trait('bravery') / 10; if (n < 30) return;
   add({ id: 'callshuttle', name: 'Call the shuttle', score: 60 + Math.min(40, n / 2), why: up > 1 ? 'the dead are walking' : dead > 2 ? 'too many are dead' : holes > 2 ? 'the hull is coming apart' : order ? `${order.by} asked` : 'it has been a long shift', cites: [m.mem.of('dead', 20)[0] ?? order ?? m.mem.note('job', { what: m.body.job, src: 'read', by: 'the clock' })], run: (m) => part(m, 'Call the shuttle', (function* (): Task {
     const id = (yield* reach(m, /^ComputerComms/)) || (yield* reach(m, /^ComputerEmergencyShuttle/)); if (!id) return false; m.body.act({ t: 'tap', id }); yield 10; const s = m.body.panel(); if (s?.kind !== 'comms' || !s.ok || s.why) return false; yield* pause(m, 3); return m.body.act({ t: 'set', id, do: 'call', s: up > 1 ? 'the dead are walking' : dead > 2 ? 'too many of us are dead' : holes > 2 ? 'the hull is coming apart' : 'end of shift' });
   })()), cool: 240 });
@@ -163,7 +163,7 @@ function captive(m: Mind, add: Add) {
 }
 
 // ---- secret orders -------------------------------------------------------------------------------
-const WEAPON = /^(Armblade|EnergyKatana|Mjollnir|SingularityHammer|EnergyDagger|EnergySword|WeaponPistol(Viper|Cobra)|KitchenKnife|CombatKnife|ClothingHandsKnuckleDustersS|Crowbar|FireAxe|BaseBallBat)/, KEYS = /^(AccessBreaker|SyndicateJawsOfLife)/;
+const WEAPON = /^(Armblade|EnergyKatana|Mjollnir|SingularityHammer|EnergyDagger|EnergySword|WeaponPistol(Viper|Cobra)|KitchenKnife|CombatKnife|ClothingHandsKnuckleDustersS|EldritchBlade|RitualDagger|Crowbar|FireAxe|BaseBallBat)/, KEYS = /^(AccessBreaker|SyndicateJawsOfLife)/;
 function plot(m: Mind, add: Add) {
   const o = m.orders!; if (m.now < m.plotAt || !o.goals.length) return; const cite = m.mem.note('orders', { what: 'orders', src: 'read', by: 'the uplink', sure: 100 }), todo = o.goals.filter((g) => !g.done); if (m.now - m.checked > 6) { m.checked = m.now; m.orders = m.body.orders(); }
   if (m.f.alerts.length > 3 || m.f.hp >= 3) return; const late = !!m.mem.has('shuttle', '', '', 1) && m.mem.has('shuttle', '', '', 1)!.s !== 'recalled', nerve = m.trait('bravery') * 0.1 + (late ? 22 : 0) + Math.min(18, (m.now - m.plotAt) / 90);
@@ -210,9 +210,9 @@ export function* theft(m: Mind, item: string): Task {
   }
   return fail('it was not there');
 }
-export function* murder(m: Mind, who: string, late: boolean): Task {
-  const fail = (why = '') => { no(m, why); m.fails.set(who, (m.fails.get(who) ?? 0) + 1); return false; }, desperate = late || (m.fails.get(who) ?? 0) > 5; if (!has(m, WEAPON) && !m.searched) m.rummage();
-  if (!has(m, WEAPON) && !gift(m, 'armblade')) { const l = lying(m, /^(KitchenKnife|Crowbar|FireAxe)/)[0]; if (!l || !(yield* pick(m, l))) { if (!has(m, /^Crowbar/) && !desperate) return fail('nothing to do it with'); } else yield* stow(m, false); }
+/** Finds them, and keeps them company until there is nobody else about. True once there is not. */
+export function* stalk(m: Mind, who: string, late: boolean): Task {
+  const fail = (why = '') => { no(m, why); return false; }, desperate = late || (m.fails.get(who) ?? 0) > 5;
   if (!m.mem.has('person', who, '', 4) || m.now - m.mem.has('person', who, '', 4)!.t > 60) { const last = m.mem.has('person', who, '', 1)?.area, work = postOf(jobOf(m, who)), n = m.fails.get(who) ?? 0;
     // Where they work, the rooms outside it, and where everybody eats. A different place to wait each time.
     const posts = [...new Set([...(last ? [last] : []), ...work, ...work.flatMap((a) => (m.plan.tiles.has(a) ? m.plan.next(a) : [])).filter((a) => !m.plan.maint(a)), 'bar', 'hallS', 'hallN', 'medLobby', 'dorms', 'arrivals'])].filter((a) => m.plan.tiles.has(a) && m.way.enters(a)), watch = posts[n % Math.max(1, posts.length)]; let ok = false;
@@ -222,11 +222,17 @@ export function* murder(m: Mind, who: string, late: boolean): Task {
     m.look(); const p = seeing(m, who); if (!p) { if (yield* find(m, who, 3.5)) { gone = 0; continue; } if (++gone > 3) return fail('lost them'); const near = m.plan.next(m.area).filter((a) => m.way.enters(a) && !m.plan.maint(a)); if (near.length) yield* goTo(m, m.r.pick(near)); continue; } if (p.dead) { m.orders = m.body.orders(); return true; } const seen = eyes(m, who); if (seen.some((q) => !mate(m, q.name) && cop(jobOf(m, q.name))) && !desperate) clear = -4; else if (seen.length <= (desperate ? 4 : brave > 75 ? 1 : 0)) clear++; else clear = 0;
     if (clear > 1 && near(m, p) < 4.5) break; if (near(m, p) > 3.5) yield* go(m, p.x, p.y, 2.6); yield 20; }
   if (clear < 2 && !desperate) return fail('never alone');
+  return true;
+}
+export function* murder(m: Mind, who: string, late: boolean, keep = false): Task {
+  const fail = (why = '') => { no(m, why); m.fails.set(who, (m.fails.get(who) ?? 0) + 1); return false; }, desperate = late || (m.fails.get(who) ?? 0) > 5; if (!has(m, WEAPON) && !m.searched) m.rummage();
+  if (!has(m, WEAPON) && !gift(m, 'armblade')) { const l = lying(m, /^(KitchenKnife|Crowbar|FireAxe)/)[0]; if (!l || !(yield* pick(m, l))) { if (!has(m, /^Crowbar/) && !desperate) return fail('nothing to do it with'); } else yield* stow(m, false); }
+  if (!(yield* stalk(m, who, late))) { m.fails.set(who, (m.fails.get(who) ?? 0) + 1); return false; } m.look(); if (seeing(m, who)?.dead) { m.orders = m.body.orders(); return true; }
   if (gift(m, 'armblade') && !gift(m, 'armblade')!.on) { cast(m, 'armblade'); yield 6; } const w = yield* hold(m, WEAPON); if (!w) yield* free(m); if (w && !w.on && PROTOS[w.p]?.lit) { m.body.act({ t: 'use' }); yield 5; } const gun = !!w && !!PROTOS[w.p]?.gun; if (gun) m.body.act({ t: 'combat', on: true }); let lost = 0, struck = 0;
   for (let i = 0; i < 60; i++) {
-    m.look(); const p = seeing(m, who); if (!p) { if (++lost > 5) break; if (!(yield* find(m, who, 1.2, true))) yield 10; continue; } if (p.dead) break; if (m.f.hp >= 3 && !desperate) break; const d = near(m, p); if (gun && struck > 13 && !p.down) { yield* stow(m, false); } if (d > (gun ? 4 : 1.35)) { yield* go(m, p.x, p.y, gun ? 3 : 1.1, true); continue; }
+    m.look(); const p = seeing(m, who); if (!p) { if (++lost > 5) break; if (!(yield* find(m, who, 1.2, true))) yield 10; continue; } if (p.dead) break; if (m.f.hp >= 3 && !desperate) break; const d = near(m, p); if (d < 1.5 && !p.down) cast(m, 'grasp', p.x, p.y); if (gun && struck > 13 && !p.down) { yield* stow(m, false); } if (d > (gun ? 4 : 1.35)) { yield* go(m, p.x, p.y, gun ? 3 : 1.1, true); continue; }
     m.body.act({ t: 'hit', id: p.id, x: p.x + m.r.range(-0.15, 0.15), y: p.y + m.r.range(-0.15, 0.15) }); struck++; yield 10 + m.r.int(6); }
-  m.body.act({ t: 'combat', on: false }); m.f = m.body.feel(); const h = active(m); if (h?.on && PROTOS[h.p]?.lit) { m.body.act({ t: 'use' }); yield 3; } if (gift(m, 'armblade')?.on) { m.body.act({ t: 'power', s: 'armblade' }); yield 3; } else yield* stow(m, false); m.bloodyAt = m.now; m.look(); { const p = seeing(m, who); if (p?.dead) yield* feast(m, p); } m.orders = m.body.orders(); const ok = !!m.orders?.goals.find((g) => g.who === who)?.done;
+  m.body.act({ t: 'combat', on: false }); m.f = m.body.feel(); const h = active(m); if (h?.on && PROTOS[h.p]?.lit) { m.body.act({ t: 'use' }); yield 3; } if (gift(m, 'armblade')?.on) { m.body.act({ t: 'power', s: 'armblade' }); yield 3; } else yield* stow(m, false); m.bloodyAt = m.now; m.look(); if (keep) { const p = seeing(m, who); return !!p && (p.dead || p.out) || fail(); } { const p = seeing(m, who); if (p?.dead) yield* feast(m, p); } m.orders = m.body.orders(); const ok = !!m.orders?.goals.find((g) => g.who === who)?.done;
   if (ok) m.count('murders'); m.tellLater('alibi'); const away = m.r.pick(['bar', 'library', 'dorms', 'hallS', 'cargoLobby'].filter((a) => a !== m.area && m.plan.tiles.has(a))); if (away) yield* goTo(m, away, true); return ok || fail();
 }
 function* tidy(m: Mind): Task { m.bloodyAt = 0; const s = yield* hold(m, /^Soap/); if (s) { m.body.act({ t: 'tap', id: m.body.id }); yield* busy(m); yield* stow(m, false); } yield* goTo(m, m.r.pick(postOf(m.body.job))); return true; }
