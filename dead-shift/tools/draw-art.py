@@ -62,3 +62,22 @@ def collector(name, lamp, glow):
         for y in (13, 16, 19): d.line((13, y, 18, y), '#2c323680')
     art(name)(f)
 collector('RadiationCollector', '#7c2f2a', '#2f3b3f'); collector('RadiationCollector1', '#5fd07a', '#8fdc5a')
+def growth(name, body, edge, light, extra=None, square=True):
+    def f(d):
+        if square:
+            d.rectangle((0, 0, 31, 31), body)
+            for x, y, r in ((6, 6, 7), (22, 5, 6), (13, 17, 8), (27, 19, 6), (4, 25, 6), (20, 28, 6)): d.ellipse((x - r, y - r, x + r, y + r), body, edge)
+            for x, y in ((4, 4), (20, 3), (11, 13), (25, 16), (2, 22), (18, 25)): d.ellipse((x, y, x + 3, y + 2), light)
+        if extra: extra(d)
+    art(name)(f)
+growth('BlobTile', '#7d8f3a', '#56642a', '#a9bd5c')
+def thick(d):
+    for i in (3, 13, 23): d.line((0, i, 31, i + 5), '#3a4420', 3); d.line((i, 0, i + 4, 31), '#46522a', 2)
+growth('BlobWall', '#5f6e30', '#3a4420', '#879a48', thick)
+growth('BlobNode', '#7d8f3a', '#56642a', '#a9bd5c', lambda d: (d.ellipse((7, 7, 24, 24), '#c25a80', '#6a2742'), d.ellipse((11, 10, 17, 15), '#eba0b8'), d.line((16, 24, 19, 31), '#8a3a58', 2)))
+growth('BlobFeeder', '#7d8f3a', '#56642a', '#a9bd5c', lambda d: (d.ellipse((5, 8, 26, 27), '#c9b04a', '#6e5c1e'), d.ellipse((10, 12, 21, 21), '#4e3f16'), d.ellipse((13, 14, 16, 17), '#e8d892')))
+growth('BlobNest', '#7d8f3a', '#56642a', '#a9bd5c', lambda d: [d.ellipse((x - 5, y - 5, x + 5, y + 5), '#d3d18c', '#6c6a36') and None or d.ellipse((x - 2, y - 2, x + 1, y + 1), '#7a5a2c') for x, y in ((9, 9), (22, 10), (15, 21))])
+growth('BlobCore', '#8f5a34', '#5a3018', '#c98d56', lambda d: (d.ellipse((3, 3, 28, 28), '#d8472c', '#6b1a10'), d.ellipse((8, 8, 23, 23), '#f07a48', '#a52c18'), d.ellipse((12, 11, 17, 16), '#ffd9a0'), d.line((3, 14, 8, 15), '#6b1a10', 2), d.line((23, 18, 29, 21), '#6b1a10', 2)))
+growth('BlobMind', '', '', '', lambda d: (d.ellipse((7, 9, 24, 24), '#ff8a5a90', '#ffd2b0c0'), d.ellipse((13, 13, 18, 19), '#fff2dcd0', '#7a2a10ff')), False)
+growth('BlobSpore', '', '', '', lambda d: (d.ellipse((9, 9, 22, 22), '#d3d18c', '#6c6a36'), d.ellipse((12, 12, 16, 16), '#7a2a10'), [d.line((x, 21, x - 1, 27), '#8f8d52') for x in (12, 16, 20)]), False)
+growth('BlobSporeDead', '', '', '', lambda d: (d.ellipse((8, 19, 24, 25), '#8f8d52', '#55532a'), d.line((13, 21, 19, 23), '#55532a')), False)

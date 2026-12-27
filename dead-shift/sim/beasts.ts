@@ -2,6 +2,7 @@
 // They have ordinary bodies, so they are hurt, burn, choke and bleed out of the same code as
 // people, and one of the dead can step into them. They are kept in a list of their own, which
 // is why no rule about the crew ever counts one. Numbers are SS14's (content/generated/beasts.json).
+import { hover, state, thought } from './growth.ts';
 import { rolling } from './gifts.ts';
 import { ESSENCE, drift, haunt, spirit } from './revenant.ts';
 import table from '../content/generated/beasts.json' with { type: 'json' };
@@ -24,7 +25,7 @@ interface Nature { like?: string; side: string; way: string; ghost?: string; voi
 export type Kind = Numbers & Nature & { key: string };
 const RAW = data.kinds as unknown as Record<string, Nature>;
 /** Every sort of creature, by name. */
-export const KINDS = Object.fromEntries(Object.entries(table as unknown as Record<string, Numbers>).map(([key, n]) => [key, { ...n, ...(RAW[key]?.like ? RAW[RAW[key].like!] : {}), ...RAW[key], key }])) as Record<string, Kind>;
+export const KINDS = Object.fromEntries(Object.entries({ ...table, ...data.own } as unknown as Record<string, Numbers>).map(([key, n]) => [key, { ...n, ...(RAW[key]?.like ? RAW[RAW[key].like!] : {}), ...RAW[key], key }])) as Record<string, Kind>;
 export const POWERS = data.powers as unknown as Record<string, [string, string][]>;
 export const SAY = data.say;
 const D = data.dragon, K = data.king;
@@ -99,7 +100,7 @@ export function power(w: World, a: Ent, what: string, x = NaN, y = NaN): boolean
     if (what === 'domain') { if (b.life.food < K.domain) return no('You are too hungry for that.'); b.life.food -= K.domain; const k = w.at(Math.floor(a.x), Math.floor(a.y)); if (w.gas.open[k]) w.gas.add(k, mix(1000, { Ammonia: K.ammonia }, T20), Infinity); w.happenings.push({ k: 'emote', who: a.id, name: b.name, text: 'lets the air go bad.', x: a.x, y: a.y }); return true; }
     if (/^(follow|stay|kill|loose)$/.test(what)) { s.order = what; for (const id of w.beasts) { const r = w.get(id)!; if (r.body!.wits!.boss === a.id) { r.body!.wits!.order = what; r.body!.wits!.prey = 0; r.body!.wits!.think = w.tick; } } w.sound('squeak', a.x, a.y, 1, 12); b.lookVer++; return true; }
   }
-  if (b.beast === 'revenant') return haunt(w, a, what);
+  if (b.beast === 'blob') return thought(w, a, what); if (b.beast === 'revenant') return haunt(w, a, what);
   if (b.beast === 'dragon') {
     if (what === 'breath') { if (w.tick < s.hot) return no('Your throat is still cooling.'); if (!Number.isFinite(x) || !Number.isFinite(y)) { x = a.x + [0, 0, 1, -1][a.dir]; y = a.y + [1, -1, 0, 0][a.dir]; } s.hot = w.ticks(D.breath); const d = Math.hypot(x - a.x, y - a.y) || 1; w.flames.push({ x: a.x, y: a.y, vx: ((x - a.x) / d) * 7, vy: ((y - a.y) / d) * 7, at: w.tick, left: w.ticks(1.6), by: a.id }); w.sound('dragon_fire', a.x, a.y, 1, 16); return true; }
     if (what === 'devour') { const t = [...w.near(a.x, a.y, 1.8)].filter((q) => q.body && q !== a && !q.body.inside && !q.body.beast && q.body.life.state && Math.hypot(q.x - a.x, q.y - a.y) < 1.7).sort((p, q) => Math.hypot(p.x - a.x, p.y - a.y) - Math.hypot(q.x - a.x, q.y - a.y))[0]; return t ? devour(w, a, t) : no('There is nobody here who has stopped struggling.'); }
@@ -210,7 +211,7 @@ export function beastTick(w: World) {
       if (b.beast === 'dragon') { const last = w.get(s.rifts[s.rifts.length - 1]); for (const r of [...s.rifts]) if (!w.get(r)) { s.rifts = s.rifts.filter((q) => q !== r); s.weak = w.ticks(D.weak); w.tell(id, 'A rift has been broken, and it has taken something out of you.', 'warn'); w.round?.moment('A rift was broken.', true); } if (s.rifts.length >= D.rifts || (last && !last.rift!.done)) s.wait = 0; else if (++s.wait === D.patience - 60) w.tell(id, 'You are coming apart. Open a rift within a minute.', 'warn'); else if (s.wait >= D.patience) { hurtBody(w, e, { Bloodloss: 999 }, { armour: false }); continue; } }
     }
     if (k.way === 'parrot') for (const h of w.happenings) if (h.k === 'say' && h.ch === 'local' && h.who !== id && w.get(h.who)?.body && !w.get(h.who)!.body!.beast && Math.hypot(h.x - e.x, h.y - e.y) < 7 && h.text.length < 90) { s.heard.push(h.text); if (s.heard.length > 12) s.heard.shift(); }
-    if (b.beast === 'revenant') { drift(w, e); continue; }
+    if (b.beast === 'revenant') { drift(w, e); continue; } if (b.beast === 'blob') { hover(w, e); continue; }
     if (!b.played) wits(w, e, k);
   }
   for (const f of [...w.flames]) { if (f.ball) { if (!rolling(w, f)) w.flames.splice(w.flames.indexOf(f), 1); continue; } if (w.tick >= f.left) { w.flames.splice(w.flames.indexOf(f), 1); continue; } f.x += f.vx * DT; f.y += f.vy * DT; if (w.wallAt(Math.floor(f.x), Math.floor(f.y)) || !w.inside(Math.floor(f.x), Math.floor(f.y)) || w.blocked(Math.floor(f.x), Math.floor(f.y)) && w.doorAt(Math.floor(f.x), Math.floor(f.y))) { f.left = 0; continue; } if ((w.tick - f.at) % 4 === 3) { const k = w.at(Math.floor(f.x), Math.floor(f.y)); if (w.gas.open[k]) w.gas.ignite(k, 1000); for (const t of w.near(f.x, f.y, 0.9)) if (t.body && t.id !== f.by && kindOf(t)?.side !== 'fish' && Math.hypot(t.x - f.x, t.y - f.y) < 0.9) { hurtBody(w, t, { Heat: 6 }, { by: w.get(f.by) }); t.body.life.fire = Math.min(6, t.body.life.fire + 1); t.body.life.burning = true; } } }
@@ -227,10 +228,10 @@ export function riled(w: World, e: Ent, by: Ent) { const s = e.body!.wits!, k = 
 /** What somebody sees of what they have become: which creature, what it can do, and how that is going. */
 export function selfOf(w: World, e: Ent): object {
   const b = e.body!, s = b.wits!, k = kindOf(e)!, tears = s.rifts.map((i) => { const r = w.get(i)?.rift; return r ? (r.done ? 100 : Math.floor((r.t / D.charge) * 100)) : 0; });
-  return { k: k.key, ...(k.key === 'revenant' && { rv: spirit(w, e) }), pw: POWERS[k.key] ?? [], ...(k.key === 'ratKing' && { food: Math.round(b.life.food / 5) * 5, cost: [K.army, K.domain], order: s.order }), ...(k.key === 'dragon' && { tears, ...(s.wait > 60 && { left: Math.max(0, D.patience - s.wait) }), ...(s.weak > w.tick && { weak: 1 }) }) };
+  return { k: k.key, ...(k.key === 'revenant' && { rv: spirit(w, e) }), ...(k.key === 'blob' && { bl: state(w, e) }), pw: POWERS[k.key] ?? [], ...(k.key === 'ratKing' && { food: Math.round(b.life.food / 5) * 5, cost: [K.army, K.domain], order: s.order }), ...(k.key === 'dragon' && { tears, ...(s.wait > 60 && { left: Math.max(0, D.patience - s.wait) }), ...(s.weak > w.tick && { weak: 1 }) }) };
 }
 /** What they are told on the way in. */
-export const brief = (e: Ent) => { const k = kindOf(e)!; return k.key === 'dragon' ? SAY.dragon : k.key === 'ratKing' ? SAY.ratKing : k.key === 'revenant' ? SAY.revenant : SAY.beast.replace('{a}', called(e)).replace('{what}', e.body!.wits!.smart ? 'You woke up able to think and talk. What you do with it is up to you.' : k.ghost ?? ''); };
+export const brief = (e: Ent) => { const k = kindOf(e)!; return k.key === 'dragon' ? SAY.dragon : k.key === 'ratKing' ? SAY.ratKing : k.key === 'revenant' ? SAY.revenant : k.key === 'blob' ? SAY.blob : SAY.beast.replace('{a}', called(e)).replace('{what}', e.body!.wits!.smart ? 'You woke up able to think and talk. What you do with it is up to you.' : k.ghost ?? ''); };
 /** Whom one of the dead could step into now. */
 export const vacant = (w: World) => [...w.beasts].map((i) => w.get(i)!).filter((e) => { const k = kindOf(e)!; return !e.body!.played && !e.body!.life.state && !!(k.ghost || e.body!.wits!.smart); });
 /** Something in the feed. Says how many woke up. */

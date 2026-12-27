@@ -24,8 +24,8 @@ const chColor = (c: string) => (c === 'local' ? '#f2efe6' : c === 'whisper' ? '#
 
 /** The few things only this creature can do, and how it is getting on. */
 function powers(b: any, go: (s: string) => void): HTMLElement[] {
-  const line = b.k === 'ratKing' ? `Fed ${Math.round(b.food / 2)}%` : b.k === 'dragon' ? (b.weak ? 'Weakened' : b.left != null ? `Open a rift within ${Math.floor(b.left / 60)}:${String(b.left % 60).padStart(2, '0')}` : b.tears.length ? `Rifts: ${b.tears.map((n: number) => (n >= 100 ? 'open' : `${n}%`)).join(', ')}` : 'No rift yet') : '';
-  return [...(line ? [h('span', { class: 'gauge' }, line)] : []), ...(b.pw as [string, string][]).map(([id, name]) => h('button', { class: `pill${id === b.order ? ' hot' : ''}`, disabled: (id === 'army' && b.food < b.cost[0]) || (id === 'domain' && b.food < b.cost[1]), onclick: () => go(id) }, name))];
+  const line = b.k === 'ratKing' ? `Fed ${Math.round(b.food / 2)}%` : b.k === 'dragon' ? (b.weak ? 'Weakened' : b.left != null ? `Open a rift within ${Math.floor(b.left / 60)}:${String(b.left % 60).padStart(2, '0')}` : b.tears.length ? `Rifts: ${b.tears.map((n: number) => (n >= 100 ? 'open' : `${n}%`)).join(', ')}` : 'No rift yet') : b.bl ? `${b.bl.pts} to spend, ${Math.floor((b.bl.n / b.bl.goal) * 100)}% grown` : '';
+  return [...(line ? [h('span', { class: 'gauge' }, line)] : []), ...(b.pw as [string, string][]).map(([id, name]) => h('button', { class: `pill${id === b.order || (id === 'auto' && b.bl?.auto) ? ' hot' : ''}`, disabled: (id === 'army' && b.food < b.cost[0]) || (id === 'domain' && b.food < b.cost[1]) || b.bl?.pts < b.bl?.cost[id], onclick: () => go(id) }, b.bl?.cost[id] ? `${name} ${b.bl.cost[id]}` : name))];
 }
 /** What this body alone can do. Tapping one either does it, or waits for a tap on the station. */
 interface Gift { l: [string, string, string, number, number][]; j?: number; m?: number; f?: string[]; up?: number; bare?: number }

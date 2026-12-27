@@ -252,6 +252,13 @@
    "from": 20,
    "crew": 15,
    "cost": 75
+  },
+  {
+   "id": "blob",
+   "weight": 5,
+   "cost": 150,
+   "crew": 20,
+   "from": 25
   }
  ],
  "calm": {

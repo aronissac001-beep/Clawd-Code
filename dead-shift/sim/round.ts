@@ -1,6 +1,8 @@
 // One round from first bell to last: who is secretly working for whom, what they are after, the
 // evacuation shuttle, the criminal records, and the story told at the end. Everything here is
 // server knowledge. Room decides which part of it each player may be told.
+import type { Growth } from './growth.ts';
+import { growthOutcome, growthTick } from './growth.ts';
 import type { Cult, Reader } from './rites.ts';
 import { cultOutcome, riteTick } from './rites.ts';
 import type { Loot } from './pirates.ts';
@@ -64,7 +66,7 @@ export class Round {
   ship: Ship = 'idle'; due = 0; since = 0; picked = false; private trip: number = S.trip;
   /** What the director is up to, everybody on a side, and everybody who ever was. */
   story: Story; teams = new Map<Eid, Team>(); past: Team[] = []; skip = new Map<Eid, string[]>();
-  plague = false; warned = false; uprising = false; revWon = false; revLost = false; /** The operatives' business, once there is any. */ raid: Raid | null = null; /** The mothership's, once there is one. */ hive: Hive | null = null; /** Pirates, from the moment they ask. */ loot: Loot | null = null; /** The AI, once it has stopped listening. */ rogue: Rogue | null = null; /** The cult, and whoever is reading. */ cult: Cult | null = null; readers = new Map<Eid, Reader>(); over: Ending | null = null;
+  plague = false; warned = false; uprising = false; revWon = false; revLost = false; /** The operatives' business, once there is any. */ raid: Raid | null = null; /** The mothership's, once there is one. */ hive: Hive | null = null; /** Pirates, from the moment they ask. */ loot: Loot | null = null; /** The AI, once it has stopped listening. */ rogue: Rogue | null = null; /** The cult, and whoever is reading. */ cult: Cult | null = null; /** What is growing in maintenance. */ growth: Growth | null = null; readers = new Map<Eid, Reader>(); over: Ending | null = null;
   records = new Map<string, RecordCard>(); /** People whose files a clerical error destroyed. */ lost = new Set<string>(); moments: Moment[] = []; stats = new Map<string, Map<string, number>>(); events: Events;
   /** Bodies that belong to the simulation rather than a player, kept up by whoever runs the room. */
   slots: Record<string, number> | null = null; bots = new Set<Eid>(); escaped = new Set<Eid>();
@@ -78,7 +80,7 @@ export class Round {
 
   tick() {
     if (this.w.tick % TICK_RATE !== 7 || this.over) return; const now = this.now;
-    direct(this); if (this.over) return; raidTick(this); hiveTick(this); lootTick(this); rogueTick(this); if (this.over) return; riteTick(this); if (this.over) return; outbreak(this); uprising(this); if (this.over) return;
+    direct(this); if (this.over) return; raidTick(this); hiveTick(this); lootTick(this); rogueTick(this); if (this.over) return; riteTick(this); if (this.over) return; growthTick(this); if (this.over) return; outbreak(this); uprising(this); if (this.over) return;
     eventTick(this.w, this); this.shuttle(now);
   }
 
@@ -238,7 +240,7 @@ export class Round {
     best('kills', (n, v) => `${n} killed ${v === 1 ? 'somebody' : `${v} people`}.`); best('hurt', (n, v) => `${n} did the most harm: ${v} points of it.`, 20); best('healed', (n, v) => `${n} did the most good: ${v} points of damage put right.`, 10);
     best('slips', (n, v) => `${n} slipped over ${v} times.`, 2); best('eaten', (n, v) => `${n} got through ${v} meals.`, 2); best('drunk', (n, v) => `${n} finished ${v} drinks.`, 2); best('denied', (n, v) => `${n} was refused by ${v} doors.`, 3); best('talk', (n, v) => `${n} said the most: ${v} remarks.`, 5); best('vends', (n, v) => `${n} bought ${v} things from machines.`, 3); best('mended', (n, v) => `${n} put ${v} things back together.`, 2);
     const broken = this.sum('broken'); if (broken) facts.push(`${broken} pieces of the station were broken.`); best('bitten', (n, v) => `${n} passed the infection to ${v === 1 ? 'one person' : `${v} people`}.`); if (!all.some((e) => e.body!.life.zombie || e.body!.life.state === IS_DEAD)) facts.push('Nobody died. Head Office suspects a clerical error.');
-    this.over = { time: Math.floor(this.now), mode: this.mode, aboard: this.escaped.size, dead: all.filter((e) => e.body!.life.zombie || e.body!.life.state === IS_DEAD).length, left: all.filter((e) => !this.escaped.has(e.id) && e.body!.life.state !== IS_DEAD && !e.body!.life.zombie).length, traitors, threat: this.raid ? 'nukeops' : this.hive ? 'xenoborgs' : this.plague && this.story.major !== 'revolution' ? 'zombies' : this.story.major, ...(this.raid ? raidOutcome(this) : this.hive ? hiveOutcome(this) : this.plague ? verdict(this) : this.uprising ? outcome(this) : this.cult ? cultOutcome(this) : (rogueOutcome(this) ?? ((/^(none|)$/.test(this.story.major) && lootOutcome(this)) || {}))),
+    this.over = { time: Math.floor(this.now), mode: this.mode, aboard: this.escaped.size, dead: all.filter((e) => e.body!.life.zombie || e.body!.life.state === IS_DEAD).length, left: all.filter((e) => !this.escaped.has(e.id) && e.body!.life.state !== IS_DEAD && !e.body!.life.zombie).length, traitors, threat: this.raid ? 'nukeops' : this.hive ? 'xenoborgs' : this.plague && this.story.major !== 'revolution' ? 'zombies' : this.story.major, ...(this.raid ? raidOutcome(this) : this.hive ? hiveOutcome(this) : this.plague ? verdict(this) : this.uprising ? outcome(this) : this.cult ? cultOutcome(this) : (growthOutcome(this) ?? rogueOutcome(this) ?? ((/^(none|)$/.test(this.story.major) && lootOutcome(this)) || {}))),
       sides: this.past.filter((t) => t.first || t.k === 'rev' || t.k === 'headrev').map((t) => ({ name: t.name, job: JOB[t.job]?.name ?? t.job, bot: this.bots.has(t.id), k: t.k, first: t.first, n: t.n, fate: fate(w.get(t.id)) })), moments: this.moments, facts, crew: all.map((e) => ({ name: e.body!.name, job: JOB[e.body!.job]?.name ?? e.body!.job, bot: this.bots.has(e.id), fate: fate(e), line: '' })) };
     w.happenings.push({ k: 'end' }); return this.over;
   }

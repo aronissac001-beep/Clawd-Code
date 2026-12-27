@@ -15,7 +15,7 @@ export const ESSENCE = D.max;
 export interface Ghost { max: number; stolen: number; seen: number; ready: Record<string, number>; knows: string[]; fed: number[]; /** All it has ever drunk. */ total: number }
 const soul = (e: Ent): Ghost => (e.body!.ghost ??= { max: D.max, stolen: 0, seen: 0, ready: {}, knows: [], fed: [], total: 0 });
 /** Not there, as far as anybody can tell. */
-export const unseen = (w: World, e: Ent) => e.body!.beast === 'revenant' && soul(e).seen <= w.tick && e.body!.life.state !== IS_DEAD;
+export const unseen = (w: World, e: Ent) => e.body!.beast === 'blob' || e.body!.beast === 'revenant' && soul(e).seen <= w.tick && e.body!.life.state !== IS_DEAD;
 function appear(w: World, e: Ent, sec: number, still: number) { const g = soul(e); g.seen = Math.max(g.seen, w.ticks(sec)); e.body!.lookVer++; if (still) e.body!.downUntil = Math.max(e.body!.downUntil, w.ticks(still)); }
 /** Harm costs it essence. Nothing touches what is not there. */
 export function wisp(w: World, e: Ent, d: Hurt): number {

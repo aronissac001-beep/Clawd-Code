@@ -114,3 +114,4 @@
 | Cult: hands-on conversion needs only one cultist, three dead, a quarter of the living, 90 s for the great circle; eyes turn red at half the crew or when the circle starts | Phones make gathering three people for each convert miserable. Red eyes give the crew something fair to act on. Numbers are mine, set from simulated rounds |
 | Heretic's victims are given back alive in maintenance | Being chosen should cost a few minutes, not the round |
 | Two SS14 sounds (narsie_rises, voidblink) have no licence on record; ours are synthesised | Licence |
+| Growth (blob): own numbers; left to itself it spares the outer hull; heat x1.8; wins at 14% of the floor | It never copies tgstation code. Chewing to vacuum made the crew run instead of fight, and the round was over in minutes |

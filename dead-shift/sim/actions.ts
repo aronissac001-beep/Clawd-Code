@@ -1,5 +1,6 @@
 // What a person can do. Players and bots both come through here, and every rule
 // (reach, line of sight, hands, access) is checked here and nowhere else.
+import { urge } from './growth.ts';
 import { exorcise, inCult, invoke, runeVerbs, scrub } from './rites.ts';
 import { canDrain, drain } from './pirates.ts';
 import { drawn } from './rogue.ts';
@@ -95,6 +96,7 @@ export function act(w: World, a: Ent, it: Intent): boolean {
   if (it.t === 'internals') return toggleInternals(w, a);
   if (it.t === 'combat') { b.combat = it.on === true; if (!b.combat) { b.aim = null; b.queued = null; } return true; }
   if (it.t === 'aim' && it.a == null) { b.aim = null; return true; }
+  if (b.beast === 'blob' && /^(hit|swing|tap|tile)$/.test(it.t)) { const o = 'id' in it ? w.get(it.id as number) : undefined, q = it as { x?: number; y?: number }; return urge(w, a, o ? o.x : q.x ?? NaN, o ? o.y : q.y ?? NaN); }
   if (b.beast) { if (!/^(aim|hit|swing|tap|point|verb|power)$/.test(it.t) || isDown(w, a)) return false; if (it.t === 'power') return power(w, a, String(it.s), Number(it.x ?? NaN), Number(it.y ?? NaN)); }
   if (it.t === 'power') return false;
   if (b.life.zombie && !/^(aim|hit|swing|tap|point|verb)$/.test(it.t)) return false; // clever things are behind them now

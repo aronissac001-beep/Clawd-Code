@@ -225,7 +225,7 @@ export function walk(w: World, e: Ent, i: MoveInput) {
   if (!vx && !vy) return;
   if (!w.floorAt(Math.floor(e.x), Math.floor(e.y))) { b.driftX = vx; b.driftY = vy; }
   const x0 = e.x, y0 = e.y, m = { x: e.x, y: e.y };
-  const bump = slide(m, vx, vy, (b.phase ?? 0) > w.tick || b.beast === 'revenant' ? (tx, ty) => !w.inside(tx, ty) : w.blocked);
+  const bump = slide(m, vx, vy, (b.phase ?? 0) > w.tick || b.beast === 'revenant' || b.beast === 'blob' ? (tx, ty) => !w.inside(tx, ty) : w.blocked);
   e.dir = dirOf(i.dx, i.dy, e.dir);
   w.moveTo(e, m.x, m.y);
   if (bump) { const d = w.doorAt(bump[0], bump[1]); if (d) tryDoor(w, d, e); }

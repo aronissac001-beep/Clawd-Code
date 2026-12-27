@@ -350,6 +350,25 @@
   ]
  },
  {
+  "id": "blob",
+  "title": "The growth",
+  "about": [
+   "BlobCore",
+   "BlobNode",
+   "BlobFeeder",
+   "BlobNest",
+   "BlobWall",
+   "Welder"
+  ],
+  "text": [
+   "Now and then something takes root in maintenance. It spreads a tile at a time, chews through doors and walls, and hits whoever stands beside it.",
+   "It has one heart, the red one. Destroy that and the rest dies. The sensors tell you where it is once it is big enough to notice.",
+   "Heat does nearly twice the harm that a blow does: a lit welder, a laser, a fire. A wrench works too, slowly. Pink lesser hearts mend everything around them, so take those on the way.",
+   "Go early and go together. Twenty minutes in, there may be more of it than there is of you.",
+   "If you are dead when it appears, you can be it. Tap beside yourself to grow."
+  ]
+ },
+ {
   "id": "changelings",
   "title": "Changelings",
   "about": [

@@ -1,6 +1,11 @@
 {
  "comment": "What each creature is like. Numbers and pictures are SS14's, in content/generated/beasts.json. side: who they stand with; way: what they do when nobody is playing them; ghost: whether the dead may step in; voice: a sound, and what comes out when they try to talk.",
+ "own": {
+  "blob": { "id": "own", "name": "mind of the growth", "desc": "Nobody can see this.", "walk": 5, "run": 7, "crit": 999, "dead": 999, "bite": {}, "rate": 1, "slow": [], "vacuum": true, "flies": true, "drops": [], "pics": [["own#BlobMind", 1]], "deadPics": [] },
+  "spore": { "id": "own", "name": "spore", "desc": "A floating thing the size of a football. It has noticed you.", "walk": 2, "run": 2.6, "crit": 22, "dead": 22, "bite": { "Blunt": 4, "Caustic": 3 }, "rate": 1, "slow": [], "vacuum": true, "flies": true, "drops": [], "pics": [["own#BlobSpore", 0]], "deadPics": [["own#BlobSporeDead", 0]] }
+ },
  "kinds": {
+  "blob": { "side": "wild", "way": "haunt", "ghost": "Grow until there is no station left. Tap beside yourself to spread.", "speaks": true, "big": true }, "spore": { "side": "wild", "way": "hunt" },
   "mouse": { "side": "vermin", "way": "vermin", "ghost": "Eat crumbs. Get under feet. Be adorable.", "voice": "squeak", "says": ["Squeak!", "Squeak?", "Squeeak.", "Piep."], "small": true },
   "mouse1": { "like": "mouse" }, "mouse2": { "like": "mouse" },
   "roach": { "side": "vermin", "way": "vermin", "says": ["Chitter.", "Click."], "small": true },
@@ -47,13 +52,14 @@
  "sight": 10, "rot": 480,
  "king": { "start": 150, "max": 200, "drain": 0.0167, "army": 25, "domain": 50, "ammonia": 200, "names": [["Cheddar", "Gouda", "Stilton", "Brie", "Camembert", "Edam", "Gorgonzola", "Parmesan"], ["the Gnawer", "the First", "Vent-Lord", "of the Lower Pipes", "the Unwashed", "Crumb-Taker"]] },
  "dragon": { "rifts": 3, "charge": 300, "every": 30, "shark": 0.15, "apart": 15, "clear": 2, "patience": 300, "leash": 8, "weak": 120, "weakBy": 0.5, "devour": 3, "gnaw": 10, "heal": 7.5, "breath": 5, "names": ["Ashmaw", "Cinderwake", "Old Fathom", "Vantascale", "Emberlung"] },
- "powers": {
+ "powers": {"blob": [["auto", "Spread"], ["node", "Second heart"], ["feeder", "Feeder"], ["nest", "Nest"], ["wall", "Thicken"], ["heart", "Go to the heart"]],
   "ratKing": [["army", "Raise a rat"], ["domain", "Foul the air"], ["follow", "Follow me"], ["stay", "Stay"], ["kill", "Attack"], ["loose", "Run loose"]],
   "dragon": [["rift", "Open a rift"], ["breath", "Breathe fire"], ["devour", "Devour"]]
  },
  "say": {
   "dragon": "You are a space dragon. Open a rift aboard the station, guard it until it is charged, then open two more. If five minutes pass without a rift you will come apart. Lose one and you will be weak for a while.",
   "revenant": "You are a revenant. Nobody can see, hear or touch you, and walls are nothing to you. Find the dead and the sleeping and drink what is left in them. What you drink pays for your tricks. Every trick makes you solid for a few seconds, and then they can hurt you.",
+  "blob": "You are the mind of something that eats stations. Tap any tile beside yourself to grow there, or to break what is in the way. Second hearts carry you further, feeders feed you, nests hatch spores. Stand over a plain part of yourself to build one. If your first heart is destroyed, you die.",
   "ratKing": "You are the rat king. Eat to grow stronger. Every rat you raise costs you some of what you have eaten.",
   "beast": "You are {a}. {what}",
   "rift": "A rift is tearing itself open in {where}. It must be broken before it is complete. Expect teeth.",

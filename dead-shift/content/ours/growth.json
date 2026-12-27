@@ -1,0 +1,84 @@
+{
+ "comment": "The growth. Built from how such things behave; every number and word is ours. takes: how much of each kind of harm gets through to it.",
+ "away": 9,
+ "start": 40,
+ "most": 200,
+ "income": 1.2,
+ "feed": 0.2,
+ "fed": 8,
+ "push": 5,
+ "quick": 2,
+ "thrift": 45,
+ "repeat": 180,
+ "share": 0.14,
+ "tell": 52,
+ "creep": 0.3,
+ "reach": 4,
+ "apart": 6,
+ "leash": 5,
+ "mend": 1.5,
+ "burn": 20,
+ "brood": 2,
+ "hatch": 25,
+ "lash": {
+  "Blunt": 5,
+  "Caustic": 5
+ },
+ "gnaw": {
+  "Structural": 45,
+  "Blunt": 15
+ },
+ "takes": {
+  "Blunt": 0.6,
+  "Slash": 0.9,
+  "Piercing": 0.9,
+  "Structural": 0.5,
+  "Heat": 1.8,
+  "Cold": 1,
+  "Shock": 1,
+  "Caustic": 0.3
+ },
+ "organs": {
+  "wall": {
+   "name": "thick wall",
+   "is": "BlobWall",
+   "cost": 15
+  },
+  "node": {
+   "name": "second heart",
+   "is": "BlobNode",
+   "cost": 50
+  },
+  "feeder": {
+   "name": "feeder",
+   "is": "BlobFeeder",
+   "cost": 35
+  },
+  "nest": {
+   "name": "nest",
+   "is": "BlobNest",
+   "cost": 45
+  }
+ },
+ "end": [
+  [
+   "The growth covered the station",
+   "There is no station under it any more, not one that anybody would sign for."
+  ],
+  [
+   "The growth was still growing",
+   "Head Office will send somebody with a flamethrower, and a form."
+  ],
+  [
+   "The growth was cut out",
+   "It will be found in the corners for years."
+  ]
+ ],
+ "say": {
+  "found": "Something is growing in {where}, and it is not a plant. It eats doors, walls and staff. It has one heart. Burn it, shoot it, cut it: if the heart goes, the rest dies. It minds heat most of all.",
+  "still": "The growth is {n} per cent of the way to being all there is. Its heart is in {where}. Anybody with a welder and a free hand is wanted there.",
+  "half": "The growth is well over half way and is not slowing down. Its heart is in {where}. This is everybody's job now.",
+  "won": "There is more growth than station.",
+  "over": "The growth is dying back. Mind your step."
+ }
+}

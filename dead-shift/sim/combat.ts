@@ -1,4 +1,5 @@
 // Fighting: swings, shots and what they hit. SS14 rules; bots and players use the same calls.
+import { soften } from './growth.ts';
 import { coreLost } from './xeno.ts';
 import { hammered, uncover } from './gifts.ts';
 import { kindOf, stung } from './beasts.ts';
@@ -162,7 +163,7 @@ export function drop(w: World, id: string, n: number, x: number, y: number) {
 export function hurtThing(w: World, e: Ent, d: Hurt, by?: Ent): number {
   if (e.art) { bruise(w, e, d, by); return 0; } if (e.anom) { if (by?.body && Math.hypot(by.x - e.x, by.y - e.y) < 2) touchAnomaly(w, by, e); return 0; }
   const hp = e.def.hp; if (!hp || e.def.item || e.rift?.done) return 0;
-  const n = sum(throughArmour(d, hp.mod)); w.sound(e.def.occluder === false || /Glass|Vending|Computer|light/i.test(e.p) ? 'glass_hit' : 'metal_hit', e.x, e.y, 0.8, 11);
+  const n = sum(throughArmour(soften(e.p, d), hp.mod)); w.sound(e.def.occluder === false || /Glass|Vending|Computer|light/i.test(e.p) ? 'glass_hit' : 'metal_hit', e.x, e.y, 0.8, 11);
   if (n <= 0) { if (by?.body) w.tell(by.id, 'It does not leave a mark.'); return 0; }
   e.hurt = (e.hurt ?? 0) + n;
   if (e.hurt >= hp.n) wreck(w, e, by);
@@ -233,7 +234,7 @@ function fly(w: World, s: World['shots'][number], dt: number): boolean {
     for (const id of w.anomalies) { const q = w.get(id); if (q && s.part && Math.hypot(q.x - s.x, q.y - s.y) < 0.5) { struck(w, q, s.part, w.get(s.by)); return true; } }
     for (const id of w.artifacts) { const q = w.get(id); if (q && Math.hypot(q.x - s.x, q.y - s.y) < 0.45) { if (s.part) poke(w, q, 'particle'); else { if (s.stamina) poke(w, q, 'stamina'); bruise(w, q, s.damage, w.get(s.by), Math.hypot(s.vx, s.vy) > 300); } return true; } }
     const d = w.doorAt(tx, ty); if (d && (d.door!.state === DOOR.closed || d.door!.state === DOOR.closing)) { hurtThing(w, d, s.damage, w.get(s.by)); return true; }
-    for (const t of w.near(s.x, s.y, 0.5 + s.lag * 0.25)) if (t.body && t.id !== s.by && over(t, s) && !t.body.inside && !((t.body.phase ?? 0) > w.tick) && t.body.beast !== 'revenant' && (t.id === s.at || (t.body.downUntil <= w.tick && t.body.life.state === 0))) {
+    for (const t of w.near(s.x, s.y, 0.5 + s.lag * 0.25)) if (t.body && t.id !== s.by && over(t, s) && !t.body.inside && !((t.body.phase ?? 0) > w.tick) && t.body.beast !== 'revenant' && t.body.beast !== 'blob' && (t.id === s.at || (t.body.downUntil <= w.tick && t.body.life.state === 0))) {
       hurtBody(w, t, s.damage, { by: w.get(s.by), stamina: s.stamina }); w.sound(s.stamina ? 'sear' : 'bullet_hit', t.x, t.y, 0.8); w.log(s.by, `shot ${t.body.name}`); return true;
     } else if (!t.body && !t.holder && !t.def.item && t.locker && !t.locker.open && Math.floor(t.x) === tx && Math.floor(t.y) === ty) { hurtThing(w, t, s.damage, w.get(s.by)); return true; }
   }

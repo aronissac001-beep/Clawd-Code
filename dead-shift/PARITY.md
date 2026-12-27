@@ -68,7 +68,7 @@ What exists compared with Space Station 14. **Done** means finished for its scop
 | Accidents | partial | `events.yml` weights, delays and minimum crew | Meteors, gas leaks, solar flares, power faults, vent clogs, clerical errors, haywire machines, hallucinations. Ion storms, kudzu and anomalies too. No vermin or immovable rod |
 | Explosions | partial | `ExplosionSystem` | Damage by distance, holes in the deck, broken walls. Emagged doors stay open to anyone |
 | Morgue and crematorium | done | `Morgue`, `Crematorium` | The drawer light does not say whether anyone is still in there. The crew do not use either |
-| Ghosts | partial | own layout | Watch anybody, talk to the dead, return as new crew, or take over a cyborg, an animal that can think, a rat, the rat king or a space dragon. First come, first served, where SS14 holds a raffle. No haunting |
+| Ghosts | partial | own layout | Watch anybody, talk to the dead, return as new crew, or take over a cyborg, an animal that can think, a rat, the rat king, a space dragon or the growth. First come, first served, where SS14 holds a raffle. No haunting |
 | Ending | done | own text | Every role, order and result, key moments, statistics, and a line from each bot |
 | Story director | partial | `dynamic_rules.yml`, `events.yml` | Budget 150 to 350, income, weights, costs, minimum crew and 3 to 9 minute picks. It can only choose threats that are built |
 | Zombies | partial | `ZombieRule`, `PendingZombie`, `Zombie` | Infection, bites, armour, turning, healing, prying doors, the cure, the 70% shuttle and five endings. Late outbreaks. Bots do not brew the cure. Dead stand-ins are played by the station, not offered to ghosts |
@@ -87,5 +87,6 @@ What exists compared with Space Station 14. **Done** means finished for its scop
 | Space pirates | partial | None in SS14's rules; its `PirateGear` and prices | Ransom, boarding, loot counted at cargo prices, accounts drained. No ship guns or boarding pods |
 | Blood cult | partial | None in SS14's rules; its dagger, robes and rune art | Converting, offerings, travel circles, great circle, exorcism, mindshields. No constructs, blood magic list, teleporting shuttle curse or cult armour |
 | Heretic | partial | None in SS14's rules; its eldritch blade | Thin places, five pages to choose, sacrifices who come back, ascension. One path, not many; no mansus, no monsters |
+| Blob | partial | None in SS14's rules; behaviour only | Spreads, eats doors and walls, five kinds of organ, a mind one of the dead can steer, ends the round at 14% of the floor. No strains, no blobbernauts, no moving the core |
 | Rogue station AI | partial | None in SS14; built from behaviour | Boxes drawn, five powers, countdown. No control of cyborgs, no turrets, no moving into a breaker box |
 | Sworn pair | partial | None in SS14; built from behaviour | Two people, shared orders, one of three goals each. No recruiting, no hidden stash |
