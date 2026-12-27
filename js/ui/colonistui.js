@@ -81,7 +81,7 @@ function needsTab(el, ctx, c) {
   const reasons = th.slice(0, 3).map((x) => pill(`${x.d.label || x.d.name || x.id} ${x.val > 0 ? '+' : ''}${x.val}`, x.val < 0 ? 'bad' : 'good'));
   el.append(h('div.ec-mood-card', { role: 'group', 'aria-label': $t('colonistui.mood2', { mood }) },
     h('span.ec-mood-big', { style: { '--mp': String(mood), '--mc': col } }, h('span', { text: String(mood) })),
-    h('span.ec-mood-word', { text: `${moodWord(mood, c.breakState)}${mood < 25 && !c.breakState ? ' · ' + $t('colonistui.closeToABreak').trim() : ''}` }),
+    h('span.ec-mood-word', { text: moodWord(mood, c.breakState) }),
     reasons.length ? h('span.ec-reasons', null, ...reasons) : h('span.ec-irow-s', { text: $t('colonistui.noStrongThoughtsRight') })));
   if (talk) el.append(irow({ act: 'needs-thoughts', ic: 'book', title: $t('mx.allThoughts'), right: (c.thoughts || []).length, fn: () => ctx.sheets.setTab(TAB_THOUGHTS) }));
   el.append(secHead('food', $t('mx.needs'), { help: $t('mx.needsHelp') }));
@@ -155,6 +155,12 @@ function healthTab(el, ctx, c) {
 }
 
 export const COLONIST_TABS = Object.freeze(talkTabs([$t('colonistui.needs'), $t('colonistui.skills'), $t('colonistui.health'), $t('colonistui.gear'), $t('colonistui.social'), $t('colonistui.log'), $t('colonistui.bio')]));   // v0.8 SOC: talkTabs
+const LIVING = new Set([$t('colonistui.needs'), TAB_THOUGHTS, $t('colonistui.skills')]);
+/** The tabs of a colonist, and the one to open: the dead have no needs, thoughts or skills to show. */
+export function tabsFor(c, tab) {
+  const tabs = c.hp && c.hp.dead ? COLONIST_TABS.filter((x) => !LIVING.has(x)) : COLONIST_TABS;
+  return { tabs, tab: tabs.includes(tab) ? tab : tabs[0] };
+}
 const LATER = {};
 const JOB_TEXT = { tame: $t('colonistui.taming'), hunt: $t('colonistui.hunting'), milk: $t('colonistui.milking'), shear: $t('colonistui.shearing'), slaughter: $t('colonistui.slaughtering'), clean: $t('colonistui.cleaning'), firefight: $t('colonistui.fightingAFire'), tend: $t('colonistui.tendingTheHurt'),
   research: $t('colonistui.studying'), lore: $t('colonistui.studying'), art: $t('colonistui.makingArt'), tailor: $t('colonistui.tailoring'), brew: $t('colonistui.brewing'), smith: $t('colonistui.smithing'), joy: $t('colonistui.relaxing'), chat: $t('colonistui.chatting'), dress: $t('colonistui.changingClothes'), ember: $t('colonistui.seizedByTheEmber'),
@@ -233,18 +239,19 @@ export function colonistHeader(ctx, c, nav) {
   const acts = h('div.ec-chead-acts');
   const ibtn = (label, ic, act, on, fn) => { const b = h('button.ec-ibtn' + (on ? '.on' : ''), { type: 'button', 'data-act': act, 'aria-label': label, 'aria-pressed': on ? 'true' : 'false', title: label, html: icon(ic) }); onTap(b, fn, { longpress: () => ctx.toast && ctx.toast(label) }); return b; };
   const btn = (label, act, fn) => { const b = h('button.ec-act', { type: 'button', 'data-act': act, text: label }); onTap(b, fn); return b; };
-  acts.append(
+  const dead = !!(c.hp && c.hp.dead);   // the dead take no orders and hold no role
+  if (!dead) acts.append(
     ibtn(c.drafted ? $t('colonistui.undraft') : $t('colonistui.draft'), 'sword', 'draft', !!c.drafted, () => { ctx.send({ t: 'draft', colIds: [c.id], on: !c.drafted }, c.drafted ? $t('colonistui.backToWork') : $t('colonistui.drafted2')); ctx.refreshSheet(); }),
     ibtn(ctx.following() === c.id ? $t('colonistui.unfollow') : $t('colonistui.follow'), 'eye', 'follow', ctx.following() === c.id, () => { ctx.follow(ctx.following() === c.id ? null : c.id); ctx.refreshSheet(); }),
-    ibtn($t('colonistui.locate'), 'search', 'locate', false, () => { ctx.closeSheet(); ctx.centerOn(c.x, c.y); ctx.select({ kind: 'colonist', id: c.id }); }),
   );
+  acts.append(ibtn($t('colonistui.locate'), 'search', 'locate', false, () => { ctx.closeSheet(); ctx.centerOn(c.x, c.y); ctx.select({ kind: 'colonist', id: c.id }); }));
   // Stage 2: the Ember-touched demand, one tap away from the header
   const extra = [];
   const em = ctx.s.colony.ember;
   const mb = moodBanner(ctx, c.id);   // v0.8 W3-SHIP: with NOBLES2 the strange mood banner (moodui.js) in place of the Ember-touched button
   if (mb) extra.push(mb);
   else if (em && em.colId === c.id && ctx.openDemand) extra.push(btn(emberMet(em) ? $t('colonistui.emberTouchedAtWork') : $t('colonistui.emberTouchedTheDemand'), 'col-demand', () => ctx.openDemand()));
-  const wrap = h('div.ec-chead-wrap', null, head, h('div.ec-chead-row', null, roleChips(ctx, c), acts), extra.length ? h('div.ec-peek-acts', null, ...extra) : null);
+  const wrap = h('div.ec-chead-wrap', null, head, h('div.ec-chead-row', null, dead ? h('b', { text: $t('colonistui.dead') }) : roleChips(ctx, c), acts), extra.length ? h('div.ec-peek-acts', null, ...extra) : null);
   let x0 = null;   // a swipe across the header goes to the next colonist
   wrap.addEventListener('pointerdown', (e) => { x0 = e.clientX; });
   wrap.addEventListener('pointerup', (e) => { if (x0 !== null && Math.abs(e.clientX - x0) > 50) nav(e.clientX < x0 ? 1 : -1); x0 = null; });

@@ -24,7 +24,7 @@ import { squadList } from '../game/people/draft.js';
 import { visitorsOf } from '../game/colony/visitors.js';
 import { peopleList, roleChips, coverageRow, roleName } from './rolesui.js';
 import { militaryTab, alertSwitch } from './military.js';
-import { colonistTab, colonistHeader, COLONIST_TABS, jobText } from './colonistui.js';
+import { colonistTab, colonistHeader, tabsFor, jobText } from './colonistui.js';
 import { vlist } from './list.js';
 import { shortName } from './widgets.js';
 import { carriesText } from './arcui.js';   // v0.11 ARC
@@ -133,7 +133,7 @@ export function pushColonist(ctx, c, tab = t('peopleui.skills')) {
     ctx.back();
     pushColonist(ctx, nx, tb);
   };
-  ctx.openSheet(c.name, (el, tb) => colonistTab(el, ctx, c, tb), { push: true, tabs: COLONIST_TABS, tab, head: () => colonistHeader(ctx, c, nav), subject: { kind: 'colonist', id: c.id } });
+  ctx.openSheet(c.name, (el, tb) => colonistTab(el, ctx, c, tb), { push: true, ...tabsFor(c, tab), head: () => colonistHeader(ctx, c, nav), subject: { kind: 'colonist', id: c.id } });
 }
 function visitorRows(el, ctx) {
   const s = ctx.s;

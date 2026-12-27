@@ -43,7 +43,9 @@ const { goodwill, factionOfCiv, ensureBound } = await import('../../js/game/colo
 const { buildRealm } = await import('../../js/game/realm/gen.js');
 const { isEmbarkable } = await import('../../js/game/realm/query.js');
 const { peekContent } = await import('../../js/ui/peek.js');
-const { colonistTab } = await import('../../js/ui/colonistui.js');
+const { colonistTab, colonistHeader, tabsFor } = await import('../../js/ui/colonistui.js');
+const { roadsPane } = await import('../../js/ui/threatsheet.js');
+const { hospitalPane } = await import('../../js/ui/hospitalui.js');
 const { openHold } = await import('../../js/ui/holdui.js');
 const { pactRowsView } = await import('../../js/ui/pactsui.js');
 
@@ -134,4 +136,29 @@ test('a tap on a wall with a torch picks the torch, and on a plan with a stack l
   assert.deepEqual(kinds(), ['item', 'building stool', 'tile']);
   s.bld.push({ ...b, id: s.bld.length, def: 'wall_torch' });
   assert.deepEqual(kinds(), ['building wall_torch', 'item', 'building stool', 'tile']);
+});
+
+test('the dead take no orders: no Draft, no role, and their sheet opens on Health', async () => {
+  const s = await city(), c = ctxOf(s); Object.assign(c, { following: () => null });
+  const dead = s.col.find((x) => x.hp.dead), live = s.col.find((x) => !x.hp.dead), acts = (x) => all(colonistHeader(c, x, () => {}), 'ec-ibtn').map((b) => b.dataset.act || b.attrs['data-act']);
+  assert.deepEqual(acts(live), ['draft', 'follow', 'locate']);
+  assert.deepEqual(acts(dead), ['locate']);
+  assert.equal(tabsFor(live, 'Needs').tab, 'Needs');
+  assert.equal(tabsFor(dead, 'Needs').tab, 'Health');
+  assert.ok(!tabsFor(dead, null).tabs.includes('Thoughts'));
+});
+
+test('On the roads never says that no settlers come and that a smaller group will', async () => {
+  const s = await city(), read = () => { const el = new El('div'); roadsPane(el, ctxOf(s), () => {}); return el.textContent; };
+  const live = s.col.find((x) => !x.hp.dead);
+  s.st.queue = []; while (s.col.length < 400) s.col.push({ ...live, id: s.col.length });   // over any cap, and no food for them
+  const said = read();
+  assert.match(said, /No settlers for now/);
+  assert.doesNotMatch(said, /half/);
+});
+
+test('the Hospital sheet draws for a hold with no doctor and no hospital', async () => {
+  const s = await city(), el = new El('div');
+  hospitalPane(el, ctxOf(s));
+  assert.match(el.textContent, /Doctors/);
 });

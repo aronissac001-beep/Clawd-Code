@@ -149,8 +149,8 @@ function overviewTab(el, ctx) {
     el.append(tiles([
       { ic: 'pop', label: t('mx.people'), value: live.length, sub: t('mx.moodAvg', { n: mood }), tone: mood < 30 ? 'warn' : '', act: 'hold-tile-people', fn: () => ctx.openPeople && ctx.openPeople() },
       { ic: 'gold', label: t('holdui.wealth'), value: groupDigits(w ? w.total : 0), act: 'hold-tile-wealth', fn: () => goTab(ctx, 'treasury') },
-      { ic: 'food', label: t('mx.foodDays'), value: fd, sub: t('mx.days'), tone: fd < 3 ? 'bad' : fd < 8 ? 'warn' : 'good', act: 'hold-tile-food', fn: () => goTab(ctx, 'stock') },
-      { ic: 'flame', label: t('mx.fuelDays'), value: fu >= 99 ? '-' : fu, sub: fu >= 99 ? t('mx.noFires') : t('mx.days'), tone: fu < 3 ? 'warn' : '' },
+      { ic: 'food', label: t('mx.foodDays'), value: fd, sub: t('mx.days', { n: fd }), tone: fd < 3 ? 'bad' : fd < 8 ? 'warn' : 'good', act: 'hold-tile-food', fn: () => goTab(ctx, 'stock') },
+      { ic: 'flame', label: t('mx.fuelDays'), value: fu >= 99 ? '-' : fu, sub: fu >= 99 ? t('mx.noFires') : t('mx.days', { n: fu }), tone: fu < 3 ? 'warn' : '' },
     ], { cls: 'ec-tiles-4' }));
   }
   // the threat in sight: the row jumps to the edge it comes from

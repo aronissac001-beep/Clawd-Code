@@ -12,7 +12,7 @@ import { h, clear, onTap, icon } from './kit.js';
 import { t as tx } from './strings.js';   // aliased: openSubjectSheet has a local t (the terrain)
 import { def, structDef } from '../game/core/content.js';
 import { TER_NAMES, TILE } from '../game/core/grid.js';
-import { colonistHeader, colonistTab, COLONIST_TABS } from './colonistui.js';
+import { colonistHeader, colonistTab, tabsFor } from './colonistui.js';
 import { billsTab, benchRecipes } from './billsui.js';
 import { zoneSheet } from './zonesui.js';
 import { buildingStatus } from './peek.js';
@@ -268,7 +268,7 @@ export function openSubjectSheet(ctx, sel, tab = null) {
       ctx.select({ kind: 'colonist', id: n.id }, false, true);
       openSubjectSheet(ctx, { kind: 'colonist', id: n.id }, ctx.sheetTab());
     };
-    ctx.openSheet(c.name, (el, t) => colonistTab(el, ctx, c, t), { tabs: COLONIST_TABS, tab: tab || tx('sheet.needs'), head: () => colonistHeader(ctx, c, nav), subject: sel, intro: { key: 'colonist', text: tx('sheet.intro.colonist') }, guide: 'rule.needs' });
+    ctx.openSheet(c.name, (el, t) => colonistTab(el, ctx, c, t), { ...tabsFor(c, tab || tx('sheet.needs')), head: () => colonistHeader(ctx, c, nav), subject: sel, intro: { key: 'colonist', text: tx('sheet.intro.colonist') }, guide: 'rule.needs' });
     return;
   }
   if (sel.kind === 'building') {

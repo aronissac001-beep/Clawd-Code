@@ -12,7 +12,7 @@ export const EN = Object.freeze({
   // ---- TRACK MENUS (v0.7.0 menus pass): widgets.js, iteminfo.js and the richer sheets (mx.*) ----
   'mx.whatIsThis': 'What is this?',
   'mx.andMore': 'and {n} more',
-  'mx.coins': 'coins', 'mx.eachCoins': { one: '{n} coin each', other: '{n} coins each' }, 'mx.days': 'days',
+  'mx.coins': 'coins', 'mx.eachCoins': { one: '{n} coin each', other: '{n} coins each' }, 'mx.days': { one: 'day', other: 'days' },
   'mx.count': 'Count', 'mx.value': 'Value', 'mx.quality': 'Quality', 'mx.plain': 'Plain', 'mx.weight': 'Weight',
   'mx.madeAndUsed': 'Made and used', 'mx.madeAndUsedHelp': 'Where this comes from and what it goes into. Benches make goods from their bills; builders spend materials on blueprints.',
   'mx.madeAt': 'Made at', 'mx.notMade': 'Not made in a hold: mined, chopped, grown, hunted or traded',
@@ -243,7 +243,7 @@ export const EN = Object.freeze({
   'hold.creeds.noShrine': '{name}, not built',
   'hold.creeds.rite': 'Rite',
   'hold.creeds.riteOn': '{name}, {day}',
-  'hold.creeds.mood': '{v} mood',
+  'hold.creeds.mood': '{v}\u00a0mood',
   'hold.seg.offices': 'Offices',
   'hold.seg.justice': 'Justice',
   'hold.seg.story': 'Story',
@@ -3075,7 +3075,7 @@ export const EN = Object.freeze({
   'mig.outlook.unknown': 'No settlers for now: no neighbour has word of the hold yet. Traders and visitors carry word home.',
   'mig.outlook.word': 'The next settlers come when word of the hold tells of wealth {need} or fame {fame}. Last word: wealth {wealth}, fame {fameNow}.',
   'mig.outlook.season': 'Word of the hold has spread. Settlers set out in Thaw and Highsun.',
-  'mig.outlook.crisis': 'Food or beds are short, so a wave will come at half size.',
+  'mig.outlook.crisis': 'Food or beds are short, so only half as many will come.',
   'mig.host.migrants': 'Settlers ({n})',
   'mig.host.refugees': 'Refugees ({n})',
   // ---- v0.9 KID (children's lives): js/ui/childui.js, the colonist sheet's childhood section ----

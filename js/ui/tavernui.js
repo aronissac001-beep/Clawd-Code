@@ -185,7 +185,7 @@ function rule(ctx, loc, key, value, refresh = true) {
 }
 function openRename(ctx, loc) {
   ctx.openSheet(t('tav.rename'), (el) => {
-    const inp = h('input.ec-input', { type: 'text', value: loc.name, maxLength: String(TAV.nameMax), 'aria-label': t('tav.rename'), 'data-act': 'tav-name-input', style: { width: '100%', minHeight: '44px', fontSize: '16px', boxSizing: 'border-box' } });
+    const inp = h('input.ec-input', { type: 'text', value: loc.name, maxLength: String(TAV.nameMax), 'aria-label': t('tav.rename'), 'data-act': 'tav-name-input', style: { width: '100%', minHeight: '44px', fontSize: 'var(--fs-3)', boxSizing: 'border-box' } });
     const ok = h('button.ec-btn', { type: 'button', 'data-act': 'tav-name-save', style: { minHeight: '44px', width: '100%', marginTop: '10px' } }, h('span.ec-btn-label', { text: t('tav.save') }));
     onTap(ok, () => { const n = String(inp.value || '').trim(); if (n) ctx.send({ t: 'tavName', loc: loc.id, name: n.slice(0, TAV.nameMax) }, t('tav.renamed', { name: n })); back(ctx); });
     el.append(inp, ok);

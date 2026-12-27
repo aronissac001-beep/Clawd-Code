@@ -63,8 +63,8 @@ const btn = (label, act, fn, { primary = false, off = false, data = {} } = {}) =
   if (off) { b.disabled = true; b.setAttribute('aria-disabled', 'true'); } else onTap(b, fn);
   return b;
 };
-const line = (text, extra = {}) => h('p.ec-bio-d', { text, style: { margin: '2px 0', fontSize: '15px', overflowWrap: 'anywhere' }, ...extra });
-const sub = (text) => h('h3.ec-sub', { text, style: { fontSize: '16px', margin: '12px 0 4px' } });
+const line = (text, extra = {}) => h('p.ec-bio-d', { text, style: { margin: '2px 0', fontSize: 'var(--fs-2)', overflowWrap: 'anywhere' }, ...extra });
+const sub = (text) => h('h3.ec-sub', { text, style: { fontSize: 'var(--fs-3)', margin: '12px 0 4px' } });
 const again = (ctx) => { try { if (ctx.sheets && ctx.sheets.isOpen()) ctx.sheets.render(true); } catch (_) { /* closed */ } };
 const itemName = (k) => { const d = def('item', k); return (d && d.name) || k; };
 const alive = (c) => !!c && !(c.hp && (c.hp.dead || c.hp.downed)) && !c.gone;
@@ -98,11 +98,11 @@ export function districtsPane(el, ctx) {
     const item = h('section.ec-district', { 'data-row': 'district', 'data-district': String(r.id),
       style: { display: 'flex', flexDirection: 'column', gap: '6px', padding: '10px 0', borderBottom: '1px solid var(--line-faint, rgba(201,151,62,0.2))' } });
     item.append(h('div', { style: { display: 'flex', gap: '8px', alignItems: 'baseline', flexWrap: 'wrap' } },
-      h('b', { text: r.name + (r.here ? ' ' + T.here : ''), style: { flex: '1 1 auto', minWidth: '0', overflowWrap: 'anywhere', fontSize: '16px' } }),
-      ...(r.role === 'stronghold' ? [h('span', { text: T.stronghold, style: { flex: 'none', fontSize: '14px', fontWeight: '700', color: 'var(--brass, #c9973e)' } })] : []),
-      h('span.ec-row-s', { text: T.people(r.pop), style: { flex: 'none', fontSize: '15px' } })));
+      h('b', { text: r.name + (r.here ? ' ' + T.here : ''), style: { flex: '1 1 auto', minWidth: '0', overflowWrap: 'anywhere', fontSize: 'var(--fs-3)' } }),
+      ...(r.role === 'stronghold' ? [h('span', { text: T.stronghold, style: { flex: 'none', fontSize: 'var(--fs-1)', fontWeight: '700', color: 'var(--brass, #c9973e)' } })] : []),
+      h('span.ec-row-s', { text: T.people(r.pop), style: { flex: 'none', fontSize: 'var(--fs-2)' } })));
     if (r.net.length) item.append(line(r.net.map(([k, n]) => T.netDay(itemName(k), n)).join('   '), { 'data-row': 'district-net' }));
-    if (r.alerts) item.append(line(T.alerts(r.alerts), { 'data-row': 'district-alert', style: { margin: '2px 0', fontSize: '15px', fontWeight: '700' } }));
+    if (r.alerts) item.append(line(T.alerts(r.alerts), { 'data-row': 'district-alert', style: { margin: '2px 0', fontSize: 'var(--fs-2)', fontWeight: '700' } }));
     if (!r.here) item.append(h('div', { style: { display: 'flex', gap: '8px' } }, btn(T.goThere, 'district-go', () => goThere(ctx, r.id), { data: { 'data-district': String(r.id) } })));
     box.append(item);
   }
@@ -195,7 +195,7 @@ function foundView(el, ctx) {
       const n = Math.min(mem.goods[k] | 0, stock[k]);
       const step = (d) => { mem.goods[k] = Math.max(0, Math.min(stock[k], n + d)); again(ctx); };
       box.append(h('div.ec-row', { 'data-row': 'found-good', 'data-kind': k, style: { display: 'flex', alignItems: 'center', gap: '8px', minHeight: '48px' } },
-        h('span', { text: T.goodOf(itemName(k), n, stock[k]), style: { flex: '1 1 auto', minWidth: '0', fontSize: '15px', overflowWrap: 'anywhere' } }),
+        h('span', { text: T.goodOf(itemName(k), n, stock[k]), style: { flex: '1 1 auto', minWidth: '0', fontSize: 'var(--fs-2)', overflowWrap: 'anywhere' } }),
         btn('-10', 'found-less', () => step(-10), { data: { 'data-kind': k, 'aria-label': T.less10(itemName(k)) } }),
         btn('+10', 'found-more', () => step(10), { data: { 'data-kind': k, 'aria-label': T.more10(itemName(k)) } })));
     }
@@ -296,9 +296,9 @@ export function showTravelCard(card, { ms = 600 } = {}) {
   h('div', { style: { maxWidth: '420px', width: '100%', textAlign: 'center', display: 'flex', flexDirection: 'column', gap: '8px' } },
     h('div', { html: icon('banner'), style: { width: '48px', height: '48px', margin: '0 auto' }, 'aria-hidden': 'true' }),
     h('div', { 'aria-hidden': 'true', style: { height: '6px', margin: '4px 24px', borderTop: '3px dashed var(--brass, #c9973e)' } }),
-    h('b', { text: T.travelTo(card.name, card.days | 0 || 1), style: { fontSize: '18px' } }),
-    h('p', { text: T.since, style: { margin: '0', fontSize: '15px' } }),
-    ...(lines.length ? lines : [T.nothing]).map((x) => h('p', { text: x, style: { margin: '0', fontSize: '15px' } }))));
+    h('b', { text: T.travelTo(card.name, card.days | 0 || 1), style: { fontSize: 'var(--fs-4)' } }),
+    h('p', { text: T.since, style: { margin: '0', fontSize: 'var(--fs-2)' } }),
+    ...(lines.length ? lines : [T.nothing]).map((x) => h('p', { text: x, style: { margin: '0', fontSize: 'var(--fs-2)' } }))));
   document.body.append(cardEl);
   const el = cardEl;
   cardTimer = setTimeout(() => { el.remove(); if (cardEl === el) cardEl = null; }, Math.max(300, Math.min(600, ms)));

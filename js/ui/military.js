@@ -141,7 +141,7 @@ export function militaryTab(el, ctx) {
     card.append(h('h3.ec-sub', { text: t('military.trainingIn', { v1: SEASON_NAMES[season] }) }),
       h('div.ec-row', null,
         btn('-', `sq${sq.id}-train-less`, () => { const a = e ? e[2].slice() : [0, 0, 0, 0]; a[season] = Math.max(0, n - 1); ctx.send({ t: 'squad', id: sq.id, sched: a }); ctx.refreshSheet(); }),
-        h('b', { text: n ? t('military.daysIn10', { n }) : t('military.noDrill'), style: { flex: '2', textAlign: 'center', fontSize: '16px' } }),
+        h('b', { text: n ? t('military.daysIn10', { n }) : t('military.noDrill'), style: { flex: '2', textAlign: 'center', fontSize: 'var(--fs-3)' } }),
         btn('+', `sq${sq.id}-train-more`, () => { const a = e ? e[2].slice() : [0, 0, 0, 0]; a[season] = Math.min(10, n + 1); ctx.send({ t: 'squad', id: sq.id, sched: a }); ctx.refreshSheet(); })),
       h('p.ec-note', { text: marshalOf(s) === null ? t('military.drillingNeedsAMarshal') : !site ? t('military.drillingNeedsATraining')
         : t('military.ofDrillsThisSeason', { v1: drillsThisSeason(s, sq.id), drilledAt: MIL.drilledAt }) }));

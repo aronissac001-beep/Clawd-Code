@@ -203,6 +203,7 @@ export function roadMarks(s) {
   }
   return { pins, routes };
 }
+const MIG_COMING = new Set(['founders', 'season', 'word']);   // the outlooks of settlers not yet set out (their number is set when they do)
 /** World > On the roads (9.3). show(rx, ry): open the Map tab with that region selected. */
 export function roadsPane(el, ctx, show) {
   const s = ctx.s, box = h('div.ec-roads', { 'data-pane': 'roads' });
@@ -210,9 +211,10 @@ export function roadsPane(el, ctx, show) {
   const rows = arrivalsUi(s) ? roadsModel(s, realmOf(s, again(ctx))) : [];
   // v0.9.3 MIG: one plain line on settlers: on the way, or why no one comes
   const mo = arrivalsUi(s) ? migrantOutlook(s) : null;
-  if (mo) box.append(h('p.ec-bio-d.ec-mig-outlook', { 'data-mig': mo.key, text: t('mig.outlook.' + mo.key, mo.vars) + (mo.crisis ? ' ' + t('mig.outlook.crisis') : ''), style: { margin: '0 0 8px' } }));
+  if (mo) box.append(h('p.ec-bio-d.ec-mig-outlook', { 'data-mig': mo.key, text: t('mig.outlook.' + mo.key, mo.vars) + (mo.crisis && MIG_COMING.has(mo.key) ? ' ' + t('mig.outlook.crisis') : ''), style: { margin: '0 0 8px' } }));
   if (!rows.length) { box.append(h('div', { 'data-roads': 'empty' }, empty('map', t('mx.roads.noneTitle'), t('threats.roadsEmpty')))); return; }
-  box.append(tiles([{ ic: 'alert', label: t('mx.roads.bands'), value: rows.length, tone: 'warn' }, { ic: 'moon', label: t('mx.roads.soonest'), value: rows.reduce((m, r) => Math.min(m, r.days | 0), 99), sub: t('mx.days') }]));
+  const soon = rows.reduce((m, r) => Math.min(m, r.days | 0), 99);
+  box.append(tiles([{ ic: 'alert', label: t('mx.roads.bands'), value: rows.length, tone: 'warn' }, { ic: 'moon', label: t('mx.roads.soonest'), value: soon, sub: t('mx.days', { n: soon }) }]));
   for (const r of rows) {
     const item = h('div.ec-road', { 'data-act': null, 'data-host': String(r.id), 'data-days': String(r.days), style: { display: 'flex', flexDirection: 'column', gap: '4px', padding: '8px 0', borderBottom: '1px solid var(--line-soft, rgba(201,151,62,0.32))', minHeight: '64px' } });
     item.append(h('div', { style: { display: 'flex', gap: '8px', alignItems: 'center' } },

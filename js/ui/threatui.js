@@ -310,7 +310,7 @@ export function openLeverLinks(ctx, id) {
     el.append(h('p.ec-lever-t', { text: $t('threatui.holdsItsGatesA', { v1: MODE_WORD[mechState(s, id)] || 'closed', v2: D > 1 ? ` · ${levelName(lv.z | 0)}` : '' }) }));
     el.append(btn($t('threatui.pullTheLever'), 'lever-pull', () => { ctx.send({ t: 'lever', bId: id }, null, true); refresh(); }));
     const rowOf = (x, acts) => h('div.ec-lever-row', { style: { display: 'flex', alignItems: 'center', gap: '8px', minHeight: '44px', flexWrap: 'wrap' } },
-      h('span', { style: { flex: '1 1 140px', fontSize: '15px' }, text: x.level !== null ? `${x.name} · ${x.level}` : x.name }), ...acts);
+      h('span', { style: { flex: '1 1 140px', fontSize: 'var(--fs-2)' }, text: x.level !== null ? `${x.name} · ${x.level}` : x.name }), ...acts);
     const ls = leverLinks(s, id);
     el.append(h('h3', { text: ls.length ? $t('threatui.linked') : $t('threatui.nothingLinkedYet') }));
     for (const x of ls) el.append(rowOf(x, [btn($t('threatui.go'), 'lever-go', () => go(x.b)), btn($t('threatui.unlink'), 'lever-unlink', () => { ctx.send({ t: 'link', bId: x.b.id, to: null }, $t('threatui.unlinked'), true); refresh(); })]));

@@ -139,7 +139,7 @@ function unrestBar(s) {
 function circlesSub(el, ctx) {
   const s = ctx.s, pets = pendingPetitions(s);
   const list = activeCircles(s).slice().sort((a, b) => (b.pw | 0) - (a.pw | 0) || (a.id < b.id ? -1 : 1));
-  if (!list.length) el.append(h('p.ec-note', { text: t('council.noCircles') }));
+  if (!list.length && circlesOf(s).length) el.append(h('p.ec-note', { text: t('council.noCircles') }));
   for (const c of list) {
     const lines = [main(t('council.circleLine', { name: circleCap(s, c), fam: famWord(c), pw: c.pw | 0 })),
       help(t('council.standingLine', { st: signed(c.st | 0), mood: moodWord(c.st) }))];
@@ -263,7 +263,7 @@ function lawsSub(el, ctx) {
       const g = h('div.ec-rchips', { style: { justifyContent: 'flex-start', flexWrap: 'wrap', gap: '6px', margin: '0 0 8px' } });
       for (const o of L.options) {
         if (o.id === L.cur) continue;
-        const b = h('button.ec-chip', { type: 'button', 'data-act': 'cou-opt', 'data-law': L.id, 'data-opt': o.id, text: o.name, style: { minHeight: '44px', minWidth: '44px', fontSize: '15px' } });
+        const b = h('button.ec-chip', { type: 'button', 'data-act': 'cou-opt', 'data-law': L.id, 'data-opt': o.id, text: o.name, style: { minHeight: '44px', minWidth: '44px', fontSize: 'var(--fs-2)' } });
         onTap(b, () => openPropose(ctx, L.id, o.id));
         g.append(b);
       }
