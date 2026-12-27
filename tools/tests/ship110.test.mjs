@@ -335,7 +335,7 @@ test('MODERN ships on, its switches are gone, and the Guide\'s links hold', () =
   assert.equal(FLAGS.MODERN, true); assert.equal(FLAGS.setModern, undefined); assert.equal(FLAGS.modernOn, undefined);
   const T = all('tech').map((t) => t.id); assert.equal(T[59], 'mixtures'); assert.deepEqual(T.slice(60), ['electricity', 'motors', 'growlamps', 'compressedair', 'refrigeration', 'automatic', 'chemistry', 'arcworks']);
   assert.ok(Object.keys(ELECTRIC).every((id) => structDef(id)));
-  for (const a of GUIDE.articles) for (const k of a.see || []) assert.ok(GUIDE.articles.some((q) => q.id === k) || def(k.split('.')[0], k.split('.')[1]), `${a.id} -> ${k}`);
+  for (const a of GUIDE.articles) for (const k of a.see || []) assert.ok(GUIDE.articles.some((q) => q.id === k) || def(k.split('.')[0].replace('research', 'tech'), k.split('.')[1]), `${a.id} -> ${k}`);
 });
 
 test('What is new: four cards each of v0.11.0 and v0.11.2', () => {
