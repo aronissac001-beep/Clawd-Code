@@ -704,6 +704,8 @@ export function mountShell(root, api) {
     if (y < k.top - M || x < k.left - M) return;
     cam.focus = ui.landscape ? { x: f.x + (x - k.left + M) / cam.zoom, y: f.y } : { x: f.x, y: f.y + (y - k.top + M) / cam.zoom };
   }
+  /** The drafted, or one of them, are selected: the next tap on the map is an order. */
+  const ordering = () => !!ui.sel && (ui.sel.kind === 'drafted' || (ui.sel.kind === 'colonist' && !!(s.col.find((c) => c.id === ui.sel.id) || {}).drafted));
   function updateSelOverlay() {
     const sel = ui.sel;
     if (sel && sel.kind !== 'colonist' && sel.x !== undefined) {
@@ -1281,7 +1283,7 @@ export function mountShell(root, api) {
     for (const ev of watch.poll()) onThreat(ev);
     ledger.check();
     try { cityLetters(s); } catch (_) { /* no city record */ }
-    letters.check(!ui.sheet && !ui.tool && !ledger.open && !ui.panel);
+    letters.check(!ui.sheet && !ui.tool && !ledger.open && !ui.panel && !ordering());   // a letter waits while the player gives orders: the tap meant for the ground would only close it
     if (prompts.open || !mapBusy('prompts')) prompts.check();
     showBackup();
     intros.check();

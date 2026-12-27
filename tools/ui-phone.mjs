@@ -826,7 +826,9 @@ async function runViewport(vp) {
     let d8 = '';
     // (one who can be drafted: on some random seeds a colonist is in a mood break by day 2, and the draft is refused)
     const col = await page.evaluate(() => (window.__ec.state.col.find((c) => !c.hp.dead && !c.hp.down && !c.breakState) || window.__ec.state.col.find((c) => !c.hp.dead && !c.hp.down)).id);
-    await page.evaluate(() => { const sh = window.__ecUI.shell; sh.closePeek(); });
+    // (a letter with a choice opens by itself within a second: it comes first, and is put away)
+    await page.evaluate(() => window.__ecUI.shell.closePeek()); await page.waitForTimeout(1200);
+    await page.evaluate(() => { const sh = window.__ecUI.shell; sh.ctx.closeSheet(); sh.closePeek(); });
     // the portrait on the rail; where the new shell's rail has folded it into "+N" (landscape), the colonist itself on
     // the map, as a player would select it
     // (the rail re-renders on the next frame once the letter has closed: wait for it)
