@@ -94,15 +94,15 @@ export function createWorldMap(host, realm, opts = {}) {
   const settings = () => { let s = null; try { s = opts.settings ? opts.settings() : null; } catch (_) { s = null; } return { reduceMotion: s ? !!s.reduceMotion : prefersReduced(), batterySaver: !!(s && s.batterySaver) }; };
 
   // ---- DOM ------------------------------------------------------------------------------------------
-  const root = h('div.ec-wmap', { 'data-wmap': readOnly ? 'view' : 'embark', style: { position: 'relative', display: 'flex', flexDirection: 'column', width: '100%', height: '100%', minHeight: '0', overflow: 'hidden', background: PAL.deep } });
-  const chipRow = h('div.ec-wmap-chips', { role: 'toolbar', 'aria-label': tx('worldmap.layers'), style: { display: 'flex', gap: '6px', padding: '4px 8px', overflowX: 'auto', overflowY: 'hidden', flex: 'none', scrollbarWidth: 'none', WebkitOverflowScrolling: 'touch' } });
-  const legend = h('div.ec-wmap-legend', { style: { display: 'flex', alignItems: 'center', gap: '8px', padding: '0 12px 4px', minHeight: '20px', flex: 'none', fontSize: 'var(--fs-1, 14px)', color: 'var(--dim, #d3c3a3)', overflowX: 'auto', overflowY: 'hidden', whiteSpace: 'nowrap', scrollbarWidth: 'none' } });
-  const stage = h('div.ec-wmap-stage', { style: { position: 'relative', flex: '1 1 auto', minHeight: '0', overflow: 'hidden', touchAction: 'none' } });
-  const cv = h('canvas.ec-wmap-cv', { tabindex: '0', role: 'application', 'aria-label': tx('worldmap.label'), style: { position: 'absolute', left: '0', top: '0', touchAction: 'none', imageRendering: 'pixelated', outline: 'none' } });
-  const live = h('div.ec-wmap-live', { 'aria-live': 'polite', style: { position: 'absolute', width: '1px', height: '1px', overflow: 'hidden', clipPath: 'inset(50%)', whiteSpace: 'nowrap' } });
-  const hint = h('div.ec-wmap-hint', { hidden: true, style: { position: 'absolute', top: '8px', left: '50%', transform: 'translateX(-50%)', padding: '4px 12px', borderRadius: 'var(--r-pill, 22px)', background: 'var(--glass, rgba(34,27,30,0.9))', border: '1px solid var(--line-soft, rgba(201,151,62,0.32))', color: 'var(--text, #f6ead2)', fontSize: 'var(--fs-1, 14px)', pointerEvents: 'none', whiteSpace: 'nowrap' } }, tx('worldmap.hint.loupe'));
-  const zoomBox = h('div.ec-wmap-zoom', { style: { position: 'absolute', left: '8px', bottom: '8px', display: 'flex', gap: '6px' } });
-  const zbtn = (act, text, label, fn) => onTap(h('button.ec-ibtn.ec-wmap-zb', { type: 'button', 'data-act': act, 'aria-label': label, style: { fontSize: 'var(--fs-3, 16px)', fontWeight: '650', width: act === 'wm-fit' ? '56px' : '44px', background: 'var(--panel, #2a2124)', opacity: '1' } }, text), fn);   // opaque: map markers never show through (H-play 9)
+  const root = h('div.ec-wmap', { 'data-wmap': readOnly ? 'view' : 'embark' });
+  const chipRow = h('div.ec-wmap-chips', { role: 'toolbar', 'aria-label': tx('worldmap.layers') });
+  const legend = h('div.ec-wmap-legend');
+  const stage = h('div.ec-wmap-stage', { style: { background: PAL.deep } });   // the open sea round the map
+  const cv = h('canvas.ec-wmap-cv', { tabindex: '0', role: 'application', 'aria-label': tx('worldmap.label') });
+  const live = h('div.ec-wmap-live', { 'aria-live': 'polite' });
+  const hint = h('div.ec-wmap-hint', { hidden: true }, tx('worldmap.hint.loupe'));
+  const zoomBox = h('div.ec-wmap-zoom');
+  const zbtn = (act, text, label, fn) => onTap(h('button.ec-ibtn.ec-wmap-zb', { type: 'button', 'data-act': act, 'aria-label': label }, text), fn);
   zoomBox.append(
     zbtn('wm-out', '-', tx('worldmap.zoomOut'), () => api.zoomOut()),
     zbtn('wm-fit', tx('worldmap.fit'), tx('worldmap.fitLabel'), () => api.fit()),
@@ -112,8 +112,7 @@ export function createWorldMap(host, realm, opts = {}) {
   // (it faded after two rows and read as cut off)
   const legMore = h('button.ec-wmap-more', { type: 'button', 'data-act': 'wm-legend-more', hidden: true, 'aria-expanded': 'false' }, tx('worldmap.legend.more'));
   onTap(legMore, () => { const open = !legend.classList.contains('open'); legend.classList.toggle('open', open); legMore.setAttribute('aria-expanded', open ? 'true' : 'false'); legMore.textContent = tx(open ? 'worldmap.legend.less' : 'worldmap.legend.more'); fadeLegend(); });
-  const legRow = h('div.ec-wmap-legrow', { style: { display: 'flex', alignItems: 'flex-start', flex: 'none', minWidth: '0' } }, legend, legMore);
-  legend.style.flex = '1 1 auto'; legend.style.minWidth = '0';
+  const legRow = h('div.ec-wmap-legrow', null, legend, legMore);
   if (opts.chips !== false) {
     if (opts.chipsInto) { chipRow.style.flex = '1 1 auto'; chipRow.style.minWidth = '0'; chipRow.style.padding = '0 4px'; opts.chipsInto.append(chipRow); root.append(legRow); }
     else root.append(chipRow, legRow);
@@ -454,9 +453,7 @@ export function createWorldMap(host, realm, opts = {}) {
     requestAnimationFrame(fadeLegend);   // once laid out (the sheet may still be opening)
   }
   for (const id of LAYER_IDS) {
-    const b = onTap(h('button.ec-wmap-chip', { type: 'button', 'data-act': 'wm-layer-' + id, 'data-layer': id, 'aria-pressed': 'false',
-      style: { flex: 'none', minWidth: '44px', height: '44px', padding: '0 12px', fontSize: 'var(--fs-2, 15px)', fontWeight: '600', whiteSpace: 'nowrap' } },
-    tx('worldmap.layer.' + id)), () => api.setLayer(id));
+    const b = onTap(h('button.ec-wmap-chip', { type: 'button', 'data-act': 'wm-layer-' + id, 'data-layer': id, 'aria-pressed': 'false' }, tx('worldmap.layer.' + id)), () => api.setLayer(id));
     chips[id] = b; chipRow.append(b);
   }
   function paintChips() {

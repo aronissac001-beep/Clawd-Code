@@ -17,7 +17,8 @@
 // the hold keeps, their faithful, tenets, shrine and yearly rite, and how many conversion talks there have been.
 // t-keys: hold.tab.* hold.intro.* hold.seg.* holdui.noHall.*
 import { h, onTap, icon } from './kit.js';
-import { tiles, secHead, irow, empty } from './widgets.js';
+import { tiles, secHead, irow, empty, openGuideAt } from './widgets.js';
+import { eraLine } from './era.js';
 import { knownDeposits, openMinerals } from './ores.js';   // v0.9.8 ORE
 import { itemThumb } from './thumbs.js';
 import { itemValue, itemUse } from './iteminfo.js';
@@ -163,6 +164,8 @@ function overviewTab(el, ctx) {
     for (const st of steps) el.append(line(st.text, 'hold-step', () => { ctx.closeSheet(); ctx.runStep(st); }));
   }
   tierBlock(el, ctx);
+  // the hold's age and what brings the next (js/game/colony/era.js); a tap opens the Guide's page on the ages
+  el.append(line(eraLine(), 'hold-age', () => openGuideAt('rule.ages')));
   if (S2) {
     let offs = [];
     try { offs = officesView(s); } catch (_) { offs = []; }

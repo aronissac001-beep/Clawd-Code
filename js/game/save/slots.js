@@ -91,6 +91,7 @@ import { snapshot, peekEntities, isDeep } from './colonysave.js';
 import { encodePristine, decodePristine, pristineMatches, pristineOf, regeneratePristine, readPristineHeader, MISSING_TEXT } from './pristine.js';
 import { STATE_VERSION, normDifficulty } from '../core/schema.js';
 import { dayOf, yearOf, dayOfSeason, dateText, hourOf } from '../core/time.js';
+import { eraOf } from '../colony/era.js';
 import { normalizeSettings, checkSettingsPatch } from './settings.js';
 
 export const MAX_COLONIES = 8;
@@ -213,7 +214,7 @@ export function cardOf(s, extra = {}) {
     tier: s.colony.tier, pop: s.col.length, storyteller: s.colony.storyteller, difficulty: normDifficulty(s.colony.difficulty, s.colony.iron),
     fallen: s.colony.fallen === true, fallenAt: s.colony.fallen === true && Number.isInteger(s.colony.fallenAt) ? s.colony.fallenAt : null,
     d: s.d || 1, deepest: deepestOf(s),
-    hour: hourOf(s.tick), sky: skyOf(s),
+    hour: hourOf(s.tick), sky: skyOf(s), era: eraOf(s),
     ...(s.realm && Number.isInteger(s.realm.wid) ? { wid: s.realm.wid >>> 0, rx: s.realm.rx | 0, ry: s.realm.ry | 0 } : {}),
     ...(Number.isInteger(s.cityId) ? { city: s.cityId >>> 0, district: (s.districtId | 0) & 0xffff } : {}),
     lastPlayed: now(), ...extra,

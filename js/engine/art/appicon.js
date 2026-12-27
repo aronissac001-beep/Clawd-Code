@@ -1,13 +1,14 @@
 // The colony's app icons (owner D; docs/ART-STYLE.md): the Embercrown crest, a gold crown with the
-// Hearth flame rising out of it, as 32 x 32 pixel art on a dithered ember glow. tools/make-icons.mjs
+// Hearth flame rising out of it, as 32 x 32 pixel art on the flat rings of a dusk sky (the title's colours). tools/make-icons.mjs
 // renders it to icons/ at whole-number scales (the crest at 4x in 192 and 180, 12x in 512, 9x inside
-// the maskable 512's safe circle; the field at the same scale). Colours come from palette.js only.
+// the maskable 512's safe circle; the field at the same scale). Colours come from palette.js and kindled.js (its dusk).
 // Browser only (canvases); nothing runs at import.
 //   drawAppIcon(size, maskable)  a size x size canvas
 //   paintCrest(p, ox, oy)        the 32 x 32 crest into a Px painter at (ox, oy) (title, contact sheet)
-//   paintField(p, n)             the n x n background glow
+//   paintField(p, n)             the n x n background
 
-import { PAL, dith } from './palette.js';
+import { PAL } from './palette.js';
+import { KPAL as K, KIN } from './kindled.js';
 import { Px } from './pixel.js';
 
 /** Fill a polygon (native px vertices) with colour c, or with fn(x, y) -> colour. */
@@ -25,14 +26,12 @@ function poly(p, pts, c) {
   }
 }
 
-/** The background: a warm glow low in the middle fading to night at the edges, in dithered steps. */
+/** The background: flat rings of dusk round the flame, the lightest in the middle. */
 export function paintField(p, n) {
-  const cx = n / 2, cy = n * 0.5;
+  const rings = [K.plum1, KIN.duskstone[1], K.plum0, KIN.duskstone[0], K.night];
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
-    const dx = (x + 0.5 - cx) / n, dy = (y + 0.5 - cy) / n, d = Math.sqrt(dx * dx + dy * dy) * 2.2; // 0 centre .. ~1.6 corner
-    const steps = [PAL.ember0, PAL.plum0, PAL.night, PAL.ink];
-    const f = Math.min(2.999, d * 2.2), k = Math.floor(f), t = f - k;
-    p.px(x, y, dith(x, y, Math.round(t * 16)) ? steps[Math.min(3, k + 1)] : steps[k]);
+    const dx = (x + 0.5) / n - 0.5, dy = (y + 0.5) / n - 0.4, d = Math.sqrt(dx * dx + dy * dy);
+    p.px(x, y, rings[d < 0.2 ? 0 : d < 0.32 ? 1 : d < 0.44 ? 2 : d < 0.57 ? 3 : 4]);
   }
 }
 
@@ -47,7 +46,7 @@ export function paintCrest(p0, ox = 0, oy = 0) {
   flame(16, 11, 3, PAL.flame);
   // the crown: two tall side points and a small middle one; gold ramp lit from the left
   const crown = [3.5, 7, 10.5, 15, 16, 12, 21.5, 15, 28.5, 7, 26, 22, 6, 22];
-  poly(p, crown, (x, y) => (x < 8 ? PAL.flame : x < 22 ? PAL.gold : x === 22 && dith(x, y, 8) ? PAL.gold : PAL.tan));
+  poly(p, crown, (x, y) => (x < 8 ? PAL.flame : x < 23 ? PAL.gold : PAL.tan));
   // the band, its rivets and the jewels
   p.rect(5, 21, 22, 5, PAL.gold); p.hl(5, 21, 22, PAL.flame); p.hl(5, 25, 22, PAL.umber3); p.vl(26, 21, 5, PAL.umber3); p.vl(5, 21, 5, PAL.flame);
   p.rect(14, 22, 4, 3, PAL.danger); p.px(14, 22, PAL.peach); p.px(17, 24, PAL.ember0);

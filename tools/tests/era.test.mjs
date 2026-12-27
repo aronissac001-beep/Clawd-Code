@@ -6,6 +6,9 @@ import { all } from '../../js/game/core/content.js';
 import { stateHash } from '../../js/game/core/state.js';
 import { grantTech } from '../../js/game/colony/research.js';
 import { eraOf, ERA_IDS, ERA_NEED } from '../../js/game/colony/era.js';
+import { cardOf } from '../../js/game/save/slots.js';
+import { showTitleEra, TITLE_ERA } from '../../js/ui/era.js';
+import { titleSceneOfCard } from '../../js/engine/art/title.js';
 
 installSim({ stage: '2' });
 const hold = () => foundColony({ seed: 7 });
@@ -36,4 +39,15 @@ test('reading the age changes nothing in the hold', () => {
   const s = know(hold(), 'smithing'), a = stateHash(s);
   for (let k = 0; k < 3; k++) eraOf(s);
   assert.equal(stateHash(s), a);
+});
+
+test('the save list knows a hold\'s age, and the title stands in it; without one it is the crown\'s', () => {
+  const s = know(hold(), 'smithing'), a = stateHash(s), card = cardOf(s);
+  assert.equal(card.era, 2);
+  assert.equal(stateHash(s), a, 'the summary writes nothing into the hold');
+  assert.equal(JSON.parse(JSON.stringify(card)).era, 2);
+  assert.equal(showTitleEra(card), 2);
+  assert.equal(titleSceneOfCard(card).era, 2);
+  assert.equal(TITLE_ERA, 3);
+  for (const old of [null, {}, { era: 9 }, { era: 'steam' }]) assert.equal(showTitleEra(old), TITLE_ERA);   // no hold yet, or a card from before v0.12.0
 });

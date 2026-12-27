@@ -30,7 +30,6 @@ import { mountTitle, unmountTitle } from './front.js';
 import { mountShell } from './shell.js';
 import { emulateInsets } from './layout.js';
 import { installFrame } from './frame.js';
-import { syncEra } from './era.js';
 import { t } from './strings.js';
 import { foundColonyAsync } from './regioncard.js';
 import { HOLD_SIZE_ROWS } from '../data/worldgen.js';
@@ -229,7 +228,6 @@ export function showTitle(view) {
   if (ui.shell) { ui.shell.destroy(); ui.shell = null; }
   stopHost();
   app.s = null;
-  syncEra(null);   // the title stands in one age (js/ui/era.js TITLE_ERA)
   const root = document.getElementById('title') || document.getElementById('screens');
   root.hidden = false;
   ui.title = mountTitle(root, titleApi(), { view });

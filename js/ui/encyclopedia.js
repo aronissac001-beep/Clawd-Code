@@ -33,6 +33,7 @@ import { mechGuideArt } from './mechui.js';   // v0.10.1 MUI
 import { flowGuideArt } from './flowui.js';   // v0.10.2 FUI
 import { alchGuideArt, guideMixRows } from './alchui.js';   // v0.10.3 AUI
 import { modernGuideArt } from './modernui.js';   // v0.11.0 MUI
+import { agesArt } from './era.js';
 import { WHATSNEW_TEXT, CITYNEW_TEXT } from '../data/text/help.js';
 
 const LS_KEY = 'ec2.guide';
@@ -238,6 +239,7 @@ function articleView(el, e, idx, nav) {
   { let fa = null; try { fa = flowGuideArt(e.id) || alchGuideArt(e.id) || modernGuideArt(e.id); } catch (_) { fa = null; } if (fa) art.append(fa); }   // v0.10.2 FUI, v0.10.3 AUI
   if (e.id === 'rule.ores') art.append(oreKeyGrid());   // v0.9.8 ORE: the key, in the rock's own art
   if (e.id === 'rule.new') art.append(newsPage());
+  if (e.id === 'rule.ages') art.querySelector('.ec-gd-p').after(agesArt());
   if (e.facts.length) {
     art.append(h('h3.ec-sub', { text: t('guide.facts') }));
     const grid = h('dl.ec-gd-facts');

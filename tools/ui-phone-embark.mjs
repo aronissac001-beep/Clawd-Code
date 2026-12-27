@@ -164,7 +164,7 @@ async function runVp(browser, srv, which, vp) {
           const ds = c.dataset;
           const same = +ds.rx === rx && +ds.ry === ry && ds.biome === fx.biome && +ds.temp === fx.temp && +ds.amp === fx.amp && +ds.rain === fx.rain && +ds.river === fx.river
             && (ds.lake === '1') === fx.lake && ds.geo === fx.geo && +ds.taint === fx.taint && +ds.wild === fx.wild && (ds.sea === '1') === fx.sea;
-          const need = [fx.name, `(${rx}, ${ry})`, fx.desc, ...(fx.sea ? [] : [`Taint ${fx.taint} of 255`, `Wildness ${fx.wild} of 255`, `Rainfall ${fx.rain} of 255`, ...(fx.lean ? [fx.lean] : [])])];
+          const need = [fx.name, `At ${rx}, ${ry}`, fx.desc, ...(fx.sea ? [] : [`Taint ${fx.taint} of 255`, `Wildness ${fx.wild} of 255`, `Rainfall ${fx.rain} of 255`, ...(fx.lean ? [fx.lean] : [])])];
           const lost = need.filter((x) => !text.includes(x));
           if (!same || lost.length) bad.push(`(${rx}, ${ry}) data ${same}, words missing [${lost.join(' | ')}]`);
         }

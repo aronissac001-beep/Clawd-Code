@@ -143,6 +143,7 @@ function mapTab(el, ctx, showSite) {
   };
   const mark = (rx, ry) => { mem.select = { rx, ry }; liveMap.select(rx, ry, { reveal: false }); liveMap.setMatches(rx === home.rx && ry === home.ry ? [] : [{ rx, ry }]); say(rx, ry); };
   liveMap = createWorldMap(host, realm, { atlas: keptAtlas(realm), readOnly: true, home, chips: true, settings: () => (ctx.settings ? ctx.settings() : {}), onPeek: (rx, ry) => mark(rx, ry) });
+  if (document.body.classList.contains('land')) liveMap.setInset({ l: 140 });   // sideways the legend stands on the left (style.css): the map fits beside it
   // C1.7: the hosts someone has seen, as tokens on the road still ahead of them (none before they are seen)
   let hosts = { pins: [], routes: [] };
   try { hosts = roadMarks(s); } catch (_) { hosts = { pins: [], routes: [] }; }
