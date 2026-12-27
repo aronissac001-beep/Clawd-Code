@@ -1,7 +1,7 @@
 // What to do next. Everything somebody could do is given a score from their needs, duty, orders,
 // friends, grudges and fears, weighed by who they are. Each points at the memories behind it.
 import { prune, unplug } from './growth.ts';
-import { mate } from './sides.ts';
+import { foes, mate } from './sides.ts';
 import { chant, scour } from './rites.ts';
 import { barter, swag } from './pirates.ts';
 import { locked } from './locked.ts';
@@ -76,7 +76,8 @@ function danger(m: Mind, add: Add, need: Need) {
   if (((here && !sealed) || fire || bare) && !stay) add({ id: 'flee', name: 'Get out of here', score: fire && fighting ? 30 : bare && m.goal?.id.startsWith('breach') && m.f.hp < 2 ? 40 : 128, why: fire ? 'it is burning' : 'there is no air', cites: [here ?? m.mem.of('fire', 20)[0] ?? need('in danger')], kind: 'safety', urgent: true, run: (m) => part(m, 'Run for it', flee(m)), cool: 1 });
   // Nobody has to be told twice about the crystal, unless they are at the controls and think they can still stop it.
   const boom = m.mem.has('machine', '', 'crystal', 0); if (boom?.s === 'going' && m.now - boom.t < 45 && !m.goal?.id.startsWith('coolcrystal') && hazard(m)) add({ id: 'run', name: 'Get away from the crystal', score: 127, why: 'it is about to go', cites: [boom], kind: 'safety', urgent: true, run: (m) => part(m, 'Run for it', clearOut(m)), cool: 1 });
-  if (m.f.foe && !mate(m, m.f.foe) && !m.mem.has('undead', m.f.foe, '', 5)) {
+  const slip = !!m.f.foe && foes(m).some((q) => !!q.tough) && (m.crew.find((c) => c.n === m.f.foe)?.j ?? '') !== '' && /Security|Warden|Detective|Salvage/.test(m.crew.find((c) => c.n === m.f.foe)!.j); // a stray round, with that thing in the room
+  if (m.f.foe && !slip && !mate(m, m.f.foe) && !m.mem.has('undead', m.f.foe, '', 5)) {
     const w = m.mem.has('attack', m.f.foe, '', 20), o = m.mem.of_(m.f.foe), armed = has(m, /^Stunbaton|^Weapon/), nerve = t.bravery * 0.6 + t.temper * 0.4 + (armed ? 22 : 0) + (/Security|Warden/.test(m.body.job) ? 30 : 0) - m.f.hp * 16 - o.fear * 0.25 - (m.caretaker ? 200 : 0);
     if (nerve > 52) add({ id: `fight:${m.f.foe}`, name: `Fight ${m.f.foe} off`, score: 105, why: `${m.f.foe} attacked them`, cites: [w], kind: 'safety', urgent: true, run: (m) => part(m, 'Fight back', fight(m, w?.who ?? '')), cool: 3 });
     else add({ id: 'escape', name: `Get away from ${m.f.foe}`, score: 106, why: `${m.f.foe} attacked them`, cites: [w], kind: 'safety', urgent: true, run: (m) => part(m, 'Get away', flee(m, true)), cool: 6 });

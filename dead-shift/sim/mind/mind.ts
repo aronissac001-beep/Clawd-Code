@@ -1,6 +1,6 @@
 // One bot's mind: senses in, memory, needs, a choice of what to do, a plan to do it, and
 // reflexes that interrupt all of that. It can reach nothing but its Body (see types.ts).
-import { hostile } from './sides.ts';
+import { hostile, ready } from './sides.ts';
 import { PROTOS, isSolid } from '../content.ts';
 import rules from '../../content/ours/round.json' with { type: 'json' };
 import { wallKindOf } from '../map.ts';
@@ -138,7 +138,7 @@ export class Mind {
     for (const id of p.gone) { const t = m.things.get(id); if (t && !PROTOS[t.p]?.item) this.way.forget(Math.floor(t.y) * this.plan.w + Math.floor(t.x)); m.lose(id); }
     for (const t of p.tiles) this.fabric(t);
     this.way.hot.clear(); this.way.thin.clear(); for (const q of ['fire', 'heat', 'noair', 'breach']) for (const f of this.mem.of(q, q === 'fire' ? 30 : 25)) if (f.area && this.now - f.t < (q === 'fire' || q === 'heat' ? 120 : 540)) (q === 'noair' && (f.s === 'thin' || (!this.plan.maint(f.area) && (this.now - f.t > 120 || (!f.s && f.src !== 'felt')))) ? this.way.thin : this.way.hot).add(this.plan.map.areas.findIndex((a) => a.id === f.area) + 1);
-    if (!carries(this, /^Weapon(Rifle|Shotgun|Laser)/)) for (const f of this.mem.of('beast', 40)) if (f.area && f.s !== 'dead' && /^(dragon|ratKing|bear)$/.test(f.who) && this.now - f.t < 150) this.way.hot.add(this.plan.map.areas.findIndex((a) => a.id === f.area) + 1);
+    if (!ready(this)) for (const f of this.mem.of('beast', 40)) if (f.area && f.s !== 'dead' && /^(dragon|ratKing|bear)$/.test(f.who) && this.now - f.t < 150) this.way.hot.add(this.plan.map.areas.findIndex((a) => a.id === f.area) + 1);
     if (p.fire.length) { for (const k of p.fire) for (const o of [0, 1, -1, this.plan.w, -this.plan.w]) this.way.hazard.set(k + o, this.now + 9); const k = p.fire[0], fx = (k % this.plan.w) + 0.5, fy = Math.floor(k / this.plan.w) + 0.5, f = m.note('fire', { x: fx, y: fy, area: this.placeOf(fx, fy), src: 'saw', v: p.fire.length }); if (f.n === 1) this.shock(25); }
     else { const f = m.of('fire', 1).find((q) => q.area === this.area && this.now - q.t > 6); if (f && Math.hypot(f.x - x, f.y - y) < 6 && this.lit) m.drop(f); }
     for (const e of p.events) {
@@ -232,11 +232,11 @@ export class Mind {
   // ---- choosing ----------------------------------------------------------------------
   private think() {
     if (!this.f.zombie) pipeUp(this);
-    if (this.task && this.t % 40 < 20 && this.stress < 40) return; // busy people look up less often
+    if (this.task && this.t % 40 < 20 && this.stress < 40 && !this.beasts.some((b) => b.wild && !b.dead)) return; // busy people look up less often
     const list = goals(this); if (!list.length) return; const cur = this.goal; for (const g of list) if (!g.urgent) g.score += this.r.range(-2, 2) * (1.2 - this.trait('competence') / 100);
     list.sort((a, b) => b.score - a.score); this.lastGoals = list.slice(0, 6).map((g) => [g.name, Math.round(g.score)]);
     const best = list[0], same = cur && list.find((g) => g.id === cur.id); if (same) cur!.score = same.score; else if (cur) cur.score *= 0.985;
-    if (cur && (best.id === cur.id || (best.score < cur.score * 1.2 + 8 && !(best.id === 'flee' && cur.score < 110)))) return;
+    if (cur && (best.id === cur.id || (best.score < cur.score * 1.2 + 8 && !((best.id === 'flee' || /^dead:(fight|run)$/.test(best.id)) && cur.score < 110)))) return;
     if (best.score < 12) return; this.start(best);
   }
   start(g: Goal) {

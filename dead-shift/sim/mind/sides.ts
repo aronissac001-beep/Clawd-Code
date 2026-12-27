@@ -41,6 +41,20 @@ function* rearm(m: Mind): Task {
 }
 export const armed = (m: Mind) => has(m, /^Weapon/, GUN) || has(m, BLADE);
 
+/** Those whose job it is to go towards the noise. */
+const keeper = (m: Mind) => GUARDED.test(m.body.job) || m.body.job === 'SalvageSpecialist';
+/** Ready to walk into the room with something large in it. */
+export const ready = (m: Mind) => keeper(m) && heavy(m);
+/** The newest word of anything that has to be hunted, however sure the one who said it was. */
+const trail = (m: Mind, big = false) => m.mem.of('beast', 20).filter((f) => f.s !== 'dead' && f.area && (BIG.test(f.who) || (!big && PACK.test(f.who))) && m.now - f.t < 420).sort((a, b) => b.t - a.t)[0];
+/** Follows the reports from room to room, and looks around where they run out. */
+function* track(m: Mind): Task {
+  const been = new Map<string, number>(); for (let i = 0, blank = 0; i < 9 && blank < 4; i++) {
+    const f = trail(m), fresh = f && f.t > (been.get(f.area) ?? -1), next = fresh ? f.area : m.plan.next(m.area).filter((a) => !been.has(a) && m.way.enters(a) && !/^(engine|crystal|solar|pod|rock)/.test(a)).sort((a, b) => +m.plan.maint(b) - +m.plan.maint(a))[0]; if (!next) break; if (!fresh) blank++;
+    const eyes = fresh && f.src === 'saw' && !m.plan.maint(next); if (!(yield* eyes ? go(m, f.x, f.y, 3, true) : goTo(m, next, true)) && !f) break; been.set(next, m.now); m.look(); if (foes(m).length) return true; if (f && f.area === next && m.now - f.t > 6) m.mem.drop(f);
+  } return true;
+}
+
 export function sides(m: Mind, add: Offer) {
   const s = m.orders?.side; if (m.caretaker) { living(m, add); return; }
   if (s && m.now - m.checked > 6) { m.checked = m.now; m.orders = m.body.orders(); }
@@ -120,9 +134,9 @@ function tear(m: Mind, add: Offer, guard: boolean) {
 }
 /** What to do about somebody who should be lying down, or something that should not be here. */
 function living(m: Mind, add: Offer) {
-  const close = foes(m), t = m.nature.trait, guard = GUARDED.test(m.body.job) || m.body.job === 'SalvageSpecialist';
+  const close = foes(m), t = m.nature.trait, guard = keeper(m);
   if (close.length && !m.body.kind) {
-    const p = close[0], small = (p.tough ?? 999) <= 200 && !BIG.test(p.kind ?? ''), f = m.mem.has(p.tough ? 'beast' : 'undead', p.tough ? p.kind : p.name, '', 1), friends = m.here.filter((q) => !q.zombie && !q.down && !q.dead).length, nerve = t.bravery * 0.5 + (armed(m) ? 24 : -10) + (guard ? 34 : 0) + Math.min(5, friends) * (p.tough ? 9 : 5) - (small ? Math.min(5, close.length) * 6 : close.length * 13) - m.f.hp * 17 - (m.caretaker ? 200 : 0) + (p.out ? 30 : 0) + (p.tough ? 18 - Math.min(60, p.tough / 8) : 0) + (p.tough && near(m, p) < 1.6 ? (small ? 26 : 8) : 0) + ((p.tough ?? 0) >= 300 ? (heavy(m) ? 34 : guard ? -14 : -45) : 0);
+    const p = close[0], small = (p.tough ?? 999) <= 200 && !BIG.test(p.kind ?? ''), f = m.mem.has(p.tough ? 'beast' : 'undead', p.tough ? p.kind : p.name, '', 1), friends = m.here.filter((q) => !q.zombie && !q.down && !q.dead).length, nerve = t.bravery * 0.5 + (armed(m) ? 24 : -10) + (guard ? 34 : 0) + Math.min(5, friends) * (p.tough ? 9 : 5) - (small ? Math.min(5, close.length) * 6 : close.length * 13) - m.f.hp * 17 - (m.caretaker ? 200 : 0) + (p.out ? 30 : 0) + (p.tough ? 18 - Math.min(60, p.tough / 8) : 0) + (p.tough && near(m, p) < 1.6 ? (small ? 26 : 8) : 0) + ((p.tough ?? 0) >= 300 ? (heavy(m) ? 34 : guard ? -14 : -45) : 0) + ((p.tough ?? 0) > 200 || !p.tough || small ? 0 : (near(m, p) < 2 ? 16 : 0) + (friends > 1 ? 12 : 0) + 0) + (guard && heavy(m) && (p.tough ?? 0) > 150 && !PACK.test(p.kind ?? '') ? 20 + (near(m, p) > 3 ? 22 : 0) : 0);
     if (nerve > 34 && !m.f.cuffed) add({ id: 'dead:fight', name: p.tough ? `Fight the ${p.what}` : `Put ${p.name} down`, about: 'nobody', score: 118, why: p.kind === 'pirate' ? 'they are robbing the station' : /^(operative|cyborg)$/.test(p.kind ?? '') ? 'they came to kill everybody' : /^(cultist|heretic)$/.test(p.kind ?? '') ? 'they are not themselves any more' : p.tough ? 'it bites' : 'the dead are walking', cites: [f], kind: 'safety', urgent: true, run: (m) => part(m, 'Put them down', battle(m)), cool: 1 });
     else if (near(m, p) < 8) add({ id: 'dead:run', name: p.tough ? `Get away from the ${p.what}` : 'Get away from the dead', about: 'nobody', score: 119, why: p.kind === 'pirate' ? 'they are robbing the station' : /^(operative|cyborg)$/.test(p.kind ?? '') ? 'they came to kill everybody' : /^(cultist|heretic)$/.test(p.kind ?? '') ? 'they are not themselves any more' : p.tough ? 'it bites' : 'the dead are walking', cites: [f], kind: 'safety', urgent: true, run: (m) => part(m, 'Run for it', escape(m)), cool: 1 }); return;
   }
@@ -131,6 +145,7 @@ function living(m: Mind, add: Offer) {
   const mine = kit(m).find((i) => LETHAL.test(i.p) && GUN(i)); if (mine && guard && (mine.v < 4 || (PROTOS[mine.p]?.gun?.mags && !spare(m)))) add({ id: 'beast:ammo', name: mine.v < 4 ? 'Reload' : 'Find a spare magazine', about: 'nobody', score: mine.v < 1 ? 98 : 60, why: 'an empty gun is a club', cites: [known], urgent: mine.v < 1, run: (m) => part(m, 'Rearm', rearm(m)), cool: 25 });
   const huge = m.mem.of('beast', 45).find((f) => BIG.test(f.who) && f.s !== 'dead' && m.now - f.t < 240) ?? m.mem.has('event', '', 'rift', 0) ?? (guard ? m.mem.of('beast', 45).find((f) => PACK.test(f.who) && f.s !== 'dead' && m.now - f.t < 500) : undefined); if (huge && !heavy(m) && (guard || /^Captain$/.test(m.body.job))) add({ id: 'beast:gun', name: 'Get a real gun', about: 'nobody', score: 99, why: 'nothing smaller will do', cites: [huge], urgent: true, run: (m) => part(m, 'Get a real gun', issue(m)), cool: 25 });
   if (!armed(m) && !m.nature.has('gentle')) add({ id: 'dead:arm', name: 'Find something to fight with', about: 'nobody', score: (dead ? 71 : 58) + (guard ? 12 : 0), why, cites: [known], kind: 'safety', run: (m) => part(m, 'Find a weapon', (function* (): Task { const i = yield* fetch(m, BLADE, 'something heavy'); return !!i && (yield* stow(m, false)); })()), cool: 90 });
+  const big = trail(m); if (big && guard && m.f.hp < 2 && (!BIG.test(big.who) || heavy(m))) { add({ id: 'dead:track', name: `Hunt the ${big.what}`, about: 'nobody', score: 95, why: 'somebody has to', urgent: true, cites: [big], run: (m) => part(m, 'Hunt it down', track(m)), cool: 5 }); return; }
   if (guard && known.area && m.f.hp < 2 && (!BIG.test(known.who) || heavy(m) || dead)) add({ id: `dead:hunt:${known.area}`, name: dead ? 'Hunt the dead' : `Hunt the ${known.what}`, about: 'nobody', score: dead ? 90 : 84, why: 'somebody has to', urgent: PACK.test(known.who), cites: [known], run: (m) => part(m, 'Hunt it down', (function* (): Task { if (!(yield* goTo(m, known.area, true))) return false; m.look(); if (!foes(m).length) { m.mem.drop(known); for (const a of m.plan.next(known.area).filter((q) => m.way.enters(q)).slice(0, 3)) { if (foes(m).length || !(yield* goTo(m, a, true))) break; m.look(); } } return true; })()), cool: 15 });
 }
 /** Whoever can open the armoury empties it for the others; whoever cannot waits where it is handed out. */
@@ -142,28 +157,35 @@ export function* issue(m: Mind): Task {
 }
 /** Nobody goes after something that size alone if they can help it. */
 function* muster(m: Mind): Task { for (let i = 0; i < 12; i++) { m.look(); if (foes(m).length || m.here.filter((p) => !p.down && GUARDED.test(p.job)).length >= 2) break; yield* pause(m, 2); } return true; }
+/** Where to back off to: open floor a few steps away, further from it than here, with a way there that does not go past it. */
+function room(m: Mind, p: { x: number; y: number }): [number, number] | null {
+  let best: [number, number] | null = null, top = near(m, p) + 0.8; for (let i = 0; i < 16; i++) for (const r of [2.5, 4.5]) {
+    const a = (i * Math.PI) / 8, x = m.f.x + Math.cos(a) * r, y = m.f.y + Math.sin(a) * r, k = Math.floor(y) * m.plan.w + Math.floor(x); if (!m.way.clear(m.f.x, m.f.y, x, y) || !m.plan.base[k] || m.plan.base[k] === 3 || m.way.risky(k, m.now)) continue;
+    const mid = Math.hypot(m.f.x + Math.cos(a) * 0.8 - p.x, m.f.y + Math.sin(a) * 0.8 - p.y), v = Math.hypot(x - p.x, y - p.y) + (mid < near(m, p) ? -3 : 0); if (v > top) { top = v; best = [Math.floor(x) + 0.5, Math.floor(y) + 0.5]; }
+  } return best;
+}
 export function* battle(m: Mind): Task {
-  let g = (yield* hold(m, LETHAL, LOADED)) ?? (yield* hold(m, LETHAL, GUN)) ?? (yield* hold(m, /^Weapon/, GUN)); const w = g ?? (yield* hold(m, BLADE)); if (!w) yield* free(m); if (w && !w.on && PROTOS[w.p]?.lit) { m.body.act({ t: 'use' }); yield 5; } let dry = 0;
-  for (let i = 0; i < 40; i++) {
+  let g = (yield* hold(m, LETHAL, LOADED)) ?? (yield* hold(m, LETHAL, GUN)) ?? (yield* hold(m, /^Weapon/, GUN)); const w = g ?? (yield* hold(m, BLADE)); if (!w) yield* free(m); if (w && !w.on && PROTOS[w.p]?.lit) { m.body.act({ t: 'use' }); yield 5; } let dry = 0, blind = 0, shy = 0;
+  for (let i = 0; i < 60; i++) {
     m.look(); const p = foes(m)[0]; if (!p || m.f.hp >= 3) break; const d = near(m, p);
-    if (g) { m.f = m.body.feel(); const said = m.toast; if (m.now - m.toastAt < 2 && /empty|flat/.test(said) && (yield* reload(m, g))) { m.toastAt = -99; dry = 0; continue; } if (m.now - m.toastAt < 2 && /empty|flat/.test(said) && ++dry > 1) { yield* stow(m, false); g = null; yield* hold(m, BLADE); continue; } if (d > 7) { yield* go(m, p.x, p.y, 5, true); continue; } const now = active(m); if (now?.id === g.id && now.v < 1 && spare(m) && d > 2) { if (yield* reload(m, g)) continue; } }
-    if (g && (p.tough ?? 0) >= 100 && d < 3.2 && !p.out) { const k = 3 / Math.max(0.4, d); if (yield* go(m, m.f.x + (m.f.x - p.x) * k * 0.6, m.f.y + (m.f.y - p.y) * k * 0.6, 0.6, true)) m.look(); }
+    if (g) { m.f = m.body.feel(); const said = m.toast; if (m.now - m.toastAt < 2 && /empty|flat/.test(said) && (yield* reload(m, g))) { m.toastAt = -99; dry = 0; continue; } if (m.now - m.toastAt < 2 && /empty|flat/.test(said) && ++dry > 1) { yield* stow(m, false); g = null; yield* hold(m, BLADE); continue; } if (d > 1.6 && blind < 6 && !m.way.clear(m.f.x, m.f.y, p.x, p.y)) { blind++; if (!(yield* go(m, p.x, p.y, Math.max(1.5, d - 1.7), true))) yield 6; continue; } blind = 0; if (d > 7) { yield* go(m, p.x, p.y, 5, true); continue; } const now = active(m); if (now?.id === g.id && now.v < 1 && spare(m) && d > 2) { if (yield* reload(m, g)) continue; } }
+    if (g && (p.tough ?? 0) >= 100 && d < 3 && !p.out && shy < 5) { shy++; const to = room(m, p); if (to && (yield* go(m, to[0], to[1], 0.6, true))) { m.look(); if (foes(m)[0] && near(m, foes(m)[0]) > 2.2) shy = 0; } } else if (d < 3) shy = d < 1.8 && !(i % 3) ? 0 : shy;
     if (!g && d > 1.3) { yield* go(m, p.x, p.y, 1.1, true); continue; }
-    if (g && inWay(m, p)) { const s = (m.t >> 5) & 1 ? 1.2 : -1.2; if (!(yield* go(m, m.f.x - ((p.y - m.f.y) / d) * s, m.f.y + ((p.x - m.f.x) / d) * s, 0.5, true))) yield 8; continue; }
+    if (g && inWay(m, p)) { const s = (m.t >> 5) & 1 ? 1.2 : -1.2; if (!(yield* go(m, m.f.x - ((p.y - m.f.y) / d) * s, m.f.y + ((p.x - m.f.x) / d) * s, 0.5, true)) && !(yield* go(m, m.f.x + ((p.x - m.f.x) / d) * 1.3, m.f.y + ((p.y - m.f.y) / d) * 1.3, 0.5, true))) yield 8; continue; }
     m.body.act({ t: 'hit', id: p.id, x: p.x + m.r.range(-0.15, 0.15), y: p.y + m.r.range(-0.15, 0.15) }); yield 10 + m.r.int(5);
   }
   m.f = m.body.feel(); const h = active(m); if (h?.on && PROTOS[h.p]?.lit) { m.body.act({ t: 'use' }); yield 3; } return true;
 }
 /** A full magazine into the gun in hand, if they carry one that fits. */
 /** Somebody of their own in the line of fire. */
-const inWay = (m: Mind, p: Foe) => { const dx = p.x - m.f.x, dy = p.y - m.f.y, d = Math.hypot(dx, dy) || 1, bad = new Set(foes(m).map((q) => q.id)); return m.here.some((q) => { if (q.id === p.id || q.dead || q.down || bad.has(q.id)) return false; const a = ((q.x - m.f.x) * dx + (q.y - m.f.y) * dy) / d; return a > 0.3 && a < d + 1.5 && Math.abs(((q.x - m.f.x) * dy - (q.y - m.f.y) * dx) / d) < 0.55; }); };
+const inWay = (m: Mind, p: Foe) => { const dx = p.x - m.f.x, dy = p.y - m.f.y, d = Math.hypot(dx, dy) || 1, bad = new Set(foes(m).map((q) => q.id)); return m.here.some((q) => { if (q.id === p.id || q.dead || q.down || bad.has(q.id)) return false; const a = ((q.x - m.f.x) * dx + (q.y - m.f.y) * dy) / d; return (a > 0.3 || (a > -0.7 && Math.hypot(q.x - m.f.x, q.y - m.f.y) < 0.7 && q.id > m.body.id)) && a < d + 1.5 && Math.abs(((q.x - m.f.x) * dy - (q.y - m.f.y) * dx) / d) < 0.6; }); };
 function* reload(m: Mind, g: { id: number; p: string }): Task {
   const fits = PROTOS[g.p]?.gun?.mags; if (!fits) return false; m.f = m.body.feel(); const own = spare(m), hand = m.f.hands.findIndex((h) => h?.id === g.id); if (!own || hand < 0) return false; const other = (1 - hand) as 0 | 1;
   m.body.act({ t: 'hand', i: other }); yield 2; if (m.f.hands[other]) { m.body.act({ t: 'drop' }); yield 2; } m.own.delete(own.id); if (!m.body.act({ t: 'move', id: own.id, to: { k: 'hand', i: other } })) return false; yield 8; m.body.act({ t: 'tap', id: g.id }); yield 6; m.f = m.body.feel(); if (m.f.hands[other]) { m.body.act({ t: 'drop' }); yield 2; } m.body.act({ t: 'hand', i: hand as 0 | 1 }); yield 2; return true;
 }
 /** Away from them, by a way that does not go past them. */
 function* escape(m: Mind): Task {
-  const bad = foes(m), from = [m.f.x, m.f.y], score = (a: string) => { const [x, y] = m.plan.middle(a), to = Math.hypot(x - from[0], y - from[1]); return Math.min(...bad.map((b) => Math.hypot(x - b.x, y - b.y))) - to * 0.6 - ([...m.mem.of('undead', 45), ...m.mem.of('beast', 45)].some((f) => f.area === a) ? 30 : 0) - (to < 8 ? 12 : 0); };
+  const bad = foes(m), from = [m.f.x, m.f.y], score = (a: string) => { const [x, y] = m.plan.middle(a), to = Math.hypot(x - from[0], y - from[1]); return Math.min(...bad.map((b) => Math.hypot(x - b.x, y - b.y))) - to * 0.6 - ([...m.mem.of('undead', 45), ...m.mem.of('beast', 45)].some((f) => f.area === a) ? 30 : 0) - (to < 8 ? 12 : 0) + (bad[0]?.tough && a === 'secLobby' ? 26 : 0); }; // and best of all to where the guns are
   if (m.dice(0.25)) m.tell([bad[0]?.tough ? 'beast.run' : 'zombie.run'], {}, { quick: true }); const W = m.plan.w; for (const b of bad) for (const o of [0, 1, -1, W, -W]) m.way.hazard.set(Math.floor(b.y) * W + Math.floor(b.x) + o, m.now + 3);
   const list = [...m.plan.tiles.keys()].filter((a) => a !== m.area && m.way.enters(a) && !/^(engine|crystal|solar|pod)/.test(a)).sort((a, b) => score(b) - score(a)); for (const a of list.slice(0, 4)) if (yield* goTo(m, a, true)) { yield* pause(m, 3); return true; } return false;
 }
