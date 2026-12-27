@@ -16,7 +16,7 @@ import { t } from './strings.js';
 import { W, PLANE, TILE } from '../game/core/grid.js';
 import { bedAt, camp, nearRock, nearTrees } from './guide.js';
 import { tierStep, runGo } from './techtree.js';
-import { frameWhy, onItsWay, cutOff, needName } from './why.js';
+import { frameWhy, onItsWay, cutOff, peopleComps, needName } from './why.js';
 import { chipView } from './threatui.js';
 import { knownOf } from './ores.js';
 import { lockedWhy } from '../game/colony/research.js';
@@ -80,7 +80,7 @@ export function nextSteps(s, dismissed = {}, n = 3) {
     out.push({ id: r.id, text: r.text, score: sc, go });
   }
   if (dismissed.waits === undefined || s.tick - dismissed.waits >= 2 * TICKS_PER_DAY) {   // a plan nobody can get to, or one that waits for what the hold lacks (wood has a step of its own)
-    const plans = s.bld.filter((b) => b && (b.st === 'bp' || b.st === 'frame')), cut = plans.find((b) => cutOff(s, b));
+    const plans = s.bld.filter((b) => b && (b.st === 'bp' || b.st === 'frame')), comps = plans.length ? peopleComps(s) : null, cut = plans.find((b) => cutOff(s, b, comps));
     const b = cut || plans.find((p) => { const w = frameWhy(s, p); return w && w.f.k !== 'wood' && !onItsWay(s, w.f); }), w = b && !cut ? frameWhy(s, b) : null;
     if (b) out.push({ id: 'waits', text: w ? t('ledger.waits', { what: def('structure', b.def).name, n: w.n, need: needName(w.f, w.n) }) : t('ledger.cutOff', { what: def('structure', b.def).name }), score: w ? 62 : 73, go: { building: b.id } });
   }

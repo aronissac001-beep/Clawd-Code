@@ -118,6 +118,14 @@ export function nearRock(s) {
   return dark;
 }
 const GROVE = 8;   // trees a screenful should have
+/** Trees marked to chop so far: the ones felled since count too (a step that counted only the marks standing now could never end while people chop). */
+const felled = new WeakMap();
+function marked(s) {
+  const n = countDesig(s, DESIG.CHOP), e = felled.get(s) || { last: 0, sum: 0 };
+  if (n > e.last) e.sum += n - e.last;
+  e.last = n; felled.set(s, e);
+  return e.sum;
+}
 /** The middle of the nearest trees worth a drag (GROVE of them within 4 tiles, else the thickest stand), as a voxel, or -1. */
 export function nearTrees(s) {
   const b = zS * PLANE, [cx, cy] = holdCentre(s), at = campAt(s), P = s.L.plant, list = [];
@@ -160,7 +168,7 @@ export function coachSteps(deep = true) {
   const P = (done, tool, at = null) => ({ done, go: { tool, at } });
   const rows = [
     // a first room with its beds and benches takes more wood than a band brings
-    ['chop', [P((s) => countDesig(s, DESIG.CHOP) >= GROVE, { kind: 'rect', id: 'chop' }, nearTrees)]],
+    ['chop', [P((s) => marked(s) > 0, { kind: 'rect', id: 'chop' }, nearTrees), P((s) => marked(s) >= GROVE, { kind: 'rect', id: 'chop' }, nearTrees)]],
     ['stockpile', [P((s) => s.zones.some((z) => z.type === 'stockpile'), { kind: 'zone', op: 'new', preset: 'all' }, camp)]],
     ['bed', [P(built('carpenter'), { kind: 'place', def: 'carpenter' }, camp), P(built('bed'), { kind: 'stamp', stamp: 'bedroom' }, camp), P(bedForAll, { kind: 'place', def: 'bed' }, bedAt)]],
     ['food', [P(built('campfire'), { kind: 'place', def: 'campfire' }, camp), P(ownField, { kind: 'zone', op: 'new', type: 'grow' }, camp)]],
