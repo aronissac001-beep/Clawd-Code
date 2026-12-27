@@ -2493,10 +2493,12 @@ body.land .ec-tab.on::before { width: 4px; height: auto; border-radius: 0; backg
 :root[data-ec-text="130"] body.land .ec-top .ec-clock-d .ec-season-name { display: none; } :root[data-ec-text="130"] body.land .ec-top .ec-clock-d .ec-season { display: grid; }
 :root[data-ec-text="115"] .ec-top .ec-sky .ec-chip-t, :root[data-ec-text="130"] .ec-top .ec-sky .ec-chip-t { font-size: 16px; line-height: 1.05; }
 .ec-top.t3 .ec-sky .ec-chip-t > span:not(:last-child) { display: none; }
-.ec-top.t4 .ec-sky .ec-chip-t { display: none; } .ec-top.ec-top.t4 .ec-sky { min-width: 38px; padding: 0 9px; } .ec-top.t5 .ec-dial { display: none; }
+.ec-top.t4 .ec-sky .ec-chip-t { display: none; } .ec-top.ec-top.t4 .ec-sky { min-width: 44px; padding: 0 12px; } .ec-top.t5 .ec-dial { display: none; }
 .ec-clock-h { font-size: var(--fs-3); font-weight: 700; color: var(--text); }
-.ec-top .ec-sky { flex: none; height: 38px; min-width: 0; padding: 0 8px 0 6px; gap: 5px; margin: 0; position: relative; }
-.ec-top .ec-sky::before { content: ""; position: absolute; inset: -3px 0; }   /* 44 pt for the finger, 38 to the eye */
+.ec-top .ec-sky { flex: none; height: 44px; min-width: 0; padding: 0 8px 0 6px; gap: 5px; margin: 0; position: relative; isolation: isolate; }
+:root[data-era] .ec-top .ec-sky.ec-sky { background: none; border-image: none; box-shadow: none; }   /* 44 pt for the finger; its plate below is 38 to the eye */
+.ec-top .ec-sky::before { content: ""; position: absolute; z-index: -1; inset: 2px -1px; border: 1px solid transparent; border-image: var(--fr) var(--px-e-btn-slice) / var(--px-e-btn-w) repeat; background: linear-gradient(rgba(0, 0, 0, 0.38), rgba(0, 0, 0, 0.22)), var(--surface-2); border-radius: 3px; box-shadow: 0 2px 0 rgba(0, 0, 0, 0.35); }
+:root[data-era="5"] .ec-top .ec-sky::before { background: #07100f; }
 .ec-top .ec-sky .ic { color: var(--brass-hi); width: 18px; height: 18px; }
 .ec-top .ec-sky .ec-chip-t { display: flex; flex-direction: column; align-items: flex-start; text-align: left; line-height: 1.12; font-size: var(--fs-1); font-weight: 500; color: var(--text); }
 .ec-top .ec-sky .ec-chip-t b { font-weight: 700; color: var(--dim); }
