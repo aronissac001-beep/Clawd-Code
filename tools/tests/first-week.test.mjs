@@ -10,11 +10,13 @@ import { W, PLANE } from '../../js/game/core/grid.js';
 import { TICKS_PER_DAY } from '../../js/game/core/time.js';
 import { tick } from '../../js/game/core/sim.js';
 import { applyCommand } from '../../js/game/core/commands.js';
-import { all } from '../../js/game/core/content.js';
+import { all, structDef } from '../../js/game/core/content.js';
+import { lockedWhy } from '../../js/game/colony/research.js';
+import { DEPOSITS } from '../../js/data/worldgen.js';
 import { foodDays } from '../../js/data/advice.js';
 import { nextSteps } from '../../js/ui/ledger.js';
 import { alertTracker } from '../../js/ui/alerts.js';
-import { coachSteps, nearTrees } from '../../js/ui/guide.js';
+import { coachSteps, nearTrees, nearRock } from '../../js/ui/guide.js';
 import { sayKnow } from '../../js/ui/letters.js';
 import { cutOff } from '../../js/ui/why.js';
 import { ghost, BLOCKS_DOOR } from '../../js/game/tools/place.js';
@@ -117,4 +119,17 @@ test('a brazier may not shut the door of a bedroom, and a plan nobody can get to
   tick(s);
   assert.ok(cutOff(s, bed));
   assert.match(nextSteps(s, {}, 99).find((x) => x.id === 'waits').text, /Nobody can get to it/);
+});
+
+test('no step arms a tool for what is not learned yet: fuel for the bloomery comes from known coal', () => {
+  const s = start(), z = s.zS, it = s.items.find((q) => q && q.k === 'wood'), fuel = () => nextSteps(s, {}, 99).find((x) => x.id === 'smelt_fuel');
+  s.bld.push({ id: s.bld.length, def: 'bloomery', x: 5, y: 5, z, st: 'done', bills: [] });
+  s.items.push({ ...it, id: s.items.length, k: 'ore', m: 'iron', n: 20 });
+  assert.ok(advice('smelt_fuel').when(s) && lockedWhy(s, structDef('charkiln')), 'the rule holds and the kiln is not learned');
+  assert.equal(fuel(), undefined);
+  const k = nearRock(s);
+  assert.ok(k >= 0);
+  s.L.ore[k] = DEPOSITS.indexOf('coal'); s.L.known[k >> 3] |= 1 << (k & 7); s.tick += 10;
+  assert.deepEqual(fuel().go.tool, { kind: 'rect', id: 'mine' });
+  assert.equal(fuel().go.at(s), k);
 });

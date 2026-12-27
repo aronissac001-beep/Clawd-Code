@@ -134,7 +134,7 @@ export function flooding(s) {
 function frontSoon(s) {
   const w = s.colony && s.colony.world && s.colony.world.weather;
   const f = w && w.v >= 2 ? w.front : null;
-  return !!(f && f.k !== 'fog' && typeof f.arrive === 'number' && s.tick >= f.arrive - 24 * TICKS_PER_HOUR);
+  return !!(f && ['storm', 'coldsnap'].includes(f.k) && typeof f.arrive === 'number' && s.tick >= f.arrive - 24 * TICKS_PER_HOUR);
 }
 /** Foul or smoky air past the first thought (6.3: smoke or foul > 96 in any cell). */
 function airBad(s) {

@@ -18,8 +18,16 @@ import { bedAt, camp, nearRock, nearTrees } from './guide.js';
 import { tierStep, runGo } from './techtree.js';
 import { frameWhy, onItsWay, cutOff } from './why.js';
 import { chipView } from './threatui.js';
+import { knownOf } from './ores.js';
+import { lockedWhy } from '../game/colony/research.js';
 
 const ROW_ICON = { mined: 'pick', built: 'hammer', crafted: 'saw', hauled: 'crate', meals: 'food', raidsRepelled: 'shield', deaths: 'skull', kills: 'sword' };
+/** The known coal nearest the camp, or -1. */
+const coalAt = (s) => {
+  const c = knownOf(s, 'coal'), l = c && c.levels.reduce((a, b) => (b.d < a.d ? b : a)), o = camp(s) % PLANE;
+  const far = (i) => Math.abs(i % W - o % W) + Math.abs(((i % PLANE) / W | 0) - (o / W | 0));
+  return l ? l.tiles.reduce((a, b) => (far(b) < far(a) ? b : a)) : -1;
+};
 /** Where each rule's Go button leads (a tool where one fits better than the data's panel). */
 const GO = {
   campfire: { tool: { kind: 'place', def: 'campfire' } },
@@ -32,6 +40,7 @@ const GO = {
   horde_braziers: { tool: { kind: 'place', def: 'brazier' } },
   hearth_fuel: (s) => (s.items.some((it) => it && !it.f && it.k === 'wood') ? { fire: true } : { tool: { kind: 'rect', id: 'chop' }, at: nearTrees }),   // the fire lowest on fuel; with no wood, trees
   idle_hands: { tool: { kind: 'rect', id: 'mine' }, at: nearRock },
+  smelt_fuel: (s) => (coalAt(s) >= 0 ? { tool: { kind: 'rect', id: 'mine' }, at: coalAt } : { tool: { kind: 'place', def: 'charkiln' } }),
   downed: { colony: t('ledger.people') },
   // Stage 2 rules whose data names a bare tool: the zone each one means
   first_stockpile: { tool: { kind: 'zone', op: 'new', type: 'stockpile', preset: 'all' } },
@@ -65,7 +74,10 @@ export function nextSteps(s, dismissed = {}, n = 3) {
     if (dismissed[r.id] !== undefined && s.tick - dismissed[r.id] < cd) continue;
     let ok = false, sc = 0;
     try { ok = !!r.when(s); sc = ok ? +r.score(s) || 0 : 0; } catch (_) { ok = false; }
-    if (ok) out.push({ id: r.id, text: r.text, score: sc, go: (typeof GO[r.id] === 'function' ? GO[r.id](s) : GO[r.id]) || r.go || null });
+    if (!ok || (r.id === 'smelt_fuel' && (knownOf(s, 'coal') || {}).marked)) continue;
+    const go = (typeof GO[r.id] === 'function' ? GO[r.id](s) : GO[r.id]) || r.go || null, { tool } = normGo(go);
+    if (tool && tool.kind === 'place' && lockedWhy(s, def('structure', tool.def))) continue;   // not learned yet: nothing to tap
+    out.push({ id: r.id, text: r.text, score: sc, go });
   }
   if (dismissed.waits === undefined || s.tick - dismissed.waits >= 2 * TICKS_PER_DAY) {   // a plan nobody can get to, or one that waits for what the hold lacks (wood has a step of its own)
     const plans = s.bld.filter((b) => b && (b.st === 'bp' || b.st === 'frame')), cut = plans.find((b) => cutOff(s, b));
@@ -165,7 +177,7 @@ export function mountLedger(root, ctx, opts) {
     if (lines.length) for (const [ic, t] of lines) list.append(h('div.ec-ledger-row', null, h('span', { html: icon(ic) }), h('span', { text: t })));
     else list.append(h('p.ec-note', { text: t('ledger.aQuietDayNothing') }));
     el.append(list);
-    const al = opts.alerts ? opts.alerts() : [];
+    const al = opts.alerts ? opts.alerts().filter((a) => a.id !== 'next') : [];   // the next steps have their own list below
     if (al.length) {
       el.append(h('h3.ec-sub', { text: t('ledger.openAlerts') }));
       for (const a of al.slice(0, 3)) el.append(h('div.ec-ledger-row.' + (a.tone || 'warn'), null, h('span', { html: icon(a.icon) }), h('span', { text: a.text })));
