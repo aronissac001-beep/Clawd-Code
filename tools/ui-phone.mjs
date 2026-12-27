@@ -906,7 +906,7 @@ async function runViewport(vp) {
     if (stage1b && back) {
       // 9: the Dawn Ledger on resume, paused: after Continue, and after a return from the background at 3x
       await page.waitForTimeout(300);
-      const a = await page.evaluate(() => { const sh = window.__ecUI.shell, l = document.querySelector('.ec-ledger'); return { ledger: !!l && !l.hidden && !l.classList.contains('small'), speed: sh.ui.speed }; });
+      const a = await page.evaluate(() => { const sh = window.__ecUI.shell, l = document.querySelector('.ec-ledger'); return { ledger: !!l && !l.hidden && !l.classList.contains('small'), speed: sh.ui.speed, dawn: !!(sh.ctx.s.colony.ledger && sh.ctx.s.colony.ledger.prev) }; });
       await screen('ledger');
       const b = await page.evaluate(async () => {
         const sh = window.__ecUI.shell;
@@ -916,7 +916,7 @@ async function runViewport(vp) {
         const l = document.querySelector('.ec-ledger');
         return { ledger: !!l && !l.hidden, speed: sh.ui.speed, text: l ? l.innerText.split('\n')[0] : '' };
       });
-      flow(9, 'the Dawn Ledger appears on resume and the game is paused', a.ledger && a.speed === 0 && b.ledger && b.speed === 0,
+      flow(9, 'the Dawn Ledger appears on resume (from the first dawn on) and the game is paused', a.ledger === a.dawn && a.speed === 0 && b.ledger === a.dawn && b.speed === 0,
         `after Continue: ledger ${a.ledger ? 'shown' : 'NOT shown'}, speed ${a.speed}; after visibilitychange at 3x: ledger ${b.ledger ? 'shown' : 'NOT shown'} ("${b.text}"), speed ${b.speed}`);
     }
     flow(5, 'reload > Continue restores the colony', okr, !cont ? 'no Continue button after reload' : back ? `saved tick ${saved.tick}, ${saved.bld} buildings; restored tick ${back.tick}, ${back.bld} buildings, same id ${back.id === saved.id}, same colonists ${back.col === saved.col}` : 'Continue did not enter the game');
@@ -2156,16 +2156,19 @@ async function runCoach(vp) {
   /** The gesture for the armed tool. */
   const gesture = async (t) => {
     if (t === 'rect:chop') { await dragRect(await treesRect()); await endTool(); return; }
+    if (t === 'rect:mine') { await dragWorld(page, { x: vp.width / 2 - 60, y: vp.height / 2 - 40 }, { x: vp.width / 2 + 60, y: vp.height / 2 + 40 }); await endTool(); return; }   // the coach centred the rock
     if (t.startsWith('zone:')) { const r = await openRect(t === 'zone:grow' ? 4 : 5, 4); if (!r) return; spots.push(r); await dragRect(r); await endTool(); return; }
     if (t === 'stamp:bedroom') { const r = await openRect(5, 4); if (!r) return; spots.push(r); await dragRect(r); await confirmIfAsked(page); await endTool(); return; }
     if (t === 'vert:stairs') { const r = await openRect(1, 1); if (!r) return; spots.push(r); await tapTile(r.x0, r.y0); await tap(page, '[data-act=done]'); await endTool(); return; }
     if (t.startsWith('place:')) {
-      const n = t === 'place:brazier' ? 2 : 1;
-      for (let k = 0; k < n; k++) { const r = await openRect(t === 'place:carpenter' ? 2 : 1, 1); if (!r) return; spots.push(r); await tapTile(r.x0, r.y0); }
+      if (t === 'place:brazier') {   // inside the bedroom: the tile beside the bed
+        const r = await ev(() => { const s = window.__ec.state, b = s.bld.find((q) => q && q.def === 'bed'), z = b.z | 0, at = (x, y) => s.bld.some((q) => q && (q.z | 0) === z && !String(q.def).startsWith('f_') && ((q.x === x && q.y === y) || (q.def === 'bed' && Math.abs(q.x - x) + Math.abs(q.y - y) === 1 && (q.rot & 1 ? q.y === y : q.x === x)))); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [2, 0]]) if (!at(b.x + dx, b.y + dy)) return [b.x + dx, b.y + dy]; return null; });
+        if (r) await tapTile(r[0], r[1]);
+      } else { const r = await openRect(t === 'place:carpenter' ? 2 : 1, 1); if (!r) return; spots.push(r); await tapTile(r.x0, r.y0); }
       await endTool();
     }
   };
-  const EXPECT = { 'Chop some trees': ['rect:chop'], 'Make a stockpile': ['zone:stockpile'], 'Give everyone a bed': ['place:carpenter', 'stamp:bedroom'], 'Feed the hold': ['place:campfire', 'zone:grow'], 'Dig down': ['vert:stairs'], 'Light the camp': ['place:brazier'] };
+  const EXPECT = { 'Chop some trees': ['rect:chop'], 'Make a stockpile': ['zone:stockpile'], 'Build a bedroom': ['place:carpenter', 'stamp:bedroom'], 'Feed the hold': ['place:campfire', 'zone:grow'], 'Dig into the rock': ['rect:mine', 'vert:stairs'], 'Warm the bedroom': ['place:brazier'] };
   const log = [];
   let navTaps = 0, wrong = 0;
   for (let k = 0; k < 6; k++) {
@@ -2267,283 +2270,22 @@ async function runCoach(vp) {
   const in1 = await toGame();
   let deck = null;
   for (let w = 0; w < 12 && !deck; w++) { await dp.waitForTimeout(250); deck = await deckNow(); }
-  const seenCards = [];
   if (deck) {
     const p0 = await probe(dp), l0 = [...(p0.overflowX ? ['horizontal overflow'] : []), ...p0.small.map((x) => 'target < 44 pt: ' + x), ...p0.tiny.map((x) => 'text < 14 px: ' + x)];
     for (const x of l0) problems.push('[deck] ' + x);
     screens.push({ name: 'deck', ok: !l0.length, n: l0.length });
     await dp.screenshot({ path: join(OUT, `coach-${vp.name}-deck.png`) });
-    for (let k = 0; k < 4; k++) {
-      const d = await deckNow();
-      if (!d) break;
-      seenCards.push(d.t);
-      if (!(await tap(dp, '[data-act=deck-next]'))) { await tap(dp, '[data-act=deck-ok]'); break; }
-    }
+    await tap(dp, '[data-act=deck-ok]');
+    await dp.waitForTimeout(600);
   }
+  const after = await deckNow();
   const drec = await dev((id) => { try { return JSON.parse(localStorage.getItem('ec2.whatsnew.' + id)) || []; } catch (_) { return []; } }, fid);
   const in2 = await toGame();
-  // after the reload the shell deck is done; the city deck (C6) follows it
-  let cdeck = null;
-  for (let w = 0; w < 12 && !cdeck; w++) { await dp.waitForTimeout(250); cdeck = await deckNow(); }
-  const shellTitles = ['The world around your hold', 'The new menus', 'Weather fronts and air'];
-  const deck2 = !!(cdeck && shellTitles.some((x) => cdeck.t.includes(x)));
-  const city = [];
-  if (cdeck && !deck2) {
-    for (let k = 0; k < 6; k++) {
-      const d = await dev(() => { const e = document.querySelector('.ec-intro.ec-deck'); if (!e || e.hidden) return null; const r = e.getBoundingClientRect(); return { t: e.querySelector('.ec-guide-t').textContent, n: (e.querySelector('.ec-guide-n') || {}).textContent, h: Math.round(r.height), share: r.height / innerHeight }; });
-      if (!d) break;
-      city.push(d);
-      if (k === 0 || k === 4) {
-        const p1 = await probe(dp), l1 = [...(p1.overflowX ? ['horizontal overflow'] : []), ...p1.small.map((x) => 'target < 44 pt: ' + x), ...p1.tiny.map((x) => 'text < 14 px: ' + x)];
-        for (const x of l1) problems.push('[citydeck] ' + x);
-        screens.push({ name: 'citydeck' + (k + 1), ok: !l1.length, n: l1.length });
-        await dp.screenshot({ path: join(OUT, `coach-${vp.name}-citydeck${k + 1}.png`) });
-      }
-      if (!(await tap(dp, '[data-act=deck-next]'))) { await tap(dp, '[data-act=deck-ok]'); break; }
-    }
-  }
-  const crec = await dev((id) => { try { return JSON.parse(localStorage.getItem('ec2.whatsnew.' + id)) || []; } catch (_) { return []; } }, fid);
-  const in3 = await toGame();
   await dp.waitForTimeout(1500);
-  // v0.6.2: the one-card Hearth deck ("The Hearth is gone") follows the city deck; close it, then a reload shows none
-  const hd = await deckNow(), hearthCard = !!(hd && /Hearth is gone/.test(hd.t));
-  if (hearthCard) { await dp.screenshot({ path: join(OUT, `coach-${vp.name}-hearthdeck.png`) }); await tap(dp, '[data-act=deck-ok]'); await toGame(); await dp.waitForTimeout(1500); }
-  // v0.7.0: the three-card set (new peoples, wares, falls and mist) follows the Hearth card; page through it, then a reload shows none
-  const v7 = [];
-  for (let k = 0; k < 4; k++) {
-    const d = await deckNow();
-    if (!d) break;
-    v7.push(d.t);
-    if (k === 0) await dp.screenshot({ path: join(OUT, `coach-${vp.name}-v070deck.png`) });
-    if (!(await tap(dp, '[data-act=deck-next]'))) { await tap(dp, '[data-act=deck-ok]'); break; }
-  }
-  if (v7.length) { await toGame(); await dp.waitForTimeout(1500); }
-  // ---- v0.8 W1-SHIP: the v0.8.0 three-card set (the Guide, medicine, gems and magma) follows the v0.7.0 set
-  const v8 = [];
-  for (let k = 0; k < 4; k++) {
-    const d = await deckNow();
-    if (!d) break;
-    v8.push(d.t);
-    if (k === 0) await dp.screenshot({ path: join(OUT, `coach-${vp.name}-v080deck.png`) });
-    if (!(await tap(dp, '[data-act=deck-next]'))) { await tap(dp, '[data-act=deck-ok]'); break; }
-  }
-  if (v8.length) { await toGame(); await dp.waitForTimeout(1500); }
-  // ---- v0.8 W2-SHIP: the v0.8.1 three-card set (the trade depot, crops by season, pets and work animals) follows the v0.8.0 set
-  const v81 = [];
-  for (let k = 0; k < 4; k++) {
-    const d = await deckNow();
-    if (!d) break;
-    v81.push(d.t);
-    if (k === 0) await dp.screenshot({ path: join(OUT, `coach-${vp.name}-v081deck.png`) });
-    if (!(await tap(dp, '[data-act=deck-next]'))) { await tap(dp, '[data-act=deck-ok]'); break; }
-  }
-  if (v81.length) { await toGame(); await dp.waitForTimeout(1500); }
-  // ---- v0.8 W3-SHIP: the v0.8.2 four-card set (defence plans, war animals, nobles' demands, strange moods) follows the v0.8.1 set
-  const v82 = [];
-  for (let k = 0; k < 5; k++) {
-    const d = await deckNow();
-    if (!d) break;
-    v82.push(d.t);
-    if (k === 0) await dp.screenshot({ path: join(OUT, `coach-${vp.name}-v082deck.png`) });
-    if (!(await tap(dp, '[data-act=deck-next]'))) { await tap(dp, '[data-act=deck-ok]'); break; }
-  }
-  if (v82.length) { await toGame(); await dp.waitForTimeout(1500); }
-  // ---- v0.8 W4-SHIP: the v0.8.3 three-card set (the Reach awakens, lost ruins, a song of the hold's own) follows the v0.8.2 set
-  const v83 = [];
-  for (let k = 0; k < 4; k++) {
-    const d = await deckNow();
-    if (!d) break;
-    v83.push(d.t);
-    if (k === 0) await dp.screenshot({ path: join(OUT, `coach-${vp.name}-v083deck.png`) });
-    if (!(await tap(dp, '[data-act=deck-next]'))) { await tap(dp, '[data-act=deck-ok]'); break; }
-  }
-  if (v83.length) { await toGame(); await dp.waitForTimeout(1500); }
-  // ---- v0.8.4 and v0.8.5: one card each (smoother big holds; fixes and balance) follow the v0.8.3 set
-  const v845 = [];
-  for (let k = 0; k < 3; k++) {
-    const d = await deckNow();
-    if (!d) break;
-    v845.push(d.t);
-    if (!(await tap(dp, '[data-act=deck-next]'))) { await tap(dp, '[data-act=deck-ok]'); await toGame(); await dp.waitForTimeout(1500); }
-    if (v845.length === 2) break;
-  }
-  // ---- v0.8 W6-SHIP: the v0.8.6 three-card set (lights need no fuel, bridges, talk and thoughts) follows the v0.8.5 card
-  const v86 = [];
-  for (let k = 0; k < 4; k++) {
-    const d = await deckNow();
-    if (!d) break;
-    v86.push(d.t);
-    if (k === 0) await dp.screenshot({ path: join(OUT, `coach-${vp.name}-v086deck.png`) });
-    if (!(await tap(dp, '[data-act=deck-next]'))) { await tap(dp, '[data-act=deck-ok]'); break; }
-  }
-  if (v86.length) { await toGame(); await dp.waitForTimeout(1500); }
-  // ---- v0.8.7: the two-card polish set (a more finished hold, smaller fixes) follows the v0.8.6 set
-  const v87 = [];
-  for (let k = 0; k < 3; k++) {
-    const d = await deckNow();
-    if (!d) break;
-    v87.push(d.t);
-    if (k === 0) await dp.screenshot({ path: join(OUT, `coach-${vp.name}-v087deck.png`) });
-    if (!(await tap(dp, '[data-act=deck-next]'))) { await tap(dp, '[data-act=deck-ok]'); break; }
-  }
-  if (v87.length) { await toGame(); await dp.waitForTimeout(1500); }
-  // ---- v0.8.8: the two-card fixes set (more talk, milder quarrels; fixes) follows the v0.8.7 set
-  const v88 = [];
-  for (let k = 0; k < 3; k++) {
-    const d = await deckNow();
-    if (!d) break;
-    v88.push(d.t);
-    if (k === 0) await dp.screenshot({ path: join(OUT, `coach-${vp.name}-v088deck.png`) });
-    if (!(await tap(dp, '[data-act=deck-next]'))) { await tap(dp, '[data-act=deck-ok]'); break; }
-  }
-  if (v88.length) { await toGame(); await dp.waitForTimeout(1500); }
-  // ---- v0.9.0 W7-SHIP: the three-card set (fishing, engrave and prospect, allowed areas and filters) follows the v0.8.8 set
-  const v90 = [];
-  for (let k = 0; k < 4; k++) {
-    const d = await deckNow();
-    if (!d) break;
-    v90.push(d.t);
-    if (k === 0) await dp.screenshot({ path: join(OUT, `coach-${vp.name}-v090deck.png`) });
-    if (!(await tap(dp, '[data-act=deck-next]'))) { await tap(dp, '[data-act=deck-ok]'); break; }
-  }
-  if (v90.length) { await toGame(); await dp.waitForTimeout(1500); }
-  // ---- v0.9.1: the two-card set (fishing retuned, fixes) follows the v0.9.0 set
-  const v91 = [];
-  for (let k = 0; k < 3; k++) {
-    const d = await deckNow();
-    if (!d) break;
-    v91.push(d.t);
-    if (k === 0) await dp.screenshot({ path: join(OUT, `coach-${vp.name}-v091deck.png`) });
-    if (!(await tap(dp, '[data-act=deck-next]'))) { await tap(dp, '[data-act=deck-ok]'); break; }
-  }
-  if (v91.length) { await toGame(); await dp.waitForTimeout(1500); }
-  // ---- v0.9.2: the two-card set (lost limbs keep one wound, long-play fixes) follows the v0.9.1 set
-  const v92 = [];
-  for (let k = 0; k < 3; k++) {
-    const d = await deckNow();
-    if (!d) break;
-    v92.push(d.t);
-    if (k === 0) await dp.screenshot({ path: join(OUT, `coach-${vp.name}-v092deck.png`) });
-    if (!(await tap(dp, '[data-act=deck-next]'))) { await tap(dp, '[data-act=deck-ok]'); break; }
-  }
-  if (v92.length) { await toGame(); await dp.waitForTimeout(1500); }
-  // ---- v0.9.3: the four-card set (growing up, the turning year, guests with tales, settlers) follows the v0.9.2 set
-  const v93 = [];
-  for (let k = 0; k < 5; k++) {
-    const d = await deckNow();
-    if (!d) break;
-    v93.push(d.t);
-    if (k === 0) await dp.screenshot({ path: join(OUT, `coach-${vp.name}-v093deck.png`) });
-    if (!(await tap(dp, '[data-act=deck-next]'))) { await tap(dp, '[data-act=deck-ok]'); break; }
-  }
-  if (v93.length) { await toGame(); await dp.waitForTimeout(1500); }
-  // ---- v0.9.4: the five-card set (wounds and morale, battle reports, workshops, goals, trade) follows the v0.9.3 set
-  const v94 = [];
-  for (let k = 0; k < 6; k++) {
-    const d = await deckNow();
-    if (!d) break;
-    v94.push(d.t);
-    if (k === 0) await dp.screenshot({ path: join(OUT, `coach-${vp.name}-v094deck.png`) });
-    if (!(await tap(dp, '[data-act=deck-next]'))) { await tap(dp, '[data-act=deck-ok]'); break; }
-  }
-  if (v94.length) { await toGame(); await dp.waitForTimeout(1500); }
-  // ---- v0.9.6: the two-card set (why people stand idle, smaller fixes) follows the v0.9.4 set
-  const v96 = [];
-  for (let k = 0; k < 3; k++) {
-    const d = await deckNow();
-    if (!d) break;
-    v96.push(d.t);
-    if (k === 0) await dp.screenshot({ path: join(OUT, `coach-${vp.name}-v096deck.png`) });
-    if (!(await tap(dp, '[data-act=deck-next]'))) { await tap(dp, '[data-act=deck-ok]'); break; }
-  }
-  if (v96.length) { await toGame(); await dp.waitForTimeout(1500); }
-  // ---- v0.9.7: the five-card set (hold a finger to look, heat, water, smoke and air, fewer goods) follows the v0.9.6 set
-  const v97 = [];
-  for (let k = 0; k < 6; k++) {
-    const d = await deckNow();
-    if (!d) break;
-    v97.push(d.t);
-    if (k === 0) await dp.screenshot({ path: join(OUT, `coach-${vp.name}-v097deck.png`) });
-    if (!(await tap(dp, '[data-act=deck-next]'))) { await tap(dp, '[data-act=deck-ok]'); break; }
-  }
-  if (v97.length) { await toGame(); await dp.waitForTimeout(1500); }
-  // ---- v0.9.8: the three-card set (ores you can recognise, finding ore, rebuilding and fewer fires) follows the v0.9.7 set
-  const v98 = [];
-  for (let k = 0; k < 4; k++) {
-    const d = await deckNow();
-    if (!d) break;
-    v98.push(d.t);
-    if (k === 0) await dp.screenshot({ path: join(OUT, `coach-${vp.name}-v098deck.png`) });
-    if (!(await tap(dp, '[data-act=deck-next]'))) { await tap(dp, '[data-act=deck-ok]'); break; }
-  }
-  if (v98.length) { await toGame(); await dp.waitForTimeout(1500); }
-  // ---- v0.9.9: the two-card set (food out of reach and floods by the hold, smaller changes) follows the v0.9.8 set
-  const v99 = [];
-  for (let k = 0; k < 3; k++) {
-    const d = await deckNow();
-    if (!d) break;
-    v99.push(d.t);
-    if (k === 0) await dp.screenshot({ path: join(OUT, `coach-${vp.name}-v099deck.png`) });
-    if (!(await tap(dp, '[data-act=deck-next]'))) { await tap(dp, '[data-act=deck-ok]'); break; }
-  }
-  if (v99.length) { await toGame(); await dp.waitForTimeout(1500); }
-  // ---- v0.10.0: the four-card set (learning by doing, people and foes, books, what older holds keep) follows the v0.9.9 set
-  const v100 = [];
-  for (let k = 0; k < 5; k++) {
-    const d = await deckNow();
-    if (!d) break;
-    v100.push(d.t);
-    if (k === 0) await dp.screenshot({ path: join(OUT, `coach-${vp.name}-v0100deck.png`) });
-    if (!(await tap(dp, '[data-act=deck-next]'))) { await tap(dp, '[data-act=deck-ok]'); break; }
-  }
-  if (v100.length) { await toGame(); await dp.waitForTimeout(1500); }
-  // ---- v0.10.1: the four-card set (wooden gates and levers, links, sensors, what older holds keep) follows the v0.10.0 set
-  const v101 = [];
-  for (let k = 0; k < 5; k++) {
-    const d = await deckNow();
-    if (!d) break;
-    v101.push(d.t);
-    if (k === 0) await dp.screenshot({ path: join(OUT, `coach-${vp.name}-v0101deck.png`) });
-    if (!(await tap(dp, '[data-act=deck-next]'))) { await tap(dp, '[data-act=deck-ok]'); break; }
-  }
-  if (v101.length) { await toGame(); await dp.waitForTimeout(1500); }
-  // ---- v0.10.2: the four-card set (running water, air in rooms, steam, what older holds keep) follows the v0.10.1 set
-  const v102 = [];
-  for (let k = 0; k < 5; k++) {
-    const d = await deckNow();
-    if (!d) break;
-    v102.push(d.t);
-    if (k === 0) await dp.screenshot({ path: join(OUT, `coach-${vp.name}-v0102deck.png`) });
-    if (!(await tap(dp, '[data-act=deck-next]'))) { await tap(dp, '[data-act=deck-ok]'); break; }
-  }
-  if (v102.length) { await toGame(); await dp.waitForTimeout(1500); }
-  // ---- v0.10.3: the four-card set (the bench, ways to use a mixture, trying your own, what older holds keep) follows the v0.10.2 set
-  const v103 = [];
-  for (let k = 0; k < 5; k++) {
-    const d = await deckNow();
-    if (!d) break;
-    v103.push(d.t);
-    if (k === 0) await dp.screenshot({ path: join(OUT, `coach-${vp.name}-v0103deck.png`) });
-    if (!(await tap(dp, '[data-act=deck-next]'))) { await tap(dp, '[data-act=deck-ok]'); break; }
-  }
-  if (v103.length) { await toGame(); await dp.waitForTimeout(1500); }
-  // ---- v0.11.0: the four-card set (current, cold and light, rules and canisters, what older holds keep) follows the v0.10.3 set
-  const v110 = [];
-  for (let k = 0; k < 5; k++) {
-    const d = await deckNow();
-    if (!d) break;
-    v110.push(d.t);
-    if (k === 0) await dp.screenshot({ path: join(OUT, `coach-${vp.name}-v0110deck.png`) });
-    if (!(await tap(dp, '[data-act=deck-next]'))) { await tap(dp, '[data-act=deck-ok]'); break; }
-  }
-  if (v110.length) { await toGame(); await dp.waitForTimeout(1500); }
-  const deck3 = !!(await deckNow());
+  const deck2 = await deckNow();
   await dctx.close();
-  const cmax = city.length ? Math.max(...city.map((c) => c.share)) : 1;
-  flow('C6', 'the city What is new deck: 5 cards, each <= 20 % of the height, once; then the Hearth card, the v0.7.0, v0.8.0, v0.8.1, v0.8.2, v0.8.3, v0.8.4, v0.8.5, v0.8.6, v0.8.7, v0.8.8, v0.9.0, v0.9.1, v0.9.2, v0.9.3, v0.9.4, v0.9.6, v0.9.7, v0.9.8, v0.9.9, v0.10.0, v0.10.1, v0.10.2, v0.10.3 and v0.11.0 sets', in2 && in3 && hearthCard && v7.length === 3 && v8.length === 3 && v81.length === 3 && v82.length === 4 && v83.length === 3 && v845.length === 2 && v86.length === 3 && v87.length === 2 && v88.length === 2 && v90.length === 3 && v91.length === 2 && v92.length === 2 && v93.length === 4 && v94.length === 5 && v96.length === 2 && v97.length === 5 && v98.length === 3 && v99.length === 2 && v100.length === 4 && v101.length === 4 && v102.length === 4 && v103.length === 4 && v110.length === 4 && city.length === 5 && (!portrait || cmax <= 0.2) && ['arrivals', 'bigger', 'circles', 'types', 'districts'].every((x) => crec.includes(x)) && !deck3,
-    `${city.map((c) => `"${c.t}" ${c.h} pt`).join(' > ') || 'no city deck'}; max ${(cmax * 100).toFixed(1)} % of ${vp.height} pt; recorded ${crec.join(', ')}; after a reload ${deck3 ? 'shown again' : 'none'}`);
-  flow('C5', 'the What is new deck on an older hold, once', in1 && in2 && deck && seenCards.length >= 1 && seenCards.length <= 3 && drec.includes('menus') && !deck2 && Array.isArray(newDeck) && newDeck.length === 82,
-    `fixture day-120 hold${in1 ? '' : ' (not continued)'}: ${deck ? `"${deck.n}": ${seenCards.join(' > ')}` : 'no deck'}; recorded ${drec.join(', ')}; after a reload ${deck2 ? 'shown again' : 'none'}; new hold starts with ${Array.isArray(newDeck) ? newDeck.join(', ') : 'no record'} seen`);
+  flow('C5', 'the What is new card on an older hold: one card, one tap, once', in1 && in2 && deck && !after && !deck2 && drec.length === 82 && Array.isArray(newDeck) && newDeck.length === 82,
+    `fixture day-120 hold${in1 ? '' : ' (not continued)'}: ${deck ? `"${deck.t}"` : 'no card'}; ${after ? 'a second card follows' : 'closed with one tap'}; ${drec.length} recorded; after a reload ${deck2 ? 'shown again' : 'none'}; new hold starts with ${Array.isArray(newDeck) ? newDeck.length : 'no'} seen`);
   return done();
 }
 if (flowsArg === 'coach') {

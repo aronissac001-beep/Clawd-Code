@@ -367,7 +367,8 @@ export function installEvents2() {
 // on the first st.v 2 hour. Sources of the other incidents (ladder, deep, wild, waves, ...) are the arrivals planner's.
 export const SIM = Object.freeze({
   hour: 7,            // the daily check (a game hour)
-  flameHeat: 60,      // a structure this hot (data `heat`), lit, is an open flame (not a Great fire: its stone ring holds its fire)
+  flameHeat: 60,      // a structure this hot (data `heat`), lit, is an open flame
+  held: Object.freeze(['hearth', 'brazier', 'hearthniche', 'hearthfire', 'stove']),   // but a fire in a bowl, a ring or a grate is not: these are made to warm the rooms people live in
   firePct: 35,        // v0.9.8: a day that could start a fire from an open flame does so only this often (a hash of seed and day)
   rivalOp: -20,       // a brawl: a colonist in a mood break and someone they think this little of
   whisperMood: 20,    // the Hollow's whisper: tainted land and someone this unhappy (mood 0..100)
@@ -379,6 +380,7 @@ export const SIM = Object.freeze({
   cacheLevels: 3,     // a lost cache: a new deepest level, at least this many levels down, turns one up
   starYears: 4,       // starfall: one year in this many is a star year (hash32 of the seed and the year)
   quietDays: 2,       // v0.9.9: no disaster from the sim on a new hold's first days (rats, locusts and a river surge all came on day 1 at 07:00)
+  gentleDays: 10,     // and up to this day at most one of them a day (all three then came on day 3 at 07:00); the next waits its turn
 });
 export const simLive = (s) => !!s && !!s.st && (s.st.v | 0) >= 2;
 function simRec(s) {
@@ -400,7 +402,7 @@ function flameSpot(s) {
   for (const b of s.bld) {
     if (!b || b.st !== 'done') continue;
     const d = structDef(b.def);
-    if (!d || (d.heat | 0) < SIM.flameHeat || b.def === 'hearth' || hasFlag(d, 'noflame') || !isBurning(s, b)) continue;
+    if (!d || (d.heat | 0) < SIM.flameHeat || SIM.held.includes(b.def) || hasFlag(d, 'noflame') || !isBurning(s, b)) continue;
     const [w, h] = d.size || [1, 1], base = D > 1 ? (b.z | 0) * PLANE : 0;
     for (let y = b.y - 1; y <= b.y + h; y++) for (let x = b.x - 1; x <= b.x + w; x++) {
       if (x < 0 || y < 0 || x >= W || y >= H || (x >= b.x && x < b.x + w && y >= b.y && y < b.y + h)) continue;
@@ -497,19 +499,22 @@ export const sparkDay = (s, day) => hash32(typeof s.seed === 'number' ? s.seed >
 /** The daily check (st.v >= 2): fires every sim incident whose condition holds and whose cooldown is over. Returns their ids. */
 export function simDay(s) {
   const day = dayOf(s.tick), cd = s.st.cooldowns, out = [];
+  let hit = false;
   simRec(s);
   for (const id of SIM_ORDER) {
     const d = incidentDef(id);
     if (!d || !SIM_SRCS.includes(d.src)) continue;
     const until = cd[`inc:${id}`];
     if (until !== undefined && day < until) continue;
-    if (d.cat === 'disaster' && day < SIM.quietDays) continue;   // v0.9.9: a quiet start
+    const dis = d.cat === 'disaster';
+    if (dis && (day < SIM.quietDays || (hit && day < SIM.gentleDays))) continue;   // v0.9.9: a quiet start
     // v0.9.8 (fewer fires): a stray spark from an open flame catches on SIM.firePct % of the days it could, not every one
     if (id === 'fire' && !sparkDay(s, day)) continue;
     const t = SIM_RULES[id].when(s);
     if (t === null || t === undefined) continue;
     cd[`inc:${id}`] = day + (d.cooldownD | 0);
     SIM_RULES[id].fire(s, t);
+    hit = hit || dis;
     out.push(id);
   }
   return out;

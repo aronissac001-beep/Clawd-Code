@@ -589,11 +589,11 @@ function provablyCold(s, z, comp, T, out, cx, cy) {
   }
   return v === 1;
 }
-export function nearestWarm(s, col) {
+export function nearestWarm(s, col, T = seekTempOf(col)) {
   const Wm = PEOPLE.warmth, c = colTile(col), cx = tx(c), cy = ty(c);
   // the ring of radius r in row order (dy, then dx), as the full square filtered to the ring visited it; the
   // component test (cheap) before the temperature (PERF2: the same tile is found)
-  const z = col.z | 0, comp = compOf(s, c, 0), T = seekTempOf(col);
+  const z = col.z | 0, comp = compOf(s, c, 0);
   if (comp === 0) return -1;
   const out = outdoorTemp(s.tick, s);   // v0.9.2: once per scan, not per tile (the scan reads up to 81 x 81 tiles)
   if (provablyCold(s, z, comp, T, out, cx, cy)) return -1;   // v0.9.4: nothing warm within reach of this block
@@ -608,11 +608,20 @@ export function nearestWarm(s, col) {
   }
   return -1;
 }
-export function seekWarmthJob(s, col) {
+/**
+ * Where a cold colonist goes: a warm tile (v0.9 HEAT: or a heated room out of the ring); else, standing in the cold, the
+ * nearest place that at least stops it (a small room with one fire in a frost: 10 to 13 C), where they stay longer.
+ */
+function warmPlace(s, col) {
   let i = nearestWarm(s, col);
-  if (i < 0 && heat2On()) i = nearestWarmRoom(s, col);   // v0.9 HEAT: never stranded beside a heated room out of the ring
-  if (i < 0) return null;
-  return makeJob('seekWarmth', i, [T.goto(i), { t: 'warm', n: 2 * TICKS_PER_HOUR }], { need: true });
+  if (i < 0 && heat2On()) i = nearestWarmRoom(s, col);
+  if (i >= 0) return { i, h: 2 };
+  const T = warmBelow(col);
+  return tempAt(s, colTile(col)) < T && (i = nearestWarm(s, col, T)) >= 0 ? { i, h: 8 } : null;
+}
+export function seekWarmthJob(s, col) {
+  const p = warmPlace(s, col);
+  return p && makeJob('seekWarmth', p.i, [T.goto(p.i), { t: 'warm', n: p.h * TICKS_PER_HOUR }], { need: true });
 }
 registerToil('warm', (s, col, job, toil) => {
   if (++job.work < toil.n && col.need[NEED.warmth] < PEOPLE.warmth.seekTo * FIX) return RUN;
@@ -748,7 +757,7 @@ export function coldPeople(s) {
     else if (col.drafted) reason = 'drafted';
     else if (t >= seekTempOf(col)) reason = 'warming';
     else if (!low) reason = 'working';
-    else reason = nearestWarm(s, col) >= 0 || (heat2On() && nearestWarmRoom(s, col) >= 0) ? 'seeking' : 'noWarmPlace';
+    else reason = warmPlace(s, col) ? 'seeking' : 'noWarmPlace';
     out.push({ id: col.id, temp: t, warmth: w, insul: insulation(col), room: s.rt.room[i] | 0, reason });
   }
   return out;

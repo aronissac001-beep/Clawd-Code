@@ -297,7 +297,7 @@ export function mountLevels(root, ctx, hooks) {
     if (!force && key === st.ghostKey) return;
     st.ghostKey = key;
     clear(ghost);
-    ghost.hidden = !lv.length;
+    ghost.hidden = !lv.some((zz) => zz !== cur);   // marks on this level alone need no ruler
     for (const zz of lv) {
       const b = h('button.ec-lv-tick' + (zz === cur ? '.on' : ''), { type: 'button', 'data-act': 'ghost-tick', 'data-z': String(zz), 'aria-label': $t('levels.designationsOn', { v1: levelName(zz) }) }, h('i'), h('span', { text: levelText(zz) }));
       onTap(b, () => go(zz, 'ghost'));

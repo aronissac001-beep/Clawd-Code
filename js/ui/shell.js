@@ -467,11 +467,13 @@ export function mountShell(root, api) {
     if (t.threat) return zS;
     return null;
   }
+  /** An alert in words: what, on which level, and what to do about it. */
+  const alertLine = (a) => { const z = alertZ(a); return `${a.text}${z !== null && !a.text.includes(levelWord(z)) ? ' · ' + levelWord(z) : ''}. ${a.why || ''}`.trim(); };
   function alertGo(a) {
     const t = a.target || {};
     const az = alertZ(a);
     if (az !== null) setZ(az, 'alert');
-    if (!t.open) toast.show(a.text + (az !== null && !a.text.includes(levelWord(az)) ? ` · ${levelWord(az)}` : '') + '.');
+    if (!t.open) toast.show(alertLine(a));
     if (t.colonist !== undefined) { const c = s.col.find((x) => x.id === t.colonist); if (c) { centerOn(c.x, c.y); select({ kind: 'colonist', id: c.id }); } }
     else if (t.building !== undefined && s.bld[t.building]) { const b = s.bld[t.building]; centerOn((b.x + 1) * TILE, (b.y + 1) * TILE); select({ kind: 'building', id: b.id, x: b.x, y: b.y }); }
     else if (t.threat) { const v = chipView(s); if (v) { jumpToEdge(ctx, v.view); select({ kind: 'raid', id: v.view.id }); } }
@@ -517,7 +519,7 @@ export function mountShell(root, api) {
       // long-press: explain and "snooze 1 day" (10.6); the explanation names the level (4.3)
       onTap(b, () => alertGo(a), { longpress: () => {
         const rc = b.getBoundingClientRect(), cv = canvas.getBoundingClientRect();
-        toast.show(`${a.text}${az !== null && !a.text.includes(levelWord(az)) ? ' · ' + levelWord(az) : ''}. ${a.why || ''}`.trim());
+        toast.show(alertLine(a));
         if (a.id) showCtx({ x: rc.left - cv.left, y: rc.top - cv.top + rc.height + 40 }, [[$t('shell.snooze1Day'), () => { tracker.snooze(a.id); renderAlerts(); }, 'alert-snooze'], [$t('shell.showMe'), () => alertGo(a), 'alert-go']]);
       } });
       alerts.append(b);

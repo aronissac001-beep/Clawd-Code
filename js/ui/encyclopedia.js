@@ -33,6 +33,7 @@ import { mechGuideArt } from './mechui.js';   // v0.10.1 MUI
 import { flowGuideArt } from './flowui.js';   // v0.10.2 FUI
 import { alchGuideArt, guideMixRows } from './alchui.js';   // v0.10.3 AUI
 import { modernGuideArt } from './modernui.js';   // v0.11.0 MUI
+import { WHATSNEW_TEXT, CITYNEW_TEXT } from '../data/text/help.js';
 
 const LS_KEY = 'ec2.guide';
 const PAGE = 30;
@@ -166,7 +167,7 @@ function homeView(el, idx, nav, o = {}) {
       res.append(h('h3.ec-gd-gh', { text: t('guide.startHere') }));
       const box = h('div.ec-gd-list', { role: 'list' });
       res.append(box);
-      rows(box, ['rule.start', ...GUIDE.cards].map((id) => idx.byId.get(id)).filter(Boolean), nav, false);
+      rows(box, ['rule.start', 'rule.new', ...GUIDE.cards].map((id) => idx.byId.get(id)).filter(Boolean), nav, false);
       res.append(h('h3.ec-gd-gh', { text: t('guide.browse') }));
       const kb = h('div.ec-gd-list', { role: 'list' });
       for (const c of CHIPS.slice(1)) {
@@ -204,6 +205,27 @@ function homeView(el, idx, nav, o = {}) {
   return wrap;
 }
 
+/** Every change by version, the newest first: [{ ver, cards }]. A card's id ends in its version (mix103 is 0.10.3); '' is before 0.7.0. */
+export function newsSets() {
+  const by = new Map([['', Object.values(CITYNEW_TEXT.cards)]]);
+  for (const [id, c] of Object.entries(WHATSNEW_TEXT.cards)) {
+    const n = (/\d+$/.exec(id) || [''])[0], ver = !n ? '' : n.length === 1 ? `0.${n}.0` : `0.${n.slice(0, -1)}.${n.slice(-1)}`;
+    if (by.has(ver)) by.get(ver).push(c); else by.set(ver, [c]);
+  }
+  const old = by.get(''); by.delete('');
+  return [...by].map(([ver, cards]) => ({ ver, cards })).reverse().concat({ ver: '', cards: old });
+}
+/** The Guide's page of them: the last few versions, the older ones on a tap. */
+function newsPage() {
+  const box = h('div'), sets = newsSets(), first = 3;
+  const add = (l) => { for (const v of l) { box.append(h('h3.ec-sub', { text: v.ver ? t('guide.version', { ver: v.ver }) : t('guide.versionOld') })); for (const c of v.cards) box.append(h('p.ec-gd-p', null, h('b', { text: c.title + '. ' }), c.how)); } };
+  add(sets.slice(0, first));
+  const m = h('button.ec-gd-more', { type: 'button', 'data-act': 'guide-more', text: t('guide.olderNews') });
+  onTap(m, () => { m.remove(); add(sets.slice(first)); });
+  box.append(m);
+  return box;
+}
+
 // ---- one article ----------------------------------------------------------------------------------------------
 function articleView(el, e, idx, nav) {
   const art = h('article.ec-gd-art-page', { 'data-article': e.id });
@@ -215,6 +237,7 @@ function articleView(el, e, idx, nav) {
   if (e.id === 'rule.machines') { try { art.append(mechGuideArt()); } catch (_) { /* no art here */ } }   // v0.10.1 MUI
   { let fa = null; try { fa = flowGuideArt(e.id) || alchGuideArt(e.id) || modernGuideArt(e.id); } catch (_) { fa = null; } if (fa) art.append(fa); }   // v0.10.2 FUI, v0.10.3 AUI
   if (e.id === 'rule.ores') art.append(oreKeyGrid());   // v0.9.8 ORE: the key, in the rock's own art
+  if (e.id === 'rule.new') art.append(newsPage());
   if (e.facts.length) {
     art.append(h('h3.ec-sub', { text: t('guide.facts') }));
     const grid = h('dl.ec-gd-facts');

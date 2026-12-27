@@ -64,7 +64,7 @@ test('stack plan: the stop mark and the loupe line', () => {
   const s = fort();
   let p = stackPlan(s, { x0: 30, y0: 30, x1: 32, y1: 32 }, 14, 'stairs', 4, 'down');
   assert.deepEqual(p.zs, [14, 13, 12, 11]);
-  assert.equal(stackLabel(p), '3 x 3 · 4 levels · 36 voxels');
+  assert.equal(stackLabel(p), '3 x 3 · 4 levels · 36 tiles');
   s.L.fluid[idx(31, 31, 12)] = 3;
   p = stackPlan(s, { x0: 30, y0: 30, x1: 32, y1: 32 }, 14, 'stairs', 4, 'down');
   assert.deepEqual(p.zs, [14, 13]); assert.equal(p.stop, 12);
