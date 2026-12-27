@@ -1,5 +1,6 @@
 // What a person can do. Players and bots both come through here, and every rule
 // (reach, line of sight, hands, access) is checked here and nowhere else.
+import { CHASSIS, aiDo, aiVerbs, assemble, choose, flat, hack, lawsOf, mend, moveEye, nextPart, numbered, remote } from './silicon.ts';
 import { nextFor } from './frame.ts';
 import { PARTICLES } from './anomaly.ts';
 import { C, CHANNELS, JOB, PROTOS, isTable } from './content.ts';
@@ -25,6 +26,7 @@ export type Intent =
   | { t: 'vend'; id: number; item: string } | { t: 'point'; x: number; y: number } | { t: 'write'; id: number; text: string }
   | { t: 'hit'; id?: number; x: number; y: number } | { t: 'swing'; a: number } | { t: 'aim'; a: number | null; go?: boolean; id?: number; x?: number; y?: number } | { t: 'combat'; on: boolean }
   | { t: 'build'; id: string; x: number; y: number } | { t: 'internals' } | { t: 'roll' } | { t: 'last'; text: string } | { t: 'set'; id: number; do: string; v?: number; s?: string }
+  | { t: 'eye'; x?: number; y?: number; who?: string } | { t: 'chassis'; s: string } | { t: 'laws'; ch?: string }
   | { t: 'resist' } | { t: 'free' } | { t: 'strip'; id: number; slot: string } | { t: 'buy'; id: string };
 export interface Verb { v: string; name: string }
 
@@ -55,6 +57,7 @@ export function clearLine(w: World, x0: number, y0: number, x1: number, y1: numb
 export function canReach(w: World, a: Ent, t: Ent): boolean {
   const o = w.owner(t);
   if (o === a) return true;
+  if (a.body!.eye) return remote(w, a, t);
   if (o !== t && !o.def.storage && !(o.locker && a.body!.inside === o.id)) return false; // inside someone else, or a shut locker
   if (a.body!.inside) return o.id === a.body!.inside;
   return gap(a, o) <= REACH && clearLine(w, a.x, a.y, o.x, o.y);
@@ -80,6 +83,12 @@ export function act(w: World, a: Ent, it: Intent): boolean {
   if (it.t === 'resist') return b.life.stunned ? false : resist(w, a);
   if (it.t === 'free') { const n = b.implants?.FreedomImplant ?? 0; if (!n || !b.cuffs) return false; b.implants!.FreedomImplant = n - 1; loose(w, a); w.log(a.id, 'slipped the cuffs with an implant'); return true; }
   if (isDown(w, a)) return false;
+  if (b.chassis) {
+    if (it.t === 'eye') return moveEye(w, a, it); if (it.t === 'chassis') return choose(w, a, String(it.s));
+    if (it.t === 'laws') { numbered(lawsOf(w, a)).forEach(([n, t], i) => { if (i < 12) say(w, a, it.ch ?? 'local', `${n}. ${t}`); }); return true; }
+    if (flat(a)) { w.tell(a.id, 'No power.', 'warn'); return false; }
+    if (b.eye && !/^(tap|verb|set|point)$/.test(it.t)) return false;
+  }
   if (b.cuffs && !(it.t === 'point' || (it.t === 'verb' && it.v === 'examine') || it.t === 'swap' || (it.t === 'tap' && (w.get(it.id)?.def.seat || (w.get(it.id)?.door && !w.get(it.id)!.def.reader?.length))))) { if (it.t !== 'hand' && it.t !== 'aim') w.tell(a.id, 'Your hands are cuffed.'); return false; }
   switch (it.t) {
     case 'swap': b.active = b.active ? 0 : 1; b.invVer++; b.lookVer++; return true;
@@ -110,11 +119,14 @@ const face = (a: Ent, t: { x: number; y: number }) => { if (!a.body!.seat && !a.
 // ---- tapping something -------------------------------------------------------
 export function tap(w: World, a: Ent, t: Ent): boolean {
   const b = a.body!, held = activeItem(w, a); b.wiring = 0;
+  if (b.eye) { if (t.body || t.def.item) { w.tell(a.id, describe(w, a, t)); return true; } if (!canReach(w, a, t)) { w.tell(a.id, 'You have no line to that.'); return false; } return t.door ? aiDo(w, a, t, 'ai:open') : useMachine(w, a, t, undefined) ?? (w.tell(a.id, describe(w, a, t)), true); }
   if (t.id === held?.id) return useInHand(w, a, t);
   if (!canReach(w, a, t)) { if (!t.holder) w.tell(a.id, 'Too far away.'); return false; }
   if (!t.holder) face(a, t); touchMark(w, a, t);
   if (held) {
     if (held.def.emag) { const did = emag(w, a, t, held); if (did != null) return did; }
+    if (t.body?.chassis) { const did = mend(w, a, t, held); if (did != null) return did; if (held.def.cuff) { w.tell(a.id, 'It has no wrists.'); return false; } }
+    { const did = assemble(w, a, t, held); if (did != null) return did; }
     if (held.def.cuff && t.body) return cuff(w, a, t, held);
     if (held.def.forensic && !t.holder) return scan(w, a, t, held);
     if ((held.def.cleans || held.def.residue) && wipe(w, a, t, held)) return true;
@@ -456,6 +468,7 @@ function point(w: World, a: Ent, x: number, y: number): boolean {
 /** Every action available on a thing right now, for the radial menu. */
 export function verbsFor(w: World, a: Ent, t: Ent): Verb[] {
   const out: Verb[] = [{ v: 'examine', name: 'Examine' }];
+  if (a.body!.eye) { out.push(...aiVerbs(w, a, t)); if (!t.holder) out.push({ v: 'point', name: 'Point at' }); if (t.body && t !== a) out.push({ v: 'ai:follow', name: 'Go to them' }); return out; }
   const near = canReach(w, a, t), b = a.body!, held = activeItem(w, a);
   if (!t.holder) out.push({ v: 'point', name: 'Point at' });
   if (!near) return out;
@@ -472,7 +485,7 @@ export function verbsFor(w: World, a: Ent, t: Ent): Verb[] {
     if (t.def.slice && held?.def.tool?.includes('Slicing')) out.push({ v: 'slice', name: 'Slice' });
     if ((t.count ?? 1) > 1) out.push({ v: 'split', name: 'Split stack' });
   }
-  if (t.body && t !== a) { out.push({ v: 'search', name: 'Search' }); if (t.body.cuffs) out.push({ v: 'uncuff', name: 'Take cuffs off' }); else if (held?.def.cuff) out.push({ v: 'cuff', name: 'Cuff' }); }
+  if (t.body && t !== a && !t.body.chassis) { out.push({ v: 'search', name: 'Search' }); if (t.body.cuffs) out.push({ v: 'uncuff', name: 'Take cuffs off' }); else if (held?.def.cuff) out.push({ v: 'cuff', name: 'Cuff' }); }
   if (t.door && /Brig|Cell/.test(t.p)) out.push({ v: 'cell', name: 'Cell timer' });
   if (t.def.storage) out.push({ v: 'openBag', name: 'Open' });
   if (held && t.def.storage && held !== t) out.push({ v: 'stash', name: 'Put in' });
@@ -488,16 +501,17 @@ export function verbsFor(w: World, a: Ent, t: Ent): Verb[] {
   if (t.body && held) { if (held.def.heal) out.push({ v: 'treat', name: `Use ${held.def.name}` }); if (held.def.scanner === 'health') out.push({ v: 'treat', name: 'Scan' }); if (held.def.defib) out.push({ v: 'treat', name: 'Defibrillate' }); }
   if (t.def.seat) out.push({ v: 'sit', name: b.seat === t.id ? 'Get up' : t.def.seat.lying ? 'Lie down' : 'Sit' });
   if (isTable(t.def) && held) out.push({ v: 'place', name: 'Put down here' });
-  if (t.body && t !== a && held?.def.food && volume(held.soln)) out.push({ v: 'feed', name: held.def.food.drink ? 'Give a drink' : 'Feed' });
+  if (t.body && !t.body.chassis && t !== a && held?.def.food && volume(held.soln)) out.push({ v: 'feed', name: held.def.food.drink ? 'Give a drink' : 'Feed' });
   if (t.body && t !== a) { if (held) out.push({ v: 'offer', name: `Offer ${held.def.name}` }); out.push({ v: 'pat', name: isDown(w, t) ? 'Help up' : 'Pat' }); }
   if (forceable(w, t)) out.push({ v: 'force', name: 'Force open' });
   if (t.door && held) { const f = t.def.door!.firelock; if (has(held, 'Prying') && (f || t.powered === false)) out.push({ v: 'work', name: 'Pry' }); if (has(held, 'Welding') && t.door.state === DOOR.closed) out.push({ v: 'work', name: t.welded ? 'Cut weld' : 'Weld shut' }); }
   if (canPull(t) && t !== a) out.push({ v: 'pull', name: b.pulling === t.id ? 'Let go' : 'Pull' });
   return out;
 }
-export const canPull = (t: Ent) => !t.holder && (!!t.body || !!t.def.item || !!t.locker || (!!t.def.seat && /Chair|Stool/.test(t.p)) || /Canister|Tank|Crate|Scrubber|SpaceHeater|Generator.*Pacman|PottedPlant/.test(t.p));
+export const canPull = (t: Ent) => !t.holder && !t.body?.eye && (!!t.body || !!t.def.item || !!t.locker || (!!t.def.seat && /Chair|Stool/.test(t.p)) || /Canister|Tank|Crate|Scrubber|SpaceHeater|Generator.*Pacman|PottedPlant/.test(t.p));
 
 function doVerb(w: World, a: Ent, t: Ent, v: string): boolean {
+  if (v === 'ai:follow') return moveEye(w, a, { who: t.body!.name }); if (v.startsWith('ai:')) return aiDo(w, a, t, v);
   const b = a.body!, held = activeItem(w, a);
   if (!t.holder && v !== 'examine') face(a, t);
   switch (v) {
@@ -556,6 +570,10 @@ function pull(w: World, a: Ent, t: Ent): boolean {
 
 // ---- looking -------------------------------------------------------------------
 export function describe(w: World, a: Ent, t: Ent): string {
+  if (t.body?.chassis) {
+    const b = t.body, n = wounds(t), ai = !!b.eye; return [`This is ${b.name}${t === a ? ', you' : ''}, ${ai ? 'the station AI. The core hums' : `a ${CHASSIS[b.chassis!].name.toLowerCase()} cyborg`}.`, b.life.state === IS_DEAD ? 'It is dark and still. A welder and some cable might bring it back.' : b.life.state !== ALIVE ? 'It is sparking and cannot move.' : flat(t) ? 'Its lights are dim: the battery is flat.' : '', n >= 10 ? `It is ${n >= 90 ? 'a wreck' : n >= 45 ? 'badly dented' : 'scratched'}.` : '', t !== a && b.laws && !ai ? 'Its lights flicker in an odd rhythm.' : ''].filter(Boolean).join(' ');
+  }
+  if (t.p === 'CyborgEndoskeleton') return `This is ${t.def.name}. ${nextPart(t)}`;
   if (t.body) {
     const lines = [`This is ${w.nameOf(t)}${t === a ? ', you' : ''}.`];
     const id = w.wornId(t);
@@ -580,6 +598,7 @@ export function describe(w: World, a: Ent, t: Ent): string {
   if (t.broken) lines.push('It is broken.');
   if (t.powered === false && t.def.power) lines.push('It has no power.');
   if (t.loom?.open) lines.push('Its wiring panel is open.'); if (/Frame$|^AirlockAssembly$/.test(t.p)) lines.push(nextFor(w, t)); if (t.def.board) lines.push(`Goes in a ${t.def.board.screen ? 'computer' : 'machine'} frame.`);
+  if (t.door) lines.push(t.door.state === DOOR.closed ? 'It is closed.' : ''); if (t.bolt === 'shut') lines.push('Its bolts are down.'); if (t.live) lines.push('The handle hums with current.');
   if (t.welded) lines.push('It is welded shut.');
   if (t.hurt && t.def.hp) lines.push(t.hurt > t.def.hp.n * 0.6 ? 'It is nearly wrecked.' : t.hurt > t.def.hp.n * 0.25 ? 'It is badly damaged.' : 'It is scratched and dented.');
   if (t.def.melee) { const d = Object.entries(t.on && t.def.lit ? t.def.lit.damage : t.def.melee.damage).filter(([, v]) => v); if (d.length) lines.push(`Hits for ${d.map(([k, v]) => `${v} ${k.toLowerCase()}`).join(', ')}.`); }
@@ -603,9 +622,9 @@ export function clean(s: unknown, max = MAX_SAY, lines = false): string {
   if (!lines) t = t.replace(/\s+/g, ' ');
   return [...t.trim()].slice(0, max).join('');
 }
-export function channelsFor(w: World, a: Ent): string[] { const h = w.get(a.body!.slots.ears); return !h || (h.dead ?? 0) > w.tick ? [] : h.keys ? [...(h.def.headset ?? []), ...h.keys] : h.def.headset ?? []; }
+export function channelsFor(w: World, a: Ent): string[] { if (a.body!.chassis) return flat(a) ? [] : a.body!.eye ? Object.keys(CHANNELS).filter((c) => c !== 'Syndicate') : ['Common', ...(CHASSIS[a.body!.chassis]?.radio ? [CHASSIS[a.body!.chassis].radio!] : []), 'Science', 'Binary']; const h = w.get(a.body!.slots.ears); return !h || (h.dead ?? 0) > w.tick ? [] : h.keys ? [...(h.def.headset ?? []), ...h.keys] : h.def.headset ?? []; }
 /** A department's channel only works while a telecoms server is running it. */
-export const channelUp = (w: World, ch: string) => ch === 'Syndicate' || !w.jammed.has(ch) && [...w.servers].some((id) => { const e = w.get(id)!; return e.powered !== false && e.def.telecom!.includes(ch); });
+export const channelUp = (w: World, ch: string) => ch === 'Syndicate' || ch === 'Binary' || !w.jammed.has(ch) && [...w.servers].some((id) => { const e = w.get(id)!; return e.powered !== false && e.def.telecom!.includes(ch); });
 
 /** Drink thickens the tongue: SS14's slurred accent, for anyone. */
 function slur(w: World, a: Ent, t: string): string { const d = a.body!.life.drunk; return d < 20 ? t : [...t].map((c) => (w.rng.chance(Math.min(0.3, d / 700)) ? (({ s: 'sh', S: 'Sh', o: 'oo', a: 'ah', u: 'oo', c: 'k' }) as Record<string, string>)[c] ?? c + c.toLowerCase() : c)).join('').slice(0, MAX_SAY); }
@@ -619,7 +638,7 @@ function say(w: World, a: Ent, ch: string, raw: string): boolean {
   }
   const radio = ch !== 'local' && ch !== 'whisper';
   const card = radio ? w.wornId(a) : undefined;
-  w.happenings.push({ k: 'say', who: a.id, name: radio ? (card ? `${card.idName}` : 'Unknown') : w.nameOf(a), text, ch, x: a.x, y: a.y });
+  w.happenings.push({ k: 'say', who: a.id, name: radio && !a.body!.chassis ? (card ? `${card.idName}` : 'Unknown') : w.nameOf(a), text, ch, x: a.x, y: a.y });
   w.log(a.id, `[${ch}] ${text}`); w.round?.count('talk', a.id);
   return true;
 }

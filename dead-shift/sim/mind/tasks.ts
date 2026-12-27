@@ -213,6 +213,7 @@ export function* mendTile(m: Mind, k: number): Task {
 }
 /** Hardsuit, mask and air: nobody sensible works in a vacuum without them. */
 export function* suitUp(m: Mind): Task {
+  if (m.body.kind) return true; // nothing in there to burst
   if (/Hardsuit|SuitEmergency/.test(m.f.worn.outer?.p ?? '')) return m.air() >= 2 || (yield* newTank(m));
   const suit = yield* fetch(m, /^ClothingOuter(Hardsuit(?!.*(Syndie|Wizard))|SuitEmergency)/, 'a suit'); if (!suit) return false;
   m.f = m.body.feel(); if (m.f.worn.outer) { m.body.act({ t: 'move', id: m.f.worn.outer.id, to: { k: 'floor', x: m.f.x, y: m.f.y } }); yield 6; } m.body.act({ t: 'move', id: suit.id, to: { k: 'slot', s: 'outer' } }); yield 6; m.f = m.body.feel();

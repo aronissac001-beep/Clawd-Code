@@ -1,4 +1,5 @@
 // What one person can see and hear. Nothing outside this file decides what a client is told about the world.
+import { covered } from './silicon.ts';
 import { HALF } from './move.ts';
 import type { Ent, World } from './world.ts';
 
@@ -15,6 +16,7 @@ export class View {
 
   /** Recomputes the visible tiles if the viewer or any door has moved. */
   update(w: World, e: Ent) {
+    if (e.body!.eye) return this.watch(w, e, e.body!.eye);
     const key = `${e.x.toFixed(2)},${e.y.toFixed(2)},${w.sightVer},${e.body!.inside}`;
     if (key === this.key) return;
     const place = `${Math.floor(e.x)},${Math.floor(e.y)},${w.sightVer},${e.body!.inside}`;
@@ -27,6 +29,13 @@ export class View {
     if (e.body!.inside) return; // shut in a locker: nothing but the inside of a door
     for (let r = 0; r < RAYS; r++) this.ray(w, e.x, e.y, COS[r], SIN[r]);
   }
+  /** Through the cameras: whatever any of them covers around the point the AI is looking at. */
+  private watch(w: World, e: Ent, eye: { x: number; y: number }) {
+    const cx = Math.floor(eye.x), cy = Math.floor(eye.y), place = `ai${cx},${cy}`; if (place === this.place && w.tick % 5) return; this.place = place; this.key = ''; this.seen.fill(0); this.tiles.length = 0; this.ox = cx - SIGHT - 1; this.oy = cy - SIGHT - 1;
+    covered(w, e, eye.x, eye.y, SIGHT, (k) => { const tx = k % w.w, ty = Math.floor(k / w.w), x = tx - this.ox, y = ty - this.oy; if (x >= 0 && y >= 0 && x < SPAN && y < SPAN) this.mark(w, tx, ty); });
+  }
+  /** Which squares around the view are covered, for the screen to grey out the rest. */
+  mask(): string { let s = ''; for (let i = 0; i < this.seen.length; i += 6) { let n = 0; for (let j = 0; j < 6; j++) n |= (this.seen[i + j] ? 1 : 0) << j; s += String.fromCharCode(48 + n); } return s; }
   private mark(w: World, tx: number, ty: number) {
     const k = (ty - this.oy) * SPAN + tx - this.ox;
     if (this.seen[k]) return;

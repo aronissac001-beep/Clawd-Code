@@ -35,7 +35,7 @@ export function gearOf(job: string, body: 'm' | 'f') {
   for (const [k, v] of Object.entries(j.base.equipment)) w[k] ??= v;
   return Object.fromEntries(Object.entries(w).filter(([, v]) => PROTOS[v]));
 }
-const picture = (c: Character, dir = 0) => portrait(personLayers({ n: '', l: c.look, w: gearOf(c.job, c.look.body), h: [] }), dir);
+const picture = (c: Character, dir = 0) => (c.job === 'StationAi' || c.job === 'Borg') ? portrait(personLayers({ n: '', l: c.look, w: {}, h: [], c: c.job === 'Borg' ? 'robot' : 'ai' })) : portrait(personLayers({ n: '', l: c.look, w: gearOf(c.job, c.look.body), h: [] }), dir);
 
 export interface Go { solo(plan: string, mode: string): void; edit(): void; join(code: string): void; host(o: { public: boolean; name: string; station?: string; mode?: string }): Promise<void> }
 let go: Go;

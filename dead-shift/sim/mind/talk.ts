@@ -1,5 +1,6 @@
 // Conversation: what they make of what they hear, what they answer, and what they bring up
 // themselves. Every claim about the station made here comes out of the speaker's own memory.
+import { hushed, machineHears, machineTalk, obeys } from './silicon.ts';
 import { Mind } from './mind.ts';
 import type { Fact } from './memory.ts';
 import type { Heard } from './types.ts';
@@ -24,6 +25,7 @@ export function listen(m: Mind, h: Heard) {
   const u = understand(h.text, m.body.name, who || 'someone', m.crew.map((c) => c.n)); if (isNews(u.act)) learn(m, u, h, who, radio);
   if (h.text.split(' ').length > 2 && !radio) m.lonely = Math.max(0, m.lonely - 4);
   const o = who ? m.mem.of_(who) : null; if (o && u.named) o.asked = m.now;
+  if (m.body.kind && machineHears(m, h, u, who)) return;
   if (!forMe(m, u, h, radio)) return;
   if (u.act === 'unknown' && Mind.classify?.(h.text, (act) => { if (m.f && !m.f.state) reply(m, { ...u, act }, h, who, radio); })) return;
   reply(m, u, h, who, radio);
@@ -38,6 +40,7 @@ function reply(m: Mind, u: Meant, h: Heard, who: string, radio: boolean) {
 /** Was that meant for them? By name, by standing nearest, or because they were just talking. */
 function forMe(m: Mind, u: Meant, h: Heard, radio: boolean): boolean {
   if (u.named) return true; const other = m.crew.some((c) => c.n !== m.body.name && c.n !== h.name && new RegExp(`(^|[ ,])${c.n.split(' ')[0]}([ ,?!]|$)`, 'i').test(h.text) && !/where|seen|who|did it|opinion|think/i.test(h.text)); if (other) return false;
+  if (m.body.kind === 'ai' && !u.named && !/\bA\.?I\b/i.test(h.text)) return u.act === 'whereperson' && !!factFor(m, u) && m.dice(0.7); if (m.body.kind === 'ai') return true;
   if (radio) { if (u.act === 'whereperson' || u.act === 'whodid') return !!factFor(m, u) && m.dice(0.35); if (u.act === 'greet') return m.dice(m.trait('sociability') / 900); return false; }
   if (m.mem.of_(h.name).talked > m.now - 14 && h.near) return true; if (!h.near) return false;
   const p = seeing(m, h.name); if (!p) return true; const mine = Math.hypot(p.x - m.f.x, p.y - m.f.y); if (m.here.some((q) => q.name !== h.name && !q.down && Math.hypot(q.x - p.x, q.y - p.y) < mine - 0.2)) return u.act === 'greet' && m.dice(m.trait('sociability') / 300); return true;
@@ -139,6 +142,7 @@ function item(m: Mind, u: Meant, who: string, say: Say) {
 }
 /** Rank, liking, fear and temperament decide whether they do as they are told. */
 export function willing(m: Mind, who: string, cost: number): boolean {
+  if (m.body.kind) return obeys(m, who);
   const o = m.mem.of_(who), b = boss(m, who); return 34 + (b ? m.trait('loyalty') * 0.6 - 6 : 0) + (o.like - 50) * 0.7 + (o.trust - 50) * 0.3 + o.fear * 0.35 + o.debt * 0.3 - o.grudge * 0.4 - cost - (m.nature.has('insub') ? 26 : 0) - (m.goal?.kind === 'duty' ? m.trait('diligence') * 0.08 : 0) + m.trait('sociability') * 0.1 > 34;
 }
 const COST: Partial<Record<Act, number>> = { come: 2, follow: 10, goto: 10, bring: 8, stop: 0, wait: 2, leave: 6, work: 4 };
@@ -170,14 +174,14 @@ const news = (m: Mind, to: string) => ['dead', 'attack', 'breach', 'fire', 'hurt
 
 /** Called every second or so: urgent reports first, then handovers, then small talk. */
 export function pipeUp(m: Mind) {
-  if (m.f.state || m.f.down || m.speaking) return; if (m.f.offer) return offered(m); if (m.caretaker) return; if (alarm(m)) return; if (lead(m)) return;
+  if (m.f.state || m.f.down || m.speaking) return; if (m.f.offer) return offered(m); if (m.caretaker) return; if (!hushed(m) && alarm(m)) return; if (m.body.kind) return machineTalk(m); if (lead(m)) return;
   if (m.stress > 65 || m.goal?.urgent) return; meet(m); idle(m);
 }
 const KINDS: [string, string[], string[]][] = [['fire', ['fire'], ['Engineering', 'Common']], ['breach', ['breach'], ['Engineering', 'Common']], ['dead', ['dead'], ['Common']], ['attack', ['attack'], ['Security', 'Common']], ['hurt', ['hurt'], ['Medical', 'Common']], ['dark', ['dark'], ['Engineering', 'Common']]];
 function alarm(m: Mind): boolean {
   if (m.now - m.spoke < 5) return false;
   for (const [k, acts, ch] of KINDS) for (const f of m.mem.facts.values()) {
-    if (f.k !== k || f.told || (f.src !== 'saw' && f.src !== 'felt') || m.now - f.t > 60 || m.now - f.first < 1.5) continue; f.told = 1; if (k === 'hurt' && f.s !== 'out') continue; if (k === 'fire' && f.what) continue; if ((k === 'hurt' || k === 'dead' || k === 'attack') && !known(f.who)) continue;
+    if (f.k !== k || f.told || (f.src !== 'saw' && f.src !== 'felt') || m.now - f.t > 60 || m.now - f.first < 1.5 || f.area === 'rock') continue; f.told = 1; if (k === 'hurt' && f.s !== 'out') continue; if (k === 'fire' && f.what) continue; if ((k === 'hurt' || k === 'dead' || k === 'attack') && !known(f.who)) continue;
     if (k === 'attack' && f.who === m.body.name) continue; // nobody turns themselves in
     if (k === 'dark' && (m.plan.maint(f.area) || m.dice(0.4))) continue; const friend = f.k === 'attack' && m.mem.of_(f.who).like > 74 && m.trait('honesty') < 50; if (friend) continue;
     const me = f.what === m.body.name; return m.tell(k === 'attack' && me ? ['attack.me'] : acts, { who: f.who, whom: f.what, where: m.where(f.area) }, { ch: m.radio(...ch.filter((c) => c === 'Common' || m.f.channels.includes(c))), quick: true });

@@ -68,7 +68,7 @@ export function pulse(w: World, x: number, y: number, range: number, drain: numb
   const zap = (e: Ent, n: number) => { if (e.charge != null && (e.def.battery || e.def.gun?.cost)) e.charge = Math.max(0, e.charge - drain); if (e.on && (e.def.light?.toggle || e.def.stun)) e.on = false; if (n < 6) for (const id of e.items ?? []) { const c = w.get(id); if (c) zap(c, n + 1); } };
   for (const e of [...w.near(x, y, range)]) {
     if (Math.hypot(e.x - x, e.y - y) > range) continue;
-    if (e.body) { for (const id of [...e.body.hands, ...Object.values(e.body.slots)]) { const c = w.get(id); if (c) { zap(c, 0); if (c.def.headset) c.dead = w.ticks(sec); } } e.body.invVer++; e.body.lookVer++; continue; }
+    if (e.body) { for (const id of [...e.body.hands, ...Object.values(e.body.slots)]) { const c = w.get(id); if (c) { zap(c, 0); if (c.def.headset) c.dead = w.ticks(sec); } } if (e.body.chassis) { e.body.power = Math.max(0, (e.body.power ?? 0) - drain); w.fall(e, Math.min(sec, 10)); w.tell(e.id, 'A pulse scrambles you.', 'warn'); } e.body.invVer++; e.body.lookVer++; continue; }
     zap(e, 0); if (w.machines.has(e.id)) { e.dead = w.ticks(sec); e.powered = false; w.touch(e); }
   }
 }

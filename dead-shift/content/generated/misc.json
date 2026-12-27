@@ -588,6 +588,12 @@
    "key": "t",
    "color": "#8f4a4b",
    "longRange": true
+  },
+  "Binary": {
+   "id": "Binary",
+   "key": "b",
+   "color": "#5ed7aa",
+   "longRange": true
   }
  },
  "departments": {

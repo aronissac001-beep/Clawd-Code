@@ -1,5 +1,6 @@
 // What keeps a person alive, and what stops them. Every number is SS14's; the constants
 // below name the prototype or component they come from. Bots and players share all of it.
+import { METAL, SCRAP } from './silicon.ts';
 import { KITCHEN } from './content.ts';
 import type { Hurt } from './content.ts';
 import { digest, hungrySpeed, spill } from './food.ts';
@@ -41,9 +42,10 @@ export interface HurtOpt { by?: Ent; armour?: boolean; quiet?: boolean; jolt?: b
 /** The only way anybody gets hurt. Returns the damage that got through. */
 export function hurtBody(w: World, e: Ent, d: Hurt, o: HurtOpt = {}): number {
   const b = e.body!, l = b.life;
+  const metal = !!b.chassis; if (metal) d = Object.fromEntries(Object.entries(d).filter(([k]) => METAL.has(k)));
   const got = o.armour === false ? d : armoured(w, e, d); let n = 0, bleed = 0;
   for (const k in got) { const v = got[k]; if (!v || k === 'Structural') continue; // flesh is not a wall
-    l.dmg[k] = Math.max(0, (l.dmg[k] ?? 0) + v); if (v > 0) { n += v; bleed += v * (BLEEDS[k] ?? 0); } }
+    l.dmg[k] = Math.max(0, (l.dmg[k] ?? 0) + v); if (v > 0) { n += v; bleed += metal ? 0 : v * (BLEEDS[k] ?? 0); } }
   if (n > 0) {
     l.hurtAt = w.tick;
     if (o.by?.body && o.by !== e && !o.quiet) { l.byId = o.by.id; w.round?.count('hurt', o.by.id, n); }
@@ -55,7 +57,7 @@ export function hurtBody(w: World, e: Ent, d: Hurt, o: HurtOpt = {}): number {
       stopDoing(w, e, 'Interrupted.');
     if (!o.quiet) w.happenings.push({ k: 'hit', id: e.id, kind: Object.entries(got).filter(([k]) => k !== 'Structural').sort((x, y) => y[1] - x[1])[0]?.[0] ?? '' });
   }
-  if (o.stamina) tire(w, e, o.stamina);
+  if (o.stamina && !metal) tire(w, e, o.stamina);
   judge(w, e);
   return n;
 }
@@ -70,7 +72,7 @@ export function tire(w: World, e: Ent, n: number) {
 function judge(w: World, e: Ent) {
   const l = e.body!.life, n = wounds(e);
   if (l.state === IS_DEAD) return;
-  if (n >= DEAD) return die(w, e);
+  if (n >= (e.body!.chassis ? SCRAP : DEAD)) return die(w, e);
   const now = n >= CRIT ? IN_CRIT : ALIVE;
   if (now === l.state) return;
   l.state = now;
@@ -82,12 +84,12 @@ export function die(w: World, e: Ent) {
   const l = e.body!.life; if (l.state === IS_DEAD) return;
   w.fall(e, 0.1);
   l.state = IS_DEAD; l.diedAt = w.tick; const by = l.byId && w.tick - l.hurtAt < 2400 ? w.get(l.byId) : undefined; if (by) w.round?.count('kills', by.id); w.round?.moment(`${e.body!.name} died${by ? `, last hurt by ${by.body!.name}` : ''}.`, true); l.alerts = []; l.internals = false; l.stam = 0; l.stunned = false; e.body!.lookVer++;
-  w.happenings.push({ k: 'emote', who: e.id, name: w.nameOf(e), text: 'seizes up and falls limp, eyes dead and lifeless.', x: e.x, y: e.y });
-  mourned(w, e.x, e.y); w.sound('deathgasp', e.x, e.y, 0.8);
+  w.happenings.push({ k: 'emote', who: e.id, name: w.nameOf(e), text: e.body!.chassis ? 'sparks, slumps and goes dark.' : 'seizes up and falls limp, eyes dead and lifeless.', x: e.x, y: e.y });
+  mourned(w, e.x, e.y); w.sound(e.body!.chassis ? 'sparks' : 'deathgasp', e.x, e.y, 0.8);
   w.log(e.id, `died (${Object.entries(l.dmg).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([k, v]) => `${k} ${Math.round(v)}`).join(', ')}${l.by ? `; last hurt by ${l.by}` : ''})`);
 }
 export function revive(w: World, e: Ent): boolean {
-  const l = e.body!.life; if (l.state !== IS_DEAD || wounds(e) >= DEAD) return false;
+  const l = e.body!.life; if (l.state !== IS_DEAD || wounds(e) >= (e.body!.chassis ? CRIT : DEAD)) return false;
   l.state = wounds(e) >= CRIT ? IN_CRIT : ALIVE; l.breath = 5; l.burning = false; l.fire = 0; l.bleed = Math.min(l.bleed, 2); e.body!.lookVer++; w.log(e.id, 'was brought back'); return true;
 }
 
@@ -199,6 +201,7 @@ function flag(l: Life, a: string, on: boolean) { const i = l.alerts.indexOf(a); 
 /** Everything a body does by itself. Bodies take turns so no tick does all of them. */
 export function live(w: World, e: Ent) {
   const b = e.body!, l = b.life, t = w.tick + e.id * 7;
+  if (b.chassis) return; // no lungs, no blood, no stomach: silicon.ts looks after the battery
   if (l.stam > 0 && w.tick - l.stamAt > 3 * TICK_RATE) { l.stam = Math.max(0, l.stam - 3 * DT * (l.stunned ? 5 : 1)); if (!l.stam) l.stunned = false; }
   if (l.state === IS_DEAD) { if (t % TICK_RATE === 0 && l.burning) flames(w, e, tileOf(w, e)); return; }
   if (t % TICK_RATE === 0) {

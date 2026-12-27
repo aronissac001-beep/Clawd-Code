@@ -2,7 +2,9 @@
 import { amount, amounts, book, labPanel } from './lab.ts';
 import { BRAND, CHANNELS, DEPARTMENTS, JOB, JOBS, KITCHEN, PROTOS, isTable, shapeOf } from '../sim/content.ts';
 import { cells, gridSize } from '../sim/world.ts';
-import type { ItemView, State } from './state.ts';
+import type { ItemView, Person, State } from './state.ts';
+import { personLayers } from './view.ts';
+import { CHASSIS } from '../sim/silicon.ts';
 import { MAP, areaAt } from './state.ts';
 import { icon, portrait } from './atlas.ts';
 import { $, buzz, glyph, h, settings } from './dom.ts';
@@ -64,12 +66,14 @@ export class Hud {
     $('#aim span').textContent = this.gun ? 'Aim' : 'Hit';
     if (JSON.stringify(was.gun) !== JSON.stringify(m.gun)) this.drawHands();
     if (this.sheet === 'build' && JSON.stringify(was.make) !== JSON.stringify(m.make)) this.draw();
-    const key = JSON.stringify([m.hp, m.st, m.dead, m.al, m.pale, m.air, !!m.make, m.cuffs, m.free, m.shut]); if (key === this.felt) return; this.felt = key;
+    const key = JSON.stringify([m.hp, m.st, m.dead, m.al, m.pale, m.air, !!m.make, m.cuffs, m.free, m.shut, m.si, m.bat, m.fresh]); if (key === this.felt) return; this.felt = key;
     const A = 'Interface/Alerts/', pic = (k: string) => portrait([{ key: A + k }]), al = new Set<string>(m.al);
     const words = ['Healthy', 'Lightly hurt', 'Hurt', 'Badly hurt', 'Barely standing'];
     $('#health').replaceChildren(pic(m.dead === 2 ? 'human_dead.rsi#dead' : m.dead ? 'human_critical.rsi#critical' : `human_alive.rsi#health${Math.min(4, m.hp)}`)); $('#health').setAttribute('aria-label', m.dead === 2 ? 'Dead' : m.dead ? 'Critical' : words[Math.min(4, m.hp)]);
+    if (m.si) $('#health').replaceChildren(h('b', { class: `batt${m.bat <= 20 ? ' low' : ''}`, style: { background: `linear-gradient(90deg,${m.bat <= 20 ? '#b3432f' : '#2f8f6b'} ${m.bat}%,#16201e ${m.bat}%)` } }, `${m.bat}%`));
     const list: [string, string, boolean][] = [];
     if (m.dead !== 2) {
+      if (al.has('flat')) list.push(['', 'No power', true]); else if (al.has('low')) list.push(['', 'Battery low', true]); if (m.si && m.hp >= 2) list.push(['', m.hp > 3 ? 'Falling apart' : 'Dented', m.hp > 3]);
       if (m.cuffs) list.push(['', 'Handcuffed', true]);
       if (al.has('fire')) list.push(['temperature.rsi#hot3', 'On fire', true]);
       if (al.has('breath')) list.push(['breathing.rsi#not_enough_oxy', "Can't breathe", true]);
@@ -88,6 +92,9 @@ export class Hud {
     const v = $('#veil'); v.dataset.hp = String(m.dead === 2 ? 9 : m.dead ? 5 + Math.min(3, m.hp - 5) : m.hp); v.classList.toggle('thin', al.has('breath'));
     const q = (n: string, fn: () => void, hot = false) => h('button', { class: `pill${hot ? ' hot' : ''}`, onclick: () => { buzz(10); fn(); } }, n), low = al.has('breath') || al.has('toxin') || al.has('lowpressure') || al.has('lowpressure2');
     $('#quick').replaceChildren(...[(m.cuffs || m.shut) && !m.dead && q(m.cuffs ? 'Struggle free' : 'Break out', () => this.send({ t: 'resist' }), true), m.cuffs && m.free > 0 && !m.dead && q('Use implant', () => this.send({ t: 'free' }), true), al.has('fire') && !m.dead && q('Stop, drop, roll', () => this.send({ t: 'roll' }), true), m.air && !m.dead && q(m.air === 2 ? 'Tank off' : 'Use tank', () => this.send({ t: 'internals' }), m.air === 1 && low), m.make && !m.dead && q('Build', () => this.toggle('build'))].filter(Boolean) as Node[]);
+    document.body.classList.toggle('machine', !!m.si); document.body.classList.toggle('core', m.si === 'ai');
+    if (m.si && m.dead !== 2) $('#quick').prepend(q('Laws', () => this.toggle('laws')), ...(m.si === 'ai' ? [q('Go to', () => this.toggle('watch')), q('Core', () => this.send({ t: 'eye' }))] : []));
+    if (!!was.fresh !== !!m.fresh) this.card('fresh', m.fresh ? h('div', {}, h('b', {}, 'What kind of cyborg are you?'), h('p', {}, 'Choose once. The tools are built in.'), h('div', { class: 'kinds' }, Object.entries(CHASSIS).filter(([k]) => k !== 'robot').map(([k, c]) => h('button', { onclick: () => { buzz(12); this.send({ t: 'chassis', s: k }); } }, portrait(personLayers({ n: '', c: k } as Person)), h('b', {}, c.name), h('small', {}, c.does))))) : '');
     if (was.dead !== m.dead) this.mortal(m.dead);
   }
   private mortal(d: number) {
@@ -96,6 +103,15 @@ export class Hud {
       const say = h('input', { maxLength: 30, placeholder: 'Last words', 'aria-label': 'Last words' });
       this.card('mortal', h('div', {}, h('b', {}, 'You are dying'), h('p', {}, 'You cannot move. Whisper one last thing, or hold on: someone may still reach you.'), h('div', { class: 'row' }, say, h('button', { class: 'pill warn', onclick: () => { this.send({ t: 'last', text: say.value }); } }, 'Give up'))));
     } else this.card('mortal', h('div', {}, h('b', {}, 'You are dead'), h('p', {}, 'You can stay with your body in case someone brings you back, or start again as somebody new. Only the dead hear you now.'), h('div', { class: 'row' }, h('button', { class: 'pill', onclick: () => { this.card('mortal'); this.ghost(); } }, 'Stay'), h('button', { class: 'main', onclick: () => this.ask({ t: 'rejoin' }) }, 'New crew member'))));
+  }
+  laws: [string, string][] = [];
+  setLaws(l: [string, string][]) { const was = this.laws; this.laws = l; if (this.sheet === 'laws') this.draw(); else if (was.length && JSON.stringify(was) !== JSON.stringify(l)) { buzz([40, 60, 40]); this.open('laws'); } }
+  private drawLaws() { this.frame('Your laws', h('ol', { class: 'laws' }, this.laws.map(([n, t]) => h('li', { class: n === '?' ? 'odd' : '' }, h('i', {}, n), h('span', {}, t)))), h('div', { class: 'row' }, h('button', { class: 'pill', onclick: () => { this.close(); this.send({ t: 'laws' }); } }, 'Say them aloud'), h('button', { class: 'pill', onclick: () => { this.close(); this.send({ t: 'laws', ch: 'Common' }); } }, 'Say them on the radio')), h('p', { class: 'hint' }, 'Follow them in this order. A law that breaks one above it does not count.')); }
+  /** Where the AI can look: a room, or somebody on camera. */
+  private drawWatch() {
+    const go = (o: object) => () => { buzz(8); this.close(); this.send({ t: 'eye', ...o }); }, rooms = MAP.areas.map((a, i) => ({ a, i })).filter(({ a }) => a.name && !a.maint).sort((p, q) => p.a.name.localeCompare(q.a.name));
+    const mid = (i: number) => { let x = 0, y = 0, n = 0; for (let k = 0; k < MAP.area.length; k++) if (MAP.area[k] === i + 1) { x += (k % MAP.w) + 0.5; y += Math.floor(k / MAP.w) + 0.5; n++; } return n ? { x: x / n, y: y / n } : {}; };
+    this.frame('Look at', h('h3', {}, 'People'), h('div', { class: 'joblist' }, this.crew.filter((c) => c.n !== this.name).map((c) => h('button', { onclick: go({ who: c.n }) }, c.n, h('small', {}, JOB[c.j]?.name ?? c.j)))), h('h3', {}, 'Rooms'), h('div', { class: 'joblist' }, rooms.map(({ a, i }) => h('button', { onclick: () => go(mid(i))() }, a.name))));
   }
   private drawBuild() {
     const list = (this.mine.make ?? []) as { id: string; name: string; icon: string; cost: [string, number][]; time: number; tile: boolean }[];
@@ -178,9 +194,9 @@ export class Hud {
   /** The dead may look over anybody's shoulder. */
   private ghost() {
     const go = (d: number) => () => { buzz(8); this.ask({ t: 'watch', d }); };
-    this.card('ghost-bar', h('button', { class: 'round flat', 'aria-label': 'Watch the one before', onclick: go(-1) }, '‹'), h('p', {}, h('b', { id: 'watched' }, 'Your body'), h('small', {}, 'Watching')), h('button', { class: 'round flat', 'aria-label': 'Watch the next one', onclick: go(1) }, '›'), h('button', { class: 'main', onclick: () => this.ask({ t: 'rejoin' }) }, 'New crew'));
+    this.card('ghost-bar', h('button', { class: 'round flat', 'aria-label': 'Watch the one before', onclick: go(-1) }, '‹'), h('p', {}, h('b', { id: 'watched' }, 'Your body'), h('small', {}, 'Watching')), h('button', { class: 'round flat', 'aria-label': 'Watch the next one', onclick: go(1) }, '›'), h('button', { class: 'main', onclick: () => this.ask({ t: 'rejoin' }) }, 'New crew'), h('button', { id: 'b-take', class: 'main', hidden: !this.shift.ship.free, onclick: () => this.ask({ t: 'take' }) }, 'Be a cyborg'));
   }
-  watching(name = '') { const e = document.querySelector('#watched'); if (e) e.textContent = name || 'Your body'; }
+  watching(name = '') { const t = document.querySelector<HTMLElement>('#b-take'); if (t) t.hidden = !this.shift.ship.free; const e = document.querySelector('#watched'); if (e) e.textContent = name || 'Your body'; }
   newRole() { $('#b-pda').classList.toggle('secret', !!this.shift.role); if (this.sheet === 'pda' && this.tab === 'Job') this.drawPda(); }
   /** The call comes: you are one of them. */
   hired() {
@@ -189,7 +205,7 @@ export class Hud {
   private frame(title: Node | string, ...body: (Node | string | null)[]) {
     $('#sheet').replaceChildren(h('header', {}, h('h2', {}, title), h('button', { class: 'round flat', 'aria-label': 'Close', onclick: () => this.close() }, glyph('close'))), h('div', { class: 'body' }, ...body));
   }
-  private draw() { ({ bag: () => this.drawBag(), chat: () => this.drawChat(true), pda: () => this.drawPda(), menu: () => this.drawMenu(), panel: () => this.drawPanel(), guide: () => this.drawGuide(), build: () => this.drawBuild() } as Record<string, () => void>)[this.sheet]?.(); }
+  private draw() { ({ bag: () => this.drawBag(), chat: () => this.drawChat(true), pda: () => this.drawPda(), menu: () => this.drawMenu(), panel: () => this.drawPanel(), guide: () => this.drawGuide(), build: () => this.drawBuild(), laws: () => this.drawLaws(), watch: () => this.drawWatch() } as Record<string, () => void>)[this.sheet]?.(); }
 
   private openBag() {
     if (this.sheet === 'bag') return this.close();
@@ -224,8 +240,8 @@ export class Hud {
     }
     kids.push(this.actionRow());
     const worn = h('div', { class: 'worn' }, SLOT_NAMES.filter(([s]) => s !== 'suitstorage' || this.inv.slots.outer).map(([s, n]) => { const it = this.inv.slots[s]; return h('div', { class: `slot${it && u?.id === it.id ? ' shown' : ''}`, 'data-drop': `slot:${s}`, role: 'button', 'aria-label': `${n}: ${it?.n ?? 'empty'}` }, it ? this.item(it) : null, h('span', {}, n)); }));
-    kids.push(worn);
-    this.frame(u ? u.n : 'What you are wearing', ...kids);
+    if (!this.mine.si) kids.push(worn);
+    this.frame(this.mine.si ? 'Built-in tools' : u ? u.n : 'What you are wearing', ...kids);
   }
   private actionRow() {
     const i = this.picked;
@@ -369,7 +385,7 @@ export class Hud {
 
   // ---- pop-ups --------------------------------------------------------------------------------
   toast(text: string, tone = '') { const b = $('#toasts'); for (const c of b.children) if (c.textContent === text) c.remove(); const el = h('p', { class: tone }, text); b.append(el); while (b.children.length > 3) b.firstChild!.remove(); setTimeout(() => el.remove(), 2600 + text.length * 35); }
-  card(id: string, ...kids: (Node | string)[]) { document.getElementById(id)?.remove(); if (kids.length) $('#cards').append(h('div', { id, class: 'card' }, ...kids)); }
+  card(id: string, ...kids: (Node | string)[]) { document.getElementById(id)?.remove(); if (kids.length && kids[0]) $('#cards').append(h('div', { id, class: 'card' }, ...kids)); }
   offer(m: any) {
     if (!m.item) return this.card('offer'); buzz([20, 60, 20]);
     const say = (yes: boolean) => () => { this.ask({ t: 'offer', yes }); this.card('offer'); };

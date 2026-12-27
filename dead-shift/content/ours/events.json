@@ -101,6 +101,16 @@
    "again": 0,
    "title": "Research desk",
    "start": "Our readings show an object of unknown origin arriving in {where}. The research team may like it. Nobody else should."
+  },
+  {
+   "id": "ion",
+   "weight": 8,
+   "from": 0,
+   "crew": 0,
+   "sec": 1,
+   "again": 20,
+   "title": "Space weather",
+   "start": "An ion storm is passing close by. Please check that the station's machines are still behaving."
   }
  ],
  "source": [

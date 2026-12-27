@@ -22,7 +22,7 @@ const named = (id: string) => `a ${PROTOS[id]?.name ?? id}`;
 export const SLOTS: Record<string, number> = {
   Captain: 1, HeadOfPersonnel: 1, HeadOfSecurity: 1, Warden: 1, SecurityOfficer: 3, Detective: 1, SecurityCadet: 2, ChiefEngineer: 1, StationEngineer: 3, AtmosphericTechnician: 2, TechnicalAssistant: 2,
   ChiefMedicalOfficer: 1, MedicalDoctor: 3, Chemist: 2, Paramedic: 1, Psychologist: 1, MedicalIntern: 2, ResearchDirector: 1, Scientist: 3, ResearchAssistant: 2, Quartermaster: 1, CargoTechnician: 2, SalvageSpecialist: 2,
-  Bartender: 1, Botanist: 2, Chef: 1, Janitor: 1, Chaplain: 1, Librarian: 1, Lawyer: 1, Clown: 1, Mime: 1, Musician: 1, Reporter: 1, ServiceWorker: 2, Passenger: 99,
+  Bartender: 1, Botanist: 2, Chef: 1, Janitor: 1, Chaplain: 1, Librarian: 1, Lawyer: 1, Clown: 1, Mime: 1, Musician: 1, Reporter: 1, ServiceWorker: 2, StationAi: 1, Borg: 2, Passenger: 99,
 };
 
 /** Walls, doors, windows and furniture: quick enough to redo after every stroke in the editor. */
@@ -249,7 +249,7 @@ export function build(b: Blueprint, rng = new Rng(20260101), slots: Record<strin
       const free: [number, number][] = [];
       for (let k = 0; k < W * H; k++) if (area[k] === i + 1 && !used.has(k) && !taken.has(k)) free.push([k % W, Math.floor(k / W)]);
       const n = Math.min(4, slots[job] ?? 1);
-      for (let j = 0; j < n && free.length; j++) { const [p] = free.splice(rng.int(free.length), 1); taken.add(at(...p)); (spawns[job] ??= []).push(p); }
+      for (let j = 0; j < n && free.length; j++) { if (job === 'StationAi') { const mx = free.reduce((q, f) => q + f[0], 0) / free.length, my = free.reduce((q, f) => q + f[1], 0) / free.length, mid = (q: [number, number]) => Math.hypot(q[0] - mx, q[1] - my); free.sort((a, b) => mid(a) - mid(b)); } const [p] = free.splice(job === 'StationAi' ? 0 : rng.int(free.length), 1); taken.add(at(...p)); (spawns[job] ??= []).push(p); }
     }
   });
 

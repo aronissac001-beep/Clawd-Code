@@ -35,6 +35,8 @@
   "Musician",
   "Reporter",
   "ServiceWorker",
+  "StationAi",
+  "Borg",
   "Passenger"
  ],
  "channels": [
@@ -46,7 +48,8 @@
   "Security",
   "Service",
   "Supply",
-  "Syndicate"
+  "Syndicate",
+  "Binary"
  ],
  "datasets": [
   "Adjectives",
@@ -648,6 +651,25 @@
    "DoorElectronics",
    "MicroManipulatorStockPart",
    "MachineFrameDestroyed"
+  ],
+  "silicon": [
+   "StationAiUploadComputer",
+   "NTDefaultCircuitBoard",
+   "CrewsimovCircuitBoard",
+   "CorporateCircuitBoard",
+   "PaladinCircuitBoard",
+   "LiveLetLiveCircuitBoard",
+   "StationEfficiencyCircuitBoard",
+   "RobocopCircuitBoard",
+   "OverlordCircuitBoard",
+   "AntimovCircuitBoard",
+   "NutimovCircuitBoard",
+   "CyborgEndoskeleton",
+   "PositronicBrain",
+   "WelderIndustrial",
+   "SprayBottleSpaceCleaner",
+   "OreBag",
+   "PlantBag"
   ]
  },
  "graphs": {

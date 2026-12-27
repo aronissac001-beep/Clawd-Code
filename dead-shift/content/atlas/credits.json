@@ -7032,6 +7032,55 @@
  },
  {
   "licence": "CC-BY-SA-3.0",
+  "by": "Taken from vgstation at https://github.com/vgstation-coders/vgstation13/blob/e2923df112df8aa025846d0764697bad6506586a/icons/mob/AI.dmi - modified by chromiumboy, base modified by monotheonist.",
+  "files": [
+   "Mobs/Silicon/station_ai.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
+  "by": "Taken from tgstation at https://github.com/tgstation/tgstation/commit/faf6db214927874c19b8fa8585d26b5d40de1acc, derelict generic sprites modified by GoldenCan(GitHub)",
+  "files": [
+   "Mobs/Silicon/Chassis/robot.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
+  "by": "Taken from tgstation at https://github.com/tgstation/tgstation/commit/faf6db214927874c19b8fa8585d26b5d40de1acc, Derelict Engineer Borg sprites by _miket on Discord",
+  "files": [
+   "Mobs/Silicon/Chassis/engineer.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
+  "by": "Taken from tgstation at https://github.com/tgstation/tgstation/commit/faf6db214927874c19b8fa8585d26b5d40de1acc, Derelict Janitor Borg sprites by _miket on Discord",
+  "files": [
+   "Mobs/Silicon/Chassis/janitor.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
+  "by": "Taken from tgstation at https://github.com/tgstation/tgstation/commit/faf6db214927874c19b8fa8585d26b5d40de1acc, Derelict Medical Borg sprites by _miket on Discord",
+  "files": [
+   "Mobs/Silicon/Chassis/medical.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
+  "by": "Taken from tgstation at https://github.com/tgstation/tgstation/commit/faf6db214927874c19b8fa8585d26b5d40de1acc, Derelict Miner Borg sprites by _miket on Discord",
+  "files": [
+   "Mobs/Silicon/Chassis/miner.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
+  "by": "Taken from tgstation at https://github.com/tgstation/tgstation/commit/faf6db214927874c19b8fa8585d26b5d40de1acc, minor resprite of the service borg by Kittygyat (github)",
+  "files": [
+   "Mobs/Silicon/Chassis/service.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
   "by": "Damage overlays by WJohn (GitHub). Plating tile by AftrLite (GitHub).",
   "files": [
    "Tiles/plating-damaged.png"

@@ -27,7 +27,7 @@ describe('imported numbers', () => {
   });
   test('every job spawns dressed, with an ID that carries its access', () => {
     const w = world();
-    for (const j of JOBS.filter((j) => MAP.slots[j.id] != null)) {
+    for (const j of JOBS.filter((j) => MAP.slots[j.id] != null && !/^(StationAi|Borg)$/.test(j.id))) { // machines wear nothing
       const e = person(w, j.id), id = w.wornId(e);
       expect(id, j.id).toBeTruthy();
       expect(id!.idName).toBe(`Test ${j.id}`);

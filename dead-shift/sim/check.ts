@@ -62,6 +62,7 @@ export function checkMap(m: StationMap): { errors: string[]; warnings: string[];
     if (cut.length) bad(cut.length === free.length ? `${a.name} cannot be reached from where people arrive` : `${a.name}: ${cut.length} ${cut.length === 1 ? 'tile is' : 'tiles are'} cut off`, cut[0]);
   });
   for (const job of Object.keys(m.slots)) {
+    if (JOB[job] && (job === 'StationAi' || job === 'Borg')) { if (!m.spawns[job]?.length) bad(`${JOB[job].name}: nowhere to start`); continue; } // machines open what they like
     if (!JOB[job]) { bad(`unknown job ${job}`); continue; }
     const spots = m.spawns[job];
     if (!spots?.length) { bad(`${JOB[job].name}: nowhere to start`); continue; }

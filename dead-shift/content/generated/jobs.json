@@ -5118,6 +5118,38 @@
   ]
  },
  {
+  "id": "StationAi",
+  "name": "Station AI",
+  "desc": "Remotely interface with the station's cameras, airlocks, radio, and other electronic devices from the safety of your core.",
+  "department": "Silicon",
+  "head": false,
+  "weight": 0,
+  "access": [],
+  "supervisors": "the Research Director",
+  "base": {
+   "equipment": {},
+   "back": [],
+   "hands": []
+  },
+  "gear": []
+ },
+ {
+  "id": "Borg",
+  "name": "Cyborg",
+  "desc": "Use your robotic chassis to perform a wide variety of specialized tasks.",
+  "department": "Silicon",
+  "head": false,
+  "weight": 0,
+  "access": [],
+  "supervisors": "the Research Director",
+  "base": {
+   "equipment": {},
+   "back": [],
+   "hands": []
+  },
+  "gear": []
+ },
+ {
   "id": "Passenger",
   "name": "Passenger",
   "desc": "Enjoy your stay aboard the station with no obligations!",

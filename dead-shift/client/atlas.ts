@@ -2,9 +2,8 @@
 import { Rectangle, Texture, TextureSource, ImageSource } from 'pixi.js';
 import { PROTOS } from '../sim/content.ts';
 import atlasUrl from '../content/atlas/atlas.json?url';
-import p0 from '../content/atlas/page0.png';
-import p1 from '../content/atlas/page1.png';
-import p2 from '../content/atlas/page2.png';
+// However many pages the packer made.
+const PAGES = Object.entries(import.meta.glob('../content/atlas/page*.png', { eager: true, import: 'default', query: '?url' }) as Record<string, string>).sort(([a], [b]) => a.localeCompare(b, 'en', { numeric: true })).map(([, u]) => u);
 
 interface Sheet { pages: number; size: number; cuts: number[]; states: Record<string, any[]> }
 let sheet: Sheet;
@@ -12,13 +11,13 @@ const images: ImageBitmap[] = [], sources: TextureSource[] = [], textures = new 
 const STRIDE = 7;
 
 export async function loadAtlas(progress: (f: number) => void) {
-  let done = 0; const step = () => progress(++done / 4);
+  let done = 0; const step = () => progress(++done / (PAGES.length + 1));
   const pic = async (u: string, i: number) => {
     const b = await (await fetch(u)).blob();
     images[i] = await createImageBitmap(b, { premultiplyAlpha: 'premultiply' });
     sources[i] = new ImageSource({ resource: images[i], scaleMode: 'nearest', alphaMode: 'premultiplied-alpha' }); step();
   };
-  await Promise.all([fetch(atlasUrl).then((r) => r.json()).then((s) => { sheet = s; step(); }), pic(p0, 0), pic(p1, 1), pic(p2, 2)]);
+  await Promise.all([fetch(atlasUrl).then((r) => r.json()).then((s) => { sheet = s; step(); }), ...PAGES.map(pic)]);
 }
 /** Frees the decoded copies' GPU side after the graphics context was lost, so they are sent again. */
 export const reupload = () => sources.forEach((s) => s.update());

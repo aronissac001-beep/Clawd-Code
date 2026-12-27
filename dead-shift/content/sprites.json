@@ -268,6 +268,58 @@
    "rock_uranium",
    "rock_phoron",
    "rock_salt"
+  ],
+  "Mobs/Silicon/station_ai.rsi": [
+   "base",
+   "ai",
+   "ai_dead",
+   "ai_unpowered",
+   "ai_empty"
+  ],
+  "Mobs/Silicon/Chassis/robot.rsi": [
+   "robot",
+   "robot_e",
+   "robot_e_r",
+   "robot_l"
+  ],
+  "Mobs/Silicon/Chassis/engineer.rsi": [
+   "engineer",
+   "engineer_e",
+   "engineer_e_r",
+   "engineer_l"
+  ],
+  "Mobs/Silicon/Chassis/janitor.rsi": [
+   "janitor",
+   "janitor_e",
+   "janitor_e_r",
+   "janitor_l"
+  ],
+  "Mobs/Silicon/Chassis/medical.rsi": [
+   "medical",
+   "medical_e",
+   "medical_e_r",
+   "medical_l"
+  ],
+  "Mobs/Silicon/Chassis/miner.rsi": [
+   "miner",
+   "miner_e",
+   "miner_e_r",
+   "miner_l"
+  ],
+  "Mobs/Silicon/Chassis/service.rsi": [
+   "service",
+   "service_e",
+   "service_e_r",
+   "service_l"
+  ],
+  "Objects/Specific/Robotics/cyborg_parts.rsi": [
+   "robo_suit",
+   "borg_head+o",
+   "borg_chest+o",
+   "borg_l_arm+o",
+   "borg_r_arm+o",
+   "borg_l_leg+o",
+   "borg_r_leg+o"
   ]
  },
  "smooth": {

@@ -2,10 +2,10 @@
 
 Source commit `0dda6d2266d54c45aa5137e77d93f23666045f3d` (2218 files, 22132 prototypes read).
 
-- Imported entities: 3294
-- Imported jobs: 36
+- Imported entities: 3305
+- Imported jobs: 38
 - Imported tiles: 29
-- Entities in the source not imported yet: 7876
+- Entities in the source not imported yet: 7865
 
 ## Warnings
 - none
@@ -15,29 +15,29 @@ These exist in the source data and have no behaviour in this build yet.
 
 | Component | Entities |
 |---|---|
-| Clickable | 3278 |
-| InteractionOutline | 3182 |
-| Pullable | 3182 |
-| GravityAffected | 3085 |
-| Animateable | 2922 |
-| Rotatable | 2837 |
-| MovedByPressure | 2696 |
-| DamageOnHighSpeedImpact | 2696 |
-| CollisionWake | 2658 |
-| EmitSoundOnLand | 2642 |
-| DamageExaminable | 2642 |
-| EmitSoundOnCollide | 2641 |
+| Clickable | 3289 |
+| InteractionOutline | 3193 |
+| Pullable | 3193 |
+| GravityAffected | 3096 |
+| Animateable | 2933 |
+| Rotatable | 2848 |
+| MovedByPressure | 2706 |
+| DamageOnHighSpeedImpact | 2706 |
+| CollisionWake | 2668 |
+| EmitSoundOnLand | 2652 |
+| DamageExaminable | 2652 |
+| EmitSoundOnCollide | 2651 |
 | FlavorProfile | 1117 |
-| Injurable | 953 |
+| Injurable | 954 |
 | SpaceGarbage | 553 |
 | RefillableSolution | 516 |
 | InjectableSolution | 512 |
-| Anchorable | 492 |
+| Anchorable | 493 |
 | UseDelay | 353 |
 | DeviceNetwork | 344 |
 | WirelessNetwork | 323 |
 | DamageOtherOnHit | 299 |
-| GuideHelp | 286 |
+| GuideHelp | 296 |
 | Spillable | 254 |
 | Speech | 247 |
 | DamageOnLand | 243 |
@@ -53,28 +53,28 @@ These exist in the source data and have no behaviour in this build yet.
 | MixableSolution | 184 |
 | SolutionItemStatus | 184 |
 | SolutionAppearance | 180 |
+| LightningTarget | 179 |
 | PlaceableSurface | 178 |
-| LightningTarget | 178 |
-| RequireProjectileTarget | 173 |
-| ExtensionCableReceiver | 172 |
+| RequireProjectileTarget | 174 |
+| ExtensionCableReceiver | 173 |
 | ContainerAir | 170 |
+| MeleeSound | 164 |
 | TrashOnSolutionEmpty | 164 |
-| MeleeSound | 163 |
 | ResistLocker | 162 |
 | SolutionContainerVisuals | 161 |
 | StationLimitedNetwork | 144 |
 | StationTracker | 144 |
 | DeviceLinkSink | 144 |
 | SuitSensor | 143 |
+| WiresVisuals | 141 |
 | HideLayerClothing | 140 |
-| WiresVisuals | 140 |
-| Electrified | 136 |
+| Electrified | 137 |
+| Circuitboard | 129 |
 | StationAiWhitelist | 124 |
 | Label | 123 |
 | SecretStash | 122 |
 | FoodSequenceElement | 121 |
 | StealTarget | 120 |
-| Circuitboard | 119 |
 | GroupExamine | 118 |
 | Openable | 113 |
 | ExplosionResistance | 111 |
@@ -116,8 +116,8 @@ These exist in the source data and have no behaviour in this build yet.
 | UseDelayTriggerCondition | 67 |
 | TriggerOnActivate | 66 |
 | TriggerOnSignal | 66 |
+| ActivatableUIRequiresPower | 63 |
 | Foldable | 62 |
-| ActivatableUIRequiresPower | 62 |
 | SpeakOnTrigger | 62 |
 | LockVisuals | 61 |
 | SolutionManager | 60 |
@@ -128,7 +128,7 @@ These exist in the source data and have no behaviour in this build yet.
 | ToggleableVisuals | 56 |
 | IngestionBlocker | 55 |
 | AmbientSound | 53 |
-| LitOnPowered | 52 |
+| LitOnPowered | 53 |
 | MultiHandedItem | 51 |
 | ExtinguishableSetCollisionWake | 50 |
 | TimedDespawn | 50 |
@@ -156,11 +156,11 @@ These exist in the source data and have no behaviour in this build yet.
 | CartridgeLoader | 36 |
 | RemoteStore | 36 |
 | BurnStateVisuals | 35 |
+| PowerState | 34 |
 | AtmosDevice | 34 |
 | ItemToggleExaminableStatus | 34 |
 | Smokable | 34 |
 | SpriteFade | 33 |
-| PowerState | 33 |
 | AmbientOnPowered | 33 |
 | Cigar | 32 |
 | Flammable | 31 |
@@ -181,17 +181,17 @@ These exist in the source data and have no behaviour in this build yet.
 | Eye | 23 |
 | MaxPressureVisuals | 23 |
 | IntrinsicRadioTransmitter | 23 |
+| UIPowerState | 22 |
+| EmitSoundOnUIOpen | 22 |
 | Vocalizer | 22 |
 | VocalizerRequiresPower | 22 |
 | SpookySpeaker | 22 |
 | IgnitionSource | 22 |
-| UIPowerState | 21 |
-| EmitSoundOnUIOpen | 21 |
+| Computer | 21 |
 | VendingMachineEject | 21 |
 | VendingMachineDispenseOnHit | 21 |
 | Dumpable | 21 |
 | LimitedCharges | 20 |
-| Computer | 20 |
 | Utensil | 20 |
 | MobState | 20 |
 | TrayScanReveal | 19 |
@@ -214,8 +214,8 @@ These exist in the source data and have no behaviour in this build yet.
 | ItemToggleSize | 16 |
 | MobMover | 16 |
 | Alerts | 16 |
-| Perishable | 16 |
 | NameIdentifier | 16 |
+| Perishable | 16 |
 | DeviceNetworkRequiresPower | 15 |
 | ItemToggleHot | 15 |
 | ComponentToggler | 15 |
@@ -298,6 +298,7 @@ These exist in the source data and have no behaviour in this build yet.
 | Spray | 10 |
 | IncreaseDamageOnWield | 10 |
 | LightBulb | 10 |
+| SiliconLawProvider | 10 |
 | ExplodeOnTrigger | 10 |
 | Vocal | 10 |
 | Cash | 10 |
@@ -386,13 +387,13 @@ These exist in the source data and have no behaviour in this build yet.
 | PreventableStepTrigger | 5 |
 | ItemTogglePrefix | 5 |
 | StaminaDamageOnCollide | 5 |
-| Catchable | 5 |
+| PartAssembly | 5 |
 | ChangeVoiceInContainer | 5 |
+| Catchable | 5 |
 | BalloonPopper | 5 |
 | Cartridge | 5 |
 | ImageOverlay | 5 |
 | TransformableContainer | 5 |
-| PartAssembly | 5 |
 | DamageVisuals | 4 |
 | Flash | 4 |
 | ShowMindShieldIcons | 4 |
@@ -411,10 +412,10 @@ These exist in the source data and have no behaviour in this build yet.
 | Shovel | 4 |
 | ToggleClothingPrefix | 4 |
 | Magboots | 4 |
+| ToggleableGhostRole | 4 |
 | MultipleTool | 4 |
 | LockOnTrigger | 4 |
 | SelectableComponentAdder | 4 |
-| ToggleableGhostRole | 4 |
 | DeployFoldable | 4 |
 | Inventory | 4 |
 | InventorySlots | 4 |
@@ -514,6 +515,8 @@ These exist in the source data and have no behaviour in this build yet.
 | SingularityDistortion | 2 |
 | EntitySpawnAnomaly | 2 |
 | DoorElectronics | 2 |
+| BorgBrain | 2 |
+| MagnetPickup | 2 |
 | LockedStorage | 2 |
 | SmokingPipe | 2 |
 | LightReplacer | 2 |
@@ -530,7 +533,6 @@ These exist in the source data and have no behaviour in this build yet.
 | Clock | 2 |
 | EmitSoundOnThrow | 2 |
 | Ensnaring | 2 |
-| MagnetPickup | 2 |
 | Butcherable | 2 |
 | Hands | 2 |
 | ComplexInteraction | 2 |
@@ -556,7 +558,6 @@ These exist in the source data and have no behaviour in this build yet.
 | RandomChanceTriggerCondition | 2 |
 | GibOnTrigger | 2 |
 | MiningScanner | 2 |
-| BorgBrain | 2 |
 | MobilityAid | 2 |
 | WallReplacementMarker | 1 |
 | ReinforcedWallReplacementMarker | 1 |
@@ -689,6 +690,9 @@ These exist in the source data and have no behaviour in this build yet.
 | XenoArtifact | 1 |
 | RandomArtifactSprite | 1 |
 | MachineFrame | 1 |
+| SiliconLawUpdater | 1 |
+| ItemSlotsLock | 1 |
+| ItemSlotRequiresPower | 1 |
 | MeleeRequiresWield | 1 |
 | AltFireMelee | 1 |
 | HolidayRsiSwap | 1 |

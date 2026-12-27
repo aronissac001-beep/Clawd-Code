@@ -32,7 +32,7 @@ export const out = (w: World, e: Ent, a: string) => !!e.loom && (pulsed(w, e, a)
 /** Every power wire cut, or one of them pulsed. */
 export const unplugged = (w: World, e: Ent) => !!e.loom && (pulsed(w, e, 'power') || (cutOf(w, e, 'power') > 0 && cutOf(w, e, 'power') === which(w, e, 'power').length));
 /** A door with some of its power wires cut, but not all of them, has its casing live. */
-export const electric = (w: World, e: Ent) => !!e.loom && !!e.door && e.powered !== false && cutOf(w, e, 'power') > 0 && cutOf(w, e, 'power') < which(w, e, 'power').length;
+export const electric = (w: World, e: Ent) => (!!e.live && !!e.door && e.powered !== false) || !!e.loom && !!e.door && e.powered !== false && cutOf(w, e, 'power') > 0 && cutOf(w, e, 'power') < which(w, e, 'power').length;
 export const panelOpen = (e: Ent) => !!e.loom?.open;
 
 /** A tool on a panel. Null when it has no business there. */
@@ -62,6 +62,7 @@ export function wireRun(w: World, a: Ent, t: Ent, what: string): boolean | null 
   if (act === 'power') w.rewire = true; w.touch(t); return true;
 }
 /** Bolts go up or down. A door whose bolt wire is cut cannot lift them. */
+/** Drops or raises the bolts. */
 export function bolt(w: World, t: Ent, down: boolean): boolean {
   if (!t.door || t.bolt === 'open' || (!down && t.loom && cutOf(w, t, 'bolt') > 0) || (t.bolt === 'shut') === down) return false; t.bolt = down ? 'shut' : undefined; w.sound(down ? 'bolts_down' : 'bolts_up', t.x, t.y, 0.7, 9); w.touch(t); return true;
 }

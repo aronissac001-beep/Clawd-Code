@@ -85,14 +85,16 @@ function message(m: any) {
     case 'tiles': st.tiles(m.l); break;
     case 'air': for (let i = 0; i < m.l.length; i += 2) { if (m.l[i + 1]) st.air.set(m.l[i], m.l[i + 1]); else st.air.delete(m.l[i]); } break;
     case 'see': view.show(st, m.l); for (const e of m.l) if (e[0] === 's' && e[1] === st.me) view.cooling(1000 / ((PROTOS[e[4]]?.melee?.rate ?? 1) * (e[3] ? 0.8 : 1)), performance.now()); if (m.l.some((e: any) => e[0] === 'h' && e[1] === st.me && e[2] !== 'Drip')) hud?.struck(); break;
-    case 'me': st.me2 = m; hud?.feel(m); break;
+    case 'laws': hud?.setLaws(m.l); break;
+    case 'cover': view.covered(m.m ? m : null); break;
+    case 'me': st.floating = m.si === 'ai' || !!m.desk; st.me2 = m; hud?.feel(m); break;
     case 'point': view.ping(m.x, m.y, 0xff5a3c); break;
     case 'muted': hud?.toast(m.names.length ? `Muted: ${m.names.join(', ')}` : 'Nobody is muted.'); break;
   }
 }
 
 function welcome(m: any) {
-  hideMenu(); view.menu = false; st.reset(m.id); playing = true;
+  hideMenu(); view.menu = false; view.covered(null); st.floating = false; st.reset(m.id); playing = true;
   const old = hud, el = $('#hud'); el.hidden = false; bubbles.clear();
   hud = new Hud(el, st, act, shift); hud.ask = ask; hud.name = m.name; hud.job = m.job; hud.code = m.code; hud.host = m.host; hud.solo = m.solo;
   if (old) hud.crew = old.crew;

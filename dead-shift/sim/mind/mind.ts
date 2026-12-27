@@ -110,6 +110,7 @@ export class Mind {
     for (const q of p.people) {
       const area = this.plan.areaAt(q.x, q.y); eye(this, q, area); const doing = q.dead ? 'dead' : q.out ? 'out cold' : q.down ? 'on the floor' : q.holds[0] ? `holding ${PROTOS[q.holds[0]]?.name ?? 'something'}` : q.seated ? 'sitting' : 'walking about';
       if (q.name !== 'Someone' && q.name !== 'Unknown') m.met(q, area, doing);
+      if (q.metal) { if (q.dead || q.out || q.dented) m.note('scrap', { who: q.name, x: q.x, y: q.y, area, src: 'saw', s: q.dead || q.out ? 'out' : 'dented' }); else { const s = m.has('scrap', q.name, '', 1); if (s) m.drop(s); } continue; }
       if (q.dead) { const f = m.note('dead', { who: q.name, x: q.x, y: q.y, area, src: 'saw', v: q.id }); if (f.n === 1) { this.shock(25); overBody(this, q); } const h = m.has('hurt', q.name); if (h) m.drop(h); }
       else if (q.out || q.bleeding || q.fire) { const f = m.note('hurt', { who: q.name, x: q.x, y: q.y, area, src: 'saw', v: q.id, s: q.out ? 'out' : 'bleeding' }); if (f.n === 1) this.shock(q.out ? 14 : 5); }
       else { const h = m.has('hurt', q.name, '', 5); if (h && this.now - h.t > 8 && !this.goal?.id.startsWith('treat')) m.drop(h); const d = m.has('dead', q.name, '', 5); if (d) m.drop(d); }
@@ -193,7 +194,7 @@ export class Mind {
     if (tank && !b.feel().alerts.includes('internals')) b.act({ t: 'internals' });
   }
   /** How much air is left in the best tank they carry, in quarters. */
-  air() { let n = 0; const on = [...Object.values(this.f.worn), ...this.f.hands]; for (const i of [...on, ...[...this.own.values()].filter((q) => !on.some((w) => w?.id === q.id))]) if (i && PROTOS[i.p]?.tank) n = Math.max(n, i.v); return n; }
+  air() { if (this.body.kind) return 99; let n = 0; const on = [...Object.values(this.f.worn), ...this.f.hands]; for (const i of [...on, ...[...this.own.values()].filter((q) => !on.some((w) => w?.id === q.id))]) if (i && PROTOS[i.p]?.tank) n = Math.max(n, i.v); return n; }
   /** Goes through their own bags so they know what they are carrying. */
   rummage() {
     this.own.clear(); this.searched = true; const go = (id: number, deep: number) => { for (const i of this.body.open(id) ?? []) { this.own.set(i.id, { ...i, in: id }); if (deep < 2 && PROTOS[i.p]?.storage) go(i.id, deep + 1); } };
@@ -241,12 +242,12 @@ export class Mind {
     if (this.saying && !o.quick) return false; const first = o.to && !/^(Unknown|Someone)$/.test(o.to) ? o.to.split(' ')[0] : '';
     const s = { ...slots, first, me: this.body.name, job: (this.crew.find((c) => c.n === this.body.name)?.j ?? this.body.job).replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase() };
     const line = this.voice.line(acts, s, o.extra); if (!line) return false;
-    const text = this.voice.style(line, this.stress / 100, [slots.who, slots.whom, slots.where, first, this.body.name].filter(Boolean) as string[]);
+    const text = this.body.kind ? line : this.voice.style(line, this.stress / 100, [slots.who, slots.whom, slots.where, first, this.body.name].filter(Boolean) as string[]);
     if (o.to) this.toldAt.set(o.to, this.now); return this.utter(text, o.ch ?? 'local', acts[0] ?? 'small', o.quick ? 0.4 : 0.8 + (o.pause ?? 0) + text.length * 0.05 + this.r.range(0, 1.2), { act: acts[0] ?? 'small', slots: s, facts: o.facts ?? [], mood: this.mood(), style: this.nature.style, to: first, line });
   }
   utter(text: string, ch: string, act: string, delay: number, ph?: Phrase) { this.saying = { text, ch, at: this.t + Math.round(delay * HZ), act, ph }; const s = this.saying; if (ph && Mind.phrase && delay > 0.6) { s.at += HZ * 2; Mind.phrase(ph, (x) => { if (this.saying === s) { if (x) s.text = x; s.at = Math.min(s.at, this.t + 10); } }); } return true; }
   private speak() {
-    const s = this.saying!; this.saying = null; this.spoke = this.now; this.lonely = Math.max(0, this.lonely - 12); let ch = s.ch; if (ch !== 'local' && ch !== 'whisper' && ch !== 'emote' && !this.f.channels.includes(ch)) ch = 'local';
+    const s = this.saying!; this.saying = null; this.spoke = this.now; this.lonely = Math.max(0, this.lonely - 12); let ch = s.ch; if (ch !== 'local' && ch !== 'whisper' && ch !== 'emote' && !this.f.channels.includes(ch)) ch = 'local'; if (this.body.kind === 'ai' && ch === 'local') ch = this.radio('Common');
     if (this.body.job === 'Mime') { this.body.act({ t: 'say', ch: 'emote', text: this.r.pick(['nods slowly.', 'shrugs.', 'waves with both hands.', 'leans on an invisible wall.', 'points, very urgently.', 'pretends to be stuck in a box.']) }); return; }
     if (s.text.startsWith('*')) { this.body.act({ t: 'say', ch: 'emote', text: s.text.replace(/\*/g, '') }); return; }
     if (!this.body.act({ t: 'say', ch, text: s.text }) && ch !== 'local') this.body.act({ t: 'say', ch: 'local', text: s.text });

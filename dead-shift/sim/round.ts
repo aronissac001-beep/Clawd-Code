@@ -59,15 +59,15 @@ export class Round {
   activate(n?: number) {
     this.picked = true; const list = this.people().filter((e) => e.body!.life.state !== IS_DEAD), all = list.length; if (all < T.minCrew && n == null) return;
     const count = n ?? Math.max(1, Math.min(T.max, Math.floor(all / T.each))); this.words = this.rng.shuffle([...WORDS]).slice(0, 4);
-    const may = (e: Ent) => !T.never.includes(e.body!.job) && (this.wish.get(e.id) ?? 1) > 0; const got: Ent[] = [];
-    if (this.certain) for (const e of list) if (this.wish.get(e.id) === 2 && got.length < count) got.push(e); // alone with the crew, asking is enough, whatever the job
+    const may = (e: Ent) => !e.body!.chassis && !T.never.includes(e.body!.job) && (this.wish.get(e.id) ?? 1) > 0; const got: Ent[] = [];
+    if (this.certain) for (const e of list) if (this.wish.get(e.id) === 2 && !e.body!.chassis && got.length < count) got.push(e); // alone with the crew, asking is enough, whatever the job
     const pool = list.filter((e) => may(e) && !got.includes(e)); while (got.length < count && pool.length) { const e = this.rng.weighted(pool, (q) => [0, 1, 4][this.wish.get(q.id) ?? 1]); pool.splice(pool.indexOf(e), 1); got.push(e); }
     for (const e of got) this.turn(e, got.map((q) => q.id));
     for (const e of got) { const r = this.roles.get(e.id)!; r.goals = this.goalsFor(e, got.map((q) => q.id)); this.w.happenings.push({ k: 'role', to: e.id }); }
   }
   /** Head Office is not the only one who greets late arrivals. */
   lateComer(e: Ent) {
-    if (!this.picked) return; const wish = this.wish.get(e.id) ?? 1, alive = [...this.roles.keys()].filter((i) => this.w.get(i)?.body!.life.state !== IS_DEAD).length, room = Math.max(1, Math.min(T.max, Math.floor(this.w.bodies.size / T.each))) - alive;
+    if (!this.picked || e.body!.chassis) return; const wish = this.wish.get(e.id) ?? 1, alive = [...this.roles.keys()].filter((i) => this.w.get(i)?.body!.life.state !== IS_DEAD).length, room = Math.max(1, Math.min(T.max, Math.floor(this.w.bodies.size / T.each))) - alive;
     if (!wish || (!this.certain && (T.never.includes(e.body!.job) || room <= 0))) return; if (!(this.certain && wish === 2) && !(room > 0 && this.rng.chance(wish === 2 ? 0.6 : 0.2))) return;
     const r = this.turn(e); r.goals = this.goalsFor(e, [...this.roles.keys()]); this.w.happenings.push({ k: 'role', to: e.id });
   }

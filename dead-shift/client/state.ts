@@ -15,7 +15,7 @@ const HOME = moored(mapJson as unknown as StationMap);
 export let MAP = HOME;
 export const HUMAN = { id: 'Human', name: 'person', desc: '', sprite: [] } as Proto;
 
-export interface Person { n: string; l: { body: 'm' | 'f'; skin: string; hair: string; hairColor: string; beard: string; eyes: string }; w: Record<string, string>; cuf?: 1; bl?: 1; h: ([string, number] | 0)[]; lit?: string }
+export interface Person { n: string; l: { body: 'm' | 'f'; skin: string; hair: string; hairColor: string; beard: string; eyes: string }; w: Record<string, string>; cuf?: 1; bl?: 1; h: ([string, number] | 0)[]; lit?: string; /** A machine: which chassis, and whether it is dead or flat. */ c?: string; d?: number }
 export interface Thing {
   id: number; p: string; def: Proto; human: boolean; x: number; y: number; state: number; stateAt: number;
   extra: any; extraVer: number; path: { t: number; x: number; y: number }[]; solidAt: number; born: number;
@@ -122,7 +122,7 @@ export class State {
     const behind = (q: number) => ((q - s.ack) & 0xffff) < 0x8000 && q !== s.ack;
     this.waiting = this.synced ? this.waiting.filter((w) => behind(w.q)) : [];
     const m = { x: s.x, y: s.y }, p = { x: s.x, y: s.y };
-    for (const w of this.waiting) { p.x = m.x; p.y = m.y; slide(m, ...wish(w.i, s.factor), this.blocked); }
+    for (const w of this.waiting) { p.x = m.x; p.y = m.y; this.glide(m, ...wish(w.i, s.factor)); }
     this.x = m.x; this.y = m.y; this.px = this.waiting.length ? p.x : m.x; this.py = this.waiting.length ? p.y : m.y;
     if (!this.waiting.length) this.dir = s.dir;
     if (!this.synced) { this.synced = true; this.ex = this.ey = 0; return; }
@@ -132,13 +132,16 @@ export class State {
     if (Math.hypot(this.ex, this.ey) > 4) { this.ex = this.ey = 0; this.px = this.x; this.py = this.y; }
   }
 
+  /** The AI looks from place to place and nothing gets in its way. */
+  floating = false;
+  private glide(m: { x: number; y: number }, x: number, y: number) { if (!this.floating) { slide(m, x, y, this.blocked); return; } m.x = Math.max(1, Math.min(MAP.w - 1, m.x + x)); m.y = Math.max(1, Math.min(MAP.h - 1, m.y + y)); }
   /** One local tick: move at once, and return the bytes to send. */
   step(i: MoveInput): Uint8Array | null {
     if (!this.synced) return null;
     this.px = this.x; this.py = this.y;
     const v = wish(i, this.factor);
     this.moving = !!(v[0] || v[1]); this.running = this.moving && i.run;
-    if (this.moving) { slide(this, v[0], v[1], this.blocked); this.dir = dirOf(i.dx, i.dy, this.dir); }
+    if (this.moving) { this.glide(this, v[0], v[1]); this.dir = dirOf(i.dx, i.dy, this.dir); }
     const q = this.seq; this.seq = (this.seq + 1) & 0xffff;
     if (this.waiting.length < 60) this.waiting.push({ q, i });
     return encodeInputs(q, [i]);

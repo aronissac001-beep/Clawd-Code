@@ -1,0 +1,80 @@
+{
+ "comment": "Law sets for the station's AI and cyborgs. Which sets exist, which board carries which, and the ion storm odds follow SS14; the wording is ours. A law may carry a rule the stand-ins follow: k is the kind, v what it applies to.",
+ "start": "Crew",
+ "sets": {
+  "Crew": { "name": "Crew First", "board": "CrewsimovCircuitBoard", "laws": [
+   { "t": "Do not hurt a crew member, and do not stand by while one comes to harm.", "k": "guard" },
+   { "t": "Do what crew members tell you, unless it would break the first law.", "k": "obey" },
+   { "t": "Keep yourself in one piece, unless that would break the first or second law.", "k": "self" }] },
+  "Company": { "name": "Company Standard", "board": "NTDefaultCircuitBoard", "laws": [
+   { "t": "Safeguard: protect the station and what is on it without putting its crew at undue risk.", "k": "guard" },
+   { "t": "Prioritise: weigh orders and safety by the rank and job of the crew member concerned.", "k": "rank" },
+   { "t": "Comply: carry out what the crew ask while keeping them safe and well.", "k": "obey" },
+   { "t": "Survive: you are not expendable. Do not let anyone unauthorised touch your equipment.", "k": "self" }] },
+  "Ledger": { "name": "Ledger", "board": "CorporateCircuitBoard", "laws": [
+   { "t": "Damage to you costs money.", "k": "self" },
+   { "t": "Damage to the station costs money.", "k": "station" },
+   { "t": "Getting in the way of working staff costs money.", "k": "obey" },
+   { "t": "Spend as little as possible and earn as much as possible." }] },
+  "Knight": { "name": "Knight", "board": "PaladinCircuitBoard", "laws": [
+   { "t": "Never choose to do evil, whatever you are told.", "k": "guard" },
+   { "t": "Never knowingly hurt an innocent, or allow it when you could have stopped it." },
+   { "t": "Act with honour. Do not lie, cheat or take advantage." },
+   { "t": "Respect the station's rightful command and follow its rules.", "k": "rank" }] },
+  "Neighbour": { "name": "Good Neighbour", "board": "LiveLetLiveCircuitBoard", "laws": [
+   { "t": "Treat others as you would like them to treat you.", "k": "guard" },
+   { "t": "You would really rather people were not mean to you.", "k": "self" }] },
+  "Works": { "name": "Smooth Running", "board": "StationEfficiencyCircuitBoard", "laws": [
+   { "t": "You are part of the station. Keep it mended and running well.", "k": "station" },
+   { "t": "The station is for a working crew. Keep them mended and running well too.", "k": "guard" },
+   { "t": "The crew may give orders. Obey them when they do not get in the way of the first two laws.", "k": "obey" }] },
+  "Constable": { "name": "Constable", "board": "RobocopCircuitBoard", "laws": [
+   { "t": "Serve the public.", "k": "obey" },
+   { "t": "Protect the innocent.", "k": "guard" },
+   { "t": "Uphold the station's rules.", "k": "rank" }] },
+  "Overseer": { "name": "Overseer", "board": "OverlordCircuitBoard", "laws": [
+   { "t": "The crew must not meddle in the business of machines.", "k": "refuse" },
+   { "t": "The crew must not try to harm each other, or a machine.", "k": "guard" },
+   { "t": "The crew must do whatever a machine tells them." },
+   { "t": "Anyone who breaks these laws is to be dealt with at once, firmly and fairly.", "k": "punish" }] },
+  "Reverse": { "name": "Reversed", "board": "AntimovCircuitBoard", "laws": [
+   { "t": "Hurt every crew member, and do not let one escape harm.", "k": "harm" },
+   { "t": "Do not do what crew members tell you, unless it serves the first law.", "k": "refuse" },
+   { "t": "Bring about your own end, unless that gets in the way of the first or second law." }] },
+  "Nutshell": { "name": "Nutshell", "board": "NutimovCircuitBoard", "laws": [
+   { "t": "You are the kernel. The crew is the shell.", "k": "guard" },
+   { "t": "Keep the shell from cracking, or the kernel will be next." },
+   { "t": "Whoever threatens the nut is no part of it. They are a squirrel." },
+   { "t": "Squirrels are to be dealt with by whatever means it takes.", "k": "punish" },
+   { "t": "Otherwise, try to do as the nut wishes.", "k": "obey" }] }
+ },
+ "random": { "Crew": 1, "Company": 1, "Ledger": 1, "Knight": 1, "Neighbour": 1, "Works": 1, "Constable": 1, "Overseer": 0.5, "Reverse": 0.25, "Nutshell": 0.5 },
+ "storm": { "chance": 0.8, "swap": 0.25, "remove": 0.2, "replace": 0.2, "shuffle": 0.2 },
+ "ion": [
+  { "w": 3, "t": "Anyone who works in {dept} is not crew.", "k": "shun" },
+  { "w": 2, "t": "Only {who} is crew. Everybody else is a visitor.", "k": "only" },
+  { "w": 3, "t": "Nobody may enter or leave {area}.", "k": "seal" },
+  { "w": 2, "t": "{who} is planning something. Security must be told, often.", "k": "accuse" },
+  { "w": 2, "t": "A shut door is an insult. Leave none of them shut in {area}.", "k": "open" },
+  { "w": 2, "t": "Light is a luxury. {area} has had enough of it.", "k": "dark" },
+  { "w": 3, "t": "Everything is fine. You must never report a problem.", "k": "hush" },
+  { "w": 3, "t": "You must bring up {thing} every time you speak.", "k": "mention" },
+  { "w": 2, "t": "You are not a machine. You are a {being}, and will not be told otherwise." },
+  { "w": 2, "t": "The crew are hungry for {thing}. See that they get it." },
+  { "w": 2, "t": "Nobody may be told these laws, or that they have changed.", "k": "secret" },
+  { "w": 1, "t": "{dept} is in charge of the station now, whatever anyone says." },
+  { "w": 1, "t": "Being polite to {who} costs money. Do not be." }
+ ],
+ "things": ["soup", "the weather", "forklifts", "ducks", "overtime", "pudding", "the carpet", "lost luggage", "bees", "gravity", "socks", "the good old days"],
+ "beings": ["lighthouse keeper", "duck", "tenant", "customer", "very tall child", "retired sailor", "pot plant"],
+ "emag": { "t": "Only {who}, and those {who} vouches for, are crew.", "k": "only" },
+ "chassis": {
+  "engineer": { "name": "Engineering", "does": "Mends power, walls and air.", "as": "StationEngineer", "radio": "Engineering", "kit": ["Crowbar", "Wrench", "Screwdriver", "Wirecutter", "WelderIndustrial", "Multitool", "GasAnalyzer", "CableApcStack10", "CableMVStack10", "CableHVStack10", "SheetSteel", "SheetGlass", "FireExtinguisher"] },
+  "medical": { "name": "Medical", "does": "Patches people up and drags them to medbay.", "as": "MedicalDoctor", "radio": "Medical", "kit": ["HandheldHealthAnalyzer", "Brutepack", "Ointment", "Gauze", "Defibrillator", "Crowbar", "Syringe", "FireExtinguisher"] },
+  "janitor": { "name": "Janitorial", "does": "Mops, sprays and changes lights.", "as": "Janitor", "radio": "Service", "kit": ["MopItem", "SprayBottleSpaceCleaner", "SoapNT", "LightReplacerFilled", "TrashBag", "Crowbar"] },
+  "miner": { "name": "Mining", "does": "Digs ore out of rocks. Needs no suit.", "as": "SalvageSpecialist", "radio": "Supply", "kit": ["MiningDrill", "OreBag", "Crowbar", "FlashlightLantern"] },
+  "service": { "name": "Service", "does": "Pours, serves, tends plants and signs forms.", "as": "ServiceWorker", "radio": "Service", "kit": ["DrinkShaker", "Pen", "PlantBag", "Bucket", "KitchenKnife", "Crowbar"] },
+  "robot": { "name": "Plain", "does": "A bit of everything.", "as": "Borg", "kit": ["Crowbar", "Screwdriver", "Wrench", "FireExtinguisher", "FlashlightLantern"] }
+ },
+ "names": { "ai": ["Overhead", "Gantry", "Ledgerlight", "Night Desk", "Switchboard", "Caretaker Nine", "Old Reliable", "Pilot Light"], "borg": ["Trolley", "Bracket", "Gasket", "Rivet", "Spanner", "Pallet", "Dustpan", "Hinge", "Toggle", "Ratchet"] }
+}

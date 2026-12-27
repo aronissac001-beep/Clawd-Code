@@ -1,5 +1,7 @@
 // The whole station: entities, the tile grids they live on, and the containers
 // they can be inside. No browser or Node code is allowed in this folder.
+import { retract, startLaws, wake } from './silicon.ts';
+import type { Law } from './silicon.ts';
 import { out } from './wires.ts';
 import type { Loom, Wire } from './wires.ts';
 import { newCargo } from './cargo.ts';
@@ -36,6 +38,8 @@ export interface Look { skin: string; hair: string; hairColor: string; beard: st
 export interface Aim { a: number; id: Eid; x?: number; y?: number; go: boolean }
 export interface Body {
   name: string; job: string; look: Look; hands: [Eid, Eid]; active: 0 | 1; slots: Record<string, Eid>;
+  /** Made of metal: which kind, what is left in its battery, where the AI is looking, laws of its own, not yet chosen a kind, which camera they are watching. */
+  chassis?: string; power?: number; eye?: { x: number; y: number }; laws?: Law[]; fresh?: boolean; cam?: Eid;
   downUntil: number; seat: Eid; inside: Eid; pulling: Eid; ui: Eid; wiring?: Eid; resistAt: number; standAt: number;
   slideX: number; slideY: number; slideUntil: number; stepped: number; lookVer: number; invVer: number; nextUse: number;
   /** Handcuffs in place, whose blood is on them, and what is under their skin. */
@@ -52,7 +56,7 @@ export interface Ent {
   id: Eid; p: string; def: Proto; x: number; y: number; dir: number;
   holder: Eid; slot: string; gx: number; gy: number; rot: number;
   body?: Body; door?: DoorState; locker?: { open: boolean; locked: boolean };
-  items?: Eid[]; loom?: Loom; hidden?: Record<string, number>; parts?: Record<string, number>; reader?: string[][]; stock?: Record<string, number>; busyUntil?: number;
+  /** Built into this body and not to be parted from it; a door the AI has put current through. */ fixed?: Eid; live?: boolean; items?: Eid[]; loom?: Loom; hidden?: Record<string, number>; parts?: Record<string, number>; reader?: string[][]; stock?: Record<string, number>; busyUntil?: number;
   on?: boolean; broken?: boolean; text?: string; count?: number; idName?: string; idJob?: string; access?: string[];
   fly?: { vx: number; vy: number; left: number }; pulledBy?: Eid; color?: string; still?: boolean;
   /** Damage taken so far, and how far along its next building step is. */
@@ -90,7 +94,7 @@ export type Happening =
   | { k: 'boom'; x: number; y: number; r: number }
   | { k: 'took'; who: Eid; from: Eid; item: string } | { k: 'cell'; door: Eid; open: boolean }
   | { k: 'record'; name: string; status: Status; was: Status; why: string; by: string }
-  | { k: 'vision'; to: Eid } | { k: 'role'; to: Eid } | { k: 'end' }
+  | { k: 'vision'; to: Eid } | { k: 'role'; to: Eid } | { k: 'end' } | { k: 'laws'; to: Eid } | { k: 'born'; x: number; y: number; by: Eid }
   | { k: 'log'; who: Eid; text: string };
 
 export const HANDS = ['hand0', 'hand1'] as const;
@@ -135,7 +139,7 @@ export class World {
   readonly w: number;
   readonly h: number;
 
-  seed: number; looms = new Map<string, Wire[]>(); hacked = new Set<number>();
+  /** What the machines are told to do, and when that last changed. */ laws: Law[] = startLaws(); lawVer = 0; seed: number; looms = new Map<string, Wire[]>(); hacked = new Set<number>();
   constructor(map: StationMap, seed: number) {
     // The shuttle moves, so this shift needs its own copy of the plans.
     if (map.dock || map.supply) map = { ...map, floor: map.floor.slice(), wall: map.wall.slice(), area: map.area.slice() };
@@ -345,6 +349,7 @@ export class World {
 
   /** Puts an entity in a hand, a clothing slot or a container. Callers check the rules first. */
   put(e: Ent, holder: Ent, slot: string) {
+    if (e.fixed && holder.id !== e.fixed && holder.fixed !== e.fixed && retract(this, e)) return;
     if (e.holder) this.detach(e);
     if (e.pulledBy) { const p = this.ents.get(e.pulledBy); if (p?.body) p.body.pulling = 0; e.pulledBy = undefined; }
     delete e.fly; this.moving.delete(e.id);
@@ -362,6 +367,7 @@ export class World {
   touch(e: Ent) { this.touched.add(e.id); const o = this.owner(e); if (o?.body) o.body.invVer++; }
 
   toFloor(e: Ent, x: number, y: number) {
+    if (e.fixed && retract(this, e)) return;
     if (e.holder) this.detach(e);
     e.x = x; e.y = y;
     this.track(e);
@@ -408,6 +414,7 @@ export class World {
 
   /** Why an item cannot go in a bag, or null if it can. */
   storeProblem(e: Ent, bag: Ent): string | null {
+    if (e.fixed && bag.fixed !== e.fixed) return 'It is built in.';
     if (!e.def.item) return 'That does not go in there.';
     for (let o: Ent | undefined = bag; o; o = this.ents.get(o.holder)) if (o === e) return 'It cannot hold itself.';
     if (bag.locker) return bag.locker.open ? 'Put it on the floor inside instead.' : 'It is closed.';
@@ -456,6 +463,7 @@ export class World {
       const card = pda?.def.idCard ? pda : pda?.items?.length ? this.get(pda.items[0]) : undefined;
       if (card) { card.idName = name; card.idJob = job; }
     }
+    if (job === 'StationAi' || job === 'Borg') wake(this, e);
     return e;
   }
 
@@ -472,7 +480,7 @@ export class World {
   wornId(e: Ent): Ent | undefined { const it = this.get(e.body!.slots.id); return it?.def.idCard ? it : it?.items?.map((i) => this.get(i)!).find((c) => c.def.idCard); }
   /** What onlookers call someone: their face, or their ID when the face is covered. */
   nameOf(e: Ent): string {
-    const b = e.body!;
+    const b = e.body!; if (b.chassis) return b.name;
     const hidden = ['mask', 'head'].some((s) => { const c = this.get(b.slots[s])?.def.hidesFace; return c === 'full'; }) ||
       (['mask', 'head', 'eyes'].map((s) => this.get(b.slots[s])?.def.hidesFace).filter((c) => c && c !== 'none').length > 1);
     return hidden ? this.wornId(e)?.idName ?? 'Unknown' : b.name;
@@ -480,6 +488,7 @@ export class World {
   /** Whether a door, locker or panel gives way to somebody. */
   opens(e: Ent, t: Ent, reader = t.reader ?? t.def.reader): boolean { return !!t.emagged || (!!t.loom && out(this, t, 'access')) || this.allowed(e, reader); }
   allowed(e: Ent, reader: string[][] | undefined): boolean {
+    if (e.body?.chassis) return true;
     if (!reader?.length) return true;
     const have = new Set(this.idsOf(e).flatMap((c) => c.access ?? []));
     return reader.some((set) => set.every((t) => have.has(t)));

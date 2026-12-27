@@ -44,7 +44,7 @@ describe('a bot knows only what reached it', () => {
     try { run(r, 1200 * 2); hurtBody(r.w, r.w.get(r.crewMinds[3].id)!, { Blunt: 70 }); run(r, 1200 * 3); } finally { Mind.prototype.start = start; } expect(n).toBeGreaterThan(150);
   });
   test('it does not know who is hurt behind a wall until somebody says so', () => {
-    const r = alone(room({ seed: 4 })); run(r, 200); const w = r.w, doc = r.crewMinds.find((m) => m.job === 'MedicalDoctor')!, v = r.crewMinds.find((m) => m.job === 'Chef')!;
+    const r = alone(room({ seed: 9 })); run(r, 200); const w = r.w, doc = r.crewMinds.find((m) => m.job === 'MedicalDoctor')!, v = r.crewMinds.find((m) => m.job === 'Chef')!;
     for (const m of r.crewMinds) if (m !== doc && m !== v) (r as any).bots.delete(m.id); for (const s of ['ears']) { const id = w.get(v.id)!.body!.slots[s]; if (id) w.remove(w.get(id)!); }
     hurtBody(w, w.get(v.id)!, { Blunt: 105 }); run(r, 400); expect(doc.mind.mem.has('hurt', v.name)).toBeUndefined(); expect(doc.mind.goal?.id ?? '').not.toContain(v.name);
     doc.hear({ from: 1, name: r.crewMinds[0].name, text: `need a medic in the bar for ${v.name}`, ch: 'Common', near: false }); run(r, 60); expect(doc.mind.mem.has('hurt', v.name)).toMatchObject({ src: 'heard', area: 'bar' }); expect(doc.mind.goal?.id).toBe(`treat:${v.name}`);
@@ -52,14 +52,14 @@ describe('a bot knows only what reached it', () => {
 });
 
 test('a casualty behind a door the medics cannot open is called in, and brought out by somebody who can', () => {
-  const r = alone(room({ seed: 4 })); run(r, 200); const w = r.w, doc = r.crewMinds.find((m) => m.job === 'MedicalDoctor')!, v = r.crewMinds.find((m) => m.job === 'Chef')!; expect(doc.mind.way.enters('kitchen')).toBe(false);
+  const r = alone(room({ seed: 9 })); run(r, 200); const w = r.w, doc = r.crewMinds.find((m) => m.job === 'MedicalDoctor')!, v = r.crewMinds.find((m) => m.job === 'Chef')!; expect(doc.mind.way.enters('kitchen')).toBe(false);
   w.moveTo(w.get(v.id)!, 37.5, 40.5); hurtBody(w, w.get(v.id)!, { Blunt: 101 }); let said = ''; for (const m of r.crewMinds) { const h = m.hear.bind(m); m.hear = (x) => { if (/cant get in|no access|locked out/i.test(x.text)) said = x.name; h(x); }; } run(r, 1200 * 4); expect(w.get(v.id)!.body!.life.state).toBe(0); expect(said).not.toBe('');
 }, 60_000);
 
 // ---- who they are ------------------------------------------------------------------
-const FEEL: Feel = { x: 40.5, y: 45.5, hp: 0, tired: 0, state: 0, down: false, alerts: [], foe: '', busy: false, seat: 0, inside: 0, pulling: 0, active: 0, combat: false, cuffed: false, free: 0, hands: [null, null], worn: {}, channels: ['Common', 'Engineering'], offer: null };
+const FEEL: Feel = { x: 40.5, y: 45.5, hp: 0, tired: 0, state: 0, down: false, alerts: [], foe: '', busy: false, seat: 0, inside: 0, pulling: 0, power: 100, active: 0, combat: false, cuffed: false, free: 0, hands: [null, null], worn: {}, channels: ['Common', 'Engineering'], offer: null };
 function someone(job: string, set: Partial<Record<Trait, number>>, feel: Partial<Feel> = {}) {
-  const body: Body = { id: 7, name: 'Test Person', job, access: [], sense: () => ({ people: [], things: [], gone: [], tiles: [], fire: [], events: [], lit: true }), feel: () => ({ ...FEEL, ...feel }), pos: () => [40.5, 45.5], act: () => true, walk: () => {}, door: () => 0, examine: () => '', open: () => null, panel: () => null, answerOffer: () => true, orders: () => null, short: false, crew: () => [{ n: 'Test Person', j: job }, { n: 'Ada Quill', j: 'Captain' }, { n: 'Bo Reed', j: 'Chef' }] };
+  const body: Body = { id: 7, name: 'Test Person', job, access: [], kind: '', laws: () => [], sense: () => ({ people: [], things: [], gone: [], tiles: [], fire: [], events: [], lit: true }), feel: () => ({ ...FEEL, ...feel }), pos: () => [40.5, 45.5], act: () => true, walk: () => {}, door: () => 0, examine: () => '', open: () => null, panel: () => null, answerOffer: () => true, orders: () => null, short: false, crew: () => [{ n: 'Test Person', j: job }, { n: 'Ada Quill', j: 'Captain' }, { n: 'Bo Reed', j: 'Chef' }] };
   const m = new Mind(body, planOf(MAP), 5); for (const t of TRAITS) m.nature.trait[t] = set[t] ?? 50; m.nature.quirks.length = 0; m.nature.fear = 'needles'; m.tick(400); m.cool.clear(); m.halt(); return m;
 }
 const score = (m: Mind, id: string) => goals(m).find((g) => g.id.startsWith(id))?.score ?? 0;
@@ -70,11 +70,11 @@ describe('character changes what they do, not just what they say', () => {
     ['diligence', 'keeps at their post', (m) => score(m, 'post')],
     ['sociability', 'seeks company', (m) => score(m, 'social')],
     ['curiosity', 'goes to look', (m) => score(m, 'wander')],
-    ['temper', 'has words over a grudge', (m) => { m.here = [{ id: 9, name: 'Bo Reed', job: 'Chef', x: 41, y: 45, down: false, out: false, dead: false, fire: false, bleeding: false, cuffed: false, bloody: false, wears: [], holds: [], seated: false }]; m.mem.feel('Bo Reed', { grudge: 60 }); return score(m, 'grudge'); }],
-    ['paranoia', 'watches somebody', (m) => { m.here = [{ id: 9, name: 'Bo Reed', job: 'Chef', x: 41, y: 45, down: false, out: false, dead: false, fire: false, bleeding: false, cuffed: false, bloody: false, wears: [], holds: [], seated: false }]; m.mem.feel('Bo Reed', { suspect: 50 }); return score(m, 'watch'); }],
+    ['temper', 'has words over a grudge', (m) => { m.here = [{ id: 9, name: 'Bo Reed', job: 'Chef', x: 41, y: 45, down: false, out: false, dead: false, fire: false, bleeding: false, cuffed: false, bloody: false, wears: [], holds: [], seated: false, metal: false, dented: false }]; m.mem.feel('Bo Reed', { grudge: 60 }); return score(m, 'grudge'); }],
+    ['paranoia', 'watches somebody', (m) => { m.here = [{ id: 9, name: 'Bo Reed', job: 'Chef', x: 41, y: 45, down: false, out: false, dead: false, fire: false, bleeding: false, cuffed: false, bloody: false, wears: [], holds: [], seated: false, metal: false, dented: false }]; m.mem.feel('Bo Reed', { suspect: 50 }); return score(m, 'watch'); }],
     ['loyalty', 'does what the captain says', (m) => { Object.assign(m.mem.of_('Ada Quill'), { like: 50, trust: 50 }); return +willing(m, 'Ada Quill', 10); }],
   ])('%s: %s', (t, _, f, job, feel) => { const [low, high] = both(t, f, job, feel); expect(high).toBeGreaterThan(low); });
-  test('greed: takes a bigger bribe to heart, and is slower to give', () => { const g = (n: number) => { const m = someone('Chef', { greed: n }); m.here = [{ id: 9, name: 'Bo Reed', job: 'Chef', x: 41, y: 45, down: false, out: false, dead: false, fire: false, bleeding: false, cuffed: false, bloody: false, wears: [], holds: [], seated: false }]; m.now = m.mem.now = 200; m.mem.feel('Bo Reed', { debt: 60 }); return score(m, 'gift'); }; expect(g(5)).toBeGreaterThan(g(95)); });
+  test('greed: takes a bigger bribe to heart, and is slower to give', () => { const g = (n: number) => { const m = someone('Chef', { greed: n }); m.here = [{ id: 9, name: 'Bo Reed', job: 'Chef', x: 41, y: 45, down: false, out: false, dead: false, fire: false, bleeding: false, cuffed: false, bloody: false, wears: [], holds: [], seated: false, metal: false, dented: false }]; m.now = m.mem.now = 200; m.mem.feel('Bo Reed', { debt: 60 }); return score(m, 'gift'); }; expect(g(5)).toBeGreaterThan(g(95)); });
   test('honesty: covers for a friend, or does not', () => {
     const ask = (honesty: number) => { const m = someone('Chef', { honesty }); m.mem.feel('Bo Reed', { like: 40 }); m.mem.feel('Ada Quill', { trust: -20 }); m.mem.note('person', { who: 'Bo Reed', area: 'bar', src: 'saw' }); m.saying = null; m.hear({ from: 3, name: 'Ada Quill', text: 'Test, where is Bo?', ch: 'local', near: true }); return m.saying!.act; };
     expect(ask(95)).toBe('seen'); expect(ask(5)).toBe('seen.no');

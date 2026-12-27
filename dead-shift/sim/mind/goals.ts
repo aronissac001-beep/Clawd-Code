@@ -1,5 +1,7 @@
 // What to do next. Everything somebody could do is given a score from their needs, duty, orders,
 // friends, grudges and fears, weighed by who they are. Each points at the memories behind it.
+import { chassis, overhead } from './silicon.ts';
+import type { Offer } from './jobs.ts';
 import { PROTOS } from '../content.ts';
 import type { Goal, Mind } from './mind.ts';
 import type { Fact } from './memory.ts';
@@ -25,7 +27,9 @@ export function goals(m: Mind): Goal[] {
     if (s > 4) out.push({ ...g, kind, score: s, cites: g.cites.filter((f): f is Fact => !!f) });
   };
   const need = (what: string) => mem.note('need', { what, src: 'felt' });
-  danger(m, add, need); if (m.f.hp >= 2 || al.includes('bleed') || al.includes('bleeding')) heal(m, add, need);
+  if (m.body.kind === 'ai') { overhead(m, add as Offer); return out; }
+  danger(m, add, need); if (m.body.kind) { chassis(m, add as Offer); shift(m, add); if (m.caretaker) return out; orders(m, add); duties(m, add); return out; }
+  if (m.f.hp >= 2 || al.includes('bleed') || al.includes('bleeding')) heal(m, add, need);
   // Hunger and thirst come from the body; an appetite comes from the clock on the wall.
   const starving = al.includes('starving'), peckish = al.includes('peckish') || starving, parched = al.includes('parched'), thirsty = al.includes('thirsty') || parched;
   if (peckish || m.now > m.appetite) add({ id: 'eat', name: 'Get something to eat', score: starving ? 86 : peckish ? 64 : 47, why: starving ? 'starving' : 'hungry', cites: [need('hungry')], kind: 'eat', run: (m) => part(m, 'Eat', eat(m)), cool: 60 });

@@ -61,6 +61,8 @@ function worn(p: string, slot: string, place: string): Layer[] {
 }
 /** Every picture that makes up a person, bottom to top. Also used for the portrait on the join screen. */
 export function personLayers(e: Person): Layer[] {
+  if (e.c === 'ai') return [{ key: 'Mobs/Silicon/station_ai.rsi#base' }, { key: `Mobs/Silicon/station_ai.rsi#${e.d === 1 ? 'ai_dead' : e.d ? 'ai_unpowered' : 'ai'}`, glow: !e.d }];
+  if (e.c) { const k = `Mobs/Silicon/Chassis/${e.c}.rsi#${e.c}`; return [{ key: k }, ...(e.d ? [] : [{ key: `${k}_e`, glow: true }])]; }
   const l = e.l, sex = l.body, out: Layer[] = [];
   for (const p of [`torso_${sex}`, `head_${sex}`, 'r_arm', 'l_arm', 'r_leg', 'l_leg', 'l_foot', 'r_foot', 'l_hand', 'r_hand']) out.push({ key: `${PARTS}#${p}`, color: l.skin });
   out.push({ key: 'Mobs/Customization/eyes.rsi#eyes', color: l.eyes });
@@ -112,7 +114,7 @@ export class View {
     this.lightTex = RenderTexture.create({ width: 64, height: 64, scaleMode: 'linear' });
     this.lightPic = new Sprite(this.lightTex); this.lightPic.blendMode = 'multiply';
     this.world.addChild(this.floors, this.things, this.air);
-    this.app.stage.addChild(this.stars, this.world, this.lightPic, this.bright, this.flames, this.shade.mesh, this.marks);
+    this.app.stage.addChild(this.stars, this.world, this.lightPic, this.bright, this.flames, this.shade.mesh, this.veil, this.marks);
     this.shade.mesh.tint = 0x05070a; this.shade.mesh.alpha = 0.9;
     this.buildStation();
     this.resize();
@@ -278,6 +280,7 @@ export class View {
     };
     d.sprite.forEach(layer);
     if (d.door) add(`${d.sprite[0].rsi}#welded`, { id: 'weld' });
+    if (t.extra?.bp) for (const s of t.extra.bp) add(`Objects/Specific/Robotics/cyborg_parts.rsi#${s}+o`);
     if (t.extra?.pl) add(`${t.extra.pl[0]}#${t.extra.pl[1]}`, { oy: -0.3 });
     if (!any) { const own = t.p === 'AmeShielding' && t.def ? 'AmeShielding' : t.p; add(`own#${own}`) || add('own#parcel'); if (t.extra?.fill && own === 'DrinkGlass') add(`own#fill${t.extra.fill[0]}`, { color: t.extra.fill[1] }); }
   }
@@ -321,7 +324,7 @@ export class View {
     this.cx = self[0]; this.cy = self[1];
     if (this.jolt > 0.01) { if (!this.reduce) { this.cx += Math.sin(now * 0.09) * this.jolt; this.cy += Math.cos(now * 0.11) * this.jolt; } this.jolt *= Math.exp(-dt * 6); }
     const ox = Math.round((W / 2 + this.sx - this.cx * z) * r) / r, oy = Math.round((H / 2 + this.sy - this.cy * z) * r) / r;
-    for (const c of [this.world, this.bright, this.flames, this.shade.mesh, this.marks]) { c.position.set(ox, oy); c.scale.set(z); }
+    for (const c of [this.world, this.bright, this.flames, this.shade.mesh, this.veil, this.marks]) { c.position.set(ox, oy); c.scale.set(z); }
     this.origin = [ox, oy];
     this.stars.tilePosition.set(-this.cx * 3, -this.cy * 3);
     const x0 = -ox / z, y0 = -oy / z, x1 = x0 + W / z, y1 = y0 + H / z;
@@ -339,7 +342,7 @@ export class View {
     st.changed.clear();
 
     for (const t of st.things.values()) {
-      const mine = t.id === st.me, [x, y] = mine ? self : t.path.length > 1 || t.human ? st.at(t, now) : [t.x, t.y];
+      const mine = t.id === st.me && !st.floating, [x, y] = mine ? self : t.path.length > 1 || t.human ? st.at(t, now) : [t.x, t.y];
       let a = this.actors.get(t.id);
       if (!a) { a = new Actor(t); this.actors.set(t.id, a); this.things.addChild(a.box); this.bright.addChild(a.glow); a.alpha = t.human && t.born < st.tick - 0 ? 0 : 1; }
       const on = x > x0 - 1.5 && x < x1 + 1.5 && y > y0 - 1.5 && y < y1 + 2;
@@ -373,11 +376,18 @@ export class View {
       if (this.plain) this.dropLamp(a); else this.light(a, t, st, x, y);
     }
     this.lightPic.visible = !this.plain; if (!this.plain) this.drawLight(st, x0, y0, x1, y1, self);
-    if (this.menu) this.shade.mesh.visible = false;
+    this.veil.visible = !!this.cover && !this.menu; if (this.menu || this.cover) this.shade.mesh.visible = false;
     else { this.shade.mesh.visible = true; this.shade.update(sweep(st.opaque, self[0], self[1], 15), self[0], self[1]); }
     this.app.render();
   }
   origin: [number, number] = [0, 0];
+  /** What the AI's cameras do not cover, greyed out square by square. */
+  private veil = new Graphics(); cover: { x: number; y: number; m: string } | null = null;
+  covered(c: { x: number; y: number; m: string } | null) {
+    this.cover = c; const g = this.veil.clear(); if (!c) return; const n = Math.round(Math.sqrt(c.m.length * 6 - 3)), S = n * n > c.m.length * 6 ? n - 1 : n, F = 60;
+    for (let y = 0; y < S; y++) for (let x = 0; x < S;) { const dark = (q: number) => (((c.m.charCodeAt(Math.floor((y * S + q) / 6)) - 48) >> ((y * S + q) % 6)) & 1) === 0; if (!dark(x)) { x++; continue; } const from = x; while (x < S && dark(x)) x++; g.rect(c.x + from, c.y + y, x - from, 1); }
+    g.rect(c.x - F, c.y - F, S + F * 2, F).rect(c.x - F, c.y + S, S + F * 2, F).rect(c.x - F, c.y, F, S).rect(c.x + S, c.y, F, S).fill({ color: 0x0a1216, alpha: 0.9 });
+  }
 
   private light(a: Actor, t: Thing, st: State, x: number, y: number) {
     const lit = t.human ? (t.extra as Person)?.lit : undefined, l = lit ? PROTOS[lit]?.light : t.def.light;

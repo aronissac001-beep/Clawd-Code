@@ -144,6 +144,10 @@
    "name": "pulped banana peel",
    "color": "#FFE774"
   },
+  "SpaceCleaner": {
+   "name": "space cleaner",
+   "color": "#c8ff69"
+  },
   "Omnizine": {
    "med": 1,
    "rate": 0.5,
@@ -371,10 +375,6 @@
   "Blackpepper": {
    "name": "black pepper",
    "color": "black"
-  },
-  "SpaceCleaner": {
-   "name": "space cleaner",
-   "color": "#c8ff69"
   },
   "Nothing": {
    "name": "nothing",

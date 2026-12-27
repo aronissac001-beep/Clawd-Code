@@ -1,7 +1,8 @@
 // The only bridge between a bot's mind and the station. It reports what a person standing there
 // would perceive, and passes on what the mind wants to do through the same `act` players use.
+import { CELL, CHASSIS, lawsOf } from './silicon.ts';
 import { poke } from './artifact.ts';
-import { PROTOS } from './content.ts';
+import { ACCESS, PROTOS } from './content.ts';
 import { act, canReach, channelsFor, describe, offerTo, takeOffer, verbsFor } from './actions.ts';
 import { volume, slick } from './food.ts';
 import { total } from './gas.ts';
@@ -21,18 +22,21 @@ const dull = (p: string) => { let d = isDull.get(p); if (d === undefined) isDull
 const LIGHTS = /light/i;
 
 export class Senses implements Body {
-  readonly id: number; readonly name: string; readonly job: string; readonly access: string[];
+  readonly id: number; readonly name: string; readonly job: string; /** Which sort of machine this is, if it is one. */ readonly kind: string; readonly access: string[];
   private w: World; private view = new View(); private known = new Map<number, string>(); private tiles = new Map<number, number>(); private events: Event[] = [];
   mind: Mind; readonly seed: number;
   constructor(w: World, id: number, seed: number, caretaker = false) {
-    this.w = w; this.id = id; this.seed = seed; const e = w.get(id)!; this.name = e.body!.name; this.job = e.body!.job;
-    this.access = [...new Set(w.idsOf(e).flatMap((c) => c.access ?? []))];
+    this.w = w; this.id = id; this.seed = seed; const e = w.get(id)!; this.name = e.body!.name; this.job = CHASSIS[e.body!.chassis ?? '']?.as ?? e.body!.job; this.kind = e.body!.chassis ?? '';
+    this.access = this.kind ? ACCESS.map((q) => q[0]) : [...new Set(w.idsOf(e).flatMap((c) => c.access ?? []))];
     this.mind = new Mind(this.recorder?.(this) ?? this, planOf(w.map), seed, caretaker);
   }
   /** Tests wrap a body here to write down everything that passes through it. */
   static record: ((b: Body) => Body) | null = null;
   private get recorder() { return Senses.record; }
   private get me(): Ent { return this.w.get(this.id)!; }
+  /** Where they are looking from: the AI is wherever its view is. */
+  private get at(): { x: number; y: number } { const e = this.me; return e.body!.eye ?? e; }
+  laws() { const e = this.me; return e.body!.chassis ? lawsOf(this.w, e) : []; }
   get caretaker() { return this.mind.caretaker; }
 
   tick() { if (this.me?.body) this.mind.tick(this.w.tick); }
@@ -40,7 +44,7 @@ export class Senses implements Body {
 
   /** Offered everything that happens; keeps what this person is placed to notice. */
   notice(ev: Event, x: number, y: number, range: number) {
-    if (this.events.length > 14) return; const me = this.me; if (Math.abs(me.x - x) > range || Math.abs(me.y - y) > range) return;
+    if (this.events.length > 14) return; const me = this.at; if (Math.abs(me.x - x) > range || Math.abs(me.y - y) > range) return;
     if (ev.k !== 'noise' && (ev as any).id !== this.id && !this.sees(x, y)) return; if (ev.k === 'noise' && Math.hypot(me.x - x, me.y - y) > (this.view.tile(Math.floor(x), Math.floor(y)) ? range : range * 0.55)) return;
     this.events.push(ev);
   }
@@ -52,12 +56,12 @@ export class Senses implements Body {
   private sees(x: number, y: number) { this.view.update(this.w, this.me); return this.view.tile(Math.floor(x), Math.floor(y)); }
 
   sense(): Percepts {
-    const w = this.w, me = this.me, out: Percepts = { people: [], things: [], gone: [], tiles: [], fire: [], events: this.events, lit: true }; this.events = [];
-    this.view.update(w, me); const lamp = [...me.body!.hands, ...Object.values(me.body!.slots)].some((i) => { const t = w.get(i); return t?.on && t.def.light; });
-    out.lit = lamp || lit(w, me.x, me.y);
+    const w = this.w, body = this.me, me = { x: this.at.x, y: this.at.y, dir: body.dir, body: body.body }, all = !!body.body!.eye, out: Percepts = { people: [], things: [], gone: [], tiles: [], fire: [], events: this.events, lit: true }; this.events = [];
+    this.view.update(w, body); const lamp = [...me.body!.hands, ...Object.values(me.body!.slots)].some((i) => { const t = w.get(i); return t?.on && t.def.light; });
+    out.lit = all || lamp || lit(w, me.x, me.y);
     // Eyes face forward. Behind them, and in the dark, people only catch what is close.
     const fx = [0, 0, 1, -1][me.dir & 3], fy = [1, -1, 0, 0][me.dir & 3], far = out.lit ? 12 : 3.5;
-    const spot = (x: number, y: number) => { const dx = x - me.x, dy = y - me.y, d = Math.hypot(dx, dy); return d < 2.6 || (d < far && (dx * fx + dy * fy) / d > -0.35) || (d < 12 && !out.lit && (dx * fx + dy * fy) / d > -0.35 && lit(w, x, y)); };
+    const spot = (x: number, y: number) => { const dx = x - me.x, dy = y - me.y, d = Math.hypot(dx, dy); return all || d < 2.6 || (d < far && (dx * fx + dy * fy) / d > -0.35) || (d < 12 && !out.lit && (dx * fx + dy * fy) / d > -0.35 && lit(w, x, y)); };
     const g = w.gas, seen = new Set<number>();
     for (const k of this.view.tiles) {
       const tx = k % w.w, ty = Math.floor(k / w.w); if (!spot(tx + 0.5, ty + 0.5)) continue;
@@ -78,20 +82,20 @@ export class Senses implements Body {
     return out;
   }
   private person(e: Ent, b = e.body!): SeenPerson {
-    const w = this.w, l = b.life; return { id: e.id, name: w.nameOf(e), job: w.wornId(e)?.idJob ?? '', x: e.x, y: e.y, down: isDown(w, e), out: l.state === 1, dead: l.state === 2, fire: l.burning, bleeding: l.bleed > 0.5, cuffed: !!b.cuffs, bloody: !!b.bloody?.length, wears: Object.values(b.slots).map((i) => w.get(i)?.p ?? '').filter((p) => PROTOS[p]?.contraband), holds: b.hands.map((h) => w.get(h)?.p ?? '').filter(Boolean), seated: !!b.seat };
+    const w = this.w, l = b.life; return { id: e.id, name: w.nameOf(e), job: w.wornId(e)?.idJob ?? '', x: e.x, y: e.y, down: isDown(w, e), out: l.state === 1, dead: l.state === 2, fire: l.burning, bleeding: l.bleed > 0.5, cuffed: !!b.cuffs, bloody: !!b.bloody?.length, wears: Object.values(b.slots).map((i) => w.get(i)?.p ?? '').filter((p) => PROTOS[p]?.contraband), holds: b.hands.map((h) => w.get(h)?.p ?? '').filter(Boolean), seated: !!b.seat, metal: !!b.chassis, dented: !!b.chassis && wounds(e) >= 30 };
   }
   feel(): Feel {
-    const w = this.w, me = this.me, b = me.body!, l = b.life, n = wounds(me), worn: Record<string, Item> = {}, o = offerTo(w, this.id);
+    const w = this.w, me = this.me, b = me.body!, l = b.life, n = wounds(me) * (b.chassis ? 0.6 : 1), worn: Record<string, Item> = {}, o = offerTo(w, this.id);
     for (const [s, id] of Object.entries(b.slots)) { const t = w.get(id); if (t) worn[s] = item(t); }
     return {
-      x: me.x, y: me.y, hp: l.state === 2 ? 9 : n >= 100 ? 5 : Math.min(4, Math.ceil(n / 25)), tired: l.stam >= 100 || l.stunned ? 3 : l.stam >= 60 ? 2 : l.stam >= 25 ? 1 : 0, state: l.state, down: isDown(w, me), alerts: l.alerts.filter((a) => a !== 'internals').concat(l.internals ? ['internals'] : []), foe: w.tick - b.hitAt < 160 ? l.foe : '', busy: !!b.doing,
-      seat: b.seat, inside: b.inside, pulling: b.pulling, active: b.active, combat: b.combat, cuffed: !!b.cuffs, free: b.implants?.FreedomImplant ?? 0, hands: b.hands.map((h) => { const t = w.get(h); return t ? item(t) : null; }), worn, channels: channelsFor(w, me), offer: o ? { from: w.nameOf(o.from), id: o.from.id, item: item(o.item) } : null,
+      x: this.at.x, y: this.at.y, hp: l.state === 2 ? 9 : n >= 100 ? 5 : Math.min(4, Math.ceil(n / 25)), tired: l.stam >= 100 || l.stunned ? 3 : l.stam >= 60 ? 2 : l.stam >= 25 ? 1 : 0, state: l.state, down: isDown(w, me), alerts: l.alerts.filter((a) => a !== 'internals').concat(l.internals || b.chassis ? ['internals'] : []), foe: w.tick - b.hitAt < 160 ? l.foe : '', busy: !!b.doing,
+      seat: b.seat, inside: b.inside, pulling: b.pulling, active: b.active, power: b.chassis ? Math.round(((b.power ?? 0) / CELL) * 100) : 100, combat: b.combat, cuffed: !!b.cuffs, free: b.implants?.FreedomImplant ?? 0, hands: b.hands.map((h) => { const t = w.get(h); return t ? item(t) : null; }), worn, channels: channelsFor(w, me), offer: o ? { from: w.nameOf(o.from), id: o.from.id, item: item(o.item) } : null,
     };
   }
-  pos(): [number, number] { const e = this.me; return [e.x, e.y]; }
+  pos(): [number, number] { const e = this.at; return [e.x, e.y]; }
   act(i: Parameters<Body['act']>[0]) { return act(this.w, this.me, i); }
   walk(dx: number, dy: number, run: boolean) { walk(this.w, this.me, { dx, dy, run }); }
-  door(x: number, y: number) { if (Math.hypot(this.me.x - x, this.me.y - y) > 2.2) return 0; for (const i of this.w.on(Math.floor(x), Math.floor(y))) if (this.w.get(i)?.door) return i; return 0; }
+  door(x: number, y: number) { if (!this.me.body!.eye && Math.hypot(this.me.x - x, this.me.y - y) > 2.2) return 0; for (const i of this.w.on(Math.floor(x), Math.floor(y))) if (this.w.get(i)?.door) return i; return 0; }
   examine(id: number) { const t = this.w.get(id); if (!t) return ''; if (t.art && Math.hypot(t.x - this.me.x, t.y - this.me.y) < 3) poke(this.w, t, 'examine'); const o = this.w.owner(t); return o === this.me || (t === o && this.sees(t.x, t.y)) ? describe(this.w, this.me, t) : ''; }
   open(id: number): Item[] | null {
     const w = this.w, t = w.get(id), me = this.me; if (!t || !canReach(w, me, t)) return null;

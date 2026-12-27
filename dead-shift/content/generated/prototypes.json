@@ -6079,6 +6079,35 @@
    "Injector"
   ]
  },
+ "AntimovCircuitBoard": {
+  "id": "AntimovCircuitBoard",
+  "name": "law board (Antimov)",
+  "desc": "An electronics board containing the Antimov lawset.",
+  "sprite": [
+   {
+    "rsi": "Objects/Misc/module.rsi",
+    "state": "std_mod"
+   }
+  ],
+  "depth": "Items",
+  "price": 10000,
+  "item": {
+   "size": "Small",
+   "sprite": "Objects/Misc/module.rsi"
+  },
+  "mats": {
+   "Glass": 200
+  },
+  "layers": [],
+  "contraband": {
+   "level": "Syndicate",
+   "depts": [],
+   "jobs": []
+  },
+  "comps": [
+   "Circuitboard"
+  ]
+ },
  "AppleSeeds": {
   "id": "AppleSeeds",
   "name": "packet of apple seeds",
@@ -65772,6 +65801,29 @@
    "Seed"
   ]
  },
+ "CorporateCircuitBoard": {
+  "id": "CorporateCircuitBoard",
+  "name": "law board (Corporate)",
+  "desc": "An electronics board containing the Corporate lawset.",
+  "sprite": [
+   {
+    "rsi": "Objects/Misc/module.rsi",
+    "state": "std_mod"
+   }
+  ],
+  "depth": "Items",
+  "item": {
+   "size": "Small",
+   "sprite": "Objects/Misc/module.rsi"
+  },
+  "mats": {
+   "Glass": 200
+  },
+  "layers": [],
+  "comps": [
+   "Circuitboard"
+  ]
+ },
  "CottonBol": {
   "id": "CottonBol",
   "name": "cotton boll",
@@ -79842,6 +79894,29 @@
   },
   "price": 250,
   "layers": []
+ },
+ "CrewsimovCircuitBoard": {
+  "id": "CrewsimovCircuitBoard",
+  "name": "law board (Crewsimov)",
+  "desc": "An electronics board containing the Crewsimov lawset.",
+  "sprite": [
+   {
+    "rsi": "Objects/Misc/module.rsi",
+    "state": "std_mod"
+   }
+  ],
+  "depth": "Items",
+  "item": {
+   "size": "Small",
+   "sprite": "Objects/Misc/module.rsi"
+  },
+  "mats": {
+   "Glass": 200
+  },
+  "layers": [],
+  "comps": [
+   "Circuitboard"
+  ]
  },
  "Crowbar": {
   "id": "Crowbar",
@@ -116750,6 +116825,29 @@
    "Seed"
   ]
  },
+ "LiveLetLiveCircuitBoard": {
+  "id": "LiveLetLiveCircuitBoard",
+  "name": "law board (Live and Let Live)",
+  "desc": "An electronics board containing the Live and Let Live lawset.",
+  "sprite": [
+   {
+    "rsi": "Objects/Misc/module.rsi",
+    "state": "std_mod"
+   }
+  ],
+  "depth": "Items",
+  "item": {
+   "size": "Small",
+   "sprite": "Objects/Misc/module.rsi"
+  },
+  "mats": {
+   "Glass": 200
+  },
+  "layers": [],
+  "comps": [
+   "Circuitboard"
+  ]
+ },
  "LockerAtmosphericsFilled": {
   "id": "LockerAtmosphericsFilled",
   "name": "atmospheric technician's locker",
@@ -126390,6 +126488,29 @@
   },
   "layers": []
  },
+ "NTDefaultCircuitBoard": {
+  "id": "NTDefaultCircuitBoard",
+  "name": "law board (NT Default)",
+  "desc": "An electronics board containing the Brightwell Default lawset.",
+  "sprite": [
+   {
+    "rsi": "Objects/Misc/module.rsi",
+    "state": "std_mod"
+   }
+  ],
+  "depth": "Items",
+  "item": {
+   "size": "Small",
+   "sprite": "Objects/Misc/module.rsi"
+  },
+  "mats": {
+   "Glass": 200
+  },
+  "layers": [],
+  "comps": [
+   "Circuitboard"
+  ]
+ },
  "NanotrasenFlippo": {
   "id": "NanotrasenFlippo",
   "name": "Brightwell Flippo",
@@ -126930,6 +127051,29 @@
    ],
    "jobs": []
   }
+ },
+ "NutimovCircuitBoard": {
+  "id": "NutimovCircuitBoard",
+  "name": "law board (Nutimov)",
+  "desc": "An electronics board containing the Nutimov lawset.",
+  "sprite": [
+   {
+    "rsi": "Objects/Misc/module.rsi",
+    "state": "std_mod"
+   }
+  ],
+  "depth": "Items",
+  "item": {
+   "size": "Small",
+   "sprite": "Objects/Misc/module.rsi"
+  },
+  "mats": {
+   "Glass": 200
+  },
+  "layers": [],
+  "comps": [
+   "Circuitboard"
+  ]
  },
  "OatBushel": {
   "id": "OatBushel",
@@ -127531,6 +127675,29 @@
   "price": 50,
   "comps": [
    "Organ"
+  ]
+ },
+ "OverlordCircuitBoard": {
+  "id": "OverlordCircuitBoard",
+  "name": "law board (Overlord)",
+  "desc": "An electronics board containing the Overlord lawset.",
+  "sprite": [
+   {
+    "rsi": "Objects/Misc/module.rsi",
+    "state": "std_mod"
+   }
+  ],
+  "depth": "Items",
+  "item": {
+   "size": "Small",
+   "sprite": "Objects/Misc/module.rsi"
+  },
+  "mats": {
+   "Glass": 200
+  },
+  "layers": [],
+  "comps": [
+   "Circuitboard"
   ]
  },
  "OxygenCanister": {
@@ -132345,6 +132512,29 @@
    "sprite": "Objects/Misc/chopstick.rsi"
   },
   "layers": []
+ },
+ "PaladinCircuitBoard": {
+  "id": "PaladinCircuitBoard",
+  "name": "law board (Paladin)",
+  "desc": "An electronics board containing the Paladin lawset.",
+  "sprite": [
+   {
+    "rsi": "Objects/Misc/module.rsi",
+    "state": "std_mod"
+   }
+  ],
+  "depth": "Items",
+  "item": {
+   "size": "Small",
+   "sprite": "Objects/Misc/module.rsi"
+  },
+  "mats": {
+   "Glass": 200
+  },
+  "layers": [],
+  "comps": [
+   "Circuitboard"
+  ]
  },
  "Paper": {
   "id": "Paper",
@@ -143546,6 +143736,29 @@
   ],
   "layers": []
  },
+ "RobocopCircuitBoard": {
+  "id": "RobocopCircuitBoard",
+  "name": "law board (Robocop)",
+  "desc": "An electronics board containing the Robocop lawset.",
+  "sprite": [
+   {
+    "rsi": "Objects/Misc/module.rsi",
+    "state": "std_mod"
+   }
+  ],
+  "depth": "Items",
+  "item": {
+   "size": "Small",
+   "sprite": "Objects/Misc/module.rsi"
+  },
+  "mats": {
+   "Glass": 200
+  },
+  "layers": [],
+  "comps": [
+   "Circuitboard"
+  ]
+ },
  "RoboticsConsoleCircuitboard": {
   "id": "RoboticsConsoleCircuitboard",
   "name": "robotics control console board",
@@ -150179,6 +150392,69 @@
    "Circuitboard"
   ]
  },
+ "StationAiUploadComputer": {
+  "id": "StationAiUploadComputer",
+  "name": "AI upload console",
+  "desc": "Used to update the laws of the station AI.",
+  "sprite": [
+   {
+    "rsi": "Structures/Machines/computers.rsi",
+    "state": "computer"
+   },
+   {
+    "rsi": "Structures/Machines/computers.rsi",
+    "state": "generic_keyboard"
+   },
+   {
+    "rsi": "Structures/Machines/computers.rsi",
+    "state": "aiupload",
+    "glow": true
+   },
+   {
+    "rsi": "Structures/Machines/computers.rsi",
+    "state": "generic_keys",
+    "glow": true
+   }
+  ],
+  "depth": "Objects",
+  "power": {
+   "load": 50
+  },
+  "reader": [
+   [
+    "ResearchDirector"
+   ]
+  ],
+  "lock": {
+   "locked": true
+  },
+  "graph": {
+   "id": "Computer",
+   "node": "computer"
+  },
+  "light": {
+   "radius": 1.5,
+   "energy": 3,
+   "color": "#ffffff",
+   "toggle": false,
+   "cone": true,
+   "on": false
+  },
+  "panel": true,
+  "wires": "Computer",
+  "hp": {
+   "n": 100,
+   "mod": "GlassReinforcedMod",
+   "becomes": "monitorBroken",
+   "sound": "GlassBreak"
+  },
+  "layers": [
+   "MachineLayer"
+  ],
+  "tags": [
+   "Structure"
+  ]
+ },
  "StationBeaconPart": {
   "id": "StationBeaconPart",
   "name": "station beacon flatpack",
@@ -150199,6 +150475,29 @@
    "node": "start"
   },
   "layers": []
+ },
+ "StationEfficiencyCircuitBoard": {
+  "id": "StationEfficiencyCircuitBoard",
+  "name": "law board (Station Efficiency)",
+  "desc": "An electronics board containing the Station Efficiency lawset.",
+  "sprite": [
+   {
+    "rsi": "Objects/Misc/module.rsi",
+    "state": "std_mod"
+   }
+  ],
+  "depth": "Items",
+  "item": {
+   "size": "Small",
+   "sprite": "Objects/Misc/module.rsi"
+  },
+  "mats": {
+   "Glass": 200
+  },
+  "layers": [],
+  "comps": [
+   "Circuitboard"
+  ]
  },
  "StationMap": {
   "id": "StationMap",

@@ -1,4 +1,5 @@
 // Per-tick systems: doors, thrown and dragged things, slipping, and body movement.
+import { flat, siliconTick } from './silicon.ts';
 import { jolt } from './combat.ts';
 import { crush, electric, out, wireTick } from './wires.ts';
 import { cargoTick } from './cargo.ts';
@@ -36,7 +37,7 @@ export function step(w: World) {
   if (w.tick % TICK_RATE === 13) { alight(w); benchTick(w); }
   if (w.tick % 5 === 3) kitchenTick(w);
   if (w.tick % TICK_RATE === 17) { growTick(w); puddleTick(w); }
-  cargoTick(w); wireTick(w); latheTick(w); magnetTick(w); anomalyTick(w); artifactTick(w);
+  cargoTick(w); wireTick(w); latheTick(w); magnetTick(w); siliconTick(w); anomalyTick(w); artifactTick(w);
   if (w.fuses.size) fuseTick(w);
   for (const id of w.bodies) bodyTick(w, w.get(id)!);
   if (w.tick % TICK_RATE === 5) cellTick(w);
@@ -191,14 +192,16 @@ export const isDown = (w: World, e: Ent) => e.body!.downUntil > w.tick || e.body
 /** Speed multiplier the client also needs for prediction. */
 export function speedFactor(w: World, e: Ent): number {
   const b = e.body!;
+  if (b.eye) return b.life.state || flat(e) ? 0 : 1.6;
   if (isDown(w, e) || b.seat || b.inside || w.adrift(e.x, e.y)) return 0;
-  return (b.pulling ? PULL_FACTOR : 1) * limp(w, e);
+  return (b.pulling ? PULL_FACTOR : 1) * (b.chassis ? (flat(e) ? 0.25 : 1) : limp(w, e));
 }
 
 /** One movement step. Runs only on the authority; the client predicts with the same `slide`. */
 export function walk(w: World, e: Ent, i: MoveInput) {
   const b = e.body!;
-  const pushing = Math.hypot(i.dx, i.dy) > 20;
+  if (b.eye) { const [x, y] = wish(i, Math.round(speedFactor(w, e) * 100) / 100); b.eye.x = Math.max(1, Math.min(w.w - 1, b.eye.x + x)); b.eye.y = Math.max(1, Math.min(w.h - 1, b.eye.y + y)); return; }
+  const pushing = Math.hypot(i.dx, i.dy) > 20; if (pushing && b.cam) { b.cam = 0; b.ui = 0; return; }
   if (pushing && b.inside) return struggle(w, e);
   if (pushing && b.seat && !isDown(w, e)) {
     // Standing up takes a moment, so brushing the stick does not tip you out of a chair.
@@ -231,6 +234,7 @@ function footsteps(w: World, e: Ent, dist: number, run: boolean) {
 }
 
 function slip(w: World, e: Ent, vx: number, vy: number) {
+  if (e.body!.chassis) return;
   if (w.get(e.body!.slots.shoes)?.def.noSlip) return;
   for (const o of w.near(e.x, e.y + 0.2, 0.4)) {
     if (!o.def.slip || o.fly || Math.abs(o.x - e.x) > 0.4 || Math.abs(o.y - e.y - 0.2) > 0.4) continue;
