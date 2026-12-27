@@ -8,14 +8,16 @@
 // scale (its height over the 24-row cell), so they stay crisp and cost almost nothing. Original art.
 
 import { PAL } from './palette.js';
+import { TICKS_PER_DAY } from '../../game/core/time.js';
 import { combat2On } from '../../game/threat/wear.js';
 import { woundMarks } from '../../game/people/health.js';
 
 const CELL = 24;   // the colonist cell (art px), feet on row 20 (js/engine/art/people.js)
+const BANDAGED = 3 * TICKS_PER_DAY;   // a tended wound is bandaged this long: a lost limb keeps its wound for good
 /** The marks of entity e now, or null (COMBAT2 off, or nothing to show). */
 export function marksOf(e) {
   const mk = combat2On() ? woundMarks(e) : null;
-  if (mk && mk.bandage) for (const w of e.hp.wounds || []) if (w.tended > 0 && w.kind !== 'fracture') mk[w.part === 0 ? 'brow' : w.part > 3 ? 'leg' : w.part > 1 ? 'arm' : 'body'] = true;
+  if (mk && mk.bandage) for (const w of e.hp.wounds || []) if (w.tended > 0 && w.kind !== 'fracture' && (w.age | 0) < BANDAGED) mk[w.part === 0 ? 'brow' : w.part > 3 ? 'leg' : w.part > 1 ? 'arm' : 'body'] = true;
   return mk;
 }
 /** The limp: device px the figure dips now (0 or one art px). */
