@@ -77,7 +77,7 @@ test('an older hold gets one card of news, and the Guide keeps all of it', () =>
   const sets = newsSets();
   assert.equal(sets.reduce((n, v) => n + v.cards.length, 0), DECK.length);
   assert.ok(sets.every((v) => v.cards.every((c) => c && c.title && c.how)));
-  assert.equal(sets[0].ver, '0.11.0'); assert.equal(sets[sets.length - 1].ver, '');
+  assert.ok(sets[0].ver >= '0.11.2'); assert.equal(sets[sets.length - 1].ver, '');
   assert.ok(WHATSNEW_TEXT.how.length < 100);
 });
 

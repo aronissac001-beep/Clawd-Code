@@ -35,7 +35,7 @@ import { addThought } from '../people/mood.js';
 import { damage, infect } from '../people/health.js';
 import { generateColonist, spawnColonist, namedOnly } from '../people/colonists.js';
 import { reachOf } from '../realm/finder.js';
-import { ignite, canBurn, burning } from '../world/fire.js';
+import { ignite, canBurn, burning, burnName } from '../world/fire.js';
 import { riverIn } from '../world/fluids.js';
 import { isBurning } from '../world/fuel.js';
 import { structDef, hasFlag } from '../world/defs.js';
@@ -107,8 +107,9 @@ const FIRE = L({
     for (const b of s.bld) if (b && b.st === 'done' && b.def !== 'hearth' && !BEDS.has(b.def) && !asleepNear(s, b.x, b.y)) { const i = b.y * W + b.x; if (canBurn(s, i)) cands.push(i); }
     if (!cands.length) { const [hx, hy] = hearthAt(s); for (let r = 4; r < 24 && !cands.length; r += 4) for (let y = hy - r; y <= hy + r; y++) for (let x = hx - r; x <= hx + r; x++) { if (x < 0 || y < 0 || x >= W || y >= H) continue; const i = y * W + x; if (canBurn(s, i)) cands.push(i); } }
     if (!cands.length) return null;
-    ignite(s, cands[nextU32(s, 'story') % cands.length]);
-    note(s, 'fire');
+    const i = cands[nextU32(s, 'story') % cands.length], what = burnName(s, i);
+    ignite(s, i);
+    note(s, 'fire', { where: what ? `the ${what}` : 'in the hold' });
     return null;
   },
 });
@@ -412,6 +413,19 @@ function flameSpot(s) {
   }
   return null;
 }
+/** 'the wood beside the campfire. ...': what flameSpot's tile holds and the open flame next to it. */
+function flameWhere(s, i) {
+  const what = burnName(s, i), x = i % W, y = ((i % PLANE) / W) | 0, z = (i / PLANE) | 0;
+  const src = s.bld.find((b) => {
+    const d = b && b.st === 'done' ? structDef(b.def) : null;
+    if (!d || (d.heat | 0) < SIM.flameHeat || (D > 1 && (b.z | 0) !== z) || hasFlag(d, 'noflame') || !isBurning(s, b)) return false;
+    const [w, h] = d.size || [1, 1];
+    return x >= b.x - 1 && x <= b.x + w && y >= b.y - 1 && y <= b.y + h;
+  });
+  if (!what) return 'in the hold';
+  const n = src ? structDef(src.def).name : '';
+  return src ? `the ${what} beside the ${n.charAt(0).toLowerCase() + n.slice(1)}. Keep what burns a tile away from open flames` : `the ${what}`;
+}
 /** A crop with crops on all four sides (a dense field), first in voxel order, or null. */
 function denseCrop(s) {
   for (let i = 0; i < N; i++) {
@@ -441,7 +455,7 @@ const dugLately = (s) => { const l = s.colony.ledger; return !!l && ((l.day && l
 const w6Rule = (id) => ({ when: (s) => (w6Cause(s, id) ? 1 : null), fire: (s) => { logicOf(id).start(s, {}); } });
 /** The sim rules, in check order. */
 export const SIM_RULES = Object.freeze({
-  fire: { when: flameSpot, fire(s, i) { ignite(s, i); note(s, 'fire'); } },
+  fire: { when: flameSpot, fire(s, i) { const where = flameWhere(s, i); ignite(s, i); note(s, 'fire', { where }); } },
   brawl: {
     when(s) {
       const l = byId(s);

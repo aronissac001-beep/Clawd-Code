@@ -77,6 +77,11 @@ function fuelAt(s, i) {
   const iid = s.rt.itemAt ? s.rt.itemAt[i] : -1, it = iid >= 0 ? s.items[iid] : null;
   return { plant: !!plant, bld: bldFlammable(b) ? b : null, floor: hasFlag(fd, 'flammable'), item: stackFlammable(it) ? it : null };
 }
+/** The name of what would burn on tile i, in small letters ('wooden table', 'wood', 'floor'), or ''. */
+export function burnName(s, i) {
+  const f = fuelAt(s, i), low = (d) => (d && d.name ? d.name.charAt(0).toLowerCase() + d.name.slice(1) : '');
+  return f.bld ? low(structDef(f.bld.def)) : f.item ? low(itemDefOf(f.item.k)) : f.floor ? 'floor' : '';
+}
 /** Can tile i burn now? */
 export function canBurn(s, i) {
   const f = fuelAt(s, i);

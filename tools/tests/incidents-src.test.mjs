@@ -116,7 +116,10 @@ test('C1.5 scenes: each sim disaster fires on its condition, and only then', () 
     x.__at = surf(fx - 1, fy);
     // v0.9.8: a spark catches only on some days (events2.js sparkDay): move to the next such day
     while (!sparkDay(x, Math.floor(x.tick / D1))) x.tick += D1;
-  }, (x) => { destroy(x, x.__wood.id); }, (x) => assert.ok(burning(x, x.__at), 'the wood by the forge burns'));
+  }, (x) => { destroy(x, x.__wood.id); }, (x, out) => {
+    assert.ok(burning(x, x.__at), 'the wood by the forge burns');
+    assert.match(out.find((l) => l.inc === 'fire').text, /^Fire! Flames have caught the wood beside the forge and anvil\. Keep .* flames\.$/, 'the letter says what and why');
+  });
   onOff(s, 'brawl', (x) => {
     const [a, b] = x.col.filter((c) => !c.hp.dead).sort((p, q) => p.id - q.id);
     addOpinion(x, a.id, b.id, -60);

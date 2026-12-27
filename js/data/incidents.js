@@ -144,7 +144,7 @@ export const DATA = {
     { id: 'inc_wolf_pair', text: 'Hungry wolves are circling to the {edge}.', vars: ['edge'] },
     { id: 'inc_brawl', text: '{a} and {b} came to blows. Neither will say who threw the first punch.', vars: ['a', 'b'] },
     { id: 'inc_hollow_whisper', text: '{name} woke screaming. A voice in the dark knew their name.', vars: ['name'] },
-    { id: 'inc_fire', text: 'Fire! Flames have caught in the hold.' },
+    { id: 'inc_fire', text: 'Fire! Flames have caught {where}.', vars: ['where'] },
     { id: 'inc_blight_surge', text: 'The grey stirs at the {edge} edge. By dusk tomorrow the blight will surge toward us.', vars: ['edge'] },
     { id: 'inc_crop_blight', text: 'A grey rot is in the fields. Harvest what you can before it spreads.' },
     { id: 'inc_grey_cough', text: '{name} has a dry, grey cough. It may spread through shared rooms.', vars: ['name'] },
