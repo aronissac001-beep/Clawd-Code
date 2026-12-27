@@ -422,7 +422,7 @@ export const DATA = {
       skill: 'cooking', work: 10, minSkill: 0, quality: false, tech: 'brewing', xp: 100, stage: '2', waitH: 96 },
     { id: 'make_jar', name: 'Jar', bench: ['potter'], in: [{ k: 'clay', n: 4 }], out: [{ k: 'jar', n: 1 }],
       skill: 'woodcraft', work: 30, minSkill: 0, quality: false, tech: 'pottery', xp: 300, stage: '2' },
-    { id: 'fine_pottery', name: 'Fine pottery', bench: ['potter'], in: [{ k: 'clay', n: 6 }], out: [{ k: 'finepottery', n: 1 }],
+    { id: 'fine_pottery', name: 'Glazed pottery', bench: ['potter'], in: [{ k: 'clay', n: 6 }], out: [{ k: 'finepottery', n: 1 }],
       skill: 'woodcraft', work: 60, minSkill: 6, quality: true, tech: 'pottery', xp: 600, stage: '2', text: 'Glazed ware: a trader\'s favourite.' },
     { id: 'make_pickles', name: 'Pickles', bench: ['potter'], in: [{ k: 'jar', n: 1 }, { k: 'greens', n: 8 }], out: [{ k: 'pickles', n: 8 }],
       skill: 'cooking', work: 20, minSkill: 0, quality: false, tech: 'pottery', xp: 200, stage: '2', text: 'Greens that keep 40 days.' },

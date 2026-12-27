@@ -430,7 +430,7 @@ export const DATA = {
     { id: 'circlet', name: 'Circlet', cat: 'art', stack: 1, mass: 1, value: 3200, mat: 'metal', slot: 'trinket', tags: ['unique', 'art', 'trade'], art: 'crown' },
     // ---- Trade goods ----
     { id: 'coins', name: 'Coins', cat: 'coins', stack: 500, mass: 0, value: 10, tags: ['trade'], art: 'gold', text: 'Struck silver and gold: what traders want.' },
-    { id: 'finepottery', name: 'Fine pottery', cat: 'goods', stack: 1, mass: 3, value: 260, tags: ['unique', 'trade'], art: 'crate', text: 'Glazed ware for traders; value by quality.' },
+    { id: 'finepottery', name: 'Glazed pottery', cat: 'goods', stack: 1, mass: 3, value: 260, tags: ['unique', 'trade'], art: 'crate', text: 'Glazed ware for traders; value by quality.' },
     { id: 'book', name: 'Book', cat: 'goods', stack: 1, mass: 2, value: 1000, tags: ['unique', 'trade'], art: 'book', text: 'A copied book: joy to read, and a trader\'s prize.' },
     { id: 'vials', name: 'Glass vials', cat: 'goods', stack: 25, mass: 1, value: 30, tags: ['trade'], art: 'eye', text: 'Traders pay well for clear glass.' },
     // ---- Corpses ----

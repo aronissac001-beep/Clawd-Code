@@ -89,7 +89,7 @@ export const DATA = {
       text: 'Clothes, leather gear, bandages (until 10 by default), carpets and banners.' },
     // ---- Stage 2: earth ----
     { id: 'potter', name: 'Potter\'s wheel', cat: 'workshops', kind: 'construct', size: [1, 1], cost: { wood: 30, block: 10 }, work: 60, hp: 120, band: 'hamlet', tech: 'pottery',
-      workbench: { workType: 'craft' }, art: 'wheel', stage: '2', text: 'Jars, pickles and fine pottery for traders.' },
+      workbench: { workType: 'craft' }, art: 'wheel', stage: '2', text: 'Jars, pickles and glazed pottery for traders.' },
     { id: 'kiln', name: 'Brick kiln', cat: 'workshops', kind: 'construct', size: [2, 2], cost: { block: 40 }, work: 120, hp: 500, band: 'hamlet', tech: 'pottery',
       heat: 60, workbench: { workType: 'craft' }, art: 'flame', stage: '2', text: 'Fires clay into bricks.' },
     { id: 'glassworks', name: 'Glassworks', cat: 'workshops', kind: 'construct', size: [2, 2], cost: { brick: 40, block: 20 }, work: 180, hp: 500, band: 'village', tech: 'glassblowing',

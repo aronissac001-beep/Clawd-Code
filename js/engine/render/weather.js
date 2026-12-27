@@ -38,7 +38,7 @@ import { PAL, KIN, GRADE_LOOKS } from '../art/palette.js';
 import { tileCanvas } from '../art/pixel.js';
 import { fxLayout, fxTint, fxSheet, noiseField, cloudSheet, fogSheet, rainSheet, puddleGrid, driftGrid, bakeLevels } from '../art/fx.js';
 import { ATMOS } from './atmos.js';
-import { weatherKind, packOf, snowLevel } from '../../game/world/weather.js';
+import { weatherKind, packOf } from '../../game/world/weather.js';
 import { SEA2 } from '../../data/seasons2.js';
 // ---- v0.9 ATM (atmospherics) ----
 import { drawHaze, drawMotes, fogBoost, underSky } from './atmos2fx.js';
@@ -52,7 +52,7 @@ export const seasonGround = (t) => NAT[t] === 1;
  *  (an old hold's weather keeps no depth: there the atmosphere director's own reckoning counts). */
 export function snowLying(s) {
   const w = s && s.colony && s.colony.world && s.colony.world.weather;
-  return Math.max(packOf(s), w && w.v >= 2 ? snowLevel(s) : (ATMOS.out.snowCover * 255) | 0);
+  return Math.max(packOf(s), w && w.v >= 2 ? w.snow | 0 : (ATMOS.out.snowCover * 255) | 0);
 }
 
 /** Tile hash (render only; stable per tile). */
@@ -370,8 +370,7 @@ export class WeatherLayer {
     this.drawBurning(g, s, view, ctx, false);
   }
   groundCover(g, s, view, ctx) {
-    this.now = ctx.time || 0;
-    const A = ctx.atmos || ATMOS.out, t = ctx.time || 0;
+    const A = ctx.atmos || ATMOS.out, t = this.now = ctx.time || 0;
     const surf = A.surface !== 0;
     const wetStep = surf ? Math.min(16, (A.wet * 16 + 0.25) | 0) : 0;
     const deep = surf ? snowLying(s) : 0, snow = deep >= DRIFTS ? 3 : deep >= SEA2.pack.deep ? 2 : deep >= SEA2.pack.light ? 1 : 0;
@@ -462,9 +461,10 @@ export class WeatherLayer {
 
   /** Cloud shadows (surface, before the darkness) and the splash and ripple pool. */
   drawShade(g, s, view, ctx) {
-    const A = ctx.atmos || ATMOS.out, t = ctx.time || 0;
+    const A = ctx.atmos || ATMOS.out;
     this.st.clouds = 0;
     if (A.surface === 0 || !s.L || !s.L.roof) return;
+    const t = ctx.time || 0;
     if (this.openDirty && t - this.openAt > 1) { this.buildOpen(s); this.openAt = t; }
     const sm = g.imageSmoothingEnabled; g.imageSmoothingEnabled = false;
     // cloud shadows: drifting; static under Reduce motion; off under Battery saver; faint at strategic zoom
