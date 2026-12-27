@@ -50,6 +50,7 @@ import { worldRec, hash3 } from './worldrec.js';
 import { bandOfRel } from '../../data/levels.js';
 import { pristineOf } from '../save/pristine.js';
 import { addThought, removeThought } from '../people/mood.js';
+import { traitFlag } from '../people/defs.js';
 import { damage } from '../people/health.js';
 import { sendLetter } from '../threat/letters.js';
 import { T as TOIL, END, makeJob } from '../work/jobs.js';
@@ -828,12 +829,13 @@ function people() {
   let routes = 3;
   for (const c of s.col) {
     if (!alive(c) || !c.thoughts) continue;
+    const lungs = traitFlag(c, 'hp.smokeOk');   // v0.11.2: Iron Lungs
     const i = tileOfCol(c), n = i < 0 ? 0 : slotAt(i), o = n * K, on = n && sc.act[n];
     let had = 0;
     for (const e of c.thoughts) { const k = TH.indexOf(e[0]); if (k >= 0) had |= 1 << k; }
     const r = on ? rankOf(sc.v, o, sc.fill[n]) : 0, L = AIR_STEPS[r];
     if (!r && !had && !(c.hp.air > 0)) continue;
-    const sm = on ? pmOf(sc.v[o + SMOKE], sc.fill[n]) : 0, fo = on ? pmOf(sc.v[o + FOUL], sc.fill[n]) : 0;
+    const sm = on && !lungs ? pmOf(sc.v[o + SMOKE], sc.fill[n]) : 0, fo = on && !lungs ? pmOf(sc.v[o + FOUL], sc.fill[n]) : 0;
     const choke = sm >= CHOKE_SM || fo >= CHOKE_FO || (on && sc.v[o + AIR] * 1000 < A.thin * sc.fill[n]), bySmoke = choke && sm * 2 >= fo;
     setThought(s, c, 'damp_room', !!(had & 1), !choke && fo >= STALE_FO);
     setThought(s, c, 'smoky_room', !!(had & 2), !choke && sm >= SMOKY_SM);

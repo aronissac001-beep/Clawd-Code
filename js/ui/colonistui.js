@@ -21,6 +21,7 @@ import { MAX_LVL, XP_FIX, xpFor, rankOf, bestSkill, speedPct } from '../game/peo
 import { disabledWork } from '../game/people/roles.js';
 import { roleChips } from './rolesui.js';
 import { NEED_IDS, PART_IDS, PART_HP } from '../game/core/schema.js';
+import { toolsOf } from '../game/people/effects.js';
 import { activeNeeds } from '../game/people/needs.js';
 import { thoughtValue } from '../game/people/mood.js';
 import { TICKS_PER_HOUR, TICKS_PER_DAY } from '../game/core/time.js';
@@ -357,6 +358,9 @@ function gearTab(el, ctx, c) {
   handRow(el, ctx, c);     // v0.11 ARC: a potion on its way to someone
   gearMixes(el, ctx, c);   // v0.10.3 AUI: the flasks and coated arrows they carry (v0.11 ARC: above the seven slots, which hid them)
   el.append(secHead('shield', $t('mx.worn'), { help: $t('colonistui.colonistsFetchTheBest') }), h('div', { role: 'list' }, ...rows));
+  // v0.11.2: the tools of the stores lent to them this hour (people/effects.js)
+  const lent = toolsOf(c).map((k) => def('item', k)).filter(Boolean);
+  if (lent.length) el.append(secHead('hammer', $t('colonistui.lentTools')), h('div', { role: 'list' }, ...lent.map((d) => irow({ art: itemThumb(d, 32) || undefined, ic: 'hammer', title: d.name, sub: String(d.text || '').split('. ')[0] + '.' }))));
   const outfits = all('outfit');
   const cur = g.outfit || (c.soldier ? 'soldier' : 'worker');
   if (outfits.length) {

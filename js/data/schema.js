@@ -169,6 +169,7 @@ export const DATA_FILES = Object.freeze([
   // ---- v0.9 FLU (liquid physics polish) ----
   { path: 'fluids2.js', owner: 'FLU', reuse: true },   // FLUIDS2 balance (levelling, pressure, magma, evaporation, rain, Drain orders); read by world/fluids.js and world/fluids2.js, not a registry kind
   // ---- v0.9 ATM (atmospherics) ----
+  { path: 'effects.js', owner: 'F', reuse: true },   // v0.11.2: who tools and helper buildings help; read by people/effects.js
   { path: 'talents.js', owner: 'F', reuse: true },   // v0.11.2: the talents' numbers; read by people/talents.js, not a registry kind
   { path: 'visitors.js', owner: 'K', reuse: true }, { path: 'beasts.js', reuse: true }, { path: 'causes.js', reuse: true }, { path: 'deeds-col.js', reuse: true }, { path: 'laws.js', reuse: true }, { path: 'levels.js', reuse: true }, { path: 'modern.js', reuse: true }, { path: 'offices.js', reuse: true }, { path: 'personality.js', reuse: true }, { path: 'realm/civkinds.js', reuse: true }, { path: 'realm/ethics.js', reuse: true }, { path: 'realm/events.js', reuse: true }, { path: 'realm/pacts.js', reuse: true }, { path: 'seizures.js', reuse: true }, 
   { path: 'text/realm.js', owner: 'RLM', reuse: true }, { path: 'text/legends.js', owner: 'RLM', reuse: true },

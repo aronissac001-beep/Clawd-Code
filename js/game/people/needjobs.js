@@ -54,13 +54,14 @@ import { candidates as itemCandidates, freeCount } from '../work/items.js';
 import { colTile, beginJob, endJob } from '../work/reserve.js';
 import { reachableFrom, standSpot } from '../work/windex.js';
 import { footprint } from '../work/construct.js';
-import { bal, def, traitFlag, PEOPLE, stage2 } from './defs.js';
+import { bal, def, traitFlag, traitPct, PEOPLE, stage2 } from './defs.js';
 import { NEED, NEED_MAX, needActive, satisfy, urgent, ancOf, mineralEater, FUEL_FOOD, poorFuel, fuelNutr, HEAT_DEFS, warmBelow } from './needs.js';
 import { isBurning, heat2On } from '../world/fuel.js';
 import { dressJob } from '../work/outfit.js';   // v0.9 HEAT: dress warmly when cold
 import { insulation } from './needs.js';
 import { addThought } from './mood.js';
 import { hurt } from './health.js';
+import { restPct } from './effects.js';   // v0.11.2
 import { joyJob, wantsJoy, lowJoy } from './joy.js';
 import { roomThoughtsAfterSleep, roomThoughtsAfterMeal } from './surround.js';
 import { emberJob } from './embertouch.js';
@@ -220,6 +221,8 @@ registerToil('sleep', (s, col, job, toil) => {
   }
   const sp = S_();
   let rate = Math.floor(((sp.perHour || 13) * FIX * (toil.g ? sp.groundPct || 60 : 100)) / 100);   // per game hour
+  if (!toil.g && job.bed >= 0) { if (toil.p === undefined) toil.p = restPct(s, bldById(s, job.bed)); if (toil.p !== 100) rate = Math.floor((rate * toil.p) / 100); }   // v0.11.2: a bedroll, a cot, an end table
+  { const lp = traitPct(col, 'need.rest.restore'); if (lp !== 100) rate = Math.floor((rate * lp) / 100); }
   if (toil.dorm) rate = Math.floor((rate * 8) / Math.max(1, ancOf(col, 'dormantH') || 8));   // dormancy: dormantH hours, not 8
   const w = job.work++;
   satisfy(col, 'rest', Math.floor((rate * (w + 1)) / TICKS_PER_HOUR) - Math.floor((rate * w) / TICKS_PER_HOUR));

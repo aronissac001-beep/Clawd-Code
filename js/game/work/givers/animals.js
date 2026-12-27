@@ -29,6 +29,7 @@ import { openTarget, distTo, reachableFrom } from '../windex.js';
 import { def } from '../../colony/defs.js';
 import { level } from '../../people/skills.js';
 import { animalById, animTile, animVoxel, hurtAnimal, killAnimal } from '../../animals/spawn.js';
+import { aidNear } from '../../people/effects.js';   // v0.11.2
 import { canTame, tryTame, wary } from '../../animals/tame.js';
 import { penRoomFor, penOf, penRoom } from '../../animals/pens.js';
 import { productReady, takeProduct, grown } from '../../animals/breeding.js';
@@ -89,7 +90,7 @@ export const PRODUCE_GIVER = Object.freeze({
 });
 // ---- hunt -----------------------------------------------------------------------------------------------
 // dangerous game (a threat cost: the boar) is hunted only on the player's order
-const autoHunt = (s, a) => { const d = def('animal', a.kind); return !a.tame && !!d && GAME.has(d.kind) && !d.pts && nearHome(s, a) && !isManhunter(a); };
+const autoHunt = (s, a) => { const d = def('animal', a.kind); return !a.tame && !!d && GAME.has(d.kind) && !d.pts && (nearHome(s, a) || !!aidNear(s, 'huntstand', animVoxel(a))) && !isManhunter(a); };
 export const HUNT_GIVER = Object.freeze({
   id: 'hunt', work: 'animals', order: 2,
   candidates(s, col, k) { if (foodDays(s) >= HUNT_FOOD_DAYS) return []; return ranked(s, col, k, (a) => autoHunt(s, a)); },

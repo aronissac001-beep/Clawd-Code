@@ -51,10 +51,13 @@ export function reachLevel() {
 export function blightCount(s) { let n = 0; for (let i = 0; i < N; i++) if (s.L.blight[i]) n++; return n; }
 
 /** Waystone discs [cx, cy, r] (claim sources whose def is a waystone). */
+const WARD_R = 9;
 function waystoneDiscs(s) {
   const out = [];
   for (const b of s.bld) {
-    if (!b || b.st !== 'done' || b.def !== 'waystone') continue;
+    if (!b || b.st !== 'done') continue;
+    if (b.def === 'wardstone') { out.push([b.x, b.y, WARD_R]); continue; }   // v0.11.2: as its text says
+    if (b.def !== 'waystone') continue;
     const d = structDef(b.def);
     out.push([b.x, b.y, (d && d.claimR) | 0]);
   }

@@ -94,6 +94,19 @@ async function envChecks(reg, entries, errors, warnings, notes) {
     const { PERK_HOOKS } = await imp('js/game/people/perks.js');
     for (const p of reg.all('perk')) { const g = p.grants || {}, x = g.rule || g.toil || g.recipe; if (!x || !(x in PERK_HOOKS)) errors.push(`perk '${p.id}': '${x}' has no place in the rules (js/game/people/perks.js PERK_HOOKS)`); }
   } catch (err) { errors.push(`perks not checked (${err.message})`); }
+  // v0.11.2: a mod is a promise as well. Its key must stand in the rules' code (comments do not count) or in
+  // js/data/effects.js; `need.<need>` and `need.joy.<kind>` are put together there. Until v0.11.2 no rule read 40 of
+  // them: every tool, a road, heavy armour, the quick and the slow folk, half the helper buildings.
+  {
+    const code = (dir) => readdirSync(dir, { withFileTypes: true }).map((e) => (e.isDirectory() ? code(join(dir, e.name)) : e.name.endsWith('.js') ? readFileSync(join(dir, e.name), 'utf8') : '')).join('\n');
+    const src = (code(join(ROOT, 'js/game')) + readFileSync(join(ROOT, 'js/data/effects.js'), 'utf8')).replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/.*$/gm, '');
+    const needs = new Set(reg.all('need').map((n) => `need.${n.id}`));
+    const read = (k) => src.includes(`'${k}'`) || needs.has(k) || k.startsWith('need.joy.');
+    for (const kind of ['item', 'structure', 'trait', 'ancestry']) for (const d of reg.all(kind)) {
+      const mods = [...(d.mods || []), ...(d.mods2 || []), ...((d.weapon && d.weapon.mods) || []), ...((d.wear && d.wear.mods) || [])];
+      for (const m of mods) if (!read(m.key)) errors.push(`${kind} '${d.id}': no rule reads the modifier '${m.key}' (js/game/people/effects.js), so its text promises what never happens`);
+    }
+  }
   if (toilRefs.length) {
     try {
       await imp('js/game/work/toils.js');

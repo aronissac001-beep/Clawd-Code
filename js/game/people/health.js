@@ -66,6 +66,7 @@ import { emit } from '../core/events.js';
 import { END } from '../work/jobs.js';
 import { endJob } from '../work/reserve.js';
 import { traitPct, traitFlag, bal, def, PEOPLE, stage2 } from './defs.js';
+import { tendTool } from './effects.js';   // v0.11.2
 import { addThought } from './mood.js';
 import { ensurePeople, getKey, putKey, hash3, emitIf } from './peoplerec.js';
 import { roomInfoAt } from '../world/rooms.js';
@@ -304,6 +305,7 @@ export function medPctFor(patient, k) { const h = healOf(patient); return h.pct 
 export function tendQuality(s, doctor, patient, med = null) {
   const h = healOf(patient);
   let q = Math.floor((speedPct(doctor ? level(doctor, h.skill) : 0) * medPctFor(patient, med)) / 100);
+  if (doctor && h === HEAL_MEDICINE) q += tendTool(doctor);   // v0.11.2: a surgeon's kit lent to them
   const info = roomInfoAt(s, colTileOf(patient));
   if (info && info.role === 'infirmary') q += 15 + 2 * info.tierIdx;
   else if (doctor && hasGrant(doctor, 'fieldSurgeon')) q += TALENT.fieldTend;   // v0.11.2: as well where they lie as in an infirmary

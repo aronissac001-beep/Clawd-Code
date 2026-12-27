@@ -44,10 +44,13 @@ export function towerOf(s, c) {
   return null;
 }
 const COVER_FLAGS = ['wall'];
+/** Percent of ranged hits that land past cover b (its row's own number, else a plain wall's). */
+const coverOf = (d) => { const v = modOf(d, 'armour.ranged'); return v ? 100 - v : COMBAT.coverPct; };
 /** Percent of ranged hits that land on colonist c (100 in the open). */
 export function coverAt(s, c) {
   if (towerOf(s, c)) return COMBAT.towerCoverPct;
   const x = tileOfW(c.x), y = tileOfW(c.y), base = (c.z | 0) * W * H;
+  let best = 100;
   for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
     const xx = x + dx, yy = y + dy;
     if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue;
@@ -55,9 +58,9 @@ export function coverAt(s, c) {
     const b = id >= 0 ? s.bld[id] : null;
     if (!b || b.st !== 'done') continue;
     const d = structDef(b.def);
-    if (b.def === 'barricade' || b.def === 'embrasure' || (d && COVER_FLAGS.some((f) => hasFlag(d, f)))) return COMBAT.coverPct;
+    if (b.def === 'barricade' || b.def === 'embrasure' || (d && COVER_FLAGS.some((f) => hasFlag(d, f)))) best = Math.min(best, coverOf(d));
   }
-  return onPerch(s, c) ? COMBAT.coverPct : 100;   // Z3.2: a cavern ledge or chasm lip
+  return best < 100 ? best : onPerch(s, c) ? COMBAT.coverPct : 100;   // Z3.2: a cavern ledge or chasm lip
 }
 /** Does a tower's centre face edge `side` (lie in that half of the map)? */
 function faces(b, side) {

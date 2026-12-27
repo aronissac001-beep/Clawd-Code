@@ -28,6 +28,7 @@ export const EN = Object.freeze({
   'mx.noThoughts': 'A clear head',
   'mx.skills': 'Skills', 'mx.bestSkill': 'Best skill', 'mx.levelRank': 'Level {lvl}, {rank}', 'mx.novice': 'Novice',
   'mx.passions': 'Passions', 'mx.passionsSub': 'learn faster', 'mx.perksTile': 'Perks', 'mx.levelsTotal': '{n} levels in all',
+  'colonistui.lentTools': 'Tools from the stores',
   'mx.worn': 'Worn', 'mx.gearWorth': 'Worth', 'mx.duty': 'Duty',
   'mx.noTies': 'No close ties yet', 'mx.noTiesText': 'Colonists chat while they work and eat together; friends, rivals and lovers grow from that. A dining hall and joy hours help.',
   'mx.warmTies': 'Warm ties', 'mx.coldTies': 'Cold ties', 'mx.relations': 'Relations',

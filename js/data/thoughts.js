@@ -53,6 +53,7 @@ export const DATA = {
     { id: 'dining_t4', label: 'Grand dining hall', value: 6, durationH: 8, tags: ['room'] },
     { id: 'dining_t5', label: 'Majestic dining hall', value: 9, durationH: 8, tags: ['room'] },
     { id: 'shared_bedroom', label: 'Shared a bedroom', value: -3, durationH: 12, tags: ['room'] },
+    { id: 'slept_comrades', label: 'Slept among comrades', value: 3, durationH: 12, tags: ['room'] },
     { id: 'slept_barracks', label: 'Slept in barracks', value: -2, durationH: 12, tags: ['room'] },
     { id: 'greedy_room', label: 'My room is beneath me', value: -8, durationH: 12, tags: ['room', 'trait'] },
     { id: 'ascetic_room', label: 'Too much luxury', value: -4, durationH: 12, tags: ['room', 'trait'] },

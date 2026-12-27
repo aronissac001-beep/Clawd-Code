@@ -55,6 +55,7 @@ import { sendLetter, textOf, onChoice } from './letters.js';
 import { edgeTile, deepestTile } from './raidplan.js';
 import { cavernOpened, openedCaverns, passagesOf } from './causes.js';
 import { def, all, bal } from './defs.js';
+import { aidNear, modVal } from '../people/effects.js';   // v0.11.2
 import { onStoryHour, scheduleIncident } from './storyteller.js';
 import { holdCentre } from '../colony/centre.js';
 import { newcomersLine, settlerJoins } from '../colony/knowsources.js';   // v0.9.9 SRC
@@ -128,6 +129,7 @@ function cropBlightHour(s, d) {
   for (const i of d.tiles) {
     for (const j of [i - 1, i + 1, i - W, i + W]) {
       if (j < 0 || j >= N || d.tiles.includes(j) || !cropAt(s, j)) continue;
+      if (aidNear(s, 'scarecrow', j) && nextU32(s, 'story') % 100 < -modVal(structDef('scarecrow'), 'yield.loss')) continue;   // v0.11.2: a watched field
       setPlant(s, j, 0, 0); d.tiles.push(j); return;
     }
   }

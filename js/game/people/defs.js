@@ -22,22 +22,19 @@ export const all = (kind) => REG.all(kind);
 /** A balance.js section's values ('skill', 'needs', 'caps', ...), or {} when absent. */
 export function bal(section) { const b = REG.get('balance', section); return (b && b.values) || {}; }
 
-function modsOf(col) {
-  const out = [];
-  const a = def('ancestry', col.anc);
-  if (a && a.mods) for (const m of a.mods) out.push(m);
-  for (const t of col.traits) { const d = def('trait', t); if (d && d.mods) for (const m of d.mods) out.push(m); }
-  return out;
-}
+/** The sum of the 'pct' and 'add' modifiers on `key` in one row's mods. */
+function sumOf(d, key) { let v = 0; if (d && d.mods) for (const m of d.mods) if (m.key === key && (m.op === 'pct' || m.op === 'add')) v += m.value | 0; return v; }
+const flagOf = (d, key) => { if (d && d.mods) for (const m of d.mods) if (m.key === key && m.op === 'flag' && m.value) return true; return false; };
 /** Percent multiplier (100 = x1.0) from every 'pct' modifier on `key`; 'add' modifiers add points. */
 export function traitPct(col, key) {
-  let pct = 100;
-  for (const m of modsOf(col)) if (m.key === key && (m.op === 'pct' || m.op === 'add')) pct += m.value | 0;
+  let pct = 100 + sumOf(def('ancestry', col.anc), key);
+  for (const t of col.traits) pct += sumOf(def('trait', t), key);
   return pct < 0 ? 0 : pct;
 }
 /** True when any trait or the ancestry sets the flag `key`. */
 export function traitFlag(col, key) {
-  for (const m of modsOf(col)) if (m.key === key && m.op === 'flag' && m.value) return true;
+  if (flagOf(def('ancestry', col.anc), key)) return true;
+  for (const t of col.traits) if (flagOf(def('trait', t), key)) return true;
   return false;
 }
 

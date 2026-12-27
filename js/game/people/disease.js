@@ -32,6 +32,7 @@ import { bldById } from '../core/state.js';
 import { BUS } from '../core/bus.js';
 import { COMMANDS, registerApplier } from '../core/commands.js';
 import { PEOPLE } from './defs.js';
+import { moveEffectPct } from './effects.js';   // v0.11.2
 import { hash3, getKey, peopleRec } from './peoplerec.js';
 import { addThought } from './mood.js';
 import { roomInfo, roomById } from '../world/rooms.js';
@@ -326,7 +327,7 @@ export function ensureMedHooks() {
     if (base.family) sp.family = true;
     setWorkHooks({ speed: sp, xp: h.xp });
   }
-  if (!moveHooked && F_().setMoveSpeed) { moveHooked = true; F_().setMoveSpeed((s, e) => (isCol(e) ? movePctOf(e) : 100)); }
+  if (!moveHooked && F_().setMoveSpeed) { moveHooked = true; F_().setMoveSpeed((s, e) => { if (!isCol(e)) return 100; const p = movePctOf(e), q = moveEffectPct(s, e); return q === 100 ? p : Math.floor((p * q) / 100); }); }   // v0.11.2: folk, armour, roads
 }
 let moveHooked = false;
 

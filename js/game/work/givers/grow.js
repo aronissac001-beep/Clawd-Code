@@ -11,6 +11,7 @@
 import { idx, tx, ty, inB, DESIG } from '../../core/grid.js';
 import { TICKS_PER_MIN } from '../../core/time.js';
 import { plantCode } from '../../world/defs.js';
+import { harvestMore } from '../../people/effects.js';   // v0.11.2
 import { isRipe, harvestPlant, harvestWork, canSow, sowPlant, sowWork } from '../../world/plants.js';
 import { T, makeJob, registerEffect, keyTile, keyId } from '../jobs.js';
 import { spawn, spawnAt } from '../items.js';
@@ -83,6 +84,7 @@ registerEffect('harvest', (s, col, job) => {
   if (y && farm2On() && s.L.zone[i] && cropCode(s, i)) y.n = farmHarvest(s, i, y.n);   // v0.8 FARM: fertility and irrigation
   if (s.L.desig[i] & DESIG.HARVEST) clearDesig(s, i, DESIG.HARVEST);
   if (y && y.n > 0) y.n = talentMore(s, col, y.n, 'graft', TALENT.cropPct);   // v0.11.2
+  if (y && y.n > 0) y.n = harvestMore(s, col, i, y.item, y.n);   // v0.11.2: a green thumb, a compost heap, a mushroom bed
   if (y && y.n > 0 && def('item', y.item)) {
     spawnAt(s, y.item, null, 0, y.n, i);
     emit(s, 'harvested', { colId: col.id, k: y.item, n: y.n });   // C8: K's ledger and deeds, the grower's deed (3.1 Graft-hand)
