@@ -2,7 +2,7 @@
 import { C, TILES } from './content.ts';
 import { DT, HALF, PULL_FACTOR, TICK_RATE, slide, wish } from './move.ts';
 import type { MoveInput } from './move.ts';
-import { dirOf } from './map.ts';
+import { DIRS, dirOf } from './map.ts';
 import { DOOR } from './world.ts';
 import type { Ent, World } from './world.ts';
 import { carryOn, limp, live, stopDoing } from './life.ts';
@@ -11,6 +11,9 @@ import { shotTick } from './combat.ts';
 import { fuseTick, goOff } from './blast.ts';
 import { alight } from './machines.ts';
 import { growTick, kitchenTick, puddleTick, slick } from './food.ts';
+import rules from '../content/ours/round.json' with { type: 'json' };
+
+const LATCH = rules.latch;
 
 export const RESIST_SECONDS = 120; // SS14 ResistLocker
 
@@ -86,21 +89,26 @@ export function tryDoor(w: World, d: Ent, by: Ent) {
   if (s.state !== DOOR.closed || w.tick < s.denyUntil) return;
   if (d.welded || (d.powered === false && !d.def.door!.firelock) || (d.def.door!.firelock && (w.trouble(d) || d.mode))) {
     s.denyUntil = w.ticks(1.5);
-    return w.tell(by.id, d.welded ? 'It is welded shut.' : d.def.door!.firelock ? 'Danger on the other side. A crowbar would force it.' : 'No power. A crowbar would open it.', 'warn');
+    return w.tell(by.id, d.welded ? 'It is welded shut.' : d.def.door!.firelock ? 'Danger on the other side. A crowbar would force it.' : 'No power. Tap it to force it by hand, or use a crowbar.', 'warn');
   }
   if (d.bolt === 'shut') { s.denyUntil = w.ticks(1.5); return w.tell(by.id, 'It is bolted shut.', 'warn'); }
-  if (w.opens(by, d)) { if (by.body && !d.def.door!.firelock) { (d.uses ??= []).push([Math.floor(w.seconds), w.wornId(by)?.idName ?? 'Unknown']); if (d.uses.length > 12) d.uses.shift(); } return openDoor(w, d); }
+  if (w.opens(by, d) || latched(w, by, d)) { if (by.body && !d.def.door!.firelock) { (d.uses ??= []).push([Math.floor(w.seconds), w.wornId(by)?.idName ?? 'Unknown']); if (d.uses.length > 12) d.uses.shift(); } return openDoor(w, d); }
   s.denyUntil = w.ticks(C.doorDeny + 0.6);
   w.sound('airlock_deny', d.x, d.y, 0.6);
   w.tell(by.id, 'Access denied.', 'warn');
 }
 
 /** Cell doors open by themselves when the time is up. */
-function cellTick(w: World) { for (const id of w.doors) { const d = w.get(id)!; if (!d.timer || w.seconds < d.timer.until) continue; d.timer = undefined; d.bolt = undefined; openDoor(w, d); w.sound('alert', d.x, d.y, 0.6, 9); w.touch(d); } }
+/** The way out of the brig opens from inside without a card, or nobody would ever finish a sentence. */
+function latched(w: World, by: Ent, d: Ent) {
+  if (!by.body || by.body.cuffs) return false; const from = w.areaAt(by.x, by.y)?.id; if (!from || !LATCH.inside.includes(from)) return false;
+  const x = Math.floor(d.x), y = Math.floor(d.y); return DIRS.some(([a, b]) => w.areaAt(x + a, y + b)?.id === LATCH.out);
+}
+function cellTick(w: World) { for (const id of w.doors) { const d = w.get(id)!; if (!d.timer || w.seconds < d.timer.until) continue; d.timer = undefined; d.bolt = undefined; openDoor(w, d); d.bolt = 'open'; w.happenings.push({ k: 'cell', door: d.id, open: true }); w.sound('alert', d.x, d.y, 0.6, 9); w.touch(d); } }
 function doors(w: World) {
   for (const id of w.doors) {
     const d = w.get(id)!, s = d.door!;
-    if (s.state === DOOR.closed || w.tick < s.until || (d.def.door!.firelock && s.state === DOOR.open) || d.bolt === 'open') continue;
+    if (s.state === DOOR.closed || w.tick < s.until || (d.def.door!.firelock && s.state === DOOR.open) || (d.bolt === 'open' && s.state === DOOR.open)) continue;
     if (s.state === DOOR.open && d.powered === false) continue; // nothing to drive it shut
     if (s.state === DOOR.opening) { s.state = DOOR.open; s.until = w.ticks(C.doorOpenTwo + C.autoClose); }
     else if (s.state === DOOR.open) { if (!closeDoor(w, d)) s.until = w.ticks(1); }

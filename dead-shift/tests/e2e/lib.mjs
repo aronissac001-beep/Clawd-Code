@@ -43,7 +43,7 @@ export class Player {
     const o = [this.size.width * 0.22, this.size.height - Math.min(150, this.size.height * 0.36)], t0 = Date.now(); let down = false, ok = false;
     while (Date.now() - t0 < limit) {
       const v = await this.s(([tx, ty, near]) => {
-        const { st } = window.deadshift, W = 108, sx = Math.floor(st.x), sy = Math.floor(st.y), gx = Math.floor(tx), gy = Math.floor(ty);
+        const { st, MAP } = window.deadshift, W = MAP.w, sx = Math.floor(st.x), sy = Math.floor(st.y), gx = Math.floor(tx), gy = Math.floor(ty);
         if (Math.hypot(st.x - tx, st.y - ty) < near) return null;
         const own = window.walkAny, door = new Set([...st.things.values()].filter((t) => t.def.door && (own || !t.def.reader?.length)).map((t) => Math.floor(t.y) * W + Math.floor(t.x)));
         const ok = (x, y) => !st.blocked(x, y) || door.has(y * W + x), from = new Map([[gy * W + gx, -1]]), q = [[gx, gy]];

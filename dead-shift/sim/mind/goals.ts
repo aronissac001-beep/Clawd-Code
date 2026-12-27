@@ -1,5 +1,6 @@
 // What to do next. Everything somebody could do is given a score from their needs, duty, orders,
 // friends, grudges and fears, weighed by who they are. Each points at the memories behind it.
+import { PROTOS } from '../content.ts';
 import type { Goal, Mind } from './mind.ts';
 import type { Fact } from './memory.ts';
 import { active, away, consumeAny, dist, drink, eat, fair, fetch, find, go, goTo, has, hold, lying, newTank, nice, part, pause, pick, seat, seeing, sit, stow, stowAll, treatSelf } from './tasks.ts';
@@ -43,7 +44,9 @@ function danger(m: Mind, add: Add, need: Need) {
   // Heat that is felt, or a blaze across the room, is reason enough to leave; those fighting it stay while they can.
   const near = m.mem.of('fire', 60).find((f) => f.src === 'saw' && f.v >= 4 && m.now - f.t < 4 && Math.hypot(f.x - m.f.x, f.y - m.f.y) < 9), fighting = !!m.goal?.id.startsWith('fire') && m.f.hp < 2;
   if ((al.includes('hot') || near) && !fighting && !(here && !sealed) && !fire) add({ id: 'flee', name: 'Get out of here', score: 124, why: 'the fire is close', cites: [near ?? m.mem.of('fire', 20)[0] ?? need('too hot')], kind: 'safety', urgent: true, run: (m) => part(m, 'Run for it', flee(m)), cool: 1 });
-  if ((here && !sealed) || fire || bare) add({ id: 'flee', name: 'Get out of here', score: fire && fighting ? 30 : bare && m.goal?.id.startsWith('breach') && m.f.hp < 2 ? 40 : 128, why: fire ? 'it is burning' : 'there is no air', cites: [here ?? m.mem.of('fire', 20)[0] ?? need('in danger')], kind: 'safety', urgent: true, run: (m) => part(m, 'Run for it', flee(m)), cool: 1 });
+  // Thin air on the shuttle is no reason to get off it: a mask will do, unless there is no air at all.
+  const ride = m.area === 'evacShuttle' ? m.mem.has('shuttle', '', '', 1)?.s : '', stay = !fire && (ride === 'left' || (ride === 'docked' && !al.includes('lowpressure2') && m.f.hp < 2));
+  if (((here && !sealed) || fire || bare) && !stay) add({ id: 'flee', name: 'Get out of here', score: fire && fighting ? 30 : bare && m.goal?.id.startsWith('breach') && m.f.hp < 2 ? 40 : 128, why: fire ? 'it is burning' : 'there is no air', cites: [here ?? m.mem.of('fire', 20)[0] ?? need('in danger')], kind: 'safety', urgent: true, run: (m) => part(m, 'Run for it', flee(m)), cool: 1 });
   if (m.f.foe) {
     const w = m.mem.has('attack', m.f.foe, '', 20), o = m.mem.of_(m.f.foe), armed = has(m, /^Stunbaton|^Weapon/), nerve = t.bravery * 0.6 + t.temper * 0.4 + (armed ? 22 : 0) + (/Security|Warden/.test(m.body.job) ? 30 : 0) - m.f.hp * 16 - o.fear * 0.25 - (m.caretaker ? 200 : 0);
     if (nerve > 52) add({ id: `fight:${m.f.foe}`, name: `Fight ${m.f.foe} off`, score: 105, why: `${m.f.foe} attacked them`, cites: [w], kind: 'safety', urgent: true, run: (m) => part(m, 'Fight back', fight(m, w?.who ?? '')), cool: 3 });
@@ -114,6 +117,9 @@ function people(m: Mind, add: Add, need: Need) {
   // A kindness to somebody liked, or a favour that is owed.
   const owed = m.here.find((p) => !p.down && (m.mem.of_(p.name).debt > 30 || (n.has('gives') && m.mem.of_(p.name).like > 45) || (n.has('crush') && m.mem.of_(p.name).like > 70)));
   if (owed && (m.now > 120)) add({ id: `gift:${owed.name}`, name: `Bring ${owed.name} something`, about: 'nobody', score: 24 + m.mem.of_(owed.name).debt * 0.2 - t.greed * 0.2 + (n.has('gives') ? 18 : 0), why: 'owes them, or likes them', cites: [m.mem.has('person', owed.name)], kind: 'friend', run: (m) => part(m, 'Give a present', gift(m, owed.name)), cool: 500 });
+  // Nobody leaves the thing they just slipped on where it is, except the one who put it there.
+  const fell = m.now - m.toastAt < 60 && /^You slip on/.test(m.toast), peel = m.body.job === 'Clown' ? undefined : lying(m, /./, (q) => !!PROTOS[q.p]?.slip && !m.missed.has(q.id) && dist(m, q.x, q.y) < 5)[0];
+  if (peel) add({ id: 'peel', name: 'Pick up something slippery', score: fell ? 74 : 40, why: fell ? 'they slipped on it' : 'somebody will slip on it', cites: [need('safety')], run: (m) => (function* (): Task { if (yield* pick(m, peel)) { yield* stow(m, false); return true; } m.missed.set(peel.id, m.now); return false; })(), cool: 6 });
   if (m.f.hands.some(Boolean) && !m.goal) add({ id: 'stash', name: 'Put things away', score: 30, why: 'their hands are full', cites: [need('hands full')], run: (m) => stowAll(m), cool: 15 });
 }
 function* chat(m: Mind, who: string): Task { if (!(yield* find(m, who, 1.9))) return false; m.lonely = Math.max(0, m.lonely - 25); m.openTalk(who); yield* pause(m, m.r.range(8, 22)); return true; }

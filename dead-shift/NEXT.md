@@ -1,15 +1,22 @@
 # Next
 
-Milestones 1 to 3 are finished in emulated phones. None has been tried on a **physical phone** or a **public host**.
+Milestones 1 to 4 are finished in emulated phones. None has been tried on a **physical phone** or a **public host**.
 
 Hosting must stay free: keep the server inside a tenth of a processor and 512 MB (`tests/e2e/load.mjs`).
 
-## Milestone 4, "First real round", in this order
-1. Traitors and objectives, chosen at the start, known only to their own client and mind.
-2. Evidence that lasts: prints, fibres, blood, camera and door logs. Bots may cite it only once they have seen it.
-3. Security: ask, search, detain, charge, release or jail. Suspicion, rumours and grudges already exist in `sim/mind/memory.ts`.
-4. Player influence on bots: bribe, charm, threaten, blackmail, lie. Debt, fear and trust are stored and already change choices.
-5. Round end, evacuation shuttle, results screen.
+## Milestone 5, "Full departments", in this order
+1. Chemistry and drugs: dispenser, mixing, syringes, hyposprays. Medicine is packs and pens until then.
+2. Cargo: orders, bounties, the supply shuttle, salvage.
+3. Science: research, protolathe, machines and boards. Wire hacking, bolts and welding doors shut.
+4. Silicon: a station AI and borgs, then the ion storm event.
+5. The rest of the traitor shop as the systems it needs appear (`content/generated/uplink.json`, `missing`).
+
+## Known weak spots in the round
+- Outcomes swing widely: in twelve Classic shifts with bots only, deaths ran from 0 to 18, mostly from meteors. Short Shift is harsher because swarms come twice as often.
+- Up to half the crew can miss the shuttle when the halls beside the dock have lost their air.
+- Emagged doors stay open to anyone, since there are no wires to mend.
+- Clowns are still slipped on a great deal.
+- Measure with `LOUD=1 node tests/round.ts 1 <seed> classic 140`; see every role on screen with `tests/e2e/stage.ts`.
 
 ## Known weak spots in the crew
 - Science, cargo and command staff mostly stand at their posts; their machines do nothing until milestone 5.
@@ -21,11 +28,10 @@ Hosting must stay free: keep the server inside a tenth of a processor and 512 MB
 ## Left out of milestone 2
 2. Building airlocks and machines from boards; wire hacking with colours that change each round.
 3. Heaters, freezers, pumps, filters and mixers that can be operated; building pipes.
-4. Explosions and grenades.
-5. Grab stages, disarming, wielding.
+4. Grab stages, disarming, wielding.
 
 ## Known limits carried over
-- Rounds have no end or lobby timer. A solo shift is lost if the page is reloaded.
-- The PDA has no messages or objectives.
+- There is no lobby timer. A solo shift is lost if the page is reloaded.
+- The PDA has no messages.
 - Eight rooms have a single exit (`npm run check-map` lists them).
 - Frame rate has only been measured with software rendering on a desktop.

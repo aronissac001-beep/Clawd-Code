@@ -26,7 +26,7 @@ export function* go(m: Mind, x: number, y: number, r = 1.3, run = false): Task {
     m.route = p; m.run = run; m.arrived = false; while (m.route.length) yield 3; if (m.arrived) continue;
     if (m.why === 'locked' && m.way.burgle) { const W = m.plan.w, k = m.blockedBy, [dx, dy] = [(k % W) + 0.5, Math.floor(k / W) + 0.5], c = yield* hold(m, /^(AccessBreaker|SyndicateJawsOfLife)/); if (c) { const id = yield* doorAt(m, dx, dy); if (id) { m.body.act({ t: 'tap', id }); yield* busy(m); yield 14; m.way.forget(k); m.way.broken.add(k); yield* stow(m, false); } } }
     // Forcing a shutter lets the air out for everybody: only to get out of bad air, or dressed for it.
-    if (m.why === 'dead' || (m.why === 'danger' && (m.f.alerts.some((a) => /lowpress|breath/.test(a)) || (m.brave && dressed(m))))) { const c = yield* hold(m, /^(Crowbar|JawsOfLife)/); if (c) { const W = m.plan.w, k = m.blockedBy, d = m.plan.base[k] === 3; if (d) { m.way.forget(k); const [dx, dy] = [(k % W) + 0.5, Math.floor(k / W) + 0.5]; const id = yield* doorAt(m, dx, dy); if (id) { m.body.act({ t: 'tap', id }); yield* busy(m); yield 12; } } } }
+    if (m.why === 'dead' || (m.why === 'danger' && (m.f.alerts.some((a) => /lowpress|breath/.test(a)) || (m.brave && (dressed(m) || m.mem.has('shuttle', '', '', 1)?.s === 'docked'))))) { const c = yield* hold(m, /^(Crowbar|JawsOfLife)/); { const W = m.plan.w, k = m.blockedBy, d = m.plan.base[k] === 3; if (d) { m.way.forget(k); const [dx, dy] = [(k % W) + 0.5, Math.floor(k / W) + 0.5]; const id = yield* doorAt(m, dx, dy); if (id) { m.body.act(c ? { t: 'tap', id } : { t: 'verb', id, v: 'force' }); yield* busy(m, 420); yield 12; } } } }
     yield 4;
   }
   m.f = m.body.feel(); return dist(m, x, y) <= r + 0.2;
@@ -64,10 +64,14 @@ export function* free(m: Mind): Task {
 }
 /** Puts what is in use away in the backpack, or on the belt, or down. */
 export function* stow(m: Mind, dropIt = true): Task {
-  m.f = m.body.feel(); const i = active(m); if (!i) return true; const bag = [m.f.worn.belt, m.f.worn.back].filter((b): b is Item => !!b && !!PROTOS[b.p]?.storage);
+  m.f = m.body.feel(); const i = active(m); if (!i) return true; const mine = (p: string) => !!m.orders?.goals.some((g) => g.item === p) || m.got.includes(p) || (m.got.length > 0 && PROTOS[p]?.contraband?.level === 'Syndicate'), prize = mine(i.p); if (prize) dropIt = false; const bag = [m.f.worn.belt, m.f.worn.back].filter((b): b is Item => !!b && !!PROTOS[b.p]?.storage);
   if (!/Trash$|^Eggshells|^TrashBanana/.test(i.p) || !dropIt) for (const b of bag) if (m.body.act({ t: 'move', id: i.id, to: { k: 'store', id: b.id } })) { m.own.set(i.id, { ...i, in: b.id }); yield 4; return true; }
+  // What they were sent to steal, or bought for it, goes in a pocket if the bag is full, and nowhere else.
+  if (prize) for (const s of ['pocket1', 'pocket2']) { const old = m.f.worn[s]; if (old && mine(old.p)) continue; if (old) { m.body.act({ t: 'move', id: old.id, to: { k: 'floor', x: m.f.x, y: m.f.y } }); yield 3; } if (m.body.act({ t: 'move', id: i.id, to: { k: 'slot', s } })) { yield 4; return true; } }
   if (!dropIt) return false; m.body.act({ t: 'drop' }); yield 3; return true;
 }
+/** Throws out food and rubbish until there is space for something that matters. */
+export function* makeRoom(m: Mind, n = 5): Task { m.rummage(); for (const i of [...m.own.values()].filter((q) => /^(Food|Drink|Trash|Paper|Eggshells|Cig|Lighter|Book)|Seeds$/.test(q.p)).slice(0, n)) { yield* free(m); if (!(yield* hold(m, i.id))) continue; m.body.act({ t: 'drop' }); m.own.delete(i.id); yield 3; } return true; }
 export function* stowAll(m: Mind): Task { for (let k = 0; k < 2; k++) { m.f = m.body.feel(); if (!m.f.hands[k]) continue; m.body.act({ t: 'hand', i: k as 0 | 1 }); yield 2; yield* stow(m); } return true; }
 /** Gets something they already have on them into the hand in use. */
 export function* hold(m: Mind, want: RegExp | number, ok: Test = () => true): Task<Item | null> {

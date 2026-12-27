@@ -1,7 +1,7 @@
 # Dead Shift
 
 A multiplayer space-station game for phone browsers. You take a job on Overdue Station and bots fill the rest of the crew.
-**Status: milestone 3 of 7, "Living crew".** Bots with jobs, memories, moods and opinions keep the station lit, fed and patched up, and you can talk to them. Air, fire, power, wounds, weapons and basic building work. There are no antagonists, objectives or round end yet. See `PARITY.md` for exactly what exists.
+**Status: milestone 4 of 7, "First real round".** A shift now has traitors with orders and a hidden shop, evidence and security, accidents, an evacuation shuttle, ghosts, and an ending that names everybody. Bots play every side by the same rules as people. Chemistry, science, cargo and the other threats are not built yet. See `PARITY.md` for exactly what exists.
 
 ## Play
 

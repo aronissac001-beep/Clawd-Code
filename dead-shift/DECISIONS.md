@@ -34,7 +34,6 @@
 | Somebody unconscious keeps losing breath, as in SS14, and epinephrine is the cure in every survival box | Without it no critically hurt patient could be saved |
 | Medics who cannot open a door ask on the radio, and somebody with access carries the patient out | They follow the same access rules as players |
 | A radio call takes a bot up to six seconds to act on | Otherwise everybody answers at once |
-| Bots do not arrest or charge anyone yet | It needs crimes, cells and records from milestone 4 |
 | AI small talk is off, needs both `ANTHROPIC_API_KEY` and `WIT_BUDGET_USD`, and never sees player text when rewording | Hosting must be free, and the offline lines must stand alone |
 | Player words are sent to the AI service only to sort a message the offline reader did not understand | Smallest use that helps. The host should tell players if it is on |
 | In combat, touching the station attacks at once; holding repeats; a person under the finger is always a target, even on the walking side | Owner's request. SS14 also repeats while the button is held |
@@ -47,3 +46,7 @@
 | A station file is rebuilt from known parts wherever it is opened, and friends are sent the server's own copy | Files come from strangers |
 | Custom stations open only the jobs that have a room, with a crew sized to the floor space, 24 at most | People with nowhere to work stand about |
 | A second room of a kind is a spare: the crew's routines use the first | Keeps their routes simple |
+| Tank dispensers stand in Engineering, Atmospherics and the Evacuation Lounge | Crews ran out of air in long shifts. SS14 stations have them too |
+| Traitor success is tuned by how bots plan, never by item numbers | The brief asks for it. Twelve Classic shifts in December gave 9 of 24 traitors full success (38%), target 30 to 55% |
+| Tests of ordinary work switch off traitors and accidents | They measure the crew, not the luck |
+| Everyone except the clown picks up what they slipped on | One bar of soap was felling the same person dozens of times |

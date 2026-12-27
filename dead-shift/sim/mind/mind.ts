@@ -1,6 +1,7 @@
 // One bot's mind: senses in, memory, needs, a choice of what to do, a plan to do it, and
 // reflexes that interrupt all of that. It can reach nothing but its Body (see types.ts).
 import { PROTOS, isSolid } from '../content.ts';
+import rules from '../../content/ours/round.json' with { type: 'json' };
 import { wallKindOf } from '../map.ts';
 import { Rng } from '../rng.ts';
 import { account, aware, eye, overBody } from './shift.ts';
@@ -104,7 +105,7 @@ export class Mind {
 
   // ---- senses -----------------------------------------------------------------------
   look(): Percepts {
-    const p = this.body.sense(), m = this.mem, [x, y] = [this.f.x, this.f.y]; this.lit = p.lit; const at = this.plan.areaAt(x, y) || this.area; if (at !== this.area && !/^hall|^maint/.test(this.area)) this.came = this.area; this.area = at;
+    const p = this.body.sense(), m = this.mem, [x, y] = [this.f.x, this.f.y]; this.lit = p.lit; const at = this.plan.areaAt(x, y) || this.area; this.way.inside = rules.latch.inside.includes(at) && !this.f.cuffed; if (at !== this.area && !/^hall|^maint/.test(this.area)) this.came = this.area; this.area = at;
     this.here = p.people; if (this.nature.has('faceblind')) for (const q of this.here) if (!q.job) q.name = 'Someone';
     for (const q of p.people) {
       const area = this.plan.areaAt(q.x, q.y); eye(this, q, area); const doing = q.dead ? 'dead' : q.out ? 'out cold' : q.down ? 'on the floor' : q.holds[0] ? `holding ${PROTOS[q.holds[0]]?.name ?? 'something'}` : q.seated ? 'sitting' : 'walking about';
@@ -129,7 +130,7 @@ export class Mind {
     else { const f = m.of('fire', 1).find((q) => q.area === this.area && this.now - q.t > 6); if (f && Math.hypot(f.x - x, f.y - y) < 6 && this.lit) m.drop(f); }
     for (const e of p.events) {
       if (e.k === 'told') { this.toast = e.text; this.toastAt = this.now; }
-      else if (e.k === 'news' || e.k === 'record' || e.k === 'orders' || e.k === 'took') aware(this, e);
+      else if (e.k === 'news' || e.k === 'record' || e.k === 'orders' || e.k === 'took' || e.k === 'cell') aware(this, e);
       else if (e.k === 'hit' && e.id !== this.body.id) {
         if (!e.by || e.by === e.who) continue; const area = this.area, f = m.note('attack', { who: e.by, what: e.who, x, y, area, src: 'saw' }); if (f.n === 1) this.shock(18);
         const o = m.of_(e.who); m.feel(e.by, { trust: -14, suspect: 18, fear: 22 - this.trait('bravery') / 6, like: o.like > 60 ? -20 : -8 });

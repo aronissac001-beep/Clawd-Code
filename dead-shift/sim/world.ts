@@ -76,7 +76,7 @@ export type Happening =
   | { k: 'tell'; to: Eid; text: string; tone?: 'info' | 'warn' }
   | { k: 'announce'; title: string; text: string; tone: 'info' | 'warn' | 'bad'; about: string; area: string }
   | { k: 'boom'; x: number; y: number; r: number }
-  | { k: 'took'; who: Eid; from: Eid; item: string }
+  | { k: 'took'; who: Eid; from: Eid; item: string } | { k: 'cell'; door: Eid; open: boolean }
   | { k: 'record'; name: string; status: Status; was: Status; why: string; by: string }
   | { k: 'vision'; to: Eid } | { k: 'role'; to: Eid } | { k: 'end' }
   | { k: 'log'; who: Eid; text: string };

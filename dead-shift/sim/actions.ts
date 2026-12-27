@@ -7,7 +7,7 @@ import { dirOf } from './map.ts';
 import { use as useMachine, device } from './machines.ts';
 import { attack, load } from './combat.ts';
 import { eat, pourInto, slice, tip, tintOf, trayText, useOnThing, volume } from './food.ts';
-import { has, make, take, workFloor, workThing, workTile } from './build.ts';
+import { force, forceable, has, make, take, workFloor, workThing, workTile } from './build.ts';
 import { cuff, emag, loose, resist, scan, strip, touchMark, uncuff, wipe } from './crime.ts';
 import { prime } from './blast.ts';
 import { ALIVE, IN_CRIT, IS_DEAD, begin, die, heal, hurtBody, putOut, revive, roll, toggleInternals, wounds } from './life.ts';
@@ -119,7 +119,7 @@ export function tap(w: World, a: Ent, t: Ent): boolean {
     if (t.def.headset && /^EncryptionKey/.test(held.p)) { const ch = held.p.includes('Syndie') ? 'Syndicate' : held.p.replace(/^EncryptionKey/, ''); if (!Object.hasOwn(CHANNELS, ch)) return false; t.keys = [...new Set([...(t.keys ?? []), ch])]; w.remove(held); b.invVer++; w.sound('click', a.x, a.y, 0.4, 4); w.tell(a.id, `The headset can now hear ${ch === 'Syndicate' ? 'the other side' : ch}.`); return true; }
   }
   if (held && !t.holder && (t.door || (!t.body && !t.def.item && !t.locker?.open))) { const did = workThing(w, a, held, t); if (did != null) return did; }
-  if (t.door) { if (t.door.state === DOOR.open) return closeDoor(w, t); tryDoor(w, t, a); return true; }
+  if (t.door) { if (t.door.state === DOOR.open) return closeDoor(w, t); if (forceable(w, t)) return force(w, a, t); tryDoor(w, t, a); return true; }
   if (t.locker) return tapLocker(w, a, t, held);
   if (!t.holder && !t.body) { const did = useMachine(w, a, t, held); if (did != null) return did; }
   if (t.stock) { if (t.powered === false) { w.tell(a.id, 'It has no power.', 'warn'); return false; } b.ui = t.id; w.sound('keyboard', t.x, t.y, 0.3, 5); return true; }
@@ -464,7 +464,7 @@ export function verbsFor(w: World, a: Ent, t: Ent): Verb[] {
   if (t.door && /Brig|Cell/.test(t.p)) out.push({ v: 'cell', name: 'Cell timer' });
   if (t.def.storage) out.push({ v: 'openBag', name: 'Open' });
   if (held && t.def.storage && held !== t) out.push({ v: 'stash', name: 'Put in' });
-  if (t.door) out.push({ v: 'door', name: t.door.state === DOOR.open ? 'Close' : 'Open' });
+  if (t.door && !forceable(w, t)) out.push({ v: 'door', name: t.door.state === DOOR.open ? 'Close' : 'Open' });
   if (t.locker) {
     out.push({ v: 'locker', name: t.locker.open ? 'Close' : 'Open' });
     if (t.def.lock && !t.locker.open) out.push({ v: 'lock', name: t.locker.locked ? 'Unlock' : 'Lock' });
@@ -478,6 +478,7 @@ export function verbsFor(w: World, a: Ent, t: Ent): Verb[] {
   if (isTable(t.def) && held) out.push({ v: 'place', name: 'Put down here' });
   if (t.body && t !== a && held?.def.food && volume(held.soln)) out.push({ v: 'feed', name: held.def.food.drink ? 'Give a drink' : 'Feed' });
   if (t.body && t !== a) { if (held) out.push({ v: 'offer', name: `Offer ${held.def.name}` }); out.push({ v: 'pat', name: isDown(w, t) ? 'Help up' : 'Pat' }); }
+  if (forceable(w, t)) out.push({ v: 'force', name: 'Force open' });
   if (t.door && held) { const f = t.def.door!.firelock; if (has(held, 'Prying') && (f || t.powered === false)) out.push({ v: 'work', name: 'Pry' }); if (has(held, 'Welding') && t.door.state === DOOR.closed) out.push({ v: 'work', name: t.welded ? 'Cut weld' : 'Weld shut' }); }
   if (canPull(t) && t !== a) out.push({ v: 'pull', name: b.pulling === t.id ? 'Let go' : 'Pull' });
   return out;
@@ -503,6 +504,7 @@ function doVerb(w: World, a: Ent, t: Ent, v: string): boolean {
     case 'search': b.ui = t.id; touchMark(w, a, t); return true;
     case 'cell': b.ui = t.id; return true;
     case 'cuff': return !!held?.def.cuff && cuff(w, a, t, held);
+    case 'force': return force(w, a, t);
     case 'uncuff': return uncuff(w, a, t);
     case 'read': case 'openBag': case 'shop': b.ui = t.id; return true;
     case 'stash': return !!held && putIn(w, a, held, t);
