@@ -77,7 +77,7 @@ export function buildGuide(reg, hold = null, opts = {}) {
   const add = (e) => { e.aliases = e.aliases || []; e.facts = (e.facts || []).filter(Boolean); e.links = (e.links || []).map((l) => ({ k: l.k, ids: uniq(l.ids) })).filter((l) => l.ids.length); entries.push(e); };
 
   // rules (js/data/text/guide.js)
-  for (const a of GUIDE.articles) add({ id: a.id, kind: 'rule', rid: a.id.slice(5), title: a.title, aliases: (a.aliases || []).slice(), text: a.text, links: [{ k: 'guide.l.see', ids: a.see || [] }] });
+  for (const a of GUIDE.articles) add({ id: a.id, kind: 'rule', rid: a.id.slice(5), title: a.title, aliases: (a.aliases || []).slice(), text: a.text, ic: (GUIDE.icons || {})[a.id.slice(5)], links: [{ k: 'guide.l.see', ids: a.see || [] }] });
 
   // peoples
   for (const d of safeAll(reg, 'ancestry')) {

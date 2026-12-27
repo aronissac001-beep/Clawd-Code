@@ -7,7 +7,7 @@
 //   renderFinder(host, fs, { onClose, onNext, onChange })   draw the sheet into host (the embark panel)
 // Render-side only: reads the realm, never game state or s.rng. Strings: the 'finder.*' rows of strings-en.js.
 // t-keys: finder.row.* finder.opt.* finder.aria.*
-import { h, clear, onTap } from './kit.js';
+import { h, clear, onTap, icon } from './kit.js';
 import { t } from './strings.js';
 import { FILTERS, defaultFilters, cleanFilters, findSites } from '../game/realm/finder.js';
 import { REALM_BIOMES, BIOME_INDEX } from '../data/realm/biomes.js';
@@ -74,7 +74,7 @@ function chips(id, items, cur, pick) {
 export function renderFinder(host, fs, { onClose = () => {}, onNext = () => {}, onChange = () => {} } = {}) {
   clear(host);
   const head = h('div', { style: { display: 'flex', alignItems: 'center', gap: '8px', flex: 'none' } });
-  const back = onTap(h('button.ec-ibtn', { type: 'button', 'data-act': 'fd-close', 'aria-label': t('finder.close'), text: '<', style: { minWidth: '44px', minHeight: '44px', fontSize: 'var(--fs-3, 16px)', fontWeight: '650', flex: 'none' } }), () => onClose());
+  const back = onTap(h('button.ec-ibtn', { type: 'button', 'data-act': 'fd-close', 'aria-label': t('finder.close'), html: `<span class="ec-embark-ic">${icon('back')}</span>` }), () => onClose());
   const reset = onTap(h('button.ec-btn', { type: 'button', 'data-act': 'fd-reset', style: { flex: 'none', minHeight: '44px', width: 'auto', padding: '0 12px' } }, h('span.ec-btn-label', { text: t('finder.reset') })), () => { fs.reset(); draw(); onChange(fs.result); });
   head.append(back, h('span', { text: t('finder.title'), style: { fontSize: 'var(--fs-3, 16px)', fontWeight: '650', flex: '1 1 auto', color: 'var(--brass-hi, #f0c86a)' } }), reset);
   const rows = h('div.ec-fd-rows', { style: { flex: '1 1 auto', minHeight: '0', overflowY: 'auto', touchAction: 'pan-y', display: 'flex', flexDirection: 'column', gap: '4px' } });

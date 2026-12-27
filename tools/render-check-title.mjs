@@ -7,7 +7,8 @@
 //      1.5 s apart are pixel-identical) and equals the t = 0 scene;
 //   3. cost: every scene (4 seasons x 4 times of day, 9 weathers, the first run) composes in <= 2 ms per frame
 //      (p95 of 120 frames over 60 s of scene time; max reported); the bake is reported;
-//   4. every pixel is a palette colour or fully clear (the sky's dithered top fade, no alpha), and the same t draws the same pixels (render only, by hash);
+//   4. pixel art, not a photograph: every pixel is opaque and a scene holds at most 512 colours (the ramps of KPAL and
+//      KIN and their steps by the hour and the firelight), and the same t draws the same pixels (render only, by hash);
 //   5. the live parts move: clouds, parallax, fire, rain, snow, ash, fog and aurora change the frame over time;
 //   6. paintTitle (the contact sheet path) paints every scene without error;
 //   7. no console errors. Screenshots go to tools/out/render/title-*.png.
@@ -62,14 +63,13 @@ try {
       // the module itself, on a full-screen host over the title
       const res = await page.evaluate(async () => {
         const T = await import('/js/engine/art/title.js');
-        const { PAL } = await import('/js/engine/art/palette.js');
         const { Px } = await import('/js/engine/art/pixel.js');
-        const pal = new Set(Object.values(PAL).map((x) => parseInt(x.slice(1), 16)));
         const host = document.createElement('div');
         host.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#000;overflow:hidden';
         document.body.appendChild(host);
-        const sig = (c) => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let h = 2166136261, bad = 0; for (let i = 0; i < d.length; i += 4) { const v = (d[i] << 16) | (d[i + 1] << 8) | d[i + 2]; if (d[i + 3] !== 255 ? d[i + 3] !== 0 : !pal.has(v)) bad++; h = Math.imul(h ^ v, 16777619); } return { h: h >>> 0, bad }; };
+        const sig = (c) => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; const seen = new Set(); let h = 2166136261, bad = 0; for (let i = 0; i < d.length; i += 4) { const v = (d[i] << 16) | (d[i + 1] << 8) | d[i + 2]; if (d[i + 3] !== 255) bad++; seen.add(v); h = Math.imul(h ^ v, 16777619); } return { h: h >>> 0, bad, colours: seen.size }; };
         const scenes = [{ name: 'first-run' }];
+        for (const era of [1, 2, 4, 5]) scenes.push({ name: `age-${era}`, era });
         for (let s = 0; s < 4; s++) for (const hour of [6, 12, 18, 23]) scenes.push({ name: `s${s}-h${hour}`, season: s, hour });
         for (const weather of ['rain', 'storm', 'snow', 'blizzard', 'fog', 'ashfall', 'coldsnap', 'drought', 'heatwave']) scenes.push({ name: `w-${weather}`, season: weather === 'coldsnap' ? 3 : 1, hour: weather === 'coldsnap' ? 23 : 14, weather });
         const out = [];
@@ -84,7 +84,7 @@ try {
           for (let i = 1; i <= 120; i++) ms.push(art.drawAt(i * 0.5));
           ms.sort((x, y) => x - y);
           art.drawAt(7.3); const s7 = sig(c); art.drawAt(7.3); const s7b = sig(c);
-          out.push({ name: sc.name, w: c.width, h: c.height, p95: +ms[Math.floor(ms.length * 0.95)].toFixed(3), max: +ms[ms.length - 1].toFixed(3), bake: art.stats().bake, bad: s0.bad + s7.bad, same0: s0.h === s0b.h, sameT: s7.h === s7b.h, moves: s0.h !== s7.h });
+          out.push({ name: sc.name, w: c.width, h: c.height, p95: +ms[Math.floor(ms.length * 0.95)].toFixed(3), max: +ms[ms.length - 1].toFixed(3), bake: art.stats().bake, bad: s0.bad + s7.bad, colours: Math.max(s0.colours, s7.colours), same0: s0.h === s0b.h, sameT: s7.h === s7b.h, moves: s0.h !== s7.h });
         }
         // Reduce motion by the game's setting and by Battery saver: mount, wait 1.5 s of real time, compare
         const still = {};
@@ -102,9 +102,9 @@ try {
         art = T.mountTitleArt(host, { season: 0, hour: 7, weather: 'rain' });
         const la = sig(art.canvas).h; await new Promise((r) => setTimeout(r, 1200)); const lb = sig(art.canvas).h;
         const live = { moves: la !== lb, frames: art.stats().frames };
-        // the contact-sheet path: every scene through paintTitle at two sizes
+        // the contact-sheet path: every scene through paintTitle at the sizes of a phone and a small one
         let paintErr = 0;
-        for (const sc of scenes) for (const [w, h] of [[130, 115], [281, 112]]) {
+        for (const sc of scenes) for (const [w, h] of [[195, 332], [422, 168], [130, 115]]) {
           try { const c = document.createElement('canvas'); c.width = w; c.height = h; T.paintTitle(new Px(c.getContext('2d')), w, h, 1, sc); if (sig(c).bad) paintErr++; } catch (e) { paintErr++; }
         }
         art.destroy(); host.remove();
@@ -114,7 +114,8 @@ try {
       const worst = res.out.reduce((m, r) => (r.p95 > m.p95 ? r : m), res.out[0]);
       const maxAll = Math.max(...res.out.map((r) => r.max)), bakeMax = Math.max(...res.out.map((r) => r.bake));
       add(`${tag} <= 2 ms per frame (p95, ${res.out.length} scenes x 120 frames)`, worst.p95 <= 2, `worst p95 ${worst.p95} ms (${worst.name}); max ${maxAll.toFixed(3)} ms; bake max ${bakeMax} ms; native ${res.out[0].w} x ${res.out[0].h}`);
-      add(`${tag} every pixel a palette colour (opaque) or clear (the dithered top fade)`, res.out.every((r) => r.bad === 0), res.out.filter((r) => r.bad).map((r) => `${r.name}:${r.bad}`).join(' ') || '0 bad pixels');
+      const many = res.out.reduce((m, r) => (r.colours > m.colours ? r : m), res.out[0]);
+      add(`${tag} pixel art: every pixel opaque, at most 512 colours in a scene`, res.out.every((r) => r.bad === 0 && r.colours <= 512), `${res.out.reduce((n, r) => n + r.bad, 0)} see-through pixels; most colours ${many.colours} (${many.name})`);
       add(`${tag} the same t draws the same pixels`, res.out.every((r) => r.same0 && r.sameT), res.out.filter((r) => !(r.same0 && r.sameT)).map((r) => r.name).join(' ') || 'all scenes');
       add(`${tag} every scene moves over time`, res.out.every((r) => r.moves), res.out.filter((r) => !r.moves).map((r) => r.name).join(' ') || 'all scenes');
       add(`${tag} still under the game's Reduce motion and Battery saver (1.5 s, equals t = 0)`, res.still.ecMotion.same && res.still.ecMotion.atZero && res.still.ecBattery.same && res.still.ecBattery.atZero, JSON.stringify(res.still));

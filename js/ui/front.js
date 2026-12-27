@@ -32,7 +32,8 @@
 import { h, clear, onTap } from './kit.js';
 import { t } from './strings.js';
 import { SEASON_NAMES } from '../game/core/time.js';
-import { mountTitleArt, titleSceneOfCard } from '../engine/art/title.js';
+import { mountTitleArt, titleSceneOfCard, drawWordmark } from '../engine/art/title.js';
+import { showTitleEra } from './era.js';
 import { all } from '../game/core/content.js';
 import { DIFFICULTIES } from '../game/core/schema.js';
 import * as FLAGS from '../game/core/flags.js';
@@ -60,6 +61,15 @@ export function realmOn(search = typeof location !== 'undefined' ? location.sear
   try { return new URLSearchParams(search || '').get('realm') === '1'; } catch (_) { return false; }
 }
 
+/** The name in pixel letters (js/engine/art/title.js); without a canvas, the word itself. */
+function wordmark(name) {
+  try {
+    const d = Math.max(1, Math.min(3, Math.round(window.devicePixelRatio || 1))), c = drawWordmark(2 * d);
+    c.className = 'ec-title-mark'; c.setAttribute('aria-hidden', 'true');
+    c.style.aspectRatio = `${c.width} / ${c.height}`; c.style.width = `${c.width / d}px`;
+    return c;
+  } catch (_) { return name; }
+}
 let mounted = null;   // { root, node, art, news() }
 if (typeof window !== 'undefined') window.addEventListener('ec2:version', () => { if (mounted) mounted.news(); });
 
@@ -96,13 +106,13 @@ export function mountTitle(root, api, opts = {}) {
   const status = h('p.ec-title-status', { role: 'status', 'aria-live': 'polite' });
   // min-width 0: in the landscape grid a wide Settings list must not widen the column (it scrolls instead)
   const list = h('div.ec-title-actions', { style: { minWidth: '0' } });
-  // the backdrop: D's pixel mountain with the hold in its flank, in the last save's season (js/engine/art/title.js)
+  // the picture fills the screen: a small lit hold in its hill, in the last save's season, hour and age (js/engine/art/title.js)
   const bg = h('div.ec-title-bg');
   const node = h('section.ec-title', { 'aria-label': t('front.aria') },
     bg,
     h('div.ec-title-col', null,
       h('header.ec-title-head', null,
-        h('h1.ec-title-name', { text: t('front.name') }),
+        h('h1.ec-title-name', { 'aria-label': t('front.name') }, wordmark(t('front.name'))),
         h('p.ec-title-sub', { text: t('front.sub') })),
       h('p.ec-title-pitch', { text: t('front.pitch') }),
       list,
@@ -116,24 +126,25 @@ export function mountTitle(root, api, opts = {}) {
     if (fn) onTap(b, fn);
     return b;
   };
-  // a row of buttons: equal shares, or a fixed side button (data-side) beside a wide one. Inline until the CSS
-  // has .ec-title-pair (requested of css/style.css's owner)
-  const pair = (...kids) => h('div.ec-title-pair', { style: { display: 'flex', gap: '8px', alignItems: 'stretch' } }, ...kids.map((k) => {
-    const side = !!k.dataset.side;
-    Object.assign(k.style, { flex: side ? '0 0 auto' : '1 1 0', width: side ? 'auto' : '0', minWidth: side ? '104px' : '0' });
-    return k;
-  }));
+  // a row of buttons: equal shares, or a fixed side button (data-side) beside a wide one
+  const pair = (...kids) => h('div.ec-title-pair', null, ...kids);
 
   let view = ['holds', 'settings', 'help'].includes(opts.view) ? opts.view : 'main';
   const show = (v) => { view = v; refresh(); };
-  const back = () => button('.ec-back', 'title-back', t('front.back'), null, () => show('main'));
+  /** The last row of a view, always in sight (css/front.css): Back (to `to`), and beside it the way on. */
+  const foot = (go = null, to = 'main') => {
+    const row = pair(...[button('.ec-back', 'title-back', t('front.back'), null, () => show(to)), go].filter(Boolean));
+    row.classList.add('ec-title-foot');
+    return row;
+  };
   const heading = (text) => h('h2.ec-title-h', { text });
   const refresh = () => {
     clear(list);
-    node.classList.toggle('sub', view !== 'main');
     const cards = readCards();
+    node.classList.toggle('sub', view !== 'main');
+    node.classList.toggle('first', !cards.length);   // the few lines about the game are for the first visit
     const plan = frontPlan(cards);
-    const scene = titleSceneOfCard(plan.byPlayed[0] || null);
+    const lastHold = plan.byPlayed[0] || null, scene = { ...titleSceneOfCard(lastHold), era: showTitleEra(lastHold) };
     if (!art) { try { art = mountTitleArt(bg, scene); } catch (_) { art = null; /* no canvas: the CSS gradient alone */ } }
     else if (art.setScene) art.setScene(scene);
     if (mounted && mounted.node === node) mounted.art = art;
@@ -165,16 +176,22 @@ export function mountTitle(root, api, opts = {}) {
     const fresh = button('.ec-new' + (last ? '' : '.primary'), 'new', t('front.new'), t('front.newSub'), () => (realmOn() ? show('world') : found(null)));
     const more = button('.ec-new-opts', 'new-options', t('front.options'), null, () => show('options'), { 'aria-label': t('front.optionsAria'), dataset: { side: '1' } });
     list.append(pair(fresh, more));
-    if (realmOn()) list.append(button('.ec-worlds', 'worlds', t('front.worlds'), t('front.worldsSub'), () => (api.openWorlds ? api.openWorlds() : show('worlds'))));
-    if (cards.length) list.append(button('.ec-holds', 'holds', t('front.holds', { n: cards.length }), fallen ? t('front.holdsSubFallen', { n: fallen }) : t('front.holdsSub'), () => show('holds')));
-    importButtons();
-    const row = [];
+    const go = [];
+    if (realmOn()) go.push(button('.ec-worlds', 'worlds', t('front.worlds'), null, () => (api.openWorlds ? api.openWorlds() : show('worlds'))));
+    if (cards.length) go.push(button('.ec-holds', 'holds', t('front.holds'), fallen ? t('front.holdsSubFallen', { n: fallen }) : null, () => show('holds')));
+    if (go.length) list.append(pair(...go));
+    // the quiet row: Import a file, Settings, Help
+    const row = importButtons();
     if (api.readSettings) row.push(button('.ec-settings', 'title-settings', t('front.settings'), null, () => show('settings')));
     row.push(button('.ec-help-b', 'title-help', t('front.help'), null, () => show('help')));
-    list.append(pair(...row), h('p.ec-title-more', { text: t('version.is', { v: GAME_VERSION }) }));
+    const low = pair(...row);
+    low.classList.add('quiet');
+    list.append(low, h('p.ec-title-more.ec-title-v', { text: t('version.is', { v: GAME_VERSION }) }));
   }
-  /** Import a file (11.5: picked from Files or the share sheet's save) and, in the Home Screen app, the paste. */
+  /** Import a file (11.5: picked from Files or the share sheet's save): returned for the caller to place, its file box in the
+   *  list; and, in the Home Screen app, the paste, added to the list. */
   function importButtons() {
+    const out = [];
     if (api.importBlob) {
       const file = h('input', { type: 'file', accept: '.ec2,.ecsave,.txt,application/octet-stream,text/plain', hidden: true, 'aria-hidden': 'true' });
       const imp = button('.ec-import', 'import', t('front.import'), null, () => file.click());
@@ -190,7 +207,8 @@ export function mountTitle(root, api, opts = {}) {
           refresh();
         } catch (e) { status.textContent = t('front.importFailed', { why: msg(e) }); busy(false); }
       });
-      list.append(imp, file);
+      list.append(file);
+      out.push(imp);
     }
     // the Home Screen app (11.5): bring a hold over from Safari (Move colony to the app copied it)
     if (api.pasteColonyFromSafari && api.isStandalone && api.isStandalone()) {
@@ -203,6 +221,7 @@ export function mountTitle(root, api, opts = {}) {
         } catch (e) { status.textContent = msg(e); busy(false); }
       }));
     }
+    return out;
   }
   /** Found a hold (null: the defaults) and enter it; "Carving the hold" is painted before mapgen3 runs. */
   function found(o) {
@@ -252,7 +271,7 @@ export function mountTitle(root, api, opts = {}) {
     // with REALM on the picks carry into the World step (the hold seed then comes from the region, G2)
     const seed = realmOn() ? null : button('.ec-seed', 'opt-seed', t('front.map', { seed: pick.seed }), t('front.mapSub'), () => { pick.seed = randomSeedText(); refresh(); });
     const go = button('.primary', 'opt-found', t(realmOn() ? 'front.toWorld' : 'front.foundIt'), null, () => (realmOn() ? show('world') : found({ seed: pick.seed, name: pick.name, storyteller: pick.storyteller, difficulty: pick.difficulty })));
-    list.append(h('p.ec-title-more', { text: t('front.nameLabel') }), name, ...(seed ? [seed] : []), go, back());
+    list.append(h('p.ec-title-more', { text: t('front.nameLabel') }), name, ...(seed ? [seed] : []), foot(go));
   }
 
   // ---- Holds and ruins -------------------------------------------------------------------------------
@@ -279,8 +298,7 @@ export function mountTitle(root, api, opts = {}) {
       });
       list.append(h('div.ec-colony-row', null, b, del));
     }
-    importButtons();
-    list.append(back());
+    list.append(...importButtons(), foot());
   }
 
   // ---- Settings and Help -----------------------------------------------------------------------------
@@ -288,16 +306,15 @@ export function mountTitle(root, api, opts = {}) {
     const box = h('div.ec-title-settings');
     if (api.readSettings) settingsList(box, { read: () => api.readSettings(), write: (p) => api.writeSettings(p), toast: (x) => { status.textContent = x; }, standalone: !!(api.isStandalone && api.isStandalone()) });
     storageBlock(box);
-    list.append(heading(t('front.settings')), box, back());
+    list.append(heading(t('front.settings')), box, foot());
   }
   function helpView() {
     // v0.8 ENC: the Guide as a page over the title; closing it comes back to the title
-    list.append(heading(t('front.help')), button('.ec-help-b', 'title-guide', t('guide.title'), null, () => mountGuidePage(node, { onClose: () => show('main') })), back());
+    list.append(heading(t('front.help')), button('.ec-help-b', 'title-guide', t('guide.title'), null, () => mountGuidePage(node, { onClose: () => show('main') })), foot());
     mountGuidePage(node, { onClose: () => show('main') });
   }
   // ---- Settings > Storage: the old roguelite saves (one release) and Recover from a device problem ----------
   function storageBlock(box) {
-    box.append(h('h3.ec-sub', { text: t('front.storage') }));
     let old = { keys: [], chars: 0 };
     try { old = classicSaves(); } catch (_) { /* no localStorage */ }
     if (old.keys.length) {
@@ -327,7 +344,7 @@ export function mountTitle(root, api, opts = {}) {
 
   // ---- Worlds (W2.7a, embark.js): the World step of New hold ('world') and the Worlds screen ('worlds') ----------
   function worldsView(v) {
-    if (!realmOn()) { list.append(heading(t('front.worlds')), h('p.ec-title-more', { text: t('front.worldsNone') }), back()); return; }
+    if (!realmOn()) { list.append(heading(t('front.worlds')), h('p.ec-title-more', { text: t('front.worldsNone') }), foot()); return; }
     embarkWorlds({ api, root, list, status, busy, show, refresh, pick: { name: pick.name !== t('front.defaultName') ? pick.name : undefined, difficulty: pick.difficulty, storyteller: pick.storyteller }, entered: () => { view = 'main'; } }, v === 'world' ? 'new' : 'manage');
   }
 
@@ -365,7 +382,7 @@ export function mountTitle(root, api, opts = {}) {
     const wait = h('p.ec-bio-d', { text: t('front.annalsReading') });
     box.append(wait);
     const from = annalsFrom === 'holds' ? 'holds' : 'main';
-    list.append(box, button('.ec-back', 'title-back', t('front.back'), null, () => show(from)));
+    list.append(box, foot(null, from));
     if (!c) { wait.textContent = t('front.annalsNone'); return; }
     loadRuinState(c.id).then((s0) => { wait.remove(); if (s0) annalsView(box, s0); else box.append(h('p.ec-bio-d', { text: t('front.missing', { name: c.name }) })); })
       .catch((e) => { wait.textContent = t('front.annalsFailed', { why: msg(e) }); });

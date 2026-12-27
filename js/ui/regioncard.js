@@ -25,7 +25,7 @@
 // t-keys: card.size.opt.* card.why.* card.cls.* card.soil.* card.ore.* card.oreName.* card.river.* card.cav.* card.front.* card.side.* card.nb.* card.season.* card.geo.*
 import { h, clear, onTap } from './kit.js';
 import { t, list } from './strings.js';
-import { PAL, BAYER4 } from '../engine/art/palette.js';
+import { PAL, KIN, BAYER4 } from '../engine/art/palette.js';
 import { biomeArt, glyphSheet } from '../engine/art/atlas.js';
 import { previewSurface, PREVIEW_KEYS } from '../game/world/mapgen3.js';
 import * as GRID from '../game/core/grid.js';
@@ -72,9 +72,9 @@ export function previewPlane(realm, rx, ry, size = 'standard') {
 }
 export const previewCacheKeys = () => [...PV.keys()];
 const PK_COLOUR = Object.freeze({
-  grass: PAL.moss2, meadow: PAL.moss3, dirt: PAL.umber2, sand: PAL.sand, rich: PAL.umber1, marsh: PAL.leaf, shallow: PAL.shallow, deep: PAL.deep,
-  ice: PAL.frost, tree: PAL.moss0, bush: PAL.moss1, rock1: PAL.stone0, rock2: PAL.stone1, rock3: PAL.slate2, rock4: PAL.slate3, rock5: PAL.mist,
-  ramp: PAL.tan, ravine: PAL.ink, blight: PAL.plum1, hearth: PAL.flame, other: PAL.slate1,
+  grass: KIN.grass[2], meadow: KIN.meadow[2], dirt: KIN.dirt[2], sand: KIN.sand[1], rich: KIN.rich[2], marsh: KIN.marsh[2], shallow: KIN.shallow[2], deep: KIN.deep[1],
+  ice: KIN.ice[2], tree: KIN.conifer[2], bush: KIN.leaf[1], rock1: KIN.rock.granite.top[1], rock2: KIN.rock.limestone.top[1], rock3: KIN.rock.slate.face[2], rock4: KIN.rock.marble.top[1], rock5: KIN.rock.marble.face[2],
+  ramp: KIN.dirt[3], ravine: PAL.ink, blight: KIN.rock.duskstone.top[1], hearth: PAL.flame, other: KIN.rock.basalt.top[1],
 });
 const rgbOf = (hex) => { const v = parseInt(String(hex).slice(1), 16); return [(v >> 16) & 255, (v >> 8) & 255, v & 255]; };
 const PK_RGB = PREVIEW_KEYS.map((k) => rgbOf(PK_COLOUR[k] || PAL.slate1));
@@ -160,15 +160,14 @@ function cardBody(realm, rx, ry, { used, start, onPick, onPreview, size = 'stand
     if (cf.neighbours.some((x) => x.days <= 1.5)) el.append(h('p.ec-rc-note', { text: t('card.note.close'), style: { margin: '0', ...S.num } }));
   }
   // the 3 x 3 local area
-  const grid = h('div.ec-rc-grid', { role: 'group', 'aria-label': t('card.local'), style: { display: 'grid', gridTemplateColumns: 'repeat(3, 72px)', gridTemplateRows: 'repeat(3, 72px)', gap: '4px', alignSelf: 'center', flex: 'none' } });
+  const grid = h('div.ec-rc-grid', { role: 'group', 'aria-label': t('card.local') });
   let big = null;
   for (const cell of localArea(realm, rx, ry)) {
     const centre = !cell.dx && !cell.dy;
-    const cv = h('canvas', { width: centre ? (HOLD_SIZES[size] || HOLD_SIZES.standard).w : TH, height: centre ? (HOLD_SIZES[size] || HOLD_SIZES.standard).w : TH, style: { width: '72px', height: '72px', imageRendering: 'pixelated', display: 'block', borderRadius: '4px' } });
+    const cv = h('canvas', { width: centre ? (HOLD_SIZES[size] || HOLD_SIZES.standard).w : TH, height: centre ? (HOLD_SIZES[size] || HOLD_SIZES.standard).w : TH });
     const dir = centre ? 'here' : compass(0, 0, cell.dx, cell.dy);
     const name = !cell.inside ? t('card.offMap') : cell.sea ? t('card.sea') : (REALM_NAME(cell.biome));
-    const b = h('button.ec-rc-cell', { type: 'button', 'data-act': centre ? 'rc-preview' : `rc-nb-${cell.dx}-${cell.dy}`, 'aria-label': centre ? t('card.previewAria') : t('card.nbAria', { dir: t('card.nb.' + dir), name }),
-      style: { width: '72px', height: '72px', padding: '0', border: centre ? '2px solid var(--brass-hi, #f0c86a)' : '1px solid var(--line-soft, rgba(201,151,62,0.32))', borderRadius: '6px', background: 'var(--well, #120f15)', overflow: 'hidden', boxSizing: 'border-box' } }, cv);
+    const b = h('button.ec-rc-cell' + (centre ? '.on' : ''), { type: 'button', 'data-act': centre ? 'rc-preview' : `rc-nb-${cell.dx}-${cell.dy}`, 'aria-label': centre ? t('card.previewAria') : t('card.nbAria', { dir: t('card.nb.' + dir), name }) }, cv);
     if (centre) {
       cv.dataset.preview = 'pending';
       if (F.sea) { paintThumb(cv, cell); cv.dataset.preview = 'sea'; b.disabled = true; b.setAttribute('aria-disabled', 'true'); }
@@ -242,8 +241,8 @@ const REALM_NAME = (b) => (REALM_BIOMES[b] ? REALM_BIOMES[b].name : '');
 /** The 2 px preview (the large view): the centre's surface at 2 px a tile, inside the panel's width. */
 function bigPreview(realm, rx, ry, size) {
   const n = (HOLD_SIZES[size] || HOLD_SIZES.standard).w;
-  const cv = h('canvas', { width: n, height: n, style: { width: '100%', maxWidth: '256px', aspectRatio: '1 / 1', imageRendering: 'pixelated', display: 'block' } });
-  const box = h('div.ec-rc-big', { 'data-preview': 'big', style: { alignSelf: 'center', width: '100%', maxWidth: '256px', flex: 'none' } }, cv);
+  const cv = h('canvas', { width: n, height: n });
+  const box = h('div.ec-rc-big', { 'data-preview': 'big' }, cv);
   if (PV.has(pvKey(realm, rx, ry, size))) paintPreview(cv, previewPlane(realm, rx, ry, size));
   return box;
 }
@@ -280,13 +279,11 @@ export function foundColonyAsync(opts = {}, { onProgress = null, frameMs = FOUND
 
 // ---- the hold size row (C2.7; EMBERCROWN-CITY.md 3.1, 9.10): four 44 pt segments and a line on memory and founding --
 function sizeRow(size, onPick) {
-  const segs = h('div.ec-rc-sizes', { role: 'radiogroup', 'aria-label': t('card.size.label'), style: { display: 'grid', gridTemplateColumns: `repeat(${HOLD_SIZE_LIST.length}, 1fr)`, gap: '4px' } });
+  const segs = h('div.ec-rc-sizes', { role: 'radiogroup', 'aria-label': t('card.size.label') });
   for (const r of HOLD_SIZE_LIST) {
     const on = r.id === size;
-    const b = h('button.ec-btn.ec-rc-size', { type: 'button', role: 'radio', 'data-act': 'hold-size', 'data-size': r.id, 'aria-checked': on ? 'true' : 'false',
-      style: { minHeight: '44px', minWidth: '0', padding: '0 4px', border: on ? '2px solid var(--brass-hi, #f0c86a)' : '1px solid var(--line-soft, rgba(201,151,62,0.32))',
-        background: on ? 'var(--brass-lo, rgba(201,151,62,0.22))' : 'transparent' } },
-    h('span.ec-btn-label', { text: t('card.size.opt.' + r.id), style: { fontSize: 'var(--fs-2, 15px)' } }));
+    const b = h('button.ec-btn.ec-rc-size' + (on ? '.on' : ''), { type: 'button', role: 'radio', 'data-act': 'hold-size', 'data-size': r.id, 'aria-checked': on ? 'true' : 'false' },
+      h('span.ec-btn-label', { text: t('card.size.opt.' + r.id) }));
     segs.append(onTap(b, () => { if (!on) onPick(r.id); }));
   }
   const r = HOLD_SIZE_LIST.find((x) => x.id === size) || HOLD_SIZE_LIST[1];
@@ -339,12 +336,8 @@ export function createRegionPanel(panel, realm, { map = null, used = [], start =
       onTap(go, () => onSettle(rx, ry, { size }));
       // the Small hold (W7.6; 11 item 19): a switch above Settle here, kept while the panel lives; the preview follows it
       const small = size === 'small';
-      const sw = h('button.ec-btn.ec-rc-size', { type: 'button', role: 'switch', 'data-act': 'hold-size', 'data-size': size, 'aria-checked': small ? 'true' : 'false', 'aria-label': t('card.size.aria'),
-        style: { flex: 'none', display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-start', gap: '10px', minHeight: '44px', padding: '4px 12px', textAlign: 'left' } },
-      h('span.ec-rc-knob', { 'aria-hidden': 'true', style: { flex: 'none', width: '22px', height: '22px', borderRadius: '4px', boxSizing: 'border-box',
-        border: '2px solid var(--brass, #c9973e)', background: small ? 'var(--brass-hi, #f0c86a)' : 'transparent' } }),
-      h('span', { style: { display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', columnGap: '8px', minWidth: '0' } },
-        h('span.ec-btn-label', { text: t('card.size.small'), style: { fontSize: 'var(--fs-2, 15px)' } }), h('span.ec-btn-sub', { text: t('card.size.smallSub') })));
+      const sw = h('button.ec-btn.ec-rc-size.ec-rc-switch', { type: 'button', role: 'switch', 'data-act': 'hold-size', 'data-size': size, 'aria-checked': small ? 'true' : 'false', 'aria-label': t('card.size.aria') },
+        h('span.ec-switch', { 'aria-hidden': 'true' }, h('i')), h('span.ec-rc-swt', null, h('span.ec-btn-label', { text: t('card.size.small') }), h('span.ec-btn-sub', { text: t('card.size.smallSub') })));
       onTap(sw, () => { size = small ? 'standard' : 'small'; api.show(rx, ry); });
       const pickSize = why ? null : scaleOn() ? sizeRow(size, (id) => { size = id; api.show(rx, ry); }) : sw;
       if (pickSize) sc.append(pickSize);

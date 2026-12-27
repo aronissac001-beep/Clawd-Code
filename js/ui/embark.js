@@ -128,12 +128,11 @@ function drawPreview(cv, f, n, seaLevel, bands, stage) {
 }
 const STAGE_OF = { plates: -1, elevation: 0, temperature: 0, rainfall: 0, drainage: 0, rivers: 1, geology: 1, biomes: 2, guarantees: 2 };
 
-// ---- overlays (full screen over the title) ----------------------------------------------------------------
-const PAD = { paddingTop: 'calc(var(--sa-t, 0px) + 8px)', paddingRight: 'calc(var(--sa-r, 0px) + 12px)', paddingBottom: 'calc(var(--sa-b, 0px) + 8px)', paddingLeft: 'calc(var(--sa-l, 0px) + 12px)' };
+// ---- overlays (full screen over the title; css/front.css: the age's bar above, a sheet below or at the side) ----
 let overlay = null;
 function openOverlay(ctx, kind) {
   closeOverlay();
-  const el = h('div.ec-embark', { 'data-screen': kind, role: 'dialog', 'aria-modal': 'true', style: { position: 'absolute', inset: '0', zIndex: '8', display: 'flex', flexDirection: 'column', background: 'var(--bg, #16131b)', color: 'var(--text, #f6ead2)', boxSizing: 'border-box', overflow: 'hidden', ...PAD } });
+  const el = h('div.ec-embark' + (land() ? '.side' : ''), { 'data-screen': kind, role: 'dialog', 'aria-modal': 'true' });
   (ctx.root || document.body).append(el);
   overlay = { el, kind, destroy: [] };
   return overlay;
@@ -152,10 +151,10 @@ const btn = (spec, act, label, sub, fn, attrs = {}) => {
   if (fn) onTap(b, fn);
   return b;
 };
-const ibtn = (act, text, label, fn, style = {}) => onTap(h('button.ec-ibtn', { type: 'button', 'data-act': act, 'aria-label': label, style: { minWidth: '44px', minHeight: '44px', fontSize: 'var(--fs-3, 16px)', fontWeight: '650', flex: 'none', ...style } }, text), fn);
+const ibtn = (act, text, label, fn) => onTap(h('button.ec-ibtn', { type: 'button', 'data-act': act, 'aria-label': label }, text), fn);
 /** A pixel icon for an icon button (an 'x', '~' or '<' typed as a letter read as a stray character). */
-const ibIc = (n) => h('span', { html: icon(n), 'aria-hidden': 'true', style: { display: 'inline-flex', width: '20px', height: '20px' } });
-const bar = (...kids) => h('div.ec-embark-bar', { style: { display: 'flex', alignItems: 'center', gap: '8px', minHeight: '44px', flex: 'none' } }, ...kids);
+const ibIc = (n) => h('span.ec-embark-ic', { html: icon(n), 'aria-hidden': 'true' });
+const bar = (...kids) => h('div.ec-embark-bar', null, ...kids);
 
 // ---- the World step and the Worlds screen -------------------------------------------------------------------
 /** Draw the World step ('new') or the Worlds screen ('manage') into ctx.list. */
@@ -163,10 +162,10 @@ export function worldsView(ctx, mode = 'new') {
   const { list, status } = ctx;
   list.append(h('h2.ec-title-h', { text: mode === 'new' ? t('embark.chooseWorld') : t('embark.worlds') }));
   if (mode === 'new') list.append(btn('.primary.ec-quick', 'quick', t('embark.quick'), t('embark.quickSub'), () => quickStart(ctx)));
-  const box = h('div.ec-worlds', { style: { display: 'flex', flexDirection: 'column', gap: '8px' } }, h('p.ec-title-more', { text: t('embark.reading') }));
+  const box = h('div.ec-worldlist', null, h('p.ec-title-more', { text: t('embark.reading') }));
   list.append(box,
     btn('.ec-create', 'create-world', t('embark.create'), t('embark.createSub'), () => openCreate(ctx)),
-    btn('.ec-back', 'title-back', t('embark.back'), null, () => ctx.show('main')));
+    h('div.ec-title-pair.ec-title-foot', null, btn('.ec-back', 'title-back', t('embark.back'), null, () => ctx.show('main'))));
   const cards = (() => { try { return ctx.api.listColonies() || []; } catch (_) { return []; } })();
   const nameOf = (slot) => { const c = cards.find((x) => x.id === slot); return c ? c.name : null; };
   (async () => {
@@ -180,9 +179,7 @@ export function worldsView(ctx, mode = 'new') {
       const names = holds.map((x) => nameOf(x[0])).slice(0, 3).join(', ');
       const sub = [t('embark.size.' + sizeName(row.size)), row.year ? t('embark.year', { n: row.year }) : '', holds.length ? t('embark.holds', { n: holds.length, names }) : t('embark.noHolds')].map((x, k) => (k < 2 ? x.replace(/ /g, '\u00a0') : x)).filter(Boolean).join('\u00a0· ');
       const open = btn('', 'world-open', row.name, sub, () => openWorld(ctx, row), { dataset: { wid: String(row.wid) } });
-      Object.assign(open.style, { flex: '1 1 auto', minWidth: '0', textAlign: 'left' });
       const del = btn('.ec-world-del', 'world-delete', t('embark.del'), null, null, { 'aria-label': t('embark.delAria', { name: row.name }) });
-      Object.assign(del.style, { flex: 'none', minWidth: '88px', width: 'auto' });   // v0.8.7: .ec-btn is 100 % wide; the Delete button took the whole row
       let disarm = null, force = false;
       onTap(del, async () => {
         const lab = del.querySelector('.ec-btn-label');
@@ -204,7 +201,7 @@ export function worldsView(ctx, mode = 'new') {
           status.textContent = t('embark.deleted', { name: row.name }); ctx.refresh();
         } catch (e) { status.textContent = t('embark.failed', { why: msg(e) }); }
       });
-      box.append(h('div.ec-world-row', { style: { display: 'flex', gap: '8px', alignItems: 'stretch' } }, open, del));
+      box.append(h('div.ec-world-row', null, open, del));
     }
   })().catch((e) => { if (box.isConnected) { clear(box); box.append(h('p.ec-title-more', { text: t('embark.failed', { why: msg(e) }) })); } });
 }
@@ -237,13 +234,13 @@ export function openCreate(ctx) {
   const keys = gv2 ? [...Object.keys(PARAM_ROWS), ...Object.keys(PARAM_ROWS2)] : Object.keys(PARAM_ROWS);
   for (const k of keys) p[k] = ROWS[k].def;
   p.name = worldName(p.seed);
-  const body = h('div.ec-embark-body', { style: { flex: '1 1 auto', minHeight: '0', overflowY: 'auto', touchAction: 'pan-y', display: 'flex', flexDirection: 'column', gap: '6px', paddingBottom: '8px' } });
+  const body = h('div.ec-embark-body');
   const head = bar(ibtn('create-close', ibIc('x'), t('embark.close'), () => closeOverlay()),
-    h('h2.ec-title-h', { text: t('embark.createTitle'), style: { margin: '0', flex: '1 1 auto' } }));
-  const label = (text) => h('span.ec-embark-lab', { text, style: { flex: '0 0 76px', fontSize: 'var(--fs-2, 15px)', color: 'var(--dim, #d3c3a3)' } });
-  const line = (...kids) => h('div.ec-embark-line', { style: { display: 'flex', alignItems: 'center', gap: '8px', minWidth: '0' } }, ...kids);
+    h('h2.ec-title-h', { text: t('embark.createTitle') }));
+  const label = (text) => h('span.ec-embark-lab', { text });
+  const line = (...kids) => h('div.ec-embark-line', null, ...kids);
   const input = (act, val, max, set) => {
-    const e = h('input.ec-copybox.ec-title-input', { type: 'text', maxlength: String(max), value: val, 'data-act': act, style: { flex: '1 1 auto', minWidth: '0', margin: '0', fontSize: 'var(--fs-3, 16px)' } });
+    const e = h('input.ec-copybox.ec-title-input', { type: 'text', maxlength: String(max), value: val, 'data-act': act });
     e.addEventListener('input', () => set(e.value));
     return e;
   };
@@ -253,24 +250,23 @@ export function openCreate(ctx) {
     line(label(t('embark.f.name')), nameIn, ibtn('cw-name-new', ibIc('dice'), t('embark.reName'), () => { p.name = worldName(randomSeedText()); p.named = true; nameIn.value = p.name; })),
     line(label(t('embark.f.seed')), seedIn, ibtn('cw-seed-new', ibIc('dice'), t('embark.reSeed'), () => { p.seed = randomSeedText(); seedIn.value = p.seed; if (!p.named) { p.name = worldName(p.seed); nameIn.value = p.name; } })));
   for (const [k, word] of gv2 ? [...FIELDS, ...FIELDS2] : FIELDS) {
-    const seg = h('div.ec-seg', { role: 'radiogroup', 'aria-label': t('embark.f.' + k), style: { flex: '1 1 auto', minWidth: '0', margin: '0' } });
+    const seg = h('div.ec-seg', { role: 'radiogroup', 'aria-label': t('embark.f.' + k) });
     const paint = () => { for (const b of seg.children) { const on = b.dataset.v === String(p[k]); b.classList.toggle('on', on); b.setAttribute('aria-checked', on ? 'true' : 'false'); } };
     for (const v of ROWS[k].values) {
-      const b = h('button.ec-seg-b', { type: 'button', role: 'radio', 'data-act': `cw-${k}-${v}`, dataset: { v: String(v) }, style: { flex: '1 1 auto', whiteSpace: 'nowrap' }, text: word(v) });
+      const b = h('button.ec-seg-b', { type: 'button', role: 'radio', 'data-act': `cw-${k}-${v}`, dataset: { v: String(v) }, text: word(v) });
       onTap(b, () => { p[k] = v; paint(); });
       seg.append(b);
     }
     paint();
     body.append(line(label(t('embark.f.' + k)), seg));
-    if (WHAT[k]) body.append(h('p.ec-note', { text: t(WHAT[k]), style: { margin: '-4px 0 0 84px' } }));
+    if (WHAT[k]) body.append(h('p.ec-note.ec-embark-what', { text: t(WHAT[k]) }));
   }
   const go = btn('.primary.ec-generate', 'cw-generate', t('embark.generate'), null, () => {
     const params = { seed: p.seed || randomSeedText(), name: (p.name || '').trim() };
     for (const k of keys) params[k] = p[k];
     generate(ctx, params, { then: 'map' });
   });
-  Object.assign(go.style, { flex: 'none' });
-  o.el.append(head, body, go);
+  o.el.append(head, body, h('div.ec-embark-foot', null, go));
 }
 
 // ---- generation (animated, with Cancel) ----------------------------------------------------------------
@@ -285,23 +281,21 @@ export function generate(ctx, rawParams, { then = 'map' } = {}) {
   const run = { cancelled: false, stored: null };
   o.destroy.push(() => { run.cancelled = true; });
   const reduce = (() => { try { const s = ctx.api.readSettings ? ctx.api.readSettings() : null; return !!(s && s.reduceMotion) || matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { return false; } })();
-  const cv = h('canvas.ec-gen-cv', { width: '1', height: '1', 'aria-hidden': 'true', style: { imageRendering: 'pixelated', background: PAL.deep, border: '1px solid var(--line, rgba(201,151,62,0.55))', borderRadius: '4px', flex: 'none' } });
-  const phase = h('p.ec-gen-phase', { role: 'status', 'aria-live': 'polite', text: t('embark.ph.plates'), style: { margin: '0', fontSize: 'var(--fs-3, 16px)', color: 'var(--text, #f6ead2)' } });
-  const fill = h('div.ec-gen-fill', { style: { height: '100%', width: '0%', background: 'var(--ember, #f2a24a)', borderRadius: '4px' } });
-  const track = h('div.ec-gen-track', { role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': '0', style: { flex: '1 1 auto', height: '14px', background: 'var(--well, rgba(8,6,10,0.28))', border: '1px solid var(--line-soft, rgba(201,151,62,0.32))', borderRadius: '5px', overflow: 'hidden' } }, fill);
-  const pct = h('span.ec-gen-pct', { text: t('embark.pct', { n: 0 }), style: { flex: '0 0 auto', minWidth: '48px', textAlign: 'right', fontSize: 'var(--fs-2, 15px)', color: 'var(--dim, #d3c3a3)' } });
+  const cv = h('canvas.ec-gen-cv', { width: '1', height: '1', 'aria-hidden': 'true' });
+  const phase = h('p.ec-gen-phase', { role: 'status', 'aria-live': 'polite', text: t('embark.ph.plates') });
+  const fill = h('div.ec-gen-fill', { style: { width: '0%' } });
+  const track = h('div.ec-gen-track', { role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': '0' }, fill);
+  const pct = h('span.ec-gen-pct', { text: t('embark.pct', { n: 0 }) });
   const cancel = btn('.ec-gen-cancel', 'gen-cancel', t('embark.cancel'), null, () => {
     run.cancelled = true; closeOverlay(); ctx.status.textContent = t('embark.cancelled'); ctx.busy(false); ctx.refresh();
   });
-  Object.assign(cancel.style, { flex: 'none', alignSelf: 'flex-end', minWidth: '120px' });
-  const text = h('div.ec-gen-text', { style: { display: 'flex', flexDirection: 'column', gap: '10px', flex: '1 1 auto', minWidth: '0', justifyContent: 'center' } },
-    h('h2.ec-title-h', { text: params.name, style: { margin: '0' } }), phase, h('div', { style: { display: 'flex', alignItems: 'center', gap: '8px' } }, track, pct), cancel);
-  const wrap = h('div.ec-gen', { style: { flex: '1 1 auto', minHeight: '0', display: 'flex', flexDirection: land() ? 'row' : 'column', alignItems: land() ? 'center' : 'stretch', justifyContent: 'center', gap: '14px' } }, cv, text);
+  const text = h('div.ec-gen-text', null, h('h2.ec-title-h', { text: params.name }), phase, h('div.ec-gen-line', null, track, pct), cancel);
+  const wrap = h('div.ec-gen', null, cv, text);
   o.el.append(wrap);
   const fit = () => {
-    const W = o.el.clientWidth - 24, H = o.el.clientHeight - 16;
-    const side = Math.max(96, Math.floor(land() ? Math.min(H, W * 0.5) : Math.min(W, H - 190)));
-    cv.style.width = side + 'px'; cv.style.height = side + 'px'; cv.style.alignSelf = 'center';
+    const W = o.el.clientWidth - 32, H = o.el.clientHeight - 24;
+    const side = Math.max(96, Math.floor(land() ? Math.min(H, W * 0.5) : Math.min(W, H - 210)));
+    cv.style.width = side + 'px'; cv.style.height = side + 'px';
   };
   fit();
   let shown = 0;
@@ -398,14 +392,10 @@ function openMap(ctx, realm, row) {
   const used = (row && row.holds) || [];
   const back = ibtn('map-back', ibIc('back'), t('embark.back'), () => { closeOverlay(); ctx.refresh(); });
   const sub = row && row.year ? t('embark.year', { n: row.year }) : t('embark.unsettled');
-  const titleBox = h('div', { style: { flex: '0 0 auto', maxWidth: land() ? '30%' : 'calc(100% - 60px)', minWidth: '0', display: 'flex', flexDirection: 'column' } },
-    h('span.ec-embark-name', { text: realm.params.name, style: { fontSize: 'var(--fs-3, 16px)', fontWeight: '650', color: 'var(--brass-hi, #f0c86a)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } }),
-    h('span', { text: sub, style: { fontSize: 'var(--fs-1, 14px)', color: 'var(--dim, #d3c3a3)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } }));
+  const titleBox = h('div.ec-embark-where', null, h('span.ec-embark-name', { text: realm.params.name }), h('span.ec-embark-year', { text: sub }));
   const top = bar(back, titleBox);
   const isLand = land();
-  const body = h('div.ec-embark-main', { style: { flex: '1 1 auto', minHeight: '0', display: 'flex', flexDirection: isLand ? 'row' : 'column', gap: '8px' } });
-  const host = h('div.ec-embark-map', { style: { position: 'relative', flex: '1 1 auto', minHeight: '0', minWidth: '0', borderRadius: '6px', overflow: 'hidden' } });
-  const panel = h('div.ec-embark-panel', { style: { flex: isLand ? '0 0 45%' : '0 0 auto', maxHeight: isLand ? 'none' : '58%', minHeight: '0', minWidth: '0', overflow: 'hidden', display: 'flex', flexDirection: 'column', gap: '8px', padding: '10px', boxSizing: 'border-box', background: 'var(--panel, rgba(30,25,29,0.96))', border: '1px solid var(--line-soft, rgba(201,151,62,0.32))', borderRadius: '10px' } });
+  const body = h('div.ec-embark-main'), host = h('div.ec-embark-map'), panel = h('div.ec-embark-panel');
   body.append(host, panel);
   o.el.append(top, body);
   const settings = () => { try { const s = ctx.api.readSettings ? ctx.api.readSettings() : null; return s ? { reduceMotion: !!s.reduceMotion, batterySaver: !!s.batterySaver } : null; } catch (_) { return null; } };
@@ -421,12 +411,9 @@ function openMap(ctx, realm, row) {
   function strip() { if (!sel) rp.hint(); else rp.show(sel.rx, sel.ry); }
   function bandSheet() {
     // the band sheet takes more of a portrait screen than the card (its cards and steppers); the map keeps the rest
-    const was = panel.style.maxHeight;
-    if (!isLand) panel.style.maxHeight = '68%';   // the map keeps a usable third (H-play 9, H-ui 15)
-    const wasFlex = panel.style.flex;
-    if (isLand) panel.style.flex = '0 0 56%';   // UIART: landscape, the band's cards and steppers get more width, the map the rest
+    panel.style.maxHeight = ''; panel.classList.add('band');
     const band = openBand(panel, { realm, rx: sel.rx, ry: sel.ry, starts: startRows(realm, sel.rx, sel.ry), difficulty: (ctx.pick || {}).difficulty || null,
-      onBack: () => { o.band = null; panel.style.maxHeight = was; panel.style.flex = wasFlex; strip(); },
+      onBack: () => { o.band = null; panel.classList.remove('band'); strip(); },
       onFoundNow: (start) => found(ctx, realm, row, sel.rx, sel.ry, start, null, size),
       onFound: (prep, start) => found(ctx, realm, row, sel.rx, sel.ry, start, prep, size) });
     o.band = band;
@@ -445,8 +432,7 @@ function found(ctx, realm, row, rx, ry, start, prep = null, size = 'standard') {
   // paint "Carving the hold" before mapgen3 runs (two frames): over the open map too, where the title's status line is
   // hidden, so the second or so of founding never reads as a freeze (H-ui 13); taps wait under it
   if (overlay && overlay.el && !overlay.el.querySelector('.ec-found-veil')) {
-    overlay.el.append(h('div.ec-found-veil', { role: 'status', 'aria-live': 'polite', 'data-act': 'founding', text: t('embark.ph.carving'),
-      style: { position: 'absolute', inset: '0', zIndex: '50', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(20, 15, 17, 0.72)', color: 'var(--brass-hi, #f0c86a)', fontSize: 'var(--fs-4, 20px)', fontWeight: '650', textAlign: 'center', padding: '16px' } }));
+    overlay.el.append(h('div.ec-found-veil', { role: 'status', 'aria-live': 'polite', 'data-act': 'founding', text: t('embark.ph.carving') }));
   }
   raf(() => raf(async () => {
     try {

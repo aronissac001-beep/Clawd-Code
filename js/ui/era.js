@@ -3,11 +3,14 @@
 // custom properties. All of it happens once per age, or once per screen density; nothing here runs per frame. The two
 // instruments of the top row live here too: the day's dial (drawn again when the half hour changes) and the food gauge
 // (when its step or its age changes).
-//   showEra(age)        set the age (1..5) and paint its pieces; the title stands in the age of the crown
+//   showEra(age)        set the age (1..5) and paint its pieces
 //   readEra(s)          the hold's age, or the one forced with ?era=1..5 or window.__ecEra
 //   syncEra(s)          { era, up }: read it and show it; `up` is the new age when it rose since the last look at this hold
+//   eraLine() agesArt()   the Hold panel's line on the age, and the Guide's five plates, each in its own age's frame
+//   showTitleEra(card)  the title stands in the age of the hold last played (its save card, js/game/save/slots.js cardOf)
 //   dayDial() foodGauge()   { node, set(...) }: small canvases, 34 x 34 and at most 28 x 28 pt
 import { h } from './kit.js';
+import { t } from './strings.js';
 import { eraOf } from '../game/colony/era.js';
 import { eraVars, drawDial, drawGauge, gaugeSize } from '../engine/art/ui.js';
 
@@ -42,6 +45,13 @@ export function showEra(age) {
 }
 
 let last = { s: null, tick: -1, era: 0, f: -1 };
+/** The title's age: the hold last played, by its save card (cards saved before v0.12.0 name none), else the age of the crown. */
+export function showTitleEra(card) {
+  const age = forced() || (card && card.era >= 1 && card.era <= 5 ? card.era : TITLE_ERA);
+  last = { s: null, tick: -1, era: 0, f: -1 };
+  showEra(age);
+  return age;
+}
 /** Read the hold's age and show it. A hold just opened never counts as a new age. */
 export function syncEra(s) {
   const f = forced();
@@ -52,6 +62,24 @@ export function syncEra(s) {
   last = { s, known, era, f };
   showEra(era);
   return { era, up };
+}
+
+const ageNames = () => [t('era.timber'), t('era.forge'), t('era.crown'), t('era.steam'), t('era.electric')];
+const ageHows = () => [t('era.how1'), t('era.how2'), t('era.how3'), t('era.how4'), t('era.how5')];
+/** The hold panel's line: the age on the screen and what brings the next. */
+export function eraLine() {
+  const n = eraNow(), names = ageNames();
+  return n >= names.length ? t('era.last') : t('era.line', { age: names[n - 1], next: names[n], how: ageHows()[n] });
+}
+/** Five plates, one an age, each in the wall and frame of its own age, with what brings it. */
+export function agesArt() {
+  const hows = ageHows(), box = h('div.ec-ages', { role: 'list' });
+  ageNames().forEach((name, i) => {
+    const row = h('div.ec-age', { role: 'listitem' }, h('b', { text: name }), h('span', { text: hows[i][0].toUpperCase() + hows[i].slice(1) }));
+    try { const v = eraVars(i + 1, { k: 2, dpr: window.devicePixelRatio || 1 }); for (const n in v) if (/^--px-e-(wall|panel)(-|$)/.test(n)) row.style.setProperty(n, v[n]); } catch (_) { /* no canvas: the names alone */ }
+    box.append(row);
+  });
+  return box;
 }
 
 const density = () => Math.max(1, Math.round(window.devicePixelRatio || 1));
