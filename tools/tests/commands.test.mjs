@@ -40,6 +40,7 @@ const DOC = ['designate', 'cancelRect', 'place', 'placeLine', 'stamp', 'carve', 
   'rescue', // v0.10.3 SAFE
   'motor', 'wire', 'unwire', 'breaker', 'currentorder', // v0.11 ELEC
   'load', 'spray', // v0.11 CHEM
+  'dropCopy',
   'rule', // v0.11 AUTO
   'aim', // v0.11 COLD
   'heat2Mode', 'setSensor', 'pipe']; // v0.9 HEAT; v0.10.1 MEC; v0.10.2 PIPE
@@ -130,6 +131,7 @@ const VALID = {
   mixUse: { how: 'throw', colId: 1, key: 'spirit+dimroot', at: { x: 5, y: 6, z: 0 } }, engineLoad: { bId: 3, mix: null }, mixRule: { on: true }, // v0.10.3 THROW
   rescue: { colId: 1 }, // v0.10.3 SAFE
   motor: { id: 0, on: true }, wire: { a: 0, b: 1 }, unwire: { a: 0 }, breaker: { id: 0 }, currentorder: { id: 0, to: 'food' }, // v0.11 ELEC
+  dropCopy: { templateId: 0 },
   rule: { desk: 0, rule: { when: [{ src: 'raid', op: 'is' }, { src: 'hour', op: 'above', v: 20, not: true }], join: 'or', then: { dst: 'gates', act: 'lock' }, hold: 10 } }, // v0.11 AUTO
   load: { id: 0, key: 'water+clay', keep: false }, spray: { id: 0, sure: true }, // v0.11 CHEM
   aim: { id: 0, to: -5 }, // v0.11 COLD
@@ -147,6 +149,7 @@ const INVALID = {
   stamp: [{ kind: 'bedroom', rect: R, furnish: 'yes' }],
   carve: [{ rect: R, pattern: 'spiral', smooth: false }],
   copyRoom: [{ roomId: 0 }],
+  dropCopy: [{}, { templateId: -1 }],
   paste: [{ templateId: -1, x: 1, y: 1, rot: 0 }],
   deconstruct: [{}, { ids: [0], rect: R }],
   zone: [{ op: 'new', type: 'stockpile' }, { op: 'delete', zoneId: 99 }, { op: 'expand', zoneId: 1 }, { op: 'paint', zoneId: 1 }],

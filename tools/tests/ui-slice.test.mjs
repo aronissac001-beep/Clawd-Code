@@ -174,6 +174,13 @@ test('copy: copyRoom a stamped room, then the paste plan matches the paste comma
     assert.ok(res.ok, res.reason);
     assert.equal(s.bld.filter(Boolean).length - before, plan.n);
   } else assert.equal(res.ok, false);
+  // the same room copied again is the same copy; a deleted copy is gone and its place can be taken
+  assert.equal(applyCommand(s, { t: 'copyRoom', roomId: rid }).templateId, tm.id);
+  assert.equal(s.colony.templates.length, 1);
+  assert.ok(applyCommand(s, { t: 'dropCopy', templateId: tm.id }).ok);
+  assert.equal(s.colony.templates.length, 0);
+  assert.equal(applyCommand(s, { t: 'dropCopy', templateId: tm.id }).ok, false);
+  assert.notEqual(applyCommand(s, { t: 'copyRoom', roomId: rid }).templateId, tm.id);
 });
 
 test('rect: every Orders rectangle tool makes a valid command', () => {

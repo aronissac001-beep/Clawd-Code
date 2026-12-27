@@ -84,7 +84,7 @@ export const EN = Object.freeze({
   'build.empty': 'Nothing here yet.',
   'build.later': { one: 'More later ({n})', other: 'More later ({n})' },
   'build.stamp': 'A room stamp.',
-  'build.copied': 'Copied room, {w} x {h}',
+  'build.copied': 'copied, {w} x {h}',
   'build.copyHint': 'Copy a room from its card to paste it here.',
   // ---- peek.js: the peek card (W1.4) ----
   'peek.open': 'Open',
@@ -2088,6 +2088,8 @@ export const EN = Object.freeze({
   'toolbar.stairsDoneToMark': 'Stairs {v1}: {v2}. Done to mark',
   'toolbar.paste': 'Paste {name}',
   'toolbar.paste2': 'Paste',
+  'toolbar.deleteCopy': 'Delete copy',
+  'toolbar.copyDeleted': '{name} deleted. What you built from it stays.',
   'toolbar.ofPartsFit': '{n} of {length} parts fit',
   'toolbar.tapOrDragTo2': '{name}: tap or drag to place. Rotate turns it',
   'toolbar.thatRoomTemplateIs': 'That room template is gone',
