@@ -455,3 +455,10 @@ export const FLOW3 = true;
 // (tools/gate.mjs, stage v0103) and opens the rows gated 'ALCH2'. Whoever knows Alchemy knows Mixtures from the first hour
 // (colony/alchemy.js alchHour), so an old hold's bench goes on working.
 export const ALCH2 = true;
+
+// ---- v0.11 MODERN (the first electric age; docs/SYSTEMS-V10.md "How the modern age works") ----
+// MODERN: dynamos, copper wire, accumulators and motors (js/data/modern.js, js/game/world/current.js), heat, cold and clean air
+// from machines (world/climate.js), the control desk (world/control.js), chemistry for machines (colony/chemistry.js) and the arc
+// tower. On since v0.11.0: this row records the change (tools/gate.mjs, stage v0110) and opens the rows gated 'MODERN'. Nothing old
+// is taken away, and a hold with none of these machines has no record of them and pays nothing for them.
+export const MODERN = true;

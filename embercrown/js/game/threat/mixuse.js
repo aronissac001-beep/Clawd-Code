@@ -30,7 +30,7 @@ import { beginJob, endJob, colTile, colTileXY } from '../work/reserve.js';
 import { candidates as itemCands, carried as inHand, put, stacksOn, freeCount, take } from '../work/items.js';
 import { boardOnce, reachableFrom, distTo, openTarget } from '../work/windex.js';
 import { bleedRate } from '../people/health.js';
-import { asleep } from '../people/needs.js';
+import { asleep, inBedrest } from '../people/needs.js';
 import { squadMil } from '../people/draft.js';
 import { awardXp } from '../people/skills.js';
 import { def } from './defs.js';
@@ -183,6 +183,7 @@ function hurl(s, col, key, i, ord) {
 export function canThrow(s, c, key, i) {
   if (!c || c.hp.dead) return no('dead');
   if (c.hp.down || heldMix(c) || c.breakState) return no('down');
+  if (asleep(c) || inBedrest(c)) return no('draft');   // v0.11 ARC: nobody throws in their sleep; drafting wakes them
   const b = c.gear && c.gear.flask;
   if (!b || mixIn(b) !== key) return no('carry');
   const p = at(i);

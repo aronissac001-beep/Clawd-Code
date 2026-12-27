@@ -62,6 +62,7 @@ import { drawEngravings } from '../art/engrave.js';   // v0.8 ENG (Engrave and P
 import { drawFishing } from '../art/fish.js';   // v0.8 FSH (fishing)
 import { drawPipes3, drawFlowFx } from '../art/pipes3.js';   // v0.10.2 FART (pipes and steam)
 import { drawAlchUnder, drawAlchOver, drawAlchDark, alchInFlight } from './alchfx.js';   // v0.10.3 AART (mixtures in the world)
+import { drawModernUnder, drawModernOver, drawModernDark } from './modernfx.js';   // v0.11.0 MART (wires, frost, mist and arcs)
 
 export { renderConfig, patchRenderConfig, RENDER_DEFAULTS } from './config.js';
 export { PLANT } from './entities.js';
@@ -394,8 +395,10 @@ export class Renderer {
     if (!lod.strategic) drawFishing(g, real, view, ctx);   // v0.8 FSH: Fishing spots and the fishers' lines (quiet with no spot marked)
     if (!lod.strategic) drawPipes3(g, real, view, ctx);   // v0.10.2 FART: the pipes of the view level
     if (!lod.strategic) drawAlchUnder(g, real, view, ctx);   // v0.10.3 AART: clouds and rings on the ground
+    if (!lod.strategic) drawModernUnder(g, real, view, ctx);   // v0.11.0 MART: lamp light, frost and wires on the floor
     this.entities.draw(g, s, view, ctx);
     if (!lod.strategic) drawAlchOver(g, real, view, ctx);   // v0.10.3 AART: motes, throws and bursts
+    if (!lod.strategic) drawModernOver(g, real, view, ctx);   // v0.11.0 MART: warm breath, mist
     if (!lod.strategic) drawFlowFx(g);   // v0.10.2 FART: drips, jets and steam from what was just drawn
     for (const f of BUS.draw.world) f(g, real, view, this.time);
     // Stage 2: fire and smoke on burning tiles (their light is the sim's, in the light texture)
@@ -413,6 +416,7 @@ export class Renderer {
     g.imageSmoothingEnabled = !this.pixelPerfect;
     if (!lod.strategic) this.entities.drawOverDark(g, this.levelOf);
     if (!lod.strategic) drawAlchDark(g, view, ctx, this.levelOf);   // v0.10.3 AART: what glows
+    if (!lod.strategic) drawModernDark(g, real, view, ctx, this.levelOf);   // v0.11.0 MART: lit coils, jars and bulbs, sparks and arcs
     this.light.drawEmissive(g, view, sky);
     if (this.glow) this.glow.drawOver(g, real, s, view, ctx);
     this.weather.drawSky(g, s, view, ctx);

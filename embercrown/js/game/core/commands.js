@@ -17,6 +17,7 @@
 import { W, H, D, N, cheb, DESIG_KINDS, ZONE_MAX } from './grid.js';
 import { WORK_IDS } from './schema.js';
 import { DELIVERY } from '../../data/alchemy.js';   // v0.10.3 MIX
+import { ruleShape, CTL } from '../../data/control.js';   // v0.11 AUTO
 import { colById, bldById, zoneById } from './state.js';
 
 // ---- Content lookup (G's registry plugs in here; Stage 0 accepts any well-formed id) ---------
@@ -358,6 +359,31 @@ export const COMMANDS = Object.freeze({
   // ---- v0.10.3 SAFE (nobody shut in) ----
   // Get someone who is shut in out now: the way is marked, barred doors on it open; applier in work/escape.js installEscape
   rescue: { fields: { colId } },
+  // ---- v0.11 ELEC (current) ----
+  // motor: fit one to machine id (on) or take it off. wire: lay a wire between machines a and b; unwire: take it away (b left out:
+  // every wire of a). breaker: set the breaker of the circuit machine id is on. currentorder: who machine id comes with when there is
+  // too little ('safety', 'food', 'work'; null: as it was made). Appliers in world/current.js installCurrent.
+  motor: { fields: { id: nonNegId, on: bool } },
+  wire: { fields: { a: nonNegId, b: nonNegId } },
+  unwire: { fields: { a: nonNegId, b: opt(nonNegId) } },
+  breaker: { fields: { id: nonNegId } },
+  currentorder: { fields: { id: nonNegId, to: opt(oneOf(['safety', 'food', 'work'])) } },
+  // ---- v0.11 AUTO (the control desk) ----
+  // rule: at desk `desk` add a rule (no id), change rule id, move it to place `at` (0 the top), or take it away (id alone, or rule
+  // null). A rule: { id?, on?, when: [{ src, op, v?, not? }] (1 or 2), join?, then: { dst, act, v? }, hold? }, described at the top of
+  // world/control.js; whether it fits the hold is setRule's to say. Applier in world/control.js installControl.
+  rule: { fields: { desk: nonNegId, id: opt(int(1, 0x7fffffff)), rule: opt(ruleShape), at: opt(int(0, CTL.max - 1)) },
+    rule: (c) => ((c.id === undefined || c.id === null) && !c.rule ? 'needs a rule' : null) },
+  // ---- v0.11 COLD (heater, chiller) ----
+  // aim: heater or chiller `id` keeps its room at `to` C (kept inside what it can do); turn: a chiller cools its other side.
+  // Applier in world/climate.js installClimate.
+  aim: { fields: { id: nonNegId, to: opt(int(-60, 90)), turn: opt(bool) } },
+  // ---- v0.11 CHEM (canisters, the sprayer) ----
+  // load: machine or wall `id` gets a canister of mixture `key` (null: nothing any more), and is kept loaded unless keep is false.
+  // spray: sprayer `id` sprays now; sure: a person held the button, so it may catch our own people or start a fire. Appliers in
+  // colony/chemistry.js installChemistry.
+  load: { fields: { id: nonNegId, key: opt(text(80)), keep: opt(bool) } },
+  spray: { fields: { id: nonNegId, sure: opt(bool) } },
 });
 export const COMMAND_NAMES = Object.freeze(Object.keys(COMMANDS));
 

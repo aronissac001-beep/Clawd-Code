@@ -26,6 +26,7 @@ import { lockedWhy } from './architect.js';
 import { defThumb } from './thumbs.js';
 import { openPeople } from './peopleui.js';
 import { isFlowDef, flowFam, flowPeek, flowFix, mountFlow, keepOut, clearOf, drawLeads, shortWhy } from './flowui.js';   // v0.10.2 FUI: pipes, steam and air
+import { isModernDef, modernPeek, modernRows, modernFix, mountModern, whyNow } from './modernui.js';   // v0.11.0 MUI: current, heat, canisters and desks
 
 const T = TILE;
 const safe = (fn, d = null) => { try { return fn(); } catch (_) { return d; } };
@@ -51,7 +52,7 @@ export function machineKind(b) {
 /** A def of the Machines group (the Build menu, and the wires that show while one is placed). */
 export function isMachineDef(d) {
   if (!d) return false;
-  if (isFlowDef(d)) return true;   // v0.10.2 FUI
+  if (isFlowDef(d) || isModernDef(d)) return true;   // v0.10.2 FUI, v0.11.0 MUI
   if (sensorRow(d.id) || LINK[d.id] || (POWER[d.id] && !(d.workbench && !d.workbench.workplace))) return true;
   return ['lever', 'plate', 'liftbridge', 'floodgate', 'pump', 'fan'].some((f) => hasFlag(d, f)) || (d.cat === 'utility' && hasFlag(d, 'door'));   // the last: the timber gate
 }
@@ -115,7 +116,7 @@ export function sentence(s, b) {
 
 // ---- why it does nothing ------------------------------------------------------------------------------------------------
 /** Fixes by id: each is one button. Ids the sim may name; an unknown one shows the line without a button. */
-function fixOf(ctx, b, id) {
+function fixOf(ctx, b, id, args = {}) {
   const s = ctx.s, r = (label, run) => ({ id, label: t(label), run });
   const src = linked(b) ? s.bld[b.link] : null;
   switch (id) {
@@ -128,10 +129,12 @@ function fixOf(ctx, b, id) {
     case 'water': return r('mech2.fix.water', () => { if (ctx.overlays) ctx.overlays.set('water'); ctx.toast(t('mech2.fix.waterTip')); });
     case 'work': return r('mech2.fix.work', () => openPeople(ctx, { view: 'Grid' }));   // v0.10.2: nobody hauls
     case 'body': case 'clear': return r('mech2.fix.look', () => goTo(ctx, b));
-    default: return flowFix(ctx, b, id);   // v0.10.2 FUI: pipes and boilers
+    case 'desk': case 'wire': case 'breaker': case 'dynamo': case 'load': case 'motor': return modernFix(ctx, b, id, args);   // v0.11.0 MUI
+    default: return flowFix(ctx, b, id) || modernFix(ctx, b, id, args);   // v0.10.2 FUI: pipes and boilers
   }
 }
 export function whyOf(ctx, b) {
+  if (b.motor === 1) { const q = whyNow(ctx, b); if (q && q.key.startsWith('elec.')) return q; }   // v0.11.0: a machine on a motor waits for a wire or for current, not for a shaft
   const w = safe(() => mechWhy(ctx.s, b));
   if (!w) return null;
   let key = typeof w === 'string' ? w : w.key;
@@ -140,7 +143,7 @@ export function whyOf(ctx, b) {
   const k = has(key) ? key : has('mech2.why.' + key) ? 'mech2.why.' + key : null;
   const args = { ...(w.args || {}) };
   for (const q of Object.keys(args)) if ((q === 'id' || q === 'src') && ctx.s.bld[args[q]]) { const nm = partName(ctx.s, ctx.s.bld[args[q]]); args.name = nm.charAt(0).toLowerCase() + nm.slice(1); }
-  return { key, text: k ? t(k, args) : w.text || t('mech2.why.unknown'), fix: fixOf(ctx, b, w.fix && typeof w.fix === 'object' ? w.fix.id || w.fix.k : w.fix) };
+  return { key, text: k ? t(k, args) : w.text || t('mech2.why.unknown'), fix: fixOf(ctx, b, w.fix && typeof w.fix === 'object' ? w.fix.id || w.fix.k : w.fix, w.args || {}) };
 }
 function turnOn(ctx, src) {
   if (isLever(src)) ctx.send({ t: 'lever', bId: src.id, mode: 0 }, null, false, () => repeek(ctx));
@@ -174,11 +177,12 @@ export function powerView(s, b) {
 /** A machine's body in the peek card, or null. acts: the card's own actions (Details stays last). */
 export function mechPeek(ctx, b, acts) {
   if (!b || b.st !== 'done') return null;
-  const s = ctx.s, kind = machineKind(b), flow = flowPeek(ctx, b);   // v0.10.2 FUI: { body, acts } of a part pipes may join
-  if (!kind && !flow) return null;
+  { const m5 = modernPeek(ctx, b, acts); if (m5) return m5; }   // v0.11.0 MUI: one of the nine has a card of its own
+  const s = ctx.s, kind = machineKind(b), flow = flowPeek(ctx, b), modern = modernRows(ctx, b);   // v0.10.2 FUI: { body, acts } of a part pipes may join; v0.11.0 MUI: a motor, a canister
+  if (!kind && !flow && !modern) return null;
   // a plain door says nothing of machines until the hold has one to work it
-  if (kind === 'target' && !flow && !linked(b) && !hasFlag(structDef(b.def), 'lockable') && !s.bld.some((o) => o && o.st === 'done' && isLinkSource(o))) return null;
-  const st = sentence(s, b), body = h('div.ec-mech', { 'data-mech': kind || 'flow' }), why = whyOf(ctx, b), pw = powerView(s, b);
+  if (kind === 'target' && !flow && !modern && !linked(b) && !hasFlag(structDef(b.def), 'lockable') && !s.bld.some((o) => o && o.st === 'done' && isLinkSource(o))) return null;
+  const st = sentence(s, b), body = h('div.ec-mech', { 'data-mech': kind || 'flow' }), why = whyOf(ctx, b) || (modern && modern.why), pw = modern && modern.motor ? null : powerView(s, b);   // v0.11.0 MUI: a motor turns it, not a shaft
   const line = h('div.ec-mech-s', { role: 'group', 'aria-label': st ? st.text : '' });
   const word = (x) => (x ? h('span.ec-mech-w', { text: x }) : null);
   const btn = (act, label, aria, fn, cls = '') => { const x = h('button.ec-mech-c' + cls, { type: 'button', 'data-act': act, 'aria-label': aria }, typeof label === 'string' ? h('span', { text: label }) : label); onTap(x, fn); return x; };
@@ -230,6 +234,7 @@ export function mechPeek(ctx, b, acts) {
       pw.joined ? h('span.ec-mech-bar', { role: 'meter', 'aria-label': t('mech2.pw.a'), 'aria-valuenow': String(pw.pct), 'aria-valuemin': '0', 'aria-valuemax': '100' }, h('i', { style: { width: Math.min(100, pw.make ? (pw.use * 100) / Math.max(pw.make, pw.use) : 0) + '%' } }), h('u', { style: { left: Math.min(100, (pw.make * 100) / Math.max(1, pw.make, pw.use)) + '%' } })) : null,
       h('p', { text: pw.joined ? t('mech2.pw.line', { m: pw.make, u: pw.use }) + ' ' + slow : (flow && flow.note) || t('mech2.pw.alone') })));
   }
+  if (modern) body.append(...modern.rows);   // v0.11.0 MUI
   if (why) {
     const w = h('div.ec-mech-why', { role: 'status' }, h('span', { html: icon('alert'), 'aria-hidden': 'true' }), h('p', { text: why.text }));
     if (why.fix) w.append(btn('mech-fix', why.fix.label, why.fix.label, why.fix.run, '.fix'));
@@ -243,9 +248,10 @@ export function mechPeek(ctx, b, acts) {
   if (kind === 'target') { if (fixes !== 'control') out.push([t('mech2.b.control'), () => startControl(ctx, b.id), 'mech-control']); }
   else if (kind && kind !== 'power' && fixes !== 'link') out.push([t('mech2.b.link'), () => startLinking(ctx, b.id), 'link-start']);
   if (keep('mech-set')) out.push(keep('mech-set'));
+  if (modern) out.push(...modern.acts);   // v0.11.0 MUI
   if (pw && !(flow && (out.length > 1 || flow.piped || kind === 'target')) && !['power', 'wheel', 'axle', 'shaft'].includes(fixes)) out.push([t(pw.joined ? 'mech2.fix.wheel' : 'mech2.fix.axle'), () => (pw.joined ? placeWheel(ctx) : place(ctx, 'axle')), 'mech-wheel']);
   for (const id of ['bills', 'details', 'upgrade', 'copy']) { const a = keep(id); if (a && out.length < 3 && !a[3]) out.push(a); }
-  if (flow && out.length > 3) out.length = 3;
+  if ((flow || modern) && out.length > 3) out.length = 3;
   const sub = flow && flow.sub ? flow.sub : kind === 'power' && pw ? t('mech2.now.is', { st: t(pw.make > 0 ? 'mech2.st.machine.open' : 'mech2.st.machine.lock') }) : st && st.now ? st.now : kind === 'lever' ? t('mech2.now.is', { st: (st.modes.find((x) => x[0] === st.mode) || ['', ''])[1] }) : null;
   return { sub, body: body.children.length ? body : null, acts: out };
 }
@@ -293,7 +299,7 @@ export function wiresWanted(ctx) {
   const u = ctx.ui || {}, tl = u.tool;
   if (tl) {
     if (tl.kind === 'link') return { on: true, focus: new Set([tl.srcId !== undefined ? tl.srcId : tl.tgtId]) };
-    if (tl.kind === 'setup' || (tl.kind === 'place' && isMachineDef(structDef(tl.def)))) return { on: true, focus: null };
+    if (tl.kind === 'setup' || (tl.kind === 'place' && isMachineDef(structDef(tl.def)) && !isModernDef(structDef(tl.def)))) return { on: true, focus: null };   // v0.11.0 MUI: those show their own wires
   } else if (u.sel && u.sel.kind === 'building' && !u.sheet) {
     const b = ctx.s.bld[u.sel.id], k = machineKind(b);
     if (k && k !== 'power' && (k !== 'target' || linked(b))) return { on: true, focus: new Set([b.id]) };
@@ -301,7 +307,7 @@ export function wiresWanted(ctx) {
   return { on: !!(ctx.overlays && ctx.overlays.current() === 'wires'), focus: null };
 }
 export function mountMech(ctx) {
-  const s = ctx.s, zv = () => (ctx.deep && ctx.z ? ctx.z() : 0), flow = mountFlow(ctx);   // v0.10.2 FUI
+  const s = ctx.s, zv = () => (ctx.deep && ctx.z ? ctx.z() : 0), flow = mountFlow(ctx), modern = mountModern(ctx);   // v0.10.2 FUI, v0.11.0 MUI
   let shown = null;
   const hook = (g, st, view, time) => {
     const w = wiresWanted(ctx);
@@ -319,6 +325,7 @@ export function mountMech(ctx) {
   return {
     /** A tap on an up or down mark: go to that level (and to the part there). True when it took the tap. */
     tap(wpt) {
+      if (modern.tap(wpt)) return true;   // v0.11.0 MUI: the Power view
       if (!shown || !shown.marks.length || (ctx.ui.tool && ctx.ui.tool.kind !== 'link')) return flow.tap(wpt);
       const m = markAt(shown, wpt.x, wpt.y, ctx.cam.zoom);
       if (!m) return flow.tap(wpt);
@@ -331,7 +338,7 @@ export function mountMech(ctx) {
       return true;
     },
     shown: () => shown,
-    destroy() { flow.destroy(); const j = BUS.draw.overlay.indexOf(hook); if (j >= 0) BUS.draw.overlay.splice(j, 1); cur.s = null; cur.lay = null; },
+    destroy() { flow.destroy(); modern.destroy(); const j = BUS.draw.overlay.indexOf(hook); if (j >= 0) BUS.draw.overlay.splice(j, 1); cur.s = null; cur.lay = null; },
   };
 }
 

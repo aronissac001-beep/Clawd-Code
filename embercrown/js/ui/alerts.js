@@ -8,7 +8,7 @@
 // a game hour or more), snoozes are per colony in localStorage ('ec2.snooze.<id>'), in game ticks.
 // A target: { colonist } | { building } | { tile: [x, y] (with levels [x, y, z]) } | { threat } | { animal } | { zone } |
 // { open: 'letters' | 'demand' | 'trade' | 'skills' (with colonist) | 'work' }.
-import { TICKS_PER_HOUR, TICKS_PER_DAY } from '../game/core/time.js';
+import { TICKS_PER_HOUR, TICKS_PER_DAY, START_TICK } from '../game/core/time.js';
 import { FIX, NEED_IDS, WORK_IDS } from '../game/core/schema.js';
 import { W, D, PLANE } from '../game/core/grid.js';
 /** A tile target from a voxel index: [x, y] on a D = 1 map, [x, y, z] with levels (the shell jumps to z, 4.3). */
@@ -51,6 +51,9 @@ import { mineralEater } from '../game/people/needs.js';
 const emberMet = (em) => typeof em.met === 'number' ? em.met >= 0 : !!em.met;
 
 const IDLE_TICKS = TICKS_PER_HOUR;   // idle for a game hour before the alert shows (jobs change often)
+/** v0.11 ARC: what to call a letter in one line: its title, or its first sentence (a group that asks to join has none). */
+export const letterName = (l) => { if (l.title) return l.title; const m = /^[^.!?\n]{3,80}/.exec(l.text || ''); return m ? m[0] : $t('alerts.aChoice'); };
+const IDLE_FROM = START_TICK + 6 * TICKS_PER_HOUR;   // v0.11 ARC: not on the first morning, while the player still looks round and nobody has been given anything to do
 const first = (c) => (c.name || '?').split(' ')[0];
 const alive = (s) => s.col.filter((c) => !c.hp.dead);
 const isIdle = (c) => !c.drafted && !c.hp.down && !c.breakState && (!c.job || c.job.type === 'idle');
@@ -230,7 +233,7 @@ export const ALERT_RULES = Object.freeze([
     id: 'letter', icon: 'book', tone: 'warn',
     test(s, view, x) {
       const wait = x && x.letters ? x.letters.waiting() : [];
-      if (wait.length) return { text: wait.length === 1 ? $t('alerts.aLetterWaits', { v1: wait[0].title || $t('alerts.aChoice') }) : $t('alerts.lettersWaitForAn', { length: wait.length }), why: $t('alerts.lettersWithChoicesTake'), target: { open: 'letters' } };
+      if (wait.length) return { text: wait.length === 1 ? $t('alerts.aLetterWaits', { v1: letterName(wait[0]) }) : $t('alerts.lettersWaitForAn', { length: wait.length }), why: $t('alerts.lettersWithChoicesTake'), target: { open: 'letters' } };
       const un = x && x.letters ? x.letters.unread() : [];
       if (un.length) return { text: un.length === 1 ? $t('alerts.newLetter', { v1: un[0].title || 'news' }) : $t('alerts.newLetters', { length: un.length }), tone: '', why: $t('alerts.newsOfTheHold'), target: { open: 'letter' } };
       return null;
@@ -247,6 +250,7 @@ export const ALERT_RULES = Object.freeze([
   {
     id: 'idle', icon: 'alert', tone: 'warn',
     test(s, view) {
+      if (s.tick < IDLE_FROM) return null;
       const idle = alive(s).filter((c) => isIdle(c) && view.idleSince.has(c.id) && s.tick - view.idleSince.get(c.id) >= IDLE_TICKS);
       if (!idle.length) return null;
       // v0.9.6: the reason names what the hold waits on (why.js), and the tap opens the Idle sheet

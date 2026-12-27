@@ -19,9 +19,12 @@
 //
 // Saved (json, made when the hold first knows Mixtures): s.colony.alch = { v: 1, book: [key] oldest first, bad: [key] those
 // that spoil, st: 1 once the first recipes were given }.
-// Second age: rows with `age: 2` join the same tables; usable(s, row) is the one place that will ask for its technology.
+// Second age (v0.11 CHEM): rows with `age: 2` join the same tables once the hold knows Chemistry (usable). Their aspects have side
+// 'tool': they work in machines, from a canister, and do nothing to anybody. mixInfo adds tools [aspects]; whyNot takes a machine as
+// its third argument ('boiler', a structure id or a building); machineOf(b) its MACHINE row; firstWays(key) how an untried one is
+// tried; allMixes(1) the first age alone. Loading and spraying: js/game/colony/chemistry.js. st: 2 once Chemistry's first were given.
 
-import { ASPECT, BASE, INGREDIENT, OPPOSITES, PAIR, DELIVERY, ALCH, ALCH_WORDS as WD } from '../../data/alchemy.js';
+import { ASPECT, BASE, INGREDIENT, OPPOSITES, PAIR, DELIVERY, MACHINE, ALCH, ALCH_WORDS as WD } from '../../data/alchemy.js';
 import { setMadeRows } from '../../data/schema.js';
 import { hash32 } from '../core/rand.js';
 import { TICKS_PER_HOUR } from '../core/time.js';
@@ -32,6 +35,7 @@ import { def } from './defs.js';
 import { spawn } from '../work/items.js';
 import { BILL_HOOKS } from '../work/bills.js';
 import { hasTech, learn, grantTech } from './research.js';
+import { structDef, hasFlag } from '../world/defs.js';
 import { sendLetter } from '../threat/letters.js';
 
 const BASES = Object.keys(BASE), INGS = Object.keys(INGREDIENT), ASPECTS = Object.keys(ASPECT), WAYS = Object.keys(DELIVERY);
@@ -51,15 +55,13 @@ export function mixKey(base, ings) {
   if (!own(BASE, base) || !l.length || l.length > 2 || !l.every((x) => own(INGREDIENT, x)) || (l.length === 2 && l[0] === l[1])) return null;
   return [base, ...l.slice().sort((a, b) => at.get(a) - at.get(b))].join('+');
 }
-/** Every mixture there is, in row order. */
-let every = null;
-export function allMixes() {
-  if (!every) {
-    every = [];
-    for (const b of BASES) INGS.forEach((x, i) => { every.push(mixKey(b, [x])); for (let j = i + 1; j < INGS.length; j++) every.push(mixKey(b, [x, INGS[j]])); });
-    Object.freeze(every);
-  }
-  return every;
+const second = (key) => { const [b, ...l] = key.split('+'); return BASE[b].age === 2 || l.some((x) => INGREDIENT[x].age === 2); };
+const listOf = (B, I) => { const out = []; for (const b of B) I.forEach((x, i) => { out.push(`${b}+${x}`); for (let j = i + 1; j < I.length; j++) out.push(`${b}+${x}+${I[j]}`); }); return Object.freeze(out); };
+let every = null, first = null;
+/** Every mixture there is, in row order; age 1: only those of the first age (the same list, in the same order, as before Chemistry). */
+export function allMixes(age = 0) {
+  if (age === 1) return first || (first = listOf(BASES.filter((b) => !BASE[b].age), INGS.filter((x) => !INGREDIENT[x].age)));
+  return every || (every = listOf(BASES, INGS));
 }
 
 // ---- what a mixture is -----------------------------------------------------------------------------------------------------
@@ -75,24 +77,33 @@ const orderIngs = (ings) => ings.map((id) => INGREDIENT[id]).sort((x, y) => ASPE
 
 function work(base, ings) {
   const b = BASE[base], I = orderIngs(ings), asp = I.map((x) => x.aspect), wet = I.filter((x) => (b.drowns || []).includes(x.aspect));
+  const TOOL = asp.map((a) => ASPECT[a].side === 'tool'), tools = TOOL.some(Boolean);
   const spoilt = (why) => ({ effects: [], spoils: true, pair: null, name: `Spoiled ${b.word}`, does: null, why, words: why });
   const undo = I.length === 2 ? UNDO.get(pairKey(asp[0], asp[1])) : null;
   if (undo) return spoilt(fill(WD.spoil, { why: undo }));
   if (wet.length === I.length) return spoilt(fill(WD.drownedAll, { base: low(b.name), noun: [...new Set(wet.map((x) => ASPECT[x.aspect].noun))].join(WD.and) }));
   if (wet.length) {   // half of it drowns: the other half is left, a step weaker
     const x = I.find((q) => !wet.includes(q)), e = effect(b, x.aspect, strengthOf(b, x) - ALCH.weaker);
+    if (tools) return { effects: [e], pair: null, name: nameWith(e, ASPECT[x.aspect].adj, b), does: null, tool: ASPECT[x.aspect].does, toolEnd: fill(WD.drownEnd, { base: low(b.name), noun: ASPECT[wet[0].aspect].noun }) };
     return { effects: [e], pair: null, name: nameWith(e, ASPECT[x.aspect].adj, b), does: ASPECT[x.aspect].does, end: fill(WD.drownEnd, { base: low(b.name), noun: ASPECT[wet[0].aspect].noun }) };
   }
   if (I.length === 1 || asp[0] === asp[1]) {
     const s = Math.max(...I.map((x) => strengthOf(b, x))) + (I.length === 2 ? ALCH.same : 0), e = effect(b, asp[0], s), A = ASPECT[asp[0]];
+    if (tools) return { effects: [e], pair: null, name: nameWith(e, A.adj, b), does: null, tool: A.does, toolEnd: I.length === 2 ? WD.toolMore : '' };
     return { effects: [e], pair: null, name: nameWith(e, A.adj, b), does: A.does, end: I.length === 2 ? WD.moreEnd : '' };
   }
   const p = PAIRS.get(pairKey(asp[0], asp[1]));
   if (p) {
     const l = p.ab.map((a, k) => [a, strengthOf(b, I.find((x) => x.aspect === a)) + p.up[k]]).filter(([a]) => a !== p.drop).map(([a, s]) => effect(b, a, s, p));
-    return { effects: l, pair: p.id, name: nameWith(l[0], p.name, b), does: p.does };
+    const t = tools && l.filter((e) => ASPECT[e.aspect].side === 'tool');
+    return { effects: l, pair: p.id, name: nameWith(l[0], p.name, b), does: p.does, ...(t && t.length ? { tool: p.tool || ASPECT[t[0].aspect].does } : {}) };
   }
   const l = I.map((x) => effect(b, x.aspect, strengthOf(b, x) - ALCH.weaker));
+  if (tools) {   // the part that works on people, and the part that works in a machine
+    const who = asp.filter((a, k) => !TOOL[k]), in1 = asp.filter((a, k) => TOOL[k]).map((a) => ASPECT[a].brief);
+    return { effects: l, pair: null, name: nameWith(l[0], `${ASPECT[asp[0]].adj} and ${low(ASPECT[asp[1]].adj)}`, b), does: who.length ? ASPECT[who[0]].does : null,
+      tool: in1.length > 1 ? fill(WD.both, { a: in1[0], b: in1[1] }) : in1[0], toolEnd: in1.length > 1 ? WD.toolWeak : WD.bothEnd };
+  }
   return { effects: l, pair: null, name: nameWith(l[0], `${ASPECT[asp[0]].adj} and ${low(ASPECT[asp[1]].adj)}`, b), does: fill(WD.both, { a: ASPECT[asp[0]].brief, b: ASPECT[asp[1]].brief }), end: WD.bothEnd };
 }
 const priceOf = (k, m) => { const d = def('item', k), q = m ? def('material', m) : null; return d ? Math.floor((d.value * (q ? q.value : 100)) / 100) : 0; };
@@ -105,14 +116,16 @@ export function mixInfo(key) {
   if (k !== key) return mixInfo(k);
   const b = BASE[base], ings = Object.freeze(k.split('+').slice(1)), w = work(base, ings);
   const side = (t) => w.effects.some((e) => ASPECT[e.aspect].side === t), harms = side('harm');
+  const say = w.does ? `${w.does}, ${b.tail}${w.end || ''}` : null, inside = w.tool ? fill(WD.machine, { does: w.tool + (w.toolEnd || '') }) : null;
+  const tools = Object.freeze(w.effects.map((e) => e.aspect).filter((a) => ASPECT[a].side === 'tool'));
   const info = Object.freeze({ key: k, name: w.name, base, ings, effects: Object.freeze(w.effects), good: side('help') && !harms, harms, lights: w.effects.some((e) => e.aspect === 'fire'),
-    spoils: w.spoils === true, pair: w.pair, does: w.does ? `${w.does}, ${b.tail}${w.end || ''}` : null, words: w.words || `${WD.touch} ${w.does}, ${b.tail}${w.end || ''}.`, why: w.why || null });
+    spoils: w.spoils === true, pair: w.pair, does: say, words: w.words || [say && `${WD.touch} ${say}.`, inside].filter(Boolean).join(' '), why: w.why || null, tools, inside });
   INFO.set(k, info);
   return info;
 }
 export const mixName = (key) => { const m = mixInfo(key); return m ? m.name : null; };
 /** The sentence of a mixture for one use: 'Everyone it splashes heals and hurts less, at once.' */
-export function mixSay(key, delivery) { const m = mixInfo(key), d = own(DELIVERY, delivery) ? DELIVERY[delivery] : null; return !m ? null : m.does && d ? `${d.who} ${m.does}.` : m.words; }
+export function mixSay(key, delivery) { const m = mixInfo(key), d = own(DELIVERY, delivery) ? DELIVERY[delivery] : null; return !m ? null : m.does && d ? `${d.who} ${m.does}.${d.age === 2 && m.inside ? ' ' + m.inside : ''}` : m.words; }
 /** What a batch of base and ingredients is worth, in tenths of a coin. */
 export function mixCost(key) {
   const m = mixInfo(key);
@@ -140,12 +153,35 @@ const byItem = new Map(WAYS.map((w) => [DELIVERY[w].item, w])), byRecipe = new M
 export const deliveryOfItem = (k) => byItem.get(k) || null;
 export const deliveryOfRecipe = (id) => byRecipe.get(id) || null;
 export const itemOfDelivery = (d) => (own(DELIVERY, d) ? DELIVERY[d].item : null);
-/** Why a mixture makes no sense in a delivery, in a sentence; null when it does. */
-export function whyNot(delivery, key) {
+/** The MACHINE row of a building, a structure id or a row's own id, or null: what can be loaded there. */
+const ofDef = new Map(Object.values(MACHINE).flatMap((r) => (r.of || []).map((id) => [id, r])));
+export function machineOf(b) {
+  const id = b && typeof b === 'object' ? b.def : b;
+  if (!id) return null;
+  const r = ofDef.get(id);
+  if (r) return r;
+  if (own(MACHINE, id)) return MACHINE[id];
+  const d = structDef(id);
+  return d && hasFlag(d, 'wall') ? MACHINE.wall : null;
+}
+const doesOf = (m) => (m.tools.length ? m.tools.map((a) => ASPECT[a].brief).join(WD.and) : WD.fitPeople);
+/** Why mixture m does nothing in machine r, in a sentence; null when it does something. */
+function whyNotIn(r, m) {
+  if (!r) return WD.noMachine;
+  if (r.takes === '*') {
+    if (m.effects.some((e) => e.aspect === 'blast')) return WD.sprayBlast;
+    return m.effects.some((e) => ASPECT[e.aspect].side !== 'tool') ? null : fill(WD.sprayTool, { does: doesOf(m) });
+  }
+  return m.effects.some((e) => r.takes.includes(e.aspect)) ? null : fill(WD.fitNot, { a: r.a, need: r.takes.map((a) => ASPECT[a].need || ASPECT[a].brief).join(WD.or), does: doesOf(m) });
+}
+/** Why a mixture makes no sense in a delivery (and, for a canister, in a machine), in a sentence; null when it does. */
+export function whyNot(delivery, key, machine = null) {
   const m = mixInfo(key), D = own(DELIVERY, delivery) ? DELIVERY[delivery] : null;
   if (!m) return WD.noKey;
   if (!D) return WD.noWay;
   if (m.spoils) return m.why;
+  if (delivery === 'canister') return machine ? whyNotIn(machineOf(machine), m) : null;   // something takes every mixture: a machine, a sprayer or the rock
+  if (m.tools.length === m.effects.length) return WD.toolOnly;
   if (delivery === 'potion') { const p = m.pair && PAIR.find((x) => x.id === m.pair), bad = m.effects.find((e) => ASPECT[e.aspect].dry); return bad && !(p && p.drink) ? ASPECT[bad.aspect].dry : null; }
   if (m.good && delivery === 'coated') return WD.friendArrow;
   if (m.good && delivery === 'vessel') return WD.friendSiege;
@@ -184,23 +220,34 @@ export function learnMix(s, key, how = 'quiet', who = null) {
   if (L) sendLetter(s, 'minor', { title: fill(L[0], v), text: fill(L[1], v), data: { k: 'mix', mix: m.key } });
   return true;
 }
-let named = null;
+let named = null, named2 = null;
+/** Has this mixture a name of its own? (As mixInfo(key).pair, without working the mixture out.) */
+function isNamed(key) {
+  const [b, x, y] = key.split('+');
+  if (!y) return false;
+  const p = INGREDIENT[x].aspect, q = INGREDIENT[y].aspect, wet = BASE[b].drowns || [];
+  return p !== q && !wet.includes(p) && !wet.includes(q) && PAIRS.has(pairKey(p, q));
+}
 /** A named mixture the hold does not know yet, picked by h (a hash), or null: what a stranger, a book or a beaten foe brings. */
 export function bringRecipe(s, h) {
   if (!mixesOn(s)) return null;
-  if (!named) named = allMixes().filter((k) => mixInfo(k).pair);
-  for (let j = 0, i = (h >>> 0) % named.length; j < named.length; j++, i = (i + 1) % named.length) if (!knows(s, named[i])) return named[i];
+  if (!named) named = allMixes(1).filter(isNamed);
+  const chem = hasTech(s, 'chemistry');
+  if (chem && !named2) named2 = allMixes().filter(isNamed);
+  const L = chem ? named2 : named;
+  for (let j = 0, i = (h >>> 0) % L.length; j < L.length; j++, i = (i + 1) % L.length) if (!knows(s, L[i])) return L[i];
   return null;
 }
 // A recipe on paper is an ordinary book whose title says it all: 'On Frostbite oil, from salt and lye' (knowsources.js).
 export const recipeTitle = (key) => { const m = mixInfo(key); return m ? fill(WD.docTitle, { name: m.name.toLowerCase(), ings: ingWords(m) }) : null; };
-let titles = null;
+const byWord = new Map(INGS.map((id) => [low(INGREDIENT[id].name), id]));
 /** The mixture an unread recipe teaches the hold, or null (any other book, or one it knows already). */
 export function recipeIn(s, it) {
   if (!it || it.k !== 'book' || typeof it.name !== 'string' || !it.name.startsWith('On ')) return null;
-  if (!titles) titles = new Map(allMixes().map((k) => [recipeTitle(k), k]));
-  const k = titles.get(it.name);
-  return k && !knows(s, k) ? k : null;
+  const at0 = it.name.lastIndexOf(', from '), l = at0 < 0 ? [] : it.name.slice(at0 + 7).split(WD.and).map((w) => byWord.get(w));
+  if (!l.length || l.includes(undefined)) return null;
+  const k = BASES.map((b) => mixKey(b, l)).find((q) => q && recipeTitle(q) === it.name);
+  return k && !knows(s, k) && (hasTech(s, 'chemistry') || !second(k)) ? k : null;
 }
 
 // ---- what the bench can make ----------------------------------------------------------------------------------------------------
@@ -211,8 +258,15 @@ export function haveOf(s, k, m = null) {
   for (const id of (s.rt && s.rt.idx && s.rt.idx.items && s.rt.idx.items[k]) || []) { const it = s.items[id]; if (it && !it.f && (!m || it.m === m)) n += it.n; }
   return n;
 }
-/** May the hold work with this row yet? (The second age will ask for its technology here.) */
-export const usable = (s, row) => !row.age || row.age === 1;
+/** May the hold work with this row (a base, an ingredient, a delivery) yet? */
+export const usable = (s, row) => !row.age || row.age === 1 || (row.age === 2 && hasTech(s, 'chemistry'));
+/** May the hold work with everything in this mixture, and this way of using it? */
+const allowed = (s, m, D) => usable(s, D) && usable(s, BASE[m.base]) && m.ings.every((id) => usable(s, INGREDIENT[id]));
+/** The deliveries an untried mixture may first be made in: a flask teaches what it does to people, a canister what it does in a machine. */
+export function firstWays(key) {
+  const m = mixInfo(key), T = m ? m.ings.filter((id) => ASPECT[INGREDIENT[id].aspect].side === 'tool').length : 0;
+  return !m ? [] : T === 0 ? ['flask'] : T < m.ings.length && !(m.tools.length && m.tools.length === m.effects.length) ? ['flask', 'canister'] : ['canister'];
+}
 export const baseList = () => BASES.map((id) => BASE[id]);
 export const ingredientList = () => INGS.map((id) => INGREDIENT[id]);
 const nameOf = (k, m) => (k === 'gem' && m ? (def('material', m) || {}).name : m ? `${(def('material', m) || {}).name} ${low((def('item', k) || { name: k }).name)}` : (def('item', k) || { name: k }).name);
@@ -231,13 +285,15 @@ export function canMake(s, delivery, key) {
   if (!m) return no(WD.noKey);
   if (!D) return no(WD.noWay);
   const known = knows(s, m.key), first = !known;
-  const why = known ? whyNot(delivery, m.key) : delivery === 'flask' ? null : WD.flaskFirst;
+  const ways = known ? null : firstWays(m.key);
+  const why = known ? whyNot(delivery, m.key) : ways.includes(delivery) ? null : ways.length > 1 ? WD.canFirst : ways[0] === 'canister' ? WD.canOnly : WD.flaskFirst;
   if (why) return no(why, { first });
   const row = ([k, n]) => ({ k, m: null, name: nameOf(k, null), have: haveOf(s, k), want: n });
   const pots = D.vessel.map(row), pot = pots.find((p) => p.have >= p.want) || pots.slice().sort((a, b) => b.have * a.want - a.have * b.want)[0];
   const needs = [pot, ...partsOf(delivery, m.key).map((p) => ({ k: p.k, m: p.m, name: nameOf(p.k, p.m), have: haveOf(s, p.k, p.m), want: p.n }))];
   const out = { ok: true, why: null, never: false, first, makes: D.makes, needs }, lack = needs.filter((n) => n.have < n.want);
   if (!hasTech(s, 'mixtures')) return { ...out, ok: false, why: WD.noTech };
+  if (!allowed(s, m, D)) return { ...out, ok: false, why: WD.noTech2 };
   return lack.length ? { ...out, ok: false, why: fill(WD.need, { list: lack.map((n) => fill(WD.needOne, { n: n.want - n.have, what: low(n.name) })).join(WD.and) }) } : out;
 }
 /**
@@ -275,7 +331,7 @@ export function yieldOf(s, D, col, mark) {
 }
 const HOOK = Object.freeze({
   /** Is a mixture bill worth starting (the key is one, and it makes sense this way or is a first try)? */
-  ok(s, r, key) { const m = mixInfo(key); return !!m && m.key === key && own(DELIVERY, r.mix) && (knows(s, key) ? !whyNot(r.mix, key) : r.mix === 'flask'); },
+  ok(s, r, key) { const m = mixInfo(key); return !!m && m.key === key && own(DELIVERY, r.mix) && allowed(s, m, DELIVERY[r.mix]) && (knows(s, key) ? !whyNot(r.mix, key) : firstWays(key).includes(r.mix)); },
   /** What goes in, as recipe rows; the vessel's may name others (`or`). */
   inputs(r, key) {
     if (!mixInfo(key) || !own(DELIVERY, r.mix)) return r.in || [];
@@ -301,11 +357,13 @@ export function alchHour(s) {
   if (!s.colony) return;
   if (hasTech(s, 'alchemy') && !hasTech(s, 'mixtures') && !learn(s, 'mixtures')) grantTech(s, 'mixtures');
   if (!hasTech(s, 'mixtures')) return;
-  const r = ensure(s);
-  if (r.st) return;
-  r.st = 1;
-  const l = ALCH.start.filter((k) => learnMix(s, k)).map((k) => low(mixName(k)));
-  if (l.length) sendLetter(s, 'minor', { title: WD.startTitle, text: fill(WD.startText, { list: l.length > 1 ? l.slice(0, -1).join(', ') + WD.and + l[l.length - 1] : l[0] }), data: { k: 'mixStart' } });
+  const r = ensure(s), begin = (st, keys, title, text) => {
+    r.st = st;
+    const l = keys.filter((k) => learnMix(s, k)).map((k) => low(mixName(k)));
+    if (l.length) sendLetter(s, 'minor', { title, text: fill(text, { list: l.length > 1 ? l.slice(0, -1).join(', ') + WD.and + l[l.length - 1] : l[0] }), data: { k: 'mixStart' } });
+  };
+  if (!r.st) begin(1, ALCH.start, WD.startTitle, WD.startText);
+  if (r.st < 2 && hasTech(s, 'chemistry')) begin(2, ALCH.start2, WD.start2Title, WD.start2Text);   // v0.11 CHEM
 }
 const alchSystem = (s) => { if (s.tick % TICKS_PER_HOUR === 0) alchHour(s); };
 /** Register the bench's hook and the hourly step (idempotent). */

@@ -337,6 +337,7 @@ const hashPlain = (kind, e) => {
   if (o.z === 0) delete o.z;
   if (o.steam === null) delete o.steam;   // v0.10.2 PIPE: only a boiler has one
   if (o.wk === null) delete o.wk;   // v0.10.2: only a pump or a treadwheel someone worked
+  if (o.motor === null) delete o.motor;   // v0.11 ELEC: only a machine with a motor (a hold with none hashes as before)
   if (o.set === null) delete o.set;   // v0.8 GEM: an item's gem settings, hashed only while set (a hold with none hashes as before)
   if (o.job) mapJobKeys(o.job, jobKeyV5);
   if (o.unreach) mapUnreach(o.unreach, jobKeyV5);

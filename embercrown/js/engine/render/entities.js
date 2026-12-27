@@ -39,6 +39,7 @@ import { guestSprite } from '../art/guests.js';   // v0.9 VIS (visitors with sto
 import { drawFurnTrim } from '../art/furniture2.js';   // v0.9 WSH (deeper workshops)
 import { marksOf, limpDip, drawMarks } from '../art/combat2.js';   // v0.9 CMB (better combat)
 import { drawChanged, drawAlchMarks } from './alchfx.js';   // v0.10.3 AART (mixtures in the world)
+import { sleeperSprite, restFrame, FRAME } from '../art/people.js';   // v0.11 ARC (sleepers in beds)
 
 const T = TILE;
 const TAU = Math.PI * 2;
@@ -196,6 +197,8 @@ export class EntityLayer {
       if (!inView(c.x, c.y, 40)) continue;
       if (strategic) { this.pips.push(c, m, 0); continue; }
       const r = this.rec(); r.k = 'col'; r.e = c; r.m = m; r.y = lerp(m.py, m.y, ctx.alpha);
+      const bed = this.bedUnder(s, c);   // v0.11 ARC: a sleeper lies on the bed, not under it
+      if (bed) { r.k = 'sleeper'; r.bed = bed; r.y = (bed.y + ctx.footOf(bed)[1]) * T - 1; }
     }
     // Z2.8: visitors stand in their hall (the colonist sprite from their saved look; never in s.col)
     for (const v of visitorsOf(s)) {
@@ -265,6 +268,7 @@ export class EntityLayer {
         case 'anim': this.drawMover(g, s, r, ctx, 'hound', false); break;
         case 'foe': this.drawMover(g, s, r, ctx, 'husk', true); break;
         case 'wagon': this.drawWagon(g, s, r, ctx); break;   // v0.8 W3-SHIP
+        case 'sleeper': this.drawSleeper(g, s, r, ctx); break;   // v0.11 ARC
         default: break;
       }
     }
@@ -274,6 +278,28 @@ export class EntityLayer {
     for (const c of s.col) { const tx = Math.floor(c.x / T), ty = Math.floor(c.y / T); if (tx >= 0 && ty >= 0 && tx < W && ty < H) this.colAt[ty * W + tx] = 0; }
     for (const f of s.foes) { const tx = Math.floor(f.x / T), ty = Math.floor(f.y / T); if (tx >= 0 && ty >= 0 && tx < W && ty < H) this.colAt[ty * W + tx] = 0; }
     this.st.drawn = n;
+  }
+
+  // ---- v0.11 ARC: sleepers in beds (the bed was painted over them, so every bed looked empty at night) ----
+  /** The bed this colonist lies asleep in (or rests in), or null. */
+  bedUnder(s, c) {
+    const ty = c.job && c.job.type;
+    if ((ty !== 'sleep' && ty !== 'bedrest') || restFrame(c) !== FRAME.sleep || !s.rt.occ) return null;
+    const x = Math.floor(c.x / T), y = Math.floor(c.y / T), id = x >= 0 && y >= 0 && x < W && y < H ? s.rt.occ[y * W + x] : -1, b = id >= 0 ? s.bld[id] : null;
+    return b && b.st === 'done' && ((structDef(b.def) || {}).flags || []).includes('bed') ? b : null;
+  }
+  /** Head and shoulders on the pillow; two in a double bed lie side by side, on a small bed they lie across it. */
+  drawSleeper(g, s, r, ctx) {
+    const b = r.bed, c = r.e, K = ctx.kit, f = ctx.footOf(b), rot = b.rot & 3, long = rot & 1 ? f[0] : f[1], wide = rot & 1 ? f[1] : f[0];
+    if (long < 2 || !K || !K.colonistSprite || c.hp.down) { this.drawMover(g, s, r, ctx, 'villager', false); return; }
+    let k = 0;
+    if (wide > 1) for (const o of s.col) if (o.id < c.id && !o.hp.dead && (o.z | 0) === (c.z | 0) && this.bedUnder(s, o) === b) k++;
+    const sp = sleeperSprite(c, rot), off = (k % wide) * T, dx = b.x * T + (rot & 1 ? 0 : off) - sp.ax, dy = b.y * T + (rot & 1 ? off : 0) - sp.ay;
+    const sel = ctx.select;
+    if (sel && sel.kind === 'colonist' && sel.id === c.id && K.selectRing) { const rg = K.selectRing(false); g.drawImage(rg.c, dx + (sp.w >> 1) - rg.ax, dy + (sp.h >> 1) - rg.ay, rg.w, rg.h); }
+    this.lit.push(sp, dx, dy, Math.floor(c.y / T) * W + Math.floor(c.x / T));
+    g.drawImage(sp.c, dx, dy, sp.w, sp.h);
+    if (c.hp.blood < 98 * FIX) this.bars.push(dx + (sp.w >> 1), dy - 4, Math.max(0, Math.min(1, c.hp.blood / (100 * FIX))), 1);
   }
 
   /** Is a colonist or foe on tile (tx, ty) or in the row above it (tx - 1 .. tx + 1)? */

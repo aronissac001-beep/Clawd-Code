@@ -34,7 +34,7 @@ import { CIVKINDS } from '../../data/realm/civkinds.js';
 // ---- v0.10.3 MIX: recipes for mixtures come the same ways (once the hold knows Mixtures) ----
 import { bringRecipe, learnMix, recipeIn, recipeTitle, mixesOn, mixName } from './alchemy.js';
 import { ALCH, ALCH_WORDS } from '../../data/alchemy.js';
-import { KSRC, KSRC_WORDS as WD, SKILL_TECHS, GEAR_TECHS, SIEGE_TECHS, BEAST_TECHS, HOST_TECHS, ROLE_PEOPLES, FOE_ROLE } from '../../data/knowsources.js';
+import { KSRC, KSRC_WORDS as WD, SKILL_TECHS, GEAR_TECHS, SIEGE_TECHS, BEAST_TECHS, HOST_TECHS, ROLE_PEOPLES, FOE_ROLE, TABLET_ORDER } from '../../data/knowsources.js';
 
 const FULL = 1000;
 const seedOf = (s) => (s.seed >>> 0) || 1;
@@ -263,7 +263,10 @@ export function docOf(it) {
 export const isDocTablet = (it) => !!it && it.k === 'book' && typeof it.name === 'string' && it.name.endsWith(TABLET_SUFFIX);
 /** The technology whose own way is reading a tablet (js/data/research.js learn rows, ev 'tablet'), next in line, or null. */
 function tabletWay(s) {
-  for (const t of all('tech')) for (const w of t.learn || []) if (w.ev === 'tablet' && teachable(s, t.id)) return { tech: t.id, amount: w.give || FULL, why: WD.whyTablet, way: true };
+  for (const id of [...TABLET_ORDER, ...all('tech').map((t) => t.id).filter((x) => !TABLET_ORDER.includes(x))]) {   // v0.11 ARC: Mechanisms, then Siegecraft
+    const w = ((def('tech', id) || {}).learn || []).find((x) => x.ev === 'tablet');
+    if (w && teachable(s, id)) return { tech: id, amount: w.give || FULL, why: WD.whyTablet, way: true };
+  }
   return null;
 }
 /** What reading this item would teach now: { tech, amount, why } or null (TREE's knowledge.js readable may call it). */

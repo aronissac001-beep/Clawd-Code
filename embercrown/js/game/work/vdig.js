@@ -52,6 +52,7 @@ import { collect, standSpot, openTarget, sortedInsert, sortedRemove, reachableFr
 import { capUnits } from './construct.js';
 import { colTile } from './reserve.js';
 import { all as allDefs } from '../colony/defs.js';
+import { CHEM } from '../../data/alchemy.js';   // v0.11 CHEM
 
 /** Vertical designation kinds (the u8 in the saved list) and their command names. */
 export const VD = Object.freeze({ STAIR: 1, RAMP: 2, CHANNEL: 3, FLOOR: 4, BSTAIR: 5, REMOVE: 6, BLAST: 7 });
@@ -127,6 +128,24 @@ export function blastCells(s, i) {
   return out;
 }
 const blastRock = (s, j) => TER_MINEABLE[s.L.terrain[j]] && !(s.L.fluid && s.L.fluid[j]);
+// ---- v0.11 CHEM (a canister that explodes, colony/chemistry.js, which fills this in) ----
+/** item: its kind; of(it): 2 a stack that is a charge and nothing else, 1 one that also fits a machine, 0 no charge. */
+export const CHARGE_CHEM = { item: null, of: null };
+/** What a canister breaks besides the block: the rock one tile further out, where there is solid dry rock behind it too, so that it never opens another room, a cavern or a wet vein. */
+function deepCells(s, i) {
+  const x = tx(i), y = ty(i), z = tz(i), out = [], R = CHEM.blastR, solid = (j) => blastRock(s, j);   // a wet vein is no blast rock
+  for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) {
+    const ax = Math.abs(dx), ay = Math.abs(dy);
+    if (Math.max(ax, ay) !== R || ax === ay || !inB(x + dx, y + dy, z) || !solid(idx(x + dx, y + dy, z))) continue;
+    let ok = true;
+    for (let d = 0; d < 4 && ok; d++) {
+      const nx = x + dx + DX4[d], ny = y + dy + DY4[d];
+      if (Math.max(Math.abs(nx - x), Math.abs(ny - y)) >= R && !(inB(nx, ny, z) && solid(idx(nx, ny, z)))) ok = false;
+    }
+    if (ok) out.push(idx(x + dx, y + dy, z));
+  }
+  return out;
+}
 /** The voxels a blast at i breaks now: rock that the support rule lets go (mineAllowed), checked in order as each goes. */
 export function blastable(s, i) { return blastCells(s, i).filter((j) => blastRock(s, j) && mineAllowed(s, j)); }
 /** Can kind still be done at voxel i (the terrain allows it)? */
@@ -313,12 +332,16 @@ function blastStand(s, col, i) {
 }
 /** A blast charge col can fetch: nearest by region distance, lowest id on a tie. */
 function chargeFor(s, col) {
-  const a = s.rt.idx.items[BLAST.item];
+  const C = CHARGE_CHEM.item && s.rt.idx.items[CHARGE_CHEM.item] ? CHARGE_CHEM : null;   // v0.11 CHEM: a canister good for nothing else comes first
+  return (C && nearestCharge(s, col, C.item, (it) => C.of(it) === 2)) || nearestCharge(s, col, BLAST.item, null) || (C && nearestCharge(s, col, C.item, (it) => C.of(it) === 1));
+}
+function nearestCharge(s, col, kind, fit) {
+  const a = s.rt.idx.items[kind];
   if (!a) return null;
   let best = null, bd = Infinity;
   for (const id of a) {
     const it = s.items[id];
-    if (!it || it.f || freeCount(s, id, col.id) <= 0) continue;
+    if (!it || it.f || freeCount(s, id, col.id) <= 0 || (fit && !fit(it))) continue;
     const ti = idx(it.x, it.y, it.z | 0);
     if (!reachableFrom(s, col, ti)) continue;
     const d = distTo(s, col, ti);
@@ -462,10 +485,11 @@ registerEffect('vblast', (s, col, job) => {
   const i = keyId(job.target), b = carried(col);
   if (vdigAt(s, i) !== VD.BLAST) return undefined;
   if (!vdigFits(s, i, VD.BLAST)) { setVdig(s, i, 0); return undefined; }
-  if (!b || b.k !== BLAST.item || b.n < 1) return END.TARGET_GONE;
+  const can = !!b && b.k === CHARGE_CHEM.item && CHARGE_CHEM.of(b) > 0;   // v0.11 CHEM
+  if (!b || (b.k !== BLAST.item && !can) || b.n < 1) return END.TARGET_GONE;
   // the support rule, voxel by voxel in ascending order: each one checked as the ones before it have gone
   let n = 0;
-  for (const j of blastCells(s, i)) {
+  for (const j of can ? [...blastCells(s, i), ...deepCells(s, i)] : blastCells(s, i)) {
     if (!blastRock(s, j) || !mineAllowed(s, j)) continue;
     const r = mineTile(s, j, col.id);
     if (!r) continue;

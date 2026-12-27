@@ -195,16 +195,16 @@ export function canSow(s, i, code) {
   const d = plantDef(code), L = s.L;
   if (!d || !d.sow) return 'not a sown plant';
   if (L.plant[i]) return 'something grows here';
-  const t = L.terrain[i];
-  if (!TER_FERTILE[t] && t !== TER.TILLED && !(d.underground && caveLoam(s, i))) return 'the ground is not fertile';
-  if (L.floor[i]) return 'a floor covers the soil';
-  if (s.rt.occ[i] >= 0) return 'a building stands here';
+  const t = L.terrain[i], lit = lampLit(s, i) > 0, box = lit && planterAt(s, i);   // v0.11 COLD
+  if (!box && !TER_FERTILE[t] && t !== TER.TILLED && !((d.underground || lit) && caveLoam(s, i))) return 'the ground is not fertile';
+  if (L.floor[i] && !box) return 'a floor covers the soil';
+  if (s.rt.occ[i] >= 0 && !box && !lampAbove(s, i)) return 'a building stands here';
   if (s.rt.itemAt[i] >= 0) return 'an item lies here';
-  if (!d.underground && (D > 1 ? coverAt(s, i) !== 0 : L.roof[i] !== ROOF.OPEN)) return 'it needs open sky';
+  if (!d.underground && !lit && (D > 1 ? coverAt(s, i) !== 0 : L.roof[i] !== ROOF.OPEN)) return 'it needs open sky';
   if (d.minTemp !== undefined && tempAt(s, i) < d.minTemp) return 'too cold to sow';
   if (worldStage2() && L.blight[i] > 0) return 'the soil is blighted';
   if (d.dark && s.rt.light && s.rt.light[i] > GROW.darkMax) return 'it grows only in the dark';
-  return farmSowRule(s, i, d);   // v0.8 FARM: seasons, biomes, irrigation, the ember layer (FARM2; new crops wait for it)
+  return farmSowRule(s, i, d, lit);   // v0.8 FARM: seasons, biomes, irrigation, the ember layer (FARM2; new crops wait for it)
 }
 export function sowPlant(s, i, code) {
   if (canSow(s, i, code) !== null) return false;
@@ -266,6 +266,7 @@ export function plantsSystem(s) {
   // a visit comes every n ticks, so it takes FROST.perDay * n / TICKS_PER_DAY on average (the remainder by a hash)
   const late = st2 && seasonOf(s.tick) <= 1 && !!weatherV2(s), backN = late ? FROST.perDay * n : 0;
   const openSky = (i) => (D > 1 ? coverAt(s, i) === 0 : L.roof[i] === ROOF.OPEN);
+  const lamps = LAMP_HOOK.near !== null ? LAMP_HOOK.near(s, x0, y0, x1 - 1, y1 - 1, (base / PLANE) | 0) : null;   // v0.11 COLD
   for (let y = y0; y < y1; y++) {
     for (let x = x0; x < x1; x++) {
       const i = base + y * W + x, code = L.plant[i];
@@ -288,7 +289,10 @@ export function plantsSystem(s) {
         if (st2 && L.blight[i] >= 64) continue;
         if (d.dark && s.rt.light[i] > GROW.darkMax) continue;
         let add = gain(i, s.tick, n, d.days);
-        if (wPct !== 100 && openSky(i) && !(dry && d.sow && (irrigated(s, i) || (farm2On() && farmIrrigated(s, i))))) add = Math.floor((add * wPct + (hashT(i, s.tick ^ 0x3c6ef372) % 100)) / 100);
+        // v0.11 COLD: under a grow lamp a crop grows at the lamp's light, whatever the sky does; with no sky and no light it waits
+        const lit = lamps !== null && d.sow && !d.underground ? LAMP_HOOK.light(s, lamps, i) : -1, sky = lamps === null || openSky(i);
+        if (lamps !== null && !sky && d.sow && !d.underground && (lit >= 0 || caveLoam(s, i))) add = Math.floor((add * Math.max(0, lit) + (hashT(i, s.tick ^ 0x3c6ef372) % 100)) / 100);
+        else if (lit < 100 && wPct !== 100 && openSky(i) && !(dry && d.sow && (irrigated(s, i) || (farm2On() && farmIrrigated(s, i))))) add = Math.floor((add * wPct + (hashT(i, s.tick ^ 0x3c6ef372) % 100)) / 100);
         const ng = g + add;
         setGrowth(s, i, ng > 255 ? 255 : ng);
       } else if (D > 1 && CAVE.spread[d.id] && coverAt(s, i) > 0) {
@@ -522,6 +526,17 @@ export const seasonName = (k) => SEASON_NAMES[k] || '';
 const irrWater = (s, j) => waterAt(s, j) || isWaterT(s.L.terrain[j]) || (FIELD_HOOK.wet !== null && FIELD_HOOK.wet(s, j));
 /** v0.10.2 PIPE: wet(s, j): a grille with piped water stands on voxel j (world/pipes.js); null while no pipes are in the game. */
 export const FIELD_HOOK = { wet: null };
+// ---- v0.11 COLD: grow lamps (world/climate.js fills this in, so there is no import cycle) ----
+// near(s, x0, y0, x1, y1, z): the lamps that may reach the box, or null when the hold has none. light(s, lamps, i) and at(s, i): the
+// light of voxel i, -1 when no lamp reaches it, else 0-100 percent. crop(id): a crop's row. All unset: as before.
+export const LAMP_HOOK = { near: null, light: null, at: null, crop: (id) => plantDef(plantCode(id)) };
+/** The light a lamp gives voxel i now, or 0. */
+const lampLit = (s, i) => (LAMP_HOOK.at !== null ? Math.max(0, LAMP_HOOK.at(s, i)) : 0);
+/** A planter box under a lit lamp holds soil of its own, wherever it stands. */
+const planterAt = (s, i) => { const b = s.rt.occ[i] >= 0 ? s.bld[s.rt.occ[i]] : null; return !!b && b.st === 'done' && b.def === 'planter'; };
+const lampAbove = (s, i) => { const b = s.rt.occ[i] >= 0 ? s.bld[s.rt.occ[i]] : null; return !!b && b.def === 'growlamp'; };
+/** May a grow zone take tile i because the hold has grow lamps: a mined floor of earth, a planter box, the tile under a lamp (core/apply.js)? */
+export const lampField = (s, i) => (planterAt(s, i) || ((s.rt.occ[i] < 0 || lampAbove(s, i)) && (caveLoam(s, i) || !!TER_FERTILE[s.L.terrain[i]]))) && s.bld.some((b) => b && b.def === 'growlamp');
 /** Water lies within irrigR tiles of voxel i (Chebyshev, same level): computed now (the daily pass caches it). */
 export function wetNear(s, i) {
   const r = FARM2.irrigR, z0 = i - (i % PLANE), p = i % PLANE, x = p % W, y = (p / W) | 0;
@@ -596,9 +611,9 @@ export function fertWanted(s, zid) {
   return fert > FARM2.fertMax - FARM2.fertAdd ? 0 : Math.ceil((FARM2.fertMax - fert) / FARM2.fertAdd);
 }
 /** FARM2 reasons canSow adds (null: no objection). */
-function farmSowRule(s, i, d) {
+function farmSowRule(s, i, d, lit = false) {
   if (!farm2On()) return FARM_NEW.has(d.id) ? 'not a sown plant' : null;
-  const open = D > 1 ? coverAt(s, i) === 0 : s.L.roof[i] === ROOF.OPEN;
+  const open = !lit && (D > 1 ? coverAt(s, i) === 0 : s.L.roof[i] === ROOF.OPEN);   // v0.11 COLD: a lit lamp is its own summer
   const w = cropWindow(d);
   if (open && w.seasons && !w.seasons.includes(seasonOf(s.tick))) return 'out of season';
   if (open && w.biomes.length) { const b = holdBiome(s); if (b && !w.biomes.includes(b)) return 'it does not grow in this land'; }

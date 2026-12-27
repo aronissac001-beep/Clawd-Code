@@ -50,6 +50,8 @@ export const EVENTS = Object.freeze({
   steam: ['i'],
   // v0.10.3 MIX: a wound was tended (work/givers/care.js; people/health.js Ember Hands): learning by doing (Mixtures)
   tended: ['id', 'by'],
+  // ---- v0.11 ARC: an arc tower struck (defence/arctower.js): the tower and the foes in turn [[x, y, z]], for the renderer and the sound
+  arc: ['b', 'pts'],
 });
 export const EVENT_NAMES = Object.freeze(Object.keys(EVENTS));
 

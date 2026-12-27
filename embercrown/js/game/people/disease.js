@@ -204,13 +204,15 @@ export function touchSpread(s, col) {
 }
 
 // ---- hourly: water, quarantine beds, the rash ----------------------------------------------------------------
+/** v0.11 CHEM (colony/chemistry.js fills this in): pure(s, i), a purified well, cistern or tank keeps the water round voxel i healthy. */
+export const WATER_CHEM = { pure: null };
 const WATER_T = new Set([TER.MARSH, TER.SHALLOW].filter((x) => x !== undefined));
 export function diseaseHour(s) {
   const water = PEOPLE.illness.filter((d) => pathsOf(d).includes('water') && d.contagionPct > 0);
   for (const c of s.col) {
     if (c.hp.dead) continue;
     // water: wading in untreated standing water
-    if (water.length && !c.hp.illness && !c.hp.inc && WATER_T.has(s.L.terrain[tileOf(c)])) {
+    if (water.length && !c.hp.illness && !c.hp.inc && WATER_T.has(s.L.terrain[tileOf(c)]) && !(WATER_CHEM.pure && WATER_CHEM.pure(s, tileOf(c)))) {
       const d = water[0];
       if (hash3(c.id, s.tick, 0x3a7e) % 100 < Math.max(1, Math.ceil(d.contagionPct / 5))) catchIll(s, c, d.id);
     }

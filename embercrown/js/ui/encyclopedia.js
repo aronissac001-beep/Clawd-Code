@@ -32,6 +32,7 @@ import { oreKeyGrid } from './ores.js';   // v0.9.8 ORE
 import { mechGuideArt } from './mechui.js';   // v0.10.1 MUI
 import { flowGuideArt } from './flowui.js';   // v0.10.2 FUI
 import { alchGuideArt, guideMixRows } from './alchui.js';   // v0.10.3 AUI
+import { modernGuideArt } from './modernui.js';   // v0.11.0 MUI
 
 const LS_KEY = 'ec2.guide';
 const PAGE = 30;
@@ -212,7 +213,7 @@ function articleView(el, e, idx, nav) {
   if (e.unseen) { art.append(h('p.ec-gd-p', { text: t('guide.notSeenText') })); el.append(art); return art; }
   for (const p of String(e.text || '').split(/\n\n+/)) if (p.trim()) art.append(h('p.ec-gd-p', { text: p.trim() }));
   if (e.id === 'rule.machines') { try { art.append(mechGuideArt()); } catch (_) { /* no art here */ } }   // v0.10.1 MUI
-  { let fa = null; try { fa = flowGuideArt(e.id) || alchGuideArt(e.id); } catch (_) { fa = null; } if (fa) art.append(fa); }   // v0.10.2 FUI, v0.10.3 AUI
+  { let fa = null; try { fa = flowGuideArt(e.id) || alchGuideArt(e.id) || modernGuideArt(e.id); } catch (_) { fa = null; } if (fa) art.append(fa); }   // v0.10.2 FUI, v0.10.3 AUI
   if (e.id === 'rule.ores') art.append(oreKeyGrid());   // v0.9.8 ORE: the key, in the rock's own art
   if (e.facts.length) {
     art.append(h('h3.ec-sub', { text: t('guide.facts') }));

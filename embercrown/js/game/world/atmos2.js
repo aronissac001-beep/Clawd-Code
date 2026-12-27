@@ -37,12 +37,25 @@ export function airWorkPct(col) {
   for (const t of col.thoughts) { const q = t[0] === 'choking_smoke' || t[0] === 'foul_air' ? AIR3.work.choking : t[0] === 'smoky_room' ? AIR3.work.smoky : t[0] === 'damp_room' ? AIR3.work.stale : 100; if (q < p) p = q; }
   return p;
 }
+// ---- v0.11 COLD: compressed air (world/climate.js fills this in): pct(s, col) how much faster col digs now; unset: as before ----
+export const DRILL_HOOK = { pct: null };
+const drill = (s, col, toil, v) => { const p = DRILL_HOOK.pct !== null && toil && toil.t === 'work' && toil.sk === 'mining' ? DRILL_HOOK.pct(s, col) : 0; return p > 0 ? Math.floor((v * (100 + p)) / 100) : v; };
+let inWrap = false;
 /** Wrap the work speed hook once (each marker of the wrapped hook is copied, so no other wrapper wraps twice). */
 export function ensureAtm2Hook() {
   const h = workHooks();
   if (!h.speed || h.speed.atm2) return;
   const base = h.speed;
-  const sp = (s, col, toil) => { const v = base(s, col, toil), p = airWorkPct(col); return p === 100 ? v : Math.max(1, Math.floor((v * p) / 100)); };
+  // v0.11 COLD: a wrapper put on between two of these (people/disease.js keeps no mark of it) must not make either rule count twice
+  const sp = (s, col, toil) => {
+    if (inWrap) return base(s, col, toil);
+    let v;
+    inWrap = true;
+    try { v = base(s, col, toil); } finally { inWrap = false; }
+    v = drill(s, col, toil, v);
+    const p = airWorkPct(col);
+    return p === 100 ? v : Math.max(1, Math.floor((v * p) / 100));
+  };
   for (const k of Object.keys(base)) sp[k] = base[k];
   sp.atm2 = true;
   setWorkHooks({ speed: sp, xp: h.xp });

@@ -55,6 +55,7 @@ import { sendLetter } from '../threat/letters.js';
 import { T as TOIL, END, makeJob } from '../work/jobs.js';
 import { beginJob, endJob } from '../work/reserve.js';
 import { GAS, LIQ, AIR3 as A, AIR_STEPS, AIR_LETTERS } from '../../data/flow3.js';
+import { CHEM } from '../../data/alchemy.js';   // v0.11 CHEM
 
 export const GAS_V = 2;
 
@@ -408,6 +409,22 @@ export function takeGas(s, i, kind, amount) {
   r[ROW + k] -= n; a.led.src[k] -= n;
   return n;
 }
+// ---- v0.11 COLD: the way out (world/climate.js: a compressor blows smoke and firedamp out only when there is one) ----
+/** Does the space at voxel i join the sky: by an opening, a door, a vent or a chimney, its own or another space's on the way? */
+export function gasWayOut(s, i) {
+  const m = mapOf(s);
+  if (!m) return false;
+  const t = netOf(s, m), from = slotOf(s, t, nodeAt(s, i, labKey(m)));
+  if (!from) return nodeAt(s, i, labKey(m)) === 0;
+  const free = new Uint8Array(t.n), seen = new Uint8Array(t.n);
+  for (let k = 1; k < t.n; k++) if (t.skyG[k] > 0 || t.skyUp[k] > 0) free[k] = 1;
+  for (const b of s.bld) if (b && b.st === 'done') { const e = bInfo(b); if (e.k === B_CHIM || e.k === B_VENT) free[slotOf(s, t, nodeAt(s, e.v, labKey(m)))] = 1; }
+  const next = new Map(), q = [from];
+  for (let e = 0; e < t.E; e++) for (const [a, b] of [[t.ea[e], t.eb[e]], [t.eb[e], t.ea[e]]]) { const l = next.get(a); if (l) l.push(b); else next.set(a, [b]); }
+  seen[from] = 1;
+  for (let k = 0; k < q.length; k++) { if (free[q[k]]) return true; for (const j of next.get(q[k]) || []) if (!seen[j]) { seen[j] = 1; q.push(j); } }
+  return false;
+}
 /** Water let out as mist or drips at voxel i: the space turns damp, and enough of it makes a puddle. Returns the units taken in. */
 export function addWet(s, i, water) {
   const q = Math.floor(water);
@@ -608,6 +625,7 @@ export function gasStep(s, opts = {}) {
     withSky(n, ((t.skyG[n] + sc.vent[n] * A.way.vent + sc.chim[n] * A.way.chimney) * x) / 100 + (A.crack * fill[n]) / 1000, (t.skyUp[n] * x) / 100);
     if (v[n * K + STEAM] || sc.wet[n]) cool(n);
   }
+  if (src && AIR_CHEM.filters) filterAir(AIR_CHEM.filters(s));   // v0.11 CHEM
   if (src) { burnOff(); starve(); }
   // the lines: spaces that are plainly fresh again are let go
   const rows = [];
@@ -624,6 +642,21 @@ export function gasStep(s, opts = {}) {
   for (const n of sc.marks) { sc.src[n] = 0; sc.who[n] = 0; sc.mul[n] = 0; sc.chim[n] = 0; sc.vent[n] = 0; sc.sew[n] = 0; }
   sc.list = []; sc.marks = []; X = null;
   return a;
+}
+// ---- v0.11 CHEM (filters, colony/chemistry.js, which fills this in) ----
+/** filters(s) -> null | [[building, voxel whose air it cleans]]. A heat vent cleans both spaces it joins. */
+export const AIR_CHEM = { filters: null };
+function filterAir(list) {
+  if (!list) return;
+  const { s, sc } = X;
+  for (const [b, i] of list) {
+    const p = bInfo(b).k === B_GRILLE ? grillePair(s, b, X.key) : null;
+    for (const n of p ? [slotOf(s, X.t, p[0]), slotOf(s, X.t, p[1])] : [slotAt(i)]) {
+      if (!n || !sc.act[n]) continue;
+      let q = Math.floor((CHEM.filter * (100 + sc.mul[n])) / (100 * STEPS_H));   // a turning fan draws more through it
+      for (const g of [SMOKE, FOUL, DAMP]) q -= turn(n, g, AIR, q);
+    }
+  }
 }
 /** Slot n is so open to the sky that nothing gathers there. */
 const airy = (n) => { const t = X.t; return (t.skyG[n] + t.skyUp[n]) * 4 >= t.vol[n] * A.U * STEPS_H; };

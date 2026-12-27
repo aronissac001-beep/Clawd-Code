@@ -66,6 +66,7 @@ import { damage } from '../people/health.js';
 import { colTile } from '../work/reserve.js';
 import { spawn as spawnItem } from '../work/items.js';
 import { GAS } from '../../data/flow3.js';
+import { CLIMATE } from '../../data/climate.js';   // v0.11 COLD
 
 const WATER = 1, STEAM = 2, AIR = 3, NG = GAS.length;
 const LOCKED = 2;
@@ -112,6 +113,7 @@ const part = (out, inn, any = false) => Object.freeze({ out: Object.freeze(out),
 const PARTS = Object.freeze({
   boiler: part(['steam'], ['water']), steamengine: part([], ['steam']), radiator: part([], ['steam']),
   bellowsfan: part(['air'], ['air']), tank: part([], [], true), valve: part([], [], true), grille: part([], [], true),
+  compressor: part(['air'], []),   // v0.11 COLD
 });
 const PUMP_PART = part(['water'], []), WET_PART = part([], ['water']);
 /** What building b gives a pipe and takes from one, or null. */
@@ -423,6 +425,7 @@ function feed(s, R, v, t, r) {
       st.s -= n; r[2] += n; led(R, STEAM)[0] += n; r[3] += n;
     } else if (isGrille(b)) grille(s, R, v, t, r, b);
     else if (b.def === 'bellowsfan') fan(s, R, v, t, r, b);
+    else if (b.def === 'compressor') press(s, R, v, t, r, b);   // v0.11 COLD
   }
 }
 /** A grille on network t: it draws what lies deeper on its tile than its setting, and lets water out up to it; a gas goes either way. */
@@ -478,6 +481,33 @@ function fan(s, R, v, t, r, b) {
     u[2] = q > 0 ? 1 : 0;
   }
 }
+// ---- v0.11 COLD: the compressor (world/climate.js) ----
+/** pct(s, b): the percent of its current compressor b has. chilled(s, i): how cold a machine keeps the room at voxel i, or null. tile: where a grille opens. */
+export const AIR_HOOK = { pct: null, chilled: null, tile: grilleTile };
+/** Compressor b packs clean air into its network, up to press percent: whatever a grille lets out of it is fresh. */
+function press(s, R, v, t, r, b) {
+  const p = portFor(s, v, b, AIR, true);
+  if (!p || p.r !== r) return;
+  const u = userRow(R, b.id), most = AIR_HOOK.pct ? Math.min(Math.floor((CLIMATE.compressor.flow * AIR_HOOK.pct(s, b)) / 100), flowCap(v, p.k, AIR)) : 0;
+  if (most <= 0) { u[2] = 0; return; }
+  claim(r, AIR);
+  const n = Math.min(most, Math.max(0, Math.floor((capOf(t, AIR) * CLIMATE.compressor.press) / 100) - r[2]));
+  if (n > 0) { r[4][0] += n; r[2] += n; led(R, AIR)[0] += n; r[3] += n; }
+  u[2] = n > 0 ? 1 : 0;
+}
+/** What compressor b's air reaches: { grilles: [bId], open ones on its pipe; has: what its pipe holds instead, or null }. */
+export function airPorts(s, b) {
+  if (!hasPipes(s)) return { grilles: [], has: null };
+  const v = view(s), p = portFor(s, v, b, AIR, true);
+  if (!p) return { grilles: [], has: wrongPipe(s, v, b, [AIR]) };
+  return { grilles: p.t.ports.filter((id) => isGrille(bldById(s, id)) && modeOf(s, id) !== LOCKED && v.ports.get(id)[0].net === p.t.id), has: null };
+}
+/** The unlagged pieces of t in rooms a machine keeps at `at` degrees or less, and the coldest of them: { l: [voxel], T }. */
+function chilledPieces(s, v, t, at) {
+  const l = []; let T = 99;
+  if (AIR_HOOK.chilled) for (const k of t.nodes) { const n = v.g.nodes[k]; if (n.tank >= 0 || n.e[3]) continue; const c = AIR_HOOK.chilled(s, n.i); if (c !== null && c <= at) { l.push(n.i); if (c < T) T = c; } }
+  return { l, T };
+}
 /** Everything that uses what network t holds, each in its turn. */
 function use(s, R, v, t, r) {
   const k = r[1], step = Math.floor(s.tick / PIPE.every);
@@ -519,6 +549,7 @@ function use(s, R, v, t, r) {
 }
 /** Damaged pieces drip, and what a break left open pours out. */
 function leaks(s, R, t, r) {
+  if (t.leaks.length && !t.ends.length && PIPE_CHEM.sealed && PIPE_CHEM.sealed(s, t)) return;   // v0.11 CHEM: a sealed network drips from no crack
   if (!r[1] || !(r[2] > 0) || frozenNet(R, t.id)) return;
   const x = PIPED[r[1]].cap / PIPED[WATER].cap;
   for (const i of t.leaks) { const n = Math.min(PIPE.leak * x, reach(t, r, zOf(i))); if (n > 0) { const got = takeOut(r, n); if (isLiquid(r[1])) { addWet(s, i, got * WET); led(R, r[1])[1] += got; } else { vent(s, i, r[1], got); led(R, r[1])[1] += Array.isArray(got) ? sumOf(got) : got; } } }
@@ -593,15 +624,16 @@ let coldT = null;
 export function testCold(c) { coldT = c; }
 /** Once an hour: deep cold, and the water a grille gives a field. */
 function hour(s, R, v) {
-  const T = coldT === null ? outdoorTemp(s.tick, s) : coldT;
+  const T0 = coldT === null ? outdoorTemp(s.tick, s) : coldT;
   for (const t of v.nets.values()) {
     const r = getKey(R.n, t.id);
     if (!r || r[1] !== WATER) continue;
     const z = getKey(R.fz, t.id), full = Math.floor((r[2] * 100) / capOf(t, WATER)) >= 50;
-    const cold = T <= PIPE.frostWarn && full ? bare(s, v, t) : [];
+    let cold = T0 <= PIPE.frostWarn && full ? bare(s, v, t) : [], T = T0, inside = false;
+    if (!cold.length && full) { const q = chilledPieces(s, v, t, PIPE.frostWarn); if (q.l.length) { cold = q.l; T = q.T; inside = true; } }   // v0.11 COLD: a room a chiller freezes
     if (!cold.length) { dropKey(R.fz, t.id); untell(R, t.id, 2); continue; }
     if (tell(s, R, t.id, 2)) {
-      sendLetter(s, 'incident', { inc: 'pipefrost', title: 'A water pipe may freeze', text: `It is ${T} degrees outside, and a full water pipe ${place(s, t, cold[0])} has nothing round it. At ${PIPE.frostAt} it freezes, and then it cracks. Tap the pipe and choose Wrap it.`, data: { k: 'pipefrost', i: cold[0], net: t.id } });
+      sendLetter(s, 'incident', { inc: 'pipefrost', title: 'A water pipe may freeze', text: `It is ${T} degrees ${inside ? 'in the cold room' : 'outside'}, and a full water pipe ${place(s, t, cold[0])} has nothing round it. At ${PIPE.frostAt} it freezes, and then it cracks. Tap the pipe and choose Wrap it.`, data: { k: 'pipefrost', i: cold[0], net: t.id } });
       continue;
     }
     const told = getKey(R.w, t.id);
@@ -1197,6 +1229,23 @@ export function knowPumps(s) {
   return true;
 }
 registerSubMigration('pipes', knowPumps, { flag: 'FLOW3', order: 86 });   // before 'know2' (90), as 'mech2'
+
+// ---- v0.11 CHEM (a sealing canister, colony/chemistry.js, which fills this in) -----------------------------------------------------
+/** sealed(s, t): is network t sealed now? A piece that breaks after that still pours until it is mended. */
+export const PIPE_CHEM = { sealed: null };
+/** The network of the pipe or tank on voxel i: its id, or 0. */
+export function netIdAt(s, i) { const g = view(s).g, k = g.at.get(i) ?? g.tankAt.get(i); return k === undefined ? 0 : g.nodes[k].net; }
+/** Close every crack and break of the network at voxel i. Returns how many. */
+export function sealNet(s, i) {
+  let n = 0;
+  for (let k = 0; k < 99; k++) {   // again while a mended break joins it to a stretch with cracks of its own
+    const at = netAt(s, i), t = at && view(s).nets.get(at.id), l = t ? [...new Set([...t.leaks, ...t.ends])].sort((a, b) => a - b) : [];
+    if (!l.length) break;
+    for (const q of l) { const e = getKey(recP(s).p, q); if (e) setPiece(s, q, e[1]); }
+    n += l.length;
+  }
+  return n;
+}
 
 // ---- install -------------------------------------------------------------------------------------------------------------------------
 export function installPipes() {

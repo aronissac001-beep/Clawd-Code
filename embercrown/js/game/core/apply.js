@@ -26,6 +26,7 @@ import { def, all, structDef, hasFlag, sizeOf, tilesOf } from './content.js';
 import { setOcc } from '../world/terrain.js';
 import { layoutRoom, SIDES } from './roomlayout.js';
 import { isTreeCode, plantDef } from '../world/defs.js';
+import { lampField } from '../world/plants.js';   // v0.11 COLD
 import { spawn as spawnItem, setForbidden, withZoneEdit, stackAt } from '../work/items.js';
 import { endJobsOn } from '../work/reserve.js';
 import { keyBld } from '../work/jobs.js';
@@ -644,9 +645,10 @@ const ZONE_NAMES = { stockpile: 'Stockpile', grow: 'Grow zone', pen: 'Pen', buri
 function zoneTileOk(s, i, type) {
   const t = s.L.terrain[i];
   if (!TER_PASSABLE[t] || TER_WATER[t]) return false;
-  if (type === 'grow' && !TER_FERTILE[t]) return false;
+  const lamp = type === 'grow' && lampField(s, i);   // v0.11 COLD: fields under grow lamps
+  if (type === 'grow' && !TER_FERTILE[t] && !lamp) return false;
   const b = s.rt.occ[i] >= 0 ? s.bld[s.rt.occ[i]] : null;
-  if (b) { const d = structDef(b.def); if (hasFlag(d, 'wall') || hasFlag(d, 'door') || (type === 'grow' && b.st === 'done')) return false; }
+  if (b) { const d = structDef(b.def); if (hasFlag(d, 'wall') || hasFlag(d, 'door') || (type === 'grow' && b.st === 'done' && !lamp)) return false; }
   return explored(s, i);
 }
 function setZoneTiles(s, tiles, v) {

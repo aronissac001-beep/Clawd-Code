@@ -5,6 +5,8 @@
 //        how  'drink' on target (or by) at once | 'throw', 'siege' a flight that bursts where it lands | 'shot' on target at once
 //        by   who: a colonist, foe, building or guest, { kind: 'col'|'foe'|'bld'|'anim'|'guest', id }, or a colonist's id
 //        ord  true when the player told them to (it then catches our own too, and harm done to them is an assault)
+//             | 'spray' (v0.11 CHEM) from a sprayer into `area` [[voxel, squared distance]] at once: what helps is a step weaker and lasts
+//             longer, no door is eaten, and only `sure` (a person held the button) lights a fire
 //        at   a voxel or { x, y, z } (throw, siege; else the target's tile); target as `by`
 //        -> { ok: true, hit: n } | { ok: true, id: flight } | { ok: false, code, why: plain words }
 //   effectsOn(e)       [{ aspect, until, strength, held, key }] on a colonist, foe, animal or guest
@@ -58,6 +60,7 @@ import { FX, FX_UNDO, ALCHF, ALCHF_WORDS as WD } from '../../data/alchfight.js';
 import { bodyOf, fxOf, heldMix, isChanged, speedMix, shapeOf, wakeMix, isGreat, mixRec } from './mixstate.js';
 import { foesThrow } from './mixuse.js';
 import * as MIX from '../colony/alchemy.js';
+import { CHEM } from '../../data/alchemy.js';   // v0.11 CHEM
 
 export * from './mixstate.js';
 export * from './mixuse.js';
@@ -161,11 +164,14 @@ const DO = {
       if (t.k === 'c') { const sl = t.e.gear && t.e.gear.slots; if (sl && combat2On()) for (const k of ['head', 'body', 'outer', 'hands']) { const b = sl[k]; if (b && typeof b === 'object' && armoured(b)) addWear(b, FX.acid.wear * st); } }
       hurtMix(s, t, Math.max(1, Math.floor((FX.acid.dmg * st * c.hurt) / 100)), 'burn', c.by);
     },
-    ground(s, area, st, c) { for (const b of bldsBy(s, area)) if (hasFlag(structDef(b.def), 'door')) hitBld(s, b, FX.acid.door * st, c); },
+    ground(s, area, st, c) { if (c.how !== 'spray') for (const b of bldsBy(s, area)) if (hasFlag(structDef(b.def), 'door')) hitBld(s, b, FX.acid.door * st, c); },
   },
   fire: {
     on(s, t, st, c) { hurtMix(s, t, Math.max(1, Math.floor((FX.fire.dmg * st * c.hurt) / 100)), 'burn', c.by); },
-    ground(s, area, st, c) { const i = area[0][0]; if ((c.how === 'throw' || c.how === 'siege') && !(c.by && c.by.k === 'f') && canBurn(s, i)) ignite(s, i); },
+    ground(s, area, st, c) {
+      if (c.how === 'spray') { const q = c.sure && area.find((p) => canBurn(s, p[0])); if (q) ignite(s, q[0]); return; }   // v0.11 CHEM: the nearest thing that burns
+      const i = area[0][0]; if ((c.how === 'throw' || c.how === 'siege') && !(c.by && c.by.k === 'f') && canBurn(s, i)) ignite(s, i);
+    },
   },
   frost: {
     ground(s, area, st) {
@@ -351,18 +357,33 @@ function openBy(s, i, from) {
   }
   return best;
 }
+// ---- v0.11 CHEM: a sprayer's mist ----
+const MILD = new WeakMap();
+/** An effect as a sprayer gives it: what helps a step weaker and for longer, what harms as it is. */
+function mildOf(e) {
+  if (harms(e.aspect)) return e;
+  let m = MILD.get(e);
+  if (!m) MILD.set(e, (m = { ...e, strength: Math.max(1, (e.strength | 0) - CHEM.mild), ticks: Math.floor(((e.ticks | 0) * CHEM.time) / 100) }));
+  return m;
+}
+/** Who stands in `area` for a mist of `key`: { ours: whom harm would catch, need: ours whom it would help and who have it not }. */
+export function lookIn(s, key, area) {
+  const l = infoOf(key).effects.filter((e) => FX[e.aspect]), out = { ours: 0, need: 0 };
+  for (const [t] of peopleIn(s, new Map(area))) if (own(t) && !deadRef(t)) { out.ours++; if (l.some((e) => !harms(e.aspect) && !fxOf(t.e, e.aspect))) out.need++; }
+  return out;
+}
 /** It breaks at voxel i0: every effect on everyone in reach and on the ground, and a cloud for as long as it hangs there. */
 function burst(s, key, i0, o) {
-  const info = infoOf(key), how = o.how, i = openBy(s, i0, o.from), r = o.r === undefined ? reachOf(key, how) : o.r;
-  const area = areaOf(s, i, r), set = new Map(area), hit = peopleIn(s, set), by = o.by;
+  const info = infoOf(key), how = o.how, mist = how === 'spray', i = mist ? i0 : openBy(s, i0, o.from), r = mist ? CHEM.reach : o.r === undefined ? reachOf(key, how) : o.r;
+  const area = mist ? o.area : areaOf(s, i, r), set = new Map(area), hit = peopleIn(s, set), by = o.by;
   const raves = new Set(hit.filter(([t]) => t.e.breakState).map(([t]) => t.e));   // before it takes hold: sleep ends a break
-  const c = { key, by, how, pct: o.pct || 100, hurt: o.hurt || 100, ticks: 0 };
+  const c = { key, by, how, pct: o.pct || 100, hurt: o.hurt || 100, ticks: 0, sure: o.sure === true };
   let linger = 15, smoke = 0, n = 0, hurtOwn = null;
   if (o.dm > 0) for (const [t, d] of hit) if (t.k === 'f' && d <= 2) hurtMix(s, t, o.dm, 'blunt', by);
-  for (const e of info.effects) {
-    const F = FX[e.aspect];
+  for (const e0 of info.effects) {
+    const e = mist ? mildOf(e0) : e0, F = FX[e.aspect];
     if (!F) continue;
-    const st = Math.max(1, Math.min(5, e.strength | 0)), re = o.r === undefined ? radiusOf(e, how) : o.r, on = area.filter((q) => within(q[1], re));
+    const st = Math.max(1, Math.min(5, e.strength | 0)), re = mist ? W : o.r === undefined ? radiusOf(e, how) : o.r, on = area.filter((q) => within(q[1], re));
     const world = e.aspect === 'smoke' || e.aspect === 'glow' ? (e.ticks | 0) || Math.floor((e.hours || 0) * 600) || F.linger : F.linger;
     c.ticks = Math.floor((world * c.pct) / 100);
     linger = Math.max(linger, c.ticks);
@@ -375,12 +396,13 @@ function burst(s, key, i0, o) {
       if (e.aspect === 'blast') hurtMix(s, t, Math.max(1, Math.floor((FX.blast.dmg * st * c.hurt * (d <= 1 ? 100 : 60)) / 10000)), 'blunt', by);
       else if (!give(s, t, e, c)) continue;
       n++;
+      if (mist && t.k === 'c' && harms(e.aspect) && !t.e.hp.dead) addThought(s, t.e, 'mix_hurt');
       if (mine && harms(e.aspect) && by && by.k === 'c' && by.e !== t.e && !raves.has(t.e)) hurtOwn = hurtOwn || t;
     }
   }
   if (hurtOwn) blame(s, key, by, hurtOwn, o.ord);
   const rec = ensureMix(s);
-  rec.cl.push({ id: ++rec.seq, i, r, key, until: s.tick + linger, t: area.map((q) => q[0]).sort((a, b) => a - b), pct: c.pct, by: by ? [by.k, by.e.id] : null, ...(smoke ? { sm: 1 } : {}) });
+  rec.cl.push({ id: ++rec.seq, i, r, key, until: s.tick + linger, t: area.map((q) => q[0]).sort((a, b) => a - b), pct: c.pct, by: by ? [by.k, by.e.id] : null, ...(smoke ? { sm: 1 } : {}), ...(mist ? { sp: 1 } : {}) });
   if (rec.cl.length > ALCHF.clouds) rec.cl.shift();
   noteUse(s, key, by, hit.map((q) => q[0]));
   return n;
@@ -406,13 +428,13 @@ function puff(s, key, by, i, pct) {
   rec.cl.push({ id: ++rec.seq, i, r: 1, key, until: s.tick + Math.max(60, Math.floor(((e.ticks | 0) * pct) / 200)), t: area.map((q) => q[0]).sort((a, b) => a - b), pct, by: [by.k, by.e.id], sm: 1 });
   if (rec.cl.length > ALCHF.clouds) rec.cl.shift();
 }
-const DELIVERED = Object.freeze({ drink: 'potion', throw: 'flask', shot: 'coated', siege: 'vessel' });
+const DELIVERED = Object.freeze({ drink: 'potion', throw: 'flask', shot: 'coated', siege: 'vessel', spray: 'canister' });
 
 // ---- the one way in --------------------------------------------------------------------------------------------------------------------------
 export function useMix(s, key, o = {}) {
   const info = infoOf(key), how = o.how;
   if (!info || !DELIVERED[how]) return no('key');
-  const why = askMix('whyNot', null, DELIVERED[how], key);   // it spoils, or makes no sense this way (js/game/colony/alchemy.js)
+  const why = askMix('whyNot', null, DELIVERED[how], key, how === 'spray' ? 'sprayer' : null);   // it spoils, or makes no sense this way (js/game/colony/alchemy.js)
   if (why || !info.effects.length) return { ok: false, code: 'way', why: why || WD.no.key };
   const by = refOf(s, o.by), tg = refOf(s, o.target), pct = o.pct || 100;
   if (how === 'drink') {
@@ -443,6 +465,11 @@ export function useMix(s, key, o = {}) {
       noteUse(s, key, by, [tg]);
     }
     return { ok: true, hit: n };
+  }
+  if (how === 'spray') {   // v0.11 CHEM (colony/chemistry.js sprayNow)
+    if (!o.area || !o.area.length) return no('target');
+    ensureMix(s).own = 1;
+    return { ok: true, hit: burst(s, key, o.area[0][0], { how, by, pct, area: o.area, sure: o.sure === true }) };
   }
   const i = o.at !== undefined && o.at !== null ? toVox(o.at) : tg ? voxOfRef(tg) : -1;
   if (i < 0) return no('target');
@@ -481,8 +508,8 @@ function cloudStep(s, r) {
     const info = infoOf(c.key);
     if (!info) continue;
     let set = null;
-    for (const e of info.effects) {
-      const F = FX[e.aspect];
+    for (const e0 of info.effects) {
+      const e = c.sp ? mildOf(e0) : e0, F = FX[e.aspect];
       if (!F || !F.every || (s.tick + c.id) % F.every || s.tick + F.every > c.until) continue;
       if (!set) set = peopleIn(s, new Map(c.t.map((i) => [i, 0])));
       const side = c.by ? c.by[0] === 'f' : null, mine = (t) => (side ? t.k === 'f' : own(t));   // null: nobody threw it

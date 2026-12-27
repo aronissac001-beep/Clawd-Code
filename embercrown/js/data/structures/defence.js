@@ -75,6 +75,10 @@ export const DATA = {
     { id: 'murderhole', name: 'Murder hole', cat: 'defence', tags: ['defence'], kind: 'construct', size: [1, 1], cost: { block: 10, 'ingot:iron': 2 }, work: 60, hp: 500, band: 'crownhold',
       tech: 'fieldworks', gate: 'GEARWORK', flags: ['linkable'], art: 'brazier', stage: '2',
       text: 'A slot in the floor over a gate passage: stones and hot sand fall on whoever stands below.' },
+    // ---- v0.11 ARC: the one electric defence (js/game/defence/arctower.js; its current: js/data/modern.js ELECTRIC) ----
+    { id: 'arctower', name: 'Arc tower', cat: 'defence', tags: ['defence'], kind: 'construct', size: [1, 1], cost: { 'ingot:steel': 12, 'ingot:copper': 30, brass: 8, glass: 6 }, work: 900, hp: 500, band: 'crownhold',
+      tech: 'arcworks', gate: 'MODERN', art: 'struct.arctower', stage: '2',
+      text: 'A brass ball on a copper coil. It needs no crew: with current stored on its wire it strikes the nearest foe in sight and jumps on to two more.' },
   ],
 };
 

@@ -517,3 +517,25 @@ for (const [i, b] of BEARDS.entries()) if (i) PEOPLE_PARTS[`beard.${b}`] = (p) =
 export const PEOPLE_TOOLS = TOOL_IDS.slice(1);
 export const PEOPLE_LOOKS = LOOK_IDS.slice(1);
 export const ROLE_LIST = ROLE_IDS;
+
+// ---- v0.11 ARC: someone asleep in a bed -----------------------------------------------------------------------------
+/**
+ * The head and shoulders of a sleeper (eyes shut) for a bed turned rot (0 head north, 1 east, 2 south, 3 west), cut off
+ * where the bed's own blanket begins; anchored on the bed's top-left corner. The renderer draws it right after the bed,
+ * which used to be painted over the sleeper (js/engine/render/entities.js drawSleeper).
+ */
+export function sleeperSprite(c, rot = 0) {
+  const anc = c.anc || 'human', look = c.look || {}, role = roleOf(c), r = rot & 3;
+  const key = `slp:${r}:${colonistKey(anc, look, 0, false, '', '', role, 0)}`, hit = peek(key);
+  if (hit) return hit;
+  const a = ANC_IDS.includes(anc) ? anc : 'human', G = geom(a, rigOf(a)), hy = G.hy, end = Math.min(20 - G.legH, hy + 11);
+  const ax = r === 1 ? -5 - hy : r === 3 ? hy - 3 : 4, ay = r === 0 ? hy - 2 : r === 2 ? -6 - hy : 9;
+  return bake(key, BW, BH, ax, ay, (p) => {
+    const q = new Px(p.g, 0, 0), body = () => { p.g.beginPath(); p.g.rect(0, 0, BW, end); p.g.clip(); drawColonist(q, anc, look, 0, '', '', role, 0, { shut: true }); };
+    p.g.save();
+    if (r === 2) { p.g.translate(BW, BH); p.g.rotate(Math.PI); body(); }
+    else if (r === 0) body();
+    else { if (r === 1) { p.g.translate(BW, 0); p.g.scale(-1, 1); } p.g.translate(-1, 29); p.g.rotate(-Math.PI / 2); body(); }
+    p.g.restore();
+  });
+}

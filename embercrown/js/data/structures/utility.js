@@ -179,6 +179,26 @@ export const DATA = {
       heat: 160, flags: ['noflame'], art: 'struct.radiator', stage: '2', text: 'Steam from a pipe warms the room, with no flame and no smoke.' },
     { id: 'steamengine', name: 'Steam engine', cat: 'utility', kind: 'construct', size: [2, 2], cost: { 'ingot:iron': 30, brass: 4, gears: 2 }, work: 480, hp: 600, band: 'crownhold', tech: 'steam', gate: 'FLOW3',
       art: 'struct.steamengine', stage: '2', text: 'Steam from a pipe turns the shaft beside it, four times as hard as a water wheel, wherever you need it. It uses only what the shaft takes.' },
+    // ---- v0.11 ELEC: current (world/current.js; numbers in js/data/modern.js) ----
+    { id: 'dynamo', name: 'Dynamo', cat: 'utility', kind: 'construct', size: [2, 2], cost: { 'ingot:copper': 16, 'ingot:iron': 12, brass: 4, gears: 1 }, work: 360, hp: 500, band: 'crownhold', tech: 'electricity', gate: 'MODERN',
+      art: 'struct.dynamo', stage: '2', text: 'Copper coils on a shaft: whatever turns the shaft makes current. Tap it, then another machine, and the wire is laid.' },
+    { id: 'accumulator', name: 'Accumulator', cat: 'utility', kind: 'construct', size: [1, 1], cost: { glass: 6, 'ingot:copper': 6, brass: 1 }, work: 120, hp: 150, band: 'crownhold', tech: 'electricity', gate: 'MODERN',
+      art: 'struct.accumulator', stage: '2', text: 'Glass jars of copper plates. It keeps the current nobody needs now and gives it back when there is too little.' },
+    // ---- v0.11 AUTO: the control desk (world/control.js; what a rule may ask and do: js/data/control.js) ----
+    { id: 'controldesk', name: 'Control desk', cat: 'utility', kind: 'construct', size: [1, 1], cost: { wood: 10, 'ingot:copper': 6, brass: 4, gears: 2, glass: 2 }, work: 300, hp: 200, band: 'crownhold', tech: 'automatic', gate: 'MODERN',
+      art: 'struct.controldesk', stage: '2', text: 'Dials, small lamps and a row of brass switches. It keeps your rules: when this happens, do that, for every machine within 30 tiles or on its wire.' },
+    // ---- v0.11 COLD: heat, cold, light and clean air (world/climate.js; numbers in js/data/climate.js) ----
+    { id: 'heater', name: 'Electric heater', cat: 'utility', kind: 'construct', size: [1, 1], cost: { 'ingot:copper': 6, 'ingot:iron': 4, brass: 2 }, work: 120, hp: 150, band: 'crownhold', tech: 'refrigeration', gate: 'MODERN',
+      art: 'struct.heater', stage: '2', text: 'Copper coils in a brass grille. Set a number and it keeps its room that warm, with no smoke and no flame, so it may stand by a bed.' },
+    { id: 'chiller', name: 'Chiller', cat: 'utility', kind: 'construct', size: [1, 1], cost: { 'ingot:copper': 10, 'ingot:iron': 6, brass: 3, gears: 1 }, work: 240, hp: 300, band: 'crownhold', tech: 'refrigeration', gate: 'MODERN',
+      flags: ['wall', 'support'], art: 'struct.chiller', stage: '2', text: 'Set it in the wall of a store: it cools the room on one side to the number you set and gives the heat off on the other. Needs a canister of coolant each season.' },
+    { id: 'growlamp', name: 'Grow lamp', cat: 'utility', kind: 'construct', size: [1, 1], cost: { glass: 4, 'ingot:copper': 3, brass: 1 }, work: 100, hp: 60, band: 'crownhold', tech: 'growlamps', gate: 'MODERN',
+      flags: ['step'], art: 'struct.growlamp', stage: '2', text: 'Hangs over a field: grow zones and planter boxes within 3 tiles grow underground and all winter, if it is warm enough. People walk under it.' },
+    { id: 'compressor', name: 'Compressor', cat: 'utility', kind: 'construct', size: [2, 1], cost: { 'ingot:iron': 14, 'ingot:copper': 4, brass: 4, gears: 1 }, work: 300, hp: 400, band: 'crownhold', tech: 'compressedair', gate: 'MODERN',
+      art: 'struct.compressor', stage: '2', text: 'Keeps the air clean where it stands and, through a pipe, wherever a pipe grille opens. Miners within 12 tiles of it dig a third faster.' },
+    // ---- v0.11 CHEM: the sprayer (colony/chemistry.js; numbers in js/data/alchemy.js CHEM) ----
+    { id: 'sprayer', name: 'Sprayer', cat: 'utility', kind: 'construct', size: [1, 1], cost: { brass: 4, 'ingot:copper': 2, vials: 1 }, work: 120, hp: 100, band: 'crownhold', tech: 'chemistry', gate: 'MODERN',
+      needs: ['wallAdjacent'], flags: ['step'], art: 'struct.sprayer', stage: '2', text: 'A brass nozzle on the wall with a canister behind it. It sprays any mixture into its room when you, a lever, a sensor or a control desk says so.' },
   ],
 };
 
@@ -213,6 +233,8 @@ export const POWER = Object.freeze({
   screwpump: Object.freeze({ use: 5 }),
   steamengine: Object.freeze({ make: 40 }),   // v0.10.2 PIPE: at full steam (js/data/flow3.js PIPE.engine units a step)
   bellowsfan: Object.freeze({ use: 3 }),   // v0.10.1: on a shaft it clears twice as much (MECH2_BAL.fanPct); alone it is cranked by hand
+  // ---- v0.11 ELEC: what a dynamo takes from its shaft; nothing while no machine on its wire wants current (world/current.js) ----
+  dynamo: Object.freeze({ use: 30 }),
 });
 
 /**

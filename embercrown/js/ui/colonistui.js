@@ -42,6 +42,7 @@ import { areaRow } from './zonesui.js';   // v0.8 ZON
 import { childSection } from './childui.js';   // v0.9 KID
 import { woundsSection } from './battleui.js';   // v0.9 CMB
 import { mixJobText, gearMixes } from './alchui.js';   // v0.10.3 AUI
+import { handRow } from './arcui.js';   // v0.11 ARC
 const TAB_THOUGHTS = $t('talk2.tab.thoughts'), TAB_RELATIONS = $t('talk2.tab.relations');
 function talkTabs(tabs) {
   if (!talk2On()) return tabs;
@@ -353,8 +354,9 @@ function gearTab(el, ctx, c) {
       chips: ql ? [pill(ql.name, ql.tone)] : null, right: val, rsub: $t('mx.coins') }));
   }
   el.append(tiles([{ ic: 'shield', label: $t('mx.worn'), value: `${worn}/${rows.length}` }, { ic: 'gold', label: $t('mx.gearWorth'), value: worth, sub: $t('mx.coins') }, { ic: 'sword', label: $t('mx.duty'), value: c.soldier ? $t('colonistui.on') : $t('colonistui.off'), sub: $t('colonistui.soldierDuty') }]));
+  handRow(el, ctx, c);     // v0.11 ARC: a potion on its way to someone
+  gearMixes(el, ctx, c);   // v0.10.3 AUI: the flasks and coated arrows they carry (v0.11 ARC: above the seven slots, which hid them)
   el.append(secHead('shield', $t('mx.worn'), { help: $t('colonistui.colonistsFetchTheBest') }), h('div', { role: 'list' }, ...rows));
-  gearMixes(el, ctx, c);   // v0.10.3 AUI: the flasks and coated arrows they carry
   const outfits = all('outfit');
   const cur = g.outfit || (c.soldier ? 'soldier' : 'worker');
   if (outfits.length) {

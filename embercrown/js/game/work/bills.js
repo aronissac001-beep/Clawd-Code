@@ -6,7 +6,7 @@
 // bottom: the first bill the colonist may work, whose ingredients are in reach, is worked.
 //   'count' n: make n more (n counts down; a bp bill is removed at 0).
 //   'until' n: while colony stock (5.5: non-forbidden, in stockpiles) of the product is below n
-//              (n x colonists for perCol bills).
+//              (n x colonists for perCol bills). A thing made one at a time counts wherever it stands unused (piecesOf).
 //   'forever': always.
 // Smart defaults (autoBills on the bench def) are added by A's addBuilding when the bench is planned:
 // Stage 1b's Campfire "Simple meal, until 2 per living colonist" and Bloomery "Smelt iron while ore is
@@ -68,7 +68,18 @@ export function untilProduct(r) {
 /** Colony stock an 'until' bill compares with its target. */
 export function untilStock(s, bill) {
   const p = billProduct(bill);
-  return p ? totalsMat(s, p.k, p.m) : 0;
+  return !p ? 0 : (def('item', p.k) || {}).stack === 1 ? piecesOf(s, p.k, p.m) : totalsMat(s, p.k, p.m);
+}
+/**
+ * v0.11 ARC: things made one at a time (furniture, art, arms) count wherever they stand unused, or are being carried to a store
+ * or a plan. Only what lay in a stockpile counted before, so a hold with no room left for them made 'keep 2 end tables' for ever.
+ */
+function piecesOf(s, k, m) {
+  const a = s.rt.idx.items[k], own = (x) => !!x && x.k === k && !x.f && (m === null || m === undefined || x.m === m);
+  let n = 0;
+  if (a) for (let j = 0; j < a.length; j++) { const it = s.items[a[j]]; if (own(it)) n += it.n; }
+  for (const c of s.col) if (c.job && own(c.job.carry)) n += c.job.carry.n;
+  return n;
 }
 /** untilProduct of a bill: a mixture's counts only stacks of that mixture. */
 export function billProduct(bill) { const r = recipeOf(bill), mix = r && r.mix ? billMix(bill) : null; return mix ? { k: r.out[0].k, m: mix } : untilProduct(r); }

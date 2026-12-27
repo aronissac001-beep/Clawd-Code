@@ -15,6 +15,7 @@ import { planList, stationOptions, siegeThreats, isEngineBld, autoPlan } from '.
 import { warRec, warCandidates, kennelOf, handlerOf } from '../game/animals/war.js';
 import { level } from '../game/people/skills.js';
 import { engineRow } from './alchui.js';   // v0.10.3 AUI: what an engine shoots
+import { arcRows } from './arcui.js';   // v0.11 ARC
 
 let sel = null;        // the plan shown
 let open = null;       // the row whose stations are open (its q)
@@ -90,6 +91,9 @@ export function plansTab(el, ctx) {
       el.append(h('p.ec-note', { text: r ? t('mil2.crewedBy', { engine: name, squad: whoText(s, r[0]) }) : t('mil2.uncrewed', { engine: name }) }), ...engineRow(ctx, b, name));   // v0.10.3 AUI: its Load
     }
   }
+  // ---- v0.11 ARC: the arc towers stand with the engines; they need a wire, not a crew
+  const arcs = arcRows(ctx);
+  if (arcs.length) { if (!engines.length) el.append(h('h3.ec-sub', { text: t('mil2.engines') })); el.append(...arcs); }
   // auto raise
   const auto = autoPlan(s) === p.id;
   const sw = h('button.ec-row.ec-toggle.ec-mil2-auto', { type: 'button', role: 'switch', 'aria-checked': auto ? 'true' : 'false', 'data-act': 'mil2-auto' },

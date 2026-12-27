@@ -37,6 +37,8 @@ import { WATER_STRUCTS } from './water.js';
 import { BRIDGE2_STRUCTS } from './bridges2.js';
 import { MACH_STRUCTS } from './machines2.js';   // v0.10.1 MART (machines at work)
 import { FLOW3_STRUCTS } from './pipes3.js';   // v0.10.2 FART (pipes and steam)
+import { MODERN_STRUCTS } from './modern.js';   // v0.11.0 MART (the modern age)
+import { GOOD_ITEM_KEYS } from './goods.js';   // v0.11.0 MART (every item its own picture)
 
 /** L.mat order (index = layer value); '' is no stone. */
 export const STONE_IDS = STONES;
@@ -212,6 +214,10 @@ for (const [id, base, tint, w, h] of MACH_STRUCTS) add(`struct.${id}`, { kind: '
 for (const [id, base, tint, w, h] of FLOW3_STRUCTS) add(`struct.${id}`, { kind: 'struct', base, props: [], tint, size: [w, h], stage: '2', label: id });
 // ---- v0.10.3 AART (mixtures): the four things that carry one (alchemy2.js 'mixture2' base, drawn by key; a stack shows its mixture) ----
 for (const k of ['potion', 'flask', 'coated', 'vessel']) add(`item.${k}`, { kind: 'item', base: 'mixture2', tint: 'none', label: k, stage: '2' });
+// ---- v0.11.0 MART (the modern age): the nine machines (modern.js 'modern5' base, drawn by key) and the canister ----
+for (const [id, base, tint, w, h] of MODERN_STRUCTS) add(`struct.${id}`, { kind: 'struct', base, props: [], tint, size: [w, h], stage: '2', label: id });
+add('item.canister', { kind: 'item', base: 'mixture2', tint: 'none', label: 'canister', stage: '2' });
+for (const k of GOOD_ITEM_KEYS) add(`item.${k}`, { kind: 'item', base: 'good5', tint: 'mat', label: k, stage: '2' });   // the goods that had only the heap of stones
 // ---- v0.8 LIT (wall-mounted lights): drawn by art/lights2.js (render registerArt), so a kind installKit and the sheet skip ----
 for (const id of ['wall_torch', 'wall_sconce', 'wall_lantern', 'crystal_sconce']) add(`lit2.${id}`, { kind: 'ext', base: 'bracket', props: ['flame'], tint: 'wood', stage: '2', label: id });
 

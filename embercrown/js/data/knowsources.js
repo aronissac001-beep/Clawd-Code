@@ -41,22 +41,23 @@ export const KSRC = Object.freeze({
 });
 
 /** Skill -> technologies someone good at it may know, plain ones first. ('mixtures', v0.10.3: skipped while its gate is closed.
- *  Recipes for mixtures come the same ways: how often is js/data/alchemy.js ALCH, settlerPct, foePct and docPct.) */
+ *  Recipes for mixtures come the same ways: how often is js/data/alchemy.js ALCH, settlerPct, foePct and docPct.)
+ *  v0.11 ELEC: the electric age stands last in each list. */
 export const SKILL_TECHS = Object.freeze({
   mining: Object.freeze(['bloomery', 'supports', 'prospecting', 'smelting', 'blasting', 'cartways']),
   construction: Object.freeze(['roofing', 'masonry', 'supports', 'watchtowers', 'masonry2', 'aqueducts', 'fieldworks', 'hoists']),
   woodcraft: Object.freeze(['carpentry', 'charcoal', 'fletching', 'waterworks', 'axles', 'sawmill', 'treadwheel']),
   masonry: Object.freeze(['masonry', 'pottery', 'masonry2', 'lime', 'sculpture', 'aqueducts', 'sanitation']),
-  smithing: Object.freeze(['bloomery', 'charcoal', 'smelting', 'smithing', 'steel', 'crucible', 'triphammer', 'brass', 'emberforge']),
+  smithing: Object.freeze(['bloomery', 'charcoal', 'smelting', 'smithing', 'steel', 'crucible', 'triphammer', 'brass', 'emberforge', 'motors', 'compressedair', 'arcworks']),
   tailoring: Object.freeze(['tanning', 'weaving', 'tailoring']),
   cooking: Object.freeze(['cooking', 'brewing', 'milling', 'smokehouse']),
   growing: Object.freeze(['herbalism', 'milling', 'brewing', 'irrigation']),
   animals: Object.freeze(['tanning', 'hunting', 'husbandry']),
-  medicine: Object.freeze(['herbalism', 'mixtures', 'medicine2', 'sanitation', 'alchemy']),
+  medicine: Object.freeze(['herbalism', 'mixtures', 'medicine2', 'sanitation', 'alchemy', 'chemistry']),
   melee: Object.freeze(['smithing', 'watchtowers', 'siegecraft', 'steel', 'fieldworks']),
   archery: Object.freeze(['hunting', 'fletching', 'watchtowers', 'siegecraft', 'siegeengines']),
   social: Object.freeze(['brewing', 'coinage', 'guildcharters', 'lawcodes', 'broadsheets']),
-  lore: Object.freeze(['herbalism', 'mixtures', 'waterworks', 'mechanisms', 'glassblowing', 'alchemy', 'lenses', 'printing', 'linkage', 'pumpworks', 'steam']),
+  lore: Object.freeze(['herbalism', 'mixtures', 'waterworks', 'mechanisms', 'glassblowing', 'alchemy', 'lenses', 'printing', 'linkage', 'pumpworks', 'steam', 'electricity', 'growlamps', 'compressedair', 'refrigeration', 'automatic', 'chemistry']),
   art: Object.freeze(['pottery', 'sculpture', 'glassblowing', 'lanterns', 'jewellery', 'brass']),
 });
 /** The arms a foe carries (threat/stats.js gear) -> what they teach. */
@@ -70,9 +71,11 @@ export const GEAR_TECHS = Object.freeze({
   crossbow: Object.freeze(['siegecraft', 'mechanisms']),
   pick: Object.freeze(['supports', 'blasting', 'prospecting']),
 });
-export const SIEGE_TECHS = Object.freeze(['siegecraft', 'mechanisms', 'siegeengines', 'fieldworks']);
+/** v0.11 ARC: what an Old Crown tablet teaches first (the Guide says so): gears and levers before the engines made of them. */
+export const TABLET_ORDER = Object.freeze(['mechanisms', 'siegecraft']);
+export const SIEGE_TECHS = Object.freeze(['siegecraft', 'mechanisms', 'siegeengines', 'fieldworks', 'arcworks']);
 /** What any host's kit may teach when its people's own crafts are known already. */
-export const HOST_TECHS = Object.freeze(['smithing', 'fletching', 'watchtowers', 'siegecraft', 'steel', 'mechanisms', 'fieldworks', 'tailoring', 'crucible', 'siegeengines', 'blasting', 'alchemy', 'triphammer', 'cartways']);
+export const HOST_TECHS = Object.freeze(['smithing', 'fletching', 'watchtowers', 'siegecraft', 'steel', 'mechanisms', 'fieldworks', 'tailoring', 'crucible', 'siegeengines', 'blasting', 'alchemy', 'triphammer', 'cartways', 'electricity', 'motors', 'compressedair', 'chemistry', 'arcworks']);
 export const BEAST_TECHS = Object.freeze(['hunting', 'herbalism', 'medicine2']);
 /** The legacy raid roles (a hold with no world record): the people behind each (or their own crafts) and its name. */
 export const ROLE_PEOPLES = Object.freeze({

@@ -184,7 +184,7 @@ export function tempBuild(s, room, rooms, depth = s.rt.depth, occ = s.rt.occ) {
     }
   }
   const ice = iceRooms(s, room, rooms, depth);
-  if (h2) { h2All(s, room, rooms, roomTemp, ice, h2, out, occ); return { roomTemp, heat }; }
+  if (h2) { h2All(s, room, rooms, roomTemp, ice, h2, out, occ, heat); return { roomTemp, heat }; }
   for (let id = 1; id < rooms.length; id++) {
     if (roomTemp[id] === null) continue;
     const base = ice[id] !== undefined ? ice[id] : roomTemp[id];
@@ -256,7 +256,7 @@ function tempBuild3(s, room, rooms, cover, occ = s.rt.occ) {
     }
   }
   const ice = iceRooms3(s, room, rooms, cover);
-  if (h2) { h2All(s, room, rooms, roomTemp, ice, h2, out, occ); return { roomTemp, heat }; }
+  if (h2) { h2All(s, room, rooms, roomTemp, ice, h2, out, occ, heat); return { roomTemp, heat }; }
   for (let id = 1; id < rooms.length; id++) {
     if (roomTemp[id] === null) continue;
     const base = ice[id] !== undefined ? ice[id] : roomTemp[id];
@@ -285,6 +285,12 @@ export function tempRebuild(s) {
   return tempBuild(s, r.room, r.rooms, depthRebuild(s), occ);
 }
 
+// ---- v0.11 COLD (heaters and chillers; world/climate.js fills this in, so there is no import cycle) ----
+// on(s): the hold has one. heat(s, room, rooms, T, leakPct, open, occ) then brings each room of T towards its machines' numbers and
+// warms the open air behind the chillers; info(s, id, r) adds what they do to roomTempInfo's answer. All unset or off: as before.
+export const CLIMATE_HOOK = { on: null, heat: null, info: null };
+/** The temperatures worked out anew from the rooms as they are (the caches stay). */
+export const tempFresh = (s) => tempBuild(s, s.rt.room, s.rt.rooms);
 let tempPassFn = null;
 /** v0.10.2 AIR: fn(s) runs at the end of a tick once the rooms are true again, before their warmth (gas.js gasReshape). */
 export function onTempPass(fn) { tempPassFn = fn; }
@@ -393,7 +399,7 @@ function h2Bounds(s, id, rec, room, occ) {
         const lk = inner ? h2Leak(d) >> 1 : h2Leak(d);
         if (hasFlag(d, 'window')) { r.window += lk; r.windowN++; if (!inner) r.windowOut += lk; } else { r.door += lk; r.doorN++; if (!inner) r.doorOut += lk; }
       } else if (TER_OPAQUE[ter[j]]) r.lined++;
-      else if (d && hasFlag(d, 'wall')) { if (H2.lined.includes(d.id)) r.lined++; else r.thin++; }
+      else if (d && hasFlag(d, 'wall')) { if (H2.lined.includes(d.id) || d.id === 'chiller') r.lined++; else r.thin++; }   // v0.11 COLD: a chiller is packed with cork
     }
   }
   r.cut = Math.min(H2.insulMax, r.cut);
@@ -449,13 +455,17 @@ function h2BaseOf(id, rec, base, ice, cool, out) {
   return [base, base === out ? 'outdoor' : 'ground'];
 }
 /** The HEAT2 pass over every room: roomTemp[id] (holding each room's majority base) becomes its temperature. */
-function h2All(s, room, rooms, roomTemp, ice, srcs, out, occ) {
+function h2All(s, room, rooms, roomTemp, ice, srcs, out, occ, heat) {
   const v = h2Vents(s, room, rooms, srcs), groups = h2Groups(srcs, rooms.length), cool = h2IceHouses(s, room);
+  const leak = CLIMATE_HOOK.on !== null && CLIMATE_HOOK.on(s) ? new Array(rooms.length).fill(0) : null;   // v0.11 COLD
   for (let id = 1; id < rooms.length; id++) {
     if (roomTemp[id] === null || !rooms[id]) continue;
     const [base, kind] = h2BaseOf(id, rooms[id], roomTemp[id], ice, cool, out);
-    roomTemp[id] = h2Room(s, id, rooms[id], base, kind, groups[id] || [], v, h2Bounds(s, id, rooms[id], room, occ), out).temp;
+    const q = h2Room(s, id, rooms[id], base, kind, groups[id] || [], v, h2Bounds(s, id, rooms[id], room, occ), out);
+    roomTemp[id] = q.temp;
+    if (leak) leak[id] = q.leakPct;
   }
+  if (leak) CLIMATE_HOOK.heat(s, room, rooms, roomTemp, leak, heat, occ);
 }
 
 /** The comfort word of a temperature: 'freezing' (< 0), 'cold' (< cool), 'cool' (< comfort), 'comfortable', 'hot' (> hot). */
@@ -463,8 +473,8 @@ export function comfortOf(t) { return t < 0 ? 'freezing' : t < H2.cool ? 'cold' 
 
 /**
  * UI read: why room `roomId` is as warm as it is. { id, temp, outdoor, base, baseKind ('outdoor' | 'ground' | 'ice'),
- * sources: [{ kind 'fire' | 'vent', def, n, heat, c (C) }], losses: [{ kind 'door' | 'window' | 'sky' | 'wall' | 'vent',
- * n, c (C, negative when the outdoor air warms the room) }], insulPct, leakPct, comfort, comfortAt } or null. With HEAT2
+ * sources: [{ kind 'fire' | 'vent' | 'machine' (v0.11: heaters and chillers; a chiller's c is below 0 in the room it cools), def, n,
+ * heat, c (C) }], losses: [{ kind 'door' | 'window' | 'sky' | 'wall' | 'vent', n, c (C, negative when the outdoor air warms the room) }], insulPct, leakPct, comfort, comfortAt } or null. With HEAT2
  * on, temp = base + sum(sources c) - sum(losses c), clamped, and equals the live room temperature.
  */
 export function roomTempInfo(s, roomId) {
@@ -492,6 +502,7 @@ export function roomTempInfo(s, roomId) {
   if (heat2On()) {
     const [b, kind] = h2BaseOf(roomId, rec, base, ice, h2IceHouses(s, room), out);
     r = h2Room(s, roomId, rec, b, kind, groups, h2Vents(s, room, rooms, srcs), h2Bounds(s, roomId, rec, room, s.rt.occ), out);
+    if (CLIMATE_HOOK.on !== null && CLIMATE_HOOK.on(s)) CLIMATE_HOOK.info(s, roomId, r);   // v0.11 COLD
   } else {
     const b = ice[roomId] !== undefined ? ice[roomId] : base, size = h2Size(rec);
     r = { temp: s.rt.roomTemp[roomId] !== undefined && s.rt.roomTemp[roomId] !== null ? s.rt.roomTemp[roomId] : b, base: b, baseKind: ice[roomId] !== undefined ? 'ice' : b === out ? 'outdoor' : 'ground',

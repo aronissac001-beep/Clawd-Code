@@ -100,6 +100,15 @@ export const DATA = {
     { id: 'simplemachines', name: 'Simple machines', era: 'kindling', cost: 60, text: 'Wooden levers and gates, a treadwheel to walk, shafts and gears, and a hand pump with wooden pipes and tanks. No iron needed.' },
     // ---- v0.10.3 MIX (gated: with the flag off the tree and its bits are as before) ----
     { id: 'mixtures', name: 'Mixtures', era: 'hearth', cost: 150, gate: 'ALCH2', text: 'The Alchemist\'s bench: potions, flasks to throw, coated arrows and siege vessels, from herbs, salts, cave plants and gems.' },
+    // ---- v0.11 ELEC: the first electric age (gated 'MODERN'; a technology's place is its saved bit: new ones go after these) ----
+    { id: 'electricity', name: 'Electricity', era: 'gearwork', cost: 900, gate: 'MODERN', text: 'The dynamo on a shaft makes current, copper wire carries it through walls and between levels, and the accumulator keeps what is spare.' },
+    { id: 'motors', name: 'Electric motors', era: 'gearwork', cost: 900, gate: 'MODERN', text: 'Fit a motor to any machine that runs on a shaft, with one tap: it then runs on current, wherever it stands.' },
+    { id: 'growlamps', name: 'Grow lamps', era: 'gearwork', cost: 800, gate: 'MODERN', text: 'A lamp bright enough for crops, hung over a field: they grow underground and through the winter.' },
+    { id: 'compressedair', name: 'Compressed air', era: 'gearwork', cost: 800, gate: 'MODERN', text: 'The compressor fills sealed rooms with clean air and drives the miners\' drills near it.' },
+    { id: 'refrigeration', name: 'Refrigeration', era: 'gearwork', cost: 1000, gate: 'MODERN', text: 'The chiller makes a cold store that keeps food for months; the electric heater warms a room with no smoke. Both hold the warmth you set.' },
+    { id: 'automatic', name: 'Automatic control', era: 'gearwork', cost: 1000, gate: 'MODERN', text: 'The control desk: when a gauge says this, a machine does that, in plain sentences you pick.' },
+    { id: 'chemistry', name: 'Chemistry', era: 'gearwork', cost: 900, gate: 'MODERN', text: 'Canisters carry a mixture into a machine: sealant, filters, cleaner, coolant. The sprayer puts any mixture into a room.' },
+    { id: 'arcworks', name: 'Arc works', era: 'gearwork', cost: 1200, gate: 'MODERN', text: 'The arc tower: it throws stored current at the nearest foes.' },
   ],
 };
 
@@ -360,6 +369,40 @@ const TREE = {
     { by: 'do', ev: 'tended', n: 12, text: 'Tend 12 wounds.' },
     { by: 'do', ev: 'harvested', k: 'glowcap', any: ['glowcap', 'dimroot'], n: 30, text: 'Gather glowcap or dimroot from 30 plants.' },
     { by: 'do', ev: 'crafted', k: 'ale', any: ['ale', 'mead', 'wine'], n: 12, text: 'Brew 12 batches of ale, mead or wine.' },
+  ] },
+  // ---- v0.11 ELEC: learned by going on with the work of what each builds on. A technology waits for what its machines cannot do
+  // without: an accumulator for glass, a sprayer for brass, a compressor for current, a chiller for the coolant of Chemistry ----
+  electricity: { branch: 'air', pre: ['steam', 'brass', 'glassblowing'], learn: [
+    { by: 'do', ev: 'built', k: 'boiler', any: ['boiler', 'steamengine'], n: 6, text: 'Build 6 boilers or steam engines.' },
+    { by: 'do', ev: 'crafted', k: 'brass', n: 45, text: 'Melt 45 loads of brass.' },
+  ] },
+  motors: { branch: 'craft', pre: ['electricity'], learn: [
+    { by: 'do', ev: 'built', k: 'dynamo', any: ['dynamo', 'accumulator'], n: 4, text: 'Build 4 dynamos or accumulators.' },
+    { by: 'do', ev: 'crafted', k: 'gears', n: 50, text: 'Cut 50 sets of gears.' },
+  ] },
+  growlamps: { branch: 'life', pre: ['electricity', 'lenses'], learn: [
+    { by: 'do', ev: 'crafted', k: 'lens', any: ['lens', 'vials', 'goblet', 'glassfigurine'], n: 50, text: 'Make 50 lenses, vials or goblets.' },
+    { by: 'do', ev: 'harvested', n: 900, give: 600, text: 'Bring in 900 harvests.' },
+  ] },
+  compressedair: { branch: 'air', pre: ['electricity', 'pumpworks'], learn: [
+    { by: 'do', ev: 'built', k: 'screwpump', any: ['screwpump', 'pump', 'bellowsfan'], n: 12, text: 'Build 12 pumps, screw pumps or bellows fans.' },
+    { by: 'do', ev: 'built', k: 'pipe', n: 150, give: 600, text: 'Lay 150 pipes.' },
+  ] },
+  refrigeration: { branch: 'water', pre: ['compressedair', 'chemistry'], learn: [
+    { by: 'do', ev: 'crafted', k: 'saltpetre', any: ['saltpetre', 'acid'], n: 30, text: 'Make 30 loads of saltpetre or acid.' },
+    { by: 'do', ev: 'built', k: 'tank', any: ['tank', 'radiator'], n: 16, text: 'Build 16 tanks or radiators.' },
+  ] },
+  automatic: { branch: 'craft', pre: ['electricity', 'linkage'], learn: [
+    { by: 'do', ev: 'built', k: 'repeater', any: ['repeater', 'counter', 'waterclock', 'rodline', 'watergauge', 'heatgauge', 'airgauge', 'pressuregauge', 'foehorn'], n: 24, text: 'Build 24 rod lines, repeaters, counters or gauges.' },
+    { by: 'do', ev: 'crafted', k: 'gears', n: 60, text: 'Cut 60 sets of gears.' },
+  ] },
+  chemistry: { branch: 'life', pre: ['alchemy', 'mixtures', 'brass'], learn: [
+    { by: 'do', ev: 'crafted', k: 'flask', any: ['potion', 'flask', 'coated', 'vessel'], n: 40, text: 'Mix 40 batches of potions, flasks, coated shot or vessels.' },
+    { by: 'do', ev: 'crafted', k: 'acid', any: ['acid', 'saltpetre', 'lye', 'potash'], n: 40, text: 'Make 40 loads of acid, saltpetre, lye or potash.' },
+  ] },
+  arcworks: { branch: 'war', pre: ['motors', 'siegeengines'], learn: [
+    { by: 'do', ev: 'built', k: 'ballista', any: ['ballista', 'stonethrower', 'boltbattery'], n: 8, text: 'Build 8 engines for the walls.' },
+    { by: 'do', ev: 'raidEnd', k: 'repelled', n: 35, text: 'Drive off 35 raids.' },
   ] },
 };
 for (const t of DATA.tech) Object.assign(t, TREE[t.id]);

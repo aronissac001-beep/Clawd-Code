@@ -8,13 +8,13 @@ import { checkPlace, needOf } from '../core/apply.js';
 import { POWER } from '../../data/structures/utility.js';
 
 /** What a one-tile part's turn means: 'line' a shaft runs north-south or east-west, 'side' a pump pours to one side, null nothing. */
-export const turnOf = (d) => (!d ? null : POWER[d.id] && POWER[d.id].carry === 'line' ? 'line' : hasFlag(d, 'pump') ? 'side' : null);
+export const turnOf = (d) => (!d ? null : POWER[d.id] && POWER[d.id].carry === 'line' ? 'line' : hasFlag(d, 'pump') || d.id === 'chiller' ? 'side' : null);   // v0.11 COLD: a chiller cools the side it faces
 
 /** How a def is placed by the finger: 'line' (walls, palisades, fences and shafts along a drag), 'rect' (floors, roads), 'single'. */
 export function placeShape(d) {
   if (!d) return 'single';
   if (hasFlag(d, 'floor')) return 'rect';
-  if ((hasFlag(d, 'wall') || hasFlag(d, 'fence')) && !hasFlag(d, 'door')) return 'line';
+  if ((hasFlag(d, 'wall') || hasFlag(d, 'fence')) && !hasFlag(d, 'door') && d.id !== 'chiller') return 'line';
   if (turnOf(d) === 'line') return 'line';   // a run of shafts along a drag
   return 'single';
 }

@@ -62,6 +62,7 @@ class MachineSound {
   }
   tick(eng, view = null, saver = false) {
     flowSound.tick(eng, view, saver);   // v0.10.2 FART: steam and pipes in view
+    modernSound.tick(eng, view, saver);   // v0.11.0 MART: dynamos and compressors in view
     const n = MV.n, x = n > 0 ? MV.x / n : 0, cues = MV.cue;
     MV.n = MV.x = MV.w = 0;
     if (!eng || !eng.ready || eng.muted || !eng.sfxBus) { cues.length = 0; this.stop(); return; }
@@ -187,4 +188,78 @@ class FlowSound {
   }
 }
 export const flowSound = new FlowSound();
+
+// ---- v0.11.0 MART: dynamos, compressors, breakers, sprayers and arcs (owner MART) ----------------------------------------
+// Two loops and three short voices, by the same rules as above: only what is drawn is heard, on the effects bus, quiet,
+// panned to where it stands, silent when the clock stands still or under Battery saver.
+//
+//   DV              what the renderer saw this frame (js/engine/render/modernfx.js adds to it): hum, hx dynamos by how much
+//                   they make 0-1 and the x of it by that weight; chuff, cx compressors the same; top the fastest one
+//   modernVoice(eng, name, out, t)   'arcspark', 'sprayhiss', 'breaker' for audio.js voice(); 0 for any other
+//   humTarget(n), chuffTarget(n), chuffRate(v)   the loops' gains and the compressor's pace (pure)
+//   modernSound     .tick(...) is called by machineSound.tick
+export const DV = { hum: 0, hx: 0, chuff: 0, cx: 0, top: 0 };
+export const MODERN_SFX = Object.freeze(['arcspark', 'sprayhiss', 'breaker']);
+export const HUM_MAX = 0.04, CHUFF_MAX = 0.05;
+export const humTarget = (n) => (n > 0 ? HUM_MAX * Math.min(1, 0.45 + n / 5) : 0);
+export const chuffTarget = (n) => (n > 0 ? CHUFF_MAX * Math.min(1, 0.55 + n / 4) : 0);
+/** The loop holds three strokes in two seconds at 1. */
+export const chuffRate = (v) => 0.55 + 0.6 * Math.max(0, Math.min(1, v));
+export function modernVoice(eng, name, out, t) {
+  const r = 0.95 + Math.random() * 0.1;   // sound only
+  switch (name) {
+    case 'arcspark':     // a strike: a dry snap, a short buzz that falls away, two small ticks after it
+      eng.noiseBurst(t, 0.025, out, 0.3, 'highpass', 2600, 0, 0.8); eng.osc('sawtooth', 190 * r, 92, t, 0.16, out, 0.09, 0.001);
+      eng.noiseBurst(t + 0.01, 0.17, out, 0.1, 'bandpass', 4200 * r, 1700, 1.4);
+      eng.noiseBurst(t + 0.2, 0.012, out, 0.07, 'highpass', 3800, 0, 1); eng.noiseBurst(t + 0.27, 0.01, out, 0.045, 'highpass', 4400, 0, 1);
+      return 0.32;
+    case 'sprayhiss':    // the brass rose opens: a small valve, then a fine hiss that thins out
+      eng.osc('triangle', 520 * r, 300, t, 0.03, out, 0.05, 0.001); eng.noiseBurst(t + 0.02, 0.75, out, 0.07, 'highpass', 4600, 6200, 0.7);
+      eng.noiseBurst(t + 0.02, 0.4, out, 0.03, 'bandpass', 2300 * r, 1500, 1);
+      return 0.8;
+    case 'breaker':      // a brass switch falling over: two clicks close together and a small ring
+      eng.osc('square', 1500 * r, 700, t, 0.012, out, 0.07, 0.001); eng.noiseBurst(t, 0.018, out, 0.16, 'bandpass', 2100 * r, 0, 1.6);
+      eng.osc('triangle', 330 * r, 140, t + 0.035, 0.05, out, 0.16, 0.001); eng.osc('sine', 1870 * r, 1850, t + 0.04, 0.16, out, 0.02, 0.002);
+      return 0.22;
+    default: return 0;
+  }
+}
+/** Two seconds of a dynamo: a low even hum with its brushes' faint rustle. Whole turns only, so the ends meet. */
+function humBuffer(c) {
+  const n = SR * LOOP_S, buf = c.createBuffer(1, n, SR), d = buf.getChannelData(0), over = 900;
+  let q = 0x1d872b41, lo = 0;
+  const raw = new Float32Array(n + over);
+  for (let i = 0; i < n + over; i++) { q = (Math.imul(q, 1664525) + 1013904223) >>> 0; const w = q / 2147483648 - 1; lo += (w - lo) * 0.5; raw[i] = w - lo; }
+  for (let i = 0; i < n; i++) {
+    const t = (i / SR) * 6.2832, a = i < over ? i / over : 1, w = raw[i] * a + (i < over ? raw[n + i] * (1 - a) : 0);
+    d[i] = (Math.sin(t * 73) * 0.5 + Math.sin(t * 146) * 0.3 + Math.sin(t * 219.5) * 0.12 + Math.sin(t * 292) * 0.08) * (0.9 + 0.1 * Math.sin(t * 1.5)) + w * 0.05 * (0.6 + 0.4 * Math.sin(t * 9));
+  }
+  return buf;
+}
+/** Two seconds of a compressor: three strokes, each a soft in-breath, a round thump and a short puff. */
+function chuffBuffer(c) {
+  const n = SR * LOOP_S, buf = c.createBuffer(1, n, SR), d = buf.getChannelData(0), step = Math.floor(n / 3);
+  let q = 0x2ab91f7, lo = 0, hi = 0;
+  const rnd = () => { q = (Math.imul(q, 1664525) + 1013904223) >>> 0; return q / 2147483648 - 1; };
+  for (let k = 0; k < 3; k++) {
+    const at = k * step;
+    for (let i = 0; i < SR * 0.24; i++) { const u = i / (SR * 0.24); lo += (rnd() - lo) * 0.25; d[at + i] += lo * 0.35 * Math.sin(u * Math.PI); }
+    const b0 = at + Math.floor(SR * 0.27);
+    for (let i = 0; i < SR * 0.26; i++) { const t = i / SR; hi += (rnd() - hi) * 0.42; d[b0 + i] += Math.sin(6.2832 * (92 - 90 * t) * t) * 0.6 * Math.exp(-t * 26) * Math.min(1, i / 40) + hi * 0.55 * Math.exp(-t * 17) * Math.min(1, t / 0.03); }
+  }
+  return buf;
+}
+class ModernSound {
+  constructor() { this.hum = new FlowLoop(humBuffer); this.chuff = new FlowLoop(chuffBuffer); this.st = { hum: 0, chuff: 0, rate: 0 }; }
+  tick(eng, view = null, saver = false) {
+    const h = DV.hum, hx = h > 0 ? DV.hx / h : 0, e = DV.chuff, ex = e > 0 ? DV.cx / e : 0, top = DV.top;
+    DV.hum = DV.hx = DV.chuff = DV.cx = DV.top = 0;
+    if (!eng || !eng.ready || eng.muted || !eng.sfxBus) { this.hum.stop(); this.chuff.stop(); return; }
+    const cx = view ? (view.x0 + view.x1) / 2 : 0, hw = view ? Math.max(1, (view.x1 - view.x0) / 2) : 1;
+    const panOf = (wx) => (view ? Math.max(-1, Math.min(1, (wx - cx) / hw)) * 0.7 : 0);
+    this.st.hum = saver ? 0 : humTarget(h); this.st.chuff = saver ? 0 : chuffTarget(e); this.st.rate = chuffRate(top);
+    this.hum.to(eng, this.st.hum, panOf(hx), 0); this.chuff.to(eng, this.st.chuff, panOf(ex), this.st.rate);
+  }
+}
+export const modernSound = new ModernSound();
 export const machineSound = new MachineSound();
