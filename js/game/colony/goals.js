@@ -146,7 +146,7 @@ function peace(s) {
 export const MEASURES = Object.freeze({
   years: (s) => Math.floor(dayOf(s.tick) / DAYS_PER_YEAR),
   pop: (s) => headCount(s),
-  born: (s) => lifetime(s, 'born'),
+  born: (s) => (familyRec(s).kids || []).length,   // children (the ledger's 'born' counts animals)
   wellfed: (s) => { const r = goalsRec(s); return r ? r.wfn | 0 : 0; },
   master: (s) => skilled(s, GOALS2.masterLvl),
   grand: (s) => skilled(s, GOALS2.grandLvl),

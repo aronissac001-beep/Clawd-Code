@@ -82,8 +82,9 @@ test('GOL progress is read from the hold\'s records', () => {
   const live = s.col.filter((c) => !c.hp.dead).length;
   assert.equal(G.measure(s, row('twenty_souls')), live);
   assert.equal(G.measure(s, row('first_child')), 0);
-  bump(s, 'born', 2); bump(s, 'masterworks', 1); bump(s, 'raidsRepelled', 3); bump(s, 'artifacts', 2);
-  assert.equal(G.measure(s, row('first_child')), 2);
+  bump(s, 'born', 2);
+  assert.equal(G.measure(s, row('first_child')), 0, 'a goat born in the pens is no child of the hold');
+  bump(s, 'masterworks', 1); bump(s, 'raidsRepelled', 3); bump(s, 'artifacts', 2);
   assert.equal(G.measure(s, row('first_masterwork')), 1);
   assert.equal(G.measure(s, row('ten_raids')), 3);
   assert.equal(G.measure(s, row('artifact_hall')), 2);
@@ -95,6 +96,7 @@ test('GOL progress is read from the hold\'s records', () => {
   assert.equal(G.measure(s, row('three_generations')), 1);
   fam.kids.push([900, s.tick, a.id, b.id, 2]);
   assert.equal(G.measure(s, row('three_generations')), 2);
+  assert.equal(G.measure(s, row('first_child')), 1);
   fam.kids.push([901, s.tick, 900, -1, 0]);
   assert.equal(G.measure(s, row('three_generations')), 3);
   // years from the day count
@@ -166,7 +168,7 @@ test('GOL pins: capped, the first pinned goal feeds the chip, a reached goal unp
   const chip = G.pinnedChip(s);
   assert.deepEqual([chip.id, chip.have, chip.n], ['first_child', 0, 1]);
   assert.equal(G.pinnedChip(s).id, 'first_child');
-  bump(s, 'born', 1);
+  ensureFamily(s).kids.push([900, s.tick, s.col[0].id, s.col[1].id, 0]);
   nextHour(s); const got = G.goalsSystem(s);
   assert.ok(got.includes('first_child'), 'pinned goals are checked every hour');
   assert.equal(G.isPinned(s, 'first_child'), false, 'unpinned once reached');
@@ -202,7 +204,7 @@ test('GOL save and reload mid-way continues identically', () => {
   const s = colony('GOL-save');
   step(s, TICKS_PER_HOUR * 20);
   assert.equal(applyCommand(s, { t: 'gol2', op: 'pin', id: 'into_stone' }).ok, true);
-  bump(s, 'born', 1);
+  ensureFamily(s).kids.push([900, s.tick, s.col[0].id, s.col[1].id, 0]);
   step(s, TICKS_PER_HOUR * 6);
   const s2 = loadBlobSync(saveBlobSync(s));
   assert.deepEqual(s2.colony.goals2, s.colony.goals2);
