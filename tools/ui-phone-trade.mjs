@@ -143,13 +143,13 @@ async function runVp(browser, srv, which, vp) {
   // T2: trade one prized item
   const before = await page.evaluate(visit);
   await tapSel(page, '[data-act=sell-plus][data-k=ore]');
-  const bal = await page.evaluate(() => { const e = document.querySelector('.ec-sheet:not([hidden]) .ec-trd-bal'); return e ? e.textContent : ''; });
+  const bal = await page.evaluate(() => { const e = document.querySelector('.ec-sheet:not([hidden]) [data-act=trade-offer]'); return e ? e.textContent : ''; });
   await screen('basket');
   await tapSel(page, '[data-act=trade-offer]');
   await page.waitForTimeout(300);
   const after = await page.evaluate(visit);
   const oreIn = (v) => (v ? v.stock.filter((e) => e.k === 'ore').reduce((n, e) => n + e.n, 0) : 0);
-  flow('T2', 'trade one prized item (ore): + then Offer', after && oreIn(after) === oreIn(before) + 1 && after.coins < before.coins && /Balance \+/.test(bal), `balance "${bal}"; ore ${oreIn(before)} -> ${oreIn(after)}; their coins ${before && before.coins} -> ${after && after.coins}`);
+  flow('T2', 'trade one prized item (ore): + then Offer', after && oreIn(after) === oreIn(before) + 1 && after.coins < before.coins && /you get \d/.test(bal), `button "${bal}"; ore ${oreIn(before)} -> ${oreIn(after)}; their coins ${before && before.coins} -> ${after && after.coins}`);
 
   // T3: haggle once
   if (!wide) await tapSel(page, '[data-act=tab-theirs]');
@@ -157,7 +157,7 @@ async function runVp(browser, srv, which, vp) {
   await page.waitForTimeout(300);
   const h3 = await page.evaluate(visit);
   const left = await page.evaluate(() => { const e = document.querySelector('.ec-sheet:not([hidden]) .ec-trd-left'); return e ? e.textContent : ''; });
-  flow('T3', 'haggle once: Ask 5%', h3 && Array.isArray(h3.haggle) && h3.haggle[0] === 1 && /Asks left: 2|will not haggle/.test(left), `haggle ${JSON.stringify(h3 && h3.haggle)}; "${left}"`);
+  flow('T3', 'haggle once: 5%', h3 && Array.isArray(h3.haggle) && h3.haggle[0] === 1 && /2 tries left|will not haggle/.test(left), `haggle ${JSON.stringify(h3 && h3.haggle)}; "${left}"`);
   await screen('haggle');
 
   // T4: bring goods to the depot
