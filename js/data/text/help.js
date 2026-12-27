@@ -155,7 +155,7 @@ export const WHATSNEW_TEXT = Object.freeze({
     current110: { title: 'Tap two things: the wire is laid', how: 'A hold that has run steam for long learns Electricity. Put a dynamo on a shaft, tap it, tap a machine, and it runs on current. Any shaft machine can take a motor. Too little current trips a breaker; one tap sets it again.' },
     cold110: { title: 'Cold stores, fields underground', how: 'A chiller in the wall of a store keeps food for months. An electric heater warms a room with no smoke. Under a grow lamp crops grow in caves and all winter, and a compressor keeps deep rooms fresh. Look in Build, Machines, Modern.' },
     desk110: { title: 'Rules, canisters and sparks', how: 'A control desk keeps rules: when this happens, do that. Pick a ready-made one. The Alchemist\'s bench fills canisters for machines, and a sprayer puts any mixture into a room: gas a corridor of raiders. An arc tower strikes foes by itself.' },
-    older110: { title: 'What older holds keep', how: 'Nothing you built needs current, and lights need none. Food kept at 0 to 4 C now lasts five times as long in every hold, ice houses too. A bill that keeps 2 of a thing counts every spare one, wherever it lies. No machine starts a fire.' },
+    older110: { title: 'What older holds keep', how: 'Nothing you built needs current, and lights need none. Food kept at 0 to 4 C now lasts five times as long in every hold, ice houses too. A bill that keeps 2 of a thing counts every spare one, wherever it lies. No new machine starts a fire by itself.' },
   }),
 });
 
