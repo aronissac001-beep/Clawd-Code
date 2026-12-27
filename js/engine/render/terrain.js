@@ -28,12 +28,12 @@ import { TILE, W, H, D, PLANE, zS, TER, ROOF, getBit } from '../../game/core/gri
 import { def, all, hasFlag } from '../../game/core/content.js';
 import { STONES, DEPOSITS } from '../../data/worldgen.js';
 import { PAL, KIN } from '../art/palette.js';
-import { seasonTile, seasonGround } from './weather.js';
+import { seasonGround, snowLying } from './weather.js';
 import { ATMOS } from './atmos.js';
 import { hash2 } from '../rng.js';
-import { snowEdge, unknownColour, unknownPattern, paintUnknown, paintFade, rockColour, floorColour, terrainColour } from '../art/ground.js';
+import { SNOW, LEAVES, groundSetOf, unknownColour, unknownPattern, paintUnknown, paintFade, rockColour, floorColour, terrainColour } from '../art/ground.js';
 // ---- v0.9 SEA (seasons you can see and feel) ----
-import { seasons2On, packOf } from '../../game/world/weather.js';
+import { seasons2On } from '../../game/world/weather.js';
 import { plantDef } from '../../game/world/defs.js';
 import { SEA2 } from '../../data/seasons2.js';
 import { bandOfLevel, voidColour, voidPattern, paintVoid, paintDim, paintLip, paintHatch, paintStair, paintRamp, dimmed } from '../art/vertical.js';
@@ -47,12 +47,17 @@ const T = TILE;
 const STONE_FALLBACK = KIN.rock.granite.top[1];
 const UNKNOWN_ROCK = KIN.rock.unknown.top[1];
 const FLOOR_LOOK = { f_planks: 'struct.f_planks', f_flag: 'struct.f_flag', f_smooth: 'floor.smooth', f_brick: 'struct.f_brick', f_carpet: 'struct.f_carpet', road: 'struct.road' };
-const PLAIN = [];   // surface terrain -> its flat colour (ground.js), filled with the tables
+const PLAIN = [];   // surface terrain -> its flat colour in the ground set and season being painted (ground.js)
+let plainOf = '';
+function plain(s) {
+  const k = groundSetOf(s) + SEASON;
+  if (plainOf !== k) { plainOf = k; for (let t = 0; t < 16; t++) PLAIN[t] = terrainColour(t, groundSetOf(s), SEASON); }
+  return PLAIN;
+}
 let TAB = null;
 /** The data-driven tile tables (stone body and floor colours, floor ids by layer id). Rebuilt after resetTileTables(). */
 export function tileTables() {
   if (TAB) return TAB;
-  for (let t = 0; t < 16; t++) PLAIN[t] = terrainColour(t);
   // rock on the map keeps a little of its stone's lit face, so the minimap still tells one stone from another
   const stone = STONES.map((n, k) => (n ? rockColour(k) : STONE_FALLBACK));
   const floorOf = STONES.map((n) => (n ? floorColour('floor.mined', n) : KIN.earth[1]));
@@ -80,13 +85,18 @@ export function setGroundArt(g) { GROUND = g || null; }
 const ART_INFO = { mat: 0, mask: 0, known: false, ore: 0, detail: true, id: null, rubble: false };
 
 const isRock = (t) => t === TER.ROCK;
+/** Sides (N 1, E 2, S 4, W 8), and corners between two blighted sides (NE 16, SE 32, SW 64, NW 128), of a blighted tile that meet clean ground. */
+function cleanBeside(L, x, y) {
+  const c = (dx, dy) => { const u = x + dx, v = y + dy; return u >= 0 && v >= 0 && u < W && v < H && !L.blight[v * W + u] && !isRock(L.terrain[v * W + u]); };
+  const n = c(0, -1), e = c(1, 0), s = c(0, 1), w = c(-1, 0);
+  return (n ? 1 : 0) | (e ? 2 : 0) | (s ? 4 : 0) | (w ? 8 : 0) | (!n && !e && c(1, -1) ? 16 : 0) | (!s && !e && c(1, 1) ? 32 : 0) | (!s && !w && c(-1, 1) ? 64 : 0) | (!n && !w && c(-1, -1) ? 128 : 0);
+}
 /** The open corners between two rock sides (NE 16, SE 32, SW 64, NW 128), so the lit edge of the rock turns every corner without a gap. */
 function cornersOf(ter, x, y, n, e, s, w) {
   const open = (dx, dy) => { const u = x + dx, v = y + dy; return u >= 0 && v >= 0 && u < W && v < H && !isRock(ter[v * W + u]); };
   return (!n && !e && open(1, -1) ? 16 : 0) | (!s && !e && open(1, 1) ? 32 : 0) | (!s && !w && open(-1, 1) ? 64 : 0) | (!n && !w && open(-1, -1) ? 128 : 0);
 }
-// neighbour offsets in snowEdge's bit order: N, E, S, W, NE, SE, SW, NW
-const NB_DX = [0, 1, 0, -1, 1, 1, -1, -1], NB_DY = [-1, 0, 1, 0, -1, 1, 1, -1];
+const NB_DX = [0, 1, 0, -1], NB_DY = [-1, 0, 1, 0];   // N, E, S, W
 // The season the chunks paint (0 Thaw .. 3 Deepcold; Stage 2 season palettes): TerrainLayer.setSeason
 // sets it before any bake or patch, so a patch always matches the bake around it.
 let SEASON = 0;
@@ -97,16 +107,17 @@ let WET = 0;
 export const WET_ON = 0.5, WET_OFF = 0.3;
 /** Set the look paintTerrain uses outside a layer (benches, contact sheets): season 0-3, wet 0 | 1. A layer resets it. */
 export function setPaintLook(season, wet, cover = -1) { SEASON = season | 0; WET = wet ? 1 : 0; COVER = cover | 0; }
-// v0.9 SEA: the snow cover the chunks paint while SEASONS2 is on (from the sim's snowpack, world/seasons2.js):
-// -1 the legacy look (snow exactly in Deepcold), 0 bare, 1 a patchy dusting (about 3 tiles in 5), 2 full cover.
-// Deepcold with no cover yet paints the Ashfall brown; Thaw keeps the snow until it has melted; Ashfall paints leaf
-// litter under grown trees. Static pixels baked into the chunks (Reduce motion and Battery saver need nothing more);
-// a change rebakes the held chunks in place one per frame, like the season.
+// v0.9 SEA: the snow the chunks paint while SEASONS2 is on (what lies by the sim's reckoning, weather.js snowLying):
+// -1 the legacy look (snow exactly in Deepcold), 0 bare, 1 patches (about 3 tiles in 5), 2 full cover.
+// Deepcold with no snow yet has dull grass; Thaw keeps the snow until it has melted; in Ashfall leaves lie under the
+// grown trees. Snow and leaves are grounds of their own (ground.js), so they end in the wavy edge every ground has.
+// Baked into the chunks (Reduce motion and Battery saver need nothing more); a change rebakes the held chunks in place
+// one per frame, like the season.
 let COVER = -1;
 /** The cover stage of a hold now (-1 while SEASONS2 is off). */
 export function coverNow(s) {
   if (!s || !seasons2On()) return -1;
-  const p = packOf(s);
+  const p = snowLying(s);
   return p >= SEA2.pack.deep ? 2 : p >= SEA2.pack.light ? 1 : 0;
 }
 /** A light cover lies in patches a few tiles wide (about 3 tiles in 5), not on every other tile like a chessboard. */
@@ -118,10 +129,7 @@ function dust(x, y) {
 }
 /** Is tile (x, y) under snow in the look being painted? */
 const snowAt = (x, y) => (COVER < 0 ? SEASON === 3 : COVER === 2 || (COVER === 1 && dust(x, y)));
-/** The season overlay look of a tile: 3 under snow, else the season (Deepcold without snow: the Ashfall brown). */
-const lookAt = (snowy) => (snowy ? 3 : COVER >= 0 && SEASON === 3 ? 2 : SEASON);
-const LITTER = [PAL.rust, PAL.ember1, PAL.gold, PAL.umber2];
-/** A grown tree on tile j or a side neighbour (the litter falls under it). */
+/** A grown leafy tree on tile (x, y) or beside it (its leaves lie under it in Ashfall). */
 function underTree(L, x, y) {
   if (!L.plant) return false;
   for (let d = -1; d < 4; d++) {
@@ -130,29 +138,25 @@ function underTree(L, x, y) {
     const j = ny * W + nx, c = L.plant[j];
     if (!c || L.growth[j] !== 255) continue;
     const pd = plantDef(c);
-    if (pd && pd.kind === 'tree') return true;
+    if (pd && pd.kind === 'tree' && !EVERGREEN.has(pd.id)) return true;
   }
   return false;
 }
-/** Ashfall leaf litter: 3-5 one-pixel leaves in the tile, placed by a hash (16 art px a tile). */
-function paintLitter(g, x, y, bx, by) {
-  const px = T / 16;
-  let hsh = (((x * 2654435761) ^ (y * 40503)) >>> 0);
-  const n = 3 + (hsh % 3);
-  for (let k = 0; k < n; k++) {
-    hsh = (Math.imul(hsh ^ (hsh >>> 15), 2246822507) + 0x9e3779b9) >>> 0;
-    g.fillStyle = LITTER[hsh & 3];
-    g.fillRect(bx + ((hsh >>> 4) & 15) * px, by + ((hsh >>> 8) & 15) * px, px * (1 + ((hsh >>> 12) & 1)), px);
-  }
+/** Dug ground under the open sky (a stripped hill) takes the snow as well. */
+const snowGround = (t) => seasonGround(t) || t === TER.ROUGH || t === TER.RUBBLE;
+/** What lies over the ground of tile (x, y) in the look being painted: SNOW, LEAVES or 0. */
+function lieAt(L, x, y) {
+  const i = y * W + x, t = L.terrain[i];
+  if (L.roof[i] !== ROOF.OPEN || L.floor[i] || !snowGround(t)) return 0;
+  if (snowAt(x, y)) return SNOW;
+  return SEASON === 2 && COVER >= 0 && t !== TER.TILLED && seasonGround(t) && underTree(L, x, y) ? LEAVES : 0;
 }
-/** Snow cover class of a tile for the Deepcold drift: 0 green (densest), 1 soil, 2 sand, 3 none (rock, water, floor, roofed). */
-function snowKind(L, j) {
-  const t = L.terrain[j];
-  if (L.roof[j] !== ROOF.OPEN || L.floor[j] || !seasonGround(t)) return 3;
-  if (COVER >= 0 && !snowAt(j % W, (j / W) | 0)) return 3;
-  return t === TER.SAND ? 2 : t === TER.DIRT || t === TER.RICH || t === TER.TILLED ? 1 : 0;
-}
-const SEASON_FLAT = [null, null, PAL.umber3, PAL.mist];
+/** Trees that keep their needles in Ashfall. */
+const EVERGREEN = new Set(['pine', 'yew', 'cedar']);
+let lieL = null;
+const lies = (x, y) => lieAt(lieL, x, y);
+/** The lies() of a level's layers for the painters, or null when nothing lies anywhere (bare spring and summer ground). */
+const liesOf = (L) => (SEASON === 2 || SEASON === 3 && COVER < 0 || COVER > 0 ? ((lieL = L), lies) : null);
 const isWater = (t) => t === TER.SHALLOW || t === TER.DEEP;
 
 /** Flat colour of one tile (the tile-colour texture and minimap). */
@@ -163,13 +167,11 @@ export function tileColour(s, pal, i) {
   const f = L.floor[i] && TAB.floor[L.floor[i]];
   if (f) return f.c;
   if (t === TER.ROCK) return L.roof[i] === ROOF.OPEN || getBit(L.known, i) ? TAB.stone[L.mat[i]] || STONE_FALLBACK : UNKNOWN_ROCK;
-  if (t === TER.ROUGH) return TAB.floorOf[L.mat[i]] || KIN.earth[1];
-  // the season shows on the tile-colour texture too (minimap, placeholder): snow, autumn grass
-  if (L.roof[i] === ROOF.OPEN && seasonGround(t)) {
-    const lk = COVER < 0 ? SEASON : lookAt(snowAt(i % W, (i / W) | 0));
-    if (lk === 3 || (lk === 2 && (t === TER.GRASS || t === TER.MEADOW))) return SEASON_FLAT[lk];
-  }
-  return PLAIN[t] || UNKNOWN_ROCK;
+  // the season shows on the tile-colour texture too (minimap, placeholder): snow, leaves, the tones of the grass
+  const lie = liesOf(L) ? lieAt(L, i % W, (i / W) | 0) : 0;
+  if (lie) return terrainColour(lie);
+  if (t === TER.ROUGH || t === TER.RUBBLE) return TAB.floorOf[L.mat[i]] || KIN.earth[1];
+  return plain(s)[t] || UNKNOWN_ROCK;
 }
 
 // ---- Levels (D > 1) ----
@@ -270,6 +272,7 @@ export function paintTerrain(g, s, pal, x0, y0, w, h, detail = true) {
   tileTables();
   const rough = TILE_ART.get('rough'), floorArt = TILE_ART.get('floor'), rockArt = TILE_ART.get('rock');
   g.globalAlpha = 1;
+  const over = liesOf(L);
   for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) {
     const i = y * W + x, t = L.terrain[i], bx = x * T, by = y * T;
     let done = false;
@@ -281,13 +284,14 @@ export function paintTerrain(g, s, pal, x0, y0, w, h, detail = true) {
         ART_INFO.ore = getBit(L.known, i) ? L.ore[i] : 0; ART_INFO.detail = detail;
         done = rockArt(g, x, y, ART_INFO);
       }
-    } else if (t === TER.ROUGH || t === TER.RUBBLE) {
+    } else if ((t === TER.ROUGH || t === TER.RUBBLE) && !(over && over(x, y))) {
       ART_INFO.mat = L.mat[i]; ART_INFO.rubble = t === TER.RUBBLE; ART_INFO.detail = detail;
       done = !!rough && rough(g, x, y, ART_INFO);
+      if (done && over && GROUND && L.roof[i] === ROOF.OPEN) GROUND.creep(g, s, x, y, SEASON * 4, over);
     } else if (GROUND) {
-      // W7.2 look: wet (open sky) and Thaw mud (open sky, no floor)
+      // W7.2 look: wet (open sky) and Thaw mud (open sky, no floor); the season shows under the open sky
       const open = L.roof[i] === ROOF.OPEN && !L.floor[i];
-      GROUND.surface(g, s, x, y, detail, open ? (WET ? 1 : 0) | (SEASON === 0 ? 2 : 0) : 0); done = true;
+      GROUND.surface(g, s, x, y, detail, open ? (WET ? 1 : 0) | (SEASON === 0 ? 2 : 0) | (SEASON * 4) : 0, over); done = true;
     }
     if (!done) { g.fillStyle = tileColour(s, pal, i); g.fillRect(bx, by, T, T); }
     const fl = L.floor[i] ? TAB.floor[L.floor[i]] : null;
@@ -297,27 +301,7 @@ export function paintTerrain(g, s, pal, x0, y0, w, h, detail = true) {
       const sh = (y > 0 && isRock(L.terrain[i - W]) ? 1 : 0) | (x < W - 1 && isRock(L.terrain[i + 1]) ? 2 : 0) | (x > 0 && isRock(L.terrain[i - 1]) ? 8 : 0);
       if (sh) GROUND.shadowN(g, x, y, sh);
     }
-    if (L.blight[i] && GROUND) GROUND.blight(g, x, y, L.blight[i]);
-    // season palettes (Stage 2): Highsun dries the green, Ashfall drops leaves, Deepcold snows on open ground
-    if ((SEASON || COVER > 0) && !fl && L.roof[i] === ROOF.OPEN) {
-      const sv = (x * 7 + y * 13) & 3, snowy = snowAt(x, y), lk = lookAt(snowy);
-      let sc = lk ? seasonTile(lk, sv, t) : null;
-      // v0.9 SEA: Ashfall leaf litter under grown trees (SEASONS2 only)
-      if (COVER >= 0 && SEASON === 2 && detail && seasonGround(t) && underTree(L, x, y)) { if (sc) g.drawImage(sc, bx, by, T, T); sc = null; paintLitter(g, x, y, bx, by); }
-      // W7.2: Deepcold drift on a thinner cover toward a denser neighbour (sides, and corners no side covers),
-      // composited with the cover into one cached canvas
-      if (detail && (snowy ? sc : COVER === 1 && seasonGround(t))) {   // (bare ground beside a patch takes its ragged edge too)
-        const k = snowKind(L, i);
-        let mask = 0;
-        if (k) for (let d = 0; d < 8; d++) {
-          const nx = x + NB_DX[d], ny = y + NB_DY[d];
-          if (nx >= 0 && ny >= 0 && nx < W && ny < H && snowKind(L, ny * W + nx) < k) mask |= 1 << d;
-        }
-        mask = (mask & 15) | (mask & 16 && !(mask & 3) ? 16 : 0) | (mask & 32 && !(mask & 6) ? 32 : 0) | (mask & 64 && !(mask & 12) ? 64 : 0) | (mask & 128 && !(mask & 9) ? 128 : 0);
-        if (mask) sc = snowEdge(mask, sc, `${sv}:${snowy ? k : 'b' + lk}`);
-      }
-      if (sc) g.drawImage(sc, bx, by, T, T);
-    }
+    if (L.blight[i] && GROUND) GROUND.blight(g, x, y, L.blight[i], cleanBeside(L, x, y));
   }
 }
 

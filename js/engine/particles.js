@@ -3,7 +3,7 @@
 //
 // Every particle is a baked pixel frame from the FX sheet (js/engine/art/fx.js) drawn with drawImage
 // at a whole native pixel: no path, arc, ellipse, gradient, filter or font call per frame. Fading is a
-// step to a thinner (dithered) frame, growth a step to a bigger one. Floating numbers are glyph frames
+// step to a thinner frame, growth a step to a bigger one. Floating numbers are glyph frames
 // of the same sheet. update() and draw() allocate nothing: the pool is fixed, the tint of a colour is
 // resolved once at spawn, and frame lookups are typed-array reads.
 //
@@ -142,7 +142,7 @@ export class Particles {
       const u = p.life / p.max, y = p.y - p.z;
       let f = -1, sq = 0;
       switch (p.k) {
-        case 1: { // puff: grows through three sizes, thins through three dithered alphas
+        case 1: { // puff: grows through three sizes, thins through three alphas
           const r = (p.size * (0.6 + u * 1.4)) / NPX;
           f = F.puff[(r < 2.75 ? 0 : r < 4.25 ? 1 : 2) * 3 + (u < 0.25 ? 0 : u < 0.6 ? 1 : 2)];
           break;

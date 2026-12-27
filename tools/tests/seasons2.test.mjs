@@ -15,7 +15,7 @@ import * as WX from '../../js/game/world/weather.js';
 import * as S2 from '../../js/game/world/seasons2.js';
 import { surgeStep, SURGE, setFluids2 } from '../../js/game/world/fluids.js';
 import { SEA2, FAIR } from '../../js/data/seasons2.js';
-import { PAL } from '../../js/engine/art/palette.js';
+import { terrainColour, SNOW } from '../../js/engine/art/ground.js';
 import { TerrainLayer, coverNow, setPaintLook, tileColour } from '../../js/engine/render/terrain.js';
 
 const HOUR = TICKS_PER_HOUR, DAY = TICKS_PER_DAY, SEASON = DAYS_PER_SEASON * DAY;
@@ -245,7 +245,7 @@ test('a light snow lies in patches, not on every other tile', () => {
   v.L = { terrain: new Uint8Array(PLANE).fill(TER.GRASS), roof: new Uint8Array(PLANE), floor: new Uint8Array(PLANE), mat: new Uint8Array(PLANE), known: new Uint8Array(PLANE), fog: new Uint8Array(PLANE).fill(255) };
   setPaintLook(3, 0, 1);
   try {
-    const white = (x, y) => tileColour(v, null, y * W32 + x) === PAL.mist;
+    const white = (x, y) => tileColour(v, null, y * W32 + x) === terrainColour(SNOW);
     let n = 0, same = 0, pairs = 0;
     for (let y = 0; y < 31; y++) for (let x = 0; x < 31; x++) { const a = white(x, y); n += a; same += (a === white(x + 1, y)) + (a === white(x, y + 1)); pairs += 2; }
     assert.ok(n > 961 * 0.4 && n < 961 * 0.8, `${n} of 961 tiles white`);

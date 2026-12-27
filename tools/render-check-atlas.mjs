@@ -7,13 +7,13 @@
 //   2. the 10 layers (Atlas ... Rock): each layer switch rebakes in < 30 ms;
 //   3. frame: a pan and pinch sweep from fit to 8x at each viewport draws in < 1.5 ms p95 (drawAtlas time);
 //   4. memory: atlas + one layer canvas <= 2 MB (the 6 MB row: atlas 1 MB, one layer 1 MB); 0 after release;
-//   5. every pixel of the atlas and of every layer is a palette colour; the same seed bakes the same pixels;
+//   5. every pixel of the atlas and of every layer is a colour of the palette or of the map's own land and water ramps; the same seed bakes the same pixels;
 //   6. borders, roads, site icons, the selection frame and the loupe draw without error (a synthetic settled world).
 // biomes:
 //   7. the contact sheet `?debug=1&scene=art` reports 0 errors, and the atlas art samples (every biome ground
 //      set, the glyphs, the site icons, the layer ramps, the cloud tile) mount on it without error;
 //   8. each of the 8 new ground sets repaints its terrains (every repainted tile differs from the default),
-//      every pixel is a palette colour, and holds with no world (or a biome of today) keep the default set.
+//      every ground tile is calm (close tones), and holds with no world (or a biome of today) keep the default set.
 // city (C7.8, `--scene=atlas,city`): 9. see the city section below.
 // Exit 0 pass, 1 fail, 2 browser unavailable. Screenshots and JSON go to tools/out/render/.
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -52,7 +52,10 @@ if (scenes.has('atlas')) {
   const res = await page.evaluate(async () => {
     const A = await import('/js/engine/render/atlas.js'), Art = await import('/js/engine/art/atlas.js'), P = await import('/js/engine/art/palette.js');
     const { buildRealm } = await import('/js/game/realm/gen.js');
-    const pal = new Set(Object.values(P.PAL).map((h) => { const [r, g, b] = P.rgbOf(h); return (r << 16) | (g << 8) | b; }));
+    // the colours the map may use: the palette, its Kindled twins (glyphs), the biome ramps and water, the layer stops in shade
+    const { KPAL } = await import('/js/engine/art/kindled.js');
+    const own = [...Object.values(P.PAL), ...Object.values(KPAL), ...Art.ATLAS_WATER, ...Object.values(Art.ATLAS_BIOME).flatMap((b) => b.r), ...Object.values(P.PAL).map(Art.duskOf)];
+    const pal = new Set(own.map((h) => { const [r, g, b] = P.rgbOf(h); return (r << 16) | (g << 8) | b; }));
     const scan = (cv) => {
       const d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data; let bad = 0, h = 0x811c9dc5, first = null;
       for (let o = 0; o < d.length; o += 4) {
@@ -200,7 +203,8 @@ if (scenes.has('city')) {
   for (const vp of vps) {
     const { ctx, page, errs } = await pageAt(vp);
     const res = await page.evaluate(async (vp) => {
-      const A = await import('/js/engine/render/atlas.js'), P = await import('/js/engine/art/palette.js'), C = await import('/js/game/city/record.js');
+      const A = await import('/js/engine/render/atlas.js'), Art = await import('/js/engine/art/atlas.js'), P = await import('/js/engine/art/palette.js'), C = await import('/js/game/city/record.js');
+      const { KPAL } = await import('/js/engine/art/kindled.js');
       const { buildRealm } = await import('/js/game/realm/gen.js');
       document.body.style.margin = '0';
       const cv = document.createElement('canvas'); cv.width = vp.w * vp.dpr; cv.height = vp.h * vp.dpr; cv.style.width = vp.w + 'px'; cv.style.height = vp.h + 'px'; cv.style.display = 'block';
@@ -222,7 +226,7 @@ if (scenes.has('city')) {
       const hosts = [{ rx: hx + 6, ry: hy - 2, kind: 'host' }, { rx: hx - 5, ry: hy + 3, kind: 'host' }, { rx: hx + 3, ry: hy, kind: 'host' }, { rx: hx, ry: hy - 7, kind: 'host' }];
       const marks = A.cityMarks(rec, { hosts: [...hosts, { rx: 1, ry: 1, kind: 'home' }] });
       const bare = A.cityMarks(null, { hosts });
-      const pal = new Set(Object.values(P.PAL).map((h) => { const [r, gg, b] = P.rgbOf(h); return (r << 16) | (gg << 8) | b; }));
+      const pal = new Set([...Object.values(P.PAL), ...Object.values(KPAL), ...Art.ATLAS_WATER, ...Object.values(Art.ATLAS_BIOME).flatMap((b) => b.r)].map((h) => { const [r, gg, b] = P.rgbOf(h); return (r << 16) | (gg << 8) | b; }));
       const scan = () => { const d = g.getImageData(0, 0, cv.width, cv.height).data; let bad = 0, first = null; for (let o = 0; o < d.length; o += 4) { const v = (d[o] << 16) | (d[o + 1] << 8) | d[o + 2]; if (d[o + 3] !== 255 || !pal.has(v)) { bad++; if (!first) first = `${(o / 4) % cv.width},${Math.floor(o / 4 / cv.width)}=${d[o]},${d[o + 1]},${d[o + 2]}`; } } return { bad, first }; };
       const fit = Math.min(vp.w, vp.h) / n, frame = () => new Promise(requestAnimationFrame);
       const viewAt = (z, cx = hx + 1, cy = hy + 0.5) => ({ ox: vp.w / 2 - (cx + 0.5) * z, oy: vp.h / 2 - (cy + 0.5) * z, scale: z, w: vp.w, h: vp.h, dpr: vp.dpr });
@@ -282,7 +286,7 @@ if (scenes.has('biomes')) {
       const r = window.__ecArt || {};
       const art = { ready: !!r.ready, errors: (r.errors || ['no report']).slice(0, 5), drawn: r.drawn, keys: r.keys };
       const Art = await import('/js/engine/art/atlas.js'), Gd = await import('/js/engine/art/ground.js'), P = await import('/js/engine/art/palette.js');
-      const pal = new Set(Object.values(P.PAL).map((h) => { const [a, b, c] = P.rgbOf(h); return (a << 16) | (b << 8) | c; }));
+      const lum = (r, g, b) => { const f = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b) + 0.05; };
       // mount the atlas art samples on the sheet (the section D adds to sheet.js; mounted here if absent)
       let mounted = 0, mountErr = null, onSheet = !!document.querySelector('[data-atlas-art]');
       if (!onSheet) {
@@ -293,7 +297,7 @@ if (scenes.has('biomes')) {
           document.body.prepend(sec); document.body.style.display = 'block'; window.scrollTo(0, 0);
         } catch (e) { mountErr = String(e && e.message); }
       }
-      // every ground set: palette only, repainted tiles differ from the default tiles
+      // every ground set is calm (nine of ten px of a tile lie close to its body colour), and repainted tiles differ from the default tiles
       const tile = (set, t, v) => {
         const fake = { L: { terrain: new Uint8Array(4096 * 4) }, realm: set === 'default' ? null : { embark: { biome: set } } };
         fake.L.terrain.fill(t);
@@ -301,21 +305,23 @@ if (scenes.has('biomes')) {
         Gd.paintSurfaceTile(g2, fake, 1 + v, 1, false);
         return g2.getImageData(0, 0, 16, 16).data;
       };
-      const sets = {}, badPal = [];
+      const sets = {}, loudSet = [];
       for (const set of Gd.GROUND_SET_IDS) {
         const ts = set === 'default' ? [1, 2, 3, 4, 5, 6, 12] : Gd.groundSetTerrains(set);
         let differ = 0;
         for (const t of ts) for (let v = 0; v < 4; v++) {
           const a = tile(set, t, v), b = tile('default', t, v);
-          let same = true;
-          for (let o = 0; o < a.length; o += 4) { if (a[o] !== b[o] || a[o + 1] !== b[o + 1] || a[o + 2] !== b[o + 2]) same = false; if (a[o + 3] && !pal.has((a[o] << 16) | (a[o + 1] << 8) | a[o + 2])) badPal.push(`${set}/${t}`); }
+          let same = true, loud = 0;
+          const body = lum(...P.rgbOf(Gd.terrainColour(t, set)));
+          for (let o = 0; o < a.length; o += 4) { if (a[o] !== b[o] || a[o + 1] !== b[o + 1] || a[o + 2] !== b[o + 2]) same = false; const l = lum(a[o], a[o + 1], a[o + 2]); if (Math.max(l, body) / Math.min(l, body) > 1.45) loud++; }
+          if (loud > 26) loudSet.push(`${set}/${t}: ${loud} px`);
           if (!same) differ++;
         }
         sets[set] = { terrains: ts.length, differ, tiles: ts.length * 4 };
       }
       const legacy = [Gd.groundSetOf({}), Gd.groundSetOf({ realm: null }), Gd.groundSetOf({ realm: { embark: { biome: 'greenvale' } } }), Gd.groundSetOf({ realm: { embark: { biome: 'ashlands' } } })];
       const byIndex = Gd.groundSetOf({ realm: { embark: { biome: 6 } } });
-      return { art, mounted, mountErr, onSheet, sets, badPal: [...new Set(badPal)].slice(0, 6), legacy, byIndex };
+      return { art, mounted, mountErr, onSheet, sets, loudSet: [...new Set(loudSet)].slice(0, 6), legacy, byIndex };
     });
     const tag = `${vp.w}x${vp.h}@${vp.dpr}`;
     // the screenshot: the samples alone on a plain page (the sheet's own layout covers the body)
@@ -327,7 +333,7 @@ if (scenes.has('biomes')) {
     add(`atlas art samples on the sheet at ${tag}`, !res.mountErr && (res.onSheet || res.mounted >= 9 + 3), res.onSheet ? 'in sheet.js' : `mounted ${res.mounted} figures (sheet.js section pending)${res.mountErr ? ' error ' + res.mountErr : ''}`);
     const newSets = Object.entries(res.sets).filter(([k]) => k !== 'default');
     add(`8 new ground sets repaint their terrains at ${tag}`, newSets.length === 8 && newSets.every(([, s]) => s.terrains >= 3 && s.differ === s.tiles), newSets.map(([k, s]) => `${k} ${s.differ}/${s.tiles}`).join(', '));
-    add(`ground set pixels are palette colours at ${tag}`, res.badPal.length === 0, res.badPal.join(', ') || 'all');
+    add(`ground set tiles are calm at ${tag}`, res.loudSet.length === 0, res.loudSet.join(', ') || 'all');
     add(`holds with no world or a biome of today keep the default set at ${tag}`, res.legacy.every((x) => x === 'default') && res.byIndex === 'fen', `${res.legacy.join(', ')}; biome index 6 -> ${res.byIndex}`);
     add(`no console errors (biomes ${tag})`, errs.length === 0, errs.slice(0, 3).join(' | ') || 'none');
     await ctx.close();

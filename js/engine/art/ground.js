@@ -6,7 +6,7 @@
 // tilled rows, ice, lava, and water (a bank, broken foam and a few glints that move, drawn per frame).
 // Kindled: every ground takes three close tones from one quiet noise that runs on across tiles (field), nothing is
 // dithered, and soft terrains creep over their lower neighbours in a wavy fringe with rounded corners. Wet ground is a
-// step darker, and Thaw mud on soil (paintSurfaceTile look bits).
+// step darker, and Thaw has mud on soil (paintSurfaceTile look bits).
 //
 // Every tile is a cached 16 x 16 canvas (pixel.js tileCanvas) drawn with one drawImage per layer,
 // strictly inside its own square (a clipped 3 x 3 patch repaint matches a full bake). Variants come
@@ -18,13 +18,16 @@
 //   paintMinedFloor(g, tx, ty, mat, detail, rubble?)     TER.ROUGH / TER.RUBBLE, by the stone it was cut from
 //   paintFloorTile(g, key, tx, ty, mat, detail)          'struct.f_planks' | 'struct.f_flag' | 'floor.smooth'
 //   paintPileMark(g, tx, ty, mat)                        the scuffed ground under a stone pile
-//   paintSurfaceTile(g, s, tx, ty, detail, look?)        any non-rock, non-mined terrain tile with its fringes
-//                                                         (look: 1 wet, 2 Thaw mud; W7.2 ground transitions)
-//   snowEdge(mask, src?, key?)                           Deepcold drift toward a neighbour with denser snow (W7.2)
+//   paintSurfaceTile(g, s, tx, ty, detail, look?, lies?) any non-rock, non-mined terrain tile with its fringes
+//                                                         (look: 1 wet, 2 Thaw mud, + 4 x season; W7.2 ground transitions)
+//   paintCreep(g, s, tx, ty, look, lies)                 only what creeps onto a tile painted elsewhere (snow on a dug hill)
+//   SNOW, LEAVES                                         what may lie over the ground: grounds of the painter's own, with
+//                                                         their own fringes; lies(x, y) tells which lies on a tile (0: none)
 //   paintShadowN(g, tx, ty) / paintBlight(g, tx, ty, v)  overlays (rock to the north; blight)
 //   paintShimmer(g, tx, ty, frame)                       water shimmer (per frame, frame 0 | 1)
+//   paintRipple / paintFoam / paintMagma / paintCrust    the fluid layer's water and magma tiles (render/fluids.js, per frame)
 //   paintGround(g, key, tx, ty, opt)                     any ground / floor key by name (the contact sheet)
-//   rockColour(mat, known) / floorColour(key, mat) / terrainColour(t, set?)   flat colours (tile-colour texture, minimap)
+//   rockColour(mat, known) / floorColour(key, mat) / terrainColour(t, set?, season?)   flat colours (tile-colour texture, minimap)
 //   groundSetOf(s) / GROUND_SET_IDS / groundSetTerrains(set)   W2.5 biome ground sets (fen, moor, taiga, tundra,
 //                                                         saltflat, redscar, shore, highcrag; 'default' for the rest)
 
@@ -66,31 +69,43 @@ export function floorColour(key, mat = 3) {
   if (key === 'floor.smooth') return smoothLook(n)[2];
   return earthLook(n)[1];
 }
-/** Flat colour of a surface terrain id (the tile-colour texture); set: a biome ground set id (groundSetOf(s)). */
-export function terrainColour(t, set) {
-  const row = set && SETS[set] ? SETS[set][t] : null;
+/** Flat colour of a surface terrain id (the tile-colour texture); set: a biome ground set id (groundSetOf(s)); season 0-3. */
+export function terrainColour(t, set = 'default', season = 0) {
+  const { row } = groundLook(t, seasonSet(set, season));
   return row ? row[1] : (SURF[t] || SURF[TER.VOID]).base;
 }
 
 // ---- Kindled: soft tones without a grid -----------------------------------------------------------------
-// The ground takes its tone from one quiet noise that repeats every 4 tiles (64 px), so a tone patch runs on from one
-// tile to the next and no tile shows its edge. A tile is a slice of it: cell = (tx & 3) | (ty & 3) << 2.
-const cellOf = (tx, ty) => (tx & 3) | ((ty & 3) << 2);
+// The ground takes its tone from one quiet noise that runs on from tile to tile, so no tile shows its edge. It repeats
+// every 8 tiles (128 px), and a tile is a slice of it: cell = its place in that square.
+const SPAN = 8, PX = SPAN * 16;
+const cellOf = (tx, ty) => (tx & 7) | ((ty & 7) << 3);
 const lat = (x, y, seed) => { let h = (x * 374761393 + y * 668265263 + seed * 1442695041) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 const ease = (f) => f * f * (3 - 2 * f);
-/** Value noise 0-1 at (x, y) on a lattice of sx by sy px, repeating every 64 px. */
+/** Value noise 0-1 at (x, y) on a lattice of sx by sy px, repeating every PX px. */
 function vn(x, y, sx, sy, seed) {
-  const nx = 64 / sx, ny = 64 / sy, u = Math.floor(x / sx), v = Math.floor(y / sy), fx = ease(x / sx - u), fy = ease(y / sy - v);
+  const nx = PX / sx, ny = PX / sy, u = Math.floor(x / sx), v = Math.floor(y / sy), fx = ease(x / sx - u), fy = ease(y / sy - v);
   const u0 = ((u % nx) + nx) % nx, u1 = (u0 + 1) % nx, v0 = ((v % ny) + ny) % ny, v1 = (v0 + 1) % ny;
   const a = lat(u0, v0, seed), b = lat(u1, v0, seed), c = lat(u0, v1, seed), d = lat(u1, v1, seed);
   return (a + (b - a) * fx) * (1 - fy) + (c + (d - c) * fx) * fy;
 }
+const NOISE = new Map();
+/** The whole square of one ground's noise (built once per seed): PX by PX values 0-1. */
+function noiseOf(seed, flat) {
+  const k = flat ? -seed : seed; let n = NOISE.get(k);
+  if (!n) {
+    n = new Float32Array(PX * PX);
+    for (let y = 0; y < PX; y++) for (let x = 0; x < PX; x++) n[y * PX + x] = flat ? vn(x, y, 16, 4, seed) * 0.7 + vn(x, y, 8, 4, seed + 9) * 0.3 : vn(x, y, 16, 16, seed) * 0.62 + vn(x, y, 8, 8, seed + 9) * 0.38;
+    NOISE.set(k, n);
+  }
+  return n;
+}
 /** Fill rows y0..y1 of a tile with three close tones [shade, body, light] of the noise. flat: long low patches (water). */
 function field(p, cell, tones, seed, flat = false, y0 = 0, y1 = 16, lo = 0.37, hi = 0.64) {
-  const ox = (cell & 3) * 16, oy = (cell >> 2) * 16;
+  const ox = (cell & 7) * 16, oy = (cell >> 3) * 16, N = noiseOf(seed, flat);
   p.rect(0, y0, 16, y1 - y0, tones[1]);
   for (let y = y0; y < y1; y++) for (let x = 0; x < 16; x++) {
-    const n = flat ? vn(x + ox, y + oy, 16, 4, seed) * 0.7 + vn(x + ox, y + oy, 8, 4, seed + 9) * 0.3 : vn(x + ox, y + oy, 16, 16, seed) * 0.62 + vn(x + ox, y + oy, 8, 8, seed + 9) * 0.38;
+    const n = N[(y + oy) * PX + x + ox];
     if (n < lo) p.px(x, y, tones[0]); else if (n > hi) p.px(x, y, tones[2]);
   }
 }
@@ -100,7 +115,7 @@ function field(p, cell, tones, seed, flat = false, y0 = 0, y1 = 16, lo = 0.37, h
 // viewer is a face of coursed stone 8 px high (the same height as a built wall's, so the two join).
 // mask: open sides N 1, E 2, S 4, W 8, and the open corners between two rock sides NE 16, SE 32, SW 64, NW 128.
 // The tops of all stones lie close together (their rim, face and marks tell them apart), so a seam between two stones does not cut the dark mass into squares.
-const ROCK_TOP = ['#27253a', '#3a3447', '#453e50'], RL = new Map();
+const ROCK_TOP = ['#2d2a3e', '#3a3447', '#433c4e'], RL = new Map();
 const rockLook = (name) => { let r = RL.get(name); if (!r) { const s = KIN.rock[name] || KIN.rock.granite; RL.set(name, (r = { top: name === 'unknown' ? s.top : s.top.map((c, k) => mix(c, ROCK_TOP[k], 0.65)), face: s.face, rim: s.rim })); } return r; };
 function rockCanvas(name, mask, cell, v) { return tileCanvas(`r:${name}:${mask}:${cell}:${v}`, (p) => drawRock(p, name, mask, cell, v)); }
 function drawRock(p, name, mask, cell, v) {
@@ -126,13 +141,13 @@ const UNK = new Map();
 const unknownTones = (band) => { let r = UNK.get(band.id); if (!r) UNK.set(band.id, (r = KIN.rock.unknown.top.map((c) => mix(c, band.tint, 0.08)))); return r; };
 export function unknownColour(band) { return unknownTones(band)[1]; }
 export function paintUnknown(g, tx, ty, band) { const cell = cellOf(tx, ty); put(g, tileCanvas(`unk:${band.id}:${cell}`, (p) => field(p, cell, unknownTones(band), 401)), tx, ty); }
-/** The same as a pattern of 4 x 4 tiles for the parts of a level nobody has seen at all. */
+/** The same as a pattern of 8 x 8 tiles for the parts of a level nobody has seen at all. */
 export function unknownPattern(g, band) {
   const k = 'p' + band.id; let v = UNK.get(k);
   if (!v) {
-    const c = document.createElement('canvas'); c.width = c.height = T * 4;
+    const c = document.createElement('canvas'); c.width = c.height = T * SPAN;
     const cg = c.getContext('2d'); cg.imageSmoothingEnabled = false;
-    for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) paintUnknown(cg, x, y, band);
+    for (let y = 0; y < SPAN; y++) for (let x = 0; x < SPAN; x++) paintUnknown(cg, x, y, band);
     UNK.set(k, (v = g.createPattern(c, 'repeat')));
   }
   return v;
@@ -335,18 +350,21 @@ const sf = (t, base, pri) => { SURF[t] = { base, pri }; };
 sf(TER.VOID, KIN.rock.unknown.top[1], 0); sf(TER.GRASS, KIN.grass[1], 8); sf(TER.MEADOW, KIN.meadow[1], 7); sf(TER.DIRT, KIN.dirt[1], 5);
 sf(TER.SAND, KIN.sand[1], 3); sf(TER.RICH, KIN.rich[1], 6); sf(TER.MARSH, KIN.marsh[1], 4); sf(TER.SHALLOW, KIN.shallow[1], 2);
 sf(TER.DEEP, KIN.deep[1], 1); sf(TER.ROCK, KIN.rock.granite.top[1], 0); sf(TER.ROUGH, KIN.earth[1], 0); sf(TER.RUBBLE, KIN.earth[1], 0);
-sf(TER.MOSS, KIN.moss[1], 7); sf(TER.TILLED, KIN.tilled[1], 0); sf(TER.ICE, KIN.ice[1], 0); sf(TER.LAVA, PAL.ember1, 0);
+sf(TER.MOSS, KIN.moss[1], 7); sf(TER.TILLED, KIN.tilled[1], 0); sf(TER.ICE, KIN.ice[1], 2); sf(TER.LAVA, PAL.ember1, 0);
+// what may lie over the natural ground: grounds of the painter's own (no terrain id of the world), so a snowfield or the
+// leaves under a wood end in the same wavy edge as any other ground
+export const LEAVES = 29, SNOW = 30;
+sf(LEAVES, KIN.litter[1], 9); sf(SNOW, KIN.snow[1], 10);
 const isWater = (t) => t === TER.SHALLOW || t === TER.DEEP;
 
 const TONES = [];
-for (const [t, r] of [[TER.GRASS, KIN.grass], [TER.MEADOW, KIN.meadow], [TER.DIRT, KIN.dirt], [TER.SAND, KIN.sand], [TER.RICH, KIN.rich], [TER.MARSH, KIN.marsh], [TER.MOSS, KIN.moss], [TER.TILLED, KIN.tilled], [TER.ICE, KIN.ice], [TER.SHALLOW, KIN.shallow], [TER.DEEP, KIN.deep]]) TONES[t] = r;
-/** The quiet ground itself: slice v (0-15) of the noise in three close tones. */
-function drawSurface(p, t, v) {
-  const r = TONES[t];
+for (const [t, r] of [[TER.GRASS, KIN.grass], [TER.MEADOW, KIN.meadow], [TER.DIRT, KIN.dirt], [TER.SAND, KIN.sand], [TER.RICH, KIN.rich], [TER.MARSH, KIN.marsh], [TER.MOSS, KIN.moss], [TER.TILLED, KIN.tilled], [TER.ICE, KIN.ice], [TER.SHALLOW, KIN.shallow], [TER.DEEP, KIN.deep], [LEAVES, KIN.litter], [SNOW, KIN.snow]]) TONES[t] = r;
+/** The quiet ground itself: slice v (0-63) of the noise in three close tones r. */
+function drawSurface(p, t, v, r = TONES[t]) {
   if (t === TER.LAVA) { field(p, v, [PAL.ember0, PAL.ember1, PAL.orange], 77, false, 0, 16, 0.42, 0.6); return; }
   if (!r) { p.rect(0, 0, 16, 16, KIN.rock.unknown.top[1]); return; }
   field(p, v, r, t * 31, isWater(t));
-  if (t !== TER.ICE) { const R = rng(t, v, 91), n = isWater(t) ? 8 : 20; for (let k = 0; k < n; k++) p.px(ri(R, 16), ri(R, 16), k % 4 ? mix(r[1], r[0], isWater(t) ? 0.6 : 0.9) : mix(r[1], r[3], isWater(t) ? 0.3 : 0.45)); }
+  if (t !== TER.ICE && t !== SNOW) { const R = rng(t, v, 91), n = isWater(t) ? 8 : 20; for (let k = 0; k < n; k++) p.px(ri(R, 16), ri(R, 16), k % 4 ? mix(r[1], r[0], isWater(t) ? 0.6 : 0.9) : mix(r[1], r[3], isWater(t) ? 0.3 : 0.45)); }
   if (t === TER.TILLED) for (let k = 0; k < 4; k++) { p.hl(0, k * 4, 16, r[2]); p.hl(0, k * 4 + 3, 16, r[0]); }
 }
 // What grows or lies on it: a small mark on some tiles only (share of the tiles, painter), so open ground stays calm.
@@ -363,7 +381,13 @@ DECO[TER.SHALLOW] = [0.2, (p, R, r) => { const x = 1 + ri(R, 6), y = 3 + ri(R, 1
 DECO[TER.DEEP] = [0.16, (p, R, r) => { const x = 1 + ri(R, 6), y = 3 + ri(R, 10); p.hl(x, y, 6, mix(r[2], r[3], 0.35)); }];
 DECO[TER.ICE] = [0.3, (p, R, r) => { const x = 2 + ri(R, 4), y = 4 + ri(R, 5); p.hl(x, y, 5, r[3]); p.px(x + 5, y + 1, r[3]); p.hl(x + 6, y + 2, 3, r[3]); }];
 DECO[TER.LAVA] = [0.4, (p, R) => { const x = 2 + ri(R, 8), y = 3 + ri(R, 9); p.hl(x, y, 4, PAL.gold); p.hl(x + 1, y + 1, 2, PAL.flame); }];
-const decoCanvas = (t, k, set) => tileCanvas(`d:${set === 'default' ? '' : set + ':'}${t}:${k}`, (p) => DECO[t][1](p, rng(t, k, 17), tonesOf(t, set), k));
+// snow: tips of the dry grass under it here and there, else a low drift
+DECO[SNOW] = [0.2, (p, R, r, k) => { const x = 2 + ri(R, 7), y = 4 + ri(R, 8); if (k & 1) { p.hl(x + 1, y, 6, r[3]); p.hl(x, y + 1, 8, r[0]); } else { for (const [dx, h] of [[0, 2], [2, 3], [4, 2]]) p.vl(x + dx, y - h, h, '#8b8a63'); p.hl(x, y, 5, r[0]); } }];
+const leaf = (p, x, y, c, d) => { p.hl(x, y, 2, c); p.px(x + 1, y + 1, d); };
+DECO[LEAVES] = [0.75, (p, R, r) => { for (const [dx, dy] of [[1, 2], [9, 5], [4, 11]]) leaf(p, dx + ri(R, 4), dy + ri(R, 3), ri(R, 3) ? r[3] : '#b5613a', r[0]); }];
+const decoCanvas = (t, k, set) => tileCanvas(`d:${groundLook(t, set).key}${t}:${k}`, (p) => DECO[t][1](p, rng(t, k, 17), tonesOf(t, set), k));
+/** One or two leaves blown out over the open green (Ashfall). */
+const strayCanvas = (k) => tileCanvas(`d:stray:${k}`, (p) => { const R = rng(k, 5, 23); for (let n = 0; n < 1 + (k & 1); n++) leaf(p, 1 + ri(R, 12), 2 + ri(R, 11), k & 2 ? KIN.litter[3] : '#b5613a', KIN.litter[0]); });
 // ---- Biome ground sets (W2.5, EMBERCROWN-WORLD.md 7.2 item 4) ---------------------------------------------
 // A hold founded in a world region paints its surface with the region biome's set: the palette id of
 // js/data/realm/biomes.js read from s.realm.embark.biome (3.6). The 4 biomes of today (greenvale, elderwood,
@@ -387,8 +411,30 @@ const SETS = {
   shore: { [TER.SAND]: ['#c09e78', '#cdab82', '#d8b78d', '#ead3a9'], [TER.GRASS]: ['#a99263', '#b59e6b', '#c0a974', '#74924f'], [TER.MARSH]: ['#3e5a48', '#45624c', '#4e6b50', '#9aa468'] },
   highcrag: { [TER.GRASS]: ['#5f7f4b', '#698a4f', '#749455', '#a3ad66'], [TER.MEADOW]: ['#6a8a50', '#759555', '#80a05b', '#b49ccb'], [TER.DIRT]: ['#62606d', '#6d6b77', '#787682', '#918f99'] },
 };
+// The seasons move the greens of whatever set the hold has a little: Highsun dries them, Ashfall turns them tawny, and
+// Deepcold before the snow leaves them dull. season -> { terrain id -> [colour, share] }; Thaw is the plain look.
+const DRY = '#a8964a', TAWNY = '#96713a', DULL = '#75705c';
+const SEASON_TINT = [null,
+  { [TER.GRASS]: [DRY, 0.2], [TER.MEADOW]: [DRY, 0.24], [TER.MOSS]: [DRY, 0.08], [TER.MARSH]: [DRY, 0.1] },
+  { [TER.GRASS]: [TAWNY, 0.34], [TER.MEADOW]: [TAWNY, 0.42], [TER.MOSS]: [TAWNY, 0.18], [TER.MARSH]: [TAWNY, 0.24] },
+  { [TER.GRASS]: [DULL, 0.46], [TER.MEADOW]: [DULL, 0.5], [TER.MOSS]: [DULL, 0.3], [TER.MARSH]: [DULL, 0.36], [TER.DIRT]: [DULL, 0.16], [TER.RICH]: [DULL, 0.14], [TER.SAND]: [DULL, 0.16] },
+];
+/** A ground set as it looks in a season: 'fen' in Ashfall is 'fen~2'. */
+const seasonSet = (set, season) => (season ? `${set}~${season}` : set);
+const LOOK0 = { key: '', row: null }, GLOOK = new Map();
+/** How terrain t looks in a (season's) set: the part of its cache key, and its own tones where it does not keep the default's. */
+function groundLook(t, set) {
+  if (set === 'default') return LOOK0;
+  const id = set + ':' + t; let r = GLOOK.get(id);
+  if (r) return r;
+  const [base, se] = set.split('~'), own = SETS[base] && SETS[base][t], tint = se && SEASON_TINT[se][t];
+  if (tint && TONES[t]) r = { key: set + ':', row: (own || TONES[t]).map((c) => mix(c, tint[0], tint[1])) };
+  else r = own ? { key: base + ':', row: own } : LOOK0;
+  GLOOK.set(id, r);
+  return r;
+}
 /** The four tones of terrain t in a ground set. */
-const tonesOf = (t, set) => (set !== 'default' && SETS[set] && SETS[set][t]) || TONES[t] || KIN.earth;
+const tonesOf = (t, set) => groundLook(t, set).row || TONES[t] || KIN.earth;
 /** The ground set ids (the default first): the contact sheet and render-check --scene=biomes draw them all. */
 export const GROUND_SET_IDS = Object.freeze(['default', ...Object.keys(SETS)]);
 /** The terrains a set repaints (in TER order). */
@@ -404,12 +450,11 @@ export function groundSetOf(s) {
 /** Install the realm biome table (index -> palette id) so a numeric s.realm.embark.biome resolves; art/atlas.js calls it. */
 export function setBiomePalettes(list) { BIOME_PAL = list ? list.map((r) => r.palette) : null; }
 const surfCanvas = (t, v, set = 'default', wet = false, mud = 0) => {
+  const { key, row } = groundLook(t, set);
   // W7.2: Thaw mud is baked into its own surface variant (one drawImage per tile, as a dry tile)
-  if (mud) return tileCanvas(`${set === 'default' ? '' : set + ':'}m${mud}:${wet ? 1 : 0}:${t}:${v}`, (p, g) => { g.drawImage(surfCanvas(t, v, set, wet), 0, 0); g.drawImage(mudCanvas(mud - 1), 0, 0); });
-  if (wet) return tileCanvas(`${set === 'default' ? '' : set + ':'}w:${t}:${v}`, (p, g) => wetten(g, surfCanvas(t, v, set)));
-  const row = set !== 'default' && SETS[set] ? SETS[set][t] : null;
-  if (!row) return tileCanvas(`s:${t}:${v}`, (p) => drawSurface(p, t, v));
-  return tileCanvas(`s:${set}:${t}:${v}`, (p) => field(p, v, row, t * 31));
+  if (mud) return tileCanvas(`${key}m${mud}:${wet ? 1 : 0}:${t}:${v}`, (p, g) => { g.drawImage(surfCanvas(t, v, set, wet), 0, 0); g.drawImage(mudCanvas(mud - 1), 0, 0); });
+  if (wet) return tileCanvas(`${key}w:${t}:${v}`, (p, g) => wetten(g, surfCanvas(t, v, set)));
+  return tileCanvas(`${key}s:${t}:${v}`, (p) => drawSurface(p, t, v, row || undefined));
 };
 
 // ---- Ground transitions (W7.2, EMBERCROWN-WORLD.md 7.2 item 10) -----------------------------------------------
@@ -423,7 +468,7 @@ const EPT = new Uint16Array(256);
 for (let t = 0; t < SURF.length; t++) if (SURF[t] && SURF[t].pri) EPT[t] = SURF[t].pri * 32 + t;
 const EP = (t) => EPT[t];
 const WET_GROUND = new Uint8Array(32);
-for (const t of [TER.GRASS, TER.MEADOW, TER.DIRT, TER.RICH, TER.MARSH, TER.MOSS, TER.SAND, TER.TILLED]) WET_GROUND[t] = 1;
+for (const t of [TER.GRASS, TER.MEADOW, TER.DIRT, TER.RICH, TER.MARSH, TER.MOSS, TER.SAND, TER.TILLED, LEAVES]) WET_GROUND[t] = 1;
 const MUD_SOIL = new Uint8Array(32);
 MUD_SOIL[TER.DIRT] = 4; MUD_SOIL[TER.RICH] = 4; MUD_SOIL[TER.TILLED] = 3; MUD_SOIL[TER.GRASS] = 1; MUD_SOIL[TER.MEADOW] = 1; MUD_SOIL[TER.MARSH] = 3;
 /** Paint src into g as wet ground: every pixel a step darker and cooler (baked once per tile canvas). */
@@ -433,11 +478,11 @@ function wetten(g, src) {
   for (let o = 0; o < d.length; o += 4) { d[o] = d[o] * 0.78; d[o + 1] = d[o + 1] * 0.82; d[o + 2] = d[o + 2] * 0.92; }
   g.putImageData(img, 0, 0);
 }
-// How deep a fringe reaches at px c along the world edge: a slow wave that repeats every 64 px, so it runs on from tile
-// to tile. kind 0: land over land, 1: land over water, 2: shallow water over deep.
-const REACH = [[2, 5.6], [2, 5.2], [3, 6.5]];
-const depthAt = (c, seed, kind) => REACH[kind][0] + ((vn(((c % 64) + 64) % 64, 3, 8, 8, seed + 600) * REACH[kind][1]) | 0);
-const kindOf = (t, water) => (water ? 1 : isWater(t) ? 2 : 0);
+// How deep a fringe reaches at px c along the world edge: a slow wave that repeats with the noise, so it runs on from tile
+// to tile. kind 0: land over land, 1: land over water, 2: shallow water over deep, 3: ice over water.
+const REACH = [[2, 5.6], [2, 5.2], [3, 6.5], [2, 5.2]];
+const depthAt = (c, seed, kind) => REACH[kind][0] + ((vn(((c % PX) + PX) % PX, 3, 8, 8, seed + 600) * REACH[kind][1]) | 0);
+const kindOf = (t, water) => (water ? (t === TER.ICE ? 3 : 1) : isWater(t) ? 2 : 0);
 const SHADES = [0.4, 0.28, 0.17, 0.09, 0.04].map((a) => shadeOf(a));
 function shadeOf(a) { const [r, g, b] = rgbOf(KIN.shade); return `rgba(${r},${g},${b},${a})`; }
 
@@ -446,9 +491,9 @@ function shadeOf(a) { const [r, g, b] = rgbOf(KIN.shade); return `rgba(${r},${g}
  * edge; over water the line is a bank of earth (two px high where we see its face, one elsewhere) with broken foam.
  */
 function fringeCanvas(t, side, cell, water, set = 'default', wet = false) {
-  const sk = set !== 'default' && SETS[set] && SETS[set][t] ? `${set}:` : '', kind = kindOf(t, water);
+  const sk = groundLook(t, set).key, kind = kindOf(t, water);
   return tileCanvas(`fr:${sk}${t}:${side}:${cell}:${kind}${wet ? ':w' : ''}`, (p, g) => {
-    const along = side & 1 ? (cell >> 2) * 16 : (cell & 3) * 16, depth = [];
+    const along = side & 1 ? (cell >> 3) * 16 : (cell & 7) * 16, depth = [];
     for (let i = 0; i < 16; i++) depth.push(depthAt(along + i, side, kind));
     const dot = (i, k, c) => { if (k > 15) return; if (side === 0) p.px(i, k, c); else if (side === 2) p.px(i, 15 - k, c); else if (side === 3) p.px(k, i, c); else p.px(15 - k, i, c); };
     for (let i = 0; i < 16; i++) for (let k = 0; k < depth[i]; k++) dot(i, k, '#000000');
@@ -463,12 +508,13 @@ function fringeCanvas(t, side, cell, water, set = 'default', wet = false) {
 function edgeOf(t, kind, face, c, d, put1, set) {
   if (kind === 2) return;
   if (kind === 0) { put1(d - 1, tonesOf(t, set)[0]); put1(d, SHADES[2]); return; }
-  const b = KIN.bank, foam = vn(c % 64, 9, 4, 8, 650) > 0.42;
+  if (kind === 3) { put1(d - 1, KIN.ice[3]); put1(d, KIN.ice[0]); put1(d + 1, KIN.deep[0]); return; }   // a pale rim, and the dark water under it
+  const b = KIN.bank, foam = vn(c % PX, 9, 4, 8, 650) > 0.42;
   if (face) { put1(d, b[1]); put1(d + 1, b[0]); put1(d + 2, b[3]); put1(d + 3, foam ? b[2] : b[3]); } else { put1(d, b[0]); put1(d + 1, foam ? b[2] : b[3]); }
 }
 /** Terrain `t` creeping in at corner c (0 NE, 1 SE, 2 SW, 3 NW) from a diagonal neighbour: a quarter round that meets the two fringes beside it (rx, ry). */
 function cornerCanvas(t, c, cell, rx, ry, water, set = 'default', wet = false) {
-  const sk = set !== 'default' && SETS[set] && SETS[set][t] ? `${set}:` : '', kind = kindOf(t, water);
+  const sk = groundLook(t, set).key, kind = kindOf(t, water);
   return tileCanvas(`frc:${sk}${t}:${c}:${cell}:${rx}:${ry}:${kind}${wet ? ':w' : ''}`, (p, g) => {
     const east = c < 2, south = c === 1 || c === 2, X = (dx) => (east ? 15 - dx : dx), Y = (dy) => (south ? 15 - dy : dy);
     const inside = (dx, dy, m) => ((dx + 0.5) / (rx + m)) ** 2 + ((dy + 0.5) / (ry + m)) ** 2 <= 1;
@@ -480,14 +526,14 @@ function cornerCanvas(t, c, cell, rx, ry, water, set = 'default', wet = false) {
     if (kind === 2) return;
     for (let dy = 0; dy < 14; dy++) for (let dx = 0; dx < 14; dx++) {
       if (inside(dx, dy, 0.3)) { if (kind === 0 && !inside(dx, dy, -0.7)) p.px(X(dx), Y(dy), tonesOf(t, set)[0]); continue; }
-      if (kind === 0) { if (inside(dx, dy, 1.3)) p.px(X(dx), Y(dy), SHADES[2]); } else if (inside(dx, dy, 1.3)) p.px(X(dx), Y(dy), KIN.bank[south ? 0 : 1]); else if (inside(dx, dy, 2.3)) p.px(X(dx), Y(dy), KIN.bank[south ? 2 : 0]); else if (!south && inside(dx, dy, 3.3)) p.px(X(dx), Y(dy), KIN.bank[2]);
+      if (kind === 0) { if (inside(dx, dy, 1.3)) p.px(X(dx), Y(dy), SHADES[2]); } else if (kind === 3) { if (inside(dx, dy, 1.3)) p.px(X(dx), Y(dy), KIN.ice[0]); else if (inside(dx, dy, 2.3)) p.px(X(dx), Y(dy), KIN.deep[0]); } else if (inside(dx, dy, 1.3)) p.px(X(dx), Y(dy), KIN.bank[south ? 0 : 1]); else if (inside(dx, dy, 2.3)) p.px(X(dx), Y(dy), KIN.bank[south ? 2 : 0]); else if (!south && inside(dx, dy, 3.3)) p.px(X(dx), Y(dy), KIN.bank[2]);
     }
   });
 }
 /** Where two fringes of land meet at corner c (depths rx from the side, ry from top or bottom): the land rounds the corner off instead of leaving a square one. */
-const ROUND = [6, 7, 9];
+const ROUND = [6, 7, 9, 7];
 function bayCanvas(t, c, cell, rx, ry, water, set = 'default', wet = false) {
-  const sk = set !== 'default' && SETS[set] && SETS[set][t] ? `${set}:` : '', kind = kindOf(t, water);
+  const sk = groundLook(t, set).key, kind = kindOf(t, water);
   return tileCanvas(`bay:${sk}${t}:${c}:${cell}:${rx}:${ry}:${kind}${wet ? ':w' : ''}`, (p, g) => {
     const east = c < 2, south = c === 1 || c === 2, X = (dx) => (east ? 15 - dx : dx), Y = (dy) => (south ? 15 - dy : dy), R = ROUND[kind], MX = Math.min(16, rx + R), MY = Math.min(16, ry + R);
     // how far a px lies past the shore: > 0 land, else open
@@ -501,7 +547,7 @@ function bayCanvas(t, c, cell, rx, ry, water, set = 'default', wet = false) {
     for (let dy = ry; dy < MY; dy++) for (let dx = rx; dx < MX; dx++) {
       const d = past(dx, dy);
       if (kind === 0) { if (d > 0 && d <= 1) p.px(X(dx), Y(dy), tonesOf(t, set)[0]); else if (d <= 0 && d > -1) p.px(X(dx), Y(dy), SHADES[2]); continue; }
-      const b = KIN.bank, k = south ? [b[0], b[2]] : [b[1], b[0], b[3], b[2]], n = d > 0 ? -1 : Math.floor(-d);
+      const b = KIN.bank, k = kind === 3 ? [KIN.ice[0], KIN.deep[0]] : south ? [b[0], b[2]] : [b[1], b[0], b[3], b[2]], n = d > 0 ? -1 : Math.floor(-d);
       if (n >= 0 && n < k.length) p.px(X(dx), Y(dy), k[n]);
     }
   });
@@ -509,62 +555,47 @@ function bayCanvas(t, c, cell, rx, ry, water, set = 'default', wet = false) {
 /** The bank where water meets a floor, rock or dug ground (side as the fringe; those never creep). */
 function bankCanvas(side, cell) {
   return tileCanvas(`bnk:${side}:${cell}`, (p) => {
-    const along = side & 1 ? (cell >> 2) * 16 : (cell & 3) * 16;
+    const along = side & 1 ? (cell >> 3) * 16 : (cell & 7) * 16;
     for (let i = 0; i < 16; i++) edgeOf(0, 1, side === 0, along + i, 0, (k, c) => { if (side === 0) p.px(i, k, c); else if (side === 2) p.px(i, 15 - k, c); else if (side === 3) p.px(k, i, c); else p.px(15 - k, i, c); });
   });
 }
-/** Thaw mud on soil: a ragged dark patch with a wet glint (4 shapes). */
+/** Thaw mud on soil: the ground goes soft and dark in a low patch, with a wet gleam (4 shapes). */
 function mudCanvas(k) {
   return tileCanvas(`mud:${k}`, (p) => {
-    const R = rng(k, 0, 311), cx = 4 + ri(R, 8), cy = 4 + ri(R, 8), rx = 2.5 + R() * 2.5, ry = 1.8 + R() * 1.6;
+    const R = rng(k, 0, 311), cx = 6 + ri(R, 4), cy = 6 + ri(R, 4), rx = 4 + R() * 1.6, ry = 2.2 + R() * 1.2;
     for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
       const e = ((x + 0.5 - cx) / rx) ** 2 + ((y + 0.5 - cy) / ry) ** 2;
-      if (e <= 0.8) p.px(x, y, KIN.rich[0]);
-      else if (e <= 1.4) p.px(x, y, KIN.rich[1]);
+      if (e <= 1) p.px(x, y, 'rgba(66,46,40,0.5)'); else if (e <= 1.5) p.px(x, y, 'rgba(66,46,40,0.24)');
     }
-    p.hl(Math.round(cx - rx / 2), Math.round(cy) - 1, 3, KIN.shallow[0]);
+    p.hl(cx - 2, cy - 1, 3, 'rgba(178,205,209,0.3)');
   });
 }
-/**
- * Deepcold drift (W7.2): extra snow on a thinner-covered tile toward the sides and corners in mask where the
- * neighbour's cover is denser (bits 1 N, 2 E, 4 S, 8 W, 16 NE, 32 SE, 64 SW, 128 NW), so the two covers meet in a
- * graded band instead of a seam. Hashed per-pixel noise (not the Bayer grid), as the snow cover itself.
- * snowEdge(mask, src, key): src (a cover canvas, cached under key) with the drift over it.
- */
-export function snowEdge(mask, src = null, key = '') {
-  // with src (the snow cover canvas, cached under key): the cover and its drift in one canvas (one drawImage)
-  if (src) return tileCanvas(`snc:${key}:${mask}`, (p, g) => { g.drawImage(src, 0, 0); g.drawImage(snowEdge(mask), 0, 0); });
-  return tileCanvas(`sne:${mask}`, (p) => {
-    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
-      let d = 9;
-      if (mask & 1) d = Math.min(d, y); if (mask & 2) d = Math.min(d, 15 - x);
-      if (mask & 4) d = Math.min(d, 15 - y); if (mask & 8) d = Math.min(d, x);
-      if (mask & 16) d = Math.min(d, Math.max(15 - x, y)); if (mask & 32) d = Math.min(d, Math.max(15 - x, 15 - y));
-      if (mask & 64) d = Math.min(d, Math.max(x, 15 - y)); if (mask & 128) d = Math.min(d, Math.max(x, y));
-      if (d > 3) continue;
-      const n = (hash2(x * 17 + mask, y * 31, 401) * 256) | 0;
-      if (n < 200 - d * 50) p.px(x, y, n < 40 ? PAL.mist : PAL.bone);
-    }
-  });
-}
-
 /**
  * Paint one surface tile (any terrain but natural rock and mined floor) with the fringes of its
  * higher neighbours (edges, then uncovered corners). s: the colony (reads s.L.terrain only).
- * look: bit 1 wet ground (one ramp step darker), bit 2 Thaw mud on soil; 0 (the default) is dry.
+ * look: bit 1 wet ground (one ramp step darker), bit 2 Thaw mud on soil, + 4 x season (0-3); 0 (the default) is dry Thaw.
+ * lies(x, y): SNOW or LEAVES where one lies over the ground of that tile, else 0; null: nothing lies anywhere.
  */
-export function paintSurfaceTile(g, s, tx, ty, detail = true, look = 0) {
-  const L = s.L, i = ty * W + tx, t = L.terrain[i];
-  const cell = cellOf(tx, ty), set = groundSetOf(s), wet = (look & 1) === 1 && WET_GROUND[t] === 1;
+export function paintSurfaceTile(g, s, tx, ty, detail = true, look = 0, lies = null) {
+  const over = lies ? lies(tx, ty) : 0, t = over || s.L.terrain[ty * W + tx], se = look >> 2;
+  const cell = cellOf(tx, ty), set = seasonSet(groundSetOf(s), se), wet = (look & 1) === 1 && WET_GROUND[t] === 1;
   let mud = 0;
   if ((look & 2) && MUD_SOIL[t]) { const h = hash2(tx, ty, 307); if (h * 24 < MUD_SOIL[t]) mud = 1 + ((h * 256) & 3); }
   put(g, surfCanvas(SURF[t] ? t : TER.VOID, cell, set, wet, mud), tx, ty);
   if (!detail) return;
   if (DECO[t]) { const h = hash2(tx, ty, 333); if (h < DECO[t][0]) put(g, decoCanvas(t, ((h * 4096) | 0) & 7, set), tx, ty); }
-  const me = EP(t);
+  if (se === 2 && (t === TER.GRASS || t === TER.MEADOW || t === TER.MOSS)) { const h = hash2(tx, ty, 371); if (h < 0.14) put(g, strayCanvas(((h * 4096) | 0) & 7), tx, ty); }
+  creep(g, s, tx, ty, t, cell, set, look, lies);
+}
+/** What creeps onto a tile that is painted elsewhere (dug ground under the open sky): only what lies over the ground does. */
+export function paintCreep(g, s, tx, ty, look, lies) { creep(g, s, tx, ty, s.L.terrain[ty * W + tx], cellOf(tx, ty), seasonSet(groundSetOf(s), look >> 2), look, lies); }
+/** The fringes of the higher neighbours of a tile of ground t. */
+function creep(g, s, tx, ty, t, cell, set, look, lies) {
+  const me = EP(t) || (lies ? EP(LEAVES) : 0);   // tilled rows, dug ground and lava take no fringe but the snow's
   if (!me) return;
-  const wat = isWater(t), T0 = L.terrain, wl = look & 1;
-  const n = ty > 0 ? T0[i - W] : -1, e = tx < W - 1 ? T0[i + 1] : -1, so = ty < H - 1 ? T0[i + W] : -1, w = tx > 0 ? T0[i - 1] : -1;
+  const wat = isWater(t), T0 = s.L.terrain, wl = look & 1;
+  const at = (x, y) => (lies && lies(x, y)) || T0[y * W + x];
+  const n = ty > 0 ? at(tx, ty - 1) : -1, e = tx < W - 1 ? at(tx + 1, ty) : -1, so = ty < H - 1 ? at(tx, ty + 1) : -1, w = tx > 0 ? at(tx - 1, ty) : -1;
   const pn = n < 0 ? 0 : EP(n), pe = e < 0 ? 0 : EP(e), ps = so < 0 ? 0 : EP(so), pw = w < 0 ? 0 : EP(w);
   const side = (u, pu, d) => {
     if (pu > me) put(g, fringeCanvas(u, d, cell, wat && !isWater(u), set, wl && WET_GROUND[u] === 1), tx, ty);
@@ -583,7 +614,7 @@ export function paintSurfaceTile(g, s, tx, ty, detail = true, look = 0) {
   for (let c = 0; c < 4; c++) {
     const dx = c < 2 ? 1 : -1, dy = c === 1 || c === 2 ? 1 : -1, nx = tx + dx, ny = ty + dy;
     if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
-    const u = T0[ny * W + nx], pu = EP(u);
+    const u = at(nx, ny), pu = EP(u);
     if (pu <= me || (dy < 0 ? pn : ps) >= pu || (dx > 0 ? pe : pw) >= pu) continue;
     if (wat && !isWater(u) && ((dy < 0 ? pn : ps) > me || (dx > 0 ? pe : pw) > me)) continue;   // a shore stands between
     const water = wat && !isWater(u), k = kindOf(u, water);
@@ -601,10 +632,22 @@ export function paintShadowN(g, tx, ty, mask = 1) {
     }
   }), tx, ty);
 }
-/** Blight tint: a violet veil (v = the blight layer value, 0-255). */
-export function paintBlight(g, tx, ty, v) {
+/** Blight: a violet veil (v = the blight layer value, 0-255). edge: sides and corners whose neighbour is clean (N 1, E 2, S 4,
+ *  W 8, NE 16, SE 32, SW 64, NW 128): there the veil ends in a wavy, softening edge. */
+export function paintBlight(g, tx, ty, v, edge = 0) {
   const lv = v > 300 ? 3 : v > 120 ? 2 : 1, cell = cellOf(tx, ty);
-  put(g, tileCanvas(`bl:${lv}:${cell}`, (p) => { const a = 0.1 + lv * 0.09, c = (k) => `rgba(66,34,86,${k})`; field(p, cell, [c(a + 0.08), c(a), c(a - 0.05)], 501); }), tx, ty);
+  put(g, tileCanvas(`bl:${lv}:${cell}:${edge}`, (p) => {
+    const a = 0.14 + lv * 0.09, ox = (cell & 7) * 16, oy = (cell >> 3) * 16, N = noiseOf(501, false);
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+      let d = 16;
+      const w = depthAt(ox + x, 5, 0), h = depthAt(oy + y, 6, 0);
+      if (edge & 1) d = Math.min(d, y - w); if (edge & 4) d = Math.min(d, 15 - y - w); if (edge & 8) d = Math.min(d, x - h); if (edge & 2) d = Math.min(d, 15 - x - h);
+      if (edge & 16) d = Math.min(d, Math.hypot(15 - x, y) - 5); if (edge & 32) d = Math.min(d, Math.hypot(15 - x, 15 - y) - 5); if (edge & 64) d = Math.min(d, Math.hypot(x, 15 - y) - 5); if (edge & 128) d = Math.min(d, Math.hypot(x, y) - 5);
+      if (d < 0) continue;
+      const n = N[(y + oy) * PX + x + ox], k = (d < 1 ? 0.35 : d < 3 ? 0.7 : 1) * (n < 0.37 ? a + 0.05 : a);
+      p.px(x, y, `rgba(66,34,86,${k.toFixed(3)})`);
+    }
+  }), tx, ty);
 }
 /** Water shimmer (drawn per frame over visible water): frame 0 or 1. */
 export function paintShimmer(g, tx, ty, frame) {
@@ -616,6 +659,32 @@ export function paintShimmer(g, tx, ty, frame) {
   if (hit) { put(g, hit, tx, ty); return; }
   put(g, tileCanvas(key, (p) => { const x = 2 + v * 2, y = 4 + ((v * 5) % 9), c = KIN.shallow[3]; if (k === 1) { p.hl(x, y, 6, c); p.hl(x + 3, y + 1, 5, mix(c, KIN.shallow[1], 0.5)); } else p.hl(x + (k ? 5 : 0), y, 3, mix(c, KIN.shallow[1], 0.35)); }), tx, ty);
 }
+
+// ---- Water and magma of the fluid layer (render/fluids.js draws them every frame, from baked slices of the same quiet noise) ---
+// The bakes are functions of their own, so a frame that finds its tile makes no closure.
+const have = (g, key, tx, ty) => { const c = tilePeek(key); if (c) put(g, c, tx, ty); return !!c; };
+/** Px k in from side d of a tile (0 N, 1 E, 2 S, 3 W), i along it. */
+const rimPx = (p, d, i, k, c) => { if (d === 0) p.px(i, k, c); else if (d === 2) p.px(i, 15 - k, c); else if (d === 3) p.px(k, i, c); else p.px(15 - k, i, c); };
+const bakeRipple = (key, cell) => tileCanvas(key, (p) => {
+  const N = noiseOf(TER.DEEP * 31, true);
+  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const n = N[(y + (cell >> 3) * 16) * PX + x + (cell & 7) * 16]; if (n < 0.37) p.px(x, y, 'rgba(16,32,54,0.22)'); else if (n > 0.66) p.px(x, y, 'rgba(120,176,190,0.16)'); }
+});
+const bakeFoam = (key, d, along) => tileCanvas(key, (p) => {
+  for (let i = 0; i < 16; i++) { const c = along * 16 + i; rimPx(p, d, i, depthAt(c, 7 + d, 0) >> 1, vn(c, 9, 4, 8, 650) > 0.4 ? 'rgba(188,209,211,0.6)' : 'rgba(188,209,211,0.2)'); }
+});
+const MAGMA = [['#8f3420', '#b8481f', '#dc6a26'], ['#b8461e', '#de6c25', '#f39a3a'], ['#d4601f', '#f08a30', '#fbb950']];
+const bakeMagma = (key, cell, band, pulse) => tileCanvas(key, (p) => field(p, cell, MAGMA[band], 77, false, 0, 16, 0.4 - pulse * 0.02, 0.6 - pulse * 0.03));
+const bakeCrust = (key, d, along) => tileCanvas(key, (p) => {
+  for (let i = 0; i < 16; i++) { const w = 1 + (depthAt(along * 16 + i, 11 + d, 0) >> 1); for (let k = 0; k <= w; k++) rimPx(p, d, i, k, k === w ? '#8f3420' : '#4a2224'); }
+});
+/** Low light and dark ripples over a water tile (the colour and depth are the caller's fill). */
+export function paintRipple(g, tx, ty) { const c = cellOf(tx, ty), key = skey('fl:rip', c); if (!have(g, key, tx, ty)) put(g, bakeRipple(key, c), tx, ty); }
+/** The broken line of foam where the water of a tile ends at dry ground on side d (0 N, 1 E, 2 S, 3 W). */
+export function paintFoam(g, tx, ty, d) { const a = d & 1 ? ty & 7 : tx & 7, key = skey('fl:foam', d * 8 + a); if (!have(g, key, tx, ty)) put(g, bakeFoam(key, d, a), tx, ty); }
+/** Magma: slow bright veins in a darker skin. band 0-2 (shallow .. deep), pulse 0-2 (the veins breathe). */
+export function paintMagma(g, tx, ty, band, pulse) { const c = cellOf(tx, ty), key = skey('fl:mag', (band * 3 + pulse) * 64 + c); if (!have(g, key, tx, ty)) put(g, bakeMagma(key, c, band, pulse), tx, ty); }
+/** The cooled crust where the magma of a tile ends on side d. */
+export function paintCrust(g, tx, ty, d) { const a = d & 1 ? ty & 7 : tx & 7, key = skey('fl:cru', d * 8 + a); if (!have(g, key, tx, ty)) put(g, bakeCrust(key, d, a), tx, ty); }
 
 // ---- The painters C's terrain layer calls ---------------------------------------------------------------------
 /** Natural rock, seen from the south (3/4 view). mask: open sides (N 1, E 2, S 4, W 8). */

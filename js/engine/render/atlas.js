@@ -22,14 +22,14 @@
 //   regionAt(at, view, x, y) / regionRect(at, rx, ry)   picking (CSS px -> region) and a region's source rect (thumbnails)
 //   atlasBytes(at) / releaseAtlas(at)      held canvas bytes (atlas + layer: 2 MB at 64 x 64); release when the screen closes
 //
-// Baking rules (docs/ART-STYLE.md 12): every pixel is a palette colour; the hillshade is lit from the top left
-// and walks the biome's 4-step ramp with a Bayer dither between steps; region edges are ragged (a 2 px hashed
-// warp) so biomes and coasts read as land, not squares; coasts get a dithered shallow band and a foam line;
+// Baking rules (docs/ART-STYLE.md 12): the land wears the colours of the drawn ground (art/atlas.js), a layer its palette
+// stops; the hillshade is lit from the top left and walks the biome's 4-step ramp in clean bands (no dither); region edges
+// wander on a soft noise, so biomes and coasts read as land, not squares; coasts get a shallow band and a broken foam line;
 // rivers are 1-3 px lines by class from region centre to the downstream centre with a hashed bend; glyphs
 // are 8 x 8; civ borders are dotted tinctures; site icons are drawn per frame at a whole-pixel scale, in rank
 // order on a coarse grid so they never pile up at fit zoom (W7.5).
-import { PAL, BAYER4, rgbOf } from '../art/palette.js';
-import { ATLAS_BIOME, GLYPHS, TINCTURES, ATLAS_LAYERS, layerDef, siteIcon, cloudTile, CLOUD_ALPHA, cityMark, CITY_ROAD_ART, CITY_ART } from '../art/atlas.js';
+import { PAL, rgbOf } from '../art/palette.js';
+import { ATLAS_BIOME, ATLAS_WATER, duskOf, GLYPHS, TINCTURES, ATLAS_LAYERS, layerDef, siteIcon, cloudTile, CLOUD_ALPHA, cityMark, CITY_ROAD_ART, CITY_ART } from '../art/atlas.js';
 import { REALM_BIOMES } from '../../data/realm/biomes.js';
 
 const FLOW_DIR = 7, FLOW_CLS = 0x18, FLOW_LAKE = 0x20;
@@ -43,11 +43,17 @@ function u32(hex) {
   return v;
 }
 const ih = (a, b, k) => { let h = (Math.imul(a, 374761393) ^ Math.imul(b, 668265263) ^ Math.imul(k, 1442695041)) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return (h ^ (h >>> 16)) >>> 0; };
-const dith = (x, y, lv) => BAYER4[((y & 3) << 2) | (x & 3)] < lv;
-/** The dither level (0-16) of a fraction between two ramp steps, steep around 0.5: most pixels are solid and only
- * a narrow band is dithered, so no large area turns into a checker (docs/ART-STYLE.md 4). */
-const stp = (f) => { const v = ((f - 0.5) * 3 + 0.5) * 16; return v < 0 ? 0 : v > 16 ? 16 : v | 0; };
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+
+/** The soft noise a region's edge wanders on: 128 x 128 values of -1 .. 1, repeating (lattice of 8 px and of 4 px). */
+let WARP = null;
+function warp() {
+  if (WARP) return WARP;
+  WARP = new Float32Array(16384);
+  const at = (x, y, s) => { const m = 128 / s, u = Math.floor(x / s), v = Math.floor(y / s), fx = x / s - u, fy = y / s - v, h = (a, b) => (ih(a % m, b % m, 77 + s) & 1023) / 511.5 - 1; return (h(u, v) * (1 - fx) + h(u + 1, v) * fx) * (1 - fy) + (h(u, v + 1) * (1 - fx) + h(u + 1, v + 1) * fx) * fy; };
+  for (let y = 0; y < 128; y++) for (let x = 0; x < 128; x++) WARP[y * 128 + x] = at(x, y, 8) * 0.65 + at(x, y, 4) * 0.35;
+  return WARP;
+}
 
 /** Pixels per region: 8 up to 64 x 64 (a 512 x 512 atlas), 5 at 96 x 96 (480 x 480): always under 1 MB. */
 export const pprOf = (n) => (n <= 64 ? 8 : Math.floor(512 / n));
@@ -76,33 +82,28 @@ function landColour(realm, def) {
   const f = realm.fields;
   if (def.kind === 'atlas') {
     const ramps = REALM_BIOMES.map((b) => (ATLAS_BIOME[b.id] || ATLAS_BIOME.greenvale).r.map(u32));
-    return (i, x, y, lv) => { const r = ramps[f.biome[i]] || ramps[2]; let k = lv | 0; if (dith(x, y, stp(lv - k))) k++; return r[k > 3 ? 3 : k]; };
+    return (i, lv) => (ramps[f.biome[i]] || ramps[2])[(lv + 0.5) | 0];
   }
-  const stops = def.stops.map((s) => u32(PAL[s])), m = stops.length, a = f[def.field], ink = u32(PAL.ink);
+  const stops = def.stops.map((s) => u32(PAL[s])), dusk = def.stops.map((s) => u32(duskOf(PAL[s]))), m = stops.length, a = f[def.field]; // dusk: the slopes away from the light
   if (def.kind === 'cat') {
-    const none = u32(PAL[def.none || def.stops[0]]);
-    return (i, x, y, lv) => { const v = a[i]; const c = def.none ? (v ? stops[(v - 1) % m] : none) : stops[v % m]; return lv < 0.9 && dith(x, y, 4) ? ink : c; };
+    const none = u32(PAL[def.none || def.stops[0]]), dim = u32(duskOf(PAL[def.none || def.stops[0]]));
+    return (i, lv) => { const v = a[i], r = lv < 1 ? dusk : stops; return def.none ? (v ? r[(v - 1) % m] : lv < 1 ? dim : none) : r[v % m]; };
   }
   const lo = def.land ? realm.seaLevel : def.range[0], span = Math.max(1, def.range[1] - lo);
-  return (i, x, y, lv) => {
-    const t = clamp((a[i] - lo) / span, 0, 1) * (m - 1);
-    let k = t | 0; if (dith(x, y, stp(t - k))) k++;
-    return lv < 0.9 && dith(x, y, 3) ? ink : stops[k >= m ? m - 1 : k];
-  };
+  return (i, lv) => (lv < 1 ? dusk : stops)[(clamp((a[i] - lo) / span, 0, 1) * (m - 1) + 0.5) | 0];
 }
 
 /** Paint the map of one layer into a u32 pixel buffer (W x W), a few ms per step. glyphs: draw the biome glyphs. */
 function* paint(realm, G, px, def, glyphs) {
   const { n, ppr, W, f, shade, g0, g1, gt, sea } = G, e = f.elev, flow = f.flow;
   const land = landColour(realm, def), kind = new Uint8Array(W * W); // 0 land, 1 sea, 2 lake
-  const water = [u32(PAL.deep), u32(PAL.water), u32(PAL.shallow)], foam = u32(PAL.mist), seed = realm.seed | 0;
+  const water = ATLAS_WATER.map(u32), foam = water[3], seed = realm.seed | 0, WP = warp();
   for (let y = 0; y < W; y++) {
     if (!(y & 31)) yield;
     const ya = g0[y], yb = g1[y], ty = gt[y];
     for (let x = 0; x < W; x++) {
-      // the ragged warp: +-2 px, hashed per 2 x 2 px cell
-      const hh = ih(x >> 1, y >> 1, seed);
-      const wx = clamp(x + (hh & 3) - 1.5, 0, W - 1), wy = clamp(y + ((hh >>> 2) & 3) - 1.5, 0, W - 1);
+      // the edge wanders up to 4 px on the soft noise
+      const wx = clamp(x + WP[((y & 127) << 7) | (x & 127)] * 4, 0, W - 1), wy = clamp(y + WP[(((x + 61) & 127) << 7) | (y & 127)] * 4, 0, W - 1);
       const i = ((wy / ppr) | 0) * n + ((wx / ppr) | 0), o = y * W + x;
       const xa = g0[x], xb = g1[x], tx = gt[x];
       // bilinear elevation (sea depth) and shade (land) between region centres
@@ -110,25 +111,23 @@ function* paint(realm, G, px, def, glyphs) {
       if (e[i] < sea) {
         const el = (e[ia + xa] * (1 - tx) + e[ia + xb] * tx) * (1 - ty) + (e[ib + xa] * (1 - tx) + e[ib + xb] * tx) * ty;
         kind[o] = 1;
-        const lv = clamp(2.2 - (sea - el) / 14, 0, 2);
-        let k = lv | 0; if (dith(x, y, stp(lv - k))) k++;
-        px[o] = water[k > 2 ? 2 : k];
+        px[o] = water[(clamp(2.2 - (sea - el) / 14, 0, 2) + 0.5) | 0];
       } else if (flow[i] & FLOW_LAKE) {
-        kind[o] = 2; px[o] = dith(x, y, 2) ? water[2] : water[1];
+        kind[o] = 2; px[o] = water[1];
       } else {
         const sh = (shade[ia + xa] * (1 - tx) + shade[ia + xb] * tx) * (1 - ty) + (shade[ib + xa] * (1 - tx) + shade[ib + xb] * tx) * ty;
-        px[o] = land(i, x, y, clamp(2 + sh * 1.5, 0, 3)); // flat land is solid ramp step 2 (the body colour)
+        px[o] = land(i, clamp(2 + sh * 1.5, 0, 3)); // flat land is solid ramp step 2 (the body colour)
       }
     }
   }
   yield;
-  // coasts: a foam line on water next to land, a dithered shallow pixel one further out
+  // coasts: a foam line, broken here and there, on the water next to land, and shallows for two px more
   for (let y = 1; y < W - 1; y++) for (let x = 1; x < W - 1; x++) {
     const o = y * W + x;
     if (!kind[o]) continue;
     const nb = (kind[o - 1] === 0) + (kind[o + 1] === 0) + (kind[o - W] === 0) + (kind[o + W] === 0);
-    if (nb) { px[o] = dith(x, y, 10) ? foam : water[2]; continue; }
-    if (kind[o] === 1 && (kind[o - 2 >= 0 ? o - 2 : o] === 0 || kind[o + 2] === 0 || kind[o - 2 * W] === 0 || kind[o + 2 * W] === 0) && dith(x, y, 8)) px[o] = water[2];
+    if (nb) { px[o] = WP[((x & 127) << 7) | (y & 127)] > -0.25 ? foam : water[2]; continue; }
+    if (kind[o] === 1 && (kind[o - 2 >= 0 ? o - 2 : o] === 0 || kind[o + 2] === 0 || kind[o - 2 * W] === 0 || kind[o + 2 * W] === 0)) px[o] = water[2];
   }
   yield;
   // glyphs (8 x 8), by the biome's density, on land regions that are not lakes

@@ -423,6 +423,7 @@ export class Renderer {
     this.light.drawEmissive(g, view, sky);
     if (this.glow) this.glow.drawOver(g, real, s, view, ctx);
     this.weather.drawSky(g, s, view, ctx);
+    if (!lod.strategic && this.weather.veil > 0) this.entities.drawOverVeil(g, this.weather.veil);
     this.weather.drawRumble(g, s, view, ctx);
     // 4. above the darkness: pips, overlays, plug-ins
     if (lod.strategic) this.entities.drawPips(g, ctx, z, ox, oy); else { this.entities.pipN = 0; this.entities.blobN = 0; }

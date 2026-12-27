@@ -14,54 +14,66 @@
 //   CITY_GLYPHS, cityMark(kind), CITY_ROAD_ART, CITY_ART   the city's marks on the World map (C7.8): districts, the
 //                         capital, strongholds, seen hosts, cut roads; road kinds; the city edge, live corners, carts
 //   atlasArtSamples(doc)  contact-sheet figures: every biome ground set, glyph, site icon and layer ramp
-// Every colour is a palette name (js/engine/art/palette.js); no hex in this file.
-import { PAL, RAMP, BAYER4 } from './palette.js';
+//   ATLAS_WATER           the map's water: [deep, body, shallow, foam]
+//   duskOf(hex)           a colour in the shade of a hill (the data layers' relief)
+// The land, the water and the glyphs wear the colours the hold's own ground is drawn in (ground.js, kindled.js), so a
+// region looks on the map as it will under your feet; the data layers and the marks use palette names.
+import { PAL, KIN } from './palette.js';
+import { KPAL } from './kindled.js';
+import { mix } from './walls.js';
 import { REALM_BIOMES } from '../../data/realm/biomes.js';
-import { GROUND_SET_IDS, groundSetTerrains, paintSurfaceTile, setBiomePalettes } from './ground.js';
+import { GROUND_SET_IDS, groundSetTerrains, paintSurfaceTile, setBiomePalettes, terrainColour } from './ground.js';
 import { TER, W as MW } from '../../game/core/grid.js';
 
 setBiomePalettes(REALM_BIOMES); // a numeric s.realm.embark.biome resolves to its ground set
 
-const P = PAL;
+const P = PAL, K = KPAL;
+/** A colour in the shade of a hill. */
+export const duskOf = (c) => mix(c, P.ink, 0.22);
+/** A ramp round a ground colour: two steps of shade, the ground itself, and a lit slope (hi: the ground that grows there). */
+const land = (c, hi = null) => [mix(c, P.ink, 0.38), duskOf(c), c, hi || mix(c, K.bone, 0.16)];
+const G = (name, set) => terrainColour(TER[name], set);
+/** The map's water: deep, body, shallow and the foam along a coast. */
+export const ATLAS_WATER = Object.freeze([mix(G('DEEP'), P.ink, 0.25), G('DEEP'), G('SHALLOW'), mix(G('SHALLOW'), K.bone, 0.62)]);
 /** Map colours of each realm biome: r is the 4-step ramp the hillshade walks (dark to light); flat land is r[2]. */
 export const ATLAS_BIOME = Object.freeze({
-  sea: { r: RAMP.water, glyphs: ['wave'], dens: 1 },
-  peak: { r: [P.slate1, P.slate2, P.mist, P.bone], glyphs: ['peak', 'peak2'], dens: 16 },
-  greenvale: { r: [P.moss1, P.moss2, P.moss3, P.sand], glyphs: ['tree', 'hill'], dens: 5 },
-  elderwood: { r: [P.moss0, P.moss0, P.moss1, P.moss2], glyphs: ['tree', 'tree2'], dens: 13 },
-  ruins: { r: [P.slate0, P.slate1, P.slate2, P.plum1], glyphs: ['ruin', 'tree'], dens: 6 },
-  ashlands: { r: [P.ink, P.slate0, P.stone0, P.slate1], glyphs: ['cinder'], dens: 6 },
-  fen: { r: [P.moss0, P.leaf, P.moss1, P.moss2], glyphs: ['reed'], dens: 8 },
-  moor: { r: [P.umber1, P.plum0, P.plum1, P.rose], glyphs: ['heather', 'hill'], dens: 7 },
-  taiga: { r: [P.moss0, P.moss0, P.leaf, P.moss1], glyphs: ['pine', 'pine2'], dens: 12 },
-  tundra: { r: [P.slate2, P.slate3, P.frost, P.bone], glyphs: ['rime'], dens: 5 },
-  saltflat: { r: [P.umber3, P.tan, P.sand, P.frost], glyphs: ['crack', 'dune'], dens: 5 },
-  redscar: { r: [P.ember0, P.umber2, P.ember1, P.tan], glyphs: ['mesa'], dens: 6 },
-  shore: { r: [P.tan, P.sand, P.peach, P.bone], glyphs: ['dune'], dens: 3 },
-  highcrag: { r: [P.stone0, P.slate2, P.stone1, P.moss3], glyphs: ['crag', 'peak2'], dens: 8 },
+  sea: { r: ATLAS_WATER, glyphs: ['wave'], dens: 1 },
+  peak: { r: [K.slate1, K.slate2, KIN.snow[0], KIN.snow[3]], glyphs: ['peak', 'peak2'], dens: 16 },
+  greenvale: { r: land(G('GRASS'), G('MEADOW')), glyphs: ['tree', 'hill'], dens: 5 },
+  elderwood: { r: land(mix(K.moss1, K.moss0, 0.45), G('GRASS')), glyphs: ['tree', 'tree2'], dens: 13 },
+  ruins: { r: land(mix(G('GRASS'), K.slate1, 0.8)), glyphs: ['ruin', 'tree'], dens: 6 },
+  ashlands: { r: land(mix(K.slate0, K.umber0, 0.4)), glyphs: ['cinder'], dens: 6 },
+  fen: { r: land(G('GRASS', 'fen'), G('MEADOW', 'fen')), glyphs: ['reed'], dens: 8 },
+  moor: { r: land(mix(G('GRASS', 'moor'), G('MEADOW', 'moor'), 0.65), G('MEADOW', 'moor')), glyphs: ['heather', 'hill'], dens: 7 },
+  taiga: { r: land(G('GRASS', 'taiga'), G('MEADOW', 'taiga')), glyphs: ['pine', 'pine2'], dens: 12 },
+  tundra: { r: land(G('MEADOW', 'tundra')), glyphs: ['rime'], dens: 5 },
+  saltflat: { r: land(mix(G('GRASS', 'saltflat'), G('SAND', 'saltflat'), 0.6)), glyphs: ['crack', 'dune'], dens: 5 },
+  redscar: { r: land(G('DIRT', 'redscar'), G('SAND', 'redscar')), glyphs: ['mesa'], dens: 6 },
+  shore: { r: land(G('SAND', 'shore')), glyphs: ['dune'], dens: 3 },
+  highcrag: { r: land(mix(G('DIRT', 'highcrag'), K.stone1, 0.4), G('MEADOW', 'highcrag')), glyphs: ['crag', 'peak2'], dens: 8 },
 });
 /** The colours of a realm biome index (unknown: greenvale). */
 export const biomeArt = (b) => ATLAS_BIOME[(REALM_BIOMES[b] || REALM_BIOMES[2]).id] || ATLAS_BIOME.greenvale;
 
 // ---- glyphs: 8 x 8, '.' clear, other characters index the glyph's colour map -------------------------
 export const GLYPHS = Object.freeze({
-  tree: { c: { o: P.moss0, d: P.moss1, m: P.moss2, l: P.moss3, t: P.umber1 }, rows: ['..oo....', '.olmo...', 'olmmdo..', 'odmddo..', '.oddo...', '..to.oo.', '..t.olmo', '....odto'] },
-  tree2: { c: { o: P.moss0, d: P.moss1, m: P.moss2, l: P.moss3, t: P.umber1 }, rows: ['...oo...', '..olmo..', '.olmmdo.', 'olmmmddo', 'odmmdddo', '.oddddo.', '...tt...', '...tt...'] },
-  pine: { c: { o: P.moss0, d: P.leaf, m: P.moss1, l: P.moss2, t: P.umber1 }, rows: ['...o....', '..olo...', '.olmdo..', '..omo...', '.olmdo..', 'olmmddo.', '.ooooo..', '...t....'] },
-  pine2: { c: { o: P.moss0, d: P.leaf, m: P.moss1, l: P.moss2, t: P.umber1 }, rows: ['.o...o..', 'olo.olo.', 'omo.omo.', 'olmoolmo', 'ommdommd', '.oo..oo.', '..t...t.', '........'] },
-  peak: { c: { o: P.slate0, d: P.slate1, m: P.slate2, l: P.bone, s: P.mist }, rows: ['...o....', '..olo...', '..olso..', '.olmmdo.', '.ommmddo', 'olmmmddo', 'ommmdddo', 'oooooooo'] },
-  peak2: { c: { o: P.slate0, d: P.slate1, m: P.slate2, l: P.mist }, rows: ['........', '....o...', '...olo..', '..olmdo.', '.olmmddo', 'olmmmddo', 'oooooooo', '........'] },
-  hill: { c: { o: P.moss0, d: P.moss1, l: P.moss3 }, rows: ['........', '........', '........', '...ooo..', '..olldo.', '.olllddo', '.oooooo.', '........'] },
-  dune: { c: { d: P.umber3, l: P.peach }, rows: ['........', '........', '..lll...', '.l...d..', 'l.....d.', '....lll.', '...l...d', '..l.....'] },
-  reed: { c: { s: P.moss3, h: P.umber2, w: P.shallow }, rows: ['.h...h..', '.s.h.s..', '.s.s.s.h', 's..s.s.s', 's..s..ss', '.s.s..s.', 'wwwwwww.', '........'] },
-  wave: { c: { l: P.shallow, f: P.mist }, rows: ['........', '........', '.ff.....', 'l..l....', '....ff..', '...l..l.', '........', '........'] },
-  ruin: { c: { o: P.ink, d: P.slate1, l: P.slate3, v: P.violet }, rows: ['........', '.o......', 'olo..o..', 'odo.olo.', 'odooodo.', 'odldldo.', 'oooooooo', '..v.....'] },
-  cinder: { c: { o: P.ink, d: P.slate0, m: P.stone0, e: P.ember1, f: P.orange }, rows: ['........', '...ef...', '...oo...', '..omdo..', '.ommddo.', 'ommmddo.', 'oooooooo', '........'] },
-  heather: { c: { r: P.rose, p: P.plum1, d: P.plum0 }, rows: ['........', '.r...r..', 'rpr.rpr.', '.pd..pd.', '...r....', '..rpr...', '..dpd...', '........'] },
-  crack: { c: { c: P.tan, w: P.bone }, rows: ['........', '.c...c..', '..c.c...', '...c..ww', '..c.c...', '.c...c..', 'c.....c.', '........'] },
-  rime: { c: { w: P.bone, f: P.frost, s: P.slate2, g: P.moss3 }, rows: ['........', '..ff....', '.fwwf...', '.sffs.g.', '..ss..gg', '....ff..', '...fwwf.', '....ss..'] },
-  mesa: { c: { o: P.ember0, b: P.ember1, t: P.tan, d: P.umber1 }, rows: ['........', '..tttt..', '.obbbbo.', '.otttto.', '.obbbbo.', 'odddddo.', 'oooooooo', '........'] },
-  crag: { c: { o: P.slate0, d: P.slate1, l: P.slate3, g: P.moss2 }, rows: ['........', '..oo....', '.olldo..', '.oldddo.', 'olddddoo', 'oooooldo', 'g..gooooo'.slice(0, 8), '........'] },
+  tree: { c: { o: K.moss0, d: K.moss1, m: K.moss2, l: K.moss3, t: K.umber1 }, rows: ['..oo....', '.olmo...', 'olmmdo..', 'odmddo..', '.oddo...', '..to.oo.', '..t.olmo', '....odto'] },
+  tree2: { c: { o: K.moss0, d: K.moss1, m: K.moss2, l: K.moss3, t: K.umber1 }, rows: ['...oo...', '..olmo..', '.olmmdo.', 'olmmmddo', 'odmmdddo', '.oddddo.', '...tt...', '...tt...'] },
+  pine: { c: { o: K.moss0, d: K.leaf, m: K.moss1, l: K.moss2, t: K.umber1 }, rows: ['...o....', '..olo...', '.olmdo..', '..omo...', '.olmdo..', 'olmmddo.', '.ooooo..', '...t....'] },
+  pine2: { c: { o: K.moss0, d: K.leaf, m: K.moss1, l: K.moss2, t: K.umber1 }, rows: ['.o...o..', 'olo.olo.', 'omo.omo.', 'olmoolmo', 'ommdommd', '.oo..oo.', '..t...t.', '........'] },
+  peak: { c: { o: K.slate0, d: K.slate1, m: K.slate2, l: K.bone, s: K.mist }, rows: ['...o....', '..olo...', '..olso..', '.olmmdo.', '.ommmddo', 'olmmmddo', 'ommmdddo', 'oooooooo'] },
+  peak2: { c: { o: K.slate0, d: K.slate1, m: K.slate2, l: K.mist }, rows: ['........', '....o...', '...olo..', '..olmdo.', '.olmmddo', 'olmmmddo', 'oooooooo', '........'] },
+  hill: { c: { o: K.moss0, d: K.moss1, l: K.moss3 }, rows: ['........', '........', '........', '...ooo..', '..olldo.', '.olllddo', '.oooooo.', '........'] },
+  dune: { c: { d: K.umber3, l: K.peach }, rows: ['........', '........', '..lll...', '.l...d..', 'l.....d.', '....lll.', '...l...d', '..l.....'] },
+  reed: { c: { s: K.moss3, h: K.umber2, w: K.shallow }, rows: ['.h...h..', '.s.h.s..', '.s.s.s.h', 's..s.s.s', 's..s..ss', '.s.s..s.', 'wwwwwww.', '........'] },
+  wave: { c: { l: K.shallow, f: K.mist }, rows: ['........', '........', '.ff.....', 'l..l....', '....ff..', '...l..l.', '........', '........'] },
+  ruin: { c: { o: K.ink, d: K.slate1, l: K.slate3, v: K.violet }, rows: ['........', '.o......', 'olo..o..', 'odo.olo.', 'odooodo.', 'odldldo.', 'oooooooo', '..v.....'] },
+  cinder: { c: { o: K.ink, d: K.slate0, m: K.stone0, e: K.ember1, f: K.orange }, rows: ['........', '...ef...', '...oo...', '..omdo..', '.ommddo.', 'ommmddo.', 'oooooooo', '........'] },
+  heather: { c: { r: K.rose, p: K.plum1, d: K.plum0 }, rows: ['........', '.r...r..', 'rpr.rpr.', '.pd..pd.', '...r....', '..rpr...', '..dpd...', '........'] },
+  crack: { c: { c: K.tan, w: K.bone }, rows: ['........', '.c...c..', '..c.c...', '...c..ww', '..c.c...', '.c...c..', 'c.....c.', '........'] },
+  rime: { c: { w: K.bone, f: K.frost, s: K.slate2, g: K.moss3 }, rows: ['........', '..ff....', '.fwwf...', '.sffs.g.', '..ss..gg', '....ff..', '...fwwf.', '....ss..'] },
+  mesa: { c: { o: K.ember0, b: K.ember1, t: K.tan, d: K.umber1 }, rows: ['........', '..tttt..', '.obbbbo.', '.otttto.', '.obbbbo.', 'odddddo.', 'oooooooo', '........'] },
+  crag: { c: { o: K.slate0, d: K.slate1, l: K.slate3, g: K.moss2 }, rows: ['........', '..oo....', '.olldo..', '.oldddo.', 'olddddoo', 'oooooldo', 'g..gooooo'.slice(0, 8), '........'] },
 });
 export const GLYPH_KINDS = Object.freeze(Object.keys(GLYPHS));
 
@@ -116,7 +128,7 @@ export function siteIcon(kind, tint = P.bone) {
 export const TINCTURES = Object.freeze([P.danger, P.gold, P.teal, P.violet, P.bone, P.orange, P.shallow, P.rose, P.moss3, P.frost, P.ember1, P.plum1, P.sand]);
 
 // ---- the 10 layers of 8.3 ------------------------------------------------------------------------------
-// kind 'seq': value -> t in 0..1 over range, stops dark/low to high (Bayer-dithered between stops);
+// kind 'seq': value -> t in 0..1 over range, stops dark/low to high (clean bands, one stop each);
 // 'cat': the stop of the value; 'atlas': the biome art. Ramps are colour-blind safe (8.9): temperature
 // blue-orange, drainage purple-green, the rest single-hue with a steady lightness change.
 export const ATLAS_LAYERS = Object.freeze([

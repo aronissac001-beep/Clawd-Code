@@ -22,7 +22,7 @@ import { PAL, RAMP } from './palette.js';
 const P = PAL;
 // palette of the sheet: one char per colour in the frame strings ('.' clear)
 const KEY = {
-  S: 'rgba(24,19,32,0.26)', k: P.ink, n: P.night, s: P.slate1, m: P.slate2, M: P.mist, w: P.bone, F: P.frost,
+  k: P.ink, n: P.night, s: P.slate1, m: P.slate2, M: P.mist, w: P.bone, F: P.frost,
   b: P.umber1, B: P.umber2, t: P.tan, y: P.sand, p: P.peach,
   r: P.ember1, o: P.orange, g: P.gold, f: P.flame,
   G: P.moss3, l: P.moss2, L: P.leaf, h: P.shallow, a: P.water, e: P.teal, v: P.violet, R: P.rose, q: P.plum0, Q: P.plum1, x: P.stone1,
@@ -31,7 +31,7 @@ const CHARS = Object.keys(KEY);
 const COLS = CHARS.map((c) => KEY[c]);
 
 /**
- * Frames: name, rows (equal length), anchor x, anchor y (native px from the top left), outline (1 px ink).
+ * Frames: name, rows (equal length), anchor x, anchor y (native px from the top left), outline (1 px ink), alpha (1).
  * Birds and fliers anchor at their body; ground critters at their feet; the shadow at its middle.
  */
 const DEFS = [
@@ -39,7 +39,7 @@ const DEFS = [
   ['BIRD_UP', ['M.....M', '.MM.MM.', '..mMm..', '...m...'], 3, 2, false],
   ['BIRD_DOWN', ['.......', '..mMm..', '.MMMMM.', 'M..m..M'], 3, 1, false],
   ['BIRD_GLIDE', ['.......', '.MM.MM.', 'M.mMm.M', '...m...'], 3, 2, false],
-  ['SHADOW', ['..SSS..', 'SSSSSSS', '..SSS..'], 3, 1, false],
+  ['SHADOW', ['.kkkkk.', 'kkkkkkk', '.kkkkk.'], 3, 1, false, 0.26],
   ['PERCH', ['...BB..', '..BkBg.', '.BBBB..', 'BBBpB..', '.BBp...', '..g.g..'], 3, 5, true],
   ['PERCH_PECK', ['.......', '..BB...', '.BBBB..', 'BBBpBB.', '.BBpBkg', '..g.g..'], 3, 5, true],
   ['PERCH_FLY', ['B.....B', '.BB.BB.', '..BkBg.', '..BpB..', '...B...'], 3, 3, true],
@@ -94,7 +94,7 @@ let LAYOUT = null;
 export function critterLayout() {
   if (LAYOUT) return LAYOUT;
   const frames = [];
-  for (const [name, rows, ax, ay, outline] of DEFS) {
+  for (const [name, rows, ax, ay, outline, al = 1] of DEFS) {
     const h0 = rows.length, w0 = rows[0].length, o = outline ? 1 : 0, w = w0 + 2 * o, h = h0 + 2 * o;
     const px = new Uint8Array(w * h);
     for (let y = 0; y < h0; y++) {
@@ -108,7 +108,7 @@ export function critterLayout() {
         if ((x > 0 && src[y * w + x - 1]) || (x < w - 1 && src[y * w + x + 1]) || (y > 0 && src[(y - 1) * w + x]) || (y < h - 1 && src[(y + 1) * w + x])) px[y * w + x] = ink;
       }
     }
-    frames.push({ name, w, h, ax: ax + o, ay: ay + o, px });
+    frames.push({ name, w, h, ax: ax + o, ay: ay + o, px, al });
   }
   // shelf packing, 64 px wide, 1 px gutters (no bleed at any scale with smoothing off)
   const SW = 64, rects = new Int16Array(frames.length * 6);
@@ -138,6 +138,7 @@ export function critterSheet() {
   g.imageSmoothingEnabled = false;
   L.frames.forEach((f, i) => {
     const sx = L.rects[i * 6], sy = L.rects[i * 6 + 1];
+    g.globalAlpha = f.al;
     for (let y = 0; y < f.h; y++) for (let x = 0; x < f.w; x++) {
       const v = f.px[y * f.w + x];
       if (!v) continue;

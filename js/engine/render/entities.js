@@ -599,9 +599,9 @@ export class EntityLayer {
   }
 
   /**
-   * Readability in the dark (render only, not light): a colonist on a tile darker than level 1.5 is
-   * drawn again over the darkness at partial alpha, so the player can follow the digging in an
-   * unlit tunnel. levelOf(i) is the light layer's level for tile i (or < 0 for fog and rock).
+   * Readability in the dark (render only, not light): a colonist or foe on a tile darker than level 2 (a night
+   * without a lamp, an unlit tunnel) is drawn again over the darkness at partial alpha, so the player can follow the
+   * digging and the watch. levelOf(i) is the light layer's level for tile i (or < 0 for fog and rock).
    */
   drawOverDark(g, levelOf) {
     this.critters.drawEmissive(g);   // W5.5 fireflies, spores and sparks (added light, after the darkness)
@@ -610,9 +610,9 @@ export class EntityLayer {
       const i = L[k + 3];
       if (i < 0) continue;
       const lv = levelOf(i);
-      if (lv < 0 || lv >= 1.5) continue;
+      if (lv < 0 || lv >= 2) continue;
       const sp = L[k];
-      g.globalAlpha = 0.65 * (1 - lv / 1.5);
+      g.globalAlpha = 0.8 * (1 - lv / 2);
       g.drawImage(sp.c, L[k + 1], L[k + 2], sp.w, sp.h);
     }
     g.globalAlpha = 1;
@@ -625,6 +625,14 @@ export class EntityLayer {
       g.fillStyle = col ? (f > 0.5 ? PAL_BAR.ok : f > 0.25 ? PAL_BAR.warn : PAL_BAR.bad) : PAL_BAR.foe;
       g.fillRect(x + 2, y + 2, Math.max(2, Math.round(f * 16) * 2), 4);
     }
+  }
+
+  /** The same over a fog of strength a (0-1, weather.js veil): the people and foes in view come forward out of the mist. */
+  drawOverVeil(g, a) {
+    const L = this.lit;
+    g.globalAlpha = Math.min(0.7, a * 1.8);
+    for (let k = 0; k < L.length; k += 4) if (L[k + 3] >= 0) g.drawImage(L[k].c, L[k + 1], L[k + 2], L[k].w, L[k].h);
+    g.globalAlpha = 1;
   }
 
   /**

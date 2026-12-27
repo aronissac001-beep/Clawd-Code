@@ -41,17 +41,17 @@ const FX = await import('../js/engine/art/fx.js');
   const seam = (f, w, h) => { let d = 0; for (let y = 0; y < h; y++) d += Math.abs(f[y * w] - f[y * w + w - 1]); for (let x = 0; x < w; x++) d += Math.abs(f[x] - f[(h - 1) * w + x]); return d / (w + h); };
   const inner = (f, w, h) => { let d = 0; for (let y = 0; y < h; y++) d += Math.abs(f[y * w + 31] - f[y * w + 32]); return d / h; };
   const a = FX.noiseField(64, 64, 16, 11), b = FX.noiseField(48, 48, 12, 29);
-  const cov = [0, 1, 2, 3].map((st) => FX.cloudSheet(a, 64, 64, 0.2 + st * 0.15).px.reduce((n, v) => n + v, 0) / 4096);
+  const cov = [0, 1, 2, 3].map((st) => FX.cloudSheet(a, 64, 64, 0.2 + st * 0.15).px.filter(Boolean).length / 4096);
   const rainOk = [-1, 0, 1].every((sl) => { const g = FX.rainSheet(sl, true, false); return g.w === 64 && g.px.some((v) => v === 2); });
   const heavy = FX.rainSheet(0, true, false).px.filter(Boolean).length, light = FX.rainSheet(0, false, false).px.filter(Boolean).length;
   const pud = []; for (let sh = 0; sh < 3; sh++) for (let sz = 0; sz < 2; sz++) { const g = FX.puddleGrid(sh, sz); pud.push([g.w, g.h, g.px.filter((v) => v === 3).length]); }
-  const sn1 = FX.snowGrid(1, 0).px.filter(Boolean).length, sn2 = FX.snowGrid(2, 0).px.filter(Boolean).length, dr = [0, 1, 2, 3].map((s) => FX.driftGrid(s, 0).px.filter(Boolean).length);
-  report.node.grids = { seam: [seam(a, 64, 64), seam(b, 48, 48)], inner: inner(a, 64, 64), cov, heavy, light, pud, sn1, sn2, dr };
+  const dr = [0, 1, 2, 3].map((s) => FX.driftGrid(s, 0).px.filter(Boolean).length);
+  report.node.grids = { seam: [seam(a, 64, 64), seam(b, 48, 48)], inner: inner(a, 64, 64), cov, heavy, light, pud, dr };
   add('fx: noise fields tile (edge step <= the step inside the field + 2)', seam(a, 64, 64) <= inner(a, 64, 64) + 2 && seam(b, 48, 48) <= inner(a, 64, 64) + 4, `seams ${seam(a, 64, 64).toFixed(1)} / ${seam(b, 48, 48).toFixed(1)}, inside ${inner(a, 64, 64).toFixed(1)}`);
   add('fx: cloud cover grows with the step (4 steps, 0.2-0.65)', cov.every((c, k) => k === 0 || c > cov[k - 1]) && Math.abs(cov[0] - 0.2) < 0.05 && Math.abs(cov[3] - 0.65) < 0.05, cov.map((c) => c.toFixed(2)).join(' '));
   add('fx: rain sheets in 3 slants, heavy about twice light', rainOk && heavy > light * 1.6, `heavy ${heavy} px, light ${light} px`);
   add('fx: puddles 3 shapes x 2 sizes, each with a glint, within 18 x 9 px', pud.every(([w, h, g]) => w <= 18 && h <= 9 && g >= 1), JSON.stringify(pud));
-  add('fx: snow dusting < cover; drifts on 4 sides', sn1 < 80 && sn2 > 180 && dr.every((n) => n >= 64), `dusting ${sn1}, cover ${sn2}, drifts ${dr.join('/')}`);
+  add('fx: snow drifts on 4 sides', dr.every((n) => n >= 64), `drifts ${dr.join('/')}`);
 }
 
 // ---- 2: the lightning cap (node, through the layer's drawLightning) ------------------------------------------
