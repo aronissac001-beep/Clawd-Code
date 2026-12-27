@@ -2109,7 +2109,7 @@ async function runCoach(vp) {
     const e = document.querySelector('.ec-guide:not(.ec-intro)');
     if (!e || e.hidden || getComputedStyle(e).display === 'none') return null;
     const r = e.getBoundingClientRect(), t = e.querySelector('.ec-guide-t'), n = e.querySelector('.ec-guide-n');
-    return { h: Math.round(r.height), top: Math.round(r.top), share: r.height / innerHeight, title: t ? (t.lastChild && t.lastChild.nodeType === 3 ? t.lastChild.textContent : t.textContent) : '', n: n ? n.textContent.trim() : '', small: e.classList.contains('small'), chip: (e.querySelector('.ec-guide-chip') || {}).textContent || '', go: !!e.querySelector('[data-act=guide-go]') };
+    return { h: Math.round(r.height), top: Math.round(r.top), share: r.height / innerHeight, title: t ? (t.lastChild && t.lastChild.nodeType === 3 ? t.lastChild.textContent : t.textContent) : '', n: n ? n.textContent.trim() : '', how: (e.querySelector('.ec-guide-how') || {}).textContent || '', small: e.classList.contains('small'), chip: (e.querySelector('.ec-guide-chip') || {}).textContent || '', go: !!e.querySelector('[data-act=guide-go]') };
   });
   const tool = () => ev(() => { const t = window.__ecUI.shell.ctx.ui.tool; return t ? t.kind + ':' + (t.id || t.def || t.stamp || t.type || t.preset || '') : null; });
   const endTool = async () => { if (await find(page, '[data-act=done]')) await tap(page, '[data-act=done]'); if (await tool()) await ev(() => window.__ecUI.shell.ctx.endTool()); await page.waitForTimeout(80); };
@@ -2150,25 +2150,26 @@ async function runCoach(vp) {
     }
     return null;
   }, [w, h, spots]);
-  const treesRect = () => ev(() => { const s = window.__ec.state, hb = (s.colony.centre ? { x: s.colony.centre.x - 1, y: s.colony.centre.y - 1, z: s.colony.centre.z } : s.bld[s.colony.hearth.id]); return { x0: hb.x - 7, y0: hb.y - 7, x1: hb.x + 9, y1: hb.y + 9 }; });
+  /** The view glides to what the coach shows: wait until it stands still. */
+  const still = () => ev(async () => { const c = window.__ecUI.shell.camera, f = () => new Promise(requestAnimationFrame); let x = NaN, y = NaN, same = 0; for (let k = 0; k < 240 && same < 6; k++) { same = c.x === x && c.y === y ? same + 1 : 0; x = c.x; y = c.y; await f(); } });
   const tapTile = async (x, y) => { await focusTiles(page, { x0: x, y0: y, x1: x, y1: y }); const p = await tileScreen(page, x, y); await tapAt(page, p.x, p.y); };
   const dragRect = async (r) => { await focusTiles(page, r, 0.8); await dragWorld(page, await tileScreen(page, r.x0, r.y0), await tileScreen(page, r.x1, r.y1)); };
   /** The gesture for the armed tool. */
   const gesture = async (t) => {
-    if (t === 'rect:chop') { await dragRect(await treesRect()); await endTool(); return; }
-    if (t === 'rect:mine') { await ev(async () => { const c = window.__ecUI.shell.camera, f = () => new Promise(requestAnimationFrame); let x = NaN, y = NaN, same = 0; for (let k = 0; k < 240 && same < 6; k++) { same = c.x === x && c.y === y ? same + 1 : 0; x = c.x; y = c.y; await f(); } }); await dragWorld(page, { x: vp.width / 2 - 60, y: vp.height / 2 - 40 }, { x: vp.width / 2 + 60, y: vp.height / 2 + 40 }); await endTool(); return; }   // the coach centred the rock
+    if (t === 'rect:chop') { await still(); const dx = vp.width / 2 - 70, dy = Math.min(130, vp.height / 2 - 80); await dragWorld(page, { x: vp.width / 2 - dx, y: vp.height / 2 - dy }, { x: vp.width / 2 + dx, y: vp.height / 2 + dy }); await endTool(); return; }   // the coach centred the trees
+    if (t === 'rect:mine') { await still(); await dragWorld(page, { x: vp.width / 2 - 60, y: vp.height / 2 - 40 }, { x: vp.width / 2 + 60, y: vp.height / 2 + 40 }); await endTool(); return; }   // the coach centred the rock
     if (t.startsWith('zone:')) { const r = await openRect(t === 'zone:grow' ? 4 : 5, 4); if (!r) return; spots.push(r); await dragRect(r); await endTool(); return; }
-    if (t === 'stamp:bedroom') { const r = await openRect(5, 4); if (!r) return; spots.push(r); await dragRect(r); await confirmIfAsked(page); await endTool(); return; }
+    if (t === 'stamp:bedroom') { const r = await openRect(5, 4); if (!r) return; spots.push(r); await dragRect(r); for (let w = 0; w < 8 && !(await confirmIfAsked(page)); w++) await page.waitForTimeout(200); await endTool(); return; }
     if (t === 'vert:stairs') { const r = await openRect(1, 1); if (!r) return; spots.push(r); await tapTile(r.x0, r.y0); await tap(page, '[data-act=done]'); await endTool(); return; }
     if (t.startsWith('place:')) {
       if (t === 'place:brazier') {   // inside the bedroom: the tile beside the bed
-        const r = await ev(() => { const s = window.__ec.state, b = s.bld.find((q) => q && q.def === 'bed'), z = b.z | 0, at = (x, y) => s.bld.some((q) => q && (q.z | 0) === z && !String(q.def).startsWith('f_') && ((q.x === x && q.y === y) || (q.def === 'bed' && Math.abs(q.x - x) + Math.abs(q.y - y) === 1 && (q.rot & 1 ? q.y === y : q.x === x)))); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [2, 0]]) if (!at(b.x + dx, b.y + dy)) return [b.x + dx, b.y + dy]; return null; });
+        const r = await ev(() => { const s = window.__ec.state, b = s.bld.find((q) => q && q.def === 'bed'), z = b.z | 0, at = (x, y) => s.bld.some((q) => q && (q.z | 0) === z && !String(q.def).startsWith('f_') && ((q.x === x && q.y === y) || (q.def === 'bed' && Math.abs(q.x - x) + Math.abs(q.y - y) === 1 && (q.rot & 1 ? q.y === y : q.x === x)))), door = (x, y) => s.bld.some((q) => q && (q.z | 0) === z && /door/.test(q.def) && Math.abs(q.x - x) + Math.abs(q.y - y) === 1); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1], [2, 0], [2, 1], [-2, 0], [-2, 1]]) if (!at(b.x + dx, b.y + dy) && !door(b.x + dx, b.y + dy)) return [b.x + dx, b.y + dy]; return null; });
         if (r) await tapTile(r[0], r[1]);
-      } else { const r = await openRect(t === 'place:carpenter' ? 2 : 1, 1); if (!r) return; spots.push(r); await tapTile(r.x0, r.y0); }
+      } else { const r = await openRect(t === 'place:carpenter' ? 2 : 1, t === 'place:bed' ? 2 : 1); if (!r) return; spots.push(r); await tapTile(r.x0, r.y0); }
       await endTool();
     }
   };
-  const EXPECT = { 'Chop some trees': ['rect:chop'], 'Make a stockpile': ['zone:stockpile'], 'Build a bedroom': ['place:carpenter', 'stamp:bedroom'], 'Feed the hold': ['place:campfire', 'zone:grow'], 'Dig into the rock': ['rect:mine', 'vert:stairs'], 'Warm the bedroom': ['place:brazier'] };
+  const EXPECT = { 'Chop some trees': ['rect:chop', 'rect:chop'], 'Make a stockpile': ['zone:stockpile'], 'Build a bedroom': ['place:carpenter', 'stamp:bedroom', 'place:bed'], 'Feed the hold': ['place:campfire', 'zone:grow'], 'Dig into the rock': ['rect:mine', 'vert:stairs'], 'Warm the bedroom': ['place:brazier'] };
   const log = [];
   let navTaps = 0, wrong = 0;
   for (let k = 0; k < 6; k++) {
@@ -2177,16 +2178,17 @@ async function runCoach(vp) {
     shares.push(c.share);
     const want = EXPECT[c.title] || [];
     const armed = [];
-    for (let part = 0; part < 3; part++) {
+    for (let part = 0; part < 10; part++) {
       if (!(await tap(page, '[data-act=guide-go]'))) break;
       navTaps++;
       const t = await tool();
       armed.push(t || 'none');
       if (!t) break;
-      if (t !== want[part]) wrong++;
+      if (t !== want[Math.min(part, want.length - 1)]) wrong++;   // the last part may take several (a bed each)
+      const how = ((await card()) || c).how;
       await gesture(t);
-      let after = null;   // the coach looks once a second: after the step's last part its card moves on within 4 s
-      for (let w = 0; w < (part + 1 < want.length ? 5 : 16); w++) { await page.waitForTimeout(250); after = await card(); if (after && after.title !== c.title) break; }
+      let after = null;   // each part has its own line: the card moves on within 4 s (a part that takes several, a bed each, stays)
+      for (let w = 0; w < (part >= 2 ? 6 : 16); w++) { await page.waitForTimeout(250); after = await card(); if (after && (after.title !== c.title || after.how !== how)) break; }
       if (!after || after.title !== c.title) break;
     }
     const after = await card();

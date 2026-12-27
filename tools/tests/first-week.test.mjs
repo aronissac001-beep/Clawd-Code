@@ -6,7 +6,7 @@ import { installSim, foundColony } from '../../js/game/core/setup.js';
 import { saveBlob, loadBlob, savedBy } from '../../js/game/save/colonysave.js';
 import { GAME_VERSION } from '../../js/engine/version.js';
 import { newerThan, DECK } from '../../js/ui/intros.js';
-import { W, PLANE } from '../../js/game/core/grid.js';
+import { W, PLANE, DESIG } from '../../js/game/core/grid.js';
 import { TICKS_PER_DAY } from '../../js/game/core/time.js';
 import { tick } from '../../js/game/core/sim.js';
 import { applyCommand } from '../../js/game/core/commands.js';
@@ -92,6 +92,16 @@ test('the coach: enough trees for the first room, a bed for each person, a line 
   assert.equal(bed.partOf(s), 1);
   for (let k = 0; k < s.col.length; k++) { assert.equal(bed.done(s), false); s.bld.push({ id: s.bld.length, def: 'bed', x: 7 + k, y: 5, z: s.zS, st: 'bp', bills: [] }); }
   assert.equal(bed.done(s), true);
+});
+
+test('the coach: trees felled since count too, so the first step always ends', () => {
+  const s = start(), chop = coachSteps(true).find((x) => x.id === 'chop'), b = s.zS * PLANE;
+  const mark = (n, from) => { for (let k = 0; k < n; k++) s.L.desig[b + from + k] |= DESIG.CHOP; };
+  assert.equal(chop.partOf(s), 0);
+  mark(5, 900); assert.equal(chop.partOf(s), 1, 'some are marked: a few more');
+  for (let k = 0; k < 5; k++) s.L.desig[b + 900 + k] &= ~DESIG.CHOP;   // felled
+  assert.equal(chop.done(s), false);
+  mark(3, 1200); assert.equal(chop.done(s), true, 'five felled and three marked');
 });
 
 test('a newcomer\'s letter says its numbers are research; the saved words stay as they are', () => {
