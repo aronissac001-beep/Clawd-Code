@@ -24,6 +24,8 @@ const { PARTS2 } = await import('../../js/engine/art/kit2.js');
 const { Px } = await import('../../js/engine/art/pixel.js');
 const { RAMP, PAL } = await import('../../js/engine/art/palette.js');
 const { EntityLayer } = await import('../../js/engine/render/entities.js');
+const { drawMarks } = await import('../../js/engine/art/combat2.js');
+const { bodyRow } = await import('../../js/engine/art/people.js');
 const { RENDER_DEFAULTS } = await import('../../js/engine/render/config.js');
 
 /** A recording 2D context: every fillRect as [x, y, w, h, colour]. */
@@ -132,4 +134,26 @@ test('a door sorts before a colonist in its doorway; walls and furniture sort by
   assert.ok(rw.y > rc.y, 'a wall still sorts by its foot (over whoever stands behind it)');
   assert.ok(rd.y > 8 * G.TILE, 'the door still draws after anyone north of it');
   assert.equal(recOf(bed).y, 11 * G.TILE - 2, 'a 1 x 2 bed sorts by its foot row');
+});
+
+test('someone on a stool or at a shelf draws over it, someone behind it stays behind (v0.11.4)', () => {
+  const s = yard();
+  const stool = done(s, 'stool', 5, 8, 'wood');
+  s.rt.occ = s.rt.occ || new Int32Array(G.PLANE).fill(-1);
+  s.rt.occ[8 * G.W + 5] = s.bld.indexOf(stool);
+  const c = s.col[0] || { id: 1, x: 0, y: 0, z: 0, hp: {} };
+  if (!s.col.length) s.col.push(c);
+  const E = new EntityLayer(RENDER_DEFAULTS), view = { x0: 0, y0: 0, x1: 32 * G.TILE, y1: 32 * G.TILE, z: 1 }, ctx = { footOf: () => [1, 1], alpha: 1, kit: null };
+  const order = (ty) => { E.setState(s); c.x = 5 * G.TILE + 16; c.y = ty * G.TILE + 16; c.z = 0; E.gather(s, view, ctx); return E.list.find((r) => r.k === 'col' && r.e === c).y - E.list.find((r) => r.e === stool).y; };
+  assert.ok(order(8) > 0, 'on the stool: in front of it');
+  assert.ok(order(7) < 0, 'a tile north of it: behind it');
+  assert.ok(order(9) > 0, 'a tile south of it: in front of it');
+});
+
+test('the bandage sits on the chest of short people too, not over their eyes (v0.11.4)', () => {
+  const rows = (ty) => { const out = [], g = { set fillStyle(v) { this.c = v; }, fillRect(x, y) { out.push(y); } }; drawMarks(g, { bandage: true }, 0, 0, { w: 48, h: 48, ty }, 0, 1, true); return Math.min(...out) / 2; };
+  assert.equal(rows(12), 11, 'a tall body as before');
+  assert.equal(rows(15), 14, 'a short body: three rows lower');
+  assert.equal(rows(undefined), 11, 'a sprite without its body row: as before');
+  assert.equal(bodyRow('human'), 12); assert.equal(bodyRow('murrow'), 15); assert.ok(bodyRow('quillet') >= 15);
 });
