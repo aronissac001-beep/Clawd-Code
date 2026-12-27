@@ -33,7 +33,7 @@ export const DATA = {
       text: 'Falls 2 an hour, twice as fast above ground in Highsun. A pool, a bathing room or rain refills it.' },
     { id: 'heat', name: 'Heat', fallPerDay: 48, refillPerH: 30, sources: ['forge', 'furnace', 'kiln', 'hearth', 'ember'], r: 3,
       thoughts: [{ below: 30, thought: 'core_cooling' }, { below: 1, thought: 'ember_guttering' }],
-      text: 'Falls 2 an hour. Within 3 tiles of a lit forge, furnace, kiln or Great fire, or on the ember layer, it refills.' },
+      text: 'Falls 2 an hour. Within 3 tiles of a lit fire of any kind, a forge or a kiln, or on the ember layer, it refills.' },
   ],
 };
 

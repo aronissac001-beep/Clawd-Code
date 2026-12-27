@@ -57,7 +57,7 @@ import { colTile, beginJob, endJob } from '../work/reserve.js';
 import { reachableFrom, standSpot } from '../work/windex.js';
 import { footprint } from '../work/construct.js';
 import { bal, def, traitFlag, traitPct, PEOPLE, stage2 } from './defs.js';
-import { NEED, NEED_MAX, needActive, satisfy, urgent, ancOf, mineralEater, FUEL_FOOD, poorFuel, fuelNutr, HEAT_DEFS, warmBelow, p2Of, extraNeeds, xneedOf, sourceAt, sourceOf } from './needs.js';
+import { NEED, NEED_MAX, needActive, satisfy, urgent, ancOf, mineralEater, FUEL_FOOD, poorFuel, fuelNutr, hotDef, warmBelow, p2Of, extraNeeds, xneedOf, sourceAt, sourceOf } from './needs.js';
 import { isBurning, heat2On } from '../world/fuel.js';
 import { dressJob } from '../work/outfit.js';   // v0.9 HEAT: dress warmly when cold
 import { insulation } from './needs.js';
@@ -201,8 +201,8 @@ export function heatSpot(s, col) {
   const c = colTile(col), cx = tx(c), cy = ty(c), z = col.z | 0, R = S_().bedSearchR || 60;
   const list = [];
   for (const b of s.bld) {
-    if (!b || b.st !== 'done' || (b.z | 0) !== z || !HEAT_DEFS.includes(b.def) || !isBurning(s, b)) continue;
-    const d = Math.max(Math.abs(b.x - cx), Math.abs(b.y - cy));
+    if (!b || b.st !== 'done' || !hotDef(b.def) || !isBurning(s, b)) continue;
+    const d = Math.max(Math.abs(b.x - cx), Math.abs(b.y - cy)) + 10 * Math.abs((b.z | 0) - z);   // a level is a walk to the stairs
     if (d <= R) list.push([d, b.id, b]);
   }
   list.sort((p, q) => p[0] - q[0] || p[1] - q[1]);

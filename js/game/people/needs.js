@@ -116,8 +116,16 @@ export function ensureXNeeds(col, v = NEED_MAX) {
   for (let k = 0; k < ids.length; k++) if (col.need[XNEED_BASE + k] === undefined || col.need[XNEED_BASE + k] === null) { col.need[XNEED_BASE + k] = v; n++; }
   return n;
 }
-/** Structures that warm a heat-needing people when lit (4.2: a forge, furnace, kiln or Great fire). */
+/** The works a smith's people like to live by (mood.js forge_near), and the Great fire. */
 export const HEAT_DEFS = Object.freeze(['hearth', 'forge', 'bloomery', 'blastfurnace', 'kiln']);
+/** Does a structure of this kind warm a heat-needing people when lit? Any fire that warms a room: a campfire, brazier,
+ *  fireplace or stove as well as a forge or kiln (data `heat` of 60 or more). */
+const HOT = new Map();
+export function hotDef(id) {
+  let v = HOT.get(id);
+  if (v === undefined) HOT.set(id, v = ((structDef(id) || {}).heat | 0) >= 60);
+  return v;
+}
 /** Chebyshev distance from tile (x, y) to building b's footprint rectangle. */
 function bldDist(b, x, y) {
   const d = structDef(b.def), sz = (d && d.size) || [1, 1], odd = (b.rot | 0) % 2 === 1;
@@ -131,7 +139,7 @@ export function heatNear(s, i, r) {
   const x = tx(i), y = ty(i), z = tz(i);
   let best = null, bd = Infinity;
   for (const b of s.bld) {
-    if (!b || b.st !== 'done' || (b.z | 0) !== z || !HEAT_DEFS.includes(b.def)) continue;
+    if (!b || b.st !== 'done' || (b.z | 0) !== z || !hotDef(b.def)) continue;
     const d = bldDist(b, x, y);
     if (d <= r && d < bd && isBurning(s, b)) { bd = d; best = b; }
   }
@@ -323,7 +331,7 @@ const KEY_COLD = 1024, KEY_SRC = Object.freeze({ sky: 65536, damp: 131072, heat:
 /** The finished, burning heat structures (once per needs tick, only while a colonist needs heat). */
 export function litHeat(s) {
   const out = [];
-  for (const b of s.bld) if (b && b.st === 'done' && HEAT_DEFS.includes(b.def) && isBurning(s, b)) out.push(b);
+  for (const b of s.bld) if (b && b.st === 'done' && hotDef(b.def) && isBurning(s, b)) out.push(b);
   return out;
 }
 /** sourceOf for heat over a litHeat list (same answer: on the ember layer, or a lit heat structure within r). */

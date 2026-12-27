@@ -136,6 +136,8 @@ test('H: thieves grab a stack and run; a thief that dies drops it', () => {
   f.x = ctrW(hb.x - 4); f.y = ctrW(hb.y + 1);
   for (const c of s.col) { c.x = ctrW(2); c.y = ctrW(2); }
   step(s, 12);
+  assert.ok(!f.st.carry, 'an open pile takes it a few seconds (v0.11.2)');
+  step(s, raiders.GRAB_TICKS);
   assert.ok(f.st.carry && f.st.carry.k === 'coins', 'it took the coins');
   assert.ok(f.st.flee, 'and runs');
   const coins = () => s.items.reduce((n, it) => n + (it && it.k === 'coins' ? it.n : 0), 0);
