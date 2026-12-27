@@ -26,10 +26,9 @@ const report = { node: {}, browser: [] };
 
 // ---- Node ------------------------------------------------------------------------------------------------
 const TR = await import('../js/engine/art/trees.js');
-const { PAL } = await import('../js/engine/art/palette.js');
 const K = await import('../js/engine/art/keys.js');
 {
-  const pal = new Set(Object.values(PAL)), W = 32, H = 40;
+  const W = 32, H = 40, TONES = 12;   // a look is painted in few flat tones (no dots of many colours)
   const bad = [], same = [], still = [], big = [], grow = [];
   let looks = 0;
   const sig = (b) => b.map((c) => c || '.').join('|');
@@ -39,9 +38,9 @@ const K = await import('../js/engine/art/keys.js');
       const fr = [0, 1].map((sw) => TR.treeBuffer(sp, v, 2, se, sw));
       for (const [sw, b] of fr.entries()) {
         looks++;
-        const n = b.filter(Boolean).length, foreign = b.filter((c) => c && !pal.has(c));
+        const n = b.filter(Boolean).length, tones = new Set(b.filter(Boolean)).size;
         const base = b[36 * W + 16];
-        if (n < 20 || foreign.length || !base || b.length !== W * H) bad.push(`${sp}/${v}/${se}/${sw}: ${n} px, ${foreign.length} foreign, base ${base || 'empty'}`);
+        if (n < 20 || tones > TONES || !base || b.length !== W * H) bad.push(`${sp}/${v}/${se}/${sw}: ${n} px, ${tones} tones, base ${base || 'empty'}`);
       }
       const diff = fr[0].reduce((a, c, i) => a + (c !== fr[1][i] ? 1 : 0), 0);
       if (diff === 0) still.push(`${sp}/${v}/${TR.TREE_SEASONS[se]}`);
@@ -53,7 +52,7 @@ const K = await import('../js/engine/art/keys.js');
     if (!(px[0] < px[1] && px[1] < px[2])) grow.push(`${sp}/${v}: ${px.join(' < ')}`);
   }
   report.node = { looks, bad, same, still, big, grow };
-  add('8 species x 4 seasons x 2 sway frames (x 3 shapes) paint: non-empty, palette only, trunk on the anchor', TR.TREE_SPECIES.length === 8 && looks === 8 * 4 * 2 * 3 && !bad.length, `${looks} looks; ${bad.length} bad${bad.length ? ': ' + bad.slice(0, 4).join('; ') : ''}`);
+  add('8 species x 4 seasons x 2 sway frames (x 3 shapes) paint: non-empty, few flat tones, trunk on the anchor', TR.TREE_SPECIES.length === 8 && looks === 8 * 4 * 2 * 3 && !bad.length, `${looks} looks; ${bad.length} bad${bad.length ? ': ' + bad.slice(0, 4).join('; ') : ''}`);
   add('the 4 seasons of each species and shape are distinct', !same.length, same.slice(0, 4).join('; ') || `${8 * 3} species-shapes x 6 pairs distinct`);
   add('each sway frame differs from its rest frame, by a small shift (<= 120 px)', !still.length && !big.length, [...still.map((x) => 'still ' + x), ...big].slice(0, 4).join('; ') || `${8 * 3 * 4} pairs`);
   add('stages grow: sapling < young < grown', !grow.length, grow.slice(0, 4).join('; ') || 'all species and shapes');

@@ -47,8 +47,12 @@ const NAT = new Uint8Array(32);
 for (const t of [TER.GRASS, TER.MEADOW, TER.DIRT, TER.RICH, TER.MARSH, TER.MOSS, TER.SAND, TER.TILLED]) if (t !== undefined) NAT[t] = 1;
 /** Natural open ground that shows the season (not rock, water, floors or mined floor). */
 export const seasonGround = (t) => NAT[t] === 1;
-/** How deep the snow lies on open ground now (0-255): the season's pack, or what the last storm laid if that is more. */
-export const snowLying = (s) => Math.max(packOf(s), snowLevel(s));
+/** How deep the snow lies on open ground now (0-255): the season's pack, or what the last storm laid if that is more
+ *  (an old hold's weather keeps no depth: there the atmosphere director's own reckoning counts). */
+export function snowLying(s) {
+  const w = s && s.colony && s.colony.world && s.colony.world.weather;
+  return Math.max(packOf(s), w && w.v >= 2 ? snowLevel(s) : (ATMOS.out.snowCover * 255) | 0);
+}
 
 /** Tile hash (render only; stable per tile). */
 const hash = (i) => { let h = (i * 2654435761) >>> 0; h ^= h >>> 15; h = Math.imul(h, 2246822519) >>> 0; return (h ^ (h >>> 13)) >>> 0; };
@@ -526,7 +530,7 @@ export class WeatherLayer {
   drawSky(g, s, view, ctx) {
     const kind = this.kind, A = ctx.atmos || ATMOS.out;
     this.now = ctx.time || 0;
-    this.st.drops = 0; this.st.fog = 0; this.st.mist = 0; this.st.precip = 0;
+    this.st.drops = 0; this.st.fog = 0; this.st.mist = 0; this.st.precip = 0; this.veil = 0;   // veil: how strong the fog lies over the view (the people are drawn through it)
     const t = ctx.time || 0, surf = A.surface !== 0;
     const sm = g.imageSmoothingEnabled; g.imageSmoothingEnabled = false;
     if (s.L) this.watchSeen(s.L, t);
@@ -553,7 +557,8 @@ export class WeatherLayer {
         S.clip(this.open, true);
         S.key = d; S.ax = ax; S.ay = ay; S.at = t; S.n++; this.st.composes++;
       }
-      S.draw(g, alphaOf(0.2 + 0.26 * (fog > 1 ? 1 : fog)));   // a veil, not a wall: colonists read through it (6.1.5)
+      this.veil = (0.18 + 0.22 * (fog > 1 ? 1 : fog)) * (1 - 0.35 * A.night);   // thinner by night: a mist without light on it is not grey
+      S.draw(g, alphaOf(this.veil));   // a veil, not a wall: colonists read through it (6.1.5)
       this.st.fog = still ? 1 : 2;
     }
     // below the surface: a static mist over cavern water and the ember layer (heat haze)

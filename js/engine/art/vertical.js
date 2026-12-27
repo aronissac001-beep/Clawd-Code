@@ -12,8 +12,7 @@
 //   paintDim(g, tx, ty)              the 55% dark overlay on a tile that shows the level below
 //   paintLip(g, tx, ty, mask)        the 2 px cliff lip on the open-air sides that meet standing ground
 //                                    (mask: N 1, E 2, S 4, W 8)
-//   paintHatch(g, tx, ty, mask)      a floor with no ceiling on an underground level: a breath of light from above, and a
-//                                    line where the ceiling begins again (mask: N 1, E 2, S 4, W 8)
+//   paintHatch(g, tx, ty)            a floor with no ceiling on an underground level: a breath of light from above
 //   paintVoid(g, tx, ty, band, air)  one unknown-rock tile in the band's void tint (air: seen through open air)
 //   voidPattern(g, band, air)        a repeat pattern of paintVoid in world units (32 per tile), for uniform chunks
 //   voidColour(band, air)            the flat colour of the tint (placeholder, minimap)
@@ -131,15 +130,8 @@ export function paintLip(g, tx, ty, mask) {
     if (mask & 2) { p.vl(15, 0, 16, MARKS.lip); p.vl(14, 0, 16, PAL.slate1); }
   }), tx, ty);
 }
-/** This floor has no ceiling (open to the sky or a shaft) on an underground level: a little light falls in, and a thin line
- *  runs where the ceiling begins again (mask: those sides). */
-export function paintHatch(g, tx, ty, mask = 0) {
-  put(g, tileCanvas('v:hatch:' + mask, (p) => {
-    const c = 'rgba(201,203,212,0.2)';
-    p.rect(0, 0, 16, 16, 'rgba(201,203,212,0.055)');
-    if (mask & 1) p.hl(0, 0, 16, c); if (mask & 4) p.hl(0, 15, 16, c); if (mask & 8) p.vl(0, 0, 16, c); if (mask & 2) p.vl(15, 0, 16, c);
-  }), tx, ty);
-}
+/** This floor has no ceiling (open to the sky or a shaft) on an underground level: a little light falls in from above. */
+export function paintHatch(g, tx, ty) { put(g, tileCanvas('v:hatch', (p) => p.rect(0, 0, 16, 16, 'rgba(201,203,212,0.07)')), tx, ty); }
 function voidTile(band, air) {
   return tileCanvas('v:void:' + band.id + (air ? ':a' : ''), (p) => {
     const a = air ? dimmed(band.tint) : band.tint, b = air ? dimmed(band.tint2) : band.tint2;

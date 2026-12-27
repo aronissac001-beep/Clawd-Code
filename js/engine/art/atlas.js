@@ -44,7 +44,7 @@ export const ATLAS_BIOME = Object.freeze({
   ruins: { r: land(mix(G('GRASS'), K.slate1, 0.8)), glyphs: ['ruin', 'tree'], dens: 6 },
   ashlands: { r: land(mix(K.slate0, K.umber0, 0.4)), glyphs: ['cinder'], dens: 6 },
   fen: { r: land(G('GRASS', 'fen'), G('MEADOW', 'fen')), glyphs: ['reed'], dens: 8 },
-  moor: { r: land(G('MEADOW', 'moor')), glyphs: ['heather', 'hill'], dens: 7 },
+  moor: { r: land(mix(G('GRASS', 'moor'), G('MEADOW', 'moor'), 0.65), G('MEADOW', 'moor')), glyphs: ['heather', 'hill'], dens: 7 },
   taiga: { r: land(G('GRASS', 'taiga'), G('MEADOW', 'taiga')), glyphs: ['pine', 'pine2'], dens: 12 },
   tundra: { r: land(G('MEADOW', 'tundra')), glyphs: ['rime'], dens: 5 },
   saltflat: { r: land(mix(G('GRASS', 'saltflat'), G('SAND', 'saltflat'), 0.6)), glyphs: ['crack', 'dune'], dens: 5 },

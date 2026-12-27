@@ -252,10 +252,7 @@ function paintTile3(g, s, pal, x, y, detail) {
   LV = lv;
   if (t === TER.ROCK && detail) { const m = unseenBeside(L, x, y); if (m) paintFade(g, x, y, m, lv.band, y < H - 1 && !isRock(L.terrain[i + W])); }
   // no ceiling on an underground level: a shaft or the sky above this floor
-  if (lv.under && t !== TER.ROCK && lv.above) {
-    const A = lv.above.L.terrain, open = (u, v) => u < 0 || v < 0 || u >= W || v >= H || isOpenAir(A[v * W + u]) || A[v * W + u] === TER.RAMP_TOP;
-    if (open(x, y)) paintHatch(g, x, y, (open(x, y - 1) ? 0 : 1) | (open(x + 1, y) ? 0 : 2) | (open(x, y + 1) ? 0 : 4) | (open(x - 1, y) ? 0 : 8));
-  }
+  if (lv.under && t !== TER.ROCK && lv.above) { const a = lv.above.L.terrain[i]; if (isOpenAir(a) || a === TER.RAMP_TOP) paintHatch(g, x, y); }
 }
 
 const hexRGB = (c) => {
