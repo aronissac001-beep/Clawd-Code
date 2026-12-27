@@ -52,6 +52,7 @@ const lvBadge = (z) => (z === zS
 import { dayOf, seasonOf, clockText, SEASONS, SEASON_NAMES, TPS } from '../game/core/time.js';
 import { step, BusyThrottle, livingCount } from '../game/core/sim.js';
 import { dispatch, on as onEvent } from '../game/core/events.js';
+import { causeWords } from '../game/colony/chronicle.js';
 import { noteSteam } from '../game/world/fluids.js';   // v0.9.7 W10-SHIP
 import { BUS } from '../game/core/bus.js';
 import { FIX } from '../game/core/schema.js';
@@ -77,7 +78,7 @@ import { createTool } from './toolbar.js';
 import { peekContent, contextItems } from './peek.js';
 import { openSubjectSheet, openColony, openMenu, createSheets, selectionPoint } from './sheet.js';
 import { mountGuide } from './guide.js';
-import { chipView, threatWatch, omenLetter, jumpToEdge, foeAt, draftAll, draftedIds, orderDrafted, firstOmen, imminentAdvice, endText } from './threatui.js';
+import { chipView, threatWatch, omenLetter, jumpToEdge, foeAt, draftAll, draftedIds, orderDrafted, firstOmen, imminentAdvice, endText, whenText, threatZ } from './threatui.js';
 import { goalChip } from './goalsui.js';   // v0.9 GOL (hold-wide goals)
 import { alertTracker } from './alerts.js';
 import { openIdle } from './why.js';   // v0.9.6: the idle alert's sheet
@@ -464,7 +465,7 @@ export function mountShell(root, api) {
     if (t.building !== undefined && s.bld[t.building]) return s.bld[t.building].z | 0;
     if (t.animal !== undefined) { const x = s.anim.find((q) => q.id === t.animal); return x ? x.z | 0 : null; }
     if (t.tile) return t.tile.length > 2 ? t.tile[2] | 0 : t.z !== undefined ? t.z | 0 : zS;
-    if (t.threat) return zS;
+    if (t.threat) { const v = chipView(s); return v ? threatZ(v.view) : zS; }
     return null;
   }
   /** An alert in words: what, on which level, and what to do about it. */
@@ -1108,6 +1109,7 @@ export function mountShell(root, api) {
   // downed: pause with the setting on (10.9 auto-pause rules); the C8 'downed' event
   const offSteam = onEvent('steam', (e) => { if (e && e.data) noteSteam(s, e.data.i | 0, e.tick | 0); });   // v0.9.7: steam where water meets magma, from the worker
   const offDowned = onEvent('downed', () => { const st = api.readSettings ? api.readSettings() : {}; if (st.autoPauseDowned && ui.speed > 0) { setSpeed(0); speed.render(); toast.show($t('shell.someoneIsDownPaused'), 'bad'); } });
+  const offDied = onEvent('died', (e) => { const c = e.data && e.data.kind !== 'foe' ? s.col.find((x) => x.id === e.data.id) : null; if (c) toast.show($t('shell.died', { name: c.name, cause: causeWords(e.data.cause) }), 'bad'); });
   const watch = threatWatch(s);
   let letterSpeed = null;
   function onThreat(ev) {
@@ -1122,15 +1124,17 @@ export function mountShell(root, api) {
       setSpeed(0); speed.render();
       audioCue('bell');
       omenLetter(ctx, v, { first: firstOmen(s), onClose: () => { if (letterSpeed !== null && ui.speed === 0) { setSpeed(letterSpeed); speed.render(); } letterSpeed = null; } });
+    } else if (ev.kind === 'sighted') {
+      toast.show($t('shell.sighted', { name: v.name, when: whenText(s, v) }), 'bad');
     } else if (ev.kind === 'imminent') {
       // Imminent drops the game to 1x, or pauses it with the setting on (9.4)
       const pause = !!(api.readSettings && api.readSettings().autoPauseImminent);
       if (pause && ui.speed > 0) { setSpeed(0); speed.render(); }
       else if (ui.speed > 1) { setSpeed(1); speed.render(); }
-      toast.show($t('shell.inHFromThe', { name: v.name, hours: v.hours, v1: v.edge ? v.edge.word : 'edge', v2: imminentAdvice(v) }), 'bad');
+      toast.show($t('shell.inHFromThe', { name: v.name, when: whenText(s, v), v2: imminentAdvice(v) }), 'bad');
     } else if (ev.kind === 'active') {
       if (ui.speed > 1) { setSpeed(1); speed.render(); }
-      toast.show($t('shell.isHereOnThe', { name: v.name, v1: v.onMap || '' }).replace(': on', ' on'), 'bad');
+      toast.show($t('shell.isHereOnThe', { name: v.name }), 'bad');
     } else if (ev.kind === 'end') {
       // another raid still on the map or about to come: say only that this one is over (no "undraft")
       const more = s.raids.some((r) => r.stage === 'active' || r.stage === 'imminent');
@@ -1283,7 +1287,7 @@ export function mountShell(root, api) {
     tileToScreen: (x, y) => { const rc = canvas.getBoundingClientRect(), p = cam.worldToScreen((x + 0.5) * TILE, (y + 0.5) * TILE); return { x: rc.left + p.x, y: rc.top + p.y }; },
     destroy() {
       loop.stop(); if (railRO) railRO.disconnect(); clearInterval(autosave); clearInterval(guideT); guide.destroy(); clearTimeout(stockT); r.dispose(); input.reset();
-      letters.destroy(); if (ov) ov.destroy(); if (explain) explain.destroy(); if (labels) labels.destroy(); if (oreKey) oreKey.destroy(); mech.destroy(); { const k = BUS.draw.overlay.indexOf(oreHook); if (k >= 0) BUS.draw.overlay.splice(k, 1); } offDowned(); offSteam(); window.removeEventListener('ec2:settings', onSettings);
+      letters.destroy(); if (ov) ov.destroy(); if (explain) explain.destroy(); if (labels) labels.destroy(); if (oreKey) oreKey.destroy(); mech.destroy(); { const k = BUS.draw.overlay.indexOf(oreHook); if (k >= 0) BUS.draw.overlay.splice(k, 1); } offDowned(); offDied(); offSteam(); window.removeEventListener('ec2:settings', onSettings);
       amb.stop(); for (const ev of ['pointerdown', 'touchend', 'click']) window.removeEventListener(ev, unlockAudio, { capture: true }); document.removeEventListener('visibilitychange', onVis);
       if (levels) levels.destroy();
       { const k = BUS.draw.overlay.indexOf(orderHook); if (k >= 0) BUS.draw.overlay.splice(k, 1); }

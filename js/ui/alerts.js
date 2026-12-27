@@ -17,6 +17,7 @@ import { threatChip, threatViews } from '../game/threat/warnings.js';
 import { zS } from '../game/core/grid.js';
 import { fluidRec, FLOW } from '../game/world/fluids.js';
 import { levelName } from './levels.js';
+import { whenText } from './threatui.js';
 import { announce } from './a11y.js';
 import { holdWaits, foodCutOff } from './why.js';
 import { holdFloodVoxel } from './fluids2text.js';
@@ -89,7 +90,7 @@ export const ALERT_RULES = Object.freeze([
       if (!v || !(v.stage === 'imminent' || v.stage === 'active')) return null;
       { const dv = deepView(s); if (dv && dv.id === v.id) return null; }   // the 'breach' alert carries it, with its level
       const n = v.onMap !== null && v.onMap !== undefined ? v.onMap : v.size ? v.size.n : 0;
-      const text = v.stage === 'active' ? $t('alerts.onTheMap', { name: v.name, n }) : $t('alerts.inHFromThe', { name: v.name, hours: v.hours, v1: v.edge ? v.edge.word : 'edge' });
+      const text = v.stage === 'active' ? $t('alerts.onTheMap', { name: v.name, n }) : $t('alerts.inHFromThe', { name: v.name, when: whenText(s, v) });
       return { text, why: $t('alerts.draftYourColonistsTap'), target: { threat: true } };
     },
   },

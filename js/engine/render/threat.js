@@ -12,7 +12,7 @@
 // art px), clamped to the screen border when the edge is off screen so the player knows where to look.
 // Render only: nothing here writes sim state.
 
-import { TILE, W, PLANE } from '../../game/core/grid.js';
+import { TILE, W, PLANE, getBit, tileOfW } from '../../game/core/grid.js';
 import { threatViews } from '../../game/threat/warnings.js';
 import { PAL } from '../art/palette.js';
 
@@ -28,6 +28,7 @@ export class ThreatLayer {
     this.cfg = cfg;
     this.views = [];
     this.edges = [];
+    this.dark = [];   // members of a raid on the map standing where nobody has looked: the fog hides them, so a mark shows where they are
     this.last = -1; this.sig = '';
     this.st = { refreshes: 0, routeTiles: 0 };
     this.source = threatViews;   // the views provider (H's threatViews; a debug scene may stand in)
@@ -35,7 +36,7 @@ export class ThreatLayer {
     // canvas there. I may set them from its layout (r.threat.insets = { t, r, b, l }).
     this.insets = { t: 100, r: 30, b: 76, l: 30 };
   }
-  setState() { this.views = []; this.edges = []; this.last = -1; this.sig = ''; }
+  setState() { this.views = []; this.edges = []; this.dark = []; this.last = -1; this.sig = ''; }
   /** Stage signature: refresh at once when any threat appears, moves a stage or ends. */
   signature(s) {
     let sig = '';
@@ -44,6 +45,7 @@ export class ThreatLayer {
     return sig;
   }
   update(s) {
+    this.dark = s && s.foes && s.foes.length && s.L.fog ? s.foes.filter((f) => this.views.some((v) => v.id === f.raid && v.at) && !getBit(s.L.fog, (f.z | 0) * PLANE + tileOfW(f.y) * W + tileOfW(f.x))) : [];
     if (!s || !s.st || !s.st.queue) { this.views = []; this.edges = []; return; }
     if (s.tick === this.last) return;
     const sig = this.signature(s);
@@ -79,20 +81,24 @@ export class ThreatLayer {
       g.strokeStyle = PAL.danger; g.lineWidth = 3 * k; g.setLineDash([8 * k, 6 * k]); g.lineDashOffset = ctx.reduceMotion ? 0 : -ctx.time * 20 * k; g.stroke();
       g.setLineDash([]); g.lineDashOffset = 0;
     }
-    // 2. edge markers (screen space, constant size)
-    if (!this.edges.length || !(K && K.edgeMarker)) return;
+    // 2. edge markers, and one over each hostile in the dark (screen space, constant size)
+    const dark = ctx.lvl >= 0 ? this.dark.filter((f) => (f.z | 0) === ctx.lvl) : this.dark;
+    if (!(this.edges.length || dark.length) || !(K && K.edgeMarker)) return;
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     const sm = g.imageSmoothingEnabled; g.imageSmoothingEnabled = false;
     const sw = (view.x1 - view.x0) * z, sh = (view.y1 - view.y0) * z, ins = this.insets;
     const bright = !ctx.reduceMotion && ((ctx.time * 2) | 0) % 2 === 0;
+    const put = (sp, sx, sy) => {
+      const pw = sp.c.width * MARK_PX, ph = sp.c.height * MARK_PX;
+      g.drawImage(sp.c, Math.round((sx - pw / 2) * dpr) / dpr, Math.round((sy - ph / 2) * dpr) / dpr, pw, ph);
+    };
+    for (const f of dark) put(K.edgeMarker('n', bright), ox + f.x * z, oy + (f.y - T) * z);
     for (const e of this.edges) {
       // the marker sits one tile inside the map edge it points from
       const wx = (e.x + 0.5) * T, wy = (e.y + 0.5) * T;
       let sx = ox + wx * z, sy = oy + wy * z;
       sx = Math.max(ins.l, Math.min(sw - ins.r, sx)); sy = Math.max(ins.t, Math.min(sh - ins.b, sy));
-      const sp = K.edgeMarker(e.side, bright);
-      const pw = sp.c.width * MARK_PX, ph = sp.c.height * MARK_PX;
-      g.drawImage(sp.c, Math.round((sx - pw / 2) * dpr) / dpr, Math.round((sy - ph / 2) * dpr) / dpr, pw, ph);
+      put(K.edgeMarker(e.side, bright), sx, sy);
     }
     g.imageSmoothingEnabled = sm;
     g.setTransform(z * dpr, 0, 0, z * dpr, ox * dpr, oy * dpr);

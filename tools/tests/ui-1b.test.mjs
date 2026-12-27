@@ -62,7 +62,7 @@ test('alerts: starving, raid on the map, idle after a game hour (v0.6.2: no Hear
   run(s2, at(3, 20) + 1);
   const r = tr2.update().find((a) => a.id === 'raid');
   assert.ok(r, 'raid alert at Imminent');
-  assert.match(r.text, /Hollow horde in 1 h from the/);
+  assert.match(r.text, /Hollow horde. Here in an hour, from the/);
 });
 
 test('Next steps: the top 3 advice rules by score, a dismissed rule waits its cooldown; the ledger lines follow the dawn roll', () => {

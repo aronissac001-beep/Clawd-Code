@@ -21,6 +21,7 @@ import { ensurePeople, peopleRec, getKey, putKey, dropKey } from './peoplerec.js
 import { bldById } from '../core/state.js';
 import { withGrant } from './perkrules.js';
 import { bindBanner } from './breaks.js';
+import { letOut } from '../world/areas.js';
 
 export const MAX_SQUADS = 4, MAX_SQUADS_WAR_ROOM = 6;
 
@@ -59,8 +60,8 @@ export function setDrafted(s, col, on) {
 
 /** Ids of colonists who could be drafted now (alive, not downed, not in a break), ascending. */
 export function draftableIds(s) { const out = []; for (const c of s.col) if (!draftVeto(s, c)) out.push(c.id); return out.sort((a, b) => a - b); }
-/** Undraft everyone (dawn retreat, raid end): they go back to work (or to bed) through a think. */
-export function undraftAll(s) { const out = []; for (const c of s.col) if (c.drafted) { setDrafted(s, c, false); out.push(c.id); } return out; }
+/** Undraft everyone and end "Everyone inside" (dawn retreat, raid end): they go back to work (or to bed) through a think. */
+export function undraftAll(s) { letOut(s); const out = []; for (const c of s.col) if (c.drafted) { setDrafted(s, c, false); out.push(c.id); } return out; }
 /**
  * Draft a list of colonists, skipping those with a veto (the threat chip's "Draft all" and the bot's
  * draft on Imminent): drafting wakes a sleeper and ends a meal or a rescue through E's endJob, so

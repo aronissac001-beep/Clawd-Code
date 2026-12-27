@@ -12,7 +12,7 @@
 // Saved state (plain JSON, made on the first blow with COMBAT2 on):
 //   s.colony.battles2 = { v: 1, n: reports made, open: [Rec], list: [Report] (newest last, COMBAT2.report.keep), won: battles won (v0.9.4, optional) }
 //   Rec = { r: raidId, inc, t0, fk: [[foeKind, n]], cols: [[colId, name]], blows: [[dmg, side, who, whom, part]],
-//           wn: wounds on colonists, dead: [name], kills: [[colId, name, n]], fled, rt: [colId], broke: [[name, k]], loot }
+//           wn: wounds on colonists, dead: [name], kills: [[colId, name, n]], fled, rt: [colId], broke: [[name, k]], loot, cap? (taken alive) }
 //   Report = { id, day, inc, title, result, lines: [text] }
 // Determinism: no stream draw; scans in s.raids, s.foes and id order.
 
@@ -38,8 +38,11 @@ function ensure(s) {
 /** The battle reports, newest first (read only). */
 export const battleReports = (s) => { const b = battlesRec(s); return b ? b.list.slice().reverse() : []; };
 const raidOf = (s, id) => { for (const r of s.raids) if (r.id === id) return r; return null; };
-const foeName = (k) => { const d = def('raider', k); return ((d && d.name) || String(k).replace(/_/g, ' ')).toLowerCase(); };
+export const foeName = (k) => { const d = def('raider', k); return ((d && d.name) || String(k).replace(/_/g, ' ')).toLowerCase(); };
 const isCol = (e) => !!e && Array.isArray(e.sk);
+const first = (n) => String(n).split(' ')[0];
+/** A first name, or the whole name while another of `names` shares it. */
+const called = (name, names) => (names.some((x) => x !== name && first(x) === first(name)) ? name : first(name));
 
 /** The open record of a raid (made on demand). */
 function recOf(s, raidId) {
@@ -69,7 +72,7 @@ export function noteBlow(s, att, dfd, part, dmg, side) {
   addCol(rec, col);
   if (!rec.fk.some((x) => x[0] === foe.kind)) rec.fk.push([foe.kind, 1]);   // a foe that came late or fell at once
   if (side) rec.wn++;
-  const fn = `the ${foeName(foe.kind)}`, cn = String(col.name).split(' ')[0];
+  const fn = `the ${foeName(foe.kind)}`, cn = called(col.name, s.col.map((x) => x.name));
   const who = side ? fn : cn, whom = side ? cn : fn;
   const blow = [dmg | 0, side ? 1 : 0, who, whom, part === null || part === undefined ? -1 : part];
   // keep the hardest R.blows blows (ties: the first stays)
@@ -120,7 +123,7 @@ export function installBattleLog() { if (hooked && BUS.kill.includes(onKill)) re
 
 // ---- the report ---------------------------------------------------------------------------------------------------
 const list = (xs) => (xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
-const plural = (name, n) => (n === 1 ? `a ${name}` : `${n} ${/(s|sh|ch|x)$/.test(name) ? name + 'es' : name.endsWith('f') ? name.slice(0, -1) + 'ves' : name + 's'}`);
+export const plural = (name, n) => (n === 1 ? `a ${name}` : `${n} ${/(s|sh|ch|x)$/.test(name) ? name + 'es' : name.endsWith('f') ? name.slice(0, -1) + 'ves' : name + 's'}`);
 /** "3 reavers and a wolf". */
 export const foesText = (rec) => (rec.fk.length ? list(rec.fk.map(([k, n]) => plural(foeName(k), n))) : 'raiders');
 function resultOf(s, rec) {
@@ -128,26 +131,28 @@ function resultOf(s, rec) {
   const h = s.st && s.st.history;
   if (h) for (let k = h.length - 1; k >= 0; k--) { const e = h[k]; if (e.inc === rec.inc && e.day >= dayOf(rec.t0)) { res = e.result; break; } }
   const total = rec.fk.reduce((a, x) => a + x[1], 0);
+  if (res === 'repelled') return res;   // nobody got away, whoever ran
   if (rec.fled > 0 && rec.fled * 2 >= total) return 'routed';
-  if (res === 'repelled' || res === 'fled') return res;
+  if (res === 'fled') return res;
   if (rec.dead.length && !rec.kills.length) return 'defeated';
   return res === 'ended' ? 'ended' : 'repelled';
 }
 /** The report's lines (plain words). */
 export function reportLines(rec) {
-  const out = [];
-  out.push(rec.cols.length ? fillText(WD.fought, { names: list(rec.cols.map((x) => x[1].split(' ')[0])) }) : WD.nobody);
+  const out = [], all = [...rec.cols.map((x) => x[1]), ...rec.dead], nm = (n) => called(n, all);
+  out.push(rec.cols.length ? fillText(WD.fought, { names: list(rec.cols.map((x) => nm(x[1]))) }) : WD.nobody);
+  if (rec.dead.length) out.push(fillText(WD.dead, { names: list(rec.dead) }));
+  if (rec.kills.length) out.push(fillText(WD.kills, { list: list(rec.kills.map((x) => `${nm(x[1])} ${x[2]}`)) }));
+  if (rec.mx) out.push(fillText(ALCHF_WORDS.used, { list: list(rec.mx.slice().sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).slice(0, ALCHF.report).map(([n, k]) => (k > 1 ? `${n} (${k})` : n))) }));   // v0.10.3
+  if (rec.cap) out.push(fillText(WD.taken, { n: rec.cap }));
+  if (rec.fled) out.push(fillText(WD.fled, { n: rec.fled }));
+  if (rec.wn) out.push(fillText(WD.wounds, { n: rec.wn }));
+  if (rec.broke.length) out.push(fillText(WD.broke, { list: list(rec.broke.map((x) => `${x[0].split(' ')[0]}'s ${((def('item', x[1]) || {}).name || x[1]).toLowerCase()}`)) }));
+  if (rec.loot) out.push(fillText(WD.loot, { n: rec.loot }));
   for (const [dmg, , who, whom, part] of rec.blows) {
     const w = who.charAt(0).toUpperCase() + who.slice(1);
     out.push(part >= 0 ? fillText(WD.blow, { who: w, whom, part: WD.part[PART_IDS[part]], dmg }) : fillText(WD.hit, { who: w, whom, dmg }));
   }
-  if (rec.wn) out.push(fillText(WD.wounds, { n: rec.wn }));
-  if (rec.dead.length) out.push(fillText(WD.dead, { names: list(rec.dead) }));
-  if (rec.kills.length) out.push(fillText(WD.kills, { list: list(rec.kills.map((x) => `${x[1].split(' ')[0]} ${x[2]}`)) }));
-  if (rec.mx) out.push(fillText(ALCHF_WORDS.used, { list: list(rec.mx.slice().sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).slice(0, ALCHF.report).map(([n, k]) => (k > 1 ? `${n} (${k})` : n))) }));   // v0.10.3
-  if (rec.fled) out.push(fillText(WD.fled, { n: rec.fled }));
-  if (rec.broke.length) out.push(fillText(WD.broke, { list: list(rec.broke.map((x) => `${x[0].split(' ')[0]}'s ${((def('item', x[1]) || {}).name || x[1]).toLowerCase()}`)) }));
-  if (rec.loot) out.push(fillText(WD.loot, { n: rec.loot }));
   return out;
 }
 function close(s, b, rec) {
@@ -161,8 +166,8 @@ function close(s, b, rec) {
   b.list.push(rep);
   if (result === 'repelled' || result === 'routed' || result === 'fled') b.won = (b.won | 0) + 1;   // v0.9.4 W9-SHIP: battles won (Goals)
   if (b.list.length > R.keep) b.list.splice(0, b.list.length - R.keep);
-  sendLetter(s, 'minor', { title, text: `${WD.result[result] || WD.result.ended}. ${lines.join('. ')}.`, data: { k: 'cmb2Report', id: rep.id } });
-  const tally = [rec.dead.length ? fillText(WD.dead, { names: list(rec.dead) }) : null, rec.kills.length ? fillText(WD.kills, { list: list(rec.kills.map((x) => `${x[1].split(' ')[0]} ${x[2]}`)) }) : null].filter(Boolean).join('. ');
+  sendLetter(s, 'minor', { title, text: `${WD.result[result] || WD.result.ended}.\n${lines.join('.\n')}.`, data: { k: 'cmb2Report', id: rep.id } });
+  const tally = [rec.dead.length ? fillText(WD.dead, { names: list(rec.dead) }) : null, rec.kills.length ? fillText(WD.kills, { list: list(rec.kills.map((x) => `${called(x[1], rec.cols.map((y) => y[1]))} ${x[2]}`)) }) : null].filter(Boolean).join('. ');
   addChron(s, 'raid', 'cmb2_chron', { foes: foesText(rec), result: (WD.result[result] || WD.result.ended).toLowerCase(), tally: tally ? tally + '.' : '' });
   // those who fought and held feel it
   for (const [id] of rec.cols) {
@@ -179,6 +184,7 @@ export function battleStep(s) {
     if (raid && raid.stage !== 'ended') {
       const live = s.st.live && s.st.live[String(rec.r)];
       if (live && live.loot) rec.loot = live.loot.length;
+      if (live && live.captives) rec.cap = live.captives.length;
       continue;
     }
     b.open.splice(b.open.indexOf(rec), 1);

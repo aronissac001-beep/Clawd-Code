@@ -301,9 +301,9 @@ export function insideToggle(ctx, act = 'area-inside') {
   const s = ctx.s, inside = insideOn(s), safeN = areaCount(s, SAFE_ID);
   // v0.9.0 W7-SHIP: a real switch (the council's switch row), with its help line under the label
   const tog = h('button.ec-row.ec-toggle.ec-swrow' + (inside ? '.on' : ''), { type: 'button', role: 'switch', 'aria-checked': inside ? 'true' : 'false', 'data-act': act },
-    h('span.ec-row-n', null, t('zon2.inside'), h('span.ec-row-help', { text: inside ? t('zon2.insideNow') : safeN ? t('zon2.insideHelp') : t('zon2.insideNeedsSafe') })),
+    h('span.ec-row-n', null, t('zon2.inside'), h('span.ec-row-help', { text: inside ? t('zon2.insideNow') : safeN ? t('zon2.insideHelp') : t('zon2.insideRooms') })),
     h('span.ec-switch', { 'aria-hidden': 'true' }, h('i')));
-  onTap(tog, () => { if (!inside && !safeN) { ctx.toast(t('zon2.insideNeedsSafe'), 'bad'); if (act !== 'area-inside') openAreas(ctx); return; } toggleInside(ctx); ctx.refreshSheet(); });
+  onTap(tog, () => { toggleInside(ctx); ctx.refreshSheet(); });
   return tog;
 }
 /** The Areas sheet. */

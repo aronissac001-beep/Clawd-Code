@@ -1,0 +1,81 @@
+// v0.11.3: what a first raid says (the battle report, the raid card, Draft all, All inside). Owner H + I.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { installSim, foundColony } from '../../js/game/core/setup.js';
+import { applyCommand } from '../../js/game/core/commands.js';
+import { TILE } from '../../js/game/core/grid.js';
+import { newEntry } from '../../js/game/threat/incidents.js';
+import { spawnRaid, damageFoe, raidsSystem, escapeFoe, liveRecord } from '../../js/game/threat/raiders.js';
+import { battleReports, battleStep, noteBlow } from '../../js/game/threat/battlelog.js';
+import { insideOn, areaCount, SAFE_ID } from '../../js/game/world/areas.js';
+import { undraftAll, draftVeto } from '../../js/game/people/draft.js';
+import { roomsPass } from '../../js/game/world/rooms.js';
+import { threatZ, jumpToEdge, draftAll, chipView } from '../../js/ui/threatui.js';
+import { threatViews } from '../../js/game/threat/warnings.js';
+
+function hold() { installSim({ stage: '2', reset: true, checks: false }); return foundColony({ seed: 'RAID-UI', name: 'Gatehold', d: 20 }); }
+function raid(s, members = ['reaver_captain']) {
+  const z = s.colony.centre.z | 0, i = z * 16384 + (s.colony.centre.y + 12) * 128 + s.colony.centre.x;
+  return spawnRaid(s, newEntry(901, 'reaver_raid', s.tick, s.tick, { stage: 'imminent', plan: { pts: 60, edge: { side: 'n', i }, goal: 'people', members } }));
+}
+
+test('a raid whose last member fell or was taken is won, though the captain\'s fall had broken it; one who got away makes it a flight', () => {
+  for (const away of [false, true]) {
+    const s = hold(), r = raid(s, ['reaver_captain', 'reaver']), c = s.col[0];
+    const [a, b] = s.foes.slice();
+    noteBlow(s, c, a, null, 5, 0);
+    r.stage = 'retreat';
+    damageFoe(s, a, 999, 'cut', c);
+    if (away) escapeFoe(s, b); else damageFoe(s, b, 999, 'cut', c);
+    battleStep(s);   // still on the books: the count of the taken is kept
+    raidsSystem(s); battleStep(s);
+    assert.equal(s.st.history[s.st.history.length - 1].result, away ? 'fled' : 'repelled');
+    assert.equal(battleReports(s)[0].result, away ? 'fled' : 'repelled');
+  }
+});
+
+test('two people of one first name are told apart in the report, and the fallen stand above the blows', () => {
+  const s = hold(), r = raid(s), [a, b] = s.col, f = s.foes[0];
+  a.name = 'Ninth Stillness'; b.name = 'Ninth Ashes';
+  noteBlow(s, f, a, 1, 10, 1); noteBlow(s, b, f, null, 9, 0);
+  liveRecord(s, r.id); r.stage = 'active';
+  damageFoe(s, f, 999, 'cut', b); battleStep(s); raidsSystem(s); battleStep(s);
+  const { lines } = battleReports(s)[0];
+  assert.match(lines[0], /Ninth Stillness and Ninth Ashes fought/);
+  assert.ok(lines.some((l) => /struck Ninth Stillness/.test(l)), lines.join(' / '));
+  assert.ok(lines.findIndex((l) => /^(Kills|Taken alive)/.test(l)) < lines.findIndex((l) => /struck/.test(l)), lines.join(' / '));
+});
+
+test('the level a raid is on follows its people, not the edge they came over; "Show them" goes there', () => {
+  const s = hold(); raid(s);
+  const f = s.foes[0], went = [];
+  f.z = (s.colony.centre.z | 0) + 2;
+  const v = threatViews(s)[0];
+  assert.equal(threatZ(v), f.z);
+  assert.equal(chipView(s).text, 'here', 'no level behind the word on a hill');
+  jumpToEdge({ s, setLevel: (z) => went.push(z), centerOn: (x, y) => went.push((x / TILE) | 0, (y / TILE) | 0) }, v);
+  assert.deepEqual(went, [f.z, (f.x / TILE) | 0, (f.y / TILE) | 0]);
+});
+
+test('Draft all leaves out who cannot fight (a child refused the whole draft)', () => {
+  const s = hold(), kid = s.col[0], sent = [];
+  kid.stage = 'child'; kid.age = 6;
+  assert.ok(draftVeto(s, kid), 'a child cannot be drafted');
+  draftAll({ s, select() {}, toast() {}, send: (c) => { sent.push(c); return applyCommand(s, c); } });
+  assert.ok(sent.length === 1 && !sent[0].colIds.includes(kid.id));
+  assert.equal(s.col.filter((c) => c.drafted).length, s.col.length - 1);
+});
+
+test('All inside works before a Safe area is painted (the rooms with a door), and ends with the raid', () => {
+  const s = hold();
+  roomsPass(s);
+  s.rt.rooms.push({ id: s.rt.rooms.length, z: s.colony.centre.z | 0, n: 4, roofed: true, doors: 1 });
+  const id = s.rt.rooms.length - 1, i = (s.colony.centre.z | 0) * 16384 + 20 * 128 + 20;
+  for (let k = 0; k < 4; k++) s.rt.room[i + k] = id;
+  assert.equal(areaCount(s, SAFE_ID), 0);
+  assert.equal(applyCommand(s, { t: 'area2', op: 'inside', on: true }).ok, true);
+  assert.ok(insideOn(s) && areaCount(s, SAFE_ID) >= 4);
+  undraftAll(s);
+  assert.equal(insideOn(s), false);
+  assert.ok(s.col.every((c) => !c.area));
+});

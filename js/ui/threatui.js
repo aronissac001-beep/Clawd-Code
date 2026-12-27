@@ -2,7 +2,7 @@
 // Imminent slowdown, the raid peek card and the drafted orders. Every view comes from H's read-only
 // warnings.js (threatViews / threatChip / omenText); every change is a command (draft, order).
 //   chipView(s)              -> { text, label, stage, hours, tone } | null   for the top bar chip
-//   threatWatch(s)           -> { poll() -> [{ kind: 'imminent' | 'active' | 'end', view }] }
+//   threatWatch(s)           -> { poll() -> [{ kind: 'sighted' | 'imminent' | 'active' | 'end', view }] }
 //                               stage changes seen since the last poll (UI memory; letters already
 //                               shown are remembered per colony in localStorage 'ec2.letters.<id>')
 //                               C1.7 (owner decision): there are no omens. threatWatch never reports one and chipView
@@ -21,7 +21,9 @@ import { incidentDef } from '../game/threat/incidents.js';
 import { linksOf, mechState, isLever, isGate } from '../game/world/mechanisms.js';
 import { structDef } from '../game/world/defs.js';
 import { threatViews, threatChip, omenText, composition } from '../game/threat/warnings.js';
-import { D, zS, W, PLANE } from '../game/core/grid.js';
+import { D, zS, W, PLANE, getBit } from '../game/core/grid.js';
+import { plural, foeName } from '../game/threat/battlelog.js';
+import { draftableIds } from '../game/people/draft.js';
 import { DATA as CAUSES } from '../data/causes.js';
 import { levelText } from '../game/tools/levels.js';
 import { levelName } from './levels.js';
@@ -30,13 +32,14 @@ import { areas2On, insideOn } from '../game/world/areas.js';   // v0.8 ZON
 import { toggleInside } from './zonesui.js';   // v0.8 ZON
 
 // ---- Stage Z3.5: threats on levels (EMBERCROWN-FORTRESS.md 4.x, 2.10) ---------------------------------
-//   threatZ(v)               the level (absolute z) a threat enters at (its edge voxel), null at D = 1
+//   threatZ(v)               the level (absolute z) a threat is on, or enters at (its edge voxel); null at D = 1
 //   causeName(s, v)          the live cause behind a threat ("Woken seep", "Opened cavern"), or null
 //   routeChevrons(s, v?)     where the route preview changes level: [{ i (voxel), x, y, from, to }]
 //   leverLinks(s, id)        a lever's linked gates with their levels; leverActs(ctx, b) its peek actions
 const CAUSE_NAME = Object.freeze(Object.fromEntries(CAUSES.cause.map((c) => [c.id, c.name])));
 export function threatZ(v) {
   if (D <= 1 || !v) return null;
+  if (v.at) return v.at.z;
   return v.edge ? (v.edge.z !== undefined ? v.edge.z : 0) : zS;
 }
 export function causeName(s, v) {
@@ -47,10 +50,10 @@ export function causeName(s, v) {
   return c ? CAUSE_NAME[c[0]] || null : null;
 }
 const zOf = (i) => (i / PLANE) | 0;
-/** Level changes along a route (the stair chevrons). v: a threat view; default the first one with a route. */
+/** Level changes along a route (the stair chevrons). v: a threat view; default the first one still on its way. */
 export function routeChevrons(s, v = null) {
   if (D <= 1) return [];
-  const view = v || threatViews(s).find((q) => q.route && q.route.length > 1);
+  const view = v || threatViews(s).find((q) => (q.stage === 'sighted' || q.stage === 'imminent') && q.route && q.route.length > 1);
   const r = view && view.route;
   if (!r || r.length < 2) return [];
   const out = [];
@@ -75,9 +78,9 @@ export function chipView(s) {
   const tone = v.stage === 'active' || v.stage === 'imminent' ? 'bad' : v.stage === 'retreat' ? '' : 'warn';
   const label = v.stage === 'active' ? $t('threatui.onTheMap', { name: v.name, v1: v.onMap ? ': ' + v.onMap : '' }) : v.stage === 'retreat' ? $t('threatui.fleeingAtDawn', { name: v.name }) : $t('threatui.inFromThe', { name: v.name, v1: mins < 60 ? mins + ' minutes' : v.hours + ' hours', v2: v.edge ? v.edge.word : 'edge' });
   const z = threatZ(v), cause = causeName(s, v);
-  const deep = z !== null && z !== zS;
+  const deep = z !== null && z < zS;   // from below: the level says where to look; on a hill it only puzzled ("4h +3")
   const lvl = z !== null ? levelName(z) : '';
-  // v0.9.6: on another level an active threat shows just its level ("here +3" ran out of its pill on a phone); the red chip says it is here
+  // v0.9.6: below ground an active threat shows just its level ("here -3" ran out of its pill on a phone); the red chip says it is here
   return { text: deep ? (v.stage === 'active' ? levelText(z) : `${short} ${levelText(z)}`) : short, label: label + (lvl ? `, ${lvl}` : '') + (cause ? $t('threatui.cause', { cause }) : ''), stage: v.stage, hours: v.hours, tone, view: v, z, cause };
 }
 
@@ -100,8 +103,8 @@ export function threatWatch(s) {
       for (const v of now) {
         ids.add(v.id);
         const was = stages.get(v.id);
-        // C1.7 (owner decision): no omen letters; a threat is news once it is sighted (imminent) or on the map
-        if (was !== v.stage && (v.stage === 'imminent' || v.stage === 'active')) out.push({ kind: v.stage, view: v });
+        // C1.7 (owner decision): no omen letters; a threat is news once it is sighted, an hour away, or on the map
+        if (was !== v.stage && (v.stage === 'sighted' || v.stage === 'imminent' || v.stage === 'active')) out.push({ kind: v.stage, view: v });
         stages.set(v.id, v.stage); last.set(v.id, v);
       }
       for (const [id] of stages) if (!ids.has(id)) { stages.delete(id); out.push({ kind: 'end', view: last.get(id) || { id } }); last.delete(id); }
@@ -181,17 +184,14 @@ export function omenLetter(ctx, v, opts = {}) {
   faceThreat(ctx, v);   // 11 item 27 (W1.9)
 }
 
-/** Centre the camera on the threat's edge marker (or its nearest hostile once on the map). */
+/** Centre the camera on the threat: its first foe on the map, else where its road first comes into ground the hold has seen, else its edge marker. */
 export function jumpToEdge(ctx, v) {
-  const s = ctx.s;
-  if (v && v.stage === 'active') {
-    const raid = s.raids.find((r) => r.id === v.id);
-    const f = raid && s.foes.find((x) => raid.members.includes(x.id));
-    if (f) { if (D > 1 && ctx.setLevel) ctx.setLevel(f.z | 0); ctx.centerOn(f.x, f.y); return true; }
-  }
-  if (v && v.edge && D > 1 && ctx.setLevel) ctx.setLevel(threatZ(v));
-  if (v && v.edge) { ctx.centerOn((v.edge.x + 0.5) * TILE, (v.edge.y + 0.5) * TILE); return true; }
-  return false;
+  if (!v) return false;
+  const go = (x, y, z) => { if (D > 1 && ctx.setLevel) ctx.setLevel(z); ctx.centerOn(x, y); return true; };
+  if (v.at) return go(v.at.x, v.at.y, v.at.z);
+  const L = ctx.s.L, i = L && L.fog && v.route ? v.route.find((k) => getBit(L.fog, k)) : undefined;
+  if (i !== undefined) return go((i % W + 0.5) * TILE, (((i % PLANE) / W | 0) + 0.5) * TILE, zOf(i));
+  return v.edge ? go((v.edge.x + 0.5) * TILE, (v.edge.y + 0.5) * TILE, threatZ(v)) : false;
 }
 
 /** The nearest hostile within 22 pt (screen) of a world point. */
@@ -202,20 +202,46 @@ export function foeAt(s, wx, wy, zoom) {
   return best;
 }
 
-/** Draft every able colonist (not downed, not breaking). Returns the command result. */
+/** Who else can be drafted: never a child, the downed or someone in a break (one of them refused the whole draft). */
+const undrafted = (s) => { const on = draftedIds(s); return draftableIds(s).filter((id) => !on.includes(id)); };
+/** Bring the drafted into view when none of them is: the next tap is an order, and it is given on the map. */
+function showDrafted(ctx, ids) {
+  const cam = ctx.cam, l = ctx.s.col.filter((c) => ids.includes(c.id)), z = ctx.z ? ctx.z() : 0;
+  if (!l.length || !cam || !ctx.centerOn) return;
+  if (l.some((c) => (c.z | 0) === z && Math.abs(c.x - cam.x) * cam.zoom < cam.vw / 2 && Math.abs(c.y - cam.y) * cam.zoom < cam.vh / 2)) return;
+  if (D > 1 && ctx.setLevel) ctx.setLevel(l[0].z | 0);
+  ctx.centerOn(l[0].x, l[0].y);
+}
+/** Draft everyone who can fight. Returns the command result. */
 export function draftAll(ctx) {
-  const ids = ctx.s.col.filter((c) => !c.hp.dead && !c.hp.down && !c.drafted).map((c) => c.id);
+  const ids = undrafted(ctx.s), on = draftedIds(ctx.s);
   if (!ids.length) {
     // all already drafted: still select them, so the next tap on the ground orders the group (play-test)
-    if (ctx.s.col.some((c) => c.drafted && !c.hp.dead)) { ctx.select({ kind: 'drafted' }); ctx.toast($t('threatui.everyoneWhoCanFight')); }
+    if (on.length) { ctx.select({ kind: 'drafted' }); showDrafted(ctx, on); ctx.toast($t('threatui.everyoneWhoCanFight')); }
     else ctx.toast($t('threatui.nobodyCanBeDrafted'));
     return null;
   }
   const r = ctx.send({ t: 'draft', colIds: ids, on: true }, ids.length === 1 ? $t('threatui.drafted') : $t('threatui.draftedTapTheGround', { length: ids.length }));
-  if (r && r.ok) ctx.select({ kind: 'drafted' });
+  if (r && r.ok) { ctx.select({ kind: 'drafted' }); showDrafted(ctx, [...on, ...ids]); }
   return r;
 }
 export const draftedIds = (s) => s.col.filter((c) => c.drafted && !c.hp.dead).map((c) => c.id);
+/** The hostile on the map an Attack button means: `id` while it stands, else the one nearest the drafted (their level first). */
+function foeToAttack(s, ids, id = null) {
+  const on = s.raids.filter((r) => r.stage === 'active').flatMap((r) => r.members), l = s.foes.filter((f) => on.includes(f.id) && !(f.st && f.st.down));
+  const c = s.col.find((x) => ids.includes(x.id));
+  const far = (f) => (f.id === id ? -1 : (f.x - c.x) ** 2 + (f.y - c.y) ** 2 + ((f.z | 0) === (c.z | 0) ? 0 : 1e9));
+  return c && l.length ? l.reduce((a, b) => (far(b) < far(a) ? b : a)) : null;
+}
+/** The Attack action: the drafted go for that hostile, and stay selected for the next order. */
+function attackAct(ctx, ids, foe) {
+  return [$t('threatui.attack'), () => {
+    const r = orderDrafted(ctx, ids, { foe });
+    if (!r || !r.ok) return;
+    ctx.select({ kind: 'drafted' });
+    ctx.toast($t('threatui.attacking', { n: ids.length, foe: foeName(foe.kind) }));
+  }, 'attack'];
+}
 
 /** Order the drafted colonists in the selection: move to a tile, or attack a hostile. */
 export function orderDrafted(ctx, ids, target) {
@@ -227,37 +253,51 @@ export function orderDrafted(ctx, ids, target) {
   return r;
 }
 
-/** Peek card content for a raid ({ kind: 'raid', id }) or the drafted group ({ kind: 'drafted' }). */
+/** What the drafted are doing, in a few words: "Going for the reaver captain", "Holding where they stand", or how to order them. */
+function ordersText(s, ids) {
+  const jobs = s.col.filter((c) => ids.includes(c.id)).map((c) => c.job).filter((j) => j && j.type === 'order');
+  const foe = jobs.map((j) => (j.order === 'attack' ? s.foes.find((f) => f.id === j.foe) : null)).find(Boolean);
+  return foe ? $t('threatui.goingFor', { foe: foeName(foe.kind) }) : $t('threatui.tapTheGroundTo');
+}
+/** Who comes: "2 reavers and a reaver captain" once counted, "about 12: reaver, wolf" from afar. */
+function whoText(v) {
+  if (v.comp) { const l = v.comp.map((c) => plural(foeName(c.id), c.n)); return l.length > 1 ? `${l.slice(0, -1).join(', ')} and ${l[l.length - 1]}` : l[0] || ''; }
+  return !v.size ? '' : v.types && v.size.n === 1 ? plural(v.types[0].toLowerCase(), 1) : v.size.text + (v.types ? `: ${v.types.join(', ').toLowerCase()}` : '');
+}
+/** "Here in 4 hours, from the north"; in minutes for the last hour. */
+export function whenText(s, v) {
+  const m = Math.max(0, Math.ceil((v.arriveTick - s.tick) / TICKS_PER_MIN)), edge = v.edge ? v.edge.word : 'edge';
+  return m < 60 ? $t('threatui.inMinutes', { n: m, edge }) : $t('threatui.inHours', { n: v.hours, edge });
+}
+/** Peek card content for a raid ({ kind: 'raid', id, foe? }) or the drafted group ({ kind: 'drafted' }). */
 export function threatPeek(ctx, sel) {
-  const s = ctx.s;
+  const s = ctx.s, ids = draftedIds(s), more = undrafted(s).length;
   if (sel.kind === 'drafted') {
-    const ids = draftedIds(s);
     if (!ids.length) return null;
-    const names = ids.map((id) => s.col.find((c) => c.id === id).name.split(' ')[0]);
+    const names = ids.map((id) => s.col.find((c) => c.id === id).name.split(' ')[0]), foe = foeToAttack(s, ids);
     const head = h('div.ec-peek-head', null, h('span.ec-peek-ic', { html: icon('sword') }),
       h('div.ec-peek-txt', null, h('div.ec-peek-name', null, h('b', { text: ids.length === 1 ? $t('threatui.drafted2', { v1: names[0] }) : $t('threatui.drafted3', { length: ids.length }) })),
-        h('div.ec-peek-sub', { text: $t('threatui.tapTheGroundTo') })));
+        h('div.ec-peek-sub', { text: ordersText(s, ids) })));
     return { head, acts: [
+      ...(foe ? [attackAct(ctx, ids, foe)] : more ? [[$t('threatui.draftAll'), () => draftAll(ctx), 'draft-all']] : []),
       [$t('threatui.hold'), () => ctx.send({ t: 'order', colIds: ids, kind: 'hold' }, $t('threatui.holdingTheyStrikeWhat')), 'hold'],
-      [$t('threatui.draftAll'), () => draftAll(ctx), 'draft-all'],
       [$t('threatui.undraft'), () => { ctx.send({ t: 'draft', colIds: ids, on: false }, $t('threatui.backToWork')); ctx.closePeek(); }, 'undraft-all'],
     ] };
   }
   const views = threatViews(s);
   const v = views.find((x) => x.id === sel.id) || views[0];
   if (!v) return null;
-  const comp = v.comp || (v.size ? [{ name: v.types ? v.types.join(', ') : $t('threatui.hollow'), n: v.size.text }] : null);
-  const z = threatZ(v), cause = causeName(s, v);
-  const sub = (v.stage === 'active' ? $t('threatui.onTheMap2', { onMap: v.onMap }) : v.stage === 'retreat' ? $t('threatui.fleeingAtDawn2') : $t('threatui.inHFromThe', { hours: v.hours, v1: v.edge ? v.edge.word : 'edge' }))
-    + (z !== null ? ` · ${levelName(z)}` : '') + (cause ? ` · ${cause}` : '');
+  const z = threatZ(v), who = whoText(v), here = v.stage === 'active' || v.stage === 'retreat', foe = v.stage === 'active' ? foeToAttack(s, ids, sel.foe) : null;
+  const when = v.stage === 'active' ? $t('threatui.onTheMap2', { who }) : v.stage === 'retreat' ? $t('threatui.fleeingAtDawn2', { who }) : whenText(s, v) + (who ? `: ${who}` : '');
+  const sub = `${when}${z !== null && z < zS ? ` · ${levelName(z)}` : ''}`;
   const head = h('div.ec-peek-head', null, h('span.ec-peek-ic.bad', { html: icon('horde') }),
-    h('div.ec-peek-txt', null, h('div.ec-peek-name', null, h('b', { text: v.name })),
-      h('div.ec-peek-sub', { text: comp ? `${sub} · ${comp.map((c) => `${c.n} ${c.name}`).join(', ')}` : sub })));
-  return { head, acts: [
-    [$t('threatui.draftAll'), () => draftAll(ctx), 'draft-all'],
-    [z !== null && z !== zS ? $t('threatui.goTo', { v1: levelName(z) }) : $t('threatui.jumpToEdge'), () => jumpToEdge(ctx, v), 'jump-edge'],
-    areas2On() ? [insideOn(s) ? $t('zon2.insideBack') : $t('zon2.insideAct'), () => { toggleInside(ctx); ctx.closePeek(); }, 'all-inside']   // v0.8 ZON: Everyone inside in Close's place
-      : [$t('threatui.close'), () => ctx.closePeek(), 'close-peek'],
+    h('div.ec-peek-txt', null, h('div.ec-peek-name', null, h('b', { text: v.name })), h('div.ec-peek-sub.ec-ux2-peekline', { text: sub })));
+  return { head, body: !here && v.why ? h('p.ec-note', { text: v.why }) : null, acts: [
+    ...(foe ? [attackAct(ctx, ids, foe)] : []),
+    ...(!foe || more ? [[$t('threatui.draftAll'), () => draftAll(ctx), 'draft-all']] : []),
+    [here ? $t('threatui.showThem') : $t('threatui.showWhere'), () => jumpToEdge(ctx, v), 'jump-edge'],
+    ...(foe && more ? [] : [areas2On() ? [insideOn(s) ? $t('zon2.insideBack') : $t('zon2.insideAct'), () => { toggleInside(ctx); ctx.closePeek(); }, 'all-inside']   // v0.8 ZON: Everyone inside in Close's place
+      : [$t('threatui.close'), () => ctx.closePeek(), 'close-peek']]),
   ] };
 }
 
