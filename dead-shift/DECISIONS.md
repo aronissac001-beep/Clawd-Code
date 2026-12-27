@@ -47,6 +47,9 @@
 | Custom stations open only the jobs that have a room, with a crew sized to the floor space, 24 at most | People with nowhere to work stand about |
 | A second room of a kind is a spare: the crew's routines use the first | Keeps their routes simple |
 | Tank dispensers stand in Engineering, Atmospherics and the Evacuation Lounge | Crews ran out of air in long shifts. SS14 stations have them too |
-| Traitor success is tuned by how bots plan, never by item numbers | The brief asks for it. Twelve Classic shifts in December gave 9 of 24 traitors full success (38%), target 30 to 55% |
+| Traitor success is tuned by how bots plan, never by item numbers | The brief asks for it. Target 30 to 55%. The twelve Classic shifts used for tuning (seeds 12, 14 to 16, 21 to 28) ended at 11 of 24; twelve fresh ones (41 to 52) gave 13 of 24, 54%, so it sits near the top of the range |
 | Tests of ordinary work switch off traitors and accidents | They measure the crew, not the luck |
 | Everyone except the clown picks up what they slipped on | One bar of soap was felling the same person dozens of times |
+| The way out of the brig opens from inside without a card, and a cell door stays open once its time is up | Prisoners could otherwise never leave, whatever their sentence. SS14 relies on an officer walking them out |
+| A door without power can be forced bare-handed in 15 seconds | SS14 rule (`PryUnpowered`). Without it a blackout locked everybody in |
+| Crew stay on the docked shuttle in thin air and put on a mask | They used to run off it and miss it |

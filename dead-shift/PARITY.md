@@ -5,7 +5,7 @@ What exists compared with Space Station 14. **Done** means finished for its scop
 | System | State | Source | Different or missing |
 |---|---|---|---|
 | Walking and running | done | `mob` movement speed | No acceleration (see DECISIONS) |
-| Airlocks, access, opening and closing | partial | `Entities/Structures/Doors` | Stop without power and can then be pried. No bolts, wires, welding shut or crushing |
+| Airlocks, access, opening and closing | partial | `Entities/Structures/Doors` | Stop without power and can then be pried, or forced by hand. Cell doors bolt; doors can be welded. No wires or crushing |
 | Hands, bag grid, belt, pockets, clothing | partial | `Item`, `Storage`, `Clothing` | Items cannot be rotated in the grid |
 | Picking up, dropping, throwing | partial | `ThrowingSystem` | Thrown things do no damage |
 | Handing items over | done | `Offer` | Shown as a card to accept or refuse |

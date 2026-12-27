@@ -12,8 +12,9 @@ Hosting must stay free: keep the server inside a tenth of a processor and 512 MB
 5. The rest of the traitor shop as the systems it needs appear (`content/generated/uplink.json`, `missing`).
 
 ## Known weak spots in the round
-- Outcomes swing widely: in twelve Classic shifts with bots only, deaths ran from 0 to 18, mostly from meteors. Short Shift is harsher because swarms come twice as often.
-- Up to half the crew can miss the shuttle when the halls beside the dock have lost their air.
+- Outcomes swing widely: in twelve Classic shifts with bots only (seeds 41 to 52), deaths ran from 0 to 6, but in the tuning set two shifts killed 20 or more. Short Shift is harsher because meteor swarms come twice as often.
+- Traitor success is near the top of its range (54%). Security is the thing to strengthen, not the traitors to weaken.
+- In two of those twelve shifts more than half the crew still missed the shuttle.
 - Emagged doors stay open to anyone, since there are no wires to mend.
 - Clowns are still slipped on a great deal.
 - Measure with `LOUD=1 node tests/round.ts 1 <seed> classic 140`; see every role on screen with `tests/e2e/stage.ts`.
