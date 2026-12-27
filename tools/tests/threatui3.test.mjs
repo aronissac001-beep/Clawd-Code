@@ -30,10 +30,13 @@ test('Z3.5 the chip names the level and the cause of a deep threat', () => {
   assert.ok(c, 'a chip');
   assert.equal(c.z, z);
   assert.equal(c.cause, 'Woken seep');
-  assert.match(c.text, /-13$/);
+  assert.ok(c.text.length <= 4, `"${c.text}" fits the pill of a phone in portrait`);
   assert.match(c.label, /-13 Reach/);
   assert.match(c.label, /Cause: Woken seep/);
   assert.equal(threatZ(c.view), z);
+  const q = s.st.queue[s.st.queue.length - 1];
+  q.stage = 'active'; assert.equal(chipView(s).text, '-13');
+  q.stage = 'retreat'; assert.equal(chipView(s).text, 'fled');
   assert.equal(causeName(s, c.view), 'Woken seep');
 });
 
