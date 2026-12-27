@@ -11,6 +11,7 @@
 // dishes, books, instruments, toys ...) with its own colours and details, so every kind reads apart at 16 px.
 
 import { PAL as P, RAMP } from './palette.js';
+import { KIN } from './kindled.js';
 // ---- v0.9.7 ITM: retired kinds (js/data/items.js RETIRED_ITEMS) lose their item.<id> key while flags.js RETIRE_ITEMS is on ----
 import { RETIRE_ITEMS } from '../../game/core/flags.js';
 import { RETIRED_ITEMS } from '../../data/items.js';
@@ -23,7 +24,7 @@ const BONE = Object.freeze([P.stone1, P.sand, P.bone, P.bone]);
 const CLAY = Object.freeze([P.umber1, P.umber3, P.tan, P.sand]);
 const GLASS = Object.freeze([P.water, P.shallow, P.mist, P.bone]);
 const STONE = RAMP.granite;
-const BRICK = Object.freeze([P.ember0, P.umber2, P.umber3, P.tan]);
+const BRICK = KIN.clay;
 
 /** The ramp a material-tinted piece draws with: the stack's material ramp, else the fallback family. */
 const matR = (o, fb) => (o && o.mat ? o.r : fb);

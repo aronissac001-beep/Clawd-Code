@@ -217,6 +217,11 @@ export const PARTS = {
     p.rect(0, Hh - 9, W, 3, r[1]); p.hl(0, Hh - 7, W, r[0]);
     p.rect(0, -3, W, Hh - 6, r[2]); p.hl(0, -3, W, r[3]); p.vl(0, -3, Hh - 6, r[3]); p.hl(1, Hh - 10, W - 2, r[3]);
     if (W >= Hh) { for (let y = 1; y < Hh - 11; y += 5) p.hl(2, y, W - 4, r[1]); } else p.vl(W >> 1, -1, Hh - 10, r[1]);
+    if (k === 'surgery') { // a clean sheet with a stain on it, a saw, a knife and a bowl laid out at its end
+      const l = KIN.linen, s = KIN.steel, v = Hh > W, at = (x, y, w, h, c) => (v ? p.rect(y + 3, x - 3, h, w, c) : p.rect(x, y, w, h, c));
+      at(1, -2, 20, 9, l[3]); at(1, 6, 20, 2, l[1]); at(2, 0, 5, 5, P.bone); at(2, 4, 5, 1, l[0]); at(11, 2, 4, 2, KIN.cloth[2]);
+      at(23, -1, 6, 2, s[2]); at(23, -1, 6, 1, s[3]); at(29, -1, 2, 2, KIN.walnut[2]); at(24, 3, 5, 3, KIN.brass[2]); at(25, 4, 3, 1, KIN.cloth[1]);
+    }
   },
   cloth(p, o) { // a red runner with a gold edge, plates beside it, a candle on it
     const W = o.W, Hh = o.H, r = KIN.cloth, cx = W >> 1;
@@ -281,6 +286,13 @@ export const PARTS = {
   flame() {}, // live, drawn per frame (flameSprite)
   'post.wood'(p, o) {
     const r = ramp(o);
+    if (kOf(o) === 'lantern') { // a post with an arm, an iron lantern with a warm pane hung from it (the flame in it is live)
+      const i = KIN.iron; p.shadow(6, 14, 6, 1.4);
+      p.rect(3, -17, 4, 31, r[1]); p.vl(3, -17, 31, r[3]); p.vl(6, -17, 31, r[0]); p.rect(1, 11, 8, 4, r[1]); p.hl(1, 11, 8, r[3]);
+      p.rect(3, -18, 12, 2, r[2]); p.hl(3, -18, 12, r[3]); p.rect(11, -16, 2, 2, i[1]);
+      p.rect(8, -14, 8, 10, P.ink); p.rect(9, -14, 6, 9, KIN.walnut[2]); p.rect(9, -10, 6, 4, KIN.ember[2]); p.hl(8, -14, 8, i[3]); p.hl(8, -5, 8, i[2]); p.vl(8, -13, 8, i[2]); p.vl(15, -13, 8, i[1]);
+      return;
+    }
     p.shadow(8, 15, 5, 1.5, 8);
     p.rect(6, -14, 4, 29, r[1]); p.vl(6, -14, 29, r[2]); p.vl(9, -14, 29, r[0]);
     p.px(7, -6, r[0]); p.px(8, 3, r[0]);
@@ -549,9 +561,9 @@ PARTS.furnish = (p, o) => {
     p.shadow(8, 14, 7, 1.4, 8); for (let x = 2; x < 14; x += 2) { p.vl(x, -8, 21, x & 2 ? P.sand : P.tan); p.vl(x + 1, -8, 21, P.umber3); }
     p.hl(2, -4, 12, P.umber1); p.hl(2, 8, 12, P.umber1); return;
   }
-  if (k === 'shellbasin') { // a pedestal with a shell bowl
-    p.shadow(8, 14, 5, 1.4, 8); block(p, 6, 4, 4, 10, g); p.ellipse(8, 2, 6, 3, P.peach); p.ellipse(8, 2, 4, 1.6, P.shallow);
-    p.px(3, 2, P.rose); p.px(13, 2, P.rose); p.px(6, 0, P.bone); return;
+  if (k === 'shellbasin') { // a stone foot under a wide ribbed shell with clear water in it
+    const s = KIN.linen, b = KIN.blue; p.shadow(8, 14, 6, 1.4); p.rect(6, 5, 4, 7, g[2]); p.vl(6, 5, 7, g[3]); p.vl(9, 5, 7, g[0]); p.rect(4, 11, 8, 3, g[1]); p.hl(4, 11, 8, g[3]);
+    p.ellipse(8, 1, 8, 6, s[1]); p.ellipse(8, 0, 8, 5, s[3]); for (const x of [1, 4, 8, 12, 14]) p.vl(x, 3, 3, s[0]); p.ellipse(8, 0, 6, 3, b[1]); p.ellipse(8, 0.6, 5, 2, b[2]); p.hl(5, -1, 4, b[3]); return;
   }
   if (k === 'lanternshrine') { // a stone pillar with a lit lantern window and a roof cap
     p.shadow(8, 14, 6, 1.4, 8); block(p, 4, -4, 8, 18, g); p.rect(6, -1, 4, 5, P.gold); p.px(7, 0, P.flame); p.px(8, 2, P.flame);
@@ -624,10 +636,11 @@ PARTS.airwork = (p, o) => {
     p.rect(3, 0, 8, 9, P.umber2); p.hl(3, 2, 8, P.umber1); p.hl(3, 5, 8, P.umber1); p.line(11, 4, 14, 4, P.slate2);
     p.ellipse(8, -5, 4, 4, P.slate1); p.ellipse(8, -5, 2, 2, w[2]); p.px(8, -5, P.slate3); p.line(8, -5, 11, -8, w[1]); return;
   }
-  if (k === 'damplamp') { // an iron cage round a glass chimney and a small sealed flame
-    p.shadow(8, 14, 4, 1.2, 8); p.rect(5, 11, 6, 3, P.slate1); p.rect(5, -6, 6, 3, P.slate1); p.px(8, -8, P.slate2);
-    p.rect(6, -3, 4, 14, P.shallow); p.vl(5, -3, 14, P.slate2); p.vl(10, -3, 14, P.slate2); p.vl(7, -3, 14, P.frost);
-    p.px(8, 5, P.gold); p.px(8, 4, P.flame); return;
+  if (k === 'damplamp') { // a miner's lamp: an iron foot and hood, a ring to carry it, a caged glass with a small sealed flame
+    const i = KIN.iron, b = KIN.brass; p.shadow(8, 14, 6, 1.4);
+    p.ring(8, -10, 3, i[3]); p.rect(4, -7, 8, 4, i[2]); p.hl(4, -7, 8, i[3]); p.rect(2, -3, 12, 2, i[1]); p.hl(2, -3, 12, i[2]);
+    p.rect(3, -1, 10, 10, KIN.blue[1]); p.vl(4, -1, 10, KIN.blue[3]); p.rect(6, 1, 4, 7, KIN.ember[2]); p.rect(7, 0, 2, 7, P.gold); p.rect(7, 4, 2, 3, P.bone); for (const x of [2, 13]) p.vl(x, -1, 10, i[2]);
+    p.rect(2, 9, 12, 5, b[1]); p.hl(2, 9, 12, b[3]); p.hl(2, 10, 12, b[2]); p.hl(2, 13, 12, b[0]); return;
   }
   if (k === 'lightningrod') { // a thin iron mast on a stone foot, a point and a ground wire
     p.shadow(8, 14, 4, 1.2, 8); block(p, 5, 9, 6, 5, g); p.vl(8, -22, 31, P.slate2); p.vl(7, -22, 31, P.slate3);
