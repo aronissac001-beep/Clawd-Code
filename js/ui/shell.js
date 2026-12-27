@@ -289,7 +289,8 @@ export function mountShell(root, api) {
       peekT += dt;
       if (peekT > 1 && ui.peek && !ui.sheet) { peekT = 0; renderPeek(true); }
     },
-    fpsFor: () => { flags.moving = cam.takeMoving() || !!ui.stroke; flags.combat = r.wantsFast(s); flags.paused = ui.speed === 0; flags.fast = ui.speed >= 5; return fpsTarget(flags, r.cfg.fps); },
+    fpsFor: () => { flags.covered = !!ui.sheet && sheetCovers.px >= (ui.landscape ? cam.vw : cam.vh) - 2;   // no picture under a sheet that hides all of it
+      flags.moving = cam.takeMoving() || !!ui.stroke; flags.combat = r.wantsFast(s); flags.paused = ui.speed === 0; flags.fast = ui.speed >= 5; return fpsTarget(flags, r.cfg.fps); },
   });
   const setSpeed = (v) => { ui.speed = v; busy.reset(); loop.timeScale = v; body.classList.toggle('paused', v === 0); loop.poke(); };
   const speed = new SpeedButton(speedHost, {

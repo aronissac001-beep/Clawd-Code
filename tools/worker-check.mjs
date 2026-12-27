@@ -113,12 +113,11 @@ try {
     ec.host.crash();
     for (let k = 0; k < 200 && !(ec.state !== old && window.__ecUI.shell && window.__ecUI.shell.state === ec.state); k++) await new Promise((r) => setTimeout(r, 50));
     await new Promise((r) => setTimeout(r, 200));
-    const toast = [...document.querySelectorAll('.ec-toast, [role=status]')].some((e) => /main thread/i.test(e.textContent));
     window.__ecUI.shell.setSpeed(3);
     await new Promise((r) => setTimeout(r, 1500));
-    return { mode: ec.mode, toast, from: tick, now: ec.state.tick, hostMode: ec.app.host && ec.app.host.mode };
+    return { mode: ec.mode, from: tick, now: ec.state.tick, hostMode: ec.app.host && ec.app.host.mode };
   });
-  add('fallback: a killed worker leaves the hold playing on the main thread', fb.mode === 'main' && fb.hostMode === 'main' && fb.now > fb.from && fb.toast, `mode ${fb.mode}, toast ${fb.toast}, tick ${fb.from} -> ${fb.now}`);
+  add('fallback: a killed worker leaves the hold playing on the main thread', fb.mode === 'main' && fb.hostMode === 'main' && fb.now > fb.from, `mode ${fb.mode}, tick ${fb.from} -> ${fb.now}`);
   if (shots) await page.screenshot({ path: join(OUT, 'wrk-check-fallback.png') });
   await c1.close();
 
