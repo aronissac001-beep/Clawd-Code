@@ -161,11 +161,18 @@ export function civStart(s, id, R = realmRec(s)) {
   return R && L !== null && R.tables.civs[id] ? relStatic(R, id, L) : 0;
 }
 const standRow = (s, id) => (s.realm && Array.isArray(s.realm.stand) ? s.realm.stand.find((r) => Array.isArray(r) && r[0] === id) : null) || null;
-/** A 'c<n>' civ's goodwill: its stand row, else civStart. */
-export function civGoodwill(s, id) { const r = standRow(s, id); return r ? r[1] | 0 : civStart(s, id); }
+/** A civ's goodwill, the one number the screens show and the rules read: a bound goodwill role's (the liege, the league,
+ *  the small folk), else its stand row, else civStart. */
+export function civGoodwill(s, id) {
+  const f = factionOfCiv(s, id);
+  if (GOODWILL_IDS.includes(f)) return s.colony.factions[f] | 0;
+  const r = standRow(s, id);
+  return r ? r[1] | 0 : civStart(s, id);
+}
 
 /** The standing as a word for the Colony panel line. */
-export function standingOf(s, f) { const g = goodwill(s, f); return g >= 50 ? 'Allied' : g >= 15 ? 'Friendly' : g > -15 ? 'Neutral' : g > -50 ? 'Wary' : 'Hostile'; }
+export const standingOf = (s, f) => standingWord(goodwill(s, f));
+export function standingWord(g) { return g >= 50 ? 'Allied' : g >= 15 ? 'Friendly' : g > -15 ? 'Neutral' : g > -50 ? 'Wary' : 'Hostile'; }
 /** Goodwill of a role key (the legacy row) or of a 'c<n>' civ faction (s.realm.stand); 0 for anything else. */
 export function goodwill(s, f) {
   if (GOODWILL_IDS.includes(f)) return s.colony.factions[f] | 0;
@@ -180,7 +187,9 @@ export function addGoodwill(s, f, d) {
   }
   const m = typeof f === 'string' && s.realm ? CIV_KEY.exec(f) : null;
   if (!m) return 0;
-  const id = +m[1], v = Math.max(-100, Math.min(100, civGoodwill(s, id) + d));
+  const id = +m[1], role = factionOfCiv(s, id);
+  if (GOODWILL_IDS.includes(role)) return addGoodwill(s, role, d);
+  const v = Math.max(-100, Math.min(100, civGoodwill(s, id) + d));
   if (!Array.isArray(s.realm.stand)) s.realm.stand = [];
   const row = standRow(s, id);
   if (row) row[1] = v;

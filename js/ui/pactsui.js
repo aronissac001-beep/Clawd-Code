@@ -19,7 +19,7 @@ import { TICKS_PER_DAY, DAYS_PER_YEAR, dayOf } from '../game/core/time.js';
 import { COMMAND_NAMES } from '../game/core/commands.js';
 import { DATA as PDATA, LADDER } from '../data/realm/pacts.js';
 import { pactsOn, pactRows, canPact, rankOf } from '../game/colony/pacts.js';
-import { realmRec, liegeCiv, goodwill, factionOfCiv } from '../game/colony/factions.js';
+import { realmRec, liegeCiv, civGoodwill } from '../game/colony/factions.js';
 import { pendingLetters } from '../game/threat/letters.js';
 import { expeditionsOut } from '../game/colony/expeditions.js';
 import { civName } from '../data/text/realm.js';
@@ -85,7 +85,7 @@ export function pactRowsView(s) {
     const t = (r && r[3]) || {};
     return { civ, name: civName(c), pact, word: T.word[pact] || pact.toUpperCase(), since: r ? yearOf(r[2]) : null, score: pact === 'war' ? t.score | 0 : null,
       goal: pact === 'war' ? goalWord(t.goal || 'humble') : null, loyalty: pact === 'vassal' ? t.loyalty | 0 : null, n: t.n | 0, dir: t.dir || null,
-      until: pact === 'truce' && Number.isInteger(t.until) ? Math.floor(t.until / DAYS_PER_YEAR) + 1 : null, goodwill: goodwill(s, factionOfCiv(s, civ)) };   // the number Peoples and the Map show
+      until: pact === 'truce' && Number.isInteger(t.until) ? Math.floor(t.until / DAYS_PER_YEAR) + 1 : null, goodwill: civGoodwill(s, civ) };   // the number Peoples and the Map show, and the terms read
   };
   if (L !== null && L !== undefined) { const x = one(L, 'liege', null); if (x) out.push(x); }
   const rows = (pactRows(s) || []).map((r) => one(r[0], PDATA.pact[r[1]].id, r)).filter(Boolean);

@@ -27,20 +27,19 @@ import { pendingLetters, answer } from '../../js/game/threat/letters.js';
 import * as O from '../../js/game/colony/offices.js';
 import { buildRegistry } from '../../js/data/schema.js';
 import { ENTRIES, CONTENT } from '../../js/data/index.js';
-import * as DOFF from '../../js/data/offices.js';
 import * as DLAWS from '../../js/data/laws.js';
 import { LOCKUP_ROLE } from '../../js/data/rooms.js';
 import * as J from '../../js/game/colony/justice.js';
 import { centrePlaza } from '../../js/game/colony/centre.js';
 import { spawn as spawnFood } from '../../js/game/work/items.js';
 
-// laws.js and the cell bed are G requests (DATA_FILES, structures/housing.js); until then, here
-const extra = [{ path: 'offices.js', owner: 'K', mod: DOFF }, { path: 'laws.js', owner: 'K', mod: DLAWS }];
+// the cell bed is a G request (structures/housing.js); until then, here
+const extra = [];
 if (!ENTRIES.some((e) => e.mod && e.mod.DATA && (e.mod.DATA.structure || []).some((r) => r.id === 'cellbed'))) {
   extra.push({ path: 'cellbed.js', owner: 'G', mod: { DATA: { structure: [{ ...DLAWS.CELL_BED }] } } });
   extra.push({ path: 'lockup.js', owner: 'G', mod: { DATA: { room: [{ ...LOCKUP_ROLE }] } } });
 }
-const REG = buildRegistry([...ENTRIES.filter((e) => e.path !== 'laws.js'), ...extra]);
+const REG = buildRegistry([...ENTRIES, ...extra]);
 
 function colony(seed = 'K-Z212', n = 0, d = 1, difficulty = null) {
   installSim({ stage: '2', reset: true });

@@ -3242,7 +3242,7 @@ export const EN = Object.freeze({
   'eco2.autoOff': 'Off',
   'eco2.autoNote': 'Crafted goods a trader buys are sold for you, up to this much a visit.',
   'eco2.exportTitle': 'Goods for export',
-  'eco2.exportNote': 'When a caravan comes to the trade depot, haulers carry these there, keeping the number shown at home.',
+  'eco2.exportNote': 'When a caravan comes to the trade depot, haulers carry these there and keep the number shown at home. Only goods in a stockpile, on a shelf or in a rack count.',
   'eco2.exportRow': '{have} stored, keep {keep}',
   'eco2.keep': 'Keep {name}',
   'eco2.unexport': 'Stop exporting {name}',

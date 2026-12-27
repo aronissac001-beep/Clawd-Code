@@ -64,7 +64,8 @@
 // C5.3a (EMBERCROWN-CITY.md 6.2): the city type's trade bonuses, read through cityMod (M) and neutral with no type:
 // 'pricePct' (a Fairstead buys 10 % cheaper and sells 10 % dearer: cityPricePct) and 'caravansYear' (extra caravans a
 // year on hash-picked days: extraArrivals, caravans.js extraCaravanDays).
-import { noteTradeOut } from './offices.js';
+import { noteTradeOut, hasOffice } from './offices.js';
+import { RECKONER_PCT } from '../../data/offices.js';
 import { registerApplier } from '../core/commands.js';
 import { emit } from '../core/events.js';
 import { nextU32, hash32 } from '../core/rand.js';
@@ -144,11 +145,11 @@ export function visitFrom(s, v) {
   const c = Number.isInteger(x.civ) ? R.tables.civs[x.civ] : null;
   return { site: v.site, name: x.name || '', civ: c ? c.id : null, civName: c ? c.name : '', barge: v.barge === true };
 }
-/** The Envoy's Social bonus percent (the best Social of the living colonists): -5 at 0, +15 at 20. */
+/** The Envoy's Social bonus percent (the best Social of the living colonists): -5 at 0, +15 at 20; and the Reckoner's. */
 export function envoyPct(s) {
   let best = 0, silver = 0;
   for (const c of s.col) if (!c.hp.dead) { best = Math.max(best, level(c, 'social')); if (hasGrant(c, 'parley')) silver = TALENT.bargainPct; }
-  return Math.max(-5, Math.min(15, best - 5)) + silver;   // v0.11.2: a Silver Tongue in the hold
+  return Math.max(-5, Math.min(15, best - 5)) + silver + (hasOffice(s, 'reckoner') ? RECKONER_PCT : 0);   // v0.11.2: a Silver Tongue in the hold
 }
 /** Coins that must change hands (paid plus got) for a trade to count as the envoy's bargain. */
 export const TRADE_DEED_COINS = 10;

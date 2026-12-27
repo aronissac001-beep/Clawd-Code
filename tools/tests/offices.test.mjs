@@ -24,11 +24,12 @@ import { ensurePeople } from '../../js/game/people/peoplerec.js';
 import { buildRegistry } from '../../js/data/schema.js';
 import { ENTRIES, CONTENT } from '../../js/data/index.js';
 import * as DOFF from '../../js/data/offices.js';
+import { envoyPct } from '../../js/game/colony/trade.js';
 import * as O from '../../js/game/colony/offices.js';
 import { centrePlaza } from '../../js/game/colony/centre.js';
 
 // the office thoughts are registered once offices.js is in DATA_FILES (G request); until then, here
-const REG = buildRegistry([...ENTRIES, { path: 'offices.js', owner: 'K', mod: DOFF }]);
+const REG = buildRegistry(ENTRIES);
 function colony(seed = 'K-Z22', n = 0) {
   installSim({ stage: '2', reset: true });
   installContent({ reg: REG });
@@ -128,6 +129,14 @@ test('ORACLE the Steward turns "keep 40 meals" into a kitchen bill (and only wit
   O.appoint(s, 'steward', null); atHour(s);
   assert.equal(fire.bills.filter((x) => x.steward).length, 0);
   assert.equal(fire.bills.length, before);
+});
+
+test('the Reckoner: every trade is 5% better while there is one', () => {
+  const s = colony('K-reckP', 6), was = envoyPct(s);
+  assert.equal(O.appoint(s, 'reckoner', s.col[0].id).ok, true);
+  assert.equal(envoyPct(s), was + DOFF.RECKONER_PCT);
+  O.appoint(s, 'reckoner', null);
+  assert.equal(envoyPct(s), was);
 });
 
 test('the Reckoner: counts above 20 are rounded without one, exact with one', () => {

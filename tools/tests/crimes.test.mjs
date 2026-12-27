@@ -19,13 +19,10 @@ import { opinion } from '../../js/game/people/social.js';
 import { buildRegistry } from '../../js/data/schema.js';
 import { ENTRIES } from '../../js/data/index.js';
 import * as DLAWS from '../../js/data/laws.js';
-import * as DOFF from '../../js/data/offices.js';
 import * as J from '../../js/game/colony/justice.js';
 import { centrePlaza } from '../../js/game/colony/centre.js';
 
-const extra = ENTRIES.some((e) => e.path === 'laws.js') ? [] : [{ path: 'laws.js', owner: 'K', mod: DLAWS }];
-if (!ENTRIES.some((e) => e.path === 'offices.js')) extra.push({ path: 'offices.js', owner: 'K', mod: DOFF });
-const REG = buildRegistry([...ENTRIES, ...extra]);
+const REG = buildRegistry(ENTRIES);
 function colony(seed) {
   installSim({ stage: '2', reset: true });
   installContent({ reg: REG });
