@@ -24,7 +24,7 @@ export const OFFICES = Object.freeze([
   { id: 'steward', name: 'Steward', opens: { pop: 4 }, by: 'player', needs: ['office_plain'],
     verb: 'Keeps stock targets: "keep 40 meals" becomes a bill at a bench that can make it.', open: 'Opens at 4 colonists.' },
   { id: 'reckoner', name: 'Reckoner', opens: { pop: 6 }, by: 'player', needs: ['desk'],
-    verb: 'Exact counts in the Stock tab, with trends. Without one, counts above 20 are rounded.', open: 'Opens at 6 colonists.' },
+    verb: 'Exact counts in the Steward\'s list of stock to keep. Without one, counts above 20 there are rounded.', open: 'Opens at 6 colonists.' },
   { id: 'marshal', name: 'Marshal', opens: { squad: true }, by: 'player', needs: ['weaponrack', 'barracks'],
     verb: 'Squad training schedules, uniforms and alert levels.', open: 'Opens with the first squad.' },
   { id: 'healer', name: 'Chief Healer', opens: { pop: 8 }, by: 'player', needs: ['infirmary_decent'],

@@ -71,8 +71,8 @@ export const FALLBACK = Object.freeze({ surface: 'perch', cavern: 'blindfish' })
 export const ADVICE = Object.freeze({
   title: 'The stores are running low',
   text: 'The food in store will feed {who} for about {left}. We eat more than we bring in, and hunger comes quickly once the sacks are empty.\n\n'
-    + 'Plant a field: Zones > Grow on open soil; crops take a season, so start now. Fish: mark water as a Fishing spot and build a Fishery to clean the catch. '
-    + 'Hunt: Orders > Hunt on the wild game. Forage: Orders > Harvest on berry bushes and wild plants. Caravans sell food for coin when they call.',
+    + 'Plant a field: Mark > Zones > Grow on open soil; crops take a season, so start now. Fish: mark water as a Fishing spot and build a Fishery to clean the catch. '
+    + 'Hunt: Mark > Hunt on the wild game. Forage: Mark > Harvest on berry bushes and wild plants. Caravans sell food for coin when they call.',
   choices: Object.freeze(['We will see to it']),
 });
 
