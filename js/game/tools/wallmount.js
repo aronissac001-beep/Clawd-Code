@@ -1,11 +1,11 @@
 // v0.8 LIT: placing wall-mounted lights (docs/FEATURES-v08.md, step LIT; flag LIGHTS2). Owner LIT.
-// A wall light hangs on a wall voxel (natural rock or a finished wall) on one face, the open side it lights, as a door
-// picks its side. The finger may tap the wall itself (the face is the chosen side when that is open, else the first open
-// side in the order south, east, west, north: the face you see first) or the floor in front of a wall (the light hangs
-// on the wall beside it, north first, so it lights the tapped floor). The sim side (no footprint, the giver, the wall
+// A wall light hangs on a wall voxel (natural rock or a finished wall) on one face, the open side it lights. The finger may
+// tap the wall itself or the floor in front of a wall. Where one side fits the light hangs there; where more than one does,
+// all of them are shown and the player picks (v0.12.0). The sim side (no footprint, the giver, the wall
 // check) is js/game/colony/verbs/lightnet.js; the light itself is world/light.js.
 //   checkMount(s, defId, x, y, z, face)  the refusal of a wall light at wall (x, y, z) on `face`, or null
 //   resolveTap(s, defId, x, y, z, side)  { ok, why, x, y, face, wall, open } for a tap (side: null = auto, or 0-3)
+//   mountSpots(s, defId, x, y, z)        every side that fits for a tap, the one seen first ahead
 //   wallMountCmd(s, c)                   the `wallMount` applier (registered by installWallMountCmd)
 //   wallMountTool(t, s, ctx, h)          the Build tool for a wall light (js/ui/toolbar.js hands it its helpers)
 // Pure placement rules are Node-testable; the tool only reads state and sends commands.
@@ -86,6 +86,20 @@ export function resolveTap(s, defId, x, y, z = 0, side = null) {
   return { ok: false, why: 'tap a wall, or the floor beside one', x, y, face: 0, wall: -1, open: -1 };
 }
 
+/**
+ * Every wall light a tap at (x, y, z) could mean (v0.12.0), the one resolveTap would pick first: a tapped wall's sides, or the
+ * walls round a tapped floor. The rows are resolveTap's: { x, y, face, wall, open }.
+ */
+export function mountSpots(s, defId, x, y, z = 0) {
+  if (x < 0 || y < 0 || x >= W || y >= H) return [];
+  const wall = isWallVoxel(s, idx(x, y, z)), out = [];
+  for (const dir of wall ? WALL_ORDER : FLOOR_ORDER) {
+    const wx = wall ? x : x + DX8[dir], wy = wall ? y : y + DY8[dir], face = wall ? dir : (dir + 2) & 3;
+    if (checkMount(s, defId, wx, wy, z, face) === null) out.push({ x: wx, y: wy, face, wall: idx(wx, wy, z), open: idx(wx + DX8[face], wy + DY8[face], z) });
+  }
+  return out;
+}
+
 /** The `wallMount` applier: { def, x, y, z?, face } -> { ok, id } | { ok: false, reason }. */
 export function wallMountCmd(s, c) {
   const z = c.z | 0;
@@ -100,45 +114,71 @@ export function installWallMountCmd() { if ('wallMount' in COMMANDS) registerApp
 
 // ---- The Build tool --------------------------------------------------------------------------------------------
 /**
- * Turn toolbar tool `t` (kind 'place', def a wall light) into the wall-light tool. h: the toolbar's helpers
- * { S: its strings (sideAuto, sides, hint, onFace), sendOk, deep, zv, tileBox, OK_FILL, BAD_FILL, OK_LINE, BAD_LINE, costText }.
+ * Turn toolbar tool `t` (kind 'place', def a wall light) into the wall-light tool. A tap where one side fits hangs the
+ * light at once. Where more than one does (v0.12.0) nothing is hung yet: every side that fits is drawn with the light on
+ * it, with a button for each in the bar's row; a tap on one of them, or its button, hangs it there. h: the toolbar's helpers
+ * { S: its strings (sides, side, wall, hint, pick, onFace, done), sendOk, deep, zv, tileBox, lamp(g, spot), OK_FILL, BAD_FILL,
+ * OK_LINE, BAD_LINE, costText }.
  */
 export function wallMountTool(t, s, ctx, h) {
   const d = structDef(t.def);
   t.name = d.name;
-  t.side = null;   // null: auto
   t.shape = 'single';
   const z = () => (h.deep ? h.zv() : 0);
-  const sideLabel = () => (t.side === null ? h.S.sideAuto : h.S.sides[t.side]);
-  t.chips = () => [{ id: 'side', icon: 'rotate', label: sideLabel(), on: t.side !== null, act: () => {
-    t.side = t.side === null ? 0 : t.side === 3 ? null : t.side + 1;
-    if (t.ghost) t.ghost = at(t.ghost.tile);
+  const at = (tile) => ({ tile, z: z(), spots: mountSpots(s, t.def, tile.x, tile.y, z()), first: resolveTap(s, t.def, tile.x, tile.y, z(), null) });
+  /** What tells one side from another: the floor it lights when the wall was tapped, the wall when the floor was. */
+  const byWall = (q) => q.spots.every((p) => p.wall === q.spots[0].wall);
+  const ask = (q) => { t.pending = q; ctx.refreshBar(); ctx.hint(); ctx.redraw(); };
+  const hang = (p) => {
+    t.pending = null;
+    const cmd = { t: 'wallMount', def: t.def, x: p.x, y: p.y, face: p.face };
+    if (h.deep) cmd.z = (p.wall / (W * H)) | 0;
+    const r = h.sendOk(cmd, (o) => (o.id !== undefined ? [{ t: 'deconstruct', ids: [o.id] }] : []));
     ctx.refreshBar(); ctx.hint(); ctx.redraw();
-  } }];
-  const at = (tile) => ({ tile, ...resolveTap(s, t.def, tile.x, tile.y, z(), t.side) });
-  const placeAt = (tile) => {
-    const g0 = at(tile);
-    if (!g0.ok) { ctx.toast(`${d.name}: ${g0.why}.`, 'bad'); return null; }
-    const cmd = { t: 'wallMount', def: t.def, x: g0.x, y: g0.y, face: g0.face };
-    if (h.deep) cmd.z = z();
-    return h.sendOk(cmd, (r) => (r.id !== undefined ? [{ t: 'deconstruct', ids: [r.id] }] : []));
+    return r;
   };
-  t.tap = (tile) => { t.ghost = null; placeAt(tile); };
+  const take = (tile) => {
+    const q = t.pending && t.pending.z === z() ? t.pending : null;
+    if (q) {
+      const i = idx(tile.x, tile.y, z()), hit = q.spots.filter((p) => p.wall === i || p.open === i);
+      if (hit.length === 1) return hang(hit[0]);
+      if (hit.length) return null;   // the tapped tile itself: the question stands
+    }
+    const g0 = at(tile);
+    if (g0.spots.length > 1) { ask(g0); return null; }
+    if (g0.spots.length) return hang(g0.spots[0]);
+    ask(null);
+    ctx.toast(`${d.name}: ${g0.first.why}.`, 'bad');
+    return null;
+  };
+  // the buttons: an arrow from the tapped tile to the side, and its name
+  t.row = () => {
+    const q = t.pending;
+    if (!q) return [];
+    const one = byWall(q);
+    return q.spots.map((p) => { const dir = one ? p.face : (p.face + 2) & 3; return { id: 'side-' + dir, icon: 'wind.' + dir * 2, label: (one ? h.S.side : h.S.wall)(h.S.sides[dir]), act: () => hang(p) }; });
+  };
+  t.tap = (tile) => { t.ghost = null; take(tile); };
   t.strokeStart = (a) => { t.stroke = { single: true }; t.ghost = at(a); };
   t.strokeMove = (b) => { t.ghost = at(b); };
   t.strokeEnd = (cancelled) => {
     t.stroke = null;
     const g0 = t.ghost; t.ghost = null;
-    if (!cancelled && g0) placeAt(g0.tile);
+    if (!cancelled && g0) take(g0.tile);
   };
-  t.label = () => (t.ghost ? (t.ghost.ok ? h.S.onFace(d.name, h.S.sides[t.ghost.face]) : t.ghost.why) : '');
+  t.done = () => { t.pending = null; };
+  t.doneLabel = () => h.S.done;
+  t.label = () => { const q = t.ghost; return !q ? '' : q.spots.length > 1 ? h.S.pick : q.spots.length ? h.S.onFace(d.name, h.S.sides[q.spots[0].face]) : q.first.why; };
   t.draw = (g, view) => {
-    const g0 = t.ghost;
-    if (!g0 || g0.wall < 0) return;
-    h.tileBox(g, view, g0.wall, g0.ok ? h.OK_FILL : h.BAD_FILL, g0.ok ? h.OK_LINE : h.BAD_LINE);
-    if (g0.open >= 0) h.tileBox(g, view, g0.open, g0.ok ? 'rgba(255,214,120,0.28)' : h.BAD_FILL, g0.ok ? 'rgba(255,214,120,0.9)' : h.BAD_LINE);
+    const q = t.ghost || t.pending;
+    if (!q || q.z !== z()) return;
+    if (!q.spots.length) { if (q.first.wall >= 0) h.tileBox(g, view, q.first.wall, h.BAD_FILL, h.BAD_LINE); return; }
+    const one = byWall(q);
+    h.tileBox(g, view, one ? q.spots[0].wall : q.spots[0].open, null, h.OK_LINE);
+    for (const p of q.spots) h.tileBox(g, view, one ? p.open : p.wall, 'rgba(255,214,120,0.28)', 'rgba(255,214,120,0.95)');
+    for (const p of q.spots) h.lamp(g, p);
   };
-  t.hintText = () => `${h.S.hint(d.name)} ${h.costText(d)}`;
+  t.hintText = () => (t.pending ? h.S.pick : `${h.S.hint(d.name)} ${h.costText(d)}`);
   return t;
 }
 

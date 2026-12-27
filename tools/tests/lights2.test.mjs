@@ -17,7 +17,7 @@ import { lightRebuild, lightOf } from '../../js/game/world/light.js';
 import { setTerrain } from '../../js/game/world/terrain.js';
 import { heatSources } from '../../js/game/world/temperature.js';
 import * as F from '../../js/game/world/fuel.js';
-import { checkMount, resolveTap } from '../../js/game/tools/wallmount.js';
+import { checkMount, resolveTap, mountSpots, wallMountTool } from '../../js/game/tools/wallmount.js';
 import { wallMountSystem, WALLMOUNT_GIVER } from '../../js/game/colony/verbs/lightnet.js';
 import { refuelTargets } from '../../js/game/world/fuel.js';
 import { spawn } from '../../js/game/work/items.js';
@@ -94,8 +94,11 @@ test('placement: a wall face with an open side; never a floor, a shut side or th
   // a tap on the wall itself picks the south face first
   const t2 = resolveTap(s, 'wall_torch', 7, 9, Z, null);
   assert.deepEqual([t2.x, t2.y, t2.face], [7, 9, 2]);
-  const t3 = resolveTap(s, 'wall_torch', 7, 9, Z, 0);
-  assert.equal(t3.face, 0, 'the side chip');
+  // v0.12.0: every side that fits, the one seen first ahead: both faces of the thin wall, the two walls of a corner
+  const at = (x, y) => mountSpots(s, 'wall_torch', x, y, Z).map((p) => [p.x, p.y, p.face]);
+  assert.deepEqual(at(7, 9), [[7, 9, 2], [7, 9, 0]], 'the wall between two rooms');
+  assert.deepEqual(at(2, 2), [[2, 1, 2], [1, 2, 1]], 'a floor in a corner: the wall to its north, the wall to its west');
+  assert.deepEqual(at(7, 10), [[7, 9, 2]], 'a floor beside one wall'); assert.deepEqual(at(7, 5), [], 'the middle of a room'); assert.deepEqual(at(20, 20), [], 'solid rock');
   // place it: no footprint, nothing in occ, the floor in front stays free for a building
   const r = applyCommand(s, { t: 'wallMount', def: 'wall_torch', x: 7, y: 9, z: Z, face: 2 });
   assert.ok(r.ok, r.reason);
@@ -240,4 +243,32 @@ test('LIGHTS2 off: a sconce burns and goes dark as before; refuel targets as bef
   assert.deepEqual(refuelTargets(s), [sc.id]);
   const run = () => { const { s: a } = hold('LIT-LEGACY-RUN'); done(a, 'brazier', 5, 5, 0, { fuel: TICKS_PER_DAY }); step(a, 900); return stateHash(a); };
   assert.equal(run(), run(), 'deterministic');
+}));
+
+/** The Build tool for a wall torch in the two rooms of hold(), with what it sent and said. */
+function torchTool(s) {
+  const sent = [], said = [], T = { undo: null };
+  const S = { hint: (n) => n, onFace: (n, d) => `${n} ${d}`, sides: ['North', 'East', 'South', 'West'], pick: 'pick', side: (d) => d + ' side', wall: (d) => d + ' wall', stale: 'gone' };
+  const ctx = { toast: (m) => said.push(m), redraw() {}, refreshBar() {}, hint() {} };
+  const boxes = [], h = { S, deep: true, zv: () => Z, tileBox: (g, v, i) => boxes.push(i), lamp: (g, p) => boxes.push([p.x, p.y, p.face]), costText: () => '',
+    sendOk: (c) => { sent.push(c); return applyCommand(s, c); } };
+  return { t: wallMountTool({ kind: 'place', def: 'wall_torch', pending: null }, s, ctx, h), sent, said, boxes };
+}
+test('v0.12.0: more than one side fits: the tool shows them all and asks; one side fits: it hangs at once', () => on(() => {
+  const { s } = hold('LIT-SIDES'), { t, sent, said, boxes } = torchTool(s), T = (x, y) => ({ x, y, z: Z });
+  t.tap(T(7, 10)); assert.equal(sent.length, 1, 'one side: at once'); assert.equal(t.pending, null); assert.deepEqual(t.row(), []);
+  // the wall between the rooms: two sides, nothing sent yet, both drawn with a lamp, a button each
+  t.tap(T(5, 9)); assert.equal(sent.length, 1); assert.equal(t.pending.spots.length, 2); assert.equal(t.hintText(), 'pick');
+  assert.deepEqual(t.row().map((b) => [b.id, b.icon, b.label]), [['side-2', 'wind.4', 'South side'], ['side-0', 'wind.0', 'North side']]);
+  t.draw({}, { z: 1 }); assert.ok(boxes.some((b) => Array.isArray(b) && b[2] === 0) && boxes.some((b) => Array.isArray(b) && b[2] === 2));
+  t.tap(T(5, 9)); assert.equal(sent.length, 1, 'the wall itself does not say which side'); assert.equal(t.pending.spots.length, 2);
+  t.tap(T(5, 8)); assert.deepEqual([sent[1].x, sent[1].y, sent[1].face, sent[1].z], [5, 9, 0, Z], 'a tap on the floor of the side wanted'); assert.equal(t.pending, null);
+  // a corner of a room: the walls are the choice, by button
+  t.tap(T(2, 2)); assert.deepEqual(t.row().map((b) => [b.icon, b.label]), [['wind.0', 'North wall'], ['wind.6', 'West wall']]);
+  t.row()[1].act(); assert.deepEqual([sent[2].x, sent[2].y, sent[2].face], [1, 2, 1]); assert.equal(t.pending, null);
+  // a tap elsewhere asks there instead; Done with a question open hangs nothing; a spot built over meanwhile says so
+  t.tap(T(9, 9)); t.tap(T(3, 9)); assert.deepEqual(t.pending.spots.map((p) => p.x), [3, 3]); t.done(); assert.equal(t.pending, null); assert.equal(sent.length, 3);
+  t.tap(T(7, 5)); assert.match(said.at(-1), /tap a wall/); t.tap(T(5, 9)); assert.equal(sent.length, 4, 'one side left on that wall: at once'); t.tap(T(5, 9)); assert.match(said.at(-1), /already hangs/); assert.equal(sent.length, 4);
+  // a drag ends as a tap does
+  t.strokeStart(T(9, 9)); t.strokeMove(T(8, 9)); t.strokeEnd(false); assert.deepEqual(t.pending.spots.map((p) => [p.x, p.face]), [[8, 2], [8, 0]]); t.strokeStart(T(8, 8)); t.strokeEnd(true); assert.equal(sent.length, 4);
 }));

@@ -50,6 +50,7 @@ import { presetIcon } from './zonesui.js';
 import { drainTool } from './w10ui.js';   // v0.9.7 W10-SHIP: Orders > Drain
 /** v0.9.8 ORE: the Mine tool's Ore only chip (UI memory for the session). */
 let oreOnly = false;
+import { artFor } from '../engine/render/index.js';
 import '../engine/art/lights2.js';   // v0.8 LIT: the wall lights' art
 
 const T = TILE;
@@ -350,8 +351,9 @@ export function createTool(spec, ctx) {
   }
 
   // ---- v0.8 LIT: a wall light hangs on a wall face (js/game/tools/wallmount.js) ----
-  if (t.kind === 'place' && isMountId(t.def)) return wallMountTool(t, s, ctx, { S: { sideAuto: $t('lit2.sideAuto'), sides: [$t('lit2.side.north'), $t('lit2.side.east'), $t('lit2.side.south'), $t('lit2.side.west')],
-    hint: (name) => $t('lit2.hint', { name }), onFace: (name, side) => $t('lit2.onFace', { name, side }) }, sendOk, deep, zv, tileBox, OK_FILL, BAD_FILL, OK_LINE, BAD_LINE, costText });
+  if (t.kind === 'place' && isMountId(t.def)) return wallMountTool(t, s, ctx, { S: { sides: [$t('lit2.side.north'), $t('lit2.side.east'), $t('lit2.side.south'), $t('lit2.side.west')],
+    hint: (name) => $t('lit2.hint', { name }), onFace: (name, side) => $t('lit2.onFace', { name, side }), pick: $t('lit2.pick'), done: $t('shell.done'), side: (side) => $t('lit2.pickSide', { side }), wall: (side) => $t('lit2.pickWall', { side }) },
+    sendOk, deep, zv, tileBox, OK_FILL, BAD_FILL, OK_LINE, BAD_LINE, costText, lamp: (g, p) => { const b = { id: -1, def: t.def, x: p.x, y: p.y, rot: p.face, st: 'done' }, e = artFor(b); if (e && e.draw) e.draw(g, b, { time: 0, reduceMotion: true }); } });
 
   // ---- v0.8 BRG: the Bridge tool, a straight deck from bank to bank over water (js/game/tools/bridgetool.js) ----
   // t-keys: brg2.why.* brg2.mat.*
