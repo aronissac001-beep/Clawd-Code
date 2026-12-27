@@ -57,7 +57,7 @@ import { edgeTile, deepestTile } from './raidplan.js';
 import { cavernOpened, openedCaverns, passagesOf } from './causes.js';
 import { def, all, bal } from './defs.js';
 import { aidNear, modVal } from '../people/effects.js';   // v0.11.2
-import { cityMod } from '../city/citymod.js';
+import { cityMod, lawIs } from '../city/citymod.js';
 import { onStoryHour, scheduleIncident } from './storyteller.js';
 import { holdCentre } from '../colony/centre.js';
 import { newcomersLine, settlerJoins } from '../colony/knowsources.js';   // v0.9.9 SRC
@@ -224,6 +224,7 @@ export function nearNamedPeoples(s) {
 export function callOf(s, K, k) {
   const h = hash32(s.seed >>> 0, 'kinjoin', s.tick, k) >>> 0, kin = K.near.length ? K.near : K.far;
   if (cityMod(s, 'kinMigrants') > 0 && (h >>> 20) % 2 === 0) { const c = s.col[(h >>> 4) % s.col.length]; if (c && !c.hp.dead && def('ancestry', c.anc)) return { anc: c.anc }; }
+  if (lawIs(s, 'gates', 'kin_first') && (h >>> 20) % 2 === 0) { const a = s.colony.polity.found; if (def('ancestry', a)) return { anc: a }; }   // Kin first: half of them are the founders' own
   // a by-name people at K.pct % (a hash of the seed and tick: no stream draw); a hold with none keeps every draw
   return K.pct && h % 100 < K.pct ? { anc: kin[(h >>> 8) % kin.length] } : {};
 }

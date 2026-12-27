@@ -48,6 +48,7 @@ import { realmRec, factionOfCiv, addGoodwill } from '../colony/factions.js';
 import { figGrown, figsInHold } from '../colony/offices.js';
 import { addLegend, legendEvent } from '../colony/legends.js';
 import { figureJoined } from '../colony/visitors.js';
+import { lawScale } from './citymod.js';
 
 export const POLITY_V = 1;
 /** C4.4 (8.2 guildcharters): the guildhall room role, and the tech that makes it count double for every guild. */
@@ -306,6 +307,7 @@ export function computePower(s, rec, live, offices) {
     }
     v += (rec.seats[c.id] | 0);
     if (c.fam === 'house' && rec.wed) v += weddingPower(rec, c.id, live);   // C6.6: a House's living marriage pacts
+    if (c.fam === 'guild') v = lawScale(s, 'guildPower', v);   // the laws that favour the guilds
     raw.set(c.id, v);
   }
   const shares = normalise(active.map((c) => raw.get(c.id) || 0), 100);

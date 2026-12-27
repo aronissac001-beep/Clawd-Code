@@ -31,6 +31,7 @@ import { travelField } from './caravans.js';
 import { levyFull, levyNow } from '../threat/ladder.js';
 import { scaleIdx } from '../city/scale.js';
 import { cityRec } from '../city/citytype.js';
+import { lawEffect } from '../city/citymod.js';
 import { foundingPeople } from '../city/circles.js';
 import { spawn } from '../work/items.js';
 import { sendLetter, fillText } from '../threat/letters.js';
@@ -100,6 +101,7 @@ export function pactFacts(s, civ, over = {}) {
   const R = realmRec(s), c = R && R.tables.civs[civ], has = (k) => Object.prototype.hasOwnProperty.call(over, k);
   const f = { ...over };
   if (!has('goodwill')) f.goodwill = civGoodwill(s, civ);
+  if (!has('ease')) f.ease = lawEffect(s, 'pactEase');   // the Rule: a liege's name or a Moot's word opens doors
   if (!has('coinAxis')) f.coinAxis = c && c.eth ? c.eth[AX_COIN] | 0 : 0;
   if (!has('ethicDist')) {
     const a = ADATA.ancestry.find((x) => x.id === foundingPeople(s)), e = (a && a.ethic) || [];
@@ -137,7 +139,7 @@ function holds(n, f) {
   if (n.scoreAtMost !== undefined && !(f.score <= n.scoreAtMost || -f.score <= n.scoreAtMost)) return false;   // either side
   if (n.levyBelowPct !== undefined && !(f.levyPct < n.levyBelowPct)) return false;
   if (n.warEnded && !f.warEnded) return false;
-  if (n.goodwill !== undefined && !(f.goodwill >= n.goodwill)) return false;
+  if (n.goodwill !== undefined && !(f.goodwill + (f.ease | 0) >= n.goodwill)) return false;
   if (n.coinAxis !== undefined && !(f.coinAxis >= n.coinAxis)) return false;
   if (n.sharedEnemy && !f.sharedEnemy) return false;
   if (n.ethicDist !== undefined && !(f.ethicDist <= n.ethicDist)) return false;

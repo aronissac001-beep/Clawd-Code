@@ -50,6 +50,7 @@ import { grantTrait } from './colonists.js';
 import { addThought } from './mood.js';
 import { applyRoles } from './roles.js';
 import { getKey, putKey, dropKey, hash3 } from './peoplerec.js';
+import { lawIs, lawScale } from '../city/citymod.js';
 import { FAMILY } from '../../data/visitors.js';
 import { packOf, skyOpen } from '../world/weather.js';   // v0.9.3 ship glue: snow play
 import { showLocs } from './perform.js';                 // v0.9.3 ship glue: watching a show
@@ -92,6 +93,9 @@ export function stageOf(col) {
   return a < FAMILY.childTo ? 'child' : a < FAMILY.teenTo ? 'teen' : 'adult';
 }
 const alive = (c) => !!c && !c.hp.dead;
+/** Who may have a master: every teen, and under the law of Child apprentices a child from LAW_APPRENTICE_AGE. */
+export const LAW_APPRENTICE_AGE = 10;
+const mayLearnTrade = (s, c) => stageOf(c) === 'teen' || (stageOf(c) === 'child' && (c.age | 0) >= LAW_APPRENTICE_AGE && lawIs(s, 'apprentices', 'on'));
 const colById = (s, id) => { if (id === null || id === undefined || id < 0) return null; for (const c of s.col) if (c && c.id === id) return c; return null; };
 const parentIds = (s, colId) => {
   const f = s.colony && s.colony.family, k = f && Array.isArray(f.kids) ? getKey(f.kids, colId) : null;
@@ -250,6 +254,13 @@ const TRIES = {
     return null;
   },
 };
+/** An apprenticed child goes to where their master works, and copies them. */
+function besideMaster(s, col) {
+  const e = kidEntry(s, col.id), m = e && e[K.MID] >= 0 ? colById(s, e[K.MID]) : null;
+  if (!alive(m) || !sameZ(m, col) || workSkill(m) < 0) return null;
+  const st = standSpot(s, col, [colTile(m)]);
+  return st.i >= 0 ? playJob(s, col, 'mimic', st.i, { sk: workSkill(m) }) : null;
+}
 /** The lesson or play job for a child now, or null (CHILD2 off, not a child, nothing to do). */
 export function childJob(s, col) {
   if (!child2On() || stageOf(col) !== 'child' || col.hp.down) return null;
@@ -257,6 +268,7 @@ export function childJob(s, col) {
     const nb = nearestBench(s, col);
     if (nb) return makeJob('lesson2', keyBld(nb.b.id), [T.goto(nb.stand), { t: 'lesson2', n: CHILD2.lessonMin * TICKS_PER_MIN }], { bench: nb.b.id });
   }
+  if (mayLearnTrade(s, col)) { const j = besideMaster(s, col); if (j) return j; }   // the law of Child apprentices
   const h = hash3(col.id, dayOf(s.tick), hourOf(s.tick) + 0x6b1d), n = PLAY_KINDS.length;
   // v0.9.3 ship glue: a show on now comes first; snow on the ground is played in on about half the hours
   const w = TRIES.watch(s, col);
@@ -376,7 +388,7 @@ export function pickMaster(s, teen) {
   if (!best) { e[K.MID] = -1; e[K.MSK] = -1; return null; }
   e[K.MID] = best.id; e[K.MSK] = bsk;
   const w = workOfSkill(bsk);
-  if (w >= 0) { teen.prio[w] = 1; teen.custom = true; }
+  if (w >= 0 && stageOf(teen) === 'teen') { teen.prio[w] = 1; teen.custom = true; }   // a child stands beside the master and does no work
   addThought(s, best, 'kid2_apprentice');
   return best;
 }
@@ -407,7 +419,7 @@ export function childDay(s) {
     e[K.HOME] += homeTier(s, c); e[K.HOMED]++;
     if (siege === null) siege = raidersActive(s);
     if (siege) e[K.SIEGE]++;
-    if (st !== 'teen') continue;
+    if (!mayLearnTrade(s, c)) continue;
     if (e[K.MID] < 0 || !masterOk(s, e)) pickMaster(s, c);
     if (e[K.MID] >= 0) e[K.APPR]++;
   }
@@ -479,8 +491,8 @@ export const childXp = (base) => (s, col, skillId, ticks = 1) => {
   for (const e of r.k) {
     if (e[K.MID] !== col.id || e[K.MSK] !== si) continue;
     const t = colById(s, e[0]);
-    if (!alive(t) || !sameZ(t, col) || stageOf(t) !== 'teen' || cheb(colTile(t), colTile(col)) > CHILD2.apprenticeR) continue;
-    const t100 = ticks * CHILD2.apprenticePct, share = Math.floor(t100 / 100) + (hash3(t.id, s.tick, ticks + 0xa9) % 100 < t100 % 100 ? 1 : 0);
+    if (!alive(t) || !sameZ(t, col) || !mayLearnTrade(s, t) || cheb(colTile(t), colTile(col)) > CHILD2.apprenticeR) continue;
+    const t100 = lawScale(s, 'learnPct', ticks * CHILD2.apprenticePct), share = Math.floor(t100 / 100) + (hash3(t.id, s.tick, ticks + 0xa9) % 100 < t100 % 100 ? 1 : 0);
     if (share > 0) base(s, t, skillId, share);
   }
   return res;
