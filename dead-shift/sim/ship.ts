@@ -1,5 +1,6 @@
 // The evacuation shuttle: a small hull with its own rooms, parked on a strip of the map nobody
 // can see or reach until it docks. Docking really moves it: tiles, air, things and people.
+import { ROCK, ROCKS, SAND, yard } from './salvage.ts';
 import { PROTOS } from './content.ts';
 import { DIRS, wallKindOf } from './map.ts';
 import type { Dock, MapEntity, StationMap } from './map.ts';
@@ -9,6 +10,7 @@ const LARGE = ['  ##WW#D#WW##  ', '##.L...F...L.##', '#S.S.S...S.S.S#', 'W......
 const SMALL = ['##W#D#W##', '#S.L.L.S#', 'W.......W', '#S.S.S.S#', '#S..C..S#', '##WWWWW##'];
 /** The supply shuttle: a plain box with room for a dozen crates. */
 const FREIGHT = ['###D###', '#L...L#', '#.....#', '#.....#', '#L...L#', '#######'];
+const hullOf = (m: StationMap, s: Berth) => s.rows.flatMap((r, y) => [...r].flatMap((c, x) => (c === ' ' ? [] : [(s.sy + y) * m.w + s.sx + x])));
 /** The same hull with its way in further along, nearest the middle first, for docks with something in the way. */
 const variants = (plan: string[]) => { const mid = plan[0].indexOf('D'), blank = plan[0].replace('D', 'W'), out: string[][] = []; for (let i = 0; i < mid; i++) for (const c of i ? [mid - i, mid + i] : [mid]) if (/[#W]/.test(blank[c]) && blank[c - 1] !== ' ' && blank[c + 1] !== ' ' && /[.L]/.test(plan[1][c])) out.push([blank.slice(0, c) + 'D' + blank.slice(c + 1), ...plan.slice(1)]); return out; };
 const RANK = [/^evac/, /^hall/, /^(arrivals|lockers|bar)/, /./];
@@ -28,8 +30,11 @@ const done = new WeakMap<StationMap, StationMap>();
 /** The same station with a shuttle to leave it by. Always gives the same answer for the same map. */
 export function moored(m: StationMap): StationMap {
   if (m.dock) return m; const hit = done.get(m); if (hit) return hit;
-  const spot = berth(m); let out = m; if (spot) { const p = park(m, spot, { id: 'evacShuttle', name: 'Evacuation Shuttle', dept: '', maint: false }); out = { ...p.map, dock: p.dock }; }
+  // The salvage yard is marked out first, so the shuttles know to keep clear of it.
+  const spot = berth(m); let out = m; const field = yard(m, new Set(spot ? hullOf(m, spot) : [])); if (field) out = { ...field.map, yard: field.yard };
+  if (spot) { const p = park(out, spot, { id: 'evacShuttle', name: 'Evacuation Shuttle', dept: '', maint: false }); out = { ...p.map, dock: p.dock }; }
   const bay = freight(out); if (bay) { const p = park(out, bay, { id: 'supplyShuttle', name: 'Supply Shuttle', dept: 'Cargo', maint: false }); out = { ...p.map, supply: p.dock }; if (out.dock) out.dock = { ...out.dock }; }
+  if (!out.floors.includes(SAND)) out = { ...out, floors: [...out.floors, ...[SAND, 'Plating', 'PlatingDamaged'].filter((f) => !out.floors.includes(f))], walls: [...out.walls, ROCK, ...Object.values(ROCKS)] };
   done.set(m, out); return out;
 }
 /** Draws a hull on a new strip of map below the station, with a gate where it will dock. */
@@ -57,7 +62,7 @@ function park(m: StationMap, spot: Berth, name: StationMap['areas'][number]): { 
 }
 /** An outside door near the cargo consoles with room beyond it. Stations without one have their goods beamed in. */
 function freight(m: StationMap): Berth | null {
-  const { w } = m, h = m.dock?.rows ?? m.h, desk = m.entities.find((e) => e.p === 'ComputerShuttleCargo'); if (!desk) return null; const taken = new Set(m.entities.map((e) => e.y * w + e.x)); for (const c of m.dock?.cells ?? []) taken.add(c + m.dock!.off);
+  const { w } = m, h = m.dock?.rows ?? m.h, desk = m.entities.find((e) => e.p === 'ComputerShuttleCargo'); if (!desk) return null; const taken = new Set(m.entities.map((e) => e.y * w + e.x)); for (const c of m.dock?.cells ?? []) taken.add(c + m.dock!.off); for (const c of m.yard?.cells ?? []) taken.add(c);
   const doors = m.entities.filter((e) => /^AirlockExternal/.test(e.p) && e.y * w + e.x !== m.dock?.gate && Math.hypot(e.x - desk.x, e.y - desk.y) < 22).sort((a, b) => Math.hypot(a.x - desk.x, a.y - desk.y) - Math.hypot(b.x - desk.x, b.y - desk.y));
   for (const e of doors) for (let d = 0; d < 4; d++) {
     const [ox, oy] = DIRS[d], i = (e.y - oy) * w + e.x - ox, o = (e.y + oy) * w + e.x + ox; if (!m.area[i] || m.wall[i] || m.floor[o] || m.wall[o]) continue;

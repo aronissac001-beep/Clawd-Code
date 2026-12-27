@@ -1,10 +1,14 @@
 // Sheets for the departments' own machines: the chemist's bench, the cryo pod, and the rest as they come.
 import cargo from '../content/generated/cargo.json' with { type: 'json' };
 import { KITCHEN } from '../sim/content.ts';
+import { blocked, canMake, costOf, FIELDS, MATS, RECIPES, TECHS } from '../sim/recipes.ts';
+import type { Tech } from '../sim/recipes.ts';
+import { PARTICLES } from '../sim/anomaly.ts';
 import { buzz, h } from './dom.ts';
 
 type Kid = Node | string | null | false | undefined | Kid[]; type Send = (m: object) => void;
 type Mix = [string, string, string, number][];
+const matName = (k: string) => (MATS[k]?.name ?? k).toLowerCase();
 const nameOf = (id: string) => KITCHEN.reagents[id]?.name ?? id;
 const drop = (c: string) => h('i', { class: 'drop', style: { background: c } });
 
@@ -24,7 +28,7 @@ export function book(): HTMLElement {
   const fill = () => { const q = find.value.trim().toLowerCase(); list.replaceChildren(...all.filter((x) => !q || nameOf(x.id).toLowerCase().includes(q) || use(x.id).toLowerCase().includes(q)).slice(0, q ? 40 : 24).map(({ r, id }) => h('li', {}, drop(KITCHEN.reagents[id]?.color ?? '#fff'), h('span', {}, h('b', {}, nameOf(id)), h('small', {}, `${parts(r.from, r.cat)}${r.min ? `, heated to ${Math.round(r.min - 273.15)} °C` : ''}. ${use(id)}`))))); };
   find.oninput = fill; fill(); return h('details', { class: 'book' }, h('summary', {}, 'Recipe book'), find, list);
 }
-const mem = { amount: 10, dose: 10, find: '', shelf: '', acct: '' };
+const mem = { amount: 10, dose: 10, find: '', shelf: '', acct: '', field: '' };
 const WARES = cargo.wares as { id: string; cost: number; cat: string; name: string; desc: string }[];
 const chips = (vals: number[], on: number, pick: (n: number) => void) => h('div', { class: 'chips' }, vals.map((n) => h('button', { class: n === on ? 'on' : '', onclick: () => { buzz(8); pick(n); } }, `${n}u`)));
 /** How much each tap pours at a lab dispenser. */
@@ -53,6 +57,38 @@ export function labPanel(u: any, frame: (t: string, ...b: Kid[]) => void, send: 
     frame(u.n, off, h('p', {}, tripText(u)), h('dl', { class: 'bank' }, Object.entries(u.bank).map(([k, n]) => [h('dt', {}, k), h('dd', {}, String(n))]).flat()),
       waiting.length ? [h('h3', {}, 'Waiting for approval'), h('ul', { class: 'mix' }, waiting.map(line))] : null, going.length ? [h('h3', {}, 'On order'), h('ul', { class: 'mix' }, going.map(line))] : null,
       h('h3', {}, 'Order something'), shop(u, (id, n) => { buzz(10); send({ t: 'set', id: u.id, do: `ask:${id}`, v: n, s: mem.acct || u.mine }); }));  return true;
+  }
+  if (u.kind === 'lathe') {
+    const have: Record<string, number> = Object.fromEntries(u.mats as [string, number][]), can = canMake(u.p, u.done), q = mem.find.trim().toLowerCase(), list = h('ul', { class: 'mix' }), find = h('input', { type: 'search', placeholder: 'Search what it can make', 'aria-label': 'Search what it can make', value: mem.find }) as HTMLInputElement; void q;
+    const fill = () => { mem.find = find.value; const s = mem.find.trim().toLowerCase(), l = can.map((id) => ({ id, r: RECIPES[id], cost: costOf(u.p, id) })).map((x) => ({ ...x, ok: Object.entries(x.cost).every(([k, n]) => (have[k] ?? 0) >= n) })).filter((x) => !s || x.r.n.toLowerCase().includes(s)).sort((a, b) => Number(b.ok) - Number(a.ok) || a.r.n.localeCompare(b.r.n)); list.replaceChildren(...l.slice(0, 60).map((x) => h('li', { class: x.ok ? '' : 'dim' }, h('span', {}, h('b', {}, x.r.n), h('small', {}, Object.entries(x.cost).map(([k, n]) => `${n / 100} ${matName(k)}`).join(', '))), h('button', { class: 'pill', disabled: !x.ok, onclick: set(`make:${x.id}`, 1) }, 'Make')))); };
+    find.oninput = fill; fill(); frame(u.n, off, h('h3', {}, 'Material, in sheets'), u.mats.length ? h('ul', { class: 'mix' }, u.mats.map(([k, n]: [string, number]) => h('li', {}, drop(MATS[k]?.color ?? '#9aa7ad'), h('span', {}, h('b', {}, matName(k)), h('small', {}, `${Math.floor(n / 10) / 10}`)), h('button', { class: 'pill', onclick: set(`eject:${k}`) }, 'Take out')))) : h('p', { class: 'hint' }, 'It is empty. Tap it holding sheets, ingots or a bag of ore.'),
+      u.q.length ? [h('h3', {}, `Making, ${u.left} s left on this one`), h('div', { class: 'row' }, h('p', {}, u.q.map(([id, n]: [string, number]) => `${RECIPES[id]?.n ?? id}${n > 1 ? ` × ${n}` : ''}`).join(', ')), h('button', { class: 'pill', onclick: set('cancel') }, 'Cancel the last'))] : null, h('h3', {}, 'What it can make'), h('div', { class: 'book' }, find, list)); return true;
+  }
+  if (u.kind === 'research') {
+    const tier = (t: Tech) => { const why = blocked(u, t); return h('li', { class: why && why !== 'Done' ? 'dim' : '' }, h('span', {}, h('b', {}, t.name), h('small', {}, `${t.cost} points · ${t.gives.map((g) => RECIPES[g].n).slice(0, 5).join(', ')}${t.gives.length > 5 ? ` and ${t.gives.length - 5} more` : ''}`)), why === 'Done' ? h('small', { class: 'ok' }, 'Known') : why ? h('small', {}, why) : h('button', { class: 'pill lit', onclick: set(`learn:${t.id}`) }, 'Research')); };
+    mem.field ||= FIELDS[0].id; frame(u.n, off, h('div', { class: 'read' }, h('p', {}, h('b', {}, String(u.pts)), h('span', {}, 'points')), h('p', {}, h('b', {}, `+${u.rate}`), h('span', {}, 'each second')), h('p', {}, h('b', {}, `${u.done.length} of ${TECHS.size}`), h('span', {}, 'known'))), u.rate ? null : h('p', { class: 'hint' }, 'Points come from anomalies with a vessel tuned to them, alien artifacts and research disks.'),
+      h('div', { class: 'chips' }, FIELDS.map((f) => h('button', { class: f.id === mem.field ? 'on' : '', onclick: () => { buzz(8); mem.field = f.id; again(); } }, f.name))), h('ul', { class: 'mix' }, [...TECHS.values()].filter((t) => t.disc === mem.field).sort((a, b) => a.tier - b.tier || a.cost - b.cost).map(tier))); return true;
+  }
+  if (u.kind === 'magnet') {
+    frame(u.n, off, !u.room ? h('p', { class: 'hint' }, 'There is no airlock with clear space outside it near enough to use this.') : u.on ? h('p', {}, `Something is alongside. The magnet holds for ${u.left} s more, then everything left on it is gone.`) : u.left ? h('p', {}, `Cooling for ${u.left} s.`) : h('p', {}, 'Pick what to pull in. It will be held against the airlock. There is no air out there: wear a suit.'),
+      u.on && u.can ? h('div', { class: 'row' }, h('button', { class: 'pill', onclick: set('let') }, 'Let go in 20 s')) : null, u.l.length ? h('ul', { class: 'mix' }, u.l.map((n: string, i: number) => h('li', {}, h('span', {}, h('b', {}, n)), u.can && !u.left ? h('button', { class: 'pill lit', onclick: set('take', i) }, 'Pull in') : null))) : null, u.can ? null : h('p', { class: 'hint' }, 'Only cargo can work the magnet.')); return true;
+  }
+  if (u.kind === 'text') { frame(u.n, off, h('p', {}, u.text)); return true; }
+  if (u.kind === 'anomaly') {
+    const says = ['Makes it stronger', 'Makes it less stable', 'Weakens it', 'Makes it stronger, and may do something odd']; frame(u.n, off, u.boom ? h('p', { class: 'hint' }, h('b', {}, `It goes off in ${u.boom} s. Run.`)) : null,
+      h('div', { class: 'read' }, h('p', {}, h('b', {}, u.sev < 0 ? '?' : `${u.sev}%`), h('span', {}, 'strength')), h('p', {}, h('b', {}, u.mood || '?'), h('span', {}, 'condition')), h('p', {}, h('b', {}, String(u.pts)), h('span', {}, 'points a second'))),
+      h('p', { class: 'hint' }, 'Growing ones get stronger with every pulse and go off at 100%. Decaying ones fade away. Unstable is worth more points.'), h('h3', {}, 'What particles do to it'), h('ul', { class: 'mix' }, u.parts.map((n: string, i: number) => h('li', {}, h('span', {}, h('b', {}, n), h('small', {}, says[i]))))), h('p', { class: 'hint' }, u.linked ? 'A vessel is collecting points from it.' : 'Tap a vessel with this scanner to collect points from it.')); return true;
+  }
+  if (u.kind === 'vessel') { frame(u.n, off, u.on ? h('div', { class: 'read' }, h('p', {}, h('b', {}, u.mood), h('span', {}, 'condition')), h('p', {}, h('b', {}, `+${u.pts}`), h('span', {}, 'points a second'))) : h('p', { class: 'hint' }, 'It is following nothing. Scan an anomaly, then tap this with the scanner.')); return true; }
+  if (u.kind === 'ape') {
+    frame(u.n, off, h('p', { class: 'hint' }, u.target ? 'It has an anomaly in its sights. Which particle does what is different for every anomaly: scan it to find out.' : 'There is no anomaly in its line of sight.'),
+      h('div', { class: 'chips' }, PARTICLES.map((n) => h('button', { class: n === u.mode ? 'on' : '', onclick: set(n) }, n))), h('div', { class: 'row' }, h('button', { class: `pill ${u.on ? '' : 'lit'}`, onclick: set('fire') }, u.on ? 'Stop firing' : 'Fire'))); return true;
+  }
+  if (u.kind === 'artifact') {
+    type N = { i: number; up: number[]; depth: number; open: boolean; act: boolean; left: number; most: number; need: string; does: string; pts: number }; const l = u.nodes as N[], deep = (n: N): string[] => [...n.up.flatMap((k) => deep(l[k])), n.need];
+    frame(u.n, off, !u.has ? h('p', { class: 'hint' }, 'There is no artifact on the analyser. Pull one onto it.') : h('p', { class: 'hint' }, u.busy ? 'It is humming. Finish quickly.' : 'Do everything a node asks for, and nothing else, within a few seconds. Bare hands set off what is awake.'),
+      u.console && u.has ? h('div', { class: 'row' }, h('p', {}, h('b', {}, String(u.total)), ' points to extract'), h('button', { class: 'pill lit', disabled: !u.total, onclick: set('extract') }, 'Extract')) : null,
+      l.length ? h('ul', { class: 'mix' }, l.filter((n) => n.open || n.need).map((n) => h('li', { class: n.open && !n.act ? 'dim' : '' }, h('span', {}, h('b', {}, n.open ? n.does : `Locked, depth ${n.depth + 1}`), h('small', {}, n.open ? `${n.act ? 'Awake' : 'Asleep'} · ${n.left} of ${n.most} uses left · opened by ${n.need.toLowerCase()}` : `Wants: ${[...new Set(deep(n))].join(' + ').toLowerCase()}`)), n.pts ? h('small', { class: 'ok' }, String(n.pts)) : null))) : null); return true;
   }
   if (u.kind === 'bounties') { frame(u.n, off, h('p', { class: 'hint' }, 'Print the label, stick it on a crate that holds everything, and send the crate on the supply shuttle.'), h('ul', { class: 'mix' }, u.jobs.map((j: any) => h('li', {}, h('span', {}, h('b', {}, j.want.map((q: any) => `${q[1]} × ${q[0]}`).join(', ')), h('small', {}, `Pays ${j.pay}. ${j.why}`)), h('button', { class: 'pill', onclick: set('print', j.no) }, 'Label'))))); return true; }
   if (u.kind === 'supply') {

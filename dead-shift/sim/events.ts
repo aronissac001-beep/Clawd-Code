@@ -4,6 +4,8 @@ import { DOOR } from './world.ts';
 import type { Ent, World } from './world.ts';
 import type { Round } from './round.ts';
 import type { Rng } from './rng.ts';
+import { anywhere, spawnAnomaly } from './anomaly.ts';
+import { spawnArtifact } from './artifact.ts';
 import { explode } from './blast.ts';
 import { hurtThing, hurtTile } from './combat.ts';
 import { PROTOS, isSolid } from './content.ts';
@@ -50,6 +52,7 @@ export function startEvent(w: World, r: Round, id: string): boolean {
     case 'vendor': { const list = g.shuffle([...w.ents.values()].filter((e) => e.stock && e.powered !== false && !e.broken)); for (const e of list.slice(0, Math.max(1, Math.floor(list.length * g.range(0.25, 0.65))))) for (let i = 2 + g.int(4); i > 0; i--) { const have = Object.keys(e.stock!).filter((k) => e.stock![k] > 0); if (!have.length) break; const p = g.pick(have); e.stock![p]--; const t = w.create(p, e.x, e.y + 0.6), a = g.range(0.3, Math.PI - 0.3); t.fly = { vx: Math.cos(a) * 9, vy: Math.sin(a) * 9, left: 4 + g.int(9) }; w.moving.add(t.id); w.sound('throw', e.x, e.y, 0.7); w.touch(e); } break; }
     case 'clerical': { const names = g.shuffle([...w.bodies].map((i) => w.get(i)!.body!.name)); for (const n of names.slice(0, Math.max(1, Math.round(names.length * g.range(0.0025, 0.1))))) { r.lost.add(n); r.records.delete(n); } break; }
     case 'visions': q.who = new Map([...w.bodies].map((i) => [i, w.seconds + g.range(0.1, 60)])); break;
+    case 'anomaly': case 'relic': { const at = anywhere(w); if (!at) return false; if (id === 'anomaly') spawnAnomaly(w, ...at); else spawnArtifact(w, ...at); w.announce(def.title!, def.start!.replace('{where}', w.areaAt(...at)?.name ?? 'the station'), 'warn', id, w.areaAt(...at)?.id ?? ''); r.moment(id === 'anomaly' ? 'An anomaly appeared.' : 'An alien artifact arrived.'); return true; }
     case 'specks': case 'dust': case 'meteors': case 'meteors2': case 'meteors3': q.n = def.waves![0] + g.int(def.waves![1] - def.waves![0] + 1); q.next = w.seconds + 5; q.dir = /^meteors/.test(id) ? g.int(4) : -1; break;
   }
   if (def.start) w.announce(def.title!, def.start.replace('{source}', g.pick(data.source)), /^meteors/.test(id) || id === 'leak' ? 'bad' : 'warn', id, ''); if (def.start) r.moment(def.title === 'Power desk' ? 'Head Office meddled with the power.' : NOTE[id.replace(/\d$/, '')] ?? def.start, /^meteors/.test(id)); if (def.sec > 1 || q.at != null) r.events.running.push(q); return true;

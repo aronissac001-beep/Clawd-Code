@@ -11,6 +11,7 @@ import type { Eid, Ent, World } from './world.ts';
 import { IS_DEAD } from './life.ts';
 import { haulPlans } from './ship.ts';
 import { planOf } from './mind/plan.ts';
+import { stockScience } from './artifact.ts';
 import { eventTick, newEvents } from './events.ts';
 import type { Events } from './events.ts';
 import data from '../content/ours/round.json' with { type: 'json' };
@@ -40,7 +41,7 @@ export class Round {
   bots = new Set<Eid>(); escaped = new Set<Eid>();
   constructor(w: World, seed: number, mode: Mode = 'classic') {
     this.w = w; this.mode = mode; this.rng = new Dice(seed ^ 0x2f6e2b1); const f = this.scale;
-    this.pickAt = this.rng.range(L.traitorMin, L.traitorMax) * f; this.events = newEvents(this.rng, f);
+    this.pickAt = this.rng.range(L.traitorMin, L.traitorMax) * f; this.events = newEvents(this.rng, f); stockScience(w); bar(w);
   }
   /** Short Shift halves the large timers and nothing else. */
   get scale() { return this.mode === 'short' ? 0.5 : 1; }
@@ -168,7 +169,7 @@ export class Round {
     const w = this.w; this.ship = 'flight'; this.since = this.now; this.due = this.now + this.rng.range(S.flightMin, S.flightMax); const m = w.map.dock;
     if (m) {
       const p = this.pair(), shut = (d: Ent | undefined, tox: number, toy: number) => { if (!d) return; for (const id of [...w.on(Math.floor(d.x), Math.floor(d.y))]) { const e = w.get(id)!; if (e !== d && (e.body || e.def.item)) w.moveTo(e, tox + 0.5, toy + 0.5); } d.bolt = undefined; d.door!.state = DOOR.closed; d.door!.until = 0; w.refreshSolid(d); w.touch(d); };
-      const deck = m.ship + m.off + (m.off ? step(m.d, w.w) : 0); shut(p.gate, m.in % w.w, Math.floor(m.in / w.w)); shut(p.ship, deck % w.w, Math.floor(deck / w.w)); if (p.ship) p.ship.bolt = 'shut'; haul(w, false);
+      const deck = m.ship + m.off + (m.off ? step(m.d, w.w) : 0); shut(p.gate, m.in % w.w, Math.floor(m.in / w.w)); shut(p.ship, deck % w.w, Math.floor(deck / w.w)); if (p.ship) p.ship.bolt = 'shut'; if (p.gate) p.gate.bolt = 'shut'; haul(w, false);
       for (const e of this.people()) if (this.aboard(e)) { w.sound('ftl_start', e.x, e.y, 0.8, 6); if (!e.body!.seat && !e.body!.inside && e.body!.life.state !== IS_DEAD) { w.fall(e, S.jolt, true); w.tell(e.id, 'The shuttle lurches away. You should have sat down.', 'warn'); } }
     }
     for (const e of this.people()) if (this.away(e) && e.body!.life.state !== IS_DEAD) this.escaped.add(e.id);
@@ -200,6 +201,8 @@ const d = (w: World) => w.map.dock;
 const step = (dir: number, w: number) => [w, -w, 1, -1][dir];
 
 /** Moves the shuttle, its air and everything on it between its parking place and the dock. */
+/** A gate with no shuttle behind it stays bolted: it would open onto nothing. */
+export function bar(w: World) { for (const m of [w.map.dock, w.map.supply]) { const d = m && w.doorAt(m.gate % w.w, Math.floor(m.gate / w.w)); if (d) d.bolt = 'shut'; } }
 export function haul(w: World, out: boolean, m = w.map.dock!) {
   const off = out ? m.off : -m.off, dx = out ? m.dx : -m.dx, dy = out ? m.dy : -m.dy, from = out ? m.cells : m.cells.map((c) => c + m.off), on: Ent[] = [], squashed: Ent[] = [];
   for (const k of from) { for (const id of w.on(k % w.w, Math.floor(k / w.w))) on.push(w.get(id)!); for (const id of w.on((k + off) % w.w, Math.floor((k + off) / w.w))) squashed.push(w.get(id)!); }

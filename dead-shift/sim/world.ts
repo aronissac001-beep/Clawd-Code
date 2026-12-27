@@ -1,6 +1,12 @@
 // The whole station: entities, the tile grids they live on, and the containers
 // they can be inside. No browser or Node code is allowed in this folder.
 import { newCargo } from './cargo.ts';
+import { newScience } from './lathe.ts';
+import type { Science, Shop } from './lathe.ts';
+import type { Anomaly } from './anomaly.ts';
+import type { Artifact } from './artifact.ts';
+import { newPull } from './salvage.ts';
+import type { Pull } from './salvage.ts';
 import type { Cargo } from './cargo.ts';
 import { JOB, KITCHEN, PROTOS, SIZES, isSolid, shapeOf } from './content.ts';
 import { CELL_MOLES, Gas, T20, mix } from './gas.ts';
@@ -63,7 +69,7 @@ export interface Ent {
   /** Extra radio keys in a headset. */
   keys?: string[];
   /** How hot what it holds is, what is written on the label, and who last mixed in it. */
-  temp?: number; label?: string; /** A bounty label's number, and whose name is on the envelope. */ bounty?: number; post?: string; touchedBy?: Eid;
+  temp?: number; label?: string; /** A bounty label's number, and whose name is on the envelope. */ bounty?: number; post?: string; shop?: Shop; anom?: Anomaly; art?: Artifact; /** The anomaly a scanner or vessel is following. */ link?: Eid; /** Which particle an emitter fires. */ particle?: string; born?: number; lit?: boolean; touchedBy?: Eid;
 }
 /** One tile's hidden state: what is built on it and under it. */
 export interface Tile { f: number; w: number; g: number; u: number; c: number }
@@ -120,7 +126,7 @@ export class World {
   /** Counts the shuttle's comings and goings, so routes are worked out afresh. */
   hauled = 0;
   machinesOn = new Set<Eid>(); crops = new Set<Eid>(); puddles = new Set<Eid>();
-  cargo: Cargo; /** Which shuttles are at the station. */ evacIn = false; supplyIn = false;
+  cargo: Cargo; sci: Science = newScience(); shops = new Set<Eid>(); pull: Pull; anomalies = new Set<Eid>(); artifacts = new Set<Eid>(); apes = new Set<Eid>(); /** Which shuttles are at the station. */ evacIn = false; supplyIn = false;
   clouds = new Set<Eid>(); benches = new Set<Eid>(); canisters = new Set<Eid>(); alarms = new Set<Eid>();
   private buckets: (Set<Eid> | undefined)[];
   private nextId = 1;
@@ -130,7 +136,7 @@ export class World {
   constructor(map: StationMap, seed: number) {
     // The shuttle moves, so this shift needs its own copy of the plans.
     if (map.dock || map.supply) map = { ...map, floor: map.floor.slice(), wall: map.wall.slice(), area: map.area.slice() };
-    this.map = map; this.rng = new Rng(seed); this.cargo = newCargo(this); this.w = map.w; this.h = map.h;
+    this.map = map; this.rng = new Rng(seed); this.cargo = newCargo(this); this.pull = newPull(this); this.w = map.w; this.h = map.h;
     const n = map.w * map.h;
     this.solid = new Uint8Array(n); this.buckets = new Array(n);
     this.floor = Uint8Array.from(map.floor); this.wall = Uint8Array.from(map.wall); this.under = Uint8Array.from(map.under);
@@ -488,13 +494,15 @@ export class World {
   live(k: number, bit: number) { return liveWire(this, k, bit); }
 
   sound(s: string, x: number, y: number, vol = 1, range = 9) { this.happenings.push({ k: 'sound', s, x, y, vol, range }); }
+  /** A machine speaking on the radio. */
+  radio(ch: string, text: string, name = 'Automatic notice') { this.happenings.push({ k: 'say', who: 0, name, text, ch, x: -9, y: -9 }); }
   announce(title: string, text: string, tone: 'info' | 'warn' | 'bad' = 'info', about = '', area = '') { this.happenings.push({ k: 'announce', title, text, tone, about, area }); }
   tell(to: Eid, text: string, tone?: 'info' | 'warn') { this.happenings.push({ k: 'tell', to, text, tone }); }
   log(who: Eid, text: string) { this.happenings.push({ k: 'log', who, text }); }
 }
 
 /** A bullet in flight. */
-export interface Shot { x: number; y: number; vx: number; vy: number; left: number; by: Eid; lag: number; at: Eid; damage: Record<string, number>; stamina: number }
+export interface Shot { x: number; y: number; vx: number; vy: number; left: number; by: Eid; lag: number; at: Eid; damage: Record<string, number>; stamina: number; /** An anomalous particle. */ part?: string }
 
 const HUMAN: Proto = { id: 'Human', name: 'person', desc: '', sprite: [] };
 

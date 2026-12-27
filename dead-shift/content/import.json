@@ -283,7 +283,9 @@
    "Jukebox",
    "CryogenicSleepUnit",
    "DisposalUnit",
-   "BrigTimer"
+   "BrigTimer",
+   "SalvageMagnet",
+   "OreProcessor"
   ],
   "wall": [
    "APCBasic",
@@ -357,7 +359,16 @@
    "PosterLegitReportCrimes",
    "PosterLegitWorkForAFuture",
    "PosterLegitSafetyEyeProtection",
-   "PosterLegitFruitBowl"
+   "PosterLegitFruitBowl",
+   "AsteroidRock",
+   "AsteroidRockTin",
+   "AsteroidRockQuartz",
+   "AsteroidRockCoal",
+   "AsteroidRockSalt",
+   "AsteroidRockGold",
+   "AsteroidRockSilver",
+   "AsteroidRockPlasma",
+   "AsteroidRockUranium"
   ],
   "floor": [
    "GasVentPump",
@@ -405,7 +416,9 @@
    "CrateFreezer",
    "CratePlastic",
    "CrateHydroponics",
-   "Morgue"
+   "Morgue",
+   "CrateSalvageEquipment",
+   "CrateSalvageAssortedGoodies"
   ],
   "tanks": [
    "AirCanister",
@@ -571,7 +584,8 @@
    "ClothingHeadHelmetFire",
    "SuitStorageEVA",
    "SuitStorageEngi",
-   "SuitStorageAtmos"
+   "SuitStorageAtmos",
+   "SuitStorageSalv"
   ],
   "power": [
    "CableHV",
@@ -603,6 +617,28 @@
    "ForensicScanner",
    "ForensicPad",
    "Soap"
+  ],
+  "science": [
+   "AnomalyPyroclastic",
+   "AnomalyGravity",
+   "AnomalyElectricity",
+   "AnomalyBluespace",
+   "AnomalyIce",
+   "AnomalyRockIron",
+   "ComplexXenoArtifact",
+   "WeaponPistolCHIMP",
+   "AnomalyCorePyroclastic",
+   "AnomalyCorePyroclasticInert",
+   "AnomalyCoreGravity",
+   "AnomalyCoreGravityInert",
+   "AnomalyCoreElectricity",
+   "AnomalyCoreElectricityInert",
+   "AnomalyCoreBluespace",
+   "AnomalyCoreBluespaceInert",
+   "AnomalyCoreIce",
+   "AnomalyCoreIceInert",
+   "AnomalyCoreRock",
+   "AnomalyCoreRockInert"
   ]
  },
  "graphs": {

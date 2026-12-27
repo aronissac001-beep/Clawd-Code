@@ -258,6 +258,16 @@
    "splat13",
    "splat14",
    "splat15"
+  ],
+  "Structures/Walls/stone-ore.rsi": [
+   "rock_coal",
+   "rock_gold",
+   "rock_silver",
+   "rock_quartz",
+   "rock_tin",
+   "rock_uranium",
+   "rock_phoron",
+   "rock_salt"
   ]
  },
  "smooth": {
@@ -336,6 +346,10 @@
   "CarpetOrange": [
    "Structures/Furniture/Carpets/orange_carpet.rsi",
    "carpet_"
+  ],
+  "AsteroidRock": [
+   "Structures/Walls/stone.rsi",
+   "stone"
   ]
  }
 }

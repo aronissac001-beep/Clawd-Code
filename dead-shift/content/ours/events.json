@@ -81,6 +81,26 @@
    "crew": 0,
    "sec": 150,
    "again": 30
+  },
+  {
+   "id": "anomaly",
+   "weight": 8,
+   "from": 0,
+   "crew": 0,
+   "sec": 35,
+   "again": 0,
+   "title": "Research desk",
+   "start": "Our readings show a dangerous anomaly aboard, in {where}. Please tell the research team, and please do not touch it."
+  },
+  {
+   "id": "relic",
+   "weight": 8,
+   "from": 0,
+   "crew": 0,
+   "sec": 35,
+   "again": 0,
+   "title": "Research desk",
+   "start": "Our readings show an object of unknown origin arriving in {where}. The research team may like it. Nobody else should."
   }
  ],
  "source": [

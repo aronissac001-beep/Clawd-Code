@@ -171,3 +171,4 @@ label{display:grid;gap:5px;font-weight:600}.check{grid-template-columns:auto 1fr
 .bank { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px 12px; margin: 8px 0; }
 .bank dt { grid-row: auto; font-size: 13px; opacity: .75; } .bank dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
 .shop .row select { flex: 1; min-width: 0; }
+.mix li.dim { opacity: .6; } .mix small.ok { color: #7fd49b; }

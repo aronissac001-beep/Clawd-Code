@@ -1,5 +1,6 @@
 // The only bridge between a bot's mind and the station. It reports what a person standing there
 // would perceive, and passes on what the mind wants to do through the same `act` players use.
+import { poke } from './artifact.ts';
 import { PROTOS } from './content.ts';
 import { act, canReach, channelsFor, describe, offerTo, takeOffer, verbsFor } from './actions.ts';
 import { volume, slick } from './food.ts';
@@ -91,7 +92,7 @@ export class Senses implements Body {
   act(i: Parameters<Body['act']>[0]) { return act(this.w, this.me, i); }
   walk(dx: number, dy: number, run: boolean) { walk(this.w, this.me, { dx, dy, run }); }
   door(x: number, y: number) { if (Math.hypot(this.me.x - x, this.me.y - y) > 2.2) return 0; for (const i of this.w.on(Math.floor(x), Math.floor(y))) if (this.w.get(i)?.door) return i; return 0; }
-  examine(id: number) { const t = this.w.get(id); if (!t) return ''; const o = this.w.owner(t); return o === this.me || (t === o && this.sees(t.x, t.y)) ? describe(this.w, this.me, t) : ''; }
+  examine(id: number) { const t = this.w.get(id); if (!t) return ''; if (t.art && Math.hypot(t.x - this.me.x, t.y - this.me.y) < 3) poke(this.w, t, 'examine'); const o = this.w.owner(t); return o === this.me || (t === o && this.sees(t.x, t.y)) ? describe(this.w, this.me, t) : ''; }
   open(id: number): Item[] | null {
     const w = this.w, t = w.get(id), me = this.me; if (!t || !canReach(w, me, t)) return null;
     if (t.stock) { if (!act(w, me, { t: 'verb', id, v: 'shop' })) return null; return Object.entries(t.stock).map(([p, n]) => ({ id: 0, p, n, on: false, v: 0, name: PROTOS[p]?.name ?? p })); }

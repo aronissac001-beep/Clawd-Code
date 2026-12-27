@@ -1,0 +1,285 @@
+{
+ "comment": "Which effects and triggers an artifact can have. Weights come from SS14's XenoArch tables; the words are ours. PARITY.md lists the effects left out.",
+ "effects": {
+  "lamp": {
+   "w": 10,
+   "name": "Gives off light",
+   "once": true
+  },
+  "dread": {
+   "w": 10,
+   "name": "Makes people uneasy"
+  },
+  "comfort": {
+   "w": 10,
+   "name": "Makes people feel better"
+  },
+  "junk": {
+   "w": 10,
+   "name": "Produces rubbish"
+  },
+  "flicker": {
+   "w": 10,
+   "name": "Upsets the lights"
+  },
+  "throw": {
+   "w": 10,
+   "name": "Throws things about"
+  },
+  "cold": {
+   "w": 10,
+   "name": "Cools the air"
+  },
+  "hot": {
+   "w": 4,
+   "name": "Heats the air"
+  },
+  "radioactive": {
+   "w": 11,
+   "name": "Gives off radiation",
+   "once": true
+  },
+  "charge": {
+   "w": 10,
+   "name": "Charges batteries nearby"
+  },
+  "knock": {
+   "w": 4,
+   "name": "Opens doors"
+  },
+  "silver": {
+   "w": 1.8,
+   "name": "Makes a little silver"
+  },
+  "plasmasheet": {
+   "w": 2,
+   "name": "Makes a little plasma"
+  },
+  "gold": {
+   "w": 1.8,
+   "name": "Makes a little gold"
+  },
+  "uranium": {
+   "w": 1,
+   "name": "Makes a little uranium"
+  },
+  "cash": {
+   "w": 10,
+   "name": "Produces money"
+  },
+  "shatter": {
+   "w": 8,
+   "name": "Breaks windows"
+  },
+  "anomaly": {
+   "w": 10,
+   "name": "Makes an anomaly",
+   "once": true
+  },
+  "ignite": {
+   "w": 2,
+   "name": "Sets people on fire"
+  },
+  "teleport": {
+   "w": 2,
+   "name": "Moves people elsewhere"
+  },
+  "emp": {
+   "w": 2,
+   "name": "Knocks out electronics"
+  },
+  "glass": {
+   "w": 3.3,
+   "name": "Makes glass"
+  },
+  "steel": {
+   "w": 3.3,
+   "name": "Makes steel"
+  },
+  "plastic": {
+   "w": 3.3,
+   "name": "Makes plastic"
+  },
+  "heal": {
+   "w": 1,
+   "name": "Heals people nearby"
+  },
+  "boom": {
+   "w": 5,
+   "name": "Explodes",
+   "once": true
+  },
+  "wander": {
+   "w": 4,
+   "name": "Moves by itself"
+  },
+  "plasmagas": {
+   "w": 2,
+   "name": "Leaks plasma gas"
+  },
+  "tritium": {
+   "w": 2,
+   "name": "Leaks tritium"
+  },
+  "ammonia": {
+   "w": 3,
+   "name": "Leaks ammonia"
+  },
+  "frezon": {
+   "w": 1,
+   "name": "Leaks frezon"
+  },
+  "n2o": {
+   "w": 4,
+   "name": "Leaks nitrous oxide"
+  },
+  "co2": {
+   "w": 4,
+   "name": "Leaks carbon dioxide"
+  }
+ },
+ "triggers": {
+  "heat": {
+   "w": 1,
+   "name": "High temperature"
+  },
+  "cold": {
+   "w": 0.5,
+   "name": "Low temperature"
+  },
+  "noair": {
+   "w": 1,
+   "name": "No oxygen"
+  },
+  "water": {
+   "w": 1,
+   "name": "Water"
+  },
+  "co2": {
+   "w": 0.5,
+   "name": "Carbon dioxide"
+  },
+  "plasma": {
+   "w": 0.5,
+   "name": "Plasma that is not solid"
+  },
+  "n2o": {
+   "w": 0.5,
+   "name": "Nitrous oxide"
+  },
+  "radiation": {
+   "w": 1,
+   "name": "Radiation"
+  },
+  "high": {
+   "w": 0.5,
+   "name": "High pressure"
+  },
+  "low": {
+   "w": 1,
+   "name": "Low pressure"
+  },
+  "examine": {
+   "w": 1,
+   "name": "Close inspection"
+  },
+  "brute": {
+   "w": 1,
+   "name": "Physical damage"
+  },
+  "wrench": {
+   "w": 0.5,
+   "name": "Tightening with a wrench"
+  },
+  "pry": {
+   "w": 0.5,
+   "name": "Prying"
+  },
+  "screw": {
+   "w": 0.5,
+   "name": "A screwdriver"
+  },
+  "pulse": {
+   "w": 0.5,
+   "name": "A multitool"
+  },
+  "timer": {
+   "w": 0.25,
+   "name": "Nothing. It does it by itself"
+  },
+  "blood": {
+   "w": 1,
+   "name": "Blood"
+  },
+  "death": {
+   "w": 1,
+   "name": "A death nearby"
+  },
+  "money": {
+   "w": 1,
+   "name": "Money"
+  },
+  "knowledge": {
+   "w": 0.25,
+   "name": "A research disk"
+  },
+  "carbs": {
+   "w": 1,
+   "name": "Bread or pastry"
+  },
+  "meat": {
+   "w": 0.5,
+   "name": "Meat"
+  },
+  "produce": {
+   "w": 0.5,
+   "name": "Fruit or vegetables"
+  },
+  "stamp": {
+   "w": 1,
+   "name": "A stamp"
+  },
+  "shock": {
+   "w": 1,
+   "name": "An electric shock"
+  },
+  "particle": {
+   "w": 1,
+   "name": "Anomalous particles"
+  },
+  "stamina": {
+   "w": 1,
+   "name": "A stun baton or a disabler"
+  },
+  "laser": {
+   "w": 0.5,
+   "name": "A laser"
+  }
+ },
+ "dread": [
+  "You are certain somebody is standing behind you.",
+  "You remember a form you never handed in.",
+  "For a moment you know the date you will die. It is a weekday.",
+  "Something is counting, very quietly, in your voice."
+ ],
+ "comfort": [
+  "You feel, briefly, that your work is valued.",
+  "Something forgives you. You were not sure what for.",
+  "Everything smells of toast.",
+  "You feel well rested. It does not last."
+ ],
+ "junk": [
+  "FoodBanana",
+  "TrashBananaPeel",
+  "DrinkColaCan",
+  "Paper",
+  "Pen",
+  "BikeHorn",
+  "FoodSnackChips",
+  "Crowbar",
+  "Soap",
+  "Lighter",
+  "FoodBurgerPlain",
+  "SheetSteel1"
+ ]
+}

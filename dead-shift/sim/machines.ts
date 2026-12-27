@@ -10,11 +10,15 @@ import { GASES, pour, pressureOf, total } from './gas.ts';
 import { TICK_RATE } from './move.ts';
 import { dispense, foodPanel, runAppliance, takeOut, useOnThing } from './food.ts';
 import { cargoPanel, cargoRun } from './cargo.ts';
+import { feed, lathePanel, latheRun } from './lathe.ts';
+import { anomalyPanel, anomalyRun, touchAnomaly, vessel } from './anomaly.ts';
+import { artifactPanel, artifactRun, useArtifact } from './artifact.ts';
+import { magnetPanel, magnetRun } from './salvage.ts';
 import { benchRun } from './chem.ts';
 
 const at = (w: World, e: Ent) => w.at(Math.floor(e.x), Math.floor(e.y));
 const STATUSES: Status[] = ['none', 'suspected', 'wanted', 'detained', 'paroled', 'discharged'];
-export const PANELS = /^(APC|SMES|Substation|AirAlarm|AmeController)|Canister$|^Computer(Comms|EmergencyShuttle|CriminalRecords|StationRecords|CargoOrders|CargoBounty|ShuttleCargo)/;
+export const PANELS = /^(APC|SMES|Substation|AirAlarm|AmeController)|Canister$|^Computer(Comms|EmergencyShuttle|CriminalRecords|StationRecords|CargoOrders|CargoBounty|ShuttleCargo|ResearchAndDevelopment|AnalysisConsole)|^MachineAPE|^SalvageMagnet|^ResearchAndDevelopmentServer/;
 
 /** The floor in front of something fixed to a wall. */
 export function frontOf(w: World, e: Ent): number {
@@ -26,13 +30,15 @@ const areaOf = (w: World, e: Ent) => w.map.area[frontOf(w, e)] || w.map.area[at(
 /** Tapping a machine. Null when it is not one of these. */
 export function use(w: World, a: Ent, t: Ent, held?: Ent): boolean | null {
   const b = a.body!, no = (s: string) => { w.tell(a.id, s, 'warn'); return false; };
-  if (PANELS.test(t.p)) {
+  if (t.anom) return touchAnomaly(w, a, t, held); if (t.art) return useArtifact(w, a, t, held); { const did = vessel(w, a, t, held); if (did != null) return did; }
+  if (held) { const did = feed(w, a, t, held); if (did != null) return did; }
+  if (PANELS.test(t.p) || t.def.lathe) {
     if (/Canister$/.test(t.p) && held?.def.tank && held.air) { // topping a tank up
       const room = (1013.25 * held.air.v) / (8.314 * held.air.t) - total(held.air.m); if (room <= 0) return no('The tank is full.');
       pour(t.air!, held.air, Math.min(room, Math.max(0, (pressureOf(t.air!) - pressureOf(held.air)) * held.air.v) / (8.314 * t.air!.t))); w.sound('hiss', t.x, t.y, 0.6); w.tell(a.id, `Tank at ${Math.round(pressureOf(held.air))} kPa.`); return true;
     }
     if (/^Ame/.test(t.p) && held && /^AmeJar/.test(held.p)) { if ((t.charge ?? 0) > 100) return no('There is still fuel in it.'); t.charge = 1000; w.remove(held); b.invVer++; b.lookVer++; w.sound('mag_in', t.x, t.y, 0.7); return true; }
-    if (/^(AirAlarm|Computer)/.test(t.p) && t.powered === false) return no('It has no power.');
+    if ((/^(AirAlarm|Computer|Salvage)/.test(t.p) || t.def.lathe) && t.powered === false) return no('It has no power.');
     b.ui = t.id; w.sound('keyboard', t.x, t.y, 0.3, 5); return true;
   }
   { const did = useOnThing(w, a, t, held); if (did != null) return did; }
@@ -84,6 +90,7 @@ export function device(w: World, a: Ent, t: Ent, what: string, v: number, s = ''
   if (t.def.oven || /ReagentGrinder/.test(t.p)) return runAppliance(w, a, t, what);
   if (/^SmartFridge/.test(t.p)) return takeOut(w, a, t, what);
   if (/^(Booze|Soda|Chem)D/.test(t.p)) return dispense(w, a, t, what, v);
+  { const did = latheRun(w, a, t, what, v) ?? magnetRun(w, a, t, what, v) ?? anomalyRun(w, a, t, what) ?? artifactRun(w, a, t, what); if (did != null) return did; }
   { const did = cargoRun(w, a, t, what, v, s); if (did != null) return did; }
   { const did = benchRun(w, a, t, what, v); if (did != null) return did; }
   if (/^APC/.test(t.p) && what === 'breaker') { if (locked()) return false; t.on = t.on === false; w.sound(t.on ? 'power_on' : 'power_off', t.x, t.y, 0.8, 12); return done(t.on ? 'switched on' : 'switched off'); }
@@ -96,7 +103,7 @@ export function device(w: World, a: Ent, t: Ent, what: string, v: number, s = ''
 
 /** What a machine's sheet shows. Only sent to someone standing at it. */
 export function panelOf(w: World, e: Ent, a?: Ent): object | null {
-  { const c = cargoPanel(w, e, a); if (c) return c; }
+  { const c = cargoPanel(w, e, a) ?? lathePanel(w, e) ?? magnetPanel(w, e, a) ?? anomalyPanel(w, e, a) ?? artifactPanel(w, e, a); if (c) return c; }
   const pct = () => Math.round(((e.charge ?? 0) / e.def.battery!.max) * 100);
   if (/^APC/.test(e.p)) return { kind: 'apc', on: e.on !== false, pct: pct(), load: Math.round(e.level ?? 0), main: e.mode ?? 0, area: w.map.areas[areaOf(w, e) - 1]?.name ?? '' };
   if (/^SMES/.test(e.p)) return { kind: 'smes', in: e.valve !== false, out: e.on !== false, pct: pct(), rate: e.mode ?? 50000, got: Math.round(e.work ?? 0), load: Math.round(e.level ?? 0) };

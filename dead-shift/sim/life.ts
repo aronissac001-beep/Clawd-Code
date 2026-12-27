@@ -4,6 +4,7 @@ import { KITCHEN } from './content.ts';
 import type { Hurt } from './content.ts';
 import { digest, hungrySpeed, spill } from './food.ts';
 import { clearLine } from './actions.ts';
+import { mourned } from './artifact.ts';
 import { AMMONIA, CO2, G, N2O, O2, PLASMA, R, TRITIUM, CELL, heatCap, pour, mix, pressureOf, total } from './gas.ts';
 import type { Mix } from './gas.ts';
 import { DT, TICK_RATE } from './move.ts';
@@ -82,7 +83,7 @@ export function die(w: World, e: Ent) {
   w.fall(e, 0.1);
   l.state = IS_DEAD; l.diedAt = w.tick; const by = l.byId && w.tick - l.hurtAt < 2400 ? w.get(l.byId) : undefined; if (by) w.round?.count('kills', by.id); w.round?.moment(`${e.body!.name} died${by ? `, last hurt by ${by.body!.name}` : ''}.`, true); l.alerts = []; l.internals = false; l.stam = 0; l.stunned = false; e.body!.lookVer++;
   w.happenings.push({ k: 'emote', who: e.id, name: w.nameOf(e), text: 'seizes up and falls limp, eyes dead and lifeless.', x: e.x, y: e.y });
-  w.sound('deathgasp', e.x, e.y, 0.8);
+  mourned(w, e.x, e.y); w.sound('deathgasp', e.x, e.y, 0.8);
   w.log(e.id, `died (${Object.entries(l.dmg).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([k, v]) => `${k} ${Math.round(v)}`).join(', ')}${l.by ? `; last hurt by ${l.by}` : ''})`);
 }
 export function revive(w: World, e: Ent): boolean {

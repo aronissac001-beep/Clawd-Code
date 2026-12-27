@@ -167,7 +167,7 @@ export class View {
       const win = wallAt(tx, ty) === 2, mine = wallAt(tx, ty);
       const same: Same = (dx, dy) => { const o = id(tx + dx, ty + dy), n = wallAt(tx + dx, ty + dy); if (/Girder/.test(o)) return 0; return n === mine && (mine !== 1 || !!o) ? 1 : mine === 1 && (n || this.doorTiles.has((ty + dy) * W + tx + dx)) ? 2 : 0; };
       if (win && fabric.grille[k] === 1) smooth(top, 'Grille', tx, ty, same); else if (win && fabric.grille[k] === 2) put(top, 'Structures/Walls/grille.rsi#broken', tx, ty);
-      smooth(top, w, tx, ty, same);
+      const vein = /^AsteroidRock(\w+)/.exec(w)?.[1]; smooth(top, vein ? 'AsteroidRock' : w, tx, ty, same); if (vein) put(top, `Structures/Walls/stone-ore.rsi#rock_${vein === 'Plasma' ? 'phoron' : vein.toLowerCase()}`, tx, ty);
       if (fabric.cracks[k]) put(top, `Structures/Windows/cracks.rsi#DamageOverlay_${[5, 10, 20][fabric.cracks[k] - 1]}`, tx, ty, win ? 1 : 0.75);
     }
     c.addChild(top);

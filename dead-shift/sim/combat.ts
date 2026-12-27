@@ -1,4 +1,7 @@
 // Fighting: swings, shots and what they hit. SS14 rules; bots and players use the same calls.
+import { struck, touchAnomaly } from './anomaly.ts';
+import { bruise, poke } from './artifact.ts';
+import { oreIn } from './salvage.ts';
 import { MODS, PROTOS } from './content.ts';
 import type { Hurt } from './content.ts';
 import { DT } from './move.ts';
@@ -138,6 +141,7 @@ export function breakTile(w: World, k: number, by?: Ent) {
   else if (def.hp?.becomes === 'girder') { w.setTile(k, { wall: 'Girder' }); w.sound('metal_break', x, y, 1, 14); }
   else if (def.hp?.becomes === 'reinforcedGirder') { w.setTile(k, { wall: 'ReinforcedGirder' }); w.sound('metal_break', x, y, 1, 14); }
   else if (def.hp?.becomes === 'grilleBroken') w.setTile(k, { wall: 'GrilleBroken' });
+  else if (/^AsteroidRock/.test(id)) { w.setTile(k, { wall: null }); w.sound('bullet_hit', x, y, 1, 12); const ore = oreIn(w, id); if (ore) { drop(w, ore[0], ore[1], x, y); if (by) w.round?.count('mined', by.id, ore[1]); } return; }
   else { w.setTile(k, { wall: null }); w.sound('metal_break', x, y, 0.8, 12); }
   if (by?.body) w.round?.count('broken', by.id); w.log(by?.id ?? 0, `broke a ${def.name} at ${k % w.w},${Math.floor(k / w.w)}`);
 }
@@ -147,6 +151,7 @@ export function drop(w: World, id: string, n: number, x: number, y: number) {
   for (let i = 0; i < n; i++) w.create(id, ...scatter(w, x, y, 0.4));
 }
 export function hurtThing(w: World, e: Ent, d: Hurt, by?: Ent): number {
+  if (e.art) { bruise(w, e, d, by); return 0; } if (e.anom) { if (by?.body && Math.hypot(by.x - e.x, by.y - e.y) < 2) touchAnomaly(w, by, e); return 0; }
   const hp = e.def.hp; if (!hp || e.def.item) return 0;
   const n = sum(throughArmour(d, hp.mod)); w.sound(e.def.occluder === false || /Glass|Vending|Computer|light/i.test(e.p) ? 'glass_hit' : 'metal_hit', e.x, e.y, 0.8, 11);
   if (n <= 0) { if (by?.body) w.tell(by.id, 'It does not leave a mark.'); return 0; }
@@ -196,7 +201,7 @@ export function shoot(w: World, a: Ent, ang: number, target = 0): boolean {
   w.sound(gun.cost ? 'laser' : /Shotgun/.test(g.p) ? 'shotgun' : 'gunshot', a.x, a.y, 1, 18); w.log(a.id, `fired the ${g.def.name}`);
   for (let i = 0; i < n; i++) {
     const d = aim + ((w.rng.next() - 0.5) * cone * Math.PI) / 180 + (n > 1 ? (i / (n - 1) - 0.5) * wide : 0), sp = bullet.beam ? 0 : gun.speed;
-    const s = { x: a.x + Math.cos(d) * 0.4, y: a.y + Math.sin(d) * 0.4, vx: Math.cos(d) * (sp || 400), vy: Math.sin(d) * (sp || 400), left: sp ? 40 : 1, by: a.id, lag: b.lag, at: target, damage: bullet.damage, stamina: bullet.stamina ?? 0 };
+    const s = { x: a.x + Math.cos(d) * 0.4, y: a.y + Math.sin(d) * 0.4, vx: Math.cos(d) * (sp || 400), vy: Math.sin(d) * (sp || 400), left: sp ? 40 : 1, by: a.id, lag: b.lag, at: target, damage: bullet.damage, stamina: bullet.stamina ?? 0, ...(/^AnomalousParticle/.test(proto ?? '') ? { part: g.particle || 'Delta' } : {}) };
     if (sp) { w.happenings.push({ k: 'shot', x: s.x, y: s.y, a: d, d: 0, kind: bullet.stamina ? 2 : 1 }); w.shots.push(s); }
     else { const x0 = s.x, y0 = s.y; fly(w, s, 14 / 400); w.happenings.push({ k: 'shot', x: x0, y: y0, a: d, d: Math.hypot(s.x - x0, s.y - y0), kind: 3 }); }
   }
@@ -211,6 +216,8 @@ function fly(w: World, s: World['shots'][number], dt: number): boolean {
     if (!w.inside(tx, ty)) return true;
     const kind = w.wallAt(tx, ty), k = w.at(tx, ty);
     if (kind === 1 || kind === 2 || (kind === 3 && w.rng.chance(0.08))) { hurtTile(w, k, s.damage, w.get(s.by)); return true; }
+    for (const id of w.anomalies) { const q = w.get(id); if (q && s.part && Math.hypot(q.x - s.x, q.y - s.y) < 0.5) { struck(w, q, s.part, w.get(s.by)); return true; } }
+    for (const id of w.artifacts) { const q = w.get(id); if (q && Math.hypot(q.x - s.x, q.y - s.y) < 0.45) { if (s.part) poke(w, q, 'particle'); else { if (s.stamina) poke(w, q, 'stamina'); bruise(w, q, s.damage, w.get(s.by), Math.hypot(s.vx, s.vy) > 300); } return true; } }
     const d = w.doorAt(tx, ty); if (d && (d.door!.state === DOOR.closed || d.door!.state === DOOR.closing)) { hurtThing(w, d, s.damage, w.get(s.by)); return true; }
     for (const t of w.near(s.x, s.y, 0.5 + s.lag * 0.25)) if (t.body && t.id !== s.by && over(t, s) && !t.body.inside && (t.id === s.at || (t.body.downUntil <= w.tick && t.body.life.state === 0))) {
       hurtBody(w, t, s.damage, { by: w.get(s.by), stamina: s.stamina }); w.sound(s.stamina ? 'sear' : 'bullet_hit', t.x, t.y, 0.8); w.log(s.by, `shot ${t.body.name}`); return true;

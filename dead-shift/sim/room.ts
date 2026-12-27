@@ -13,6 +13,7 @@ import { panelOf } from './machines.ts';
 import { recipesFor } from './build.ts';
 import { MAX_LAG, roundsIn } from './combat.ts';
 import { BLOOD, masked, tankOf, wounds } from './life.ts';
+import { poke } from './artifact.ts';
 import { act, canReach, channelsFor, clean, describe, labelOf, offerTo, takeOffer, verbsFor } from './actions.ts';
 import { HEAR, Sound, View, garble } from './perception.ts';
 import { HUMAN_INDEX, POS, Writer, decodeInputs, encodeSnapshot, stateOf } from './wire.ts';
@@ -232,7 +233,7 @@ export class Room {
       act(this.w, me, m.i);
     } else if (m.t === 'offer') takeOffer(this.w, me, m.yes === true);
     else if (m.t === 'verbs') this.verbs(s, me, Number(m.x), Number(m.y), Number(m.id) || 0);
-    else if (m.t === 'examine') { const t = this.w.get(Number(m.id)); if (t && this.knows(s, me, t)) this.send(s, { t: 'examine', id: t.id, p: t.p, text: describe(this.w, me, t) }); }
+    else if (m.t === 'examine') { const t = this.w.get(Number(m.id)); if (t?.art && Math.hypot(t.x - me.x, t.y - me.y) < 3) poke(this.w, t, 'examine'); if (t && this.knows(s, me, t)) this.send(s, { t: 'examine', id: t.id, p: t.p, text: describe(this.w, me, t) }); }
     else if (m.t === 'mute') { const n = String(m.name); s.muted.has(n) ? s.muted.delete(n) : s.muted.add(n); this.send(s, { t: 'muted', names: [...s.muted] }); }
     else if (m.t === 'report') { this.log(s.body, `REPORT ${clean(m.name, 40)}: ${clean(m.why, 200)}`); this.send(s, { t: 'toast', text: 'Reported. The host\'s log has a copy of the last few minutes.' }); }
     else if (m.t === 'votekick') this.startVote(s, String(m.name));
@@ -492,7 +493,7 @@ export class Room {
   }
 
   private speech(h: Extract<Happening, { k: 'say' | 'emote' }>, live: Session[], byBody: Map<number, Session>) {
-    const w = this.w, who = w.get(h.who)!, author = who.body!.name;
+    const w = this.w, who = w.get(h.who)!, author = who?.body?.name ?? '';
     const chat = (s: Session, m: { ch: string; n: string; x: string; id?: number }) => {
       if (s.muted.has(author)) return;
       const line = { t: 'chat', ...m, at: Math.floor(w.seconds) };
@@ -507,11 +508,11 @@ export class Room {
     const radio = h.ch !== 'local' && h.ch !== 'whisper', got = new Set<number>();
     const bots = this.minds();
     if (radio) {
-      for (const s of all) { const me = w.get(s.body)!; if (channelsFor(w, me).includes(h.ch)) { got.add(me.id); chat(s, { ch: h.ch, n: h.name, x: h.text, ...(s.conn && (me === who || s.view.sees(who)) ? { id: h.who } : {}) }); } }
+      for (const s of all) { const me = w.get(s.body)!; if (channelsFor(w, me).includes(h.ch)) { got.add(me.id); chat(s, { ch: h.ch, n: h.name, x: h.text, ...(s.conn && (who && (me === who || s.view.sees(who))) ? { id: h.who } : {}) }); } }
       for (const b of bots) { const me = w.get(b.id); if (me?.body && channelsFor(w, me).includes(h.ch)) { got.add(me.id); b.hear({ from: h.who, name: h.name, text: h.text, ch: h.ch, near: false }); } }
     }
     const [clear, max] = h.ch === 'local' ? HEAR.local : HEAR.whisper; // talking into a headset is done quietly
-    const sound = new Sound(w, h.x, h.y, max), voice = w.nameOf(who);
+    if (!who) return; const sound = new Sound(w, h.x, h.y, max), voice = w.nameOf(who);
     let nearest = Infinity;
     const near = bots.map((b) => { const me = w.get(b.id)!, c = sound.to(me.x, me.y); if (c < nearest && b.id !== h.who && !got.has(b.id)) nearest = c; return { b, c }; });
     for (const { b, c } of near) if (c <= max && b.id !== h.who && !got.has(b.id)) b.hear({ from: h.who, name: voice, text: c <= clear ? h.text : garble(h.text, 0.5), ch: radio ? 'whisper' : h.ch, near: c === nearest && c < 3.6 });

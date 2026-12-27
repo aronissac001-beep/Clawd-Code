@@ -2160,6 +2160,31 @@
    "name": "uranium",
    "color": "#8fa191"
   },
+  "Honk": {
+   "rate": 0.05,
+   "fx": [
+    {
+     "p": 0.2,
+     "k": "emote",
+     "v": 1,
+     "say": "Honk"
+    }
+   ],
+   "name": "honk",
+   "color": "#F2E9D2"
+  },
+  "Artifexium": {
+   "rate": 0.5,
+   "fx": [
+    {
+     "d": {
+      "Caustic": 2
+     }
+    }
+   ],
+   "name": "artifexium",
+   "color": "#776291"
+  },
   "PumpkinFlesh": {
    "plant": {
     "Nutrition": 1.5,
@@ -2652,6 +2677,18 @@
    ],
    "name": "sodium polyacrylate",
    "color": "#F0F0F0"
+  },
+  "ArtifactGlue": {
+   "rate": 0.5,
+   "fx": [
+    {
+     "d": {
+      "Caustic": 2
+     }
+    }
+   ],
+   "name": "artifact glue",
+   "color": "#827394"
   },
   "Lye": {
    "rate": 0.5,
@@ -4408,19 +4445,6 @@
    ],
    "name": "bungotoxin",
    "color": "#EBFF8E"
-  },
-  "Honk": {
-   "rate": 0.05,
-   "fx": [
-    {
-     "p": 0.2,
-     "k": "emote",
-     "v": 1,
-     "say": "Honk"
-    }
-   ],
-   "name": "honk",
-   "color": "#F2E9D2"
   },
   "TeaPowder": {
    "name": "tea powder",
@@ -6687,6 +6711,16 @@
    },
    "to": {
     "SodiumPolyacrylate": 4
+   }
+  },
+  {
+   "id": "ArtifactGlue",
+   "from": {
+    "SpaceGlue": 1,
+    "Artifexium": 1
+   },
+   "to": {
+    "ArtifactGlue": 2
    }
   },
   {
@@ -9094,6 +9128,25 @@
    "spawn": "SoapSyndie"
   },
   {
+   "id": "CreateSoapOmega",
+   "from": {
+    "Oil": 5,
+    "Fat": 5,
+    "Lye": 10,
+    "TableSalt": 5,
+    "Honk": 10,
+    "SpaceLube": 5,
+    "SpaceDrugs": 3,
+    "THC": 2,
+    "Bananadine": 2,
+    "Omnizine": 2,
+    "Amatoxin": 1
+   },
+   "to": {},
+   "min": 373,
+   "spawn": "SoapOmega"
+  },
+  {
    "id": "Ragorium",
    "from": {
     "Lipozine": 5,
@@ -9401,25 +9454,6 @@
    "to": {
     "Caninase": 2
    }
-  },
-  {
-   "id": "CreateSoapOmega",
-   "from": {
-    "Oil": 5,
-    "Fat": 5,
-    "Lye": 10,
-    "TableSalt": 5,
-    "Honk": 10,
-    "SpaceLube": 5,
-    "SpaceDrugs": 3,
-    "THC": 2,
-    "Bananadine": 2,
-    "Omnizine": 2,
-    "Amatoxin": 1
-   },
-   "to": {},
-   "min": 373,
-   "spawn": "SoapOmega"
   },
   {
    "id": "B52",

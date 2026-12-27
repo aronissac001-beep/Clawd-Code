@@ -65,6 +65,7 @@ const translators: Record<string, Translate> = {
   Insulated: (_c, p) => { p.insulated = true; },
   ToggleableClothing: (c, p) => { if (c.clothingPrototype) p.hood = need(c.clothingPrototype); },
   Healing: (c, p) => { p.heal = { damage: hurt(c.damage), bleed: c.bloodlossModifier ?? 0, blood: c.modifyBloodLevel ?? 0, delay: c.delay ?? 3, self: c.selfHealPenaltyMultiplier ?? 3, sound: soundOf(c.healingBeginSound), done: soundOf(c.healingEndSound) }; },
+  AnomalyScanner: (_c, p) => { p.probe = 'anomaly'; }, NodeScanner: (_c, p) => { p.probe = 'node'; },
   HealthAnalyzer: (_c, p) => { p.scanner = 'health'; },
   GasAnalyzer: (_c, p) => { p.scanner = 'gas'; },
   Defibrillator: (c, p) => { p.defib = { heal: hurt(c.zapHeal), delay: c.zapDelay ?? 5, wait: c.doAfterDuration ?? 3 }; },
@@ -161,6 +162,10 @@ const translators: Record<string, Translate> = {
   EmitSoundOnUse: (c, p) => { p.useSound = c.sound?.collection ?? c.sound?.path; },
   EmitSoundOnActivate: (c, p) => { p.useSound ??= c.sound?.collection ?? c.sound?.path; },
   Paper: (c, p) => { p.paper = { text: L.get(c.content) ?? '' }; },
+  PhysicalComposition: (c, p) => { if (c.materialComposition) p.mats = Object.fromEntries(Object.entries(c.materialComposition as Raw).map(([k, n]) => [k, Number(n)])); },
+  Lathe: (c, p) => { p.lathe = { st: [...(c.staticPacks ?? [])], dy: [...(c.dynamicPacks ?? [])], time: Number(c.timeMultiplier ?? 1), use: Number(c.materialUseMultiplier ?? 1) }; },
+  MaterialStorage: (c, p) => { p.takes = { tags: c.whitelist?.tags ?? [], ...(c.materialWhiteList && { only: c.materialWhiteList }) }; },
+  ResearchDisk: (c, p) => { p.points = Number(c.points ?? 1000); },
   Stack: (c, p) => { p.stack = { type: c.stackType, count: c.count ?? 30 }; },
   Strap: (c, p) => { p.seat = { lying: c.position === 'Down' }; },
   StaticPrice: (c, p) => { p.price = c.price; }, StackPrice: (c, p) => { p.unit = Number(c.price ?? 0); },
@@ -375,6 +380,20 @@ for (const id of ['MailTeleporter', 'LetterDelivery', 'PackageDelivery', 'PaperC
 const bounties: Raw[] = P.ids('cargoBounty').map((id) => ({ ...P.get('cargoBounty', id)!, id })).map((b: Raw) => ({ id: b.id, pay: Number(b.reward), why: rebrand(L.get(b.description) ?? ''), want: (b.entries as Raw[]).map((e) => ({ name: L.get(e.name) ?? e.name, n: Number(e.amount ?? 1), tags: e.whitelist?.tags ?? [], comps: e.whitelist?.components ?? [] })) }));
 const bountyComps = new Set(bounties.flatMap((b) => b.want.flatMap((e: Raw) => e.comps)));
 
+// ---- fabricators and research -----------------------------------------------------
+// Every lathe's recipes, what they are made of, and the technologies that unlock them.
+for (const id of ['Autolathe', 'Protolathe', 'CircuitImprinter', 'ExosuitFabricator', 'OreProcessor', 'SecurityTechFab', 'MedicalTechFab', 'Pickaxe', 'MiningDrill', 'OreBag', 'ResearchDisk', 'ResearchDisk5000', 'AsteroidRock', 'FloorAsteroidSand', 'SalvageMagnet']) if (P.get('entity', id)) need(id); while (queue.length) importEntity(queue.shift()!);
+const prints: Record<string, Raw> = {}, packs: Record<string, string[]> = {}, noRecipe: string[] = [];
+{ const BAN = /Mech|Exosuit|Shuttle|Xeno|Mob|Cube|Instrument|Radar|MassScanner|Jetpack|Thruster|Gyroscope/, wantPacks = new Set(Object.values(out).flatMap((p) => p.lathe ? [...p.lathe.st, ...p.lathe.dy] : []));
+  for (const k of wantPacks) { const r = P.get('latheRecipePack', k); if (!r) { warnings.push(`missing recipe pack ${k}`); continue; } const ids: string[] = []; for (const id of r.recipes ?? []) { const q = P.get('latheRecipe', id); if (!q?.result || !P.get('entity', q.result) || BAN.test(q.result)) { noRecipe.push(id); continue; } prints[id] ??= { p: q.result, s: Number(q.completetime ?? 5), m: Object.fromEntries(Object.entries((q.materials ?? {}) as Raw).map(([m, n]) => [m, Number(n)])), ...(q.applyMaterialDiscount === false && { fixed: 1 }) }; need(q.result); ids.push(id); } packs[k] = ids; }
+  while (queue.length) importEntity(queue.shift()!); for (const [k, r] of Object.entries(prints)) { r.n = out[r.p]?.name ?? k; } }
+const techs: Raw[] = P.ids('technology').map((id) => ({ ...P.get('technology', id)!, id })).filter((t: Raw) => !t.hidden).map((t: Raw) => ({ id: t.id, name: rebrand(L.get(t.name) ?? t.id), disc: t.discipline, tier: Number(t.tier ?? 1), cost: Number(t.cost ?? 10000), gives: (t.recipeUnlocks ?? []).filter((r: string) => prints[r]), needs: t.technologyPrerequisites ?? [] })).filter((t: Raw) => t.gives.length);
+const fields = P.ids('techDiscipline').map((id) => { const d = P.get('techDiscipline', id)!; return { id, name: L.get(d.name) ?? id, color: d.color, tiers: d.tierPrerequisites }; }).filter((d) => techs.some((t) => t.disc === d.id));
+const mats = Object.fromEntries(P.ids('material').map((id) => { const d = P.get('material', id)!; return [id, { name: L.get(d.name) ?? id, sheet: d.stackEntity, color: d.color }]; }).filter(([id]) => Object.values(prints).some((r) => (id as string) in r.m) || Object.values(out).some((p) => p.mats && (id as string) in p.mats && p.item))) as Record<string, Raw>;
+for (const d of Object.values(mats)) if (d.sheet && P.get('entity', d.sheet)) need(d.sheet); while (queue.length) importEntity(queue.shift()!);
+const ores = Object.fromEntries(P.ids('ore').map((id) => { const d = P.get('ore', id)!; return [id, { p: d.oreEntity, min: Number(d.minOreYield ?? 1), max: Number(d.maxOreYield ?? 1) }]; }).filter(([, d]) => (d as Raw).p)) as Record<string, Raw>; const veins = P.get('weightedRandomOre', 'AsteroidOre')?.weights ?? P.get('weightedRandom', 'AsteroidOre')?.weights ?? {};
+for (const d of Object.values(ores)) if (P.get('entity', d.p)) need(d.p); while (queue.length) importEntity(queue.shift()!);
+
 // ---- the kitchen ---------------------------------------------------------------
 // Start from what the station can actually get hold of, then keep adding every meal, slice, dough
 // and crop that can be made from it until nothing new turns up.
@@ -496,6 +515,7 @@ save('prototypes.json', sorted(out));
   save('uplink.json', { items: mine, missing: rest });
 }
 save('jobs.json', jobs);
+save('science.json', { recipes: prints, packs, techs, fields, mats, ores, veins, missing: [...new Set(noRecipe)] }); console.log(`science: ${Object.keys(prints).length} recipes, ${techs.length} technologies, ${Object.keys(mats).length} materials; ${new Set(noRecipe).size} recipes not yet`);
 { const can = (e: Raw) => Object.values(out).some((p) => p.item && (e.tags.some((t: string) => p.tags?.includes(t)) || e.comps.some((c: string) => p.comps?.includes(c)))), ok = bounties.filter((b) => b.want.every(can));
   save('cargo.json', { wares: wares.sort((a, b) => a.cat.localeCompare(b.cat) || a.cost - b.cost), bounties: ok, missing: { wares: notYet, bounties: bounties.filter((b) => !ok.includes(b)).map((b) => b.id) } }); console.log(`cargo: ${wares.length} wares, ${notYet.length} not yet; ${ok.length} of ${bounties.length} bounties`); }
 const sat = (id: string) => { const q = P.get('satiation', id)!, t = q.thresholds; return { rate: -Number(q.baseChangeRate), max: Number(q.maximumValue), steps: Object.values(t).map(Number).sort((a, b) => b - a), slow: Object.values(q.changeModifiers ?? {}).map(Number), start: [Number(t[q.startingValueMinimum] ?? q.startingValueMinimum), Number(t[q.startingValueMaximum] ?? q.startingValueMaximum)] }; };

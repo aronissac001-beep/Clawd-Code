@@ -1,5 +1,6 @@
 // Cargo: the station's money, what it orders, what it sells, and the shuttle that carries both.
 // Prices, bounties and mail come from content/generated/cargo.json, which is SS14's data.
+import { coreWorth } from './anomaly.ts';
 import data from '../content/generated/cargo.json' with { type: 'json' };
 import rules from '../content/ours/cargo.json' with { type: 'json' };
 import { JOB, PROTOS } from './content.ts';
@@ -25,7 +26,7 @@ export function earn(c: Cargo, n: number) { const rest = Object.keys(c.bank).fil
 export const accountOf = (job: string): Account => { const d = JOB[job]?.department ?? ''; return d in rules.start ? (d as Account) : /Command/.test(d) ? 'Cargo' : 'Service'; };
 
 // ---- what things are worth --------------------------------------------------------------
-export function worth(w: World, e: Ent): number { let n = (e.def.price ?? 0) + (e.def.unit ?? 0) * (e.count ?? 1); if (e.soln && e.def.tags?.includes('ChemDispensable')) n = 0; for (const id of e.items ?? []) { const i = w.get(id); if (i) n += worth(w, i); } return n; }
+export function worth(w: World, e: Ent): number { let n = (coreWorth(w, e) || (e.def.price ?? 0)) + (e.def.unit ?? 0) * (e.count ?? 1); if (e.soln && e.def.tags?.includes('ChemDispensable')) n = 0; for (const id of e.items ?? []) { const i = w.get(id); if (i) n += worth(w, i); } return n; }
 const inside = (w: World, e: Ent): Ent[] => (e.items ?? []).flatMap((id) => { const i = w.get(id); return i ? [i, ...inside(w, i)] : []; });
 /** Does this crate hold everything a bounty asks for? */
 export function meets(w: World, crate: Ent, b: Bounty): boolean {
@@ -70,7 +71,7 @@ export function fly(w: World, a: Ent): boolean {
 function leave(w: World, c: Cargo) {
   const m = w.map.supply; if (m) {
     const [gate, hatch] = doors(w); const back = (d: Ent | undefined, k: number) => { if (!d) return; for (const id of [...w.on(Math.floor(d.x), Math.floor(d.y))]) { const e = w.get(id)!; if (e !== d && (e.body || e.locker || e.def.item)) w.moveTo(e, (k % w.w) + 0.5, Math.floor(k / w.w) + 0.5); } d.bolt = undefined; if (d.door!.state !== DOOR.closed) { closeDoor(w, d); d.door!.state = DOOR.closed; d.door!.until = 0; } w.refreshSolid(d); w.touch(d); };
-    back(gate, m.in); back(hatch, m.in); for (const k of deck(w)) for (const id of [...w.on(k % w.w, Math.floor(k / w.w))]) if (w.get(id)?.body) w.moveTo(w.get(id)!, (m.in % w.w) + 0.5, Math.floor(m.in / w.w) + 0.5);
+    back(gate, m.in); back(hatch, m.in); if (gate) gate.bolt = 'shut'; for (const k of deck(w)) for (const id of [...w.on(k % w.w, Math.floor(k / w.w))]) if (w.get(id)?.body) w.moveTo(w.get(id)!, (m.in % w.w) + 0.5, Math.floor(m.in / w.w) + 0.5);
     const k = m.ship + m.off; w.sound('ftl_start', k % w.w, Math.floor(k / w.w), 0.8, 18); haul(w, false, m);
   }
   c.ship = 'depot'; c.due = w.seconds + rules.trip + rules.depot;

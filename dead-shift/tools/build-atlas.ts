@@ -127,6 +127,7 @@ for (const t of Object.values(TILES)) {
 // Original pictures drawn for this game.
 if (existsSync(own)) for (const f of readdirSync(own).filter((x) => x.endsWith('.png'))) {
   const png = readPng(join(own, f));
+  if (/^Floor/.test(f)) { const n = Math.floor(png.width / 32); states.set(`tile#${f.slice(0, -4)}`, { size: [32, 32], dirs: 1, frames: n, ms: [], cuts: Array.from({ length: n }, (_, i) => cut(png, i * 32, 0, 32, 32)) }); continue; }
   states.set(`own#${f.slice(0, -4)}`, { size: [png.width, png.height], dirs: 1, frames: 1, ms: [], cuts: [cut(png, 0, 0, png.width, png.height)] });
 }
 

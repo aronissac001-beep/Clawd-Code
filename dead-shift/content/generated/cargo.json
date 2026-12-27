@@ -1568,6 +1568,51 @@
    ]
   },
   {
+   "id": "BountyAnomalyCore",
+   "pay": 10000,
+   "why": "",
+   "want": [
+    {
+     "name": "bounty-item-anomaly-core",
+     "n": 1,
+     "tags": [],
+     "comps": [
+      "AnomalyCore"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "BountyBorgModule",
+   "pay": 3500,
+   "why": "",
+   "want": [
+    {
+     "name": "bounty-item-borg-module",
+     "n": 3,
+     "tags": [],
+     "comps": [
+      "BorgModule"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "BountyArtifactFragment",
+   "pay": 32500,
+   "why": "",
+   "want": [
+    {
+     "name": "bounty-item-artifact-fragment",
+     "n": 7,
+     "tags": [
+      "ArtifactFragment"
+     ],
+     "comps": []
+    }
+   ]
+  },
+  {
    "id": "BountyOrgans",
    "pay": 2000,
    "why": "",
@@ -1855,6 +1900,21 @@
    ]
   },
   {
+   "id": "BountyMicrowaveMachineBoard",
+   "pay": 4000,
+   "why": "",
+   "want": [
+    {
+     "name": "bounty-item-microwave-machine-board",
+     "n": 2,
+     "tags": [
+      "MicrowaveMachineBoard"
+     ],
+     "comps": []
+    }
+   ]
+  },
+  {
    "id": "BountyFlashes",
    "pay": 5500,
    "why": "",
@@ -1879,6 +1939,81 @@
      "n": 45,
      "tags": [
       "OreGold"
+     ],
+     "comps": []
+    }
+   ]
+  },
+  {
+   "id": "BountySalvageOreSilver",
+   "pay": 7500,
+   "why": "",
+   "want": [
+    {
+     "name": "bounty-item-ore-silver",
+     "n": 45,
+     "tags": [
+      "OreSilver"
+     ],
+     "comps": []
+    }
+   ]
+  },
+  {
+   "id": "BountySalvageOrePlasma",
+   "pay": 12500,
+   "why": "",
+   "want": [
+    {
+     "name": "bounty-item-ore-plasma",
+     "n": 45,
+     "tags": [
+      "OrePlasma"
+     ],
+     "comps": []
+    }
+   ]
+  },
+  {
+   "id": "BountySalvageOreUranium",
+   "pay": 12500,
+   "why": "",
+   "want": [
+    {
+     "name": "bounty-item-ore-uranium",
+     "n": 30,
+     "tags": [
+      "OreUranium"
+     ],
+     "comps": []
+    }
+   ]
+  },
+  {
+   "id": "BountySalvageOreBananium",
+   "pay": 12500,
+   "why": "",
+   "want": [
+    {
+     "name": "bounty-item-ore-bananium",
+     "n": 30,
+     "tags": [
+      "OreBananium"
+     ],
+     "comps": []
+    }
+   ]
+  },
+  {
+   "id": "BountySalvageDiamond",
+   "pay": 20000,
+   "why": "",
+   "want": [
+    {
+     "name": "bounty-item-diamond",
+     "n": 3,
+     "tags": [
+      "Diamond"
      ],
      "comps": []
     }
@@ -1997,22 +2132,13 @@
    "BountyCubanCarp",
    "BountyLung",
    "BountyPrisonUniform",
-   "BountyAnomalyCore",
-   "BountyBorgModule",
-   "BountyArtifactFragment",
    "BountyTorch",
-   "BountyMicrowaveMachineBoard",
    "BountyRing",
    "BountyTeethSpaceCarp",
    "BountySalvageScrap",
-   "BountySalvageOreSilver",
    "BountyTeethSharkminnow",
-   "BountySalvageOrePlasma",
-   "BountySalvageOreUranium",
-   "BountySalvageOreBananium",
    "BountyGoliathPlates",
-   "BountyHivelordRemains",
-   "BountySalvageDiamond"
+   "BountyHivelordRemains"
   ]
  }
 }

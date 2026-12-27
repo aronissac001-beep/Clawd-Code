@@ -19,7 +19,7 @@ afterEach(() => { Senses.record = null; Mind.phrase = null; });
 
 describe('a bot knows only what reached it', () => {
   test('nothing in sim/mind can reach the world', () => {
-    const dir = new URL('../sim/mind/', import.meta.url), ok = /^(\.\/[a-z]+\.ts|\.\.\/(content|map|rng)\.ts|\.\.\/\.\.\/content\/ours\/[a-z]+\.json)$/;
+    const dir = new URL('../sim/mind/', import.meta.url), ok = /^(\.\/[a-z]+\.ts|\.\.\/(content|map|rng|recipes)\.ts|\.\.\/\.\.\/content\/ours\/[a-z]+\.json)$/;
     for (const f of readdirSync(dir)) for (const m of readFileSync(new URL(f, dir), 'utf8').matchAll(/^(?:import|export)\s+(type\s)?[^;]*?from '([^']+)'/gm)) if (!(m[1] && m[2] === '../actions.ts')) expect(m[2], `${f} imports ${m[2]}`).toMatch(ok);
     for (const f of readdirSync(dir)) expect(readFileSync(new URL(f, dir), 'utf8')).not.toMatch(/import\(|require\(|globalThis/);
   });

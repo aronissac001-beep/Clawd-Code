@@ -653,6 +653,11 @@
    "ive got you",
    "stay with me {first}"
   ],
+  "sci.boom": ["The anomaly is going off! Keep away from {where}!", "Everyone out of {where}, now. The anomaly has had enough."],
+  "sci.growing": ["The anomaly is growing. I need somebody on the emitter.", "It's getting bigger. That is the technical term."],
+  "sci.vessel": ["Vessel's tuned. Points are coming in.", "Got the anomaly on a vessel. Science is happening."],
+  "sci.relic": ["Something in the artifact opened. Points are in the server.", "The artifact liked that. We have points."],
+  "cargo.ore": ["Ore's smelted. Sheets in the autolathe.", "Fresh sheets, if anyone's building."],
   "cargo.ask": ["Cargo, {dept} has put an order in.", "New order for {dept}. No rush. Some rush.", "Cargo: form's in the machine. Please be kind to it."],
   "cargo.call": ["Shuttle's on its way with the orders.", "Called the supply shuttle.", "Shuttle inbound. Clear the bay."],
   "cargo.sent": ["Shuttle's off.", "Sent the shuttle back. If you were on it, sorry.", "That's the shuttle away."],

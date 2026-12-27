@@ -32,11 +32,11 @@ export interface Proto {
   door?: { firelock?: boolean }; vending?: { stock: Record<string, number>; eject: number };
   light?: { radius: number; energy: number; color: string; toggle: boolean; cone?: boolean; on: boolean };
   useSound?: string; paper?: { text: string }; stack?: { type: string; count: number }; seat?: { lying: boolean };
-  price?: number; /** Each, for things in stacks. */ unit?: number; fill?: FillTable; /** What is in an envelope, decided when it is opened. */ gift?: FillTable; comps?: string[];
+  price?: number; /** Each, for things in stacks. */ unit?: number; /** Raw material in one of these. */ mats?: Record<string, number>; lathe?: { st: string[]; dy: string[]; time: number; use: number }; takes?: { tags: string[]; only?: string[] }; /** Research points on a disk. */ points?: number; fill?: FillTable; /** What is in an envelope, decided when it is opened. */ gift?: FillTable; comps?: string[];
   telecom?: string[]; hidesFace?: string; suitStore?: boolean; slip?: { stun: number; down: number; force: number };
   hp?: { n: number; mod?: string; drops?: { id: string; min: number; max: number }[]; becomes?: string; sound?: string }; graph?: { id: string; node: string }; weldable?: { time: number };
   armor?: Hurt; pressure?: { high: number; highAdd: number; low: number; lowAdd: number }; insulation?: number; fireproof?: number; speed?: number; insulated?: boolean; hood?: string;
-  heal?: { damage: Hurt; bleed: number; blood: number; delay: number; self: number; sound?: string; done?: string }; scanner?: 'health' | 'gas'; defib?: { heal: Hurt; delay: number; wait: number };
+  heal?: { damage: Hurt; bleed: number; blood: number; delay: number; self: number; sound?: string; done?: string }; scanner?: 'health' | 'gas'; probe?: 'anomaly' | 'node'; defib?: { heal: Hurt; delay: number; wait: number };
   tank?: { volume: number; moles: Record<string, number>; out: number }; canister?: { volume: number; moles: Record<string, number>; max: number }; breath?: boolean;
   power?: { load: number }; battery?: { max: number; start: number }; cell?: { out: number; in: number }; supply?: number; cable?: number;
   gun?: { rate: number; mode: string; burst: number; burstRate: number; min: number; max: number; up: number; down: number; speed: number; sound?: string; mags?: string[]; mag?: string; shot?: string; cost?: number };

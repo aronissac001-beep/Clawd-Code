@@ -1,5 +1,6 @@
 // What a person can do. Players and bots both come through here, and every rule
 // (reach, line of sight, hands, access) is checked here and nowhere else.
+import { PARTICLES } from './anomaly.ts';
 import { C, CHANNELS, JOB, PROTOS, isTable } from './content.ts';
 import { DOOR, HANDS, SLOTS, fitsPocket } from './world.ts';
 import type { Ent, World } from './world.ts';
@@ -392,6 +393,7 @@ function moveItem(w: World, a: Ent, t: Ent, to: Place): boolean {
 function useInHand(w: World, a: Ent, t: Ent): boolean {
   if (w.tick < a.body!.nextUse) return false;
   a.body!.nextUse = w.ticks(0.4);
+  if (/^WeaponPistolCHIMP/.test(t.p)) { const i = PARTICLES.indexOf((t.particle || 'Delta') as 'Delta'); t.particle = PARTICLES[(i + 1) % 4]; a.body!.invVer++; w.tell(a.id, `Now firing ${t.particle} particles.`); w.sound('click', a.x, a.y, 0.5, 4); return true; }
   const how = t.def.toggle;
   if (t.post) return openMail(w, a, t);
   if (t.def.unwrap) { const { x, y } = a, ids = t.def.unwrap; w.remove(t); for (const p of ids) if (PROTOS[p]) { const e = w.create(p, x, y), f = freeHand(a); if (f != null) w.put(e, a, HANDS[f]); else w.toFloor(e, x, y); } w.sound('rustle', x, y, 0.4, 5); return true; }

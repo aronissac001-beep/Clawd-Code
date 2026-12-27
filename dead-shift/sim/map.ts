@@ -6,6 +6,7 @@ export interface Dock { /** Rows of the station proper; the parking strip is bel
 export interface StationMap {
   dock?: Dock;
   /** Where the supply shuttle waits and docks, if the station has a bay for one. */ supply?: Dock;
+  /** The space outside the salvage airlock; see salvage.ts. */ yard?: { cells: number[]; gate: number; out: number; area: number; d: number };
   id: string; name: string; w: number; h: number;
   floors: string[]; walls: string[]; areas: Area[];
   floor: number[]; wall: number[]; area: number[]; // index + 1 into the lists above, 0 for none

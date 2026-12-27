@@ -1,5 +1,9 @@
 // Per-tick systems: doors, thrown and dragged things, slipping, and body movement.
 import { cargoTick } from './cargo.ts';
+import { latheTick } from './lathe.ts';
+import { anomalyTick } from './anomaly.ts';
+import { artifactTick } from './artifact.ts';
+import { magnetTick } from './salvage.ts';
 import { benchTick } from './chem.ts';
 import { C, TILES } from './content.ts';
 import { DT, HALF, PULL_FACTOR, TICK_RATE, slide, wish } from './move.ts';
@@ -30,7 +34,7 @@ export function step(w: World) {
   if (w.tick % TICK_RATE === 13) { alight(w); benchTick(w); }
   if (w.tick % 5 === 3) kitchenTick(w);
   if (w.tick % TICK_RATE === 17) { growTick(w); puddleTick(w); }
-  cargoTick(w);
+  cargoTick(w); latheTick(w); magnetTick(w); anomalyTick(w); artifactTick(w);
   if (w.fuses.size) fuseTick(w);
   for (const id of w.bodies) bodyTick(w, w.get(id)!);
   if (w.tick % TICK_RATE === 5) cellTick(w);
@@ -94,11 +98,17 @@ export function tryDoor(w: World, d: Ent, by: Ent) {
     s.denyUntil = w.ticks(1.5);
     return w.tell(by.id, d.welded ? 'It is welded shut.' : d.def.door!.firelock ? 'Danger on the other side. A crowbar would force it.' : 'No power. Tap it to force it by hand, or use a crowbar.', 'warn');
   }
-  if (d.bolt === 'shut') { s.denyUntil = w.ticks(1.5); return w.tell(by.id, 'It is bolted shut.', 'warn'); }
-  if (w.opens(by, d) || latched(w, by, d)) { if (by.body && !d.def.door!.firelock) { (d.uses ??= []).push([Math.floor(w.seconds), w.wornId(by)?.idName ?? 'Unknown']); if (d.uses.length > 12) d.uses.shift(); } return openDoor(w, d); }
+  if (d.bolt === 'shut') { s.denyUntil = w.ticks(1.5); return w.tell(by.id, [w.map.dock, w.map.supply].some((m) => m && m.gate === w.at(Math.floor(d.x), Math.floor(d.y))) ? 'It is bolted shut while no shuttle is docked.' : 'It is bolted shut.', 'warn'); }
+  if (w.opens(by, d) || latched(w, by, d)) { const o = across(w, d); if (o && o.bolt !== 'open' && o.door!.state !== DOOR.closed) { closeDoor(w, o); s.denyUntil = w.ticks(0.5); return w.tell(by.id, 'It waits for the other door to shut.', 'info'); } if (by.body && !d.def.door!.firelock) { (d.uses ??= []).push([Math.floor(w.seconds), w.wornId(by)?.idName ?? 'Unknown']); if (d.uses.length > 12) d.uses.shift(); } return openDoor(w, d); }
   s.denyUntil = w.ticks(C.doorDeny + 0.6);
   w.sound('airlock_deny', d.x, d.y, 0.6);
   w.tell(by.id, 'Access denied.', 'warn');
+}
+
+/** The other end of an airlock: two outer doors in a line with only a small chamber between. Never both open at once. */
+function across(w: World, d: Ent): Ent | undefined {
+  if (!/^AirlockExternal/.test(d.p)) return; const x = Math.floor(d.x), y = Math.floor(d.y);
+  for (const [a, b] of DIRS) for (let i = 1; i < 5; i++) { const o = w.doorAt(x + a * i, y + b * i); if (o) { if (i > 1 && /^AirlockExternal/.test(o.p)) return o; break; } if (!w.floorAt(x + a * i, y + b * i) || w.wallId(w.at(x + a * i, y + b * i))) break; }
 }
 
 /** Cell doors open by themselves when the time is up. */

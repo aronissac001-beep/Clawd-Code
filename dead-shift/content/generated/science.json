@@ -1,0 +1,5552 @@
+{
+ "recipes": {
+  "VoiceSensor": {
+   "p": "VoiceSensor",
+   "s": 2,
+   "m": {
+    "Steel": 100,
+    "Plastic": 200,
+    "Glass": 100
+   },
+   "n": "voice sensor"
+  },
+  "Wirecutter": {
+   "p": "Wirecutter",
+   "s": 2,
+   "m": {
+    "Steel": 200,
+    "Plastic": 50
+   },
+   "n": "wirecutter"
+  },
+  "Screwdriver": {
+   "p": "Screwdriver",
+   "s": 2,
+   "m": {
+    "Steel": 200,
+    "Plastic": 50
+   },
+   "n": "screwdriver"
+  },
+  "Welder": {
+   "p": "Welder",
+   "s": 2,
+   "m": {
+    "Steel": 400
+   },
+   "n": "welding tool"
+  },
+  "Wrench": {
+   "p": "Wrench",
+   "s": 2,
+   "m": {
+    "Steel": 200
+   },
+   "n": "wrench"
+  },
+  "CrowbarGreen": {
+   "p": "CrowbarGreen",
+   "s": 2,
+   "m": {
+    "Steel": 200
+   },
+   "n": "crowbar"
+  },
+  "Multitool": {
+   "p": "Multitool",
+   "s": 2,
+   "m": {
+    "Steel": 200,
+    "Plastic": 200
+   },
+   "n": "multitool"
+  },
+  "NetworkConfigurator": {
+   "p": "NetworkConfigurator",
+   "s": 2,
+   "m": {
+    "Steel": 200,
+    "Plastic": 200
+   },
+   "n": "network configurator"
+  },
+  "Signaller": {
+   "p": "RemoteSignaller",
+   "s": 2,
+   "m": {
+    "Steel": 100,
+    "Plastic": 200,
+    "Glass": 100
+   },
+   "n": "remote signaller"
+  },
+  "SprayPainter": {
+   "p": "SprayPainterEmpty",
+   "s": 2,
+   "m": {
+    "Steel": 300,
+    "Plastic": 100
+   },
+   "n": "spray painter"
+  },
+  "SprayPainterAmmo": {
+   "p": "SprayPainterAmmo",
+   "s": 2,
+   "m": {
+    "Steel": 150,
+    "Plastic": 50
+   },
+   "n": "compressed paint"
+  },
+  "FlashlightLantern": {
+   "p": "EmptyFlashlightLantern",
+   "s": 2,
+   "m": {
+    "Steel": 100,
+    "Glass": 100,
+    "Plastic": 100
+   },
+   "n": "flashlight"
+  },
+  "HandheldGPSBasic": {
+   "p": "HandheldGPSBasic",
+   "s": 2,
+   "m": {
+    "Steel": 800,
+    "Glass": 300
+   },
+   "n": "global positioning system"
+  },
+  "TRayScanner": {
+   "p": "TRayScanner",
+   "s": 2,
+   "m": {
+    "Steel": 800,
+    "Glass": 300
+   },
+   "n": "t-ray scanner"
+  },
+  "UtilityBelt": {
+   "p": "ClothingBeltUtility",
+   "s": 2,
+   "m": {
+    "Cloth": 100,
+    "Steel": 50
+   },
+   "n": "utility belt"
+  },
+  "ClothingOuterVestTank": {
+   "p": "ClothingOuterVestTank",
+   "s": 2,
+   "m": {
+    "Cloth": 100,
+    "Steel": 50
+   },
+   "n": "tank harness"
+  },
+  "HandheldStationMap": {
+   "p": "HandheldStationMapEmpty",
+   "s": 2,
+   "m": {
+    "Steel": 300,
+    "Plastic": 100
+   },
+   "n": "station map"
+  },
+  "ClothingHeadHatWelding": {
+   "p": "ClothingHeadHatWelding",
+   "s": 2,
+   "m": {
+    "Steel": 400,
+    "Glass": 200
+   },
+   "n": "welding mask"
+  },
+  "ClothingHeadHatCone": {
+   "p": "ClothingHeadHatCone",
+   "s": 3,
+   "m": {
+    "Plastic": 200
+   },
+   "n": "warning cone"
+  },
+  "Binoculars": {
+   "p": "Binoculars",
+   "s": 2,
+   "m": {
+    "Steel": 400,
+    "Plastic": 200,
+    "Glass": 200
+   },
+   "n": "binoculars"
+  },
+  "Igniter": {
+   "p": "Igniter",
+   "s": 2,
+   "m": {
+    "Steel": 300,
+    "Plastic": 100,
+    "Glass": 100
+   },
+   "n": "igniter"
+  },
+  "ModularReceiver": {
+   "p": "ModularReceiver",
+   "s": 12,
+   "m": {
+    "Steel": 750,
+    "Plastic": 100
+   },
+   "n": "modular receiver"
+  },
+  "MicroManipulatorStockPart": {
+   "p": "MicroManipulatorStockPart",
+   "s": 1,
+   "m": {
+    "Steel": 50,
+    "Plastic": 50
+   },
+   "n": "modular machine part"
+  },
+  "ConveyorBeltAssembly": {
+   "p": "ConveyorBeltAssembly",
+   "s": 4,
+   "m": {
+    "Steel": 250,
+    "Plastic": 50
+   },
+   "n": "conveyor belt assembly"
+  },
+  "AirTank": {
+   "p": "AirTank",
+   "s": 4,
+   "m": {
+    "Steel": 400
+   },
+   "n": "air tank"
+  },
+  "GasAnalyzer": {
+   "p": "GasAnalyzer",
+   "s": 2,
+   "m": {
+    "Steel": 800,
+    "Glass": 300
+   },
+   "n": "gas analyzer"
+  },
+  "CableStack": {
+   "p": "CableApcStack1",
+   "s": 0.1,
+   "m": {
+    "Steel": 30
+   },
+   "n": "LV cable coil"
+  },
+  "CableMVStack": {
+   "p": "CableMVStack1",
+   "s": 0.1,
+   "m": {
+    "Steel": 30
+   },
+   "n": "MV cable coil"
+  },
+  "CableHVStack": {
+   "p": "CableHVStack1",
+   "s": 0.1,
+   "m": {
+    "Steel": 30
+   },
+   "n": "HV cable coil"
+  },
+  "BoxFolderClipboardEmpty": {
+   "p": "BoxFolderClipboardEmpty",
+   "s": 2,
+   "m": {
+    "Wood": 100,
+    "Steel": 50
+   },
+   "n": "clipboard"
+  },
+  "BoxFolderPlasticClipboardEmpty": {
+   "p": "BoxFolderPlasticClipboardEmpty",
+   "s": 2,
+   "m": {
+    "Plastic": 100,
+    "Steel": 50
+   },
+   "n": "plastic clipboard"
+  },
+  "TowelColorWhite": {
+   "p": "TowelColorWhite",
+   "s": 2,
+   "m": {
+    "Cloth": 300
+   },
+   "n": "white towel"
+  },
+  "AppraisalTool": {
+   "p": "AppraisalTool",
+   "s": 4,
+   "m": {
+    "Steel": 500
+   },
+   "n": "appraisal tool"
+  },
+  "Pickaxe": {
+   "p": "Pickaxe",
+   "s": 4,
+   "m": {
+    "Steel": 1000,
+    "Wood": 500
+   },
+   "n": "pickaxe"
+  },
+  "UtilityKnife": {
+   "p": "UtilityKnife",
+   "s": 2,
+   "m": {
+    "Steel": 100
+   },
+   "n": "utility knife"
+  },
+  "SheetRGlass": {
+   "p": "SheetRGlass1",
+   "s": 0,
+   "m": {
+    "Glass": 100,
+    "Steel": 50
+   },
+   "fixed": 1,
+   "n": "reinforced glass"
+  },
+  "MaterialDurathread": {
+   "p": "MaterialDurathread1",
+   "s": 0,
+   "m": {
+    "Cloth": 100,
+    "Plastic": 100
+   },
+   "fixed": 1,
+   "n": "durathread"
+  },
+  "Beaker": {
+   "p": "Beaker",
+   "s": 2,
+   "m": {
+    "Glass": 200
+   },
+   "n": "beaker"
+  },
+  "LargeBeaker": {
+   "p": "LargeBeaker",
+   "s": 2,
+   "m": {
+    "Glass": 400
+   },
+   "n": "large beaker"
+  },
+  "Syringe": {
+   "p": "Syringe",
+   "s": 2,
+   "m": {
+    "Plastic": 100,
+    "Steel": 25
+   },
+   "n": "syringe"
+  },
+  "PillCanister": {
+   "p": "PillCanister",
+   "s": 2,
+   "m": {
+    "Plastic": 100
+   },
+   "n": "pill canister"
+  },
+  "HandLabeler": {
+   "p": "HandLabeler",
+   "s": 2,
+   "m": {
+    "Plastic": 100
+   },
+   "n": "hand labeler"
+  },
+  "ChemistryEmptyVial": {
+   "p": "ChemistryEmptyVial",
+   "s": 2,
+   "m": {
+    "Glass": 100,
+    "Wood": 20
+   },
+   "n": "vial"
+  },
+  "ChemistryEmptyVialSmall": {
+   "p": "ChemistryEmptyVialSmall",
+   "s": 2,
+   "m": {
+    "Glass": 50,
+    "Wood": 20
+   },
+   "n": "mini vial"
+  },
+  "Dropper": {
+   "p": "Dropper",
+   "s": 2,
+   "m": {
+    "Glass": 50,
+    "Plastic": 50
+   },
+   "n": "dropper"
+  },
+  "CandyBowl": {
+   "p": "CandyBowl",
+   "s": 0.8,
+   "m": {
+    "Glass": 200
+   },
+   "n": "candy bowl"
+  },
+  "RollerBedSpawnFolded": {
+   "p": "RollerBedSpawnFolded",
+   "s": 1,
+   "m": {
+    "Steel": 600,
+    "Plastic": 300
+   },
+   "n": "rollerbed"
+  },
+  "CheapRollerBedSpawnFolded": {
+   "p": "CheapRollerBedSpawnFolded",
+   "s": 1,
+   "m": {
+    "Steel": 600,
+    "Plastic": 300
+   },
+   "n": "rollerbed"
+  },
+  "EmergencyRollerBedSpawnFolded": {
+   "p": "EmergencyRollerBedSpawnFolded",
+   "s": 1,
+   "m": {
+    "Steel": 600,
+    "Plastic": 300
+   },
+   "n": "rollerbed"
+  },
+  "LightTube": {
+   "p": "LightTube",
+   "s": 2,
+   "m": {
+    "Steel": 50,
+    "Glass": 200
+   },
+   "n": "fluorescent light tube"
+  },
+  "LedLightTube": {
+   "p": "LedLightTube",
+   "s": 2,
+   "m": {
+    "Steel": 50,
+    "Glass": 200
+   },
+   "n": "led light tube"
+  },
+  "SodiumLightTube": {
+   "p": "SodiumLightTube",
+   "s": 2,
+   "m": {
+    "Steel": 50,
+    "Glass": 200
+   },
+   "n": "sodium light tube"
+  },
+  "ExteriorLightTube": {
+   "p": "ExteriorLightTube",
+   "s": 2,
+   "m": {
+    "Steel": 50,
+    "Glass": 200
+   },
+   "n": "exterior light tube"
+  },
+  "LightBulb": {
+   "p": "LightBulb",
+   "s": 2,
+   "m": {
+    "Steel": 50,
+    "Glass": 200
+   },
+   "n": "incandescent light bulb"
+  },
+  "LedLightBulb": {
+   "p": "LedLightBulb",
+   "s": 2,
+   "m": {
+    "Steel": 50,
+    "Glass": 200
+   },
+   "n": "led light bulb"
+  },
+  "DimLightBulb": {
+   "p": "DimLightBulb",
+   "s": 2,
+   "m": {
+    "Steel": 50,
+    "Glass": 200
+   },
+   "n": "dim light bulb"
+  },
+  "WarmLightBulb": {
+   "p": "WarmLightBulb",
+   "s": 2,
+   "m": {
+    "Steel": 50,
+    "Glass": 200
+   },
+   "n": "warm light bulb"
+  },
+  "Bucket": {
+   "p": "Bucket",
+   "s": 2,
+   "m": {
+    "Plastic": 100
+   },
+   "n": "bucket"
+  },
+  "Ashtray": {
+   "p": "Ashtray",
+   "s": 1,
+   "m": {
+    "Steel": 30
+   },
+   "n": "ashtray"
+  },
+  "DrinkBottlePlasticSmall": {
+   "p": "DrinkBottlePlasticSmall",
+   "s": 1,
+   "m": {
+    "Plastic": 50
+   },
+   "n": "plastic bottle"
+  },
+  "DrinkMug": {
+   "p": "DrinkMug",
+   "s": 0.8,
+   "m": {
+    "Glass": 200
+   },
+   "n": "mug"
+  },
+  "DrinkMugMetal": {
+   "p": "DrinkMugMetal",
+   "s": 0.8,
+   "m": {
+    "Steel": 100
+   },
+   "n": "metal mug"
+  },
+  "DrinkGlass": {
+   "p": "DrinkGlass",
+   "s": 0.8,
+   "m": {
+    "Glass": 200
+   },
+   "n": "metamorphic glass"
+  },
+  "DrinkShotGlass": {
+   "p": "DrinkShotGlass",
+   "s": 0.4,
+   "m": {
+    "Glass": 200
+   },
+   "n": "shot glass"
+  },
+  "DrinkGlassCoupeShaped": {
+   "p": "DrinkGlassCoupeShaped",
+   "s": 0.8,
+   "m": {
+    "Glass": 200
+   },
+   "n": "coupe glass"
+  },
+  "CustomDrinkJug": {
+   "p": "CustomDrinkJug",
+   "s": 2,
+   "m": {
+    "Plastic": 200
+   },
+   "n": "beverage jug"
+  },
+  "FoodPlate": {
+   "p": "FoodPlate",
+   "s": 0.8,
+   "m": {
+    "Glass": 200
+   },
+   "n": "large plate"
+  },
+  "FoodPlateSmall": {
+   "p": "FoodPlateSmall",
+   "s": 0.4,
+   "m": {
+    "Glass": 50
+   },
+   "n": "small plate"
+  },
+  "FoodPlatePlastic": {
+   "p": "FoodPlatePlastic",
+   "s": 0.8,
+   "m": {
+    "Plastic": 100
+   },
+   "n": "large plastic plate"
+  },
+  "FoodPlateSmallPlastic": {
+   "p": "FoodPlateSmallPlastic",
+   "s": 0.4,
+   "m": {
+    "Plastic": 50
+   },
+   "n": "small plastic plate"
+  },
+  "FoodBowlBig": {
+   "p": "FoodBowlBig",
+   "s": 0.8,
+   "m": {
+    "Glass": 200
+   },
+   "n": "bowl"
+  },
+  "FoodPlateTin": {
+   "p": "FoodPlateTin",
+   "s": 0.4,
+   "m": {
+    "Steel": 100
+   },
+   "n": "pie tin"
+  },
+  "FoodPlateMuffinTin": {
+   "p": "FoodPlateMuffinTin",
+   "s": 0.4,
+   "m": {
+    "Steel": 50
+   },
+   "n": "muffin tin"
+  },
+  "FoodKebabSkewer": {
+   "p": "FoodKebabSkewer",
+   "s": 0.4,
+   "m": {
+    "Steel": 100
+   },
+   "n": "skewer"
+  },
+  "SprayBottle": {
+   "p": "SprayBottle",
+   "s": 2,
+   "m": {
+    "Plastic": 100
+   },
+   "n": "spray bottle"
+  },
+  "TrashBag": {
+   "p": "TrashBag",
+   "s": 1.2,
+   "m": {
+    "Plastic": 100
+   },
+   "n": "trash bag"
+  },
+  "LightReplacer": {
+   "p": "LightReplacer",
+   "s": 2.4,
+   "m": {
+    "Steel": 100,
+    "Glass": 500
+   },
+   "n": "light replacer"
+  },
+  "MopItem": {
+   "p": "MopItem",
+   "s": 2,
+   "m": {
+    "Plastic": 100
+   },
+   "n": "mop"
+  },
+  "Holoprojector": {
+   "p": "HoloprojectorEmpty",
+   "s": 3,
+   "m": {
+    "Plastic": 250,
+    "Glass": 150
+   },
+   "n": "holographic sign projector"
+  },
+  "WetFloorSign": {
+   "p": "WetFloorSign",
+   "s": 2,
+   "m": {
+    "Plastic": 100
+   },
+   "n": "wet floor sign"
+  },
+  "WireBrush": {
+   "p": "WireBrush",
+   "s": 2,
+   "m": {
+    "Steel": 100,
+    "Plastic": 100
+   },
+   "n": "wire brush"
+  },
+  "PowerCellSmall": {
+   "p": "PowerCellSmallPrinted",
+   "s": 1,
+   "m": {
+    "Steel": 100,
+    "Plastic": 50
+   },
+   "n": "small-capacity power cell"
+  },
+  "PowerCellMedium": {
+   "p": "PowerCellMediumPrinted",
+   "s": 6,
+   "m": {
+    "Steel": 300,
+    "Glass": 300,
+    "Plastic": 100,
+    "Gold": 10
+   },
+   "n": "medium-capacity power cell"
+  },
+  "IntercomElectronics": {
+   "p": "IntercomElectronics",
+   "s": 2,
+   "m": {
+    "Steel": 100,
+    "Plastic": 300
+   },
+   "n": "intercom electronics"
+  },
+  "FirelockElectronics": {
+   "p": "FirelockElectronics",
+   "s": 2,
+   "m": {
+    "Steel": 50,
+    "Plastic": 50
+   },
+   "n": "firelock electronics"
+  },
+  "DoorElectronics": {
+   "p": "DoorElectronics",
+   "s": 2,
+   "m": {
+    "Steel": 50,
+    "Plastic": 50
+   },
+   "n": "door electronics"
+  },
+  "AirAlarmElectronics": {
+   "p": "AirAlarmElectronics",
+   "s": 2,
+   "m": {
+    "Steel": 100,
+    "Plastic": 300
+   },
+   "n": "air alarm electronics"
+  },
+  "StationMapElectronics": {
+   "p": "StationMapCircuitboard",
+   "s": 2,
+   "m": {
+    "Steel": 50,
+    "Plastic": 50
+   },
+   "n": "station map electronics"
+  },
+  "FireAlarmElectronics": {
+   "p": "FireAlarmElectronics",
+   "s": 2,
+   "m": {
+    "Steel": 100,
+    "Plastic": 300
+   },
+   "n": "fire alarm electronics"
+  },
+  "MailingUnitElectronics": {
+   "p": "MailingUnitElectronics",
+   "s": 2,
+   "m": {
+    "Steel": 100,
+    "Plastic": 300
+   },
+   "n": "mailing unit electronics"
+  },
+  "SignalTimerElectronics": {
+   "p": "SignalTimerElectronics",
+   "s": 2,
+   "m": {
+    "Steel": 50,
+    "Plastic": 50
+   },
+   "n": "signal timer electronics"
+  },
+  "APCElectronics": {
+   "p": "APCElectronics",
+   "s": 2,
+   "m": {
+    "Steel": 50,
+    "Glass": 250
+   },
+   "n": "APC electronics"
+  },
+  "SMESMachineCircuitboard": {
+   "p": "SMESMachineCircuitboard",
+   "s": 4,
+   "m": {
+    "Steel": 100,
+    "Glass": 500
+   },
+   "n": "SMES machine board"
+  },
+  "SubstationMachineCircuitboard": {
+   "p": "SubstationMachineCircuitboard",
+   "s": 4,
+   "m": {
+    "Steel": 100,
+    "Glass": 500
+   },
+   "n": "substation machine board"
+  },
+  "WallmountSubstationElectronics": {
+   "p": "WallmountSubstationElectronics",
+   "s": 4,
+   "m": {
+    "Steel": 100,
+    "Glass": 500
+   },
+   "n": "wallmount substation electronics"
+  },
+  "CellRechargerCircuitboard": {
+   "p": "CellRechargerCircuitboard",
+   "s": 2,
+   "m": {
+    "Steel": 50,
+    "Plastic": 50
+   },
+   "n": "cell recharger machine board"
+  },
+  "WeaponCapacitorRechargerCircuitboard": {
+   "p": "WeaponCapacitorRechargerCircuitboard",
+   "s": 2,
+   "m": {
+    "Steel": 50,
+    "Plastic": 50
+   },
+   "n": "recharger machine board"
+  },
+  "FreezerElectronics": {
+   "p": "FreezerElectronics",
+   "s": 2,
+   "m": {
+    "Steel": 50,
+    "Plastic": 50
+   },
+   "n": "freezer electronics"
+  },
+  "HydroponicsToolMiniHoe": {
+   "p": "HydroponicsToolMiniHoe",
+   "s": 2,
+   "m": {
+    "Steel": 200,
+    "Plastic": 100
+   },
+   "n": "mini hoe"
+  },
+  "HydroponicsToolScythe": {
+   "p": "HydroponicsToolScythe",
+   "s": 2,
+   "m": {
+    "Steel": 300,
+    "Plastic": 200
+   },
+   "n": "scythe"
+  },
+  "HydroponicsToolHatchet": {
+   "p": "HydroponicsToolHatchet",
+   "s": 2,
+   "m": {
+    "Steel": 200,
+    "Plastic": 100
+   },
+   "n": "hatchet"
+  },
+  "HydroponicsToolSpade": {
+   "p": "HydroponicsToolSpade",
+   "s": 2,
+   "m": {
+    "Steel": 200,
+    "Plastic": 100
+   },
+   "n": "spade"
+  },
+  "HydroponicsToolClippers": {
+   "p": "HydroponicsToolClippers",
+   "s": 2,
+   "m": {
+    "Steel": 200,
+    "Plastic": 100
+   },
+   "n": "plant clippers"
+  },
+  "PlantAnalyzer": {
+   "p": "PlantAnalyzer",
+   "s": 4,
+   "m": {
+    "Glass": 500,
+    "Steel": 500
+   },
+   "n": "plant analyzer"
+  },
+  "Jug": {
+   "p": "Jug",
+   "s": 4,
+   "m": {
+    "Plastic": 400
+   },
+   "n": "jug"
+  },
+  "ChemistryEmptyBottle01": {
+   "p": "ChemistryEmptyBottle01",
+   "s": 2,
+   "m": {
+    "Glass": 100
+   },
+   "n": "bottle"
+  },
+  "ClothingEyesGlassesChemical": {
+   "p": "ClothingEyesGlassesChemical",
+   "s": 2,
+   "m": {
+    "Steel": 200,
+    "Plastic": 300,
+    "Glass": 500
+   },
+   "n": "chemical analysis goggles"
+  },
+  "Scalpel": {
+   "p": "Scalpel",
+   "s": 2,
+   "m": {
+    "Steel": 200
+   },
+   "n": "scalpel"
+  },
+  "Retractor": {
+   "p": "Retractor",
+   "s": 2,
+   "m": {
+    "Steel": 200
+   },
+   "n": "retractor"
+  },
+  "Cautery": {
+   "p": "Cautery",
+   "s": 2,
+   "m": {
+    "Steel": 200
+   },
+   "n": "cautery"
+  },
+  "Drill": {
+   "p": "Drill",
+   "s": 2,
+   "m": {
+    "Steel": 200,
+    "Plastic": 100
+   },
+   "n": "drill"
+  },
+  "Saw": {
+   "p": "Saw",
+   "s": 2,
+   "m": {
+    "Steel": 200
+   },
+   "n": "metal saw"
+  },
+  "Hemostat": {
+   "p": "Hemostat",
+   "s": 2,
+   "m": {
+    "Steel": 200
+   },
+   "n": "hemostat"
+  },
+  "PowerDrill": {
+   "p": "PowerDrill",
+   "s": 2,
+   "m": {
+    "Steel": 600,
+    "Plastic": 200
+   },
+   "n": "power drill"
+  },
+  "WelderExperimental": {
+   "p": "WelderExperimental",
+   "s": 6,
+   "m": {
+    "Steel": 800,
+    "Plasma": 200
+   },
+   "n": "experimental welding tool"
+  },
+  "JawsOfLife": {
+   "p": "JawsOfLife",
+   "s": 6,
+   "m": {
+    "Steel": 1000,
+    "Glass": 500,
+    "Plasma": 300,
+    "Gold": 50
+   },
+   "n": "jaws of life"
+  },
+  "Fulton": {
+   "p": "Fulton1",
+   "s": 1,
+   "m": {
+    "Steel": 200,
+    "Cloth": 500
+   },
+   "n": "fulton"
+  },
+  "FultonBeacon": {
+   "p": "FultonBeacon",
+   "s": 5,
+   "m": {
+    "Steel": 1000,
+    "Glass": 500
+   },
+   "n": "fulton beacon"
+  },
+  "AnomalyScanner": {
+   "p": "AnomalyScanner",
+   "s": 2,
+   "m": {
+    "Plastic": 200,
+    "Glass": 150
+   },
+   "n": "anomaly scanner"
+  },
+  "NodeScanner": {
+   "p": "NodeScanner",
+   "s": 2,
+   "m": {
+    "Steel": 100,
+    "Plastic": 50
+   },
+   "n": "node scanner"
+  },
+  "AnomalyLocator": {
+   "p": "AnomalyLocatorEmpty",
+   "s": 3,
+   "m": {
+    "Steel": 400,
+    "Glass": 100
+   },
+   "n": "anomaly locator"
+  },
+  "AnomalyLocatorWide": {
+   "p": "AnomalyLocatorWideEmpty",
+   "s": 3,
+   "m": {
+    "Steel": 400,
+    "Glass": 100
+   },
+   "n": "wide-spectrum anomaly locator"
+  },
+  "HoloprojectorField": {
+   "p": "HoloprojectorFieldEmpty",
+   "s": 3,
+   "m": {
+    "Steel": 500,
+    "Plasma": 300,
+    "Glass": 100
+   },
+   "n": "force field projector"
+  },
+  "SignallerAdvanced": {
+   "p": "RemoteSignallerAdvanced",
+   "s": 2,
+   "m": {
+    "Steel": 100,
+    "Plastic": 200,
+    "Plasma": 100
+   },
+   "n": "advanced remote signaller"
+  },
+  "DeviceQuantumSpinInverter": {
+   "p": "DeviceQuantumSpinInverter",
+   "s": 5,
+   "m": {
+    "Steel": 700,
+    "Glass": 100,
+    "Uranium": 100
+   },
+   "n": "quantum spin inverter"
+  },
+  "DeviceDesynchronizer": {
+   "p": "DeviceDesynchronizer",
+   "s": 5,
+   "m": {
+    "Steel": 700,
+    "Glass": 100,
+    "Uranium": 200
+   },
+   "n": "desynchronizer"
+  },
+  "ClothingBackpackHarmpack": {
+   "p": "ClothingBackpackHarmpack",
+   "s": 15,
+   "m": {
+    "Steel": 2000,
+    "Plastic": 1000,
+    "Plasma": 500,
+    "Gold": 500
+   },
+   "n": "H.A.R.M.P.A.C.K."
+  },
+  "TeleporterChipBlank": {
+   "p": "TeleporterChipBlank",
+   "s": 2,
+   "m": {
+    "Steel": 50,
+    "Plastic": 50,
+    "Plasma": 25
+   },
+   "n": "teleporter chip"
+  },
+  "ChemicalPayload": {
+   "p": "ChemicalPayload",
+   "s": 5,
+   "m": {
+    "Steel": 200,
+    "Plastic": 300
+   },
+   "n": "chemical payload"
+  },
+  "FlashPayload": {
+   "p": "FlashPayload",
+   "s": 5,
+   "m": {
+    "Steel": 50,
+    "Plastic": 100,
+    "Glass": 50
+   },
+   "n": "flash payload"
+  },
+  "TimerTrigger": {
+   "p": "TimerTrigger",
+   "s": 2,
+   "m": {
+    "Steel": 300,
+    "Plastic": 200
+   },
+   "n": "timer trigger"
+  },
+  "SignalTrigger": {
+   "p": "SignalTrigger",
+   "s": 2,
+   "m": {
+    "Steel": 300,
+    "Plastic": 200
+   },
+   "n": "signal trigger"
+  },
+  "VoiceTrigger": {
+   "p": "VoiceTrigger",
+   "s": 2,
+   "m": {
+    "Steel": 300,
+    "Plastic": 200
+   },
+   "n": "voice trigger"
+  },
+  "ClothingShoesBootsMagSci": {
+   "p": "ClothingShoesBootsMagSci",
+   "s": 10,
+   "m": {
+    "Steel": 1000,
+    "Plastic": 500
+   },
+   "n": "magboots"
+  },
+  "ClothingShoesBootsMoon": {
+   "p": "ClothingShoesBootsMoon",
+   "s": 2,
+   "m": {
+    "Steel": 600
+   },
+   "n": "moon boots"
+  },
+  "ClothingShoesBootsSpeed": {
+   "p": "ClothingShoesBootsSpeed",
+   "s": 2,
+   "m": {
+    "Steel": 1500,
+    "Plastic": 1000,
+    "Silver": 500
+   },
+   "n": "speed boots"
+  },
+  "ClothingShoesBootsJump": {
+   "p": "ClothingShoesBootsJump",
+   "s": 2,
+   "m": {
+    "Steel": 1400,
+    "Plastic": 600,
+    "Silver": 200,
+    "Plasma": 200
+   },
+   "n": "jump boots"
+  },
+  "ClothingBackpackHolding": {
+   "p": "ClothingBackpackHolding",
+   "s": 5,
+   "m": {
+    "Steel": 2000,
+    "Silver": 750,
+    "Plasma": 1500,
+    "Uranium": 150
+   },
+   "n": "backpack of holding"
+  },
+  "ClothingBackpackSatchelHolding": {
+   "p": "ClothingBackpackSatchelHolding",
+   "s": 5,
+   "m": {
+    "Steel": 2000,
+    "Silver": 750,
+    "Plasma": 1500,
+    "Uranium": 150
+   },
+   "n": "satchel of holding"
+  },
+  "ClothingBackpackDuffelHolding": {
+   "p": "ClothingBackpackDuffelHolding",
+   "s": 5,
+   "m": {
+    "Steel": 2000,
+    "Silver": 750,
+    "Plasma": 1500,
+    "Uranium": 150
+   },
+   "n": "duffel bag of holding"
+  },
+  "PowerCellMicroreactor": {
+   "p": "PowerCellMicroreactorPrinted",
+   "s": 10,
+   "m": {
+    "Steel": 500,
+    "Glass": 400,
+    "Uranium": 200,
+    "Gold": 100
+   },
+   "n": "microreactor power cell"
+  },
+  "PowerCellHigh": {
+   "p": "PowerCellHighPrinted",
+   "s": 10,
+   "m": {
+    "Steel": 300,
+    "Glass": 400,
+    "Plastic": 200,
+    "Gold": 50
+   },
+   "n": "high-capacity power cell"
+  },
+  "PowerCellHyper": {
+   "p": "PowerCellHyperPrinted",
+   "s": 10,
+   "m": {
+    "Steel": 800,
+    "Glass": 700,
+    "Plasma": 300,
+    "Gold": 200,
+    "Silver": 300
+   },
+   "n": "hyper-capacity power cell"
+  },
+  "WeaponPistolCHIMP": {
+   "p": "WeaponPistolCHIMP",
+   "s": 5,
+   "m": {
+    "Steel": 500,
+    "Glass": 400
+   },
+   "n": "C.H.I.M.P. handcannon"
+  },
+  "WeaponForceGun": {
+   "p": "WeaponForceGunEmpty",
+   "s": 5,
+   "m": {
+    "Steel": 500,
+    "Glass": 400,
+    "Silver": 200
+   },
+   "n": "force gun"
+  },
+  "WeaponProtoKineticAccelerator": {
+   "p": "WeaponProtoKineticAccelerator",
+   "s": 5,
+   "m": {
+    "Steel": 1000,
+    "Glass": 500,
+    "Silver": 100
+   },
+   "n": "proto-kinetic accelerator"
+  },
+  "PKAUpgradeDamage": {
+   "p": "PKAUpgradeDamage",
+   "s": 5,
+   "m": {
+    "Steel": 1500,
+    "Gold": 500,
+    "Silver": 500
+   },
+   "n": "PKA modkit (damage)"
+  },
+  "PKAUpgradeRange": {
+   "p": "PKAUpgradeRange",
+   "s": 5,
+   "m": {
+    "Steel": 1500,
+    "Gold": 500,
+    "Silver": 500
+   },
+   "n": "PKA modkit (range)"
+  },
+  "PKAUpgradeFireRate": {
+   "p": "PKAUpgradeFireRate",
+   "s": 5,
+   "m": {
+    "Steel": 1500,
+    "Gold": 500,
+    "Silver": 500
+   },
+   "n": "PKA modkit (fire rate)"
+  },
+  "WeaponTetherGun": {
+   "p": "WeaponTetherGunEmpty",
+   "s": 5,
+   "m": {
+    "Steel": 500,
+    "Glass": 400,
+    "Silver": 100
+   },
+   "n": "tether gun"
+  },
+  "WeaponGauntletGorilla": {
+   "p": "WeaponGauntletGorilla",
+   "s": 5,
+   "m": {
+    "Steel": 1500,
+    "Plastic": 300,
+    "Glass": 500,
+    "Plasma": 500,
+    "Silver": 250
+   },
+   "n": "G.O.R.I.L.L.A. gauntlet"
+  },
+  "MiningDrill": {
+   "p": "MiningDrill",
+   "s": 3,
+   "m": {
+    "Steel": 500,
+    "Plastic": 100
+   },
+   "n": "mining drill"
+  },
+  "MiningDrillDiamond": {
+   "p": "MiningDrillDiamond",
+   "s": 3,
+   "m": {
+    "Steel": 600,
+    "Plastic": 200,
+    "Silver": 200,
+    "Diamond": 100
+   },
+   "n": "diamond tipped mining drill"
+  },
+  "MineralScannerEmpty": {
+   "p": "MineralScannerEmpty",
+   "s": 3,
+   "m": {
+    "Steel": 1000,
+    "Glass": 300,
+    "Plastic": 300,
+    "Gold": 500
+   },
+   "n": "mineral scanner"
+  },
+  "AdvancedMineralScannerEmpty": {
+   "p": "AdvancedMineralScannerEmpty",
+   "s": 1,
+   "m": {
+    "Steel": 1000,
+    "Glass": 300,
+    "Plastic": 300,
+    "Uranium": 500
+   },
+   "n": "advanced mineral scanner"
+  },
+  "OreBagOfHolding": {
+   "p": "OreBagOfHolding",
+   "s": 5,
+   "m": {
+    "Steel": 2000,
+    "Silver": 750,
+    "Plasma": 1500,
+    "Uranium": 150
+   },
+   "n": "ore bag of holding"
+  },
+  "HolofanProjector": {
+   "p": "HolofanProjectorEmpty",
+   "s": 8,
+   "m": {
+    "Steel": 300,
+    "Glass": 50,
+    "Plastic": 50
+   },
+   "n": "holofan projector"
+  },
+  "WeaponParticleDecelerator": {
+   "p": "WeaponParticleDecelerator",
+   "s": 6,
+   "m": {
+    "Steel": 750,
+    "Plasma": 150,
+    "Uranium": 150
+   },
+   "n": "portable particle decelerator"
+  },
+  "CryostasisBeaker": {
+   "p": "CryostasisBeaker",
+   "s": 2,
+   "m": {
+    "Steel": 250,
+    "Plastic": 50
+   },
+   "n": "cryostasis beaker"
+  },
+  "SyringeCryostasis": {
+   "p": "SyringeCryostasis",
+   "s": 2,
+   "m": {
+    "Steel": 200,
+    "Plastic": 50
+   },
+   "n": "cryostasis syringe"
+  },
+  "BluespaceBeaker": {
+   "p": "BluespaceBeaker",
+   "s": 2,
+   "m": {
+    "Steel": 500,
+    "Plastic": 500,
+    "Plasma": 150,
+    "Silver": 50
+   },
+   "n": "bluespace beaker"
+  },
+  "SyringeBluespace": {
+   "p": "SyringeBluespace",
+   "s": 2,
+   "m": {
+    "Steel": 100,
+    "Plastic": 150,
+    "Glass": 250,
+    "Plasma": 100,
+    "Silver": 50
+   },
+   "n": "bluespace syringe"
+  },
+  "LauncherSyringe": {
+   "p": "LauncherSyringe",
+   "s": 10,
+   "m": {
+    "Silver": 200,
+    "Steel": 1000,
+    "Plastic": 200,
+    "Glass": 100
+   },
+   "n": "syringe gun"
+  },
+  "MiniSyringe": {
+   "p": "MiniSyringe",
+   "s": 2,
+   "m": {
+    "Steel": 200,
+    "Glass": 100,
+    "Plastic": 100
+   },
+   "n": "mini syringe"
+  },
+  "AdvancedJetInjector": {
+   "p": "AdvancedJetInjector",
+   "s": 5,
+   "m": {
+    "Steel": 500,
+    "Glass": 500,
+    "Plastic": 250,
+    "Silver": 400,
+    "Gold": 50
+   },
+   "n": "advanced jet injector"
+  },
+  "AdvMopItem": {
+   "p": "AdvMopItem",
+   "s": 2,
+   "m": {
+    "Plastic": 400,
+    "Steel": 100,
+    "Glass": 100
+   },
+   "n": "advanced mop"
+  },
+  "WeaponSprayNozzle": {
+   "p": "WeaponSprayNozzle",
+   "s": 5,
+   "m": {
+    "Steel": 1500,
+    "Glass": 500
+   },
+   "n": "spray nozzle"
+  },
+  "ClothingBackpackWaterTank": {
+   "p": "ClothingBackpackWaterTank",
+   "s": 4,
+   "m": {
+    "Steel": 250,
+    "Glass": 1000
+   },
+   "n": "backpack water tank"
+  },
+  "MegaSprayBottle": {
+   "p": "MegaSprayBottle",
+   "s": 3,
+   "m": {
+    "Plastic": 250
+   },
+   "n": "mega spray bottle"
+  },
+  "TrashBagHolding": {
+   "p": "TrashBagHolding",
+   "s": 5,
+   "m": {
+    "Plastic": 1500,
+    "Silver": 300,
+    "Plasma": 1000,
+    "Uranium": 100
+   },
+   "n": "trash bag of holding"
+  },
+  "BoxLighttube": {
+   "p": "BoxLighttube",
+   "s": 10,
+   "m": {
+    "Steel": 400,
+    "Glass": 1600,
+    "Cardboard": 200
+   },
+   "n": "fluorescent lighttube package"
+  },
+  "BoxExteriorLighttube": {
+   "p": "BoxExteriorLighttube",
+   "s": 10,
+   "m": {
+    "Steel": 400,
+    "Glass": 1600,
+    "Cardboard": 200
+   },
+   "n": "exterior lighttube package"
+  },
+  "BoxLedLighttube": {
+   "p": "BoxLedLighttube",
+   "s": 10,
+   "m": {
+    "Steel": 400,
+    "Glass": 1600,
+    "Cardboard": 200
+   },
+   "n": "led light tube package"
+  },
+  "BoxSodiumLighttube": {
+   "p": "BoxSodiumLighttube",
+   "s": 10,
+   "m": {
+    "Steel": 400,
+    "Glass": 1600,
+    "Cardboard": 200
+   },
+   "n": "sodium light tube package"
+  },
+  "BoxLightbulb": {
+   "p": "BoxLightbulb",
+   "s": 10,
+   "m": {
+    "Steel": 400,
+    "Glass": 1600,
+    "Cardboard": 200
+   },
+   "n": "incandescent light bulb box"
+  },
+  "BoxDimLightbulb": {
+   "p": "BoxDimLightbulb",
+   "s": 10,
+   "m": {
+    "Steel": 400,
+    "Glass": 1600,
+    "Cardboard": 200
+   },
+   "n": "dim light bulb box"
+  },
+  "BoxWarmLightbulb": {
+   "p": "BoxWarmLightbulb",
+   "s": 10,
+   "m": {
+    "Steel": 400,
+    "Glass": 1600,
+    "Cardboard": 200
+   },
+   "n": "warm light bulb box"
+  },
+  "BoxLedLightbulb": {
+   "p": "BoxLedLightbulb",
+   "s": 10,
+   "m": {
+    "Steel": 400,
+    "Glass": 1600,
+    "Cardboard": 200
+   },
+   "n": "led light bulb box"
+  },
+  "BoxLightMixed": {
+   "p": "BoxLightMixed",
+   "s": 10,
+   "m": {
+    "Steel": 400,
+    "Glass": 1600,
+    "Cardboard": 200
+   },
+   "n": "mixed standard lights box"
+  },
+  "BoxLedLightMixed": {
+   "p": "BoxLedLightMixed",
+   "s": 10,
+   "m": {
+    "Steel": 400,
+    "Glass": 1600,
+    "Cardboard": 200
+   },
+   "n": "mixed led lights box"
+  },
+  "PushHorn": {
+   "p": "PushHorn",
+   "s": 5,
+   "m": {
+    "Steel": 500,
+    "Plastic": 500,
+    "Plasma": 200
+   },
+   "n": "push horn"
+  },
+  "ClothingMaskWeldingGas": {
+   "p": "ClothingMaskWeldingGas",
+   "s": 3,
+   "m": {
+    "Steel": 600,
+    "Glass": 200
+   },
+   "n": "welding gas mask"
+  },
+  "ProtolatheMachineCircuitboard": {
+   "p": "ProtolatheMachineCircuitboard",
+   "s": 4,
+   "m": {
+    "Steel": 100,
+    "Glass": 500
+   },
+   "n": "protolathe machine board"
+  },
+  "AutolatheMachineCircuitboard": {
+   "p": "AutolatheMachineCircuitboard",
+   "s": 4,
+   "m": {
+    "Steel": 100,
+    "Glass": 500
+   },
+   "n": "autolathe machine board"
+  },
+  "CircuitImprinterMachineCircuitboard": {
+   "p": "CircuitImprinterMachineCircuitboard",
+   "s": 4,
+   "m": {
+    "Steel": 100,
+    "Glass": 500
+   },
+   "n": "circuit imprinter machine board"
+  },
+  "CutterMachineCircuitboard": {
+   "p": "CutterMachineCircuitboard",
+   "s": 4,
+   "m": {
+    "Steel": 100,
+    "Glass": 500
+   },
+   "n": "cutter machine board"
+  },
+  "BorgChargerCircuitboard": {
+   "p": "BorgChargerCircuitboard",
+   "s": 2,
+   "m": {
+    "Steel": 50,
+    "Plastic": 50
+   },
+   "n": "cyborg recharging station machine board"
+  },
+  "BiogeneratorMachineCircuitboard": {
+   "p": "BiogeneratorMachineCircuitboard",
+   "s": 4,
+   "m": {
+    "Steel": 100,
+    "Glass": 500
+   },
+   "n": "biogenerator machine board"
+  },
+  "UniformPrinterMachineCircuitboard": {
+   "p": "UniformPrinterMachineCircuitboard",
+   "s": 4,
+   "m": {
+    "Steel": 100,
+    "Glass": 500
+   },
+   "n": "uniform printer machine board"
+  },
+  "MicrowaveMachineCircuitboard": {
+   "p": "MicrowaveMachineCircuitboard",
+   "s": 4,
+   "m": {
+    "Steel": 100,
+    "Glass": 500
+   },
+   "n": "microwave machine board"
+  },
+  "ReagentGrinderMachineCircuitboard": {
+   "p": "ReagentGrinderMachineCircuitboard",
+   "s": 4,
+   "m": {
+    "Steel": 100,
+    "Glass": 500
+   },
+   "n": "reagent grinder machine board"
+  },
+  "ElectricGrillMachineCircuitboard": {
+   "p": "ElectricGrillMachineCircuitboard",
+   "s": 4,
+   "m": {
+    "Steel": 100,
+    "Glass": 500
+   },
+   "n": "electric grill machine board"
+  },
+  "BoozeDispenserMachineCircuitboard": {
+   "p": "BoozeDispenserMachineCircuitboard",
+   "s": 4,
+   "m": {
+    "Steel": 100,
+    "Glass": 500
+   },
+   "n": "booze dispenser machine board"
+  },
+  "SodaDispenserMachineCircuitboard": {
+   "p": "SodaDispenserMachineCircuitboard",
+   "s": 4,
+   "m": {
+    "Steel": 100,
+    "Glass": 500
+   },
+   "n": "soda dispenser machine board"
+  },
+  "SmartFridgeCircuitboard": {
+   "p": "SmartFridgeCircuitboard",
+   "s": 4,
+   "m": {
+    "Steel": 100,
+    "Glass": 500
+   },
+   "n": "SmartFridge machine board"
+  },
+  "OreProcessorMachineCircuitboard": {
+   "p": "OreProcessorMachineCircuitboard",
+   "s": 4,
+   "m": {
+    "Steel": 100,
+    "Glass": 500
+   },
+   "n": "ore processor machine board"
+  },
+  "SalvageMagnetMachineCircuitboard": {
+   "p": "SalvageMagnetMachineCircuitboard",
+   "s": 4,
+   "m": {
+    "Steel": 100,
+    "Glass": 500,
+    "Gold": 100
+   },
+   "n": "salvage magnet machine board"
+  },
+  "ElectrolysisUnitMachineCircuitboard": {
+   "p": "ElectrolysisUnitMachineCircuitboard",
+   "s": 4,
+   "m": {
+    "Steel": 100,
+    "Glass": 500
+   },
+   "n": "electrolysis unit machine board"
+  },
+  "CentrifugeMachineCircuitboard": {
+   "p": "CentrifugeMachineCircuitboard",
+   "s": 4,
+   "m": {
+    "Steel": 100,
+    "Glass": 500
+   },
+   "n": "centrifuge machine board"
+  },
+  "ChemDispenserMachineCircuitboard": {
+   "p": "ChemDispenserMachineCircuitboard",
+   "s": 4,
+   "m": {
+    "Steel": 100,
+    "Glass": 500,
+    "Gold": 100
+   },
+   "n": "chem dispenser machine board"
+  },
+  "ChemMasterMachineCircuitboard": {
+   "p": "ChemMasterMachineCircuitboard",
+   "s": 4,
+   "m": {
+    "Steel": 100,
+    "Glass": 500,
+    "Gold": 100
+   },
+   "n": "ChemMaster 4000 machine board"
+  },
+  "CondenserMachineCircuitBoard": {
+   "p": "CondenserMachineCircuitBoard",
+   "s": 4,
+   "m": {
+    "Steel": 100,
+    "Glass": 500
+   },
+   "n": "condenser machine board"
+  },
+  "HotplateMachineCircuitboard": {
+   "p": "HotplateMachineCircuitboard",
+   "s": 4,
+   "m": {
+    "Steel": 100,
+    "Glass": 500
+   },
+   "n": "hotplate machine board"
+  },
+  "SpaceHeaterMachineCircuitBoard": {
+   "p": "SpaceHeaterMachineCircuitBoard",
+   "s": 4,
+   "m": {
+    "Steel": 100,
+    "Glass": 500,
+    "Gold": 100
+   },
+   "n": "space heater machine board"
+  },
+  "ThermomachineFreezerMachineCircuitBoard": {
+   "p": "ThermomachineFreezerMachineCircuitBoard",
+   "s": 4,
+   "m": {
+    "Steel": 100,
+    "Glass": 500,
+    "Gold": 100
+   },
+   "n": "freezer thermomachine machine board"
+  },
+  "HellfireFreezerMachineCircuitBoard": {
+   "p": "HellfireFreezerMachineCircuitBoard",
+   "s": 4,
+   "m": {
+    "Steel": 100,
+    "Glass": 500,
+    "Silver": 100
+   },
+   "n": "hellfire freezer machine board"
+  },
+  "PortableScrubberMachineCircuitBoard": {
+   "p": "PortableScrubberMachineCircuitBoard",
+   "s": 4,
+   "m": {
+    "Steel": 100,
+    "Glass": 500
+   },
+   "n": "portable scrubber machine board"
+  },
+  "SolarControlComputerCircuitboard": {
+   "p": "SolarControlComputerCircuitboard",
+   "s": 4,
+   "m": {
+    "Steel": 100,
+    "Glass": 500
+   },
+   "n": "solar control computer board"
+  },
+  "SolarTrackerElectronics": {
+   "p": "SolarTrackerElectronics",
+   "s": 4,
+   "m": {
+    "Steel": 100,
+    "Glass": 500
+   },
+   "n": "solar tracker electronics"
+  },
+  "GasRecyclerMachineCircuitboard": {
+   "p": "GasRecyclerMachineCircuitboard",
+   "s": 4,
+   "m": {
+    "Steel": 100,
+    "Glass": 500
+   },
+   "n": "gas recycler board"
+  },
+  "PortableGeneratorPacmanMachineCircuitboard": {
+   "p": "PortableGeneratorPacmanMachineCircuitboard",
+   "s": 4,
+   "m": {
+    "Steel": 100,
+    "Glass": 500
+   },
+   "n": "P.A.C.M.A.N.-type portable generator machine board"
+  },
+  "PortableGeneratorSuperPacmanMachineCircuitboard": {
+   "p": "PortableGeneratorSuperPacmanMachineCircuitboard",
+   "s": 4,
+   "m": {
+    "Steel": 100,
+    "Glass": 500
+   },
+   "n": "S.U.P.E.R.P.A.C.M.A.N.-type portable generator machine board"
+  },
+  "PortableGeneratorJrPacmanMachineCircuitboard": {
+   "p": "PortableGeneratorJrPacmanMachineCircuitboard",
+   "s": 4,
+   "m": {
+    "Steel": 100,
+    "Glass": 500
+   },
+   "n": "J.R.P.A.C.M.A.N.-type portable generator machine board"
+  },
+  "EmitterCircuitboard": {
+   "p": "EmitterCircuitboard",
+   "s": 4,
+   "m": {
+    "Steel": 100,
+    "Glass": 500
+   },
+   "n": "emitter machine board"
+  },
+  "TelecomServerCircuitboard": {
+   "p": "TelecomServerCircuitboard",
+   "s": 4,
+   "m": {
+    "Steel": 100,
+    "Glass": 500
+   },
+   "n": "telecommunication server machine board"
+  },
+  "SMESAdvancedMachineCircuitboard": {
+   "p": "SMESAdvancedMachineCircuitboard",
+   "s": 4,
+   "m": {
+    "Steel": 100,
+    "Glass": 500,
+    "Gold": 100
+   },
+   "n": "advanced SMES machine board"
+  },
+  "HolopadMachineCircuitboard": {
+   "p": "HolopadMachineCircuitboard",
+   "s": 4,
+   "m": {
+    "Steel": 100,
+    "Glass": 500
+   },
+   "n": "holopad machine board"
+  },
+  "OreProcessorIndustrialMachineCircuitboard": {
+   "p": "OreProcessorIndustrialMachineCircuitboard",
+   "s": 4,
+   "m": {
+    "Steel": 100,
+    "Glass": 500,
+    "Gold": 100
+   },
+   "n": "industrial ore processor machine board"
+  },
+  "CargoTelepadMachineCircuitboard": {
+   "p": "CargoTelepadMachineCircuitboard",
+   "s": 4,
+   "m": {
+    "Steel": 100,
+    "Glass": 500,
+    "Gold": 100
+   },
+   "n": "cargo telepad machine board"
+  },
+  "StasisBedMachineCircuitboard": {
+   "p": "StasisBedMachineCircuitboard",
+   "s": 4,
+   "m": {
+    "Steel": 100,
+    "Glass": 500,
+    "Gold": 100
+   },
+   "n": "stasis bed machine board"
+  },
+  "CryoPodMachineCircuitboard": {
+   "p": "CryoPodMachineCircuitboard",
+   "s": 4,
+   "m": {
+    "Steel": 100,
+    "Glass": 500,
+    "Gold": 100
+   },
+   "n": "cryo pod machine board"
+  },
+  "BiomassReclaimerMachineCircuitboard": {
+   "p": "BiomassReclaimerMachineCircuitboard",
+   "s": 4,
+   "m": {
+    "Steel": 100,
+    "Glass": 500,
+    "Gold": 100
+   },
+   "n": "biomass reclaimer machine board"
+  },
+  "BiofabricatorMachineCircuitboard": {
+   "p": "BiofabricatorMachineCircuitboard",
+   "s": 4,
+   "m": {
+    "Steel": 100,
+    "Glass": 500,
+    "Gold": 100
+   },
+   "n": "biocube fabricator machine board"
+  },
+  "FatExtractorMachineCircuitboard": {
+   "p": "FatExtractorMachineCircuitboard",
+   "s": 4,
+   "m": {
+    "Steel": 100,
+    "Glass": 500
+   },
+   "n": "lipid extractor machine board"
+  },
+  "HydroponicsTrayMachineCircuitboard": {
+   "p": "HydroponicsTrayMachineCircuitboard",
+   "s": 4,
+   "m": {
+    "Steel": 100,
+    "Glass": 500
+   },
+   "n": "hydroponics tray machine board"
+  },
+  "SeedExtractorMachineCircuitboard": {
+   "p": "SeedExtractorMachineCircuitboard",
+   "s": 4,
+   "m": {
+    "Steel": 100,
+    "Glass": 500
+   },
+   "n": "seed extractor machine board"
+  },
+  "MassMediaCircuitboard": {
+   "p": "ComputerMassMediaCircuitboard",
+   "s": 4,
+   "m": {
+    "Steel": 100,
+    "Glass": 500
+   },
+   "n": "news manager console board"
+  },
+  "ReagentGrinderIndustrialMachineCircuitboard": {
+   "p": "ReagentGrinderIndustrialMachineCircuitboard",
+   "s": 4,
+   "m": {
+    "Steel": 100,
+    "Glass": 500,
+    "Gold": 100
+   },
+   "n": "industrial reagent grinder machine board"
+  },
+  "JukeboxCircuitBoard": {
+   "p": "JukeboxCircuitBoard",
+   "s": 4,
+   "m": {
+    "Steel": 100,
+    "Glass": 500
+   },
+   "n": "jukebox machine board"
+  },
+  "TurboItemRechargerCircuitboard": {
+   "p": "TurboItemRechargerCircuitboard",
+   "s": 4,
+   "m": {
+    "Steel": 100,
+    "Glass": 500,
+    "Gold": 100
+   },
+   "n": "turbo recharger machine board"
+  },
+  "AutolatheHyperConvectionMachineCircuitboard": {
+   "p": "AutolatheHyperConvectionMachineCircuitboard",
+   "s": 4,
+   "m": {
+    "Steel": 100,
+    "Glass": 500,
+    "Gold": 100
+   },
+   "n": "hyper convection autolathe machine board"
+  },
+  "ProtolatheHyperConvectionMachineCircuitboard": {
+   "p": "ProtolatheHyperConvectionMachineCircuitboard",
+   "s": 4,
+   "m": {
+    "Steel": 100,
+    "Glass": 500,
+    "Gold": 100
+   },
+   "n": "hyper convection protolathe machine board"
+  },
+  "CircuitImprinterHyperConvectionMachineCircuitboard": {
+   "p": "CircuitImprinterHyperConvectionMachineCircuitboard",
+   "s": 4,
+   "m": {
+    "Steel": 100,
+    "Glass": 500,
+    "Gold": 100
+   },
+   "n": "hyper convection circuit imprinter machine board"
+  },
+  "TechDiskComputerCircuitboard": {
+   "p": "TechDiskComputerCircuitboard",
+   "s": 4,
+   "m": {
+    "Steel": 100,
+    "Glass": 500,
+    "Gold": 100
+   },
+   "n": "tech disk terminal board"
+  },
+  "FlatpackerMachineCircuitboard": {
+   "p": "FlatpackerMachineCircuitboard",
+   "s": 4,
+   "m": {
+    "Steel": 100,
+    "Glass": 500,
+    "Gold": 100
+   },
+   "n": "Flatpacker 1001 machine board"
+  },
+  "SheetifierMachineCircuitboard": {
+   "p": "SheetifierMachineCircuitboard",
+   "s": 4,
+   "m": {
+    "Steel": 100,
+    "Glass": 500
+   },
+   "n": "sheet-meister 2000 machine board"
+  },
+  "PowerCageRechargerCircuitboard": {
+   "p": "PowerCageRechargerCircuitboard",
+   "s": 4,
+   "m": {
+    "Steel": 100,
+    "Glass": 500
+   },
+   "n": "cage recharger machine board"
+  },
+  "AnalysisComputerCircuitboard": {
+   "p": "AnalysisComputerCircuitboard",
+   "s": 4,
+   "m": {
+    "Steel": 100,
+    "Glass": 500,
+    "Gold": 100
+   },
+   "n": "analysis computer board"
+  },
+  "AnomalyVesselCircuitboard": {
+   "p": "AnomalyVesselCircuitboard",
+   "s": 4,
+   "m": {
+    "Steel": 100,
+    "Glass": 500
+   },
+   "n": "anomaly vessel machine board"
+  },
+  "AnomalyVesselExperimentalCircuitboard": {
+   "p": "AnomalyVesselExperimentalCircuitboard",
+   "s": 4,
+   "m": {
+    "Steel": 100,
+    "Glass": 500,
+    "Gold": 100
+   },
+   "n": "experimental anomaly vessel machine board"
+  },
+  "AnomalySynchronizerCircuitboard": {
+   "p": "AnomalySynchronizerCircuitboard",
+   "s": 4,
+   "m": {
+    "Steel": 100,
+    "Glass": 500,
+    "Silver": 100
+   },
+   "n": "anomaly synchronizer machine board"
+  },
+  "APECircuitboard": {
+   "p": "APECircuitboard",
+   "s": 4,
+   "m": {
+    "Steel": 100,
+    "Glass": 500
+   },
+   "n": "A.P.E. machine board"
+  },
+  "ArtifactAnalyzerMachineCircuitboard": {
+   "p": "ArtifactAnalyzerMachineCircuitboard",
+   "s": 4,
+   "m": {
+    "Steel": 100,
+    "Glass": 500,
+    "Gold": 100
+   },
+   "n": "artifact analyzer machine board"
+  },
+  "ArtifactCrusherMachineCircuitboard": {
+   "p": "ArtifactCrusherMachineCircuitboard",
+   "s": 4,
+   "m": {
+    "Steel": 100,
+    "Glass": 500,
+    "Gold": 100
+   },
+   "n": "artifact crusher machine board"
+  },
+  "StationTeleportersControlCircuitboard": {
+   "p": "StationTeleportersControlCircuitboard",
+   "s": 4,
+   "m": {
+    "Steel": 100,
+    "Glass": 500,
+    "Gold": 100
+   },
+   "n": "teleporters control console board"
+  },
+  "StationTeleporterMachineCircuitboard": {
+   "p": "StationTeleporterMachineCircuitboard",
+   "s": 4,
+   "m": {
+    "Steel": 100,
+    "Glass": 500,
+    "Gold": 100
+   },
+   "n": "teleporter machine board"
+  },
+  "SurveillanceCameraRouterCircuitboard": {
+   "p": "SurveillanceCameraRouterCircuitboard",
+   "s": 4,
+   "m": {
+    "Steel": 100,
+    "Glass": 500
+   },
+   "n": "surveillance camera router board"
+  },
+  "SurveillanceCameraMonitorCircuitboard": {
+   "p": "SurveillanceCameraMonitorCircuitboard",
+   "s": 4,
+   "m": {
+    "Steel": 100,
+    "Glass": 500
+   },
+   "n": "surveillance camera monitor board"
+  },
+  "SurveillanceWirelessCameraMonitorCircuitboard": {
+   "p": "SurveillanceWirelessCameraMonitorCircuitboard",
+   "s": 4,
+   "m": {
+    "Steel": 100,
+    "Glass": 500
+   },
+   "n": "surveillance wireless camera monitor board"
+  },
+  "SurveillanceCameraWirelessRouterCircuitboard": {
+   "p": "SurveillanceCameraWirelessRouterCircuitboard",
+   "s": 4,
+   "m": {
+    "Steel": 100,
+    "Glass": 500
+   },
+   "n": "surveillance camera wireless router board"
+  },
+  "ComputerTelevisionCircuitboard": {
+   "p": "ComputerTelevisionCircuitboard",
+   "s": 4,
+   "m": {
+    "Steel": 100,
+    "Glass": 500
+   },
+   "n": "television board"
+  },
+  "SurveillanceWirelessCameraMovableCircuitboard": {
+   "p": "SurveillanceWirelessCameraMovableCircuitboard",
+   "s": 4,
+   "m": {
+    "Steel": 100,
+    "Glass": 500
+   },
+   "n": "movable wireless camera board"
+  },
+  "SurveillanceWirelessCameraAnchoredCircuitboard": {
+   "p": "SurveillanceWirelessCameraAnchoredCircuitboard",
+   "s": 4,
+   "m": {
+    "Steel": 100,
+    "Glass": 500
+   },
+   "n": "wireless camera board"
+  },
+  "RipleyCentralElectronics": {
+   "p": "RipleyCentralElectronics",
+   "s": 4,
+   "m": {
+    "Steel": 100,
+    "Glass": 500,
+    "Gold": 100
+   },
+   "n": "ripley central control module"
+  },
+  "RipleyPeripheralsElectronics": {
+   "p": "RipleyPeripheralsElectronics",
+   "s": 4,
+   "m": {
+    "Steel": 100,
+    "Glass": 500,
+    "Gold": 100
+   },
+   "n": "ripley peripherals control module"
+  },
+  "HonkerCentralElectronics": {
+   "p": "HonkerCentralElectronics",
+   "s": 4,
+   "m": {
+    "Steel": 100,
+    "Glass": 500,
+    "Gold": 100
+   },
+   "n": "H.O.N.K. central control module"
+  },
+  "HonkerPeripheralsElectronics": {
+   "p": "HonkerPeripheralsElectronics",
+   "s": 4,
+   "m": {
+    "Steel": 100,
+    "Glass": 500,
+    "Gold": 100
+   },
+   "n": "H.O.N.K. peripherals control module"
+  },
+  "HonkerTargetingElectronics": {
+   "p": "HonkerTargetingElectronics",
+   "s": 4,
+   "m": {
+    "Steel": 100,
+    "Glass": 500,
+    "Gold": 100
+   },
+   "n": "H.O.N.K. weapon control and targeting module"
+  },
+  "HamtrCentralElectronics": {
+   "p": "HamtrCentralElectronics",
+   "s": 4,
+   "m": {
+    "Steel": 100,
+    "Glass": 500,
+    "Gold": 100
+   },
+   "n": "HAMTR central control module"
+  },
+  "HamtrPeripheralsElectronics": {
+   "p": "HamtrPeripheralsElectronics",
+   "s": 4,
+   "m": {
+    "Steel": 100,
+    "Glass": 500,
+    "Gold": 100
+   },
+   "n": "HAMTR peripherals control module"
+  },
+  "MiniGravityGeneratorCircuitboard": {
+   "p": "MiniGravityGeneratorCircuitboard",
+   "s": 4,
+   "m": {
+    "Steel": 100,
+    "Glass": 500,
+    "Gold": 100
+   },
+   "n": "mini gravity generator machine board"
+  },
+  "MMI": {
+   "p": "MMI",
+   "s": 3,
+   "m": {
+    "Steel": 1000,
+    "Glass": 200,
+    "Plastic": 500,
+    "Gold": 200
+   },
+   "n": "man-machine interface"
+  },
+  "PositronicBrain": {
+   "p": "PositronicBrain",
+   "s": 3,
+   "m": {
+    "Steel": 500,
+    "Plastic": 500,
+    "Gold": 100,
+    "Silver": 100,
+    "Plasma": 1000
+   },
+   "n": "positronic brain"
+  },
+  "SciFlash": {
+   "p": "SciFlash",
+   "s": 2,
+   "m": {
+    "Glass": 100,
+    "Plastic": 200,
+    "Steel": 100
+   },
+   "n": "flash"
+  },
+  "CyborgEndoskeleton": {
+   "p": "CyborgEndoskeleton",
+   "s": 3,
+   "m": {
+    "Steel": 1500
+   },
+   "n": "cyborg endoskeleton"
+  },
+  "BorgModuleArtistry": {
+   "p": "BorgModuleArtistry",
+   "s": 3,
+   "m": {
+    "Steel": 250,
+    "Glass": 250,
+    "Plastic": 250
+   },
+   "n": "artistry cyborg module"
+  },
+  "BorgModuleCable": {
+   "p": "BorgModuleCable",
+   "s": 3,
+   "m": {
+    "Steel": 250,
+    "Glass": 250,
+    "Plastic": 250
+   },
+   "n": "cable cyborg module"
+  },
+  "BorgModuleFireExtinguisher": {
+   "p": "BorgModuleFireExtinguisher",
+   "s": 3,
+   "m": {
+    "Steel": 250,
+    "Glass": 250,
+    "Plastic": 250
+   },
+   "n": "thruster cyborg module"
+  },
+  "BorgModuleInflatable": {
+   "p": "BorgModuleInflatable",
+   "s": 3,
+   "m": {
+    "Steel": 250,
+    "Glass": 250,
+    "Plastic": 250
+   },
+   "n": "inflatable cyborg module"
+  },
+  "BorgModuleMusique": {
+   "p": "BorgModuleMusique",
+   "s": 3,
+   "m": {
+    "Steel": 250,
+    "Glass": 250,
+    "Plastic": 250
+   },
+   "n": "musique cyborg module"
+  },
+  "BorgModuleTool": {
+   "p": "BorgModuleTool",
+   "s": 3,
+   "m": {
+    "Steel": 250,
+    "Glass": 250,
+    "Plastic": 250
+   },
+   "n": "tool cyborg module"
+  },
+  "LeftArmBorg": {
+   "p": "LeftArmBorg",
+   "s": 2,
+   "m": {
+    "Steel": 250,
+    "Glass": 100
+   },
+   "n": "cyborg left arm"
+  },
+  "RightArmBorg": {
+   "p": "RightArmBorg",
+   "s": 2,
+   "m": {
+    "Steel": 250,
+    "Glass": 100
+   },
+   "n": "cyborg right arm"
+  },
+  "LeftLegBorg": {
+   "p": "LeftLegBorg",
+   "s": 2,
+   "m": {
+    "Steel": 250,
+    "Glass": 100
+   },
+   "n": "cyborg left leg"
+  },
+  "RightLegBorg": {
+   "p": "RightLegBorg",
+   "s": 2,
+   "m": {
+    "Steel": 250,
+    "Glass": 100
+   },
+   "n": "cyborg right leg"
+  },
+  "LightHeadBorg": {
+   "p": "LightHeadBorg",
+   "s": 2,
+   "m": {
+    "Steel": 250,
+    "Glass": 100
+   },
+   "n": "cyborg head"
+  },
+  "TorsoBorg": {
+   "p": "TorsoBorg",
+   "s": 2,
+   "m": {
+    "Steel": 250,
+    "Glass": 100
+   },
+   "n": "cyborg torso"
+  },
+  "ProximitySensor": {
+   "p": "ProximitySensor",
+   "s": 2,
+   "m": {
+    "Steel": 200,
+    "Glass": 300
+   },
+   "n": "proximity sensor"
+  },
+  "BorgModuleAdvancedCleaning": {
+   "p": "BorgModuleAdvancedCleaning",
+   "s": 3,
+   "m": {
+    "Steel": 500,
+    "Glass": 500,
+    "Plastic": 250,
+    "Gold": 50
+   },
+   "n": "advanced cleaning cyborg module"
+  },
+  "BorgModuleAdvancedTool": {
+   "p": "BorgModuleAdvancedTool",
+   "s": 3,
+   "m": {
+    "Steel": 500,
+    "Glass": 500,
+    "Plastic": 250,
+    "Gold": 50
+   },
+   "n": "advanced tool cyborg module"
+  },
+  "BorgModuleAdvancedClowning": {
+   "p": "BorgModuleAdvancedClowning",
+   "s": 3,
+   "m": {
+    "Steel": 500,
+    "Glass": 500,
+    "Plastic": 250,
+    "Gold": 375
+   },
+   "n": "advanced clowning cyborg module"
+  },
+  "BorgModuleAdvancedTopical": {
+   "p": "BorgModuleAdvancedTopical",
+   "s": 3,
+   "m": {
+    "Steel": 500,
+    "Glass": 500,
+    "Plastic": 250,
+    "Gold": 50
+   },
+   "n": "advanced first aid cyborg module"
+  },
+  "BorgModuleAdvancedMining": {
+   "p": "BorgModuleAdvancedMining",
+   "s": 3,
+   "m": {
+    "Steel": 500,
+    "Glass": 500,
+    "Plastic": 250,
+    "Gold": 50
+   },
+   "n": "advanced mining cyborg module"
+  },
+  "RipleyHarness": {
+   "p": "RipleyHarness",
+   "s": 10,
+   "m": {
+    "Steel": 1500,
+    "Glass": 1200
+   },
+   "n": "ripley harness"
+  },
+  "RipleyLArm": {
+   "p": "RipleyLArm",
+   "s": 10,
+   "m": {
+    "Steel": 1000,
+    "Glass": 750
+   },
+   "n": "ripley left arm"
+  },
+  "RipleyRArm": {
+   "p": "RipleyRArm",
+   "s": 10,
+   "m": {
+    "Steel": 1000,
+    "Glass": 750
+   },
+   "n": "ripley right arm"
+  },
+  "RipleyLLeg": {
+   "p": "RipleyLLeg",
+   "s": 10,
+   "m": {
+    "Steel": 1000,
+    "Glass": 750
+   },
+   "n": "ripley left leg"
+  },
+  "RipleyRLeg": {
+   "p": "RipleyRLeg",
+   "s": 10,
+   "m": {
+    "Steel": 1000,
+    "Glass": 750
+   },
+   "n": "ripley right leg"
+  },
+  "HonkerHarness": {
+   "p": "HonkerHarness",
+   "s": 10,
+   "m": {
+    "Steel": 3000,
+    "Glass": 1200,
+    "Gold": 500
+   },
+   "n": "H.O.N.K. harness"
+  },
+  "HonkerHead": {
+   "p": "HonkerHead",
+   "s": 10,
+   "m": {
+    "Steel": 2000,
+    "Glass": 750,
+    "Gold": 250
+   },
+   "n": "H.O.N.K. head"
+  },
+  "HonkerLArm": {
+   "p": "HonkerLArm",
+   "s": 10,
+   "m": {
+    "Steel": 2000,
+    "Glass": 750,
+    "Gold": 250
+   },
+   "n": "H.O.N.K. left arm"
+  },
+  "HonkerRArm": {
+   "p": "HonkerRArm",
+   "s": 10,
+   "m": {
+    "Steel": 2000,
+    "Glass": 750,
+    "Gold": 250
+   },
+   "n": "H.O.N.K. right arm"
+  },
+  "HonkerLLeg": {
+   "p": "HonkerLLeg",
+   "s": 10,
+   "m": {
+    "Steel": 2000,
+    "Glass": 750,
+    "Gold": 250
+   },
+   "n": "H.O.N.K. left leg"
+  },
+  "HonkerRLeg": {
+   "p": "HonkerRLeg",
+   "s": 10,
+   "m": {
+    "Steel": 2000,
+    "Glass": 750,
+    "Gold": 250
+   },
+   "n": "H.O.N.K. right leg"
+  },
+  "HamtrHarness": {
+   "p": "HamtrHarness",
+   "s": 10,
+   "m": {
+    "Steel": 1200,
+    "Glass": 1000
+   },
+   "n": "HAMTR harness"
+  },
+  "HamtrLArm": {
+   "p": "HamtrLArm",
+   "s": 10,
+   "m": {
+    "Steel": 800,
+    "Glass": 600
+   },
+   "n": "HAMTR left arm"
+  },
+  "HamtrRArm": {
+   "p": "HamtrRArm",
+   "s": 10,
+   "m": {
+    "Steel": 800,
+    "Glass": 600
+   },
+   "n": "HAMTR right arm"
+  },
+  "HamtrLLeg": {
+   "p": "HamtrLLeg",
+   "s": 10,
+   "m": {
+    "Steel": 800,
+    "Glass": 600
+   },
+   "n": "HAMTR left leg"
+  },
+  "HamtrRLeg": {
+   "p": "HamtrRLeg",
+   "s": 10,
+   "m": {
+    "Steel": 800,
+    "Glass": 600
+   },
+   "n": "HAMTR right leg"
+  },
+  "VimHarness": {
+   "p": "VimHarness",
+   "s": 5,
+   "m": {
+    "Steel": 500,
+    "Glass": 200
+   },
+   "n": "vim harness"
+  },
+  "ClothingEyesHudSecurity": {
+   "p": "ClothingEyesHudSecurity",
+   "s": 2,
+   "m": {
+    "Steel": 300,
+    "Glass": 200
+   },
+   "n": "security hud"
+  },
+  "ForensicPad": {
+   "p": "ForensicPad",
+   "s": 4,
+   "m": {
+    "Plastic": 100
+   },
+   "n": "forensic pad"
+  },
+  "Handcuffs": {
+   "p": "Handcuffs",
+   "s": 2,
+   "m": {
+    "Steel": 300
+   },
+   "n": "handcuffs"
+  },
+  "TargetClown": {
+   "p": "TargetClown",
+   "s": 5,
+   "m": {
+    "Steel": 500
+   },
+   "fixed": 1,
+   "n": "clown target"
+  },
+  "TargetHuman": {
+   "p": "TargetHuman",
+   "s": 5,
+   "m": {
+    "Steel": 500
+   },
+   "fixed": 1,
+   "n": "human target"
+  },
+  "TargetSyndicate": {
+   "p": "TargetSyndicate",
+   "s": 5,
+   "m": {
+    "Steel": 500
+   },
+   "fixed": 1,
+   "n": "Undersigned target"
+  },
+  "Zipties": {
+   "p": "Zipties",
+   "s": 2,
+   "m": {
+    "Plastic": 200
+   },
+   "n": "zipties"
+  },
+  "SecurityBola": {
+   "p": "SecurityBola",
+   "s": 2,
+   "m": {
+    "Steel": 500
+   },
+   "n": "tactical bola"
+  },
+  "BoxShotgunPractice": {
+   "p": "BoxShotgunPractice",
+   "s": 5,
+   "m": {
+    "Steel": 80
+   },
+   "n": "ammunition box (.50 practice)"
+  },
+  "MagazineBoxLightRiflePractice": {
+   "p": "MagazineBoxLightRiflePractice",
+   "s": 5,
+   "m": {
+    "Steel": 300
+   },
+   "n": "ammunition box (.30 rifle practice)"
+  },
+  "MagazineBoxMagnumPractice": {
+   "p": "MagazineBoxMagnumPractice",
+   "s": 5,
+   "m": {
+    "Steel": 60
+   },
+   "n": "ammunition box (.45 magnum practice)"
+  },
+  "MagazineBoxPistolPractice": {
+   "p": "MagazineBoxPistolPractice",
+   "s": 5,
+   "m": {
+    "Steel": 300
+   },
+   "n": "ammunition box (.35 auto practice)"
+  },
+  "MagazineBoxRiflePractice": {
+   "p": "MagazineBoxRiflePractice",
+   "s": 5,
+   "m": {
+    "Steel": 250
+   },
+   "n": "ammunition box (.20 rifle practice)"
+  },
+  "WeaponDisablerPractice": {
+   "p": "WeaponDisablerPractice",
+   "s": 4,
+   "m": {
+    "Steel": 500,
+    "Glass": 100,
+    "Plastic": 200
+   },
+   "n": "practice disabler"
+  },
+  "WeaponLaserCarbinePractice": {
+   "p": "WeaponLaserCarbinePractice",
+   "s": 4,
+   "m": {
+    "Steel": 1800,
+    "Glass": 400,
+    "Plastic": 250
+   },
+   "n": "practice laser carbine"
+  },
+  "MagazineLightRiflePractice": {
+   "p": "MagazineLightRiflePractice",
+   "s": 5,
+   "m": {
+    "Steel": 205
+   },
+   "n": "magazine (.30 rifle practice)"
+  },
+  "MagazineRiflePractice": {
+   "p": "MagazineRiflePractice",
+   "s": 5,
+   "m": {
+    "Steel": 175
+   },
+   "n": "magazine (.20 rifle practice)"
+  },
+  "MagazinePistolPractice": {
+   "p": "MagazinePistolPractice",
+   "s": 5,
+   "m": {
+    "Steel": 85
+   },
+   "n": "pistol magazine (.35 auto practice)"
+  },
+  "SpeedLoaderMagnumPractice": {
+   "p": "SpeedLoaderMagnumPractice",
+   "s": 5,
+   "m": {
+    "Steel": 90
+   },
+   "n": "speed loader (.45 magnum practice)"
+  },
+  "MagazinePistolSubMachineGunPractice": {
+   "p": "MagazinePistolSubMachineGunPractice",
+   "s": 5,
+   "m": {
+    "Steel": 150
+   },
+   "n": "SMG magazine (.35 auto practice)"
+  },
+  "WeaponFlareGunSecurity": {
+   "p": "WeaponFlareGunSecurity",
+   "s": 6,
+   "m": {
+    "Plastic": 100,
+    "Steel": 400
+   },
+   "n": "security shell gun"
+  },
+  "BoxLethalshot": {
+   "p": "BoxLethalshot",
+   "s": 5,
+   "m": {
+    "Steel": 320
+   },
+   "n": "ammunition box (.50 pellet)"
+  },
+  "BoxShotgunSlug": {
+   "p": "BoxShotgunSlug",
+   "s": 5,
+   "m": {
+    "Steel": 240,
+    "Plastic": 160
+   },
+   "n": "ammunition box (.50 slug)"
+  },
+  "MagazineBoxLightRifle": {
+   "p": "MagazineBoxLightRifle",
+   "s": 5,
+   "m": {
+    "Steel": 900
+   },
+   "n": "ammunition box (.30 rifle)"
+  },
+  "MagazineBoxMagnum": {
+   "p": "MagazineBoxMagnum",
+   "s": 5,
+   "m": {
+    "Steel": 240
+   },
+   "n": "ammunition box (.45 magnum)"
+  },
+  "MagazineBoxPistol": {
+   "p": "MagazineBoxPistol",
+   "s": 5,
+   "m": {
+    "Steel": 600
+   },
+   "n": "ammunition box (.35 auto)"
+  },
+  "MagazineBoxRifle": {
+   "p": "MagazineBoxRifle",
+   "s": 5,
+   "m": {
+    "Steel": 750
+   },
+   "n": "ammunition box (.20 rifle)"
+  },
+  "MagazineLightRifle": {
+   "p": "MagazineLightRifle",
+   "s": 5,
+   "m": {
+    "Steel": 565
+   },
+   "n": "magazine (.30 rifle)"
+  },
+  "MagazineLightRifleEmpty": {
+   "p": "MagazineLightRifleEmpty",
+   "s": 1,
+   "m": {
+    "Steel": 25
+   },
+   "n": "magazine (.30 rifle any)"
+  },
+  "MagazinePistol": {
+   "p": "MagazinePistol",
+   "s": 5,
+   "m": {
+    "Steel": 145
+   },
+   "n": "pistol magazine (.35 auto)"
+  },
+  "MagazinePistolEmpty": {
+   "p": "MagazinePistolEmpty",
+   "s": 1,
+   "m": {
+    "Steel": 25
+   },
+   "n": "pistol magazine (.35 auto any)"
+  },
+  "MagazinePistolSubMachineGun": {
+   "p": "MagazinePistolSubMachineGun",
+   "s": 5,
+   "m": {
+    "Steel": 300
+   },
+   "n": "SMG magazine (.35 auto)"
+  },
+  "MagazinePistolSubMachineGunEmpty": {
+   "p": "MagazinePistolSubMachineGunEmpty",
+   "s": 1,
+   "m": {
+    "Steel": 30
+   },
+   "n": "SMG magazine (.35 auto any)"
+  },
+  "MagazinePistolSubMachineGunTopMounted": {
+   "p": "MagazinePistolSubMachineGunTopMounted",
+   "s": 5,
+   "m": {
+    "Steel": 300
+   },
+   "n": "WT550 magazine (.35 auto top-mounted)"
+  },
+  "MagazinePistolSubMachineGunTopMountedEmpty": {
+   "p": "MagazinePistolSubMachineGunTopMountedEmpty",
+   "s": 1,
+   "m": {
+    "Steel": 30
+   },
+   "n": "WT550 magazine (.35 auto top-mounted any)"
+  },
+  "MagazineRifle": {
+   "p": "MagazineRifle",
+   "s": 5,
+   "m": {
+    "Steel": 475
+   },
+   "n": "magazine (.20 rifle)"
+  },
+  "MagazineRifleEmpty": {
+   "p": "MagazineRifleEmpty",
+   "s": 1,
+   "m": {
+    "Steel": 25
+   },
+   "n": "magazine (.20 rifle any)"
+  },
+  "SpeedLoaderMagnum": {
+   "p": "SpeedLoaderMagnum",
+   "s": 5,
+   "m": {
+    "Steel": 190
+   },
+   "n": "speed loader (.45 magnum)"
+  },
+  "SpeedLoaderMagnumEmpty": {
+   "p": "SpeedLoaderMagnumEmpty",
+   "s": 1,
+   "m": {
+    "Steel": 50
+   },
+   "n": "speed loader (.45 magnum any)"
+  },
+  "Flash": {
+   "p": "Flash",
+   "s": 2,
+   "m": {
+    "Glass": 100,
+    "Plastic": 200,
+    "Steel": 100
+   },
+   "n": "flash"
+  },
+  "Stunbaton": {
+   "p": "Stunbaton",
+   "s": 2,
+   "m": {
+    "Steel": 300,
+    "Plastic": 300
+   },
+   "n": "stun baton"
+  },
+  "CombatKnife": {
+   "p": "CombatKnife",
+   "s": 2,
+   "m": {
+    "Steel": 250,
+    "Plastic": 100
+   },
+   "n": "combat knife"
+  },
+  "RiotShield": {
+   "p": "RiotShield",
+   "s": 4,
+   "m": {
+    "Steel": 400,
+    "Glass": 400
+   },
+   "n": "riot shield"
+  },
+  "ClothingBackpackElectropack": {
+   "p": "ClothingBackpackElectropack",
+   "s": 4,
+   "m": {
+    "Steel": 500,
+    "Plastic": 250,
+    "Cloth": 500
+   },
+   "n": "electropack"
+  },
+  "HoloprojectorSecurity": {
+   "p": "HoloprojectorSecurityEmpty",
+   "s": 2,
+   "m": {
+    "Steel": 300,
+    "Glass": 50,
+    "Plastic": 50
+   },
+   "n": "holobarrier projector"
+  },
+  "PortableRecharger": {
+   "p": "PortableRecharger",
+   "s": 15,
+   "m": {
+    "Steel": 2000,
+    "Uranium": 2000,
+    "Plastic": 1000,
+    "Plasma": 500,
+    "Glass": 500
+   },
+   "n": "portable recharger"
+  },
+  "PowerCageHigh": {
+   "p": "PowerCageHigh",
+   "s": 10,
+   "m": {
+    "Steel": 600,
+    "Glass": 800,
+    "Plastic": 400,
+    "Gold": 100
+   },
+   "n": "high-capacity power cage"
+  },
+  "PowerCageMedium": {
+   "p": "PowerCageMedium",
+   "s": 6,
+   "m": {
+    "Steel": 500,
+    "Glass": 500,
+    "Plastic": 250,
+    "Gold": 40
+   },
+   "n": "medium-capacity power cage"
+  },
+  "PowerCageSmall": {
+   "p": "PowerCageSmall",
+   "s": 3,
+   "m": {
+    "Steel": 200,
+    "Plastic": 100
+   },
+   "n": "small-capacity power cage"
+  },
+  "TelescopicShield": {
+   "p": "TelescopicShield",
+   "s": 4,
+   "m": {
+    "Steel": 300,
+    "Glass": 800
+   },
+   "n": "telescopic shield"
+  },
+  "CableDetStack1": {
+   "p": "CableDetStack1",
+   "s": 2,
+   "m": {
+    "Plastic": 50,
+    "Plasma": 25,
+    "Gold": 20
+   },
+   "n": "explosive cord"
+  },
+  "EmptyDetonator": {
+   "p": "EmptyDetonator",
+   "s": 3,
+   "m": {
+    "Steel": 100
+   },
+   "n": "detonator cap"
+  },
+  "ExplosivePayload": {
+   "p": "ExplosivePayload",
+   "s": 4,
+   "m": {
+    "Steel": 100,
+    "Plastic": 100,
+    "Glass": 50,
+    "Plasma": 50,
+    "Silver": 50
+   },
+   "n": "explosive payload"
+  },
+  "GrenadeFrag": {
+   "p": "GrenadeFrag",
+   "s": 3,
+   "m": {
+    "Steel": 450,
+    "Plastic": 100,
+    "Gold": 150
+   },
+   "n": "frag grenade round"
+  },
+  "GrenadeBlast": {
+   "p": "GrenadeBlast",
+   "s": 3,
+   "m": {
+    "Steel": 450,
+    "Plastic": 300,
+    "Gold": 150
+   },
+   "n": "blast grenade round"
+  },
+  "GrenadeEMP": {
+   "p": "GrenadeEMP",
+   "s": 3,
+   "m": {
+    "Steel": 150,
+    "Plastic": 100,
+    "Glass": 20
+   },
+   "n": "EMP grenade round"
+  },
+  "GrenadeFlash": {
+   "p": "GrenadeFlash",
+   "s": 3,
+   "m": {
+    "Steel": 150,
+    "Plastic": 100,
+    "Glass": 20
+   },
+   "n": "flash grenade round"
+  },
+  "MagazineGrenadeEmpty": {
+   "p": "MagazineGrenadeEmpty",
+   "s": 3,
+   "m": {
+    "Steel": 150,
+    "Plastic": 50
+   },
+   "n": "grenade cartridge"
+  },
+  "BoxBeanbag": {
+   "p": "BoxBeanbag",
+   "s": 5,
+   "m": {
+    "Steel": 160,
+    "Plastic": 240
+   },
+   "n": "ammunition box (.50 beanbag)"
+  },
+  "BoxShotgunIncendiary": {
+   "p": "BoxShotgunIncendiary",
+   "s": 5,
+   "m": {
+    "Steel": 80,
+    "Plastic": 320
+   },
+   "n": "ammunition box (.50 incendiary)"
+  },
+  "BoxShotgunUranium": {
+   "p": "BoxShotgunUranium",
+   "s": 5,
+   "m": {
+    "Plastic": 320,
+    "Uranium": 240
+   },
+   "n": "ammunition box (.50 uranium)"
+  },
+  "BoxShellTranquilizer": {
+   "p": "BoxShellTranquilizer",
+   "s": 5,
+   "m": {
+    "Plastic": 240,
+    "Steel": 160,
+    "Glass": 80,
+    "Plasma": 160,
+    "Silver": 80
+   },
+   "n": "ammunition box (.50 tranquilizer)"
+  },
+  "MagazineBoxLightRifleIncendiary": {
+   "p": "MagazineBoxLightRifleIncendiary",
+   "s": 5,
+   "m": {
+    "Plastic": 900
+   },
+   "n": "ammunition box (.30 rifle incendiary)"
+  },
+  "MagazineBoxLightRifleUranium": {
+   "p": "MagazineBoxLightRifleUranium",
+   "s": 5,
+   "m": {
+    "Plastic": 600,
+    "Uranium": 600
+   },
+   "n": "ammunition box (.30 rifle uranium)"
+  },
+  "MagazineBoxMagnumIncendiary": {
+   "p": "MagazineBoxMagnumIncendiary",
+   "s": 5,
+   "m": {
+    "Plastic": 240
+   },
+   "n": "ammunition box (.45 magnum incendiary)"
+  },
+  "MagazineBoxMagnumUranium": {
+   "p": "MagazineBoxMagnumUranium",
+   "s": 5,
+   "m": {
+    "Plastic": 240,
+    "Uranium": 180
+   },
+   "n": "ammunition box (.45 magnum uranium)"
+  },
+  "MagazineBoxPistolIncendiary": {
+   "p": "MagazineBoxPistolIncendiary",
+   "s": 5,
+   "m": {
+    "Plastic": 600
+   },
+   "n": "ammunition box (.35 auto incendiary)"
+  },
+  "MagazineBoxPistolUranium": {
+   "p": "MagazineBoxPistolUranium",
+   "s": 5,
+   "m": {
+    "Plastic": 300,
+    "Uranium": 600
+   },
+   "n": "ammunition box (.35 auto uranium)"
+  },
+  "MagazineBoxRifleIncendiary": {
+   "p": "MagazineBoxRifleIncendiary",
+   "s": 5,
+   "m": {
+    "Plastic": 750
+   },
+   "n": "ammunition box (.20 rifle incendiary)"
+  },
+  "MagazineBoxRifleUranium": {
+   "p": "MagazineBoxRifleUranium",
+   "s": 5,
+   "m": {
+    "Plastic": 500,
+    "Uranium": 500
+   },
+   "n": "ammunition box (.20 rifle uranium)"
+  },
+  "MagazineLightRifleIncendiary": {
+   "p": "MagazineLightRifleIncendiary",
+   "s": 5,
+   "m": {
+    "Steel": 25,
+    "Plastic": 540
+   },
+   "n": "magazine (.30 rifle incendiary)"
+  },
+  "MagazineLightRifleUranium": {
+   "p": "MagazineLightRifleUranium",
+   "s": 5,
+   "m": {
+    "Steel": 25,
+    "Plastic": 360,
+    "Uranium": 360
+   },
+   "n": "magazine (.30 rifle uranium)"
+  },
+  "MagazinePistolIncendiary": {
+   "p": "MagazinePistolIncendiary",
+   "s": 5,
+   "m": {
+    "Steel": 25,
+    "Plastic": 120
+   },
+   "n": "pistol magazine (.35 auto incendiary)"
+  },
+  "MagazinePistolUranium": {
+   "p": "MagazinePistolUranium",
+   "s": 5,
+   "m": {
+    "Steel": 25,
+    "Plastic": 65,
+    "Uranium": 120
+   },
+   "n": "pistol magazine (.35 auto uranium)"
+  },
+  "MagazinePistolSubMachineGunIncendiary": {
+   "p": "MagazinePistolSubMachineGunIncendiary",
+   "s": 5,
+   "m": {
+    "Steel": 25,
+    "Plastic": 275
+   },
+   "n": "SMG magazine (.35 auto incendiary)"
+  },
+  "MagazinePistolSubMachineGunUranium": {
+   "p": "MagazinePistolSubMachineGunUranium",
+   "s": 5,
+   "m": {
+    "Steel": 25,
+    "Plastic": 250,
+    "Uranium": 250
+   },
+   "n": "SMG magazine (.35 auto uranium)"
+  },
+  "MagazineRifleIncendiary": {
+   "p": "MagazineRifleIncendiary",
+   "s": 5,
+   "m": {
+    "Steel": 25,
+    "Plastic": 450
+   },
+   "n": "magazine (.20 rifle incendiary)"
+  },
+  "MagazineRifleUranium": {
+   "p": "MagazineRifleUranium",
+   "s": 5,
+   "m": {
+    "Steel": 25,
+    "Plastic": 300,
+    "Uranium": 300
+   },
+   "n": "magazine (.20 rifle uranium)"
+  },
+  "SpeedLoaderMagnumIncendiary": {
+   "p": "SpeedLoaderMagnumIncendiary",
+   "s": 5,
+   "m": {
+    "Steel": 50,
+    "Plastic": 150
+   },
+   "n": "speed loader (.45 magnum incendiary)"
+  },
+  "SpeedLoaderMagnumUranium": {
+   "p": "SpeedLoaderMagnumUranium",
+   "s": 5,
+   "m": {
+    "Steel": 50,
+    "Plastic": 150,
+    "Uranium": 110
+   },
+   "n": "speed loader (.45 magnum uranium)"
+  },
+  "Truncheon": {
+   "p": "Truncheon",
+   "s": 2,
+   "m": {
+    "Steel": 300,
+    "Plastic": 300
+   },
+   "n": "truncheon"
+  },
+  "WeaponAdvancedLaser": {
+   "p": "WeaponAdvancedLaser",
+   "s": 5,
+   "m": {
+    "Steel": 1500,
+    "Glass": 1000,
+    "Gold": 500,
+    "Uranium": 300
+   },
+   "n": "advanced laser pistol"
+  },
+  "WeaponLaserCannon": {
+   "p": "WeaponLaserCannon",
+   "s": 5,
+   "m": {
+    "Steel": 1250,
+    "Plastic": 750,
+    "Gold": 350
+   },
+   "n": "laser cannon"
+  },
+  "WeaponLaserCarbine": {
+   "p": "WeaponLaserCarbine",
+   "s": 5,
+   "m": {
+    "Steel": 2000,
+    "Glass": 800,
+    "Plastic": 500
+   },
+   "n": "laser carbine"
+  },
+  "WeaponXrayCannon": {
+   "p": "WeaponXrayCannon",
+   "s": 5,
+   "m": {
+    "Steel": 1500,
+    "Glass": 500,
+    "Plastic": 250,
+    "Gold": 250
+   },
+   "n": "x-ray cannon"
+  },
+  "WeaponTemperatureGun": {
+   "p": "WeaponTemperatureGun",
+   "s": 5,
+   "m": {
+    "Steel": 2000,
+    "Glass": 500,
+    "Plastic": 500,
+    "Gold": 500
+   },
+   "n": "temperature gun"
+  },
+  "WeaponDisabler": {
+   "p": "WeaponDisabler",
+   "s": 6,
+   "m": {
+    "Steel": 300,
+    "Glass": 200,
+    "Plastic": 200
+   },
+   "n": "disabler"
+  },
+  "WeaponDisablerSMG": {
+   "p": "WeaponDisablerSMG",
+   "s": 6,
+   "m": {
+    "Steel": 1000,
+    "Glass": 500,
+    "Plastic": 500
+   },
+   "n": "disabler SMG"
+  },
+  "Brutepack": {
+   "p": "Brutepack1",
+   "s": 1,
+   "m": {
+    "Steel": 25,
+    "Plastic": 25
+   },
+   "n": "bruise pack"
+  },
+  "Ointment": {
+   "p": "Ointment1",
+   "s": 1,
+   "m": {
+    "Glass": 25,
+    "Plastic": 25
+   },
+   "n": "ointment"
+  },
+  "Gauze": {
+   "p": "Gauze1",
+   "s": 1,
+   "m": {
+    "Cloth": 100
+   },
+   "n": "roll of gauze"
+  },
+  "Implanter": {
+   "p": "Implanter",
+   "s": 1,
+   "m": {
+    "Glass": 500,
+    "Steel": 500
+   },
+   "n": "implant extractor"
+  },
+  "Defibrillator": {
+   "p": "DefibrillatorEmpty",
+   "s": 2,
+   "m": {
+    "Steel": 300
+   },
+   "n": "defibrillator"
+  },
+  "HandheldHealthAnalyzer": {
+   "p": "HandheldHealthAnalyzer",
+   "s": 4,
+   "m": {
+    "Glass": 500,
+    "Steel": 500
+   },
+   "n": "health analyzer"
+  },
+  "DiseaseSwab": {
+   "p": "DiseaseSwab",
+   "s": 1,
+   "m": {
+    "Cloth": 20,
+    "Plastic": 20
+   },
+   "n": "sterile swab"
+  },
+  "BodyBag": {
+   "p": "BodyBagFolded",
+   "s": 2,
+   "m": {
+    "Plastic": 300
+   },
+   "n": "body bag"
+  },
+  "WhiteCane": {
+   "p": "WhiteCane",
+   "s": 2,
+   "m": {
+    "Steel": 100,
+    "Plastic": 100
+   },
+   "n": "white cane"
+  },
+  "OffsetCane": {
+   "p": "OffsetCane",
+   "s": 2,
+   "m": {
+    "Steel": 100,
+    "Plastic": 100
+   },
+   "n": "standard offset cane"
+  },
+  "OffsetCaneWood": {
+   "p": "OffsetCaneWood",
+   "s": 2,
+   "m": {
+    "Steel": 100,
+    "Wood": 100
+   },
+   "n": "wooden offset cane"
+  },
+  "JetInjector": {
+   "p": "JetInjector",
+   "s": 5,
+   "m": {
+    "Steel": 500,
+    "Glass": 500,
+    "Plastic": 250,
+    "Silver": 250
+   },
+   "n": "jet injector"
+  },
+  "VehicleWheelchairFolded": {
+   "p": "VehicleWheelchairFolded",
+   "s": 1,
+   "m": {
+    "Steel": 500,
+    "Plastic": 300
+   },
+   "n": "wheelchair"
+  },
+  "ClothingHandsGlovesLatex": {
+   "p": "ClothingHandsGlovesLatex",
+   "s": 2,
+   "m": {
+    "Plastic": 300
+   },
+   "n": "latex gloves"
+  },
+  "ClothingHandsGlovesNitrile": {
+   "p": "ClothingHandsGlovesNitrile",
+   "s": 2,
+   "m": {
+    "Plastic": 100,
+    "Durathread": 200
+   },
+   "n": "nitrile gloves"
+  },
+  "ClothingMaskSterile": {
+   "p": "ClothingMaskSterile",
+   "s": 2,
+   "m": {
+    "Plastic": 50
+   },
+   "n": "sterile mask"
+  },
+  "Medkit": {
+   "p": "Medkit",
+   "s": 2,
+   "m": {
+    "Plastic": 300
+   },
+   "n": "first aid kit"
+  },
+  "MedkitBurn": {
+   "p": "MedkitBurn",
+   "s": 2,
+   "m": {
+    "Plastic": 300
+   },
+   "n": "burn treatment kit"
+  },
+  "MedkitToxin": {
+   "p": "MedkitToxin",
+   "s": 2,
+   "m": {
+    "Plastic": 300
+   },
+   "n": "toxin treatment kit"
+  },
+  "MedkitO2": {
+   "p": "MedkitO2",
+   "s": 2,
+   "m": {
+    "Plastic": 300
+   },
+   "n": "oxygen deprivation treatment kit"
+  },
+  "MedkitBrute": {
+   "p": "MedkitBrute",
+   "s": 2,
+   "m": {
+    "Plastic": 300
+   },
+   "n": "brute trauma treatment kit"
+  },
+  "MedkitAdvanced": {
+   "p": "MedkitAdvanced",
+   "s": 2,
+   "m": {
+    "Plastic": 300
+   },
+   "n": "advanced first aid kit"
+  },
+  "MedkitRadiation": {
+   "p": "MedkitRadiation",
+   "s": 2,
+   "m": {
+    "Plastic": 300
+   },
+   "n": "radiation treatment kit"
+  },
+  "MedkitCombat": {
+   "p": "MedkitCombat",
+   "s": 2,
+   "m": {
+    "Plastic": 300
+   },
+   "n": "combat medical kit"
+  },
+  "SheetSteel": {
+   "p": "SheetSteel1",
+   "s": 0,
+   "m": {
+    "RawIron": 100,
+    "Coal": 30
+   },
+   "n": "steel"
+  },
+  "SheetGlass1": {
+   "p": "SheetGlass1",
+   "s": 0,
+   "m": {
+    "RawQuartz": 100
+   },
+   "n": "glass"
+  },
+  "SheetPlasma1": {
+   "p": "SheetPlasma1",
+   "s": 0,
+   "m": {
+    "RawPlasma": 100
+   },
+   "n": "plasma"
+  },
+  "SheetUranium1": {
+   "p": "SheetUranium1",
+   "s": 0,
+   "m": {
+    "RawUranium": 100
+   },
+   "n": "uranium"
+  },
+  "IngotGold1": {
+   "p": "IngotGold1",
+   "s": 0,
+   "m": {
+    "RawGold": 100
+   },
+   "n": "gold bar"
+  },
+  "IngotSilver1": {
+   "p": "IngotSilver1",
+   "s": 0,
+   "m": {
+    "RawSilver": 100
+   },
+   "n": "silver bar"
+  },
+  "MaterialBananium1": {
+   "p": "MaterialBananium1",
+   "s": 0,
+   "m": {
+    "RawBananium": 100
+   },
+   "n": "bananium"
+  },
+  "MaterialDiamond": {
+   "p": "MaterialDiamond1",
+   "s": 0,
+   "m": {
+    "RawDiamond": 100
+   },
+   "n": "refined diamond"
+  },
+  "SheetRGlassRaw": {
+   "p": "SheetRGlass1",
+   "s": 0,
+   "m": {
+    "RawQuartz": 100,
+    "RawIron": 50,
+    "Coal": 15
+   },
+   "n": "reinforced glass"
+  },
+  "SheetPGlass1": {
+   "p": "SheetPGlass1",
+   "s": 0,
+   "m": {
+    "RawQuartz": 100,
+    "RawPlasma": 100
+   },
+   "n": "plasma glass"
+  },
+  "SheetRPGlass1": {
+   "p": "SheetRPGlass1",
+   "s": 0,
+   "m": {
+    "RawQuartz": 100,
+    "RawPlasma": 100,
+    "RawIron": 50,
+    "Coal": 15
+   },
+   "n": "reinforced plasma glass"
+  }
+ },
+ "packs": {
+  "ToolsStatic": [
+   "VoiceSensor",
+   "Wirecutter",
+   "Screwdriver",
+   "Welder",
+   "Wrench",
+   "CrowbarGreen",
+   "Multitool",
+   "NetworkConfigurator",
+   "Signaller",
+   "SprayPainter",
+   "SprayPainterAmmo",
+   "FlashlightLantern",
+   "HandheldGPSBasic",
+   "TRayScanner",
+   "UtilityBelt",
+   "ClothingOuterVestTank",
+   "HandheldStationMap",
+   "ClothingHeadHatWelding",
+   "ClothingHeadHatCone",
+   "Binoculars"
+  ],
+  "PartsStatic": [
+   "Igniter",
+   "ModularReceiver",
+   "MicroManipulatorStockPart",
+   "ConveyorBeltAssembly"
+  ],
+  "AtmosStatic": [
+   "AirTank",
+   "GasAnalyzer"
+  ],
+  "CablesStatic": [
+   "CableStack",
+   "CableMVStack",
+   "CableHVStack"
+  ],
+  "PaperworkStatic": [
+   "BoxFolderClipboardEmpty",
+   "BoxFolderPlasticClipboardEmpty"
+  ],
+  "TowelsStatic": [
+   "TowelColorWhite"
+  ],
+  "CargoStatic": [
+   "AppraisalTool",
+   "Pickaxe",
+   "UtilityKnife"
+  ],
+  "MaterialsStatic": [
+   "SheetRGlass",
+   "MaterialDurathread"
+  ],
+  "BasicChemistryStatic": [
+   "Beaker",
+   "LargeBeaker",
+   "Syringe",
+   "PillCanister",
+   "HandLabeler",
+   "ChemistryEmptyVial",
+   "ChemistryEmptyVialSmall",
+   "Dropper",
+   "CandyBowl"
+  ],
+  "RollerBedsStatic": [
+   "RollerBedSpawnFolded",
+   "CheapRollerBedSpawnFolded",
+   "EmergencyRollerBedSpawnFolded"
+  ],
+  "LightsStatic": [
+   "LightTube",
+   "LedLightTube",
+   "SodiumLightTube",
+   "ExteriorLightTube",
+   "LightBulb",
+   "LedLightBulb",
+   "DimLightBulb",
+   "WarmLightBulb"
+  ],
+  "ServiceStatic": [
+   "Bucket",
+   "Ashtray",
+   "DrinkBottlePlasticSmall",
+   "DrinkMug",
+   "DrinkMugMetal",
+   "DrinkGlass",
+   "DrinkShotGlass",
+   "DrinkGlassCoupeShaped",
+   "CustomDrinkJug",
+   "FoodPlate",
+   "FoodPlateSmall",
+   "FoodPlatePlastic",
+   "FoodPlateSmallPlastic",
+   "FoodBowlBig",
+   "FoodPlateTin",
+   "FoodPlateMuffinTin",
+   "FoodKebabSkewer",
+   "SprayBottle",
+   "TrashBag",
+   "LightReplacer",
+   "MopItem",
+   "Holoprojector",
+   "WetFloorSign",
+   "WireBrush"
+  ],
+  "PowerCellsStatic": [
+   "PowerCellSmall",
+   "PowerCellMedium"
+  ],
+  "ElectronicsStatic": [
+   "IntercomElectronics",
+   "FirelockElectronics",
+   "DoorElectronics",
+   "AirAlarmElectronics",
+   "StationMapElectronics",
+   "FireAlarmElectronics",
+   "MailingUnitElectronics",
+   "SignalTimerElectronics",
+   "APCElectronics",
+   "SMESMachineCircuitboard",
+   "SubstationMachineCircuitboard",
+   "WallmountSubstationElectronics",
+   "CellRechargerCircuitboard",
+   "WeaponCapacitorRechargerCircuitboard",
+   "FreezerElectronics"
+  ],
+  "HydroponicsStatic": [
+   "HydroponicsToolMiniHoe",
+   "HydroponicsToolScythe",
+   "HydroponicsToolHatchet",
+   "HydroponicsToolSpade",
+   "HydroponicsToolClippers",
+   "PlantAnalyzer"
+  ],
+  "ChemistryStatic": [
+   "Jug",
+   "ChemistryEmptyBottle01",
+   "ClothingEyesGlassesChemical"
+  ],
+  "SurgeryStatic": [
+   "Scalpel",
+   "Retractor",
+   "Cautery",
+   "Drill",
+   "Saw",
+   "Hemostat"
+  ],
+  "AdvancedTools": [
+   "PowerDrill",
+   "WelderExperimental",
+   "JawsOfLife",
+   "Fulton",
+   "FultonBeacon"
+  ],
+  "ScienceEquipment": [
+   "AnomalyScanner",
+   "NodeScanner",
+   "AnomalyLocator",
+   "AnomalyLocatorWide",
+   "HoloprojectorField",
+   "SignallerAdvanced",
+   "DeviceQuantumSpinInverter",
+   "DeviceDesynchronizer",
+   "ClothingBackpackHarmpack",
+   "TeleporterChipBlank"
+  ],
+  "ScienceExplosives": [
+   "ChemicalPayload",
+   "FlashPayload",
+   "TimerTrigger",
+   "SignalTrigger",
+   "VoiceTrigger"
+  ],
+  "ScienceClothing": [
+   "ClothingShoesBootsMagSci",
+   "ClothingShoesBootsMoon",
+   "ClothingShoesBootsSpeed",
+   "ClothingShoesBootsJump",
+   "ClothingBackpackHolding",
+   "ClothingBackpackSatchelHolding",
+   "ClothingBackpackDuffelHolding"
+  ],
+  "PowerCells": [
+   "PowerCellMicroreactor",
+   "PowerCellHigh",
+   "PowerCellHyper"
+  ],
+  "ScienceWeapons": [
+   "WeaponPistolCHIMP",
+   "WeaponForceGun",
+   "WeaponProtoKineticAccelerator",
+   "PKAUpgradeDamage",
+   "PKAUpgradeRange",
+   "PKAUpgradeFireRate",
+   "WeaponTetherGun",
+   "WeaponGauntletGorilla"
+  ],
+  "Mining": [
+   "MiningDrill",
+   "MiningDrillDiamond",
+   "MineralScannerEmpty",
+   "AdvancedMineralScannerEmpty",
+   "OreBagOfHolding"
+  ],
+  "AtmosTools": [
+   "HolofanProjector"
+  ],
+  "EngineeringWeapons": [
+   "WeaponParticleDecelerator"
+  ],
+  "Chemistry": [
+   "ChemicalPayload",
+   "CryostasisBeaker",
+   "SyringeCryostasis",
+   "BluespaceBeaker",
+   "SyringeBluespace",
+   "LauncherSyringe",
+   "MiniSyringe",
+   "AdvancedJetInjector"
+  ],
+  "Janitor": [
+   "AdvMopItem",
+   "WeaponSprayNozzle",
+   "ClothingBackpackWaterTank",
+   "MegaSprayBottle",
+   "TrashBagHolding",
+   "BoxLighttube",
+   "BoxExteriorLighttube",
+   "BoxLedLighttube",
+   "BoxSodiumLighttube",
+   "BoxLightbulb",
+   "BoxDimLightbulb",
+   "BoxWarmLightbulb",
+   "BoxLedLightbulb",
+   "BoxLightMixed",
+   "BoxLedLightMixed"
+  ],
+  "Instruments": [
+   "PushHorn"
+  ],
+  "Equipment": [
+   "ClothingMaskWeldingGas",
+   "SignallerAdvanced"
+  ],
+  "ScienceBoardsStatic": [
+   "ProtolatheMachineCircuitboard",
+   "AutolatheMachineCircuitboard",
+   "CircuitImprinterMachineCircuitboard",
+   "CutterMachineCircuitboard",
+   "BorgChargerCircuitboard"
+  ],
+  "ServiceBoardsStatic": [
+   "BiogeneratorMachineCircuitboard",
+   "UniformPrinterMachineCircuitboard",
+   "MicrowaveMachineCircuitboard",
+   "ReagentGrinderMachineCircuitboard",
+   "ElectricGrillMachineCircuitboard",
+   "BoozeDispenserMachineCircuitboard",
+   "SodaDispenserMachineCircuitboard",
+   "SmartFridgeCircuitboard"
+  ],
+  "CargoBoardsStatic": [
+   "OreProcessorMachineCircuitboard",
+   "SalvageMagnetMachineCircuitboard"
+  ],
+  "MedicalBoardsStatic": [
+   "ElectrolysisUnitMachineCircuitboard",
+   "CentrifugeMachineCircuitboard",
+   "ChemDispenserMachineCircuitboard",
+   "ChemMasterMachineCircuitboard",
+   "CondenserMachineCircuitBoard",
+   "HotplateMachineCircuitboard"
+  ],
+  "EngineeringBoardsStatic": [
+   "SpaceHeaterMachineCircuitBoard"
+  ],
+  "EngineeringBoards": [
+   "ThermomachineFreezerMachineCircuitBoard",
+   "HellfireFreezerMachineCircuitBoard",
+   "PortableScrubberMachineCircuitBoard",
+   "SolarControlComputerCircuitboard",
+   "SolarTrackerElectronics",
+   "GasRecyclerMachineCircuitboard",
+   "PortableGeneratorPacmanMachineCircuitboard",
+   "PortableGeneratorSuperPacmanMachineCircuitboard",
+   "PortableGeneratorJrPacmanMachineCircuitboard",
+   "EmitterCircuitboard",
+   "TelecomServerCircuitboard",
+   "SMESAdvancedMachineCircuitboard",
+   "HolopadMachineCircuitboard"
+  ],
+  "CargoBoards": [
+   "OreProcessorIndustrialMachineCircuitboard",
+   "CargoTelepadMachineCircuitboard"
+  ],
+  "MedicalBoards": [
+   "StasisBedMachineCircuitboard",
+   "CryoPodMachineCircuitboard",
+   "BiomassReclaimerMachineCircuitboard"
+  ],
+  "ServiceBoards": [
+   "BiofabricatorMachineCircuitboard",
+   "FatExtractorMachineCircuitboard",
+   "HydroponicsTrayMachineCircuitboard",
+   "SeedExtractorMachineCircuitboard",
+   "MassMediaCircuitboard",
+   "ReagentGrinderIndustrialMachineCircuitboard",
+   "JukeboxCircuitBoard"
+  ],
+  "ScienceBoards": [
+   "TurboItemRechargerCircuitboard",
+   "AutolatheHyperConvectionMachineCircuitboard",
+   "ProtolatheHyperConvectionMachineCircuitboard",
+   "CircuitImprinterHyperConvectionMachineCircuitboard",
+   "TechDiskComputerCircuitboard",
+   "FlatpackerMachineCircuitboard",
+   "SheetifierMachineCircuitboard",
+   "PowerCageRechargerCircuitboard",
+   "AnalysisComputerCircuitboard",
+   "AnomalyVesselCircuitboard",
+   "AnomalyVesselExperimentalCircuitboard",
+   "AnomalySynchronizerCircuitboard",
+   "APECircuitboard",
+   "ArtifactAnalyzerMachineCircuitboard",
+   "ArtifactCrusherMachineCircuitboard",
+   "StationTeleportersControlCircuitboard",
+   "StationTeleporterMachineCircuitboard"
+  ],
+  "CameraBoards": [
+   "SurveillanceCameraRouterCircuitboard",
+   "SurveillanceCameraMonitorCircuitboard",
+   "SurveillanceWirelessCameraMonitorCircuitboard",
+   "SurveillanceCameraWirelessRouterCircuitboard",
+   "ComputerTelevisionCircuitboard",
+   "SurveillanceWirelessCameraMovableCircuitboard",
+   "SurveillanceWirelessCameraAnchoredCircuitboard"
+  ],
+  "MechBoards": [
+   "RipleyCentralElectronics",
+   "RipleyPeripheralsElectronics",
+   "HonkerCentralElectronics",
+   "HonkerPeripheralsElectronics",
+   "HonkerTargetingElectronics",
+   "HamtrCentralElectronics",
+   "HamtrPeripheralsElectronics"
+  ],
+  "ShuttleBoards": [
+   "MiniGravityGeneratorCircuitboard"
+  ],
+  "RoboticsStatic": [
+   "MMI",
+   "PositronicBrain",
+   "SciFlash",
+   "CyborgEndoskeleton"
+  ],
+  "BorgModulesStatic": [
+   "BorgModuleArtistry",
+   "BorgModuleCable",
+   "BorgModuleFireExtinguisher",
+   "BorgModuleInflatable",
+   "BorgModuleMusique",
+   "BorgModuleTool"
+  ],
+  "BorgLimbsStatic": [
+   "LeftArmBorg",
+   "RightArmBorg",
+   "LeftLegBorg",
+   "RightLegBorg",
+   "LightHeadBorg",
+   "TorsoBorg"
+  ],
+  "Robotics": [
+   "ProximitySensor"
+  ],
+  "BorgModules": [
+   "BorgModuleAdvancedCleaning",
+   "BorgModuleAdvancedTool",
+   "BorgModuleAdvancedClowning",
+   "BorgModuleAdvancedTopical",
+   "BorgModuleAdvancedMining"
+  ],
+  "MechParts": [
+   "RipleyHarness",
+   "RipleyLArm",
+   "RipleyRArm",
+   "RipleyLLeg",
+   "RipleyRLeg",
+   "HonkerHarness",
+   "HonkerHead",
+   "HonkerLArm",
+   "HonkerRArm",
+   "HonkerLLeg",
+   "HonkerRLeg",
+   "HamtrHarness",
+   "HamtrLArm",
+   "HamtrRArm",
+   "HamtrLLeg",
+   "HamtrRLeg",
+   "VimHarness"
+  ],
+  "MechEquipment": [],
+  "SecurityEquipmentStatic": [
+   "ClothingEyesHudSecurity",
+   "ForensicPad",
+   "Handcuffs",
+   "TargetClown",
+   "TargetHuman",
+   "TargetSyndicate",
+   "Zipties",
+   "SecurityBola"
+  ],
+  "SecurityPracticeStatic": [
+   "BoxShotgunPractice",
+   "MagazineBoxLightRiflePractice",
+   "MagazineBoxMagnumPractice",
+   "MagazineBoxPistolPractice",
+   "MagazineBoxRiflePractice",
+   "WeaponDisablerPractice",
+   "WeaponLaserCarbinePractice",
+   "MagazineLightRiflePractice",
+   "MagazineRiflePractice",
+   "MagazinePistolPractice",
+   "SpeedLoaderMagnumPractice",
+   "MagazinePistolSubMachineGunPractice",
+   "WeaponFlareGunSecurity"
+  ],
+  "SecurityAmmoStatic": [
+   "BoxLethalshot",
+   "BoxShotgunSlug",
+   "MagazineBoxLightRifle",
+   "MagazineBoxMagnum",
+   "MagazineBoxPistol",
+   "MagazineBoxRifle",
+   "MagazineLightRifle",
+   "MagazineLightRifleEmpty",
+   "MagazinePistol",
+   "MagazinePistolEmpty",
+   "MagazinePistolSubMachineGun",
+   "MagazinePistolSubMachineGunEmpty",
+   "MagazinePistolSubMachineGunTopMounted",
+   "MagazinePistolSubMachineGunTopMountedEmpty",
+   "MagazineRifle",
+   "MagazineRifleEmpty",
+   "SpeedLoaderMagnum",
+   "SpeedLoaderMagnumEmpty"
+  ],
+  "SecurityWeaponsStatic": [
+   "Flash",
+   "Stunbaton",
+   "CombatKnife",
+   "RiotShield"
+  ],
+  "SalvageSecurityBoards": [],
+  "SalvageSecurityWeapons": [
+   "WeaponProtoKineticAccelerator",
+   "PKAUpgradeDamage",
+   "PKAUpgradeRange",
+   "PKAUpgradeFireRate"
+  ],
+  "SecurityEquipment": [
+   "ClothingBackpackElectropack",
+   "HoloprojectorSecurity",
+   "PortableRecharger",
+   "PowerCageHigh",
+   "PowerCageMedium",
+   "PowerCageSmall",
+   "TelescopicShield",
+   "ClothingBackpackHarmpack"
+  ],
+  "SecurityBoards": [],
+  "SecurityExplosives": [
+   "CableDetStack1",
+   "EmptyDetonator",
+   "ExplosivePayload",
+   "GrenadeFrag",
+   "GrenadeBlast",
+   "GrenadeEMP",
+   "GrenadeFlash",
+   "MagazineGrenadeEmpty"
+  ],
+  "SecurityAmmo": [
+   "BoxBeanbag",
+   "BoxShotgunIncendiary",
+   "BoxShotgunUranium",
+   "BoxShellTranquilizer",
+   "MagazineBoxLightRifleIncendiary",
+   "MagazineBoxLightRifleUranium",
+   "MagazineBoxMagnumIncendiary",
+   "MagazineBoxMagnumUranium",
+   "MagazineBoxPistolIncendiary",
+   "MagazineBoxPistolUranium",
+   "MagazineBoxRifleIncendiary",
+   "MagazineBoxRifleUranium",
+   "MagazineLightRifleIncendiary",
+   "MagazineLightRifleUranium",
+   "MagazinePistolIncendiary",
+   "MagazinePistolUranium",
+   "MagazinePistolSubMachineGunIncendiary",
+   "MagazinePistolSubMachineGunUranium",
+   "MagazineRifleIncendiary",
+   "MagazineRifleUranium",
+   "SpeedLoaderMagnumIncendiary",
+   "SpeedLoaderMagnumUranium"
+  ],
+  "SecurityWeapons": [
+   "Truncheon",
+   "WeaponAdvancedLaser",
+   "WeaponLaserCannon",
+   "WeaponLaserCarbine",
+   "WeaponXrayCannon",
+   "WeaponTemperatureGun"
+  ],
+  "SecurityDisablers": [
+   "WeaponDisabler",
+   "WeaponDisablerSMG"
+  ],
+  "TopicalsStatic": [
+   "Brutepack",
+   "Ointment",
+   "Gauze"
+  ],
+  "MedicalStatic": [
+   "Implanter",
+   "Defibrillator",
+   "HandheldHealthAnalyzer",
+   "DiseaseSwab",
+   "BodyBag",
+   "WhiteCane",
+   "OffsetCane",
+   "OffsetCaneWood",
+   "JetInjector",
+   "VehicleWheelchairFolded"
+  ],
+  "MedicalClothingStatic": [
+   "ClothingHandsGlovesLatex",
+   "ClothingHandsGlovesNitrile",
+   "ClothingMaskSterile"
+  ],
+  "EmptyMedkitsStatic": [
+   "Medkit",
+   "MedkitBurn",
+   "MedkitToxin",
+   "MedkitO2",
+   "MedkitBrute",
+   "MedkitAdvanced",
+   "MedkitRadiation",
+   "MedkitCombat"
+  ],
+  "OreSmelting": [
+   "SheetSteel",
+   "SheetGlass1",
+   "SheetPlasma1",
+   "SheetUranium1",
+   "IngotGold1",
+   "IngotSilver1",
+   "MaterialBananium1",
+   "MaterialDiamond"
+  ],
+  "RGlassSmelting": [
+   "SheetRGlassRaw",
+   "SheetPGlass1",
+   "SheetRPGlass1"
+  ]
+ },
+ "techs": [
+  {
+   "id": "SalvageWeapons",
+   "name": "Salvage Weapons",
+   "disc": "Arsenal",
+   "tier": 1,
+   "cost": 5000,
+   "gives": [
+    "WeaponProtoKineticAccelerator"
+   ],
+   "needs": []
+  },
+  {
+   "id": "DraconicMunitions",
+   "name": "Draconic Munitions",
+   "disc": "Arsenal",
+   "tier": 1,
+   "cost": 10000,
+   "gives": [
+    "BoxShotgunIncendiary",
+    "MagazineRifleIncendiary",
+    "MagazinePistolIncendiary",
+    "MagazinePistolSubMachineGunIncendiary",
+    "MagazineLightRifleIncendiary",
+    "SpeedLoaderMagnumIncendiary",
+    "MagazineBoxPistolIncendiary",
+    "MagazineBoxMagnumIncendiary",
+    "MagazineBoxLightRifleIncendiary",
+    "MagazineBoxRifleIncendiary"
+   ],
+   "needs": []
+  },
+  {
+   "id": "WeaponizedLaserManipulation",
+   "name": "Weaponized Laser Manipulation",
+   "disc": "Arsenal",
+   "tier": 1,
+   "cost": 7500,
+   "gives": [
+    "WeaponLaserCarbine"
+   ],
+   "needs": []
+  },
+  {
+   "id": "NonlethalAmmunition",
+   "name": "Nonlethal Ammunition",
+   "disc": "Arsenal",
+   "tier": 1,
+   "cost": 5000,
+   "gives": [
+    "BoxShellTranquilizer",
+    "BoxBeanbag",
+    "WeaponDisabler",
+    "WeaponDisablerSMG"
+   ],
+   "needs": []
+  },
+  {
+   "id": "UraniumMunitions",
+   "name": "Uranium Munitions",
+   "disc": "Arsenal",
+   "tier": 1,
+   "cost": 7500,
+   "gives": [
+    "MagazineRifleUranium",
+    "MagazinePistolUranium",
+    "MagazinePistolSubMachineGunUranium",
+    "MagazineLightRifleUranium",
+    "SpeedLoaderMagnumUranium",
+    "MagazineBoxPistolUranium",
+    "MagazineBoxMagnumUranium",
+    "MagazineBoxLightRifleUranium",
+    "MagazineBoxRifleUranium",
+    "BoxShotgunUranium"
+   ],
+   "needs": []
+  },
+  {
+   "id": "ExplosiveTechnology",
+   "name": "Explosive Technology",
+   "disc": "Arsenal",
+   "tier": 1,
+   "cost": 10000,
+   "gives": [
+    "SignallerAdvanced",
+    "SignalTrigger",
+    "VoiceTrigger",
+    "TimerTrigger",
+    "FlashPayload",
+    "ExplosivePayload",
+    "ChemicalPayload",
+    "CableDetStack1",
+    "EmptyDetonator"
+   ],
+   "needs": []
+  },
+  {
+   "id": "SpecialMeans",
+   "name": "Special Means",
+   "disc": "Arsenal",
+   "tier": 1,
+   "cost": 5000,
+   "gives": [
+    "ClothingBackpackElectropack"
+   ],
+   "needs": []
+  },
+  {
+   "id": "AdvancedRiotControl",
+   "name": "Advanced Riot Control",
+   "disc": "Arsenal",
+   "tier": 2,
+   "cost": 8000,
+   "gives": [
+    "Truncheon",
+    "TelescopicShield",
+    "HoloprojectorSecurity"
+   ],
+   "needs": []
+  },
+  {
+   "id": "ConcentratedLaserWeaponry",
+   "name": "Concentrated Laser Weaponry",
+   "disc": "Arsenal",
+   "tier": 2,
+   "cost": 10000,
+   "gives": [
+    "WeaponLaserCannon"
+   ],
+   "needs": []
+  },
+  {
+   "id": "WaveParticleHarnessing",
+   "name": "Wave Particle Harnessing",
+   "disc": "Arsenal",
+   "tier": 2,
+   "cost": 10000,
+   "gives": [
+    "WeaponXrayCannon"
+   ],
+   "needs": []
+  },
+  {
+   "id": "KineticModifications",
+   "name": "Kinetic Modifications",
+   "disc": "Arsenal",
+   "tier": 2,
+   "cost": 7500,
+   "gives": [
+    "PKAUpgradeDamage",
+    "PKAUpgradeRange",
+    "PKAUpgradeFireRate"
+   ],
+   "needs": []
+  },
+  {
+   "id": "BasicShuttleArmament",
+   "name": "Shuttle Basic Armament",
+   "disc": "Arsenal",
+   "tier": 2,
+   "cost": 10500,
+   "gives": [
+    "PowerCageRechargerCircuitboard",
+    "PowerCageSmall",
+    "PowerCageMedium",
+    "MagazineGrenadeEmpty",
+    "GrenadeFlash",
+    "GrenadeBlast",
+    "GrenadeFrag"
+   ],
+   "needs": [
+    "SalvageWeapons"
+   ]
+  },
+  {
+   "id": "DualWieldingTechnology",
+   "name": "Dual Wielding Technology",
+   "disc": "Arsenal",
+   "tier": 2,
+   "cost": 10000,
+   "gives": [
+    "ClothingBackpackHarmpack"
+   ],
+   "needs": []
+  },
+  {
+   "id": "PortableMicrofusionWeaponry",
+   "name": "Portable Microfusion Weaponry",
+   "disc": "Arsenal",
+   "tier": 3,
+   "cost": 15000,
+   "gives": [
+    "WeaponAdvancedLaser",
+    "PortableRecharger"
+   ],
+   "needs": []
+  },
+  {
+   "id": "ThermalWeaponry",
+   "name": "Thermal Weaponry",
+   "disc": "Arsenal",
+   "tier": 3,
+   "cost": 15000,
+   "gives": [
+    "WeaponTemperatureGun"
+   ],
+   "needs": []
+  },
+  {
+   "id": "AdvancedShuttleWeapon",
+   "name": "Advanced Shuttle Weapons",
+   "disc": "Arsenal",
+   "tier": 3,
+   "cost": 15000,
+   "gives": [
+    "GrenadeEMP",
+    "PowerCageHigh"
+   ],
+   "needs": [
+    "BasicShuttleArmament"
+   ]
+  },
+  {
+   "id": "PackagedLights",
+   "name": "Efficient Lamp Production",
+   "disc": "CivilianServices",
+   "tier": 1,
+   "cost": 5000,
+   "gives": [
+    "BoxLighttube",
+    "BoxExteriorLighttube",
+    "BoxLedLighttube",
+    "BoxSodiumLighttube",
+    "BoxLightbulb",
+    "BoxDimLightbulb",
+    "BoxWarmLightbulb",
+    "BoxLedLightbulb",
+    "BoxLightMixed",
+    "BoxLedLightMixed"
+   ],
+   "needs": []
+  },
+  {
+   "id": "Hydroponics",
+   "name": "Basic Hydroponics",
+   "disc": "CivilianServices",
+   "tier": 1,
+   "cost": 5000,
+   "gives": [
+    "SeedExtractorMachineCircuitboard",
+    "HydroponicsTrayMachineCircuitboard",
+    "ReagentGrinderIndustrialMachineCircuitboard"
+   ],
+   "needs": []
+  },
+  {
+   "id": "CritterMechs",
+   "name": "Critter Mechs",
+   "disc": "CivilianServices",
+   "tier": 1,
+   "cost": 7500,
+   "gives": [
+    "HamtrHarness",
+    "HamtrLArm",
+    "HamtrRArm",
+    "HamtrLLeg",
+    "HamtrRLeg",
+    "HamtrCentralElectronics",
+    "HamtrPeripheralsElectronics",
+    "VimHarness"
+   ],
+   "needs": []
+  },
+  {
+   "id": "AudioVisualCommunication",
+   "name": "A/V Communication",
+   "disc": "CivilianServices",
+   "tier": 1,
+   "cost": 5000,
+   "gives": [
+    "SurveillanceCameraRouterCircuitboard",
+    "SurveillanceCameraWirelessRouterCircuitboard",
+    "SurveillanceWirelessCameraMovableCircuitboard",
+    "SurveillanceWirelessCameraAnchoredCircuitboard",
+    "SurveillanceCameraMonitorCircuitboard",
+    "SurveillanceWirelessCameraMonitorCircuitboard",
+    "TelecomServerCircuitboard",
+    "HolopadMachineCircuitboard"
+   ],
+   "needs": []
+  },
+  {
+   "id": "AdvancedEntertainment",
+   "name": "Advanced Entertainment",
+   "disc": "CivilianServices",
+   "tier": 1,
+   "cost": 7500,
+   "gives": [
+    "ComputerTelevisionCircuitboard",
+    "MassMediaCircuitboard",
+    "JukeboxCircuitBoard"
+   ],
+   "needs": []
+  },
+  {
+   "id": "MeatManipulation",
+   "name": "Meat Manipulation",
+   "disc": "CivilianServices",
+   "tier": 1,
+   "cost": 7500,
+   "gives": [
+    "FatExtractorMachineCircuitboard",
+    "BiofabricatorMachineCircuitboard",
+    "BiomassReclaimerMachineCircuitboard"
+   ],
+   "needs": []
+  },
+  {
+   "id": "BiochemicalStasis",
+   "name": "Biochemical Stasis",
+   "disc": "CivilianServices",
+   "tier": 2,
+   "cost": 7500,
+   "gives": [
+    "StasisBedMachineCircuitboard",
+    "CryoPodMachineCircuitboard",
+    "CryostasisBeaker",
+    "SyringeCryostasis"
+   ],
+   "needs": []
+  },
+  {
+   "id": "MechanizedTreatment",
+   "name": "Mechanized Treatment",
+   "disc": "CivilianServices",
+   "tier": 2,
+   "cost": 5000,
+   "gives": [
+    "BorgModuleAdvancedTopical",
+    "AdvancedJetInjector"
+   ],
+   "needs": []
+  },
+  {
+   "id": "AdvancedCleaning",
+   "name": "Advanced Cleaning",
+   "disc": "CivilianServices",
+   "tier": 2,
+   "cost": 10000,
+   "gives": [
+    "AdvMopItem",
+    "MegaSprayBottle",
+    "BorgModuleAdvancedCleaning",
+    "TrashBagHolding"
+   ],
+   "needs": []
+  },
+  {
+   "id": "HONKMech",
+   "name": "H.O.N.K. Mech",
+   "disc": "CivilianServices",
+   "tier": 2,
+   "cost": 7500,
+   "gives": [
+    "HonkerHarness",
+    "HonkerHead",
+    "HonkerLArm",
+    "HonkerRArm",
+    "HonkerLLeg",
+    "HonkerRLeg",
+    "HonkerCentralElectronics",
+    "HonkerPeripheralsElectronics",
+    "HonkerTargetingElectronics"
+   ],
+   "needs": []
+  },
+  {
+   "id": "AdvancedSpray",
+   "name": "Advanced Spray",
+   "disc": "CivilianServices",
+   "tier": 2,
+   "cost": 10000,
+   "gives": [
+    "WeaponSprayNozzle",
+    "ClothingBackpackWaterTank"
+   ],
+   "needs": []
+  },
+  {
+   "id": "BluespaceCargoTransport",
+   "name": "Bluespace Cargo Transport",
+   "disc": "CivilianServices",
+   "tier": 2,
+   "cost": 15000,
+   "gives": [
+    "CargoTelepadMachineCircuitboard"
+   ],
+   "needs": []
+  },
+  {
+   "id": "PushHorn",
+   "name": "Clowning Utilities",
+   "disc": "CivilianServices",
+   "tier": 2,
+   "cost": 4000,
+   "gives": [
+    "PushHorn",
+    "BorgModuleAdvancedClowning"
+   ],
+   "needs": []
+  },
+  {
+   "id": "QuantumFiberWeaving",
+   "name": "Quantum Fiber Weaving",
+   "disc": "CivilianServices",
+   "tier": 3,
+   "cost": 10000,
+   "gives": [
+    "ClothingShoesBootsSpeed"
+   ],
+   "needs": []
+  },
+  {
+   "id": "BluespaceChemistry",
+   "name": "Bluespace Chemistry",
+   "disc": "CivilianServices",
+   "tier": 3,
+   "cost": 10000,
+   "gives": [
+    "BluespaceBeaker",
+    "SyringeBluespace"
+   ],
+   "needs": []
+  },
+  {
+   "id": "LauncherSyringe",
+   "name": "Syringe Gun",
+   "disc": "CivilianServices",
+   "tier": 3,
+   "cost": 15000,
+   "gives": [
+    "LauncherSyringe",
+    "MiniSyringe"
+   ],
+   "needs": []
+  },
+  {
+   "id": "BasicRobotics",
+   "name": "Basic Robotics",
+   "disc": "Experimental",
+   "tier": 1,
+   "cost": 5000,
+   "gives": [
+    "ProximitySensor"
+   ],
+   "needs": []
+  },
+  {
+   "id": "BasicAnomalousResearch",
+   "name": "Basic Anomalous Research",
+   "disc": "Experimental",
+   "tier": 1,
+   "cost": 5000,
+   "gives": [
+    "AnomalyScanner",
+    "AnomalyLocator",
+    "AnomalyLocatorWide",
+    "APECircuitboard",
+    "AnomalyVesselCircuitboard"
+   ],
+   "needs": []
+  },
+  {
+   "id": "BasicXenoArcheology",
+   "name": "Basic XenoArcheology",
+   "disc": "Experimental",
+   "tier": 1,
+   "cost": 5000,
+   "gives": [
+    "NodeScanner",
+    "AnalysisComputerCircuitboard",
+    "ArtifactAnalyzerMachineCircuitboard"
+   ],
+   "needs": []
+  },
+  {
+   "id": "AlternativeResearch",
+   "name": "Alternative Research",
+   "disc": "Experimental",
+   "tier": 1,
+   "cost": 5000,
+   "gives": [
+    "TechDiskComputerCircuitboard"
+   ],
+   "needs": []
+  },
+  {
+   "id": "MagnetsTech",
+   "name": "Localized Magnetism",
+   "disc": "Experimental",
+   "tier": 1,
+   "cost": 7500,
+   "gives": [
+    "ClothingShoesBootsMagSci",
+    "ClothingShoesBootsMoon"
+   ],
+   "needs": []
+  },
+  {
+   "id": "AnomalyCoreHarnessing",
+   "name": "Anomaly Core Harnessing",
+   "disc": "Experimental",
+   "tier": 1,
+   "cost": 10000,
+   "gives": [
+    "WeaponGauntletGorilla"
+   ],
+   "needs": []
+  },
+  {
+   "id": "AbnormalArtifactManipulation",
+   "name": "Artifact Recycling",
+   "disc": "Experimental",
+   "tier": 2,
+   "cost": 5000,
+   "gives": [
+    "ArtifactCrusherMachineCircuitboard"
+   ],
+   "needs": []
+  },
+  {
+   "id": "AdvancedAnomalyResearch",
+   "name": "Advanced Anomaly Research",
+   "disc": "Experimental",
+   "tier": 2,
+   "cost": 10000,
+   "gives": [
+    "WeaponPistolCHIMP",
+    "AnomalySynchronizerCircuitboard",
+    "AnomalyVesselExperimentalCircuitboard"
+   ],
+   "needs": [
+    "BasicAnomalousResearch"
+   ]
+  },
+  {
+   "id": "DeterrenceTechnologies",
+   "name": "Deterrence Technologies",
+   "disc": "Experimental",
+   "tier": 2,
+   "cost": 7500,
+   "gives": [
+    "WeaponParticleDecelerator",
+    "HoloprojectorField"
+   ],
+   "needs": []
+  },
+  {
+   "id": "GravityManipulation",
+   "name": "Gravity Manipulation",
+   "disc": "Experimental",
+   "tier": 2,
+   "cost": 10000,
+   "gives": [
+    "WeaponForceGun",
+    "WeaponTetherGun"
+   ],
+   "needs": []
+  },
+  {
+   "id": "QuantumLeaping",
+   "name": "Quantum Leaping",
+   "disc": "Experimental",
+   "tier": 3,
+   "cost": 10000,
+   "gives": [
+    "DeviceQuantumSpinInverter"
+   ],
+   "needs": []
+  },
+  {
+   "id": "BluespaceTimeManipulation",
+   "name": "Bluespace Time Manipulation",
+   "disc": "Experimental",
+   "tier": 3,
+   "cost": 10000,
+   "gives": [
+    "DeviceDesynchronizer"
+   ],
+   "needs": []
+  },
+  {
+   "id": "TeleSci",
+   "name": "TeleSci",
+   "disc": "Experimental",
+   "tier": 3,
+   "cost": 10000,
+   "gives": [
+    "StationTeleportersControlCircuitboard",
+    "StationTeleporterMachineCircuitboard",
+    "TeleporterChipBlank"
+   ],
+   "needs": []
+  },
+  {
+   "id": "SalvageEquipment",
+   "name": "Salvage Equipment",
+   "disc": "Industrial",
+   "tier": 1,
+   "cost": 7500,
+   "gives": [
+    "MiningDrill",
+    "MineralScannerEmpty",
+    "OreProcessorIndustrialMachineCircuitboard",
+    "ClothingMaskWeldingGas",
+    "ClothingShoesBootsJump"
+   ],
+   "needs": []
+  },
+  {
+   "id": "AdvancedPowercells",
+   "name": "Advanced Powercells",
+   "disc": "Industrial",
+   "tier": 1,
+   "cost": 7500,
+   "gives": [
+    "PowerCellHigh",
+    "TurboItemRechargerCircuitboard",
+    "SMESAdvancedMachineCircuitboard"
+   ],
+   "needs": []
+  },
+  {
+   "id": "MechanicalCompression",
+   "name": "Mechanical Compression",
+   "disc": "Industrial",
+   "tier": 1,
+   "cost": 10000,
+   "gives": [
+    "FlatpackerMachineCircuitboard"
+   ],
+   "needs": []
+  },
+  {
+   "id": "IndustrialEngineering",
+   "name": "Industrial Engineering",
+   "disc": "Industrial",
+   "tier": 1,
+   "cost": 10000,
+   "gives": [
+    "AutolatheHyperConvectionMachineCircuitboard",
+    "ProtolatheHyperConvectionMachineCircuitboard",
+    "CircuitImprinterHyperConvectionMachineCircuitboard",
+    "SheetifierMachineCircuitboard"
+   ],
+   "needs": []
+  },
+  {
+   "id": "PowerGeneration",
+   "name": "Power Generation",
+   "disc": "Industrial",
+   "tier": 1,
+   "cost": 7500,
+   "gives": [
+    "PortableGeneratorPacmanMachineCircuitboard",
+    "PortableGeneratorSuperPacmanMachineCircuitboard",
+    "PortableGeneratorJrPacmanMachineCircuitboard",
+    "SolarControlComputerCircuitboard",
+    "SolarTrackerElectronics",
+    "EmitterCircuitboard"
+   ],
+   "needs": []
+  },
+  {
+   "id": "AtmosphericTech",
+   "name": "Atmospherics",
+   "disc": "Industrial",
+   "tier": 1,
+   "cost": 7500,
+   "gives": [
+    "ThermomachineFreezerMachineCircuitBoard",
+    "GasRecyclerMachineCircuitboard"
+   ],
+   "needs": []
+  },
+  {
+   "id": "RipleyAPLU",
+   "name": "Ripley APLU",
+   "disc": "Industrial",
+   "tier": 1,
+   "cost": 7500,
+   "gives": [
+    "RipleyHarness",
+    "RipleyLArm",
+    "RipleyRArm",
+    "RipleyLLeg",
+    "RipleyRLeg",
+    "RipleyCentralElectronics",
+    "RipleyPeripheralsElectronics"
+   ],
+   "needs": []
+  },
+  {
+   "id": "Shuttlecraft",
+   "name": "Shuttlecraft",
+   "disc": "Industrial",
+   "tier": 2,
+   "cost": 10000,
+   "gives": [
+    "MiniGravityGeneratorCircuitboard"
+   ],
+   "needs": []
+  },
+  {
+   "id": "AdvancedAtmospherics",
+   "name": "Advanced Atmospherics",
+   "disc": "Industrial",
+   "tier": 2,
+   "cost": 7500,
+   "gives": [
+    "HellfireFreezerMachineCircuitBoard",
+    "PortableScrubberMachineCircuitBoard",
+    "HolofanProjector"
+   ],
+   "needs": [
+    "AtmosphericTech"
+   ]
+  },
+  {
+   "id": "AdvancedToolsTechnology",
+   "name": "Advanced Tools",
+   "disc": "Industrial",
+   "tier": 2,
+   "cost": 10000,
+   "gives": [
+    "WelderExperimental",
+    "PowerDrill",
+    "JawsOfLife",
+    "BorgModuleAdvancedTool",
+    "Fulton",
+    "FultonBeacon"
+   ],
+   "needs": []
+  },
+  {
+   "id": "MassExcavation",
+   "name": "Mass Excavation",
+   "disc": "Industrial",
+   "tier": 2,
+   "cost": 12500,
+   "gives": [
+    "OreBagOfHolding",
+    "MiningDrillDiamond",
+    "AdvancedMineralScannerEmpty",
+    "BorgModuleAdvancedMining"
+   ],
+   "needs": []
+  },
+  {
+   "id": "BluespaceStorage",
+   "name": "Bluespace Storage",
+   "disc": "Industrial",
+   "tier": 3,
+   "cost": 15000,
+   "gives": [
+    "ClothingBackpackHolding",
+    "ClothingBackpackSatchelHolding",
+    "ClothingBackpackDuffelHolding"
+   ],
+   "needs": []
+  },
+  {
+   "id": "OptimizedMicrogalvanism",
+   "name": "Optimized Microgalvanism",
+   "disc": "Industrial",
+   "tier": 3,
+   "cost": 10000,
+   "gives": [
+    "PowerCellMicroreactor",
+    "PowerCellHyper"
+   ],
+   "needs": [
+    "AdvancedPowercells"
+   ]
+  }
+ ],
+ "fields": [
+  {
+   "id": "Industrial",
+   "name": "Industrial",
+   "color": "#eeac34",
+   "tiers": {
+    "1": 0,
+    "2": 0.75,
+    "3": 0.75
+   }
+  },
+  {
+   "id": "Arsenal",
+   "name": "Arsenal",
+   "color": "#dc373b",
+   "tiers": {
+    "1": 0,
+    "2": 0.75,
+    "3": 0.75
+   }
+  },
+  {
+   "id": "Experimental",
+   "name": "Experimental",
+   "color": "#9a6ef0",
+   "tiers": {
+    "1": 0,
+    "2": 0.75,
+    "3": 0.75
+   }
+  },
+  {
+   "id": "CivilianServices",
+   "name": "Civilian Services",
+   "color": "#7ecd48",
+   "tiers": {
+    "1": 0,
+    "2": 0.75,
+    "3": 0.75
+   }
+  }
+ ],
+ "mats": {
+  "Credit": {
+   "name": "Credit",
+   "sheet": "SpaceCash"
+  },
+  "Glass": {
+   "name": "Glass",
+   "sheet": "SheetGlass1",
+   "color": "#a8ccd7"
+  },
+  "ReinforcedGlass": {
+   "name": "ReinforcedGlass",
+   "sheet": "SheetRGlass1",
+   "color": "#549bb0"
+  },
+  "PlasmaGlass": {
+   "name": "PlasmaGlass",
+   "sheet": "SheetPGlass1",
+   "color": "#b35989"
+  },
+  "ReinforcedPlasmaGlass": {
+   "name": "ReinforcedPlasmaGlass",
+   "sheet": "SheetRPGlass1",
+   "color": "#8c4069"
+  },
+  "Cardboard": {
+   "name": "Cardboard",
+   "sheet": "MaterialCardboard1",
+   "color": "#70736c"
+  },
+  "Cloth": {
+   "name": "Cloth",
+   "sheet": "MaterialCloth1",
+   "color": "#e7e7de"
+  },
+  "Durathread": {
+   "name": "Durathread",
+   "sheet": "MaterialDurathread1",
+   "color": "#8291a1"
+  },
+  "Paper": {
+   "name": "Paper",
+   "sheet": "SheetPaper1",
+   "color": "#d9d9d9"
+  },
+  "Plasma": {
+   "name": "Plasma",
+   "sheet": "SheetPlasma1",
+   "color": "#7e009e"
+  },
+  "Plastic": {
+   "name": "Plastic",
+   "sheet": "SheetPlastic1",
+   "color": "#d9d9d9"
+  },
+  "Wood": {
+   "name": "Wood",
+   "sheet": "MaterialWoodPlank1",
+   "color": "#966F33"
+  },
+  "Uranium": {
+   "name": "Uranium",
+   "sheet": "SheetUranium1",
+   "color": "#32a852"
+  },
+  "Bananium": {
+   "name": "Bananium",
+   "sheet": "MaterialBananium1",
+   "color": "#32a852"
+  },
+  "Meaterial": {
+   "name": "Meaterial",
+   "sheet": "MaterialSheetMeat1",
+   "color": "#c53648"
+  },
+  "Coal": {
+   "name": "Coal",
+   "sheet": "Coal1",
+   "color": "#404040"
+  },
+  "Diamond": {
+   "name": "Diamond",
+   "sheet": "MaterialDiamond1",
+   "color": "#80ffff"
+  },
+  "Steel": {
+   "name": "Steel",
+   "sheet": "SheetSteel1"
+  },
+  "Gold": {
+   "name": "Gold",
+   "sheet": "IngotGold1",
+   "color": "#FFD700"
+  },
+  "Silver": {
+   "name": "Silver",
+   "sheet": "IngotSilver1",
+   "color": "#C0C0C0"
+  },
+  "Brass": {
+   "name": "Brass",
+   "sheet": "SheetBrass1",
+   "color": "#b18b25"
+  },
+  "Plasteel": {
+   "name": "Plasteel",
+   "sheet": "SheetPlasteel1",
+   "color": "#696969"
+  },
+  "RawIron": {
+   "name": "RawIron",
+   "sheet": "SteelOre1"
+  },
+  "RawQuartz": {
+   "name": "RawQuartz",
+   "sheet": "SpaceQuartz1",
+   "color": "#a8ccd7"
+  },
+  "RawGold": {
+   "name": "RawGold",
+   "sheet": "GoldOre1",
+   "color": "#FFD700"
+  },
+  "RawDiamond": {
+   "name": "RawDiamond",
+   "sheet": "DiamondOre1",
+   "color": "#C9D8F2"
+  },
+  "RawSilver": {
+   "name": "RawSilver",
+   "sheet": "SilverOre1",
+   "color": "#C0C0C0"
+  },
+  "RawPlasma": {
+   "name": "RawPlasma",
+   "sheet": "PlasmaOre1",
+   "color": "#7e009e"
+  },
+  "RawUranium": {
+   "name": "RawUranium",
+   "sheet": "UraniumOre1",
+   "color": "#32a852"
+  },
+  "RawBananium": {
+   "name": "RawBananium",
+   "sheet": "BananiumOre1",
+   "color": "#32a852"
+  }
+ },
+ "ores": {
+  "OreSteel": {
+   "p": "SteelOre1",
+   "min": 1,
+   "max": 5
+  },
+  "OreSpaceQuartz": {
+   "p": "SpaceQuartz1",
+   "min": 1,
+   "max": 5
+  },
+  "OreCoal": {
+   "p": "Coal1",
+   "min": 1,
+   "max": 5
+  },
+  "OreGold": {
+   "p": "GoldOre1",
+   "min": 1,
+   "max": 3
+  },
+  "OreSilver": {
+   "p": "SilverOre1",
+   "min": 1,
+   "max": 3
+  },
+  "OreSalt": {
+   "p": "Salt1",
+   "min": 1,
+   "max": 3
+  },
+  "OrePlasma": {
+   "p": "PlasmaOre1",
+   "min": 1,
+   "max": 2
+  },
+  "OreUranium": {
+   "p": "UraniumOre1",
+   "min": 1,
+   "max": 2
+  },
+  "OreBananium": {
+   "p": "BananiumOre1",
+   "min": 1,
+   "max": 2
+  },
+  "OreDiamond": {
+   "p": "DiamondOre1",
+   "min": 1,
+   "max": 2
+  },
+  "OreQuartzCrab": {
+   "p": "MobSpawnCrabQuartz",
+   "min": 1,
+   "max": 1
+  },
+  "OreIronCrab": {
+   "p": "MobSpawnCrabIron",
+   "min": 1,
+   "max": 1
+  },
+  "OreCoalCrab": {
+   "p": "MobSpawnCrabCoal",
+   "min": 1,
+   "max": 1
+  },
+  "OreSilverCrab": {
+   "p": "MobSpawnCrabSilver",
+   "min": 1,
+   "max": 1
+  },
+  "OreGoldCrab": {
+   "p": "MobSpawnCrabGold",
+   "min": 1,
+   "max": 1
+  },
+  "OreUraniumCrab": {
+   "p": "MobSpawnCrabUranium",
+   "min": 1,
+   "max": 1
+  },
+  "OreArtifactFragment": {
+   "p": "ArtifactFragment1",
+   "min": 1,
+   "max": 3
+  }
+ },
+ "veins": {
+  "OreIron": 1,
+  "OreQuartz": 1,
+  "OreCoal": 0.33,
+  "OreSalt": 0.2,
+  "OreGold": 0.25,
+  "OreSilver": 0.25,
+  "OrePlasma": 0.2,
+  "OreUranium": 0.2,
+  "OreArtifactFragment": 0.1
+ },
+ "missing": [
+  "SynthesizerInstrument",
+  "HandHeldMassScanner",
+  "ExosuitFabricatorMachineCircuitboard",
+  "ShuttleGunKineticCircuitboard",
+  "DawInstrumentMachineCircuitboard",
+  "ShuttleConsoleCircuitboard",
+  "RadarConsoleCircuitboard",
+  "ThrusterMachineCircuitboard",
+  "GyroscopeMachineCircuitboard",
+  "MechEquipmentGrabber",
+  "MechEquipmentHorn",
+  "MechEquipmentGrabberSmall",
+  "ShuttleGunDusterCircuitboard",
+  "ShuttleGunFriendshipCircuitboard",
+  "ShuttleGunPerforatorCircuitboard",
+  "ShuttleGunSvalinnMachineGunCircuitboard"
+ ]
+}

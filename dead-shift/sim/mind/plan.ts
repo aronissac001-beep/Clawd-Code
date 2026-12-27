@@ -20,7 +20,7 @@ export class Plan {
   constructor(m: StationMap) { this.map = m; this.w = m.w; this.h = m.h; this.kind = this.base = new Uint8Array(0); this.redraw(false); }
   /** Works everything out again: the shuttle has come or gone. */
   redraw(docked: boolean, supply = false) {
-    const m = this.map, out = ([[m.dock, docked], [m.supply, supply]] as const).filter(([o]) => o).map(([o, on]) => ({ o: o!, off: on ? o!.off : 0 })), ship = new Map(out.flatMap(({ o, off }) => o.cells.map((c) => [c, off] as const))); this.ver++; if (this.ver > 1) this.moved = new Set(out.flatMap(({ o }) => [...o.cells, ...o.cells.map((c) => c + o.off)])); this.gates = new Set(out.flatMap(({ o, off }) => (off ? [o.gate, o.ship + off] : []))); this.readers.clear(); this.shutters.clear(); this.fixtures = []; this.byP.clear(); this.tiles.clear(); this.wants.clear();
+    const m = this.map, out = ([[m.dock, docked], [m.supply, supply]] as const).filter(([o]) => o).map(([o, on]) => ({ o: o!, off: on ? o!.off : 0 })), ship = new Map(out.flatMap(({ o, off }) => o.cells.map((c) => [c, off] as const))); this.ver++; if (this.ver > 1) this.moved = new Set(out.flatMap(({ o }) => [...o.cells, ...o.cells.map((c) => c + o.off)]).concat(m.yard?.cells ?? [])); this.gates = new Set(out.flatMap(({ o, off }) => (off ? [o.gate, o.ship + off] : []))); this.readers.clear(); this.shutters.clear(); this.fixtures = []; this.byP.clear(); this.tiles.clear(); this.wants.clear();
     this.w = m.w; this.h = m.h; const n = m.w * m.h;
     this.kind = Uint8Array.from(m.wall, (v) => wallKindOf(m.walls[v - 1]));
     this.base = Uint8Array.from(m.floor, (f, k) => (f && !this.kind[k] ? 1 : 0));
