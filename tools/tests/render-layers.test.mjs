@@ -174,3 +174,13 @@ test('a lit window glows where the kit draws its pane', () => {
     assert.deepEqual([x, y, w, h].map((v) => v * 2), [...pane], `mask ${mask}`);
   }
 });
+
+test('the pillows of a double bed are where its sleepers lay their heads', async () => {
+  const { PARTS } = await import('../../js/engine/art/kit.js');
+  const pillows = (rot) => { const out = [], g = { fillStyle: '', fillRect(x, y, w, h) { if (this.fillStyle === '#fffaf0') out.push([x, y, w, h]); } }; PARTS.pillow(new Px(g, 0, 0), { W: 32, H: 32, rot }); return out; };
+  const n = pillows(0), so = pillows(2), e = pillows(1), w = pillows(3);
+  assert.equal(n.length, 2); assert.equal(so.length, 2);   // one in each tile across, as drawSleeper lays them
+  for (const [k, q] of [[0, n], [2, so]]) for (const t of [0, 1]) assert.ok(q[t][0] >= t * 16 && q[t][0] + q[t][2] <= t * 16 + 16, `rot ${k}: pillow ${t} in its own half`);
+  assert.ok(n[0][1] < 8 && so[0][1] > 16, 'at the head end');
+  assert.ok(e[0][0] > 16 && w[0][0] < 8);
+});

@@ -33,6 +33,8 @@ export const WHP = 8;
 
 const ramp = (o, fb = RAMP.wood) => o.r || fb;
 const vertical = (o) => o.H > o.W;
+/** A bed runs north and south: by its shape, and a double bed, which is square, by the way it is turned (its sleepers lie so). */
+const alongBed = (o) => (o.W === o.H && o.W > 16 ? !(o.rot & 1) : vertical(o));
 
 // ---- Flames ----------------------------------------------------------------------------------------
 const FLAME_SIZE = { s: [5, 7], m: [8, 10], l: [12, 14] };
@@ -170,7 +172,7 @@ export const PARTS = {
     // the frame, its foot board, and the head board standing up at the head end (rot 0 north, 1 east, 2 south, 3 west)
     p.rect(1, 1, W - 2, Hh - 2, r[1]); p.hl(1, Hh - 2, W - 2, r[0]);
     const post = (x, y, h) => { p.rect(x, y, 2, h, r[2]); p.hl(x, y, 2, r[3]); p.hl(x, y + h - 1, 2, r[0]); };
-    if (vertical(o)) {
+    if (alongBed(o)) {
       const up = rot === 2 ? Hh - 6 : -4, dn = rot === 2 ? 0 : Hh - 4;
       p.rect(1, up, W - 2, 6, r[2]); p.hl(1, up, W - 2, r[3]); p.hl(1, up + 5, W - 2, r[0]); post(0, up - 1, 8); post(W - 2, up - 1, 8);
       p.rect(1, dn, W - 2, 3, r[2]); p.hl(1, dn, W - 2, r[3]); p.hl(1, dn + 2, W - 2, r[0]); post(0, dn - 1, 5); post(W - 2, dn - 1, 5);
@@ -183,12 +185,12 @@ export const PARTS = {
   },
   pillow(p, o) {
     const W = o.W, Hh = o.H, rot = o.rot & 3, c = '#fffaf0', s = '#cfc8da';
-    if (vertical(o)) { const y = rot === 2 ? Hh - 12 : 3; for (let x = 3; x < W - 4; x += W > 16 ? 13 : 16) { const w = Math.min(11, W - 6); p.rect(x, y, w, 5, c); p.hl(x, y + 4, w, s); p.px(x, y, s); p.px(x + w - 1, y, s); } }
+    if (alongBed(o)) { const y = rot === 2 ? Hh - 12 : 3; for (let x = 3; x < W - 4; x += W > 16 ? 15 : 16) { const w = Math.min(11, W - 6); p.rect(x, y, w, 5, c); p.hl(x, y + 4, w, s); p.px(x, y, s); p.px(x + w - 1, y, s); } }
     else { const x = rot === 1 ? W - 9 : 4; p.rect(x, 2, 5, Hh - 8, c); p.vl(x + 4, 2, Hh - 8, s); }
   },
   blanket(p, o) { // one plain colour with a turned-down edge and a stitched line
     const W = o.W, Hh = o.H, rot = o.rot & 3, r = [KIN.cloth, KIN.blue, KIN.green, KIN.violet][(o.v | 0) & 3];
-    if (vertical(o)) {
+    if (alongBed(o)) {
       const h = Math.round(Hh * 0.55), y = rot === 2 ? 3 : Hh - 4 - h;
       p.rect(2, y, W - 4, h, r[1]); p.vl(2, y, h, r[2]); p.vl(W - 3, y, h, r[0]);
       if (h > 6) { if (rot === 2) { p.rect(2, y + h - 3, W - 4, 3, r[3]); p.hl(2, y + h - 1, W - 4, r[2]); } else { p.rect(2, y, W - 4, 3, r[3]); p.hl(2, y + 2, W - 4, r[2]); } p.hl(4, rot === 2 ? y + 3 : y + h - 4, W - 8, r[2]); }
