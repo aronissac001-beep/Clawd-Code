@@ -272,6 +272,12 @@ function lawsSub(el, ctx) {
   }
 }
 
+/** What an option changes, in numbers, from its own row: 'Work speed +10 %, mood -3, sleep -2 hours'. */
+export function effectWords(o) {
+  const sg = (n) => (n > 0 ? '+' : '-') + Math.abs(n);
+  return Object.entries((o && o.effects) || {}).filter(([, n]) => n).map(([k, n]) => t('council.fx.' + k, { n: k === 'coinsSeason' || k === 'pactEase' ? n : sg(n) })).join(', ').replace(/^./, (x) => x.toUpperCase());   // t-keys: council.fx.sentence council.fx.crimePct council.fx.workPct council.fx.learnPct council.fx.moodAdd council.fx.restHours council.fx.qualityAdd council.fx.guildPower council.fx.coinsSeason council.fx.tradePct council.fx.migrantsPct council.fx.goodwill council.fx.pactEase council.fx.commonsStanding council.fx.watchStanding council.fx.templeStanding council.fx.kinStanding
+}
+
 /** "Council / Propose" (9.6). */
 export function openPropose(ctx, law, opt) {
   ctx.openSheet(t('council.proposeTitle'), (el) => {
@@ -280,6 +286,8 @@ export function openPropose(ctx, law, opt) {
     const cat = def('lawCat', row.cat);
     el.append(h('h3.ec-sub', { text: t('council.proposeLine', { cat: cat ? cat.name : row.cat, law: row.name, from: cur ? cur.name : '-', to: o.name }) }));
     if (o.text) el.append(h('p.ec-note', { text: o.text }));
+    const fx = effectWords(o);
+    if (fx) el.append(h('p.ec-row-help', { 'data-row': 'cou-effects', text: fx }));
     const v = voteTally(s, law, opt);
     const box = h('div', { 'data-row': 'cou-tally' });
     el.append(box);

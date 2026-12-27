@@ -19,6 +19,7 @@ import { TICKS_PER_DAY, DAYS_PER_YEAR, dayOf } from '../game/core/time.js';
 import { COMMAND_NAMES } from '../game/core/commands.js';
 import { DATA as PDATA, LADDER } from '../data/realm/pacts.js';
 import { pactsOn, pactRows, canPact, rankOf } from '../game/colony/pacts.js';
+import { lawEffect } from '../game/city/citymod.js';
 import { realmRec, liegeCiv, civGoodwill } from '../game/colony/factions.js';
 import { pendingLetters } from '../game/threat/letters.js';
 import { expeditionsOut } from '../game/colony/expeditions.js';
@@ -110,10 +111,10 @@ function nextRung(pact) {
   const k = rankOf(pact) + 1;
   return k < LADDER.length ? LADDER[k] : null;
 }
-function needsWords(id) {
+function needsWords(id, ease = 0) {
   const p = PDATA.pact.find((x) => x.id === id);
   if (!p) return '';
-  return Object.entries(p.needs).filter(([k]) => T.needs[k]).map(([k, v]) => T.needs[k](v)).join(', ');
+  return Object.entries(p.needs).filter(([k]) => T.needs[k]).map(([k, v]) => T.needs[k](k === 'goodwill' ? v - ease : v)).join(', ');
 }
 
 /** The Pacts tab. */
@@ -177,7 +178,7 @@ function pactRow(ctx, r, showSite) {
       const p = PDATA.pact.find((x) => x.id === nx), chk = canPact(s, r.civ, nx);
       acts.append(btn(T.propose(p.name), 'pact-propose', () => { ctx.send({ t: 'pact', civ: r.civ, act: 'propose', pact: nx }, T.sent); again(ctx); }, { civ: r.civ, off: !chk.ok }));
       item.append(acts);
-      if (!chk.ok) item.append(line(T.notYet + (T.needs[chk.why] || needsWords(nx)), { 'data-row': 'pact-needs' }));
+      if (!chk.ok) item.append(line(T.notYet + (T.needs[chk.why] || needsWords(nx, lawEffect(s, 'pactEase'))), { 'data-row': 'pact-needs' }));
     }
   }
   return item;

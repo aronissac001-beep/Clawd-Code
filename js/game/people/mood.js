@@ -46,6 +46,7 @@ import { registerSubMigration } from '../core/state.js';
 import { BUS } from '../core/bus.js';
 import { structDef, sizeOf } from '../world/defs.js';
 import { getKey } from './peoplerec.js';
+import { lawEffect } from '../city/citymod.js';
 import { TALK2 } from '../core/flags.js';   // v0.8 SOC
 
 export const MOOD_MAX = 100 * FIX;
@@ -157,8 +158,17 @@ export function refreshConditions(s, col) {
     for (const r of d.thoughts) setCondition(s, col, r.thought, r.thought === pick);
   }
   if (def('thought', 'in_pain')) setCondition(s, col, 'in_pain', pain(col) >= (bal('needs').painThought || 15));
+  lawMood(s, col);
   // Z2 (2.6): Sweltering and Heatstroke from the temperature where they stand
   if (stage2() && s.rt && s.rt.heat) heatConditions(s, col, tempAt(s, colTile(col)), bal('needs').moodSmoothEvery || 60);
+}
+/** What the laws in force do to everyone's mood (moodAdd), as one thought that says so: a stack of single points. */
+function lawMood(s, col) {
+  const v = lawEffect(s, 'moodAdd'), id = v > 0 ? 'laws_kind' : v < 0 ? 'laws_hard' : null, th = col.thoughts;
+  for (let i = th.length - 1; i >= 0; i--) if ((th[i][0] === 'laws_kind' || th[i][0] === 'laws_hard') && th[i][0] !== id) th.splice(i, 1);
+  if (!id || !def('thought', id)) return;
+  const e = th.find((x) => x[0] === id), k = Math.abs(v);
+  if (e) { e[1] = -1; e[2] = k; } else th.push([id, -1, k]);
 }
 let conditionsOn = false;
 /** Turn condition-thought upkeep on (installPeople with needs and mood, Stage 1b). */

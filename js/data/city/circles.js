@@ -117,7 +117,7 @@ export const DATA = {
   circleDemand: [
     // guilds (all)
     { id: 'guild_hall', family: 'guild', kind: 'build', what: 'workshop', tier: 'fine', n: 1, days: 28, weight: 15, text: 'A fine hall where the guild can meet.' },
-    { id: 'guild_monopoly', family: 'guild', kind: 'law', what: 'monopoly:on', n: 1, days: 28, weight: 20, text: 'Only guild hands at guild benches.' },
+    { id: 'guild_monopoly', family: 'guild', kind: 'law', what: 'monopoly:on', n: 1, days: 28, weight: 20, text: 'A guild\'s mark on a guild\'s work.' },
     { id: 'guild_apprentices', family: 'guild', kind: 'law', what: 'apprentices:on', n: 1, days: 28, weight: 10, text: 'Let the children learn the trade.' },
     // guilds (each)
     { id: 'forge_steel', circle: 'forgebond', kind: 'keep', what: 'ingot', mat: 'steel', n: 20, days: 28, weight: 10, text: 'Keep twenty steel bars in store.' },
@@ -165,7 +165,7 @@ export const DATA = {
     { id: 'temple_ethic', a: 'temple', b: 'temple', why: 'ethic', dist: 3, cost: 8, opinion: 6, text: 'Two creeds that call each other\'s rites wrong.' },
     { id: 'tithe_quarrel', a: 'commons', b: 'house', why: 'interest', law: 'tithe', cost: 8, opinion: 4, text: 'The Commons pay the tithe the Houses live on.' },
     { id: 'rations', a: 'hearthbound', b: 'shieldhall', why: 'interest', item: 'ration', cost: 6, opinion: 4, text: 'The cooks feed the soldiers first and are never thanked.' },
-    { id: 'monopoly_quarrel', a: 'guild', b: 'commons', why: 'interest', law: 'monopoly', cost: 6, opinion: 4, text: 'The guilds close benches the Commons once worked.' },
+    { id: 'monopoly_quarrel', a: 'guild', b: 'commons', why: 'interest', law: 'monopoly', cost: 6, opinion: 4, text: 'The guilds\' marks leave the work of the Commons in the shade.' },
     { id: 'house_offices', a: 'house', b: 'house', why: 'office', cost: 12, opinion: 10, text: 'Two families, one seat at the table.' },
   ],
   lawCat: LAW_DATA.lawCat,

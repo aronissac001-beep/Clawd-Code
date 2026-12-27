@@ -17,7 +17,7 @@ import { bldById } from '../core/state.js';
 import { nextU32 } from '../core/rand.js';
 import { structDef, sizeOf } from '../core/content.js';
 import { keyId } from '../work/jobs.js';
-import { cityMod } from '../city/citymod.js';
+import { cityMod, lawEffect, inGuild } from '../city/citymod.js';
 import { all, def, registry, traitFlag, traitPct } from './defs.js';
 import { STONES } from '../../data/worldgen.js';
 import { TOOL_WORK, TOOL_AT, HELPERS, NEAR, TABLE_R, STEP_PCT } from '../../data/effects.js';
@@ -142,6 +142,7 @@ export function tendTool(col) {
 /** A finished piece's quality (0-5): a Craftmaster's work, or a smith's by a Great Anvil, is sometimes a step better (never past Masterwork). */
 export function stepUp(s, col, skill, q) {
   if (q >= 4) return q;
+  { const a = lawEffect(s, 'qualityAdd'); if (a && col && inGuild(s, col.id)) q = Math.max(0, Math.min(4, q + a)); }   // Guild marks: what a guild's member makes
   if (skill === 'smithing') { const p = cityMod(s, 'artifactPct'); if (p > 0 && nextU32(s, 'main') % 100 < p) q++; }   // an Anvilseat
   if (q < 4 && traitFlag(col, 'quality.step') && nextU32(s, 'main') % 100 < STEP_PCT.craftmaster) q++;
   if (q < 4 && skill === 'smithing' && aidNear(s, 'greatanvil', colTile(col)) && nextU32(s, 'main') % 100 < STEP_PCT.greatanvil) q++;

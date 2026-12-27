@@ -56,6 +56,7 @@ import { roomInfo } from '../world/rooms.js';
 import { stage2 } from '../people/defs.js';
 import { addThought, reachOn, homeServices } from '../people/mood.js';
 import { hash32 } from '../core/rand.js';
+import { lawScale } from '../city/citymod.js';
 import { satisfy } from '../people/needs.js';
 import { addOpinion, forget } from '../people/social.js';
 import { valueOf } from '../people/personality.js';
@@ -427,7 +428,7 @@ export function pettyCrime(s) {
     if (!adult(col) || col.breakState || col.mood >= PETTY.mood * FIX) continue;
     const h = homeServices(s, col);
     if (!h || h.watch) continue;
-    if (hash32(String(s.seed), 'petty', day, col.id) % 100 >= PETTY.pct) continue;
+    if (hash32(String(s.seed), 'petty', day, col.id) % 100 >= lawScale(s, 'crimePct', PETTY.pct)) continue;
     const others = live.filter((o) => o.id !== col.id);
     const vic = others.length ? others[hash32(String(s.seed), 'pettyv', day, col.id) % others.length].id : null;
     const k = reportCrime(s, 'theft', col, { victim: vic, what: TEXT.pettyWhat || 'a few coins', key: -1000000 - day });

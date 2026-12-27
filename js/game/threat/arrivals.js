@@ -69,6 +69,7 @@ import { def as defRow } from '../colony/defs.js';
 import { reachOn, SNUG_TILES } from '../people/mood.js';
 import { roomInfo } from '../world/rooms.js';
 import { cityMod, cityOn, typeOf, worldEffect } from '../city/citytype.js';
+import { lawScale } from '../city/citymod.js';
 import { scaleOf } from '../city/scale.js';
 import { creedIdOf, civCreed, peopleCreed } from '../people/creed.js';
 import { newcomersLine, settlerJoins, placeOf } from '../colony/knowsources.js';   // v0.9.9 SRC
@@ -710,7 +711,7 @@ function waveNewcomers(s, n) {
 export function waveArrive(s, e) {
   const w = waveTerms(e);
   if (!w) return null;
-  const p = waveNewcomers(s, Math.min(w.n + Math.max(0, cityMod(s, 'migrants')), Math.max(1, popCapOf(s) - headCount(s))));   // v0.11.2: one more to a Breadhold's full table
+  const p = waveNewcomers(s, Math.min(Math.max(1, lawScale(s, 'migrantsPct', w.n)) + Math.max(0, cityMod(s, 'migrants')), Math.max(1, popCapOf(s) - headCount(s))));   // v0.11.2: one more to a Breadhold's full table
   const inc = incidentDef('migrants');
   const know = newcomersLine(s, p, placeOf(s, e.src));   // v0.9.9 SRC: what each brings 
   sendLetter(s, 'choice', { inc: 'migrants', text: textOf(inc ? inc.letter : '', { n: p.length }) + know, choices: ['Accept', 'Refuse'], deflt: w.deflt, data: { k: 'joinw', people: p, wave: w.wave } });

@@ -90,6 +90,7 @@ import { idx } from '../core/grid.js';
 import { refusalOf, offend, diplomacyHour, installDiplomacy } from './diplomacy.js';
 import { REFUSE } from '../../data/realm/ethics.js';
 import { cityMod } from '../city/citytype.js';
+import { lawEffect } from '../city/citymod.js';
 import { carrierLeft, carrierKey } from '../threat/know.js';   // City 1.2 (C1.3): the report leaves with its carrier
 // ---- v0.8 TRD (trade depot and haggling): every use below is behind haggle.js trade2On / depotVisit ----
 import { trade2On, depotVisit, buyPctOf, sellPctOf, refusedBy, tradeGoodwill, hagglePct, installHaggle } from './haggle.js';
@@ -106,6 +107,8 @@ import { TALENT } from '../../data/talents.js';
 
 /** C5.3a (EMBERCROWN-CITY.md 6.2): the city type's price bonus your way, percent (cityMod 'pricePct'; 0 with no type). */
 export const cityPricePct = (s) => Math.max(0, Math.min(50, cityMod(s, 'pricePct')));
+/** The town's price bonus and the Coin laws' (free trade, tariffs), percent your way. */
+export const holdPricePct = (s) => Math.max(-50, Math.min(50, cityPricePct(s) + lawEffect(s, 'tradePct')));
 // ---- v0.9.4 W9-SHIP glue (ECON2): goods are priced by their quality (js/data/quality.js value: Fine 150 %, Masterwork
 // 500 %, Legendary 1000 %), as the hold's wealth counts them; `g` is the goods row ({ k, m, q }); q null/absent: plain
 export const qualValPct = (q) => { if (!q) return 100; const l = allContent('quality'); return l && l[q] ? l[q].value | 0 : 100; };
@@ -119,7 +122,7 @@ export function buyPrice(s, traderId, k, n, fac = null, v = null, g = null) {
   const t = def('trader', traderId), d = def('item', k);
   if (!t || !d) return 0;
   const p = Math.ceil((valueOf(d, k, g) * n * t.buyPct * goodwillPricePct(s, fac || t.faction) * (100 - envoyPct(s))) / 1000000);
-  const q = cityPricePct(s) ? Math.ceil(p * (100 - cityPricePct(s)) / 100) : p;   // C5.3a: a Fairstead buys 10 % cheaper
+  const w = holdPricePct(s), q = w ? Math.ceil(p * (100 - w) / 100) : p;   // C5.3a: a Fairstead buys 10 % cheaper
   const r = depotVisit(v) ? Math.ceil((q * buyPctOf(v)) / 100) : q;   // v0.8 TRD: no depot, an agreed haggle
   return econ2On() ? econPrice(s, v, fac || t.faction, k, qPrice(r, g, true), 'buy') : r;   // v0.9 ECO: the market's price index (v0.9.4: and quality)
 }
@@ -128,7 +131,7 @@ export function sellPrice(s, traderId, k, n, fac = null, v = null, g = null) {
   const t = def('trader', traderId), d = def('item', k);
   if (!t || !d) return 0;
   const p = Math.floor((valueOf(d, k, g) * n * t.sellPct * (200 - goodwillPricePct(s, fac || t.faction)) * (100 + envoyPct(s))) / 1000000);
-  const q = cityPricePct(s) ? Math.floor(p * (100 + cityPricePct(s)) / 100) : p;   // C5.3a: and sells 10 % dearer
+  const w = holdPricePct(s), q = w ? Math.floor(p * (100 + w) / 100) : p;   // C5.3a: and sells 10 % dearer
   const r = depotVisit(v) ? Math.floor((q * sellPctOf(v, k)) / 100) : q;   // v0.8 TRD: no depot, prized, an agreed haggle
   return econ2On() ? econPrice(s, v, fac || t.faction, k, qPrice(r, g, false), 'sell') : r;   // v0.9 ECO: the market's price index (v0.9.4: and quality)
 }
