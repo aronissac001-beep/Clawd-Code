@@ -27,9 +27,10 @@
 // palette.js GRADE_LOOKS), so the look index IS the rebuild key: a clear day rebuilds the texture 6 times and the
 // grade costs nothing per frame. setAmbient (debug scenes) bypasses it: the level it gives, today's night colour, no floor.
 
-import { TILE, W, H, PLANE, TER_OPAQUE, ROOF, TER, getBit, DX8, DY8 } from '../../game/core/grid.js';
+import { TILE, W, H, PLANE, TER_OPAQUE, ROOF, TER, getBit, DX8, DY8, zS } from '../../game/core/grid.js';
 import { ambientOf, alphaOf, gradeOf, DARK_ALPHA, NIGHT_AMB } from './atmos.js';
 import { GRADE_LOOKS } from '../art/palette.js';
+import { bandOfLevel, voidColour } from '../art/vertical.js';
 import { isOpaque } from '../../game/world/pass.js';
 import { levelSources } from '../../game/world/light.js';
 import * as SP from '../sprites.js';
@@ -64,6 +65,11 @@ function buildQuant() {
 const quant = (a, x, y) => QUANT[(a > 255 ? 255 : a < 0 ? 0 : a | 0) * 16 + BAYER[((y & 3) << 2) | (x & 3)]];
 const NIGHT_RGB = [10, 12, 34], UNDER_RGB = [9, 8, 14], FOG_RGB = [23, 21, 31], FOG_A = 245;
 const AMB_STEPS = 8;    // a debug ambient is quantised to these steps a level
+/** What covers a roofed place nobody has seen (a sealed vault, a cavern): the colour undiscovered rock shows on that level, solid, so no secret shows through. */
+export function veilOf(z) {
+  const n = parseInt(voidColour(bandOfLevel(z - zS)).slice(1), 16), k = BODY_A / 255, mix = (c, u) => Math.round(c + (u - c) * k);
+  return ((255 << 24) | (mix(n & 255, UNDER_RGB[2]) << 16) | (mix((n >> 8) & 255, UNDER_RGB[1]) << 8) | mix(n >> 16, UNDER_RGB[0])) >>> 0;
+}
 /** Light level of a rock body with no open face (under a rock roof): dim, so unexplored massif reads as rock and unlit tunnels as darker grooves. */
 export const ROCK_BODY = 1;
 const BODY_A = alphaOf(ROCK_BODY);
@@ -122,11 +128,13 @@ export class LightLayer {
     this.flickerNext = 0; this.flickerOn = new Int32Array(0); this.flickerOnN = 0; this.flickerBlkN = 0;
     this.st = { full: 0, tiles: 0, lastMs: 0, fullMs: 0, drawn: 0 };
     this.curA = 0;
+    this.veil = FOG32;
     this.cold = false;         // the ruin: rt.light is ignored (every fire is out)
   }
 
   setState(s, opts = {}) {
     this.s = s; this.real = s.__L ? Object.getPrototypeOf(s) : s; this.z = s.__lvl | 0;   // a level view inherits from the hold (levelview.js)
+    this.veil = veilOf(this.z);
     this.ppt = opts.ppt || this.cfg.lightPixelPpt || this.cfg.lightPxPerTile;
     if (!this.c) { this.c = document.createElement('canvas'); this.g = this.c.getContext('2d'); }
     const cw = W * this.ppt, ch = H * this.ppt;
@@ -238,7 +246,7 @@ export class LightLayer {
   level(s, i, sky) {
     const L = s.L;
     if (this.prev.op[i]) { if (this.lv[i] !== OPAQUE && this.lv[i] !== BODY) this.put(i, 0, OPAQUE); return; }
-    if (!getBit(L.fog, i)) { this.put(i, FOG32, FOG); return; }
+    if (!getBit(L.fog, i)) { this.put(i, L.roof[i] === ROOF.OPEN ? FOG32 : this.veil, FOG); return; }
     const open = L.roof[i] === ROOF.OPEN, fire = this.fire[i], lt = s.rt.light && !this.cold ? s.rt.light[i] : 0;
     let v = this.skyLevel(s, i, sky);
     if (!fire && lt > v + 0.25) v = lt;
@@ -264,6 +272,7 @@ export class LightLayer {
     }
     if (n) { const v = rgb[best], m = 0.75, o = 0.25 / n; this.put(i, rgba32((v & 255) * m + r * o, ((v >> 8) & 255) * m + g * o, ((v >> 16) & 255) * m + b * o, Math.min(BODY_A, (v >>> 24) * m + a * o)), OPAQUE); return; }
     const open = s.L.roof[i] === ROOF.OPEN, c = open ? this.sky : UNDER_RGB;
+    if (!open && s.L.terrain[i] !== TER.ROCK && !getBit(s.L.fog, i)) { this.put(i, this.veil, FOG); return; }   // the wall of a place nobody has seen
     this.put(i, rgba32(c[0], c[1], c[2], open ? Math.max(alphaOf(sky), this.floor) : BODY_A), BODY);
   }
 
