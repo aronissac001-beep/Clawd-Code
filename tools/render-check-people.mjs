@@ -5,14 +5,15 @@
 //   1. the rig is data-driven: ANC_IDS holds the 10 peoples of js/data/ancestries.js (the 4 old ones first) and
 //      the sprite keys of 10 peoples x 4 looks x 12 frames x flip x cold x 6 roles are distinct integers; the 4 old
 //      peoples' keys for frames 0-7 equal the pre-W4 layout;
-//   2. portraits: 10 peoples x 4 looks x 4 moods x 3 age steps paint a full 32 x 32 grid of palette colours; the 4
+//   2. portraits: 10 peoples x 4 looks x 4 moods x 3 age steps paint a full 32 x 32 grid of plain solid colours, 28 at most; the 4
 //      moods differ, the age steps differ, a scar, a lost eye and a bandage each change the face;
 // in the browser at each viewport (touch emulation):
 //   3. the contact sheet `?debug=1&scene=art` reports 0 errors and draws all 10 colonist keys; the people samples
 //      (portrait.js peopleArtSamples: 10 peoples x 4 looks, poses, cold layer, portraits) mount with 0 errors;
-//   4. every sprite of 10 peoples x 4 looks x frames 0-11 x flip x cold bakes, every pixel a palette colour, the
-//      standing height within 3 px of the rig's height;
-//   5. the 4 old peoples draw pixel for pixel as before W4 in frames 0-7 (hashes of the pre-W4 painter, LEGACY);
+//   4. every sprite of 10 peoples x 4 looks x frames 0-11 x flip x cold bakes, every pixel solid (the soft ground shadow
+//      aside), 28 colours at most, and short peoples stand lower than tall ones as their rigs say;
+//   5. (headless) the figure the owner approved for v0.12 stays as it is, pixel for pixel: standing, asleep, sitting and
+//      cheering, 24 looks x 4 trades (APPROVED, hashes of the approved painter, b7e6620 js/engine/art/folk2.js kind a);
 //   6. the portrait cache at 40 colonists (and 60 world figures, LRU 32) holds <= 1 MB; a mood change repaints in
 //      place; colonistThumb shows a whole number of device px per art px.
 // Exit 0 pass, 1 fail, 2 browser unavailable. Screenshots and JSON go to tools/out/render/.
@@ -29,31 +30,25 @@ const checks = [];
 const whole = (x) => Math.abs(x - Math.round(x)) < 1e-3;
 const add = (name, ok, detail) => { checks.push({ name, ok: !!ok, detail }); console.log(`${ok ? 'ok  ' : 'FAIL'}  ${name}: ${detail}`); };
 
-/** Hashes of the pre-W4 painter (git aebe07c..309355c js/engine/art/people.js drawColonist), per people and frame. */
-const LEGACY = {"human:0":"a5d95904","human:1":"65b32c3c","human:2":"f4ca6412","human:3":"f072f7d7","human:4":"4e8d38e0","human:5":"73a61617","human:6":"ba6c5e41","human:7":"1d95e179","sylvari:0":"8f14a5c6","sylvari:1":"eacc9e96","sylvari:2":"4057c808","sylvari:3":"0873ecbd","sylvari:4":"f5bd7eea","sylvari:5":"b551f212","sylvari:6":"f8617670","sylvari:7":"9f361858","deepforge:0":"a9f85b42","deepforge:1":"d4efa9ee","deepforge:2":"0f63fd5a","deepforge:3":"92714cec","deepforge:4":"e2224f6a","deepforge:5":"21092653","deepforge:6":"86dfb453","deepforge:7":"36a28153","emberkin:0":"c2475d81","emberkin:1":"609fd659","emberkin:2":"b688f523","emberkin:3":"a0395eb4","emberkin:4":"4f9e0405","emberkin:5":"7e8a5791","emberkin:6":"17b86dab","emberkin:7":"a4c02b93"};
-
-// The in-page painter hash: drawColonist(p, anc, look, frame, tool, prof, role, carry) of module M into 24 x 24 cells
-const LEGACY_HASH_FN = `async (url) => {
-  const M = await import(url), { Px } = await import('/js/engine/art/pixel.js');
-  const c = document.createElement('canvas'); c.width = 24; c.height = 24; const g = c.getContext('2d', { willReadFrequently: true });
-  const out = {}, combos = [['', ''], ['pick', ''], ['', 'miner'], ['', 'cleric'], ['mallet', 'runesmith'], ['spear', ''], ['axe', '']];
-  for (const anc of ['human', 'sylvari', 'deepforge', 'emberkin']) for (let f = 0; f < 8; f++) {
-    let h = 0x811c9dc5;
-    for (let i = 0; i < 6; i++) for (const [tool, prof] of combos) for (const role of [0, 3, 5]) {
-      const look = { skin: i, hair: i % 4, hairC: (i * 5) % 6, beard: i % 5, cloth: (i + role) % 6 };
-      g.clearRect(0, 0, 24, 24); M.drawColonist(new Px(g, 0, 0), anc, look, f, tool, prof, role, f >= 5 ? 1 + (i % 3) : 0);
-      const d = g.getImageData(0, 0, 24, 24).data;
-      for (let o = 0; o < d.length; o++) h = Math.imul(h ^ d[o], 0x01000193);
-    }
-    out[anc + ':' + f] = (h >>> 0).toString(16).padStart(8, '0');
+/** Hashes of the approved figure (see 5). */
+const APPROVED = { human: '9bb37b3b', sylvari: '29a340b9', deepforge: 'c052cfd3', emberkin: '723ad219', murrow: '4d72eb8d', tarnfolk: '74643b0d', wendrel: 'b85b9f41', lamplost: '2ef80459', kilnfolk: '8d7e3599', greyborn: '5e371b99', quillet: '0b67ead1', ostrel: 'a172c4ad', rillkin: 'b60edc75', lithen: '22f0eced', corvane: '764c90f9' };
+/** The painter's marks on a plain 24 x 24 grid, hashed per people. */
+function figureHash(draw, anc) {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < 24; i++) for (const f of [0, 8, 9, 11]) for (const prof of ['', 'miner', 'cleric', 'runesmith']) {
+    const a = new Array(576).fill('');
+    const px = (x, y, c) => { x |= 0; y |= 0; if (x >= 0 && y >= 0 && x < 24 && y < 24) a[y * 24 + x] = c; };
+    const rect = (x, y, w, hh, c) => { for (let j = 0; j < hh; j++) for (let k = 0; k < w; k++) px(x + k, y + j, c); };
+    draw({ px, rect, hl: (x, y, w, c) => rect(x, y, w, 1, c), vl: (x, y, hh, c) => rect(x, y, 1, hh, c) }, anc, { skin: i % 5, hair: i % 4, hairC: i % 6, beard: i % 5, cloth: i % 6 }, f, '', prof, i % 6, 0);
+    for (const c of a.join()) h = Math.imul(h ^ c.charCodeAt(0), 0x01000193);
   }
-  return out;
-}`;
+  return (h >>> 0).toString(16).padStart(8, '0');
+}
 
 // ---- 1-2. headless ---------------------------------------------------------------------------------------
 const U = (p) => new URL(`../${p}`, import.meta.url).href;
 const Pe = await import(U('js/engine/art/people.js')), Po = await import(U('js/engine/art/portrait.js'));
-const { PAL } = await import(U('js/engine/art/palette.js')), { DATA: ANC } = await import(U('js/data/ancestries.js'));
+const { DATA: ANC } = await import(U('js/data/ancestries.js'));
 const NP = Pe.ANC_IDS.length;   // 15 since PEOPLES3 (10 before)
 {
   const ids = ANC.ancestry.map((r) => r.id);
@@ -75,7 +70,9 @@ const NP = Pe.ANC_IDS.length;   // 15 since PEOPLES3 (10 before)
   add(`sprite keys distinct (${NP} peoples x 4 looks x 12 frames x flip x cold x 6 roles)`, dup === 0 && n === NP * 4 * 12 * 2 * 2 * 6, `${seen.size}/${n} distinct, ${dup} clashes`);
   add('old peoples keep their pre-W4 keys (frames 0-7)', legacyBad === 0, `${legacyBad} changed`);
   add('every people has a rig and a colonist art key', Pe.ANC_IDS.every((a) => Pe.rigOf(a).h >= 10), Pe.ANC_IDS.map((a) => `${a} ${Pe.rigOf(a).h}px ${Pe.rigOf(a).head}`).join(', '));
-  const pal = new Set(Object.values(PAL)); let bad = 0, cnt = 0, moodSame = 0, ageSame = 0, injSame = 0;
+  const off = Pe.ANC_IDS.filter((a) => figureHash(Pe.drawColonist, a) !== APPROVED[a]);
+  add('the approved figure is drawn as approved (4 poses, 24 looks x 4 trades, every people)', off.length === 0, off.length ? `differ: ${off.join(', ')}` : `${Pe.ANC_IDS.length} hashes equal`);
+  let bad = 0, cnt = 0, moodSame = 0, ageSame = 0, injSame = 0;
   const key = (gr) => gr.px.join();
   for (const anc of Pe.ANC_IDS) for (const [i, look] of Po.sampleLooks(anc).entries()) {
     const base = { anc, look, age: 1, mood: 2, scars: 0, eye: 0, band: 0, bg: 'role', role: 'miner', seed: i };
@@ -85,9 +82,9 @@ const NP = Pe.ANC_IDS.length;   // 15 since PEOPLES3 (10 before)
     if (new Set(ages).size !== 3) ageSame++;
     const inj = [{}, { scars: 1 }, { scars: 2, eye: 1 }, { band: 1 }].map((o) => key(Po.paintPortrait({ ...base, ...o })));
     if (new Set(inj).size !== 4) injSame++;
-    for (let m = 0; m < 4; m++) for (let a = 0; a < 3; a++) { const gr = Po.paintPortrait({ ...base, mood: m, age: a }); cnt++; if (gr.w !== 32 || gr.h !== 32) bad++; for (const c of gr.px) if (!c || !pal.has(c)) bad++; }
+    for (let m = 0; m < 4; m++) for (let a = 0; a < 3; a++) { const gr = Po.paintPortrait({ ...base, mood: m, age: a }); cnt++; if (gr.w !== 32 || gr.h !== 32) bad++; for (const c of gr.px) if (!/^#[0-9a-f]{6}$/.test(c || '')) bad++; if (new Set(gr.px).size > 28) bad++; }
   }
-  add(`portraits: ${NP} peoples x 4 looks x 4 moods x 3 ages, full 32 x 32, palette only`, bad === 0 && cnt === NP * 48, `${cnt} painted, ${bad} bad pixels`);
+  add(`portraits: ${NP} peoples x 4 looks x 4 moods x 3 ages, full 32 x 32, solid colours, 28 at most`, bad === 0 && cnt === NP * 48, `${cnt} painted, ${bad} bad pixels`);
   add('portraits: 4 moods, 3 age steps and the injuries (scar, lost eye, bandage) each show', moodSame + ageSame + injSame === 0, `looks with a mood clash ${moodSame}, age clash ${ageSame}, injury clash ${injSame} (of 40)`);
 }
 
@@ -97,15 +94,6 @@ const browser = await launch(which);
 if (!browser) { console.log(`render-check --scene=art,people [${which}]: UNAVAILABLE - Playwright ${which} is not installed; try --browser=chromium`); process.exit(UNAVAILABLE); }
 const srv = await serve(0);
 const report = { engine: which, vps: {} };
-if (process.argv.includes('--write-legacy')) { // regenerate LEGACY from a pre-W4 copy of people.js (arg: --from=<file>)
-  const { readFileSync } = await import('node:fs');
-  const src = readFileSync(arg('from', ''), 'utf8').replace(/from '\.\/([a-z]+)\.js'/g, "from '/js/engine/art/$1.js'");
-  const ctx = await browser.newContext(); const page = await ctx.newPage();
-  await page.route('**/__legacy/people.js', (r) => r.fulfill({ contentType: 'text/javascript', body: src }));
-  await page.goto(srv.url + 'js/engine/art/palette.js');
-  console.log(JSON.stringify(await page.evaluate(`(${LEGACY_HASH_FN})('/__legacy/people.js')`)));
-  await browser.close(); await srv.close(); process.exit(0);
-}
 for (const [vi, vp] of vps.entries()) {
   const tag = `${vp.w}x${vp.h}@${vp.dpr}`;
   const ctx = await browser.newContext({ viewport: { width: vp.w, height: vp.h }, deviceScaleFactor: vp.dpr, hasTouch: true, isMobile: which === 'chromium' ? true : undefined });
@@ -126,11 +114,10 @@ for (const [vi, vp] of vps.entries()) {
   });
   add(`contact sheet at ${tag}: 0 errors, all ${NP} colonist keys drawn`, res.art.ready && res.art.errors.length === 0 && res.art.undrawn.length === 0, `${res.art.drawn}/${res.art.keys} keys drawn; errors ${res.art.errors.join('; ') || 'none'}; undrawn ${res.art.undrawn.join(', ') || 'none'}`);
   add(`people samples on the sheet at ${tag}: 0 errors`, (res.onSheet || res.mounted === NP + 1) && res.sampleErrs.length === 0, res.onSheet ? 'in sheet.js' : `mounted ${res.mounted} figures here (sheet.js section pending); errors ${res.sampleErrs.join('; ') || 'none'}`);
-  // sprites, the legacy painter, the portrait cache: on a plain same-origin page
+  // sprites, the portrait cache: on a plain same-origin page
   await page.setContent('<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><body style="margin:0;padding:8px;background:#22202e;color:#f1ead8;font:14px sans-serif"></body>');
   const sp = await page.evaluate(async () => {
-    const Pe = await import('/js/engine/art/people.js'), Po = await import('/js/engine/art/portrait.js'), P = await import('/js/engine/art/palette.js');
-    const pal = new Set(Object.values(P.PAL).map((h) => { const [a, b, c] = P.rgbOf(h); return (a << 16) | (b << 8) | c; }));
+    const Pe = await import('/js/engine/art/people.js'), Po = await import('/js/engine/art/portrait.js');
     const c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true });
     let n = 0, bad = 0, first = null; const errors = [], heights = {};
     for (const anc of Pe.ANC_IDS) for (const [i, look] of Po.sampleLooks(anc).entries()) for (let f = 0; f < 12; f++) for (const flip of [false, true]) for (const cold of [false, true]) {
@@ -139,24 +126,24 @@ for (const [vi, vp] of vps.entries()) {
       catch (e) { errors.push(`${anc}/${i}/${f}: ${e.message}`); continue; }
       n++;
       const w = s.c.width, h = s.c.height; c.width = w; c.height = h; g.clearRect(0, 0, w, h); g.drawImage(s.c, 0, 0);
-      const d = g.getImageData(0, 0, w, h).data; let top = h, bot = -1;
+      const d = g.getImageData(0, 0, w, h).data; let top = h, bot = -1; const used = new Set();
       for (let o = 0; o < d.length; o += 4) {
         if (!d[o + 3]) continue;
         const v = (d[o] << 16) | (d[o + 1] << 8) | d[o + 2];
-        if (d[o + 3] !== 255 || !pal.has(v)) { bad++; if (!first) first = `${anc}/${i}/${f}: ${d[o]},${d[o + 1]},${d[o + 2]},${d[o + 3]}`; }
-        const y = (o / 4 / w) | 0; if (v !== 0x15131c) { top = Math.min(top, y); bot = Math.max(bot, y); }
+        const y = (o / 4 / w) | 0;
+        if (d[o + 3] !== 255) { if (y < h * 0.75) { bad++; if (!first) first = `${anc}/${i}/${f}: ${d[o]},${d[o + 1]},${d[o + 2]},${d[o + 3]} on row ${y}`; } continue; }   // only the shadow at the feet is soft
+        used.add(v); top = Math.min(top, y); bot = Math.max(bot, y);
       }
-      if (f === 0 && !cold && !flip) (heights[anc] = heights[anc] || []).push(Math.round((bot - top + 1) * 24 / h) - 1); // art px, less the boot row's shadow
+      if (used.size > 28) { bad++; if (!first) first = `${anc}/${i}/${f}: ${used.size} colours`; }
+      if (f === 0 && !cold && !flip) (heights[anc] = heights[anc] || []).push(Math.round((bot + 1) * 24 / h) - 1 - s.head.y); // art px from the feet to the top of the head, so without crest, spines, bun or cap
     }
     return { n, bad, first, errors: errors.slice(0, 4), heights, rig: Object.fromEntries(Pe.ANC_IDS.map((a) => [a, Pe.rigOf(a).h])) };
   });
-  add(`sprites at ${tag}: ${NP} peoples x 4 looks x 12 frames x flip x cold bake, palette only`, sp.n === NP * 4 * 12 * 4 && sp.bad === 0 && sp.errors.length === 0, `${sp.n} baked, ${sp.bad} off-palette px ${sp.first || ''} ${sp.errors.join('; ')}`);
-  const hOk = Object.entries(sp.heights).every(([a, hs]) => hs.every((x) => Math.abs(x - sp.rig[a]) <= 3));
-  add(`standing heights follow the rig at ${tag}`, hOk, Object.entries(sp.heights).map(([a, hs]) => `${a} ${Math.min(...hs)}-${Math.max(...hs)} (rig ${sp.rig[a]})`).join(', '));
+  add(`sprites at ${tag}: ${NP} peoples x 4 looks x 12 frames x flip x cold bake, solid, 28 colours at most`, sp.n === NP * 4 * 12 * 4 && sp.bad === 0 && sp.errors.length === 0, `${sp.n} baked, ${sp.bad} bad ${sp.first || ''} ${sp.errors.join('; ')}`);
+  const mid = (a) => sp.heights[a].reduce((x, y) => x + y, 0) / sp.heights[a].length, ids = Object.keys(sp.heights);
+  const wrong = ids.flatMap((a) => ids.filter((b) => sp.rig[a] - sp.rig[b] >= 3 && mid(a) <= mid(b)).map((b) => `${a} is not taller than ${b}`));
+  add(`tall and short peoples stand as their rigs say at ${tag}`, wrong.length === 0 && ids.every((a) => mid(a) >= 9 && mid(a) <= 19), wrong.join(', ') || ids.map((a) => `${a} ${Math.min(...sp.heights[a])}-${Math.max(...sp.heights[a])} (rig ${sp.rig[a]})`).join(', '));
   if (vi === 0) {
-    const now = await page.evaluate(`(${LEGACY_HASH_FN})('/js/engine/art/people.js')`);
-    const diff = Object.keys(LEGACY).filter((k) => LEGACY[k] !== now[k]);
-    add('the 4 old peoples draw as before W4 (frames 0-7, 6 looks x 7 tools and looks x 3 roles each)', diff.length === 0, diff.length ? `differ: ${diff.join(', ')}` : `${Object.keys(LEGACY).length} hashes equal`);
     const cache = await page.evaluate(async () => {
       const Po = await import('/js/engine/art/portrait.js'), Pe = await import('/js/engine/art/people.js'), T = await import('/js/ui/thumbs.js');
       Po.clearPortraits();

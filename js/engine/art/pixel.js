@@ -176,7 +176,8 @@ export const tileMemory = () => tileBytes;
 export const RIM_PX = Object.freeze([PAL.violet, '#e88cf0', PAL.orange]);
 /**
  * The emissive rim of a native sprite: a 1 px glow ring around its silhouette (outside it) and its
- * brightest pixels (eyes) lit. Returned record: { c, w, h, m } in world units, m = the margin.
+ * eyes lit: the pixels of the colours in sp.eyes, in their own colour (without that list its brightest pixels, so
+ * that a blade or a white helmet does not shine like an eye). Returned record: { c, w, h, m } in world units, m = the margin.
  */
 export function pixelRim(sp, ci = 0) {
   const r = sp.rim && sp.rim[ci];
@@ -204,11 +205,13 @@ export function pixelRim(sp, ci = 0) {
   }
   const on = (x, y) => x >= 0 && y >= 0 && x < w && y < h && op[y * w + x] === 1;
   const [rr, rg, rb] = rgbOf(RIM_PX[ci] || RIM_PX[0]);
-  const [er, eg, eb] = rgbOf(PAL.bone);
+  const [er, eg, eb] = rgbOf(PAL.bone), eyes = sp.eyes ? sp.eyes.map(rgbOf) : null;
   for (let y = -1; y <= h; y++) for (let x = -1; x <= w; x++) {
     const o = ((y + 1) * (w + 2) + x + 1) * 4;
     if (on(x, y)) {
-      const k = (y * w + x) * 4, lum = 0.2126 * data[k] + 0.7152 * data[k + 1] + 0.0722 * data[k + 2];
+      const k = (y * w + x) * 4;
+      if (eyes) { if (eyes.some((q) => Math.abs(q[0] - data[k]) + Math.abs(q[1] - data[k + 1]) + Math.abs(q[2] - data[k + 2]) < 12)) { d[o] = data[k]; d[o + 1] = data[k + 1]; d[o + 2] = data[k + 2]; d[o + 3] = 255; } continue; }
+      const lum = 0.2126 * data[k] + 0.7152 * data[k + 1] + 0.0722 * data[k + 2];
       if (lum > 190) { d[o] = er; d[o + 1] = eg; d[o + 2] = eb; d[o + 3] = 255; }
       continue;
     }

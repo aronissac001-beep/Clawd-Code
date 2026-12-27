@@ -3,14 +3,17 @@
 // bard, a scroll for a poet, a ribbon for a dancer, a book for a scholar, a spear for an adventurer, a staff for a
 // pilgrim, a purse for merchants' kin (js/data/guests.js GUEST_PROPS). Props are tiny palette grids (original art) drawn
 // whole-pixel at the cell's hand (no smoothing), cached per sprite record and kind (a WeakMap), so the cost is one bake
-// per pose. guestIcon(kind, px) bakes the same prop large for the Guests list.
+// per pose. guestPose(e, s, t): a bard plays, a poet reads and a dancer dances while the tavern is open. guestIcon(kind, px) bakes the same prop large for the Guests list.
 
 import { PAL } from './palette.js';
+import { hourOf } from '../../game/core/time.js';
+import { openNow } from '../../game/people/perform.js';
+import { FRAME } from './people.js';
 import { GUEST_PROPS } from '../../data/guests.js';
 import { guests2On } from '../../game/colony/guests.js';
 
 const CELL = 24;   // the colonist cell (art px), feet on row 20 (js/engine/art/people.js)
-const C = Object.freeze({ o: PAL.ink, b: PAL.umber1, w: PAL.umber3, t: PAL.tan, h: PAL.umber0, p: PAL.bone, r: PAL.ember1, s: PAL.slate3, y: PAL.gold, v: PAL.plum1, g: PAL.moss3 });
+const C = Object.freeze({ b: '#8f5d3e', w: '#c68f58', t: '#d8b272', h: '#3d2830', p: '#f5edda', r: '#d0473e', s: '#b4bcc6', y: '#f8c54e' });   // the colours of folk2.js
 /** Props, top row first; '.' is clear. At most 7 x 10 art px. */
 export const PROPS = Object.freeze({
   lute: ['...b', '...b', '..bb', '.ww.', 'wwhw', 'wwww', '.ww.'],
@@ -21,8 +24,10 @@ export const PROPS = Object.freeze({
   staff: ['bb.', 'b.b', '..b', '..b', '..b', '..b', '..b', '..b', '..b', '..b'],
   purse: ['.y.', 'yty', 'tyt', 'ttt'],
 });
-/** Where a prop sits in the cell (art px, its top-left): the right hand. */
-const AT = Object.freeze({ lute: [16, 10], scroll: [16, 11], ribbon: [16, 9], book: [16, 12], spear: [17, 4], staff: [17, 5], purse: [16, 13] });
+/** Where a prop sits in the cell (art px, its top-left) for a figure whose body starts on row 13: the near hand. */
+const AT = Object.freeze({ lute: [15, 11], scroll: [15, 13], ribbon: [15, 13], book: [15, 14], spear: [15, 4], staff: [14, 5], purse: [15, 16] });
+/** Props that stand on the ground: [the column of the shaft]. */
+const POLE = Object.freeze({ spear: 1, staff: 2 });
 const CACHE = new WeakMap();
 
 function canvasOf(w, hgt) {
@@ -53,6 +58,15 @@ export function paintProp(g, id, x, y, k, outline = true) {
 /** The prop id of a guest kind (null: none). */
 export const propOf = (kindId) => GUEST_PROPS[kindId] || null;
 
+const PLAYS = Object.freeze({ lute: FRAME.play, scroll: FRAME.read, ribbon: FRAME.dance });
+/** The pose of a guest who gives the room a song, a poem or a dance while the tavern is open (0: none). t: seconds. */
+export function guestPose(e, s, t = 0) {
+  if (!e || !e.__visitor || !guests2On() || !s || !s.colony || !Array.isArray(s.colony.visitors)) return 0;
+  const v = s.colony.visitors.find((x) => x.id === e.id), pose = v && v.g2 && v.g2.st === 'stay' ? PLAYS[propOf(v.kind)] : 0, locs = s.colony.tav && s.colony.tav.locs;
+  if (!pose || !locs || !locs.some((l) => (l.id === v.loc || (v.loc === undefined && l.at === v.at)) && openNow(l, hourOf(s.tick)))) return 0;
+  return pose + (((t * 1.7 + e.id * 0.37) | 0) & 1);
+}
+
 /**
  * The sprite of entity e with its guest prop, when e is a tavern guest of a kind with a prop and GUESTS2 is on; else
  * sp unchanged. s: the state (to find the visitor by id).
@@ -61,7 +75,7 @@ export function guestSprite(sp, e, s) {
   if (!sp || !e || !e.__visitor || !guests2On() || !s || !s.colony || !Array.isArray(s.colony.visitors)) return sp;
   const v = s.colony.visitors.find((x) => x.id === e.id);
   const prop = v && v.g2 ? propOf(v.kind) : null;
-  if (!prop || !sp.c) return sp;
+  if (!prop || !sp.c || (PLAYS[prop] && guestPose(e, s))) return sp;   // while they perform, the pose holds it
   let m = CACHE.get(sp);
   if (!m) CACHE.set(sp, (m = new Map()));
   const hit = m.get(prop);
@@ -72,8 +86,9 @@ export function guestSprite(sp, e, s) {
   const g = c.getContext('2d');
   g.imageSmoothingEnabled = false;
   g.drawImage(src, 0, 0);
-  const [ax, ay] = AT[prop];
-  paintProp(g, prop, Math.min(ax, Math.floor(w / k) - 4), ay, k);
+  const [ax, ay] = AT[prop], low = POLE[prop] ? 0 : Math.min(3, Math.max(0, (sp.ty || 13) - 13));   // short people hold it lower
+  paintProp(g, prop, ax, ay + low, k);
+  if (POLE[prop]) { const x = ax + POLE[prop], y = ay + PROPS[prop].length; g.fillStyle = PAL.ink; g.fillRect((x - 1) * k, y * k, 3 * k, (21 - y) * k); g.fillStyle = C.b; g.fillRect(x * k, y * k, k, (20 - y) * k); }
   const out = { ...sp, c, flash: null, rim: null, k: sp.k ? `${sp.k}:g${prop}` : undefined };
   m.set(prop, out);
   return out;

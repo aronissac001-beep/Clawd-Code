@@ -21,7 +21,9 @@ import { foeById } from '../../js/game/threat/raiders.js';
 import * as GB from '../../js/game/threat/beasts/index.js';
 import { genBeast, holdBeasts, ATTACK } from '../../js/game/threat/beasts/gen.js';
 import { DATA } from '../../js/data/beasts.js';
-import { drawBeast } from '../../js/engine/art/beasts.js';
+import { drawBeast, paintBeast } from '../../js/engine/art/beasts.js';
+import { EntityLayer } from '../../js/engine/render/entities.js';
+import { RENDER_DEFAULTS } from '../../js/engine/render/index.js';
 
 function fort(seed = 'Z33') {
   installSim({ stage: '2', reset: true, checks: false });
@@ -126,19 +128,37 @@ test('Z3.3 old saves load (s.st.gb defaults) and the scheduler is deterministic'
   assert.deepEqual([g.on, g.web, g.tro, Object.keys(g.b).length], [null, [], [], 0]);
 });
 
-test('Z3.3 render budget: a 3 x 3 beast paints in few fillRects and well under 0.1 ms', () => {
-  let n = 0;
-  const g = { fillStyle: '', fillRect: () => { n++; } };
-  const s = fort();
-  const big = holdBeasts(s).find((b) => b.legend === 'colossus');
+/** Run fn with canvases that hold nothing (Node has none). */
+function withCanvas(fn) {
+  const had = globalThis.document, noop = () => {}, blank = (...a) => { const [w, h] = a.slice(-2); return { width: w, height: h, data: new Uint8ClampedArray(w * h * 4) }; };
+  const ctx = () => new Proxy({}, { get: (t, k) => (k in t ? t[k] : k === 'getImageData' || k === 'createImageData' ? blank : noop), set: (t, k, v) => { t[k] = v; return true; } });
+  globalThis.document = { createElement: () => ({ width: 0, height: 0, getContext: ctx }) };
+  try { return fn(); } finally { if (had === undefined) delete globalThis.document; else globalThis.document = had; }
+}
+test('Z3.3 render budget: a beast is painted once and then costs one copied picture a frame, well under 0.1 ms', () => withCanvas(() => {
+  let n = 0, fills = 0;
+  const g = { drawImage: () => { n++; }, fillRect: () => { fills++; } }, s = fort(), big = holdBeasts(s).find((b) => b.legend === 'colossus');
   assert.equal(big.size, 3);
+  drawBeast(g, big, 100, 100, 0); drawBeast(g, big, 100, 100, 1); n = 0;
   const t0 = performance.now();
   for (let k = 0; k < 1000; k++) drawBeast(g, big, 100, 100, k / 60);
   const ms = (performance.now() - t0) / 1000;
-  assert.ok(n / 1000 <= 40, `${n / 1000} fillRects per beast`);
+  assert.equal(n, 1000, 'one picture a frame'); assert.equal(fills, 0, 'nothing painted again');
   assert.ok(ms < 0.1, `${ms.toFixed(4)} ms per beast`);
-  for (const b of holdBeasts(s)) assert.ok(drawBeast(g, b, 0, 0, 0) > 4, b.plan);
-});
+  for (const b of holdBeasts(s)) { let marks = 0; paintBeast({ rect: () => { marks++; } }, b, 0); assert.ok(marks > 12 && marks < 120, `${b.plan}: ${marks} marks`); }
+}));
+test('a great beast is drawn as itself on a map with levels, not as a husk (v0.12)', () => withCanvas(() => {
+  const s = fort(), E = new EntityLayer(RENDER_DEFAULTS), at = [];
+  const g = { drawImage: (c, x, y, w) => { at.push(w); } }, view = Object.create(s); view.__lvl = s.zS;   // as levelview.js makes it
+  let husks = 0;
+  const kit = { colonistSprite: () => null, foeSprite: () => { husks++; return { c: {}, w: 48, h: 48, ax: 24, ay: 40 }; } };
+  for (const b of holdBeasts(s)) {
+    at.length = 0;
+    E.drawMover(g, view, { e: { id: 5, kind: 'husk', x: 64, y: 64, z: s.zS, hp: { hp: 9, max: 9 }, st: { gb: b.key } }, m: { px: 64, py: 64, x: 64, y: 64, face: 1, anim: 0, walk: false } }, { alpha: 1, time: 0, kit }, 'husk', true);
+    assert.equal(at[0], b.size * 32 + 16, `${b.legend || b.plan}: its own picture at its own size`);
+  }
+  assert.equal(husks, 0);
+}));
 
 import { step } from '../../js/game/core/sim.js';
 test('Z3.3 a woken beast on the map: the sim runs a game hour with it (attacks, armour, webs) without error', () => {
