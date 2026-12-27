@@ -56,6 +56,7 @@ import { edgeTile, deepestTile } from './raidplan.js';
 import { cavernOpened, openedCaverns, passagesOf } from './causes.js';
 import { def, all, bal } from './defs.js';
 import { aidNear, modVal } from '../people/effects.js';   // v0.11.2
+import { cityMod } from '../city/citymod.js';
 import { onStoryHour, scheduleIncident } from './storyteller.js';
 import { holdCentre } from '../colony/centre.js';
 import { newcomersLine, settlerJoins } from '../colony/knowsources.js';   // v0.9.9 SRC
@@ -217,13 +218,24 @@ export function nearNamedPeoples(s) {
   for (const c of R.tables.civs) if (ok(c)) far.add(c.people);
   return near.size ? { near: [...near].sort(), far: [...far].sort(), pct: KIN_JOIN_PCT.near } : { near: [], far: [...far].sort(), pct: far.size ? KIN_JOIN_PCT.far : 0 };
 }
+/** Who calls newcomers: K's by-name peoples, or in a Charter Town (v0.11.2: kin call kin) half of them the peoples already here. */
+export function callOf(s, K, k) {
+  const h = hash32(s.seed >>> 0, 'kinjoin', s.tick, k) >>> 0, kin = K.near.length ? K.near : K.far;
+  if (cityMod(s, 'kinMigrants') > 0 && (h >>> 20) % 2 === 0) { const c = s.col[(h >>> 4) % s.col.length]; if (c && !c.hp.dead && def('ancestry', c.anc)) return { anc: c.anc }; }
+  // a by-name people at K.pct % (a hash of the seed and tick: no stream draw); a hold with none keeps every draw
+  return K.pct && h % 100 < K.pct ? { anc: kin[(h >>> 8) % kin.length] } : {};
+}
+/** Refugees in a Havenhold (v0.11.2) come with their trades: each is at least level 8 at their best skill. */
+export function tradesOf(s, c) {
+  if (cityMod(s, 'refugeeSkills') <= 0) return c;
+  let b = 0;
+  for (let k = 1; k < c.sk.length; k++) if (c.sk[k][0] > c.sk[b][0]) b = k;
+  if (c.sk[b][0] < 8) c.sk[b][0] = 8;
+  return c;
+}
 function newcomers(s, n, hurt = false) {
-  const out = [], K = nearNamedPeoples(s), kin = K.near.length ? K.near : K.far;
-  for (let k = 0; k < n; k++) {
-    // a by-name people at K.pct % (a hash of the seed and tick: no stream draw); a hold with none keeps every draw
-    const h = K.pct ? hash32(s.seed >>> 0, 'kinjoin', s.tick, k) >>> 0 : 0;
-    out.push(generateColonist(s, K.pct && h % 100 < K.pct ? { anc: kin[(h >>> 8) % kin.length] } : {}));
-  }
+  const out = [], K = nearNamedPeoples(s);
+  for (let k = 0; k < n; k++) { const c = generateColonist(s, callOf(s, K, k)); out.push(hurt ? tradesOf(s, c) : c); }
   return out.map((c) => ({ card: cardOf(c), plain: toPlain('col', c), hurt }));
 }
 function ask(s, inc, k, people, vars, extra = {}) {

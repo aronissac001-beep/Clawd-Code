@@ -24,7 +24,7 @@
 // roof on the sky-open voxels of built rooms. The pass relabels only the dirty levels (pass.addDirtyLevels
 // over rt.dirty.tiles) and renumbers the clean levels after them in place, so it equals a full rebuild.
 
-import { W, H, N, D, PLANE, ROOF, DX4, DY4 } from '../core/grid.js';
+import { W, H, N, D, PLANE, ROOF, TER, DX4, DY4 } from '../core/grid.js';
 import { addDirtyLevels } from './pass.js';
 import { skyZRebuild } from './vertical.js';
 import { registerRebuild } from '../core/rtcontract.js';
@@ -32,6 +32,7 @@ import { registerEndOfTick } from '../core/bus.js';
 import { isOpaque, WALK_DOOR, occRebuild, walkRebuild, footprint } from './pass.js';
 import { structDef, hasFlag, roomRoles, roomTiers, floorDefById, materialDef } from './defs.js';
 import { stackValue, buildingValue } from '../colony/wealth.js';
+import { cityMod } from '../city/citymod.js';
 
 export const ROOM = Object.freeze({ maxTiles: 600, roofReach: 6 });
 
@@ -360,11 +361,31 @@ export function roomInfo(s, id) {
   const tiers = roomTiers();
   let tierIdx = 0;
   for (let k = 0; k < tiers.length; k++) if (imp >= tiers[k].min) tierIdx = k;
+  const up = cityMod(s, 'stoneRoomTier');   // v0.11.2: a Deephall's stone rooms rank higher
+  if (up > 0 && tierIdx < tiers.length - 1 && ofStone(s, rec, id)) tierIdx = Math.min(tiers.length - 1, tierIdx + up);
   return {
     id, role: roleOf(s, rec, contents, n ? stock / n : 0),
     stats: { wealth, beauty, space, clean, light: lightPct }, beautyAvg: beautyAvg10 / 10,
     imp, tier: tiers[tierIdx] ? tiers[tierIdx].id : 'plain', tierIdx, contents: contents.map((b) => b.id),
   };
+}
+/** Is a room walled and floored in stone (bare rock counts; doors and windows aside, nothing of wood or cloth)? */
+function ofStone(s, rec, id) {
+  const L = s.L, a = s.rt.room, b0 = (rec.z | 0) * PLANE, stone = (b) => (b.mat ? (materialDef(b.mat) || {}).group === 'stone' : ofBlock(structDef(b.def)));
+  const ofBlock = (d) => !!((d.cost && d.cost.block) || (d.costByMat && d.costByMat[0].cat === 'blocks' && d.costByMat.length === 1));
+  for (let y = rec.y0; y <= rec.y1; y++) for (let x = rec.x0; x <= rec.x1; x++) {
+    const i = b0 + y * W + x;
+    if (a[i] !== id) continue;
+    const fd = floorDefById(L.floor[i]);
+    if (fd ? !ofBlock(fd) : L.terrain[i] !== TER.ROUGH) return false;
+    for (let k = 0; k < 4; k++) {
+      const nx = x + DX4[k], ny = y + DY4[k];
+      if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+      const j = b0 + ny * W + nx, b = a[j] !== id && s.rt.occ[j] >= 0 ? s.bld[s.rt.occ[j]] : null;
+      if (b && hasFlag(structDef(b.def), 'wall') && !stone(b)) return false;
+    }
+  }
+  return true;
 }
 function zoneTypeAt(s, zid) { for (const z of s.zones) if (z.id === zid) return z.type; return null; }
 /** roomInfo of the room at tile i (null outdoors). */

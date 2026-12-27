@@ -68,6 +68,7 @@ import { sendLetter } from '../threat/letters.js';
 import { polityRec, activeCircles, circleById, membersOf, tiesOf, circleName, addStanding, rowOf } from './circles.js';
 import { lawEffect } from './laws.js';
 import { cityOf } from './moot.js';
+import { cityScale } from './citymod.js';
 import { districtOf, ledgerLine, balance, hourOf } from './record.js';
 import { siteNowAt } from '../realm/districts.js';
 import { liegeCiv } from '../colony/factions.js';
@@ -128,8 +129,8 @@ export const anger = (c) => (c && c.low < 0 ? ((c.pw | 0) * Math.max(0, -(c.st |
 /** Raw hold unrest (before calm): the sum of anger over the circles that are not dormant, floored, 0-100. */
 export function rawUnrest(s) {
   let u = 0;
-  for (const c of activeCircles(s)) u += anger(c);
-  return Math.max(0, Math.min(100, Math.floor(u)));
+  for (const c of activeCircles(s)) { const a = anger(c); u += a > 0 && (rowOf(c) || {}).family === 'kin' ? cityScale(s, 'kinUnrestPct', a * 100) / 100 : a; }   // v0.11.2: a Charter Town's Kin circles
+  return Math.max(0, Math.min(100, Math.floor(cityScale(s, 'unrestPct', u * 100) / 100)));   // v0.11.2: a Shrinehold
 }
 /** The Order laws' calm (harsh justice -20 crime: 4; curfew -15: 3). */
 export const orderCalm = (s) => Math.max(0, Math.floor(-lawEffect(s, 'crimePct') / 5));

@@ -215,6 +215,7 @@ const FILES = [
   './js/game/animals/wild.js',
   './js/game/city/abstract.js',
   './js/game/city/circles.js',
+  './js/game/city/citymod.js',
   './js/game/city/citytype.js',
   './js/game/city/inbound.js',
   './js/game/city/index.js',

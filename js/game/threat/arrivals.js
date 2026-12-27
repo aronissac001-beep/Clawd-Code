@@ -50,7 +50,7 @@ import { holdCentre } from '../colony/centre.js';
 import { NEEDS } from '../../data/balance.js';
 import { generateColonist } from '../people/colonists.js';
 import { toPlain } from '../core/schema.js';
-import { nearNamedPeoples } from './events2.js';
+import { nearNamedPeoples, callOf } from './events2.js';
 import { caravanSources } from '../colony/caravans.js';
 import { measure, adultsOf, knowers, LOCAL } from './know.js';
 import { headCount, popCapOf as famPopCap, softCapOf } from '../people/family.js';
@@ -702,18 +702,15 @@ export function waveTerms(e) {
 const cardOfCol = (c) => ({ id: c.id, name: c.name, anc: c.anc, age: c.age, traits: c.traits.slice(), bs: c.bs });
 /** The wave's people (events2 newcomers, the same kin rule and draws per head). */
 function waveNewcomers(s, n) {
-  const out = [], K = nearNamedPeoples(s), kin = K.near.length ? K.near : K.far;
-  for (let k = 0; k < n; k++) {
-    const h = K.pct ? hash32(s.seed >>> 0, 'kinjoin', s.tick, k) >>> 0 : 0;
-    out.push(generateColonist(s, K.pct && h % 100 < K.pct ? { anc: kin[(h >>> 8) % kin.length] } : {}));
-  }
+  const out = [], K = nearNamedPeoples(s);
+  for (let k = 0; k < n; k++) out.push(generateColonist(s, callOf(s, K, k)));
   return out.map((c) => ({ card: cardOfCol(c), plain: toPlain('col', c), hurt: false }));
 }
 /** The arrival of a planner wave: its n people ask to join; the letter's default is Accept. */
 export function waveArrive(s, e) {
   const w = waveTerms(e);
   if (!w) return null;
-  const p = waveNewcomers(s, Math.min(w.n, Math.max(1, popCapOf(s) - headCount(s))));
+  const p = waveNewcomers(s, Math.min(w.n + Math.max(0, cityMod(s, 'migrants')), Math.max(1, popCapOf(s) - headCount(s))));   // v0.11.2: one more to a Breadhold's full table
   const inc = incidentDef('migrants');
   const know = newcomersLine(s, p, placeOf(s, e.src));   // v0.9.9 SRC: what each brings 
   sendLetter(s, 'choice', { inc: 'migrants', text: textOf(inc ? inc.letter : '', { n: p.length }) + know, choices: ['Accept', 'Refuse'], deflt: w.deflt, data: { k: 'joinw', people: p, wave: w.wave } });

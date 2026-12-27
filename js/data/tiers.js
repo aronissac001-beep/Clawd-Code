@@ -15,9 +15,9 @@
 export const DATA = {
   tier: [
     { id: 'camp', name: 'Camp', abbr: 'C', i: 0, wealth: 0, colonists: 0, waystones: 1, text: 'Kindling era: beasts, thieves and the first caravans.' },
-    { id: 'hamlet', name: 'Hamlet', abbr: 'H', i: 1, wealth: 6000, colonists: 5, bld: ['forge'], waystones: 3, text: 'Forge era, caravans and reavers.' },
-    { id: 'village', name: 'Village', abbr: 'V', i: 2, wealth: 20000, colonists: 9, bld: ['forge'], waystones: 6, text: 'Hold era, sappers, migrant groups and Rifts.' },
-    { id: 'hold', name: 'Hold', abbr: 'Ho', i: 3, wealth: 70000, colonists: 14, bld: ['blastfurnace'], waystones: 10, text: 'Crown era, sieges and breaches from the deep.' },
+    { id: 'hamlet', name: 'Hamlet', abbr: 'H', i: 1, wealth: 6000, colonists: 5, bld: ['forge'], waystones: 3, text: 'Forge era: more caravans, and reavers.' },
+    { id: 'village', name: 'Village', abbr: 'V', i: 2, wealth: 20000, colonists: 9, bld: ['forge'], waystones: 6, text: 'Hold era: sappers, and settlers who come in groups.' },
+    { id: 'hold', name: 'Hold', abbr: 'Ho', i: 3, wealth: 70000, colonists: 14, bld: ['blastfurnace'], waystones: 10, text: 'Crown era: sieges, and breaches from the deep.' },
     { id: 'stronghold', name: 'Stronghold', abbr: 'S', i: 4, wealth: 160000, colonists: 20, bld: ['blastfurnace'], techs: ['coinage', 'lawcodes'], waystones: 16,
       text: 'A name in the vale: larger raids and richer visitors.' },
     { id: 'crownhold', name: 'Crownhold', abbr: 'Cr', i: 5, wealth: 350000, colonists: 26, bld: ['blastfurnace'], techs: ['crucible', 'aqueducts'], waystones: -1,

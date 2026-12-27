@@ -48,6 +48,7 @@ import { bindFestGuests } from './festivals.js';                    // v0.9.3 sh
 import { WORDS } from '../../data/visitors.js';
 import { civText, yearText, eventsOf, eventText, worldKey, SITE_WORDS } from '../../data/text/realm.js';
 import { scholarDoc, guestLine } from './knowsources.js';   // v0.9.9 SRC
+import { cityMod } from '../city/citymod.js';
 import { lesson } from './knowledge.js';
 
 let FORCE = null;
@@ -219,7 +220,7 @@ function writeGuestBook(s, v, day) {
   if (def('item', 'book')) spawn(s, 'book', null, 2, 1, x, y, { z, name });
   if (s.colony.visitRec) s.colony.visitRec.books = (s.colony.visitRec.books | 0) + 1;
   addChron(s, 'visitor', 'chron_book', { name: v.name, book: name });
-  if (v.kind === 'scholar') lesson(s, 'scholar');   // the scholar's lesson, a way of its own (Medicine II, Waterworks)
+  if (v.kind === 'scholar') for (let k = cityMod(s, 'scholars') > 0 ? 2 : 1; k > 0; k--) lesson(s, 'scholar');   // v0.11.2: two in a Lanternhold.     // the scholar's lesson, a way of its own (Medicine II, Waterworks)
   const room = s.rt.room[lib.first] | 0;
   if (room) for (const c of s.col) if (c && !c.hp.dead && s.rt.room[idx(Math.min(W - 1, Math.max(0, Math.floor(c.x / 32))), Math.floor(c.y / 32), c.z | 0)] === room) addThought(s, c, 'gst2_new_book');
   v.g2.book = 1;

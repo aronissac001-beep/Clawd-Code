@@ -16,6 +16,7 @@ import { destroy, storeBldAt } from './items.js';
 import { ROOF, PLANE } from '../core/grid.js';
 import { skyZAt } from '../world/vertical.js';
 import { CLIMATE } from '../../data/climate.js';
+import { cityScale } from '../city/citymod.js';
 
 /** Under a roof: a built roof on the tile, or the sky does not reach it (rock or a floor above, D > 1). */
 export function underRoof(s, i) { return s.L.roof[i] !== ROOF.OPEN || ((i / PLANE) | 0) < skyZAt(s, i); }
@@ -30,7 +31,7 @@ export function rotPct(s, i) {
   let p = t > 25 ? 200 : t >= 14 ? 100 : t >= 0 ? (t <= CLIMATE.rot.cold ? CLIMATE.rot.pct : 25) : 0;
   const b = s.rt.occ[i] >= 0 ? storeBldAt(s, i) : null;
   if (b) { const st = structDef(b.def).store; if (st.rotPct !== undefined) p = Math.floor((p * st.rotPct) / 100); }
-  return p;
+  return cityScale(s, 'spoilPct', p);   // v0.11.2: a Breadhold loses a quarter less
 }
 /** Shelf life of a kind in ticks, or 0 when it never rots. */
 export const shelfTicks = (k) => { const d = def('item', k); return d && d.shelfD ? d.shelfD * TICKS_PER_DAY : 0; };
