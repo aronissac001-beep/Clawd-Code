@@ -216,11 +216,13 @@ class Sheet {
     g.globalCompositeOperation = 'source-over';
     this.first = false;
   }
-  /** Keep only the pixels over the mask's tiles (a W x H canvas, opaque where the effect shows). */
-  clip(mask) {
+  /** Keep only the pixels over the mask's tiles (a W x H canvas, opaque where the effect shows); soft: thinning out across the last tile, not cut at its edge. */
+  clip(mask, soft = false) {
     const g = this.g;
+    g.imageSmoothingEnabled = soft;
     g.globalCompositeOperation = 'destination-in';
     g.drawImage(mask, this.tx0, this.ty0, this.tw, this.th, 0, 0, this.cw, this.ch);
+    g.imageSmoothingEnabled = false;
     g.globalCompositeOperation = 'source-over';
   }
   /** Draw at alpha a (an alphaOf value); the caller's alpha is 1 (render/index.js layers draw at 1). */
@@ -574,7 +576,7 @@ export class WeatherLayer {
         S.place(c.x0, c.y0, c.x1, c.y1, c.q);
         S.fill(fogTile(0, d), ax, ay);
         if (d) S.fill(fogTile(1, d - 1), -Math.floor(ax * 0.7) + 23, Math.floor(ay * 0.5) + 5);
-        S.clip(this.open);
+        S.clip(this.open, true);
         S.key = d; S.ax = ax; S.ay = ay; S.at = t; S.n++; this.st.composes++;
       }
       S.draw(g, alphaOf(0.2 + 0.25 * (fog > 1 ? 1 : fog)));   // a veil, not a wall: colonists read through it (6.1.5)
@@ -583,7 +585,7 @@ export class WeatherLayer {
     // below the surface: a static mist over cavern water and the ember layer (heat haze)
     if (!surf && this.mistN > 0 && !A.strategic) {
       const S = this.mistS;
-      if (!inView(S, view)) { const c = coverOf(view); S.place(c.x0, c.y0, c.x1, c.y1, c.q); S.fill(fogTile(0, 0), 0, 0); S.clip(this.mistM); S.n++; this.st.composes++; }
+      if (!inView(S, view)) { const c = coverOf(view); S.place(c.x0, c.y0, c.x1, c.y1, c.q); S.fill(fogTile(0, 0), 0, 0); S.clip(this.mistM, true); S.n++; this.st.composes++; }
       S.draw(g, AH[22]);
       this.st.mist = 1;
     }

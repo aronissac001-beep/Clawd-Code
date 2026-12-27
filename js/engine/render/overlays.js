@@ -1,7 +1,7 @@
 // Overlays (owner C; doc 12.4, 13.1 NEW): zones, designations, blueprints, room outlines, and the
 // previews and order lines the tools hand in. Drawn after the darkness so they always read.
 // Only visible tiles are walked. Zones show only while the 'zones' overlay is on (the Zones menu or
-// a selected zone); designations always, at 50% alpha (12.4).
+// a selected zone); designations always (12.4).
 //
 // setOverlay(name, value) (C9, index.js) stores the per-overlay state here:
 //   'zones'   true | false | zoneId (highlight one)
@@ -166,10 +166,10 @@ export class OverlayLayer {
         g.fillStyle = ZONE_TINT[z % ZONE_TINT.length]; g.fillRect(x * T, y * T, T, T);
       }
     }
-    // Designations at 50% alpha: a corner-bracket mark in the kind's colour (D's marks when its kit is
-    // in). Each mark is a cached tile sprite per kind and line-width step, so a big carve plan costs
+    // Designations at 85% alpha (at half they were lost on pale stone): a mark in the kind's colour, bracketed at the
+    // corners of the marked area only (D's marks when its kit is in). Each mark is a cached tile sprite per kind and line-width step, so a big carve plan costs
     // one drawImage per tile.
-    g.globalAlpha = 0.5;
+    g.globalAlpha = 0.85;
     const kitMarks = !!(K && K.drawDesigMark && K.DESIG_MARKS);
     const M = kitMarks ? K.DESIG_MARKS : DESIG_STYLE;
     const kq = k <= 1 ? 1 : Math.round(k * 2) / 2;
@@ -178,7 +178,10 @@ export class OverlayLayer {
       if (!(d & 0x3f)) continue;
       for (let m = 0; m < M.length; m++) {
         if (!(d & M[m][0])) continue;
-        if (kitMarks && K.markSprite) { const sp = K.markSprite(M[m][1]); g.drawImage(sp.c, x * T, y * T, sp.w, sp.h); break; }
+        if (kitMarks && K.markSprite) {
+          const i = y * W + x, bit = M[m][0], n = y > 0 && L.desig[i - W] & bit, s1 = y < H - 1 && L.desig[i + W] & bit, w = x > 0 && L.desig[i - 1] & bit, e = x < W - 1 && L.desig[i + 1] & bit;
+          const sp = K.markSprite(M[m][1], (n || w ? 0 : 1) | (n || e ? 0 : 2) | (s1 || w ? 0 : 4) | (s1 || e ? 0 : 8)); g.drawImage(sp.c, x * T, y * T, sp.w, sp.h); break;
+        }
         MARK.kit = kitMarks ? K : null; MARK.m = M[m]; MARK.k = kq;
         const sp = SP.sprite(MARK_KEY + (kitMarks ? 0x8000 : 0) + m * 256 + ((kq * 2) | 0), ctx.scale, T, T, 0, 0, drawMark);
         g.drawImage(sp.c, x * T, y * T, T, T);
