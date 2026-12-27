@@ -63,7 +63,7 @@ export class FluidLayer {
         if (!d) {
           if (t === TER.LAVA) this.hot(fl, ter, i, x, y);
           else if (FX_HOLE_T[t]) { if (fx.fallCol(fl, ter, i)) fx.sheet(g, x, y, time); }
-          else if (up && !FX_SOLID_T[t] && FX_HOLE_T[ter[i + PLANE]] && fx.fallCol(fl, ter, i + PLANE)) fx.foamAt(g, x, y, time);
+          else if (up && !FX_SOLID_T[t] && FX_HOLE_T[ter[i + PLANE]] && fx.fallCol(fl, ter, i + PLANE)) fx.foamAt(g, fl, ter, i, x, y, time);
           continue;
         }
         if ((v & 8) && f2) {
@@ -81,7 +81,7 @@ export class FluidLayer {
           if (dir === 4 || (FX_HOLE_T[t] && fx.fallCol(fl, ter, i))) fx.sheet(g, x, y, time);
           else {
             fx.flow(g, fl, ter, i, x, y, d, time, dir);
-            if (up && FX_HOLE_T[ter[i + PLANE]] && fx.fallCol(fl, ter, i + PLANE)) fx.foamAt(g, x, y, time);
+            if (up && FX_HOLE_T[ter[i + PLANE]] && fx.fallCol(fl, ter, i + PLANE)) fx.foamAt(g, fl, ter, i, x, y, time);
             fx.watchItem(s, i, x, y, time);
           }
         }
@@ -92,7 +92,7 @@ export class FluidLayer {
           if (FX_HOLE_T[t] && fx.fallCol(fl, ter, i)) fx.sheet(g, x, y, time);
           else {
             fx.flow(g, fl, ter, i, x, y, d, time);
-            if (up && FX_HOLE_T[ter[i + PLANE]] && fx.fallCol(fl, ter, i + PLANE)) fx.foamAt(g, x, y, time);
+            if (up && FX_HOLE_T[ter[i + PLANE]] && fx.fallCol(fl, ter, i + PLANE)) fx.foamAt(g, fl, ter, i, x, y, time);
             fx.watchItem(s, i, x, y, time);
           }
         }
