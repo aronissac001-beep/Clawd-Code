@@ -87,9 +87,13 @@ async function envChecks(reg, entries, errors, warnings, notes) {
       for (const [a, b] of pairs) if (JSON.stringify(TEMP[a]) !== JSON.stringify(t[b])) warnings.push(`balance.js TEMP.${b} (${JSON.stringify(t[b])}) differs from world/terrain.js TEMP.${a} (${JSON.stringify(TEMP[a])})`);
     }
   } catch (err) { notes.push(`TEMP not compared (${err.message})`); }
-  // 7. Toils named by add-ons and perks (E's toil registry).
-  const toilRefs = [...reg.all('addon').flatMap((sp) => ((sp.adds && sp.adds.toils) || []).map((x) => [`add-on '${sp.id}'`, x])),
-    ...reg.all('perk').filter((p) => p.grants && p.grants.toil).map((p) => [`perk '${p.id}'`, p.grants.toil])];
+  // 7. Toils named by add-ons (E's toil registry), and the names perks grant (v0.11.2: an error, not a warning; the
+  // warnings here had said for a long time that most talents did nothing. tools/tests/talents.test.mjs tests each one).
+  const toilRefs = reg.all('addon').flatMap((sp) => ((sp.adds && sp.adds.toils) || []).map((x) => [`add-on '${sp.id}'`, x]));
+  try {
+    const { PERK_HOOKS } = await imp('js/game/people/perks.js');
+    for (const p of reg.all('perk')) { const g = p.grants || {}, x = g.rule || g.toil || g.recipe; if (!x || !(x in PERK_HOOKS)) errors.push(`perk '${p.id}': '${x}' has no place in the rules (js/game/people/perks.js PERK_HOOKS)`); }
+  } catch (err) { errors.push(`perks not checked (${err.message})`); }
   if (toilRefs.length) {
     try {
       await imp('js/game/work/toils.js');

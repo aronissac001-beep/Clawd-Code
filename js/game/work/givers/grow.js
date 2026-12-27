@@ -82,6 +82,7 @@ registerEffect('harvest', (s, col, job) => {
   const y = harvestPlant(s, i);
   if (y && farm2On() && s.L.zone[i] && cropCode(s, i)) y.n = farmHarvest(s, i, y.n);   // v0.8 FARM: fertility and irrigation
   if (s.L.desig[i] & DESIG.HARVEST) clearDesig(s, i, DESIG.HARVEST);
+  if (y && y.n > 0) y.n = talentMore(s, col, y.n, 'graft', TALENT.cropPct);   // v0.11.2
   if (y && y.n > 0 && def('item', y.item)) {
     spawnAt(s, y.item, null, 0, y.n, i);
     emit(s, 'harvested', { colId: col.id, k: y.item, n: y.n });   // C8: K's ledger and deeds, the grower's deed (3.1 Graft-hand)
@@ -110,6 +111,8 @@ import { candidates as itemCandidates, anyCandidate, freeCount, carried } from '
 import { colTile } from '../reserve.js';
 import { reachableFrom, distTo } from '../windex.js';
 import { capUnits } from '../construct.js';
+import { talentMore } from '../../people/talents.js';   // v0.11.2
+import { TALENT } from '../../../data/talents.js';
 
 const FERT = 'fertiliser';
 const fertZones = (s) => s.zones.filter((z) => z.type === 'grow' && fertWanted(s, z.id) > 0);

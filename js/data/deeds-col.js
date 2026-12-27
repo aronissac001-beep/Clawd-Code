@@ -31,7 +31,7 @@ export const COL_DEEDS = Object.freeze([
   { id: 'ore_smelted', slot: 9, past: 'smelted {n} loads of ore', prog: 'smelted {have} of {n} loads of ore', by: 'F coldeeds (crafted event: ingots)' },
   { id: 'forged_fine', slot: 10, past: 'forged {n} pieces of Superior work or better', prog: 'forged {have} of {n} Superior pieces', by: 'F coldeeds (crafted event: weapons, armour, tools)' },
   { id: 'forged_master', slot: 11, past: 'forged {n} masterworks', prog: 'forged {have} of {n} masterworks', by: 'F coldeeds (crafted event: weapons, armour, tools)' },
-  { id: 'forged_kills', slot: 12, past: 'armed the hands that slew {n} Hollow', prog: 'their blades slew {have} of {n} Hollow', by: 'F coldeeds (BUS.kill: the weapon maker)' },
+  { id: 'forged_kills', slot: 12, past: 'forged the blades that slew {n} foes', prog: 'their blades slew {have} of {n} foes', by: 'F coldeeds (BUS.kill: the weapon maker)' },
   // ---- medicine ----
   { id: 'wounds_tended', slot: 13, past: 'tended {n} wounds', prog: 'tended {have} of {n} wounds', by: 'F health.tend (wounds first tended)' },
   { id: 'infections_cured', slot: 14, past: 'cured {n} infections', prog: 'cured {have} of {n} infections', by: 'F health (the last doctor of a cured infected wound)' },

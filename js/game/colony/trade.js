@@ -100,6 +100,8 @@ export const VISIT = Object.freeze({ campD: 12, hamletD: 8, stayD: 1, firstD: 4,
 import { holdCentreBelow } from './centre.js';
 import { stockDoc } from './knowsources.js';   // v0.9.9 SRC
 import { sendLetter } from '../threat/letters.js';   // v0.9.9 SRC
+import { hasGrant } from '../people/perkrules.js';   // v0.11.2: Silver Tongue
+import { TALENT } from '../../data/talents.js';
 
 /** C5.3a (EMBERCROWN-CITY.md 6.2): the city type's price bonus your way, percent (cityMod 'pricePct'; 0 with no type). */
 export const cityPricePct = (s) => Math.max(0, Math.min(50, cityMod(s, 'pricePct')));
@@ -144,9 +146,9 @@ export function visitFrom(s, v) {
 }
 /** The Envoy's Social bonus percent (the best Social of the living colonists): -5 at 0, +15 at 20. */
 export function envoyPct(s) {
-  let best = 0;
-  for (const c of s.col) if (!c.hp.dead) best = Math.max(best, level(c, 'social'));
-  return Math.max(-5, Math.min(15, best - 5));
+  let best = 0, silver = 0;
+  for (const c of s.col) if (!c.hp.dead) { best = Math.max(best, level(c, 'social')); if (hasGrant(c, 'parley')) silver = TALENT.bargainPct; }
+  return Math.max(-5, Math.min(15, best - 5)) + silver;   // v0.11.2: a Silver Tongue in the hold
 }
 /** Coins that must change hands (paid plus got) for a trade to count as the envoy's bargain. */
 export const TRADE_DEED_COINS = 10;

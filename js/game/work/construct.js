@@ -33,6 +33,8 @@ import { carryPct } from '../people/needs.js';
 import { refreshBuildingIndex, standSpot, distTo, reachableFrom } from './windex.js';
 import { shutBy, shutByNow, standOn } from './shutin.js';   // v0.10.3 SAFE: nobody is walled in
 import { pieceHeld } from './needfirst.js';   // v0.10.3 SAFE: beds before end tables
+import { hasGrant } from '../people/perkrules.js';   // v0.11.2: a Salvager
+import { TALENT } from '../../data/talents.js';
 export { footprint };
 
 // ---- Needs ------------------------------------------------------------------------------------------
@@ -401,14 +403,14 @@ export function completeBuilding(s, b, col = null) {
 }
 
 /** What deconstructing b returns: [[kind, mat, q, n]]. Furniture: its item; constructs: refundPct of the cost. */
-export function refundOf(b) {
+export function refundOf(b, pct = WORK.refundPct) {
   const d = structDef(b.def);
   if (!d) return [];
   if (d.kind === 'furniture') return def('item', d.item || d.id) ? [[d.item || d.id, b.mat, b.q | 0, 1]] : [];
   const out = [];
   const cost = needOf(d, b.mat);
   for (const key of Object.keys(cost).sort()) {
-    const n = Math.floor(((cost[key] | 0) * WORK.refundPct) / 100);
+    const n = Math.floor(((cost[key] | 0) * pct) / 100);
     if (n <= 0) continue;
     let k = key, m = b.mat;
     if (key.includes(':')) [k, m] = key.split(':');
@@ -421,7 +423,7 @@ export function refundOf(b) {
 registerEffect('deconstruct', (s, col, job) => {
   const b = bldById(s, keyId(job.target));
   if (!b || b.st !== 'done' || !b.dcon) return END.TARGET_GONE;
-  const back = refundOf(b);
+  const back = refundOf(b, hasGrant(col, 'salvager') ? TALENT.refundPct : undefined);   // v0.11.2: a Salvager gets it all back
   const x = b.x, y = b.y, z = b.z | 0;
   release(s, col, keyBld(b.id));
   removeBuilding(s, b);

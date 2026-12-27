@@ -29,7 +29,7 @@ export const DATA = {
     { id: 'colonist_died', label: 'A colonist died', value: -4, durationH: 72, stack: { max: 5, decay: 50 }, tags: ['event'] },
     { id: 'was_downed', label: 'Was struck down', value: -4, durationH: 24, tags: ['event', 'health'] },
     { id: 'rescued', label: 'Carried to safety', value: 3, durationH: 24, tags: ['event'] },
-    { id: 'raid_repelled', label: 'Repelled the Hollow', value: 6, durationH: 48, tags: ['event', 'v_valour'] },
+    { id: 'raid_repelled', label: 'Drove the raiders off', value: 6, durationH: 48, tags: ['event', 'v_valour'] },
     { id: 'catharsis', label: 'Catharsis', value: 8, durationH: 24, tags: ['break'], text: 'After a break the mind is lighter for a day.' },
     // ---- Stage 2 ----------------------------------------------------------------------------------
     // joy and warmth (condition)

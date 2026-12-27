@@ -29,7 +29,8 @@ import { emberSystem } from './embertouch.js';
 import { installRoleCommands } from './roles.js';
 import { installDraftCommands } from './draft.js';
 import { installPerkCommands, perkOnLevel } from './perks.js';
-import { bindLevelHook, teachSystem } from './skills.js';
+import { bindLevelHook, bindTalentHook, teachSystem } from './skills.js';
+import { talentWorkPct } from './talents.js';   // v0.11.2
 import { installDeath, deathSystem } from './death.js';
 import { caveInDamage, burnDamage } from './health.js';
 import { pruneSquads } from './draft.js';
@@ -81,6 +82,7 @@ export function installPeople({ needs = false, mood = false, breaks = false, hea
   setPeopleStage(stage || (social ? '2' : needs || mood || breaks || health ? '1b' : '1a'));
   setWorldStage(peopleStage());
   bindLevelHook(perkOnLevel);
+  bindTalentHook(talentWorkPct);
   if (workHooks) setWorkHooks({ speed: workSpeed, xp: awardXp });
   installNeedJobs(needs);
   setConditionThoughts(needs && mood);

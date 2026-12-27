@@ -158,7 +158,7 @@ test('a hall: the miner of the last tile of a carve plan of 40+ tiles is credite
   assert.equal(deedCount(s.col[1], 'mined'), 39);
 });
 
-test('kills count from BUS.kill: foes slain, elites felled, and the smith whose blade slew the Hollow', () => {
+test('kills count from BUS.kill: foes slain, elites felled, and the smith whose blade slew them', () => {
   const s = colony('perks-kills');
   const [a, smith] = s.col;
   a.gear.slots.weapon = { k: 'sword', m: 'iron', q: 2, n: 1, maker: smith.id };
@@ -168,7 +168,7 @@ test('kills count from BUS.kill: foes slain, elites felled, and the smith whose 
   killFoe(s, foe('wolf'), a);
   assert.equal(deedCount(a, 'kills'), 3);
   assert.equal(deedCount(a, 'elites_felled'), 1, 'the Hollow Knight (90 points) is an elite');
-  assert.equal(deedCount(smith, 'forged_kills'), 2, 'two Hollow fell to the smith\'s blade; the wolf is no Hollow');
+  assert.equal(deedCount(smith, 'forged_kills'), 3, 'v0.11.2: every foe the blade slew');
   setLevel(a, 'melee', 20);
   didDeed(s, a, 'kills', 57);
   toNextHour(s);

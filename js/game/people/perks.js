@@ -191,14 +191,14 @@ function seamFollower(s, i, colId, ore) {
 }
 /** Every rule and toil id the 33 perks name, with where its code lives (validate-data and the perk card). */
 export const PERK_HOOKS = Object.freeze({
-  caveSense: 'B support.rumbleTicks (F binds a 2 h lead; I shows rumbling())', seamFollower: 'F perks.js', stonefriend: 'E mine toil', heartdelver: 'C render (gem glow)',
-  quickShoring: 'E build giver', salvager: 'E deconstruct', master_builder: 'H sapper dig rate', siege_engineer: 'E repair (givers/repair.js: twice as fast in a raid); H barricade',
-  reforger: 'E smith recipes', temper: 'E smith recipes', crownsmith: 'E quality', ashquencher: 'E smith recipes',
-  fieldSurgeon: 'E care giver', fever_watch: 'F health.tend', taintbreaker: 'E surgery (Stage 3)', ember_hands: 'F health.emberHands (bleeding)',
-  shieldwall: 'H combat', duel: 'H combat', unbroken: 'F health.damage', warcry: 'H combat',
-  fire_arrows: 'H combat, B fire', overwatch: 'H combat', deadeye: 'H combat', volley: 'H combat',
-  trapwright: 'E build giver', stoneCarver: 'E craft giver', banner_maker: 'F draft.bannerHolds (no breaks; H: no fleeing)', hearthCook: 'K feast command',
-  graft: 'E grow giver', calm_beast: 'K animals', deep_reader: 'E lore tablets (givers/lore.js: a second tech); K beast study', chronicle: 'E art giver', parley: 'F breaks.talkDown, H parley',
+  caveSense: 'world/support.js rumbleTicks', seamFollower: 'people/perks.js', stonefriend: 'work/givers/mine.js', heartdelver: 'work/givers/mine.js',
+  quickShoring: 'people/talents.js talentWorkPct', salvager: 'work/construct.js', master_builder: 'people/talents.js talentWorkPct', siege_engineer: 'work/givers/repair.js',
+  reforger: 'people/talents.js talentOut', temper: 'people/talents.js talentQuality', crownsmith: 'people/talents.js talentQuality', ashquencher: 'people/talents.js strikePct',
+  fieldSurgeon: 'people/health.js tendQuality', fever_watch: 'people/health.js tend', taintbreaker: 'people/health.js tend', ember_hands: 'people/health.js emberHands',
+  shieldwall: 'people/talents.js guardPct', duel: 'people/talents.js strikePct', unbroken: 'people/health.js damage', warcry: 'people/talents.js dreadOf',
+  fire_arrows: 'people/talents.js strikePct', overwatch: 'people/talents.js shotEvery', deadeye: 'people/talents.js strikePct', volley: 'people/talents.js volleyHit',
+  trapwright: 'people/talents.js talentWorkPct', stoneCarver: 'people/talents.js talentQuality', banner_maker: 'people/draft.js bannerHolds', hearthCook: 'people/talents.js talentOut',
+  graft: 'work/givers/grow.js', calm_beast: 'animals/tame.js', deep_reader: 'colony/knowsources.js readDoc', chronicle: 'people/talents.js talentWorkPct, talentQuality', parley: 'colony/trade.js envoyPct, people/breaks.js talkDown',
 });
 for (const id of Object.keys(PERK_HOOKS)) RULES.set(id, RULES.get(id) || null);
 

@@ -138,13 +138,16 @@ export function setSquadBanner(s, n, bId) {
 }
 /** Is this colonist within BANNER_R tiles of their squad's standing banner? (no breaks; H: no fleeing) */
 export function bannerHolds(s, col) {
-  if (!col || !col.squad) return false;
-  const e = getKey(peopleRec(s).squads, col.squad);
-  if (!e || e[2] === null || e[2] === undefined) return false;
-  const b = bldById(s, e[2]);
-  if (!isBanner(b)) return false;
-  const R = BANNER_R * 32, bx = b.x * 32 + 16, by = b.y * 32 + 16;
-  return Math.abs(col.x - bx) <= R && Math.abs(col.y - by) <= R;
+  if (!col) return false;
+  const R = BANNER_R * 32, near = (b) => (b.z | 0) === (col.z | 0) && Math.abs(col.x - (b.x * 32 + 16)) <= R && Math.abs(col.y - (b.y * 32 + 16)) <= R;
+  const e = col.squad ? getKey(peopleRec(s).squads, col.squad) : null;
+  const own = e && e[2] !== null && e[2] !== undefined ? bldById(s, e[2]) : null;
+  if (isBanner(own) && near(own)) return true;
+  // v0.11.2: no screen ever gave a squad its banner, so the talent held nobody: any banner steadies the soldiers near
+  // it in a hold with a Banner-maker
+  if (!col.drafted || !withGrant(s, 'banner_maker').length) return false;
+  for (const b of s.bld) if (isBanner(b) && near(b)) return true;
+  return false;
 }
 // Drilled (3.8): a drafted member of a Drilled squad holds formation and does not break or flee either.
 bindBanner((s, col) => bannerHolds(s, col) || (!!col.drafted && colDrilled(s, col)));

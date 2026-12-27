@@ -39,6 +39,7 @@ import { reachableFrom } from '../work/windex.js';   // v0.9.4 W9-SHIP: flee awa
 export { combat2On, setCombat2 } from './wear.js';
 import { combat2On } from './wear.js';
 import { dreadMix, heldMix } from './mixstate.js';   // v0.10.3 THROW
+import { dreadOf } from '../people/talents.js';   // v0.11.2: Warcry
 
 const M = COMBAT2.morale;
 const TW = 32;
@@ -132,6 +133,7 @@ export function foeMorale(s, f) {
   if (f.hp && f.hp.max > 0) v -= Math.floor((M.hurtFoeCap * Math.max(0, f.hp.max - f.hp.hp)) / f.hp.max);
   const live = s.st.live && s.st.live[String(f.raid)];
   if (live) v -= Math.min(M.fallenCap, (live.lost | 0) * M.fallenPer);
+  v -= dreadOf(s, f);   // v0.11.2: a Warcry close by
   let cols = 0, mates = 1, lead = false;
   for (const c of s.col) if (colUp(c) && near(c, f, R)) cols++;
   for (const g of s.foes) {
