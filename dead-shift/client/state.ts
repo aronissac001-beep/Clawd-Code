@@ -15,7 +15,7 @@ const HOME = moored(mapJson as unknown as StationMap);
 export let MAP = HOME;
 export const HUMAN = { id: 'Human', name: 'person', desc: '', sprite: [] } as Proto;
 
-export interface Person { n: string; l: { body: 'm' | 'f'; skin: string; hair: string; hairColor: string; beard: string; eyes: string }; w: Record<string, string>; cuf?: 1; bl?: 1; h: ([string, number] | 0)[]; lit?: string; /** A machine: which chassis, and whether it is dead or flat. */ c?: string; d?: number }
+export interface Person { /** Not a person: which creature. */ bt?: string; /** The colour it came in. */ tc?: string; n: string; l: { body: 'm' | 'f'; skin: string; hair: string; hairColor: string; beard: string; eyes: string }; w: Record<string, string>; cuf?: 1; bl?: 1; h: ([string, number] | 0)[]; lit?: string; /** A machine: which chassis, and whether it is dead or flat. */ c?: string; d?: number }
 export interface Thing {
   id: number; p: string; def: Proto; human: boolean; x: number; y: number; state: number; stateAt: number;
   extra: any; extraVer: number; path: { t: number; x: number; y: number }[]; solidAt: number; born: number;

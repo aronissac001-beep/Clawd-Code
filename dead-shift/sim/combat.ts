@@ -1,4 +1,5 @@
 // Fighting: swings, shots and what they hit. SS14 rules; bots and players use the same calls.
+import { kindOf, stung } from './beasts.ts';
 import { Z, bitten, undead } from './zombie.ts';
 import { flashAt } from './revolt.ts';
 import { struck, touchAnomaly } from './anomaly.ts';
@@ -26,6 +27,7 @@ export function throughArmour(d: Hurt, set?: string): Hurt {
 const at = (e: Ent, w: World) => w.at(Math.floor(e.x), Math.floor(e.y));
 
 export function swingOf(w: World, a: Ent): { damage: Hurt; rate: number; range: number; angle: number; stun: number; item?: Ent; sound: string } {
+  const k = kindOf(a); if (k) return { damage: k.bite, rate: k.rate, range: k.big ? 2 : MELEE, angle: 60, stun: 0, sound: k.bite.Slash ? 'slash' : k.bite.Piercing ? 'bite' : 'punch' };
   if (undead(a)) return { damage: Z.bite, rate: 1, range: Z.range, angle: 60, stun: 0, sound: 'bite' };
   const it = w.get(a.body!.hands[a.body!.active]), m = it?.def.melee, live = it?.on && it.def.lit;
   if (!it) return { ...FIST, range: MELEE, angle: 60, stun: 0, sound: 'punch' };
@@ -44,13 +46,13 @@ function closest(a: Ent, t: Ent): number { let d = Math.hypot(t.x - a.x, t.y - a
 function strike(w: World, a: Ent, t: Ent, s: ReturnType<typeof swingOf>, f = 1) {
   const d: Hurt = {}; for (const k in s.damage) d[k] = s.damage[k] * f;
   if (t.body && s.item?.def.flash) { flashAt(w, a, t, s.item); return; }
-  if (t.body && undead(a) && undead(t)) return;
+  if (t.body && undead(a) && undead(t)) return; const ka = kindOf(a), kt = kindOf(t); if (ka && kt && ka.side === kt.side && ka.side !== 'pet') return;
   if (t.body) {
     const got = hurtBody(w, t, d, { by: a, stamina: s.stun + (d.Blunt ?? 0) * (s.item?.def.melee?.stamina ?? 0.5) });
-    if (got > 0) bloodMark(w, a, s.item, t); if (undead(a)) bitten(w, a, t);
+    if (got > 0) bloodMark(w, a, s.item, t); if (undead(a) && !kt) bitten(w, a, t); if (ka && got > 0) stung(w, a, t);
     if (s.stun && s.item) spend(w, a, s.item, 50);
     if (s.item?.on && d.Heat && t.body.life.burning === false && /Lighter|Welder/.test(s.item.p) && w.gas.fire[at(t, w)]) setAlight(w, t, 1);
-    w.sound(s.stun ? 'stun' : s.sound, t.x, t.y, 0.8); w.log(a.id, `hit ${t.body.name} with ${s.item ? `the ${s.item.def.name}` : undead(a) ? 'their teeth' : 'their fists'} (${Math.round(got)})`);
+    w.sound(s.stun ? 'stun' : s.sound, t.x, t.y, 0.8); w.log(a.id, `hit ${t.body.name} with ${s.item ? `the ${s.item.def.name}` : undead(a) ? 'their teeth' : ka ? 'its teeth' : 'their fists'} (${Math.round(got)})`);
   } else hurtThing(w, t, d, a);
 }
 export function spend(w: World, a: Ent, it: Ent, n: number) { it.charge = Math.max(0, (it.charge ?? 0) - n); if (it.charge < n && it.on) { it.on = false; w.sound('sparks', a.x, a.y, 0.5); a.body!.lookVer++; } a.body!.invVer++; }
@@ -157,7 +159,7 @@ export function drop(w: World, id: string, n: number, x: number, y: number) {
 }
 export function hurtThing(w: World, e: Ent, d: Hurt, by?: Ent): number {
   if (e.art) { bruise(w, e, d, by); return 0; } if (e.anom) { if (by?.body && Math.hypot(by.x - e.x, by.y - e.y) < 2) touchAnomaly(w, by, e); return 0; }
-  const hp = e.def.hp; if (!hp || e.def.item) return 0;
+  const hp = e.def.hp; if (!hp || e.def.item || e.rift?.done) return 0;
   const n = sum(throughArmour(d, hp.mod)); w.sound(e.def.occluder === false || /Glass|Vending|Computer|light/i.test(e.p) ? 'glass_hit' : 'metal_hit', e.x, e.y, 0.8, 11);
   if (n <= 0) { if (by?.body) w.tell(by.id, 'It does not leave a mark.'); return 0; }
   e.hurt = (e.hurt ?? 0) + n;
@@ -236,7 +238,7 @@ function fly(w: World, s: World['shots'][number], dt: number): boolean {
 }
 export function shotTick(w: World) {
   if (w.shots.length) w.shots = w.shots.filter((s) => !fly(w, s, DT) && --s.left > 0);
-  for (const id of w.bodies) {
+  for (const set of [w.bodies, w.beasts]) for (const id of set) {
     const e = w.get(id)!, b = e.body!; if (b.recoil > 0) b.recoil = Math.max(0, b.recoil - (w.get(b.hands[b.active])?.def.gun?.down ?? 20) * DT);
     b.trail.push([e.x, e.y]); if (b.trail.length > MAX_LAG) b.trail.shift();
     if (!b.aim && !b.queued) continue;

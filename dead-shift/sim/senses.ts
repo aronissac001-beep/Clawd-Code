@@ -1,5 +1,6 @@
 // The only bridge between a bot's mind and the station. It reports what a person standing there
 // would perceive, and passes on what the mind wants to do through the same `act` players use.
+import { kindOf, wild } from './beasts.ts';
 import { mayTurn } from './zombie.ts';
 import { CELL, CHASSIS, lawsOf } from './silicon.ts';
 import { poke } from './artifact.ts';
@@ -63,7 +64,7 @@ export class Senses implements Body {
   private sees(x: number, y: number) { this.view.update(this.w, this.me); return this.view.tile(Math.floor(x), Math.floor(y)); }
 
   sense(): Percepts {
-    const w = this.w, body = this.me, me = { x: this.at.x, y: this.at.y, dir: body.dir, body: body.body }, all = !!body.body!.eye, out: Percepts = { people: [], things: [], gone: [], tiles: [], fire: [], events: this.events, lit: true }; this.events = [];
+    const w = this.w, body = this.me, me = { x: this.at.x, y: this.at.y, dir: body.dir, body: body.body }, all = !!body.body!.eye, out: Percepts = { beasts: [], people: [], things: [], gone: [], tiles: [], fire: [], events: this.events, lit: true }; this.events = [];
     this.view.update(w, body); const lamp = [...me.body!.hands, ...Object.values(me.body!.slots)].some((i) => { const t = w.get(i); return t?.on && t.def.light; });
     if (me.body!.life.dazed > w.tick) { out.lit = false; return out; } // nothing but white
     out.lit = all || lamp || lit(w, me.x, me.y);
@@ -87,6 +88,7 @@ export class Senses implements Body {
       if (id === this.id) continue; const e = w.get(id)!, b = e.body!; if (Math.abs(e.x - me.x) > 12 || Math.abs(e.y - me.y) > 12 || !this.view.sees(e) || !spot(e.x, e.y)) continue;
       out.people.push(this.person(e, b));
     }
+    for (const id of w.beasts) { const e = w.get(id)!; if (e.body!.inside || Math.abs(e.x - me.x) > 12 || Math.abs(e.y - me.y) > 12 || !this.view.sees(e) || !spot(e.x, e.y)) continue; const k = kindOf(e)!; out.beasts.push({ id, name: e.body!.name, what: k.name, kind: k.key, x: e.x, y: e.y, out: e.body!.life.state === 1, dead: e.body!.life.state === 2, wild: wild(k), pet: k.side === 'pet', pest: k.side === 'vermin' && !e.body!.wits!.smart, tough: k.dead * (k.big ? 2 : 1), meat: k.drops.length > 0 }); }
     return out;
   }
   private person(e: Ent, b = e.body!): SeenPerson {
@@ -96,7 +98,7 @@ export class Senses implements Body {
     const w = this.w, me = this.me, b = me.body!, l = b.life, n = wounds(me) * (b.chassis ? 0.6 : 1), worn: Record<string, Item> = {}, o = offerTo(w, this.id);
     for (const [s, id] of Object.entries(b.slots)) { const t = w.get(id); if (t) worn[s] = item(t); }
     return {
-      x: this.at.x, y: this.at.y, hp: l.state === 2 ? 9 : n >= 100 ? 5 : Math.min(4, Math.ceil(n / 25)), tired: l.stam >= 100 || l.stunned ? 3 : l.stam >= 60 ? 2 : l.stam >= 25 ? 1 : 0, state: l.state, down: isDown(w, me), alerts: l.alerts.filter((a) => a !== 'internals').concat(l.internals || b.chassis ? ['internals'] : [], !b.inside && !b.chassis && w.gas.open[w.at(Math.floor(me.x), Math.floor(me.y))] && w.gas.temp[w.at(Math.floor(me.x), Math.floor(me.y))] > 335 && shield(w, me) > 0.3 ? ['swelter'] : []), foe: w.tick - b.hitAt < 160 ? l.foe : '', busy: !!b.doing,
+      x: this.at.x, y: this.at.y, hp: l.state === 2 ? 9 : n >= 100 ? 5 : Math.min(4, Math.ceil(n / 25)), tired: l.stam >= 100 || l.stunned ? 3 : l.stam >= 60 ? 2 : l.stam >= 25 ? 1 : 0, state: l.state, down: isDown(w, me), alerts: l.alerts.filter((a) => a !== 'internals').concat(l.internals || b.chassis ? ['internals'] : [], !b.inside && !b.chassis && w.gas.open[w.at(Math.floor(me.x), Math.floor(me.y))] && w.gas.temp[w.at(Math.floor(me.x), Math.floor(me.y))] > 335 && shield(w, me) > 0.3 ? ['swelter'] : []), foe: w.tick - b.hitAt < 160 && !w.get(l.byId ?? 0)?.body?.beast ? l.foe : '', busy: !!b.doing,
       seat: b.seat, inside: b.inside, pulling: b.pulling, active: b.active, power: b.chassis ? Math.round(((b.power ?? 0) / CELL) * 100) : 100, music: w.playing.size > 0 && music(w, me.x, me.y), combat: b.combat, cuffed: !!b.cuffs, free: b.implants?.FreedomImplant ?? 0, zombie: !!l.zombie, hands: b.hands.map((h) => { const t = w.get(h); return t ? item(t) : null; }), worn, channels: channelsFor(w, me), offer: o ? { from: w.nameOf(o.from), id: o.from.id, item: item(o.item) } : null,
     };
   }

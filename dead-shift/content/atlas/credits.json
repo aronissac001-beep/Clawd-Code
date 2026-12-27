@@ -786,6 +786,17 @@
  },
  {
   "licence": "CC-BY-SA-3.0",
+  "by": "Taken from https://github.com/tgstation/tgstation/commit/53d1f1477d22a11a99c6c6924977cd431075761b",
+  "files": [
+   "Mobs/Animals/Insects/cockroach.rsi",
+   "Mobs/Animals/Spiders/tarantulaspider.rsi",
+   "Mobs/Animals/Spiders/hunterspider.rsi",
+   "Mobs/Animals/Spiders/guardspider.rsi",
+   "Mobs/Animals/parrot/parrot.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
   "by": "Taken from https://github.com/vgstation-coders/vgstation13/commit/1dbcf389b0ec6b2c51b002df5fef8dd1519f8068, inhands by mubururu_ (github)",
   "files": [
    "Objects/Specific/Hydroponics/carrot.rsi",
@@ -1080,6 +1091,15 @@
    "Structures/Walls/solid.rsi",
    "Structures/Walls/solid-reinforced.rsi",
    "Structures/Walls/shuttle.rsi"
+  ]
+ },
+ {
+  "licence": "CC0-1.0",
+  "by": "Created by EmoGarbage404",
+  "files": [
+   "Structures/Machines/Anomaly/ape.rsi",
+   "Objects/Materials/Mob/carptooth.rsi",
+   "Objects/Specific/Xenoarchaeology/node_scanner.rsi"
   ]
  },
  {
@@ -1478,14 +1498,6 @@
  },
  {
   "licence": "CC0-1.0",
-  "by": "Created by EmoGarbage404",
-  "files": [
-   "Structures/Machines/Anomaly/ape.rsi",
-   "Objects/Specific/Xenoarchaeology/node_scanner.rsi"
-  ]
- },
- {
-  "licence": "CC0-1.0",
   "by": "Created by EmoGarbage404 (github)",
   "files": [
    "Structures/Machines/Anomaly/anomaly_vessel.rsi",
@@ -1666,6 +1678,14 @@
   "files": [
    "Interface/Alerts/human_critical.rsi",
    "Interface/Alerts/human_dead.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
+  "by": "Sprited by Nimfar11 (Github) for Space Station 14",
+  "files": [
+   "Mobs/Animals/spacecobra.rsi",
+   "Mobs/Aliens/Carps/sharkminnow.rsi"
   ]
  },
  {
@@ -2264,6 +2284,13 @@
   "by": "Created by meijunkie on Discord, funkystation.org at commit https://github.com/funky-station/funky-station/commit/430be9247ac220367f338c2c1a716a7503b1446d, contents by ScarKy0 (Github)",
   "files": [
    "Structures/mailbox.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
+  "by": "Taken from tgstations at https://github.com/tgstation/tgstation/blob/19da0cee1869bad0186d54d6bcd8a55ed30b9db6/icons/obj/carp_rift.dmi. icon_blue recolored by deltanedas (github)",
+  "files": [
+   "Structures/Specific/carp_rift.rsi"
   ]
  },
  {
@@ -5712,13 +5739,6 @@
  },
  {
   "licence": "CC-BY-SA-3.0",
-  "by": "Taken from https://github.com/tgstation/tgstation/commit/53d1f1477d22a11a99c6c6924977cd431075761b",
-  "files": [
-   "Mobs/Animals/Insects/cockroach.rsi"
-  ]
- },
- {
-  "licence": "CC-BY-SA-3.0",
   "by": "Created by brainfood# 7460, hamlet resprite by RamZ (discord), inhands made by Vermidia",
   "files": [
    "Mobs/Pets/hamlet.rsi"
@@ -7283,6 +7303,104 @@
   "by": "Taken from tgstation at https://github.com/tgstation/tgstation/commit/faf6db214927874c19b8fa8585d26b5d40de1acc, minor resprite of the service borg by Kittygyat (github)",
   "files": [
    "Mobs/Silicon/Chassis/service.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
+  "by": "Taken from the tgstation at https://github.com/tgstation/tgstation/blob/bb89e65aebb14d6ba0ce7fc43363fbc3f1279e79/icons/mob/simple/slimes.dmi",
+  "files": [
+   "Mobs/Aliens/slimes.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
+  "by": "From user named CAROU in Discord, purple_snake & dead_purple_snake edited by mubururu_ (github)",
+  "files": [
+   "Mobs/Aliens/Xenos/purple_snake.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
+  "by": "Made by Alekshhh and brainfood1183 (github) for ss14",
+  "files": [
+   "Mobs/Animals/Spiders/clownspider.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
+  "by": "Taken from https://github.com/tgstation/tgstation/blob/master/icons/mob/animal.dmi, edited 'dead' to create 'crit' and 'dead' states",
+  "files": [
+   "Mobs/Aliens/Carps/space.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
+  "by": "Taken from /tg/station at https://github.com/Toastgoats/tgstation/commit/024a840eed2a1be3f72435c2bb39faac8025f822, crit-unshaded created by sir-lutz (Github)",
+  "files": [
+   "Mobs/Aliens/Carps/dragon.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
+  "by": "Taken from https://github.com/tgstation/tgstation/commit/53d1f1477d22a11a99c6c6924977cd431075761b Changed by Alekshhh + eyes added by jamessimo",
+  "files": [
+   "Mobs/Animals/Rodents/regalrat.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
+  "by": "Taken from https://github.com/tgstation/tgstation/commit/e15c63d100db65eaaa5231133b8a2662ff439131#diff-8dd94e19fdb2ff341b57e31bce101298 eyes added by jamessimo",
+  "files": [
+   "Mobs/Animals/Rodents/rat.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
+  "by": "Taken from https://github.com/tgstation/tgstation/commit/53d1f1477d22a11a99c6c6924977cd431075761b , remade by Alekshhh",
+  "files": [
+   "Mobs/Animals/bear.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
+  "by": "Taken from https://github.com/austation/austation/tree/30f0ba9c2dab3ec8e55ab6fae03bde1566a154ca, space kangaroo made by and kangaroo modified by brainfood1183 (github)",
+  "files": [
+   "Mobs/Animals/kangaroo.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
+  "by": "Taken from https://github.com/tgstation/tgstation/commit/53d1f1477d22a11a99c6c6924977cd431075761b, redone by Nimfar11",
+  "files": [
+   "Mobs/Animals/spacespider.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
+  "by": "Taken from Colonial Marines at commit https://gitlab.com/cmdevs/colonial-warfare/-/commit/f6b3c61fcbfe73a3f0f92edd5fc441ef845017e5 Sprites centered by metalgearsloth",
+  "files": [
+   "Mobs/Aliens/Xenos/burrower.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
+  "by": "https://github.com/tgstation/tgstation/commit/53d1f1477d22a11a99c6c6924977cd431075761b , cerberus by Alekshhh, real mouse by TheShuEd.",
+  "files": [
+   "Mobs/Pets/corgi.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
+  "by": "https://github.com/tgstation/tgstation/commit/53d1f1477d22a11a99c6c6924977cd431075761b, syndicat created by Aleksh (discord)",
+  "files": [
+   "Mobs/Pets/cat.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
+  "by": "Taken from TG git https://github.com/tgstation/tgstation/blob/master/icons/mob/pets.dmi",
+  "files": [
+   "Mobs/Animals/fox.rsi"
   ]
  },
  {

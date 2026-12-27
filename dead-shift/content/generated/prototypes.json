@@ -18948,6 +18948,31 @@
    "Circuitboard"
   ]
  },
+ "CarpRift": {
+  "id": "CarpRift",
+  "name": "carp rift",
+  "desc": "A rift akin to the ones space carp use to travel long distances.",
+  "sprite": [
+   {
+    "rsi": "Structures/Specific/carp_rift.rsi",
+    "state": "icon",
+    "color": "#569fff",
+    "glow": true
+   }
+  ],
+  "layers": [],
+  "light": {
+   "radius": 10,
+   "energy": 5,
+   "color": "#366db5",
+   "toggle": false,
+   "on": true
+  },
+  "hp": {
+   "n": 300,
+   "mod": "Metallic"
+  }
+ },
  "Carpet": {
   "id": "Carpet",
   "name": "carpet",
@@ -94318,6 +94343,88 @@
   },
   "price": 0
  },
+ "FoodBreadMeatSpider": {
+  "id": "FoodBreadMeatSpider",
+  "name": "spider meat bread",
+  "desc": "Reassuringly green meatloaf made from spider meat.",
+  "sprite": [
+   {
+    "rsi": "Objects/Consumable/Food/Baked/bread.rsi",
+    "state": "spidermeat"
+   }
+  ],
+  "depth": "Items",
+  "slice": [
+   {
+    "id": "FoodBreadMeatSpiderSlice",
+    "n": 8
+   }
+  ],
+  "soln": {
+   "max": 112,
+   "has": {
+    "Nutriment": 104,
+    "Protein": 4,
+    "Vitamin": 4
+   }
+  },
+  "tags": [
+   "Bread",
+   "Meat"
+  ],
+  "item": {
+   "size": "Normal",
+   "sprite": "Objects/Consumable/Food/Baked/bread.rsi"
+  },
+  "layers": [],
+  "food": {
+   "drink": false,
+   "bite": 5,
+   "delay": 1,
+   "keep": false,
+   "trash": []
+  },
+  "price": 0
+ },
+ "FoodBreadMeatSpiderSlice": {
+  "id": "FoodBreadMeatSpiderSlice",
+  "name": "spider meat bread slice",
+  "desc": "A slice of meatloaf made from an animal that most likely still wants you dead.",
+  "sprite": [
+   {
+    "rsi": "Objects/Consumable/Food/Baked/bread.rsi",
+    "state": "spidermeat-slice"
+   }
+  ],
+  "depth": "Items",
+  "soln": {
+   "max": 14,
+   "has": {
+    "Nutriment": 13,
+    "Protein": 0.5,
+    "Vitamin": 0.5
+   }
+  },
+  "tags": [
+   "Bread",
+   "FinishedMeal",
+   "Meat",
+   "Slice"
+  ],
+  "item": {
+   "size": "Tiny",
+   "sprite": "Objects/Consumable/Food/Baked/bread.rsi"
+  },
+  "layers": [],
+  "food": {
+   "drink": false,
+   "bite": 5,
+   "delay": 1,
+   "keep": false,
+   "trash": []
+  },
+  "price": 0
+ },
  "FoodBreadMeatXeno": {
   "id": "FoodBreadMeatXeno",
   "name": "xeno meat bread",
@@ -94918,6 +95025,51 @@
   },
   "price": 0
  },
+ "FoodBurgerBear": {
+  "id": "FoodBurgerBear",
+  "name": "bearger",
+  "desc": "Best served rawr.",
+  "sprite": [
+   {
+    "rsi": "Objects/Consumable/Food/burger.rsi",
+    "state": "bearger"
+   }
+  ],
+  "depth": "Items",
+  "item": {
+   "size": "Small",
+   "shape": [
+    [
+     0,
+     0,
+     1,
+     0
+    ]
+   ],
+   "sprite": "Objects/Consumable/Food/burger.rsi"
+  },
+  "tags": [
+   "FinishedMeal",
+   "Meat"
+  ],
+  "soln": {
+   "max": 50,
+   "has": {
+    "Nutriment": 30,
+    "Protein": 10,
+    "Vitamin": 10
+   }
+  },
+  "layers": [],
+  "food": {
+   "drink": false,
+   "bite": 5,
+   "delay": 1,
+   "keep": false,
+   "trash": []
+  },
+  "price": 0
+ },
  "FoodBurgerBig": {
   "id": "FoodBurgerBig",
   "name": "big bite burger",
@@ -94946,6 +95098,51 @@
    "FinishedMeal",
    "Meat"
   ],
+  "layers": [],
+  "food": {
+   "drink": false,
+   "bite": 5,
+   "delay": 1,
+   "keep": false,
+   "trash": []
+  },
+  "price": 0
+ },
+ "FoodBurgerCarp": {
+  "id": "FoodBurgerCarp",
+  "name": "fillet-o-carp burger",
+  "desc": "Almost like a carp is yelling somewhere...",
+  "sprite": [
+   {
+    "rsi": "Objects/Consumable/Food/burger.rsi",
+    "state": "fish"
+   }
+  ],
+  "depth": "Items",
+  "item": {
+   "size": "Small",
+   "shape": [
+    [
+     0,
+     0,
+     1,
+     0
+    ]
+   ],
+   "sprite": "Objects/Consumable/Food/burger.rsi"
+  },
+  "tags": [
+   "FinishedMeal",
+   "Meat"
+  ],
+  "soln": {
+   "max": 50,
+   "has": {
+    "Nutriment": 30,
+    "Protein": 10,
+    "Vitamin": 10
+   }
+  },
   "layers": [],
   "food": {
    "drink": false,
@@ -100967,6 +101164,45 @@
   "layers": [],
   "price": 0
  },
+ "FoodMealCubancarp": {
+  "id": "FoodMealCubancarp",
+  "name": "Cuban carp",
+  "desc": "A grifftastic sandwich that burns your tongue and then leaves it numb!",
+  "sprite": [
+   {
+    "rsi": "Objects/Consumable/Food/meals.rsi",
+    "state": "cubancarp"
+   }
+  ],
+  "depth": "Items",
+  "item": {
+   "size": "Normal",
+   "sprite": "Objects/Consumable/Food/meals.rsi"
+  },
+  "soln": {
+   "max": 120,
+   "has": {
+    "Nutriment": 100,
+    "CarpoToxin": 5,
+    "CapsaicinOil": 10,
+    "Vitamin": 5
+   }
+  },
+  "tags": [
+   "CubanCarp",
+   "FinishedMeal",
+   "Meat"
+  ],
+  "layers": [],
+  "food": {
+   "drink": false,
+   "bite": 5,
+   "delay": 1,
+   "keep": false,
+   "trash": []
+  },
+  "price": 0
+ },
  "FoodMealFries": {
   "id": "FoodMealFries",
   "name": "space fries",
@@ -101530,6 +101766,51 @@
   "layers": [],
   "price": 0
  },
+ "FoodMealSashimi": {
+  "id": "FoodMealSashimi",
+  "name": "sashimi",
+  "desc": "Its taste can only be described as \"Exotic\". The poisoning though? That's pretty common.",
+  "sprite": [
+   {
+    "rsi": "Objects/Consumable/Food/meals.rsi",
+    "state": "sashimi"
+   }
+  ],
+  "depth": "Items",
+  "soln": {
+   "max": 36,
+   "has": {
+    "Nutriment": 30,
+    "CarpoToxin": 5,
+    "TableSalt": 1
+   }
+  },
+  "tags": [
+   "FinishedMeal",
+   "Meat"
+  ],
+  "item": {
+   "size": "Small",
+   "shape": [
+    [
+     0,
+     0,
+     1,
+     0
+    ]
+   ],
+   "sprite": "Objects/Consumable/Food/meals.rsi"
+  },
+  "layers": [],
+  "food": {
+   "drink": false,
+   "bite": 5,
+   "delay": 1,
+   "keep": false,
+   "trash": []
+  },
+  "price": 0
+ },
  "FoodMeat": {
   "id": "FoodMeat",
   "name": "raw meat",
@@ -101588,6 +101869,228 @@
   },
   "price": 0,
   "cook": "FoodMeatCooked"
+ },
+ "FoodMeatBear": {
+  "id": "FoodMeatBear",
+  "name": "raw bear meat",
+  "desc": "A very manly slab of raw bear meat.",
+  "sprite": [
+   {
+    "rsi": "Objects/Consumable/Food/meat.rsi",
+    "state": "bear"
+   }
+  ],
+  "depth": "Items",
+  "slice": [
+   {
+    "id": "FoodMeatBearCutlet",
+    "n": 5
+   }
+  ],
+  "graph": {
+   "id": "BearSteak",
+   "node": "start"
+  },
+  "item": {
+   "size": "Small",
+   "shape": [
+    [
+     0,
+     0,
+     1,
+     0
+    ]
+   ],
+   "sprite": "Objects/Consumable/Food/meat.rsi"
+  },
+  "tags": [
+   "Meat",
+   "Raw"
+  ],
+  "grind": {},
+  "soln": {
+   "max": 30,
+   "has": {
+    "Nutriment": 5,
+    "UncookedAnimalProteins": 20,
+    "Fat": 5
+   }
+  },
+  "layers": [],
+  "mats": {
+   "Meaterial": 300
+  },
+  "food": {
+   "drink": false,
+   "bite": 5,
+   "delay": 1,
+   "keep": false,
+   "trash": []
+  },
+  "price": 0,
+  "cook": "FoodMeatBearCooked"
+ },
+ "FoodMeatBearCooked": {
+  "id": "FoodMeatBearCooked",
+  "name": "cooked bear",
+  "desc": "A well-cooked slab of bear meat. Tough, but tasty with the right sides.",
+  "sprite": [
+   {
+    "rsi": "Objects/Consumable/Food/meat.rsi",
+    "state": "product-cooked"
+   }
+  ],
+  "depth": "Items",
+  "tags": [
+   "Cooked",
+   "Meat",
+   "Steak"
+  ],
+  "slice": [
+   {
+    "id": "FoodMeatBearCutletCooked",
+    "n": 5
+   }
+  ],
+  "graph": {
+   "id": "BearSteak",
+   "node": "filet migrawr"
+  },
+  "item": {
+   "size": "Small",
+   "shape": [
+    [
+     0,
+     0,
+     1,
+     0
+    ]
+   ],
+   "heldPrefix": "meatball",
+   "sprite": "Objects/Consumable/Food/meat.rsi"
+  },
+  "soln": {
+   "max": 30,
+   "has": {
+    "Nutriment": 20,
+    "Protein": 10
+   }
+  },
+  "grind": {},
+  "layers": [],
+  "mats": {
+   "Meaterial": 300
+  },
+  "food": {
+   "drink": false,
+   "bite": 5,
+   "delay": 1,
+   "keep": false,
+   "trash": []
+  },
+  "price": 0
+ },
+ "FoodMeatBearCutlet": {
+  "id": "FoodMeatBearCutlet",
+  "name": "raw bear cutlet",
+  "desc": "A very manly cutlet of raw bear meat.",
+  "sprite": [
+   {
+    "rsi": "Objects/Consumable/Food/meat.rsi",
+    "state": "cutlet"
+   },
+   {
+    "rsi": "Objects/Consumable/Food/meat.rsi",
+    "state": "cutlet-alpha",
+    "color": "brown"
+   }
+  ],
+  "depth": "Items",
+  "graph": {
+   "id": "BearCutlet",
+   "node": "start"
+  },
+  "item": {
+   "size": "Tiny",
+   "sprite": "Objects/Consumable/Food/meat.rsi"
+  },
+  "tags": [
+   "Raw",
+   "Cutlet",
+   "Meat"
+  ],
+  "soln": {
+   "max": 6,
+   "has": {
+    "Nutriment": 1,
+    "UncookedAnimalProteins": 4,
+    "Fat": 1
+   }
+  },
+  "grind": {},
+  "layers": [],
+  "mats": {
+   "Meaterial": 300
+  },
+  "food": {
+   "drink": false,
+   "bite": 5,
+   "delay": 1,
+   "keep": false,
+   "trash": []
+  },
+  "price": 0,
+  "cook": "FoodMeatBearCutletCooked"
+ },
+ "FoodMeatBearCutletCooked": {
+  "id": "FoodMeatBearCutletCooked",
+  "name": "bear cutlet",
+  "desc": "A very manly cutlet of cooked bear meat.",
+  "sprite": [
+   {
+    "rsi": "Objects/Consumable/Food/meat.rsi",
+    "state": "cutlet-cooked"
+   },
+   {
+    "rsi": "Objects/Consumable/Food/meat.rsi",
+    "state": "cutlet-alpha",
+    "color": "brown"
+   }
+  ],
+  "depth": "Items",
+  "graph": {
+   "id": "BearCutlet",
+   "node": "bear cutlet"
+  },
+  "item": {
+   "size": "Tiny",
+   "sprite": "Objects/Consumable/Food/meat.rsi"
+  },
+  "tags": [
+   "Cooked",
+   "Cutlet",
+   "Meat"
+  ],
+  "soln": {
+   "max": 6,
+   "has": {
+    "Nutriment": 4,
+    "Protein": 2
+   }
+  },
+  "grind": {},
+  "layers": [],
+  "mats": {
+   "Meaterial": 300
+  },
+  "food": {
+   "drink": false,
+   "bite": 5,
+   "delay": 1,
+   "keep": false,
+   "trash": []
+  },
+  "price": 0
  },
  "FoodMeatChicken": {
   "id": "FoodMeatChicken",
@@ -101952,6 +102455,284 @@
   },
   "price": 0
  },
+ "FoodMeatDragon": {
+  "id": "FoodMeatDragon",
+  "name": "dragon flesh",
+  "desc": "The dense meat of the space-era apex predator is oozing with its mythical ichor. Ironically, best eaten raw.",
+  "sprite": [
+   {
+    "rsi": "Objects/Consumable/Food/meat.rsi",
+    "state": "dragon"
+   },
+   {
+    "rsi": "Objects/Consumable/Food/meat.rsi",
+    "state": "dragon_veins",
+    "glow": true
+   }
+  ],
+  "depth": "Items",
+  "tags": [
+   "Meat",
+   "Raw"
+  ],
+  "soln": {
+   "max": 30,
+   "has": {
+    "Protein": 20,
+    "Ichor": 10
+   }
+  },
+  "grind": {
+   "juice": {
+    "Ichor": 10
+   }
+  },
+  "slice": [
+   {
+    "id": "FoodMeatDragonCutlet",
+    "n": 5
+   }
+  ],
+  "graph": {
+   "id": "DragonSteak",
+   "node": "start"
+  },
+  "item": {
+   "size": "Small",
+   "shape": [
+    [
+     0,
+     0,
+     1,
+     0
+    ]
+   ],
+   "sprite": "Objects/Consumable/Food/meat.rsi"
+  },
+  "layers": [],
+  "mats": {
+   "Meaterial": 300
+  },
+  "food": {
+   "drink": false,
+   "bite": 5,
+   "delay": 1,
+   "keep": false,
+   "trash": []
+  },
+  "price": 0,
+  "cook": "FoodMeatDragonCooked"
+ },
+ "FoodMeatDragonCooked": {
+  "id": "FoodMeatDragonCooked",
+  "name": "dragon steak",
+  "desc": "Pouring ketchup on this is considered a capital crime on most stations.",
+  "sprite": [
+   {
+    "rsi": "Objects/Consumable/Food/meat.rsi",
+    "state": "dragon-cooked"
+   }
+  ],
+  "depth": "Items",
+  "tags": [
+   "Cooked",
+   "Meat",
+   "Steak"
+  ],
+  "soln": {
+   "max": 35,
+   "has": {
+    "Ichor": 5,
+    "Nutriment": 15,
+    "Protein": 15
+   }
+  },
+  "slice": [
+   {
+    "id": "FoodMeatDragonCutletCooked",
+    "n": 5
+   }
+  ],
+  "graph": {
+   "id": "DragonSteak",
+   "node": "dragon steak"
+  },
+  "item": {
+   "size": "Small",
+   "shape": [
+    [
+     0,
+     0,
+     1,
+     0
+    ]
+   ],
+   "sprite": "Objects/Consumable/Food/meat.rsi"
+  },
+  "grind": {},
+  "layers": [],
+  "mats": {
+   "Meaterial": 300
+  },
+  "food": {
+   "drink": false,
+   "bite": 5,
+   "delay": 1,
+   "keep": false,
+   "trash": []
+  },
+  "price": 0
+ },
+ "FoodMeatDragonCutlet": {
+  "id": "FoodMeatDragonCutlet",
+  "name": "raw dragon cutlet",
+  "desc": "A raw dragon meat cutlet.",
+  "sprite": [
+   {
+    "rsi": "Objects/Consumable/Food/meat.rsi",
+    "state": "dragoncutlet"
+   },
+   {
+    "rsi": "Objects/Consumable/Food/meat.rsi",
+    "state": "dragoncutlet_veins",
+    "glow": true
+   }
+  ],
+  "depth": "Items",
+  "soln": {
+   "max": 6,
+   "has": {
+    "Protein": 4,
+    "Ichor": 2
+   }
+  },
+  "graph": {
+   "id": "DragonCutlet",
+   "node": "start"
+  },
+  "item": {
+   "size": "Tiny",
+   "sprite": "Objects/Consumable/Food/meat.rsi"
+  },
+  "tags": [
+   "Raw",
+   "Cutlet",
+   "Meat"
+  ],
+  "grind": {},
+  "layers": [],
+  "mats": {
+   "Meaterial": 300
+  },
+  "food": {
+   "drink": false,
+   "bite": 5,
+   "delay": 1,
+   "keep": false,
+   "trash": []
+  },
+  "price": 0,
+  "cook": "FoodMeatDragonCutletCooked"
+ },
+ "FoodMeatDragonCutletCooked": {
+  "id": "FoodMeatDragonCutletCooked",
+  "name": "dragon cutlet",
+  "desc": "It's a meal for kings!",
+  "sprite": [
+   {
+    "rsi": "Objects/Consumable/Food/meat.rsi",
+    "state": "dragoncutlet-cooked"
+   }
+  ],
+  "depth": "Items",
+  "soln": {
+   "max": 7,
+   "has": {
+    "Ichor": 1,
+    "Nutriment": 3,
+    "Protein": 3
+   }
+  },
+  "graph": {
+   "id": "DragonCutlet",
+   "node": "dragon cutlet"
+  },
+  "item": {
+   "size": "Tiny",
+   "sprite": "Objects/Consumable/Food/meat.rsi"
+  },
+  "tags": [
+   "Cooked",
+   "Cutlet",
+   "Meat"
+  ],
+  "grind": {},
+  "layers": [],
+  "mats": {
+   "Meaterial": 300
+  },
+  "food": {
+   "drink": false,
+   "bite": 5,
+   "delay": 1,
+   "keep": false,
+   "trash": []
+  },
+  "price": 0
+ },
+ "FoodMeatFish": {
+  "id": "FoodMeatFish",
+  "name": "raw carp fillet",
+  "desc": "Your last words being \"Wow, exotic!\" are not worth it. The taste itself though? Maybe.",
+  "sprite": [
+   {
+    "rsi": "Objects/Consumable/Food/meat.rsi",
+    "state": "fish"
+   }
+  ],
+  "depth": "Items",
+  "tags": [
+   "Meat",
+   "Raw"
+  ],
+  "soln": {
+   "max": 30,
+   "has": {
+    "CarpoToxin": 5,
+    "UncookedAnimalProteins": 20,
+    "Fat": 5
+   }
+  },
+  "grind": {
+   "juice": {
+    "CarpoToxin": 5
+   }
+  },
+  "item": {
+   "size": "Small",
+   "shape": [
+    [
+     0,
+     0,
+     1,
+     0
+    ]
+   ],
+   "sprite": "Objects/Consumable/Food/meat.rsi"
+  },
+  "layers": [],
+  "mats": {
+   "Meaterial": 300
+  },
+  "food": {
+   "drink": false,
+   "bite": 5,
+   "delay": 1,
+   "keep": false,
+   "trash": []
+  },
+  "price": 0
+ },
  "FoodMeatMeatball": {
   "id": "FoodMeatMeatball",
   "name": "meatball",
@@ -102186,6 +102967,203 @@
    "Cooked",
    "Meat"
   ],
+  "grind": {},
+  "layers": [],
+  "mats": {
+   "Meaterial": 300
+  },
+  "food": {
+   "drink": false,
+   "bite": 5,
+   "delay": 1,
+   "keep": false,
+   "trash": []
+  },
+  "price": 0
+ },
+ "FoodMeatSnake": {
+  "id": "FoodMeatSnake",
+  "name": "raw snake meat",
+  "desc": "A long piece of snake meat, hopefully not poisonous.",
+  "sprite": [
+   {
+    "rsi": "Objects/Consumable/Food/meat.rsi",
+    "state": "snake"
+   }
+  ],
+  "depth": "Items",
+  "tags": [
+   "Meat",
+   "Raw"
+  ],
+  "soln": {
+   "max": 15,
+   "has": {
+    "UncookedAnimalProteins": 10,
+    "Fat": 3,
+    "Toxin": 2
+   }
+  },
+  "item": {
+   "size": "Small",
+   "shape": [
+    [
+     0,
+     0,
+     1,
+     0
+    ]
+   ],
+   "sprite": "Objects/Consumable/Food/meat.rsi"
+  },
+  "grind": {},
+  "layers": [],
+  "mats": {
+   "Meaterial": 300
+  },
+  "food": {
+   "drink": false,
+   "bite": 5,
+   "delay": 1,
+   "keep": false,
+   "trash": []
+  },
+  "price": 0
+ },
+ "FoodMeatSpider": {
+  "id": "FoodMeatSpider",
+  "name": "raw spider meat",
+  "desc": "A slab of spider meat. That's so Kafkaesque.",
+  "sprite": [
+   {
+    "rsi": "Objects/Consumable/Food/meat.rsi",
+    "state": "spider"
+   }
+  ],
+  "depth": "Items",
+  "slice": [
+   {
+    "id": "FoodMeatSpiderCutlet",
+    "n": 5
+   }
+  ],
+  "item": {
+   "size": "Small",
+   "shape": [
+    [
+     0,
+     0,
+     1,
+     0
+    ]
+   ],
+   "heldPrefix": "spider",
+   "sprite": "Objects/Consumable/Food/meat.rsi"
+  },
+  "tags": [
+   "Meat",
+   "Raw"
+  ],
+  "grind": {},
+  "soln": {
+   "max": 30,
+   "has": {
+    "Nutriment": 5,
+    "UncookedAnimalProteins": 20,
+    "Fat": 5
+   }
+  },
+  "layers": [],
+  "mats": {
+   "Meaterial": 300
+  },
+  "food": {
+   "drink": false,
+   "bite": 5,
+   "delay": 1,
+   "keep": false,
+   "trash": []
+  },
+  "price": 0
+ },
+ "FoodMeatSpiderCutlet": {
+  "id": "FoodMeatSpiderCutlet",
+  "name": "raw spider cutlet",
+  "desc": "A cutlet of raw spider meat. So Kafkaesque.",
+  "sprite": [
+   {
+    "rsi": "Objects/Consumable/Food/meat.rsi",
+    "state": "spidercutlet"
+   }
+  ],
+  "depth": "Items",
+  "graph": {
+   "id": "SpiderCutlet",
+   "node": "start"
+  },
+  "item": {
+   "size": "Tiny",
+   "sprite": "Objects/Consumable/Food/meat.rsi"
+  },
+  "tags": [
+   "Raw",
+   "Cutlet",
+   "Meat"
+  ],
+  "soln": {
+   "max": 6,
+   "has": {
+    "Nutriment": 1,
+    "UncookedAnimalProteins": 4,
+    "Fat": 1
+   }
+  },
+  "grind": {},
+  "layers": [],
+  "mats": {
+   "Meaterial": 300
+  },
+  "food": {
+   "drink": false,
+   "bite": 5,
+   "delay": 1,
+   "keep": false,
+   "trash": []
+  },
+  "price": 0,
+  "cook": "FoodMeatSpiderCutletCooked"
+ },
+ "FoodMeatSpiderCutletCooked": {
+  "id": "FoodMeatSpiderCutletCooked",
+  "name": "spider cutlet",
+  "desc": "A cutlet of cooked spider meat. Finally edible.",
+  "sprite": [
+   {
+    "rsi": "Objects/Consumable/Food/meat.rsi",
+    "state": "spidercutlet-cooked"
+   }
+  ],
+  "depth": "Items",
+  "graph": {
+   "id": "SpiderCutlet",
+   "node": "spider cutlet"
+  },
+  "item": {
+   "size": "Tiny",
+   "sprite": "Objects/Consumable/Food/meat.rsi"
+  },
+  "tags": [
+   "Cooked",
+   "Cutlet",
+   "Meat"
+  ],
+  "soln": {
+   "max": 6,
+   "has": {
+    "Nutriment": 4,
+    "Protein": 2
+   }
+  },
   "grind": {},
   "layers": [],
   "mats": {
@@ -107922,6 +108900,74 @@
   "comps": [
    "Produce"
   ]
+ },
+ "FoodSoupBisque": {
+  "id": "FoodSoupBisque",
+  "name": "bisque",
+  "desc": "A classic entrée from Space France.",
+  "sprite": [
+   {
+    "rsi": "Objects/Consumable/Food/bowl.rsi",
+    "state": "bowl"
+   },
+   {
+    "rsi": "Objects/Consumable/Food/bowl.rsi",
+    "state": "bisque"
+   }
+  ],
+  "depth": "Items",
+  "soln": {
+   "max": 55,
+   "has": {
+    "Nutriment": 29,
+    "Vitamin": 11,
+    "Protein": 10,
+    "Water": 5
+   }
+  },
+  "item": {
+   "size": "Small",
+   "shape": [
+    [
+     0,
+     0,
+     1,
+     0
+    ]
+   ],
+   "sprite": "Objects/Consumable/Food/bowl.rsi"
+  },
+  "food": {
+   "drink": false,
+   "bite": 5,
+   "delay": 1,
+   "keep": false,
+   "trash": [
+    "FoodBowlBig"
+   ]
+  },
+  "melee": {
+   "damage": {
+    "Blunt": 0
+   },
+   "rate": 1
+  },
+  "tags": [
+   "Soup"
+  ],
+  "hp": {
+   "n": 5,
+   "drops": [
+    {
+     "id": "FoodBowlBigTrash",
+     "min": 1,
+     "max": 1
+    }
+   ],
+   "sound": "GlassBreak"
+  },
+  "layers": [],
+  "price": 0
  },
  "FoodSoupBungo": {
   "id": "FoodSoupBungo",
@@ -126042,6 +127088,36 @@
    "MachineBoard",
    "Circuitboard"
   ]
+ },
+ "MaterialToothSpaceCarp1": {
+  "id": "MaterialToothSpaceCarp1",
+  "name": "space carp tooth",
+  "desc": "Pretty small but plenty nasty. You like them best when they're not sinking into you.",
+  "sprite": [
+   {
+    "rsi": "Objects/Materials/Mob/carptooth.rsi",
+    "state": "tooth",
+    "key": "base"
+   }
+  ],
+  "depth": "Items",
+  "stack": {
+   "type": "SpaceCarpTooth",
+   "count": 1
+  },
+  "item": {
+   "size": "Normal",
+   "sprite": "Objects/Materials/Mob/carptooth.rsi"
+  },
+  "unit": 50,
+  "tags": [
+   "ToothSpaceCarp"
+  ],
+  "grind": {},
+  "layers": [],
+  "hp": {
+   "n": 50
+  }
  },
  "MaterialWoodPlank": {
   "id": "MaterialWoodPlank",

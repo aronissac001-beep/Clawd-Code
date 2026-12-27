@@ -7,7 +7,7 @@ import type { Offer } from './jobs.ts';
 import { PROTOS } from '../content.ts';
 import type { Goal, Mind } from './mind.ts';
 import type { Fact } from './memory.ts';
-import { deptOf, active, away, consumeAny, dist, drink, eat, fair, fetch, find, go, goTo, has, hold, lying, newTank, nice, part, pause, pick, seat, seeing, sit, stow, stowAll, treatSelf } from './tasks.ts';
+import { deptOf, active, away, consumeAny, dist, drink, eat, fair, fetch, find, free, go, goTo, has, hold, lying, newTank, nice, part, pause, pick, seat, seeing, sit, stow, stowAll, treatSelf } from './tasks.ts';
 import type { Task } from './tasks.ts';
 import { duties, postOf, pourFor } from './jobs.ts';
 import { ITEMS } from './speech.ts';
@@ -15,7 +15,7 @@ import { shift } from './shift.ts';
 
 const HOT = /^(noair|breach|fire|heat)$/, SOCIAL = ['bar', 'hallN', 'hallS', 'library', 'dorms', 'chapel', 'arrivals', 'lockers'];
 /** Rooms believed to be dangerous right now. */
-const bad = (m: Mind, a: string) => [...m.mem.facts.values()].some((f) => HOT.test(f.k) && f.area === a && m.mem.sure(f) > 30);
+const bad = (m: Mind, a: string) => [...m.mem.facts.values()].some((f) => (HOT.test(f.k) || (f.k === 'beast' && f.s !== 'dead' && m.now - f.t < 180)) && f.area === a && m.mem.sure(f) > 30);
 
 /** The shuttle is at the dock. The last minute and a half, or once aboard, is no time for chores: get on, stay on, and keep breathing. */
 export function goals(m: Mind): Goal[] {
@@ -115,6 +115,10 @@ function* bring(m: Mind, who: string, re: RegExp, name: string): Task {
 /** Holds something out until they take it, or leaves it in front of them. */
 export function* hand(m: Mind, who: string, id: number): Task { if (!(yield* find(m, who, 1.25)) || !(yield* hold(m, id))) return false; const p = seeing(m, who); if (!p) return false; m.tell(['give'], {}, { to: who, quick: true }); m.body.act({ t: 'verb', id: p.id, v: 'offer' }); for (let i = 0; i < 12; i++) { yield 10; m.f = m.body.feel(); if (!m.f.hands.some((h) => h?.id === id)) { m.mem.feel(who, { like: 3 }); return true; } } m.body.act({ t: 'drop' }); return true; }
 
+/** After an animal, to stroke it or to stamp on it. */
+function* beastly(m: Mind, id: number, kill: boolean): Task {
+  for (let i = 0; i < 14; i++) { m.look(); const b = m.beasts.find((q) => q.id === id); if (!b || b.dead) return i > 0; if (Math.hypot(b.x - m.f.x, b.y - m.f.y) > 1.2) { if (!(yield* go(m, b.x, b.y, 1, kill))) return false; continue; } if (!kill) { yield* free(m); m.body.act({ t: 'verb', id, v: 'pat' }); m.stress = Math.max(5, m.stress - 10); m.lonely = Math.max(0, m.lonely - 14); yield* pause(m, 2); return true; } m.body.act({ t: 'hit', id, x: b.x, y: b.y }); yield 20; } return false;
+}
 // ---- people -----------------------------------------------------------------------------------
 function people(m: Mind, add: Add, need: Need) {
   const n = m.nature, t = n.trait, crowd = m.here.length > 4; if (crowd && (n.shuns('crowd') || n.fear === 'crowds')) add({ id: 'solitude', name: 'Find somewhere quieter', score: 44, why: 'too many people', cites: [need('crowded')], kind: 'rest', run: (m) => goTo(m, m.r.pick(postOf(m.body.job))), cool: 120 });
@@ -123,6 +127,9 @@ function people(m: Mind, add: Add, need: Need) {
   const lonely = t.sociability * 0.32 + m.lonely * 0.22 + (n.fear === 'being alone' && !m.here.length ? 12 : 0) + m.bored * 0.08; if (pal) add({ id: `visit:${pal.o.name}`, name: `Talk to ${pal.o.name}`, about: 'nobody', score: lonely + 6 + (pal.o.like - 60) / 5, why: `likes ${pal.o.name}`, cites: [pal.f], kind: 'friend', run: (m) => part(m, 'Visit a friend', chat(m, pal.o.name)), cool: 260 });
   add({ id: 'social', name: 'Spend time in company', score: lonely + 3, why: 'wants company', cites: [need('company')], kind: 'social', run: (m) => part(m, 'Find company', hangout(m)), cool: 200 });
   add({ id: 'rest', name: 'Take a break', score: 9 + (100 - t.diligence) * 0.16 + m.stress * 0.1 + Math.max(0, m.now - m.rested) / 60 * (1.4 - t.diligence / 100), why: 'has been on their feet', cites: [need('tired')], kind: 'rest', run: (m) => part(m, 'Sit down', rest(m)), cool: 240 });
+  // Somebody's dog. Nobody is too busy for a dog, and few people like a cockroach.
+  const pet = m.beasts.find((b) => b.pet && !b.dead && !b.out), pest = m.beasts.find((b) => b.pest && !b.dead && b.kind !== 'mothroach'); if (pet) add({ id: `pet:${pet.name}`, name: `Say hello to ${pet.name}`, about: 'nobody', score: 12 + t.sociability * 0.12 + m.lonely * 0.2 + m.stress * 0.12 + (n.has('gentle') ? 12 : 0), why: 'a friendly face', cites: [need('company')], kind: 'social', run: (m) => part(m, 'Stroke it', beastly(m, pet.id, false)), cool: 300 });
+  if (pest) add({ id: 'swat', name: `Get rid of the ${pest.name}`, about: 'nobody', score: (/Janitor|Chef/.test(m.body.job) ? 62 : 14) + t.diligence * 0.08 - (n.has('gentle') ? 40 : 0), why: 'vermin', cites: [need('vermin')], kind: 'duty', run: (m) => part(m, 'Swat it', beastly(m, pest.id, true)), cool: 40 });
   // Curiosity: a noise, a rumour, or simply a room they have not looked into.
   const odd = [...m.mem.of('noise', 40), ...m.mem.of('attack', 40), ...m.mem.of('dead', 60)].find((f) => f.area && f.area !== m.area && f.src !== 'saw' && m.now - f.t < 60); if (odd && !bad(m, odd.area)) add({ id: `look:${odd.area}`, name: `See what happened in ${m.where(odd.area)}`, score: t.curiosity * 0.5 + t.bravery * 0.15 - (n.fear === 'loud noises' ? 25 : 0), why: 'heard something', cites: [odd], kind: 'look', run: (m) => part(m, 'Have a look', look(m, odd.area)), cool: 120 });
   add({ id: 'wander', name: 'Look around', score: t.curiosity * 0.26 + m.bored * 0.14, why: 'curious', cites: [need('bored')], kind: 'look', run: (m) => part(m, 'Look around', look(m, '')), cool: 150 });

@@ -1,0 +1,1417 @@
+{
+ "mouse": {
+  "id": "MobMouse",
+  "name": "mouse",
+  "desc": "Squeak!",
+  "crit": 10,
+  "dead": 20,
+  "walk": 2.5,
+  "run": 5,
+  "bite": {
+   "Piercing": 0
+  },
+  "rate": 1,
+  "slow": [
+   [
+    60,
+    0.7
+   ],
+   [
+    80,
+    0.5
+   ]
+  ],
+  "drops": [
+   [
+    "FoodMeatRat",
+    1,
+    1
+   ]
+  ],
+  "pics": [
+   [
+    "Mobs/Animals/Rodents/mouse.rsi#mouse-0",
+    0
+   ]
+  ],
+  "moving": "Mobs/Animals/Rodents/mouse.rsi#mouse-moving-0",
+  "deadPics": [
+   [
+    "Mobs/Animals/Rodents/mouse.rsi#splat-0",
+    0
+   ]
+  ]
+ },
+ "mouse1": {
+  "id": "MobMouse1",
+  "name": "mouse",
+  "desc": "Squeak!",
+  "crit": 10,
+  "dead": 20,
+  "walk": 2.5,
+  "run": 5,
+  "bite": {
+   "Piercing": 0
+  },
+  "rate": 1,
+  "slow": [
+   [
+    60,
+    0.7
+   ],
+   [
+    80,
+    0.5
+   ]
+  ],
+  "drops": [
+   [
+    "FoodMeatRat",
+    1,
+    1
+   ]
+  ],
+  "pics": [
+   [
+    "Mobs/Animals/Rodents/mouse.rsi#mouse-1",
+    0
+   ]
+  ],
+  "moving": "Mobs/Animals/Rodents/mouse.rsi#mouse-moving-1",
+  "deadPics": [
+   [
+    "Mobs/Animals/Rodents/mouse.rsi#splat-1",
+    0
+   ]
+  ]
+ },
+ "mouse2": {
+  "id": "MobMouse2",
+  "name": "mouse",
+  "desc": "Squeak!",
+  "crit": 10,
+  "dead": 20,
+  "walk": 2.5,
+  "run": 5,
+  "bite": {
+   "Piercing": 0
+  },
+  "rate": 1,
+  "slow": [
+   [
+    60,
+    0.7
+   ],
+   [
+    80,
+    0.5
+   ]
+  ],
+  "drops": [
+   [
+    "FoodMeatRat",
+    1,
+    1
+   ]
+  ],
+  "pics": [
+   [
+    "Mobs/Animals/Rodents/mouse.rsi#mouse-2",
+    0
+   ]
+  ],
+  "moving": "Mobs/Animals/Rodents/mouse.rsi#mouse-moving-2",
+  "deadPics": [
+   [
+    "Mobs/Animals/Rodents/mouse.rsi#splat-2",
+    0
+   ]
+  ]
+ },
+ "roach": {
+  "id": "MobCockroach",
+  "name": "cockroach",
+  "desc": "This station is just crawling with bugs.",
+  "crit": 1,
+  "dead": 1,
+  "walk": 2.5,
+  "run": 5,
+  "bite": {
+   "Piercing": 0
+  },
+  "rate": 1,
+  "slow": [
+   [
+    60,
+    0.7
+   ],
+   [
+    80,
+    0.5
+   ]
+  ],
+  "mod": "Cockroach",
+  "drops": [
+   [
+    "FoodMeatSlime",
+    1,
+    1
+   ]
+  ],
+  "pics": [
+   [
+    "Mobs/Animals/Insects/cockroach.rsi#cockroach",
+    0
+   ]
+  ],
+  "deadPics": [
+   [
+    "Mobs/Animals/Insects/cockroach.rsi#cockroach_dead",
+    0
+   ]
+  ]
+ },
+ "mothroach": {
+  "id": "MobMothroach",
+  "name": "mothroach",
+  "desc": "This is the adorable by-product of multiple attempts at genetically mixing mothpeople with cockroaches.",
+  "crit": 40,
+  "dead": 60,
+  "walk": 2.5,
+  "run": 4,
+  "bite": {
+   "Piercing": 0
+  },
+  "rate": 1,
+  "slow": [
+   [
+    60,
+    0.7
+   ],
+   [
+    80,
+    0.5
+   ]
+  ],
+  "mod": "Moth",
+  "drops": [
+   [
+    "FoodMeatSlime",
+    2,
+    1
+   ]
+  ],
+  "pics": [
+   [
+    "Mobs/Animals/Insects/mothroach/mothroach.rsi#mothroach",
+    0
+   ]
+  ],
+  "moving": "Mobs/Animals/Insects/mothroach/mothroach.rsi#mothroach-moving",
+  "deadPics": [
+   [
+    "Mobs/Animals/Insects/mothroach/mothroach.rsi#mothroach_dead",
+    0
+   ]
+  ]
+ },
+ "snail": {
+  "id": "MobSnail",
+  "name": "snail",
+  "desc": "Revolting unless you're french.",
+  "crit": 10,
+  "dead": 20,
+  "walk": 2,
+  "run": 3,
+  "bite": {
+   "Blunt": 5
+  },
+  "rate": 1,
+  "slow": [
+   [
+    60,
+    0.7
+   ],
+   [
+    80,
+    0.5
+   ]
+  ],
+  "vacuum": true,
+  "drops": [],
+  "pics": [
+   [
+    "Mobs/Animals/snail.rsi#snail",
+    0
+   ]
+  ],
+  "deadPics": [
+   [
+    "Mobs/Animals/snail.rsi#dead",
+    0
+   ]
+  ]
+ },
+ "slimeBlue": {
+  "id": "MobAdultSlimesBlueAngry",
+  "name": "blue slime",
+  "desc": "It looks so much like jelly. I wonder what it tastes like?",
+  "crit": 120,
+  "dead": 120,
+  "walk": 2,
+  "run": 4,
+  "bite": {
+   "Blunt": 6,
+   "Caustic": 4
+  },
+  "rate": 1,
+  "slow": [
+   [
+    60,
+    0.7
+   ],
+   [
+    80,
+    0.5
+   ]
+  ],
+  "mod": "Slime",
+  "doors": true,
+  "drops": [
+   [
+    "FoodMeatSlime",
+    2,
+    1
+   ]
+  ],
+  "pics": [
+   [
+    "Mobs/Aliens/slimes.rsi#blue_adult_slime",
+    0
+   ]
+  ],
+  "deadPics": [
+   [
+    "Mobs/Aliens/slimes.rsi#blue_adult_slime_dead",
+    0
+   ]
+  ]
+ },
+ "slimeGreen": {
+  "id": "MobAdultSlimesGreenAngry",
+  "name": "green slime",
+  "desc": "It looks so much like jelly. I wonder what it tastes like?",
+  "crit": 120,
+  "dead": 120,
+  "walk": 2,
+  "run": 4,
+  "bite": {
+   "Blunt": 6,
+   "Caustic": 1,
+   "Poison": 4
+  },
+  "rate": 1,
+  "slow": [
+   [
+    60,
+    0.7
+   ],
+   [
+    80,
+    0.5
+   ]
+  ],
+  "mod": "Slime",
+  "doors": true,
+  "drops": [
+   [
+    "FoodMeatSlime",
+    2,
+    1
+   ]
+  ],
+  "pics": [
+   [
+    "Mobs/Aliens/slimes.rsi#green_adult_slime",
+    0
+   ]
+  ],
+  "deadPics": [
+   [
+    "Mobs/Aliens/slimes.rsi#green_adult_slime_dead",
+    0
+   ]
+  ]
+ },
+ "slimeYellow": {
+  "id": "MobAdultSlimesYellowAngry",
+  "name": "yellow slime",
+  "desc": "It looks so much like jelly. I wonder what it tastes like?",
+  "crit": 120,
+  "dead": 120,
+  "walk": 2,
+  "run": 4,
+  "bite": {
+   "Blunt": 6,
+   "Caustic": 4
+  },
+  "rate": 1,
+  "slow": [
+   [
+    60,
+    0.7
+   ],
+   [
+    80,
+    0.5
+   ]
+  ],
+  "mod": "Slime",
+  "doors": true,
+  "drops": [
+   [
+    "FoodMeatSlime",
+    2,
+    1
+   ]
+  ],
+  "pics": [
+   [
+    "Mobs/Aliens/slimes.rsi#yellow_adult_slime",
+    0
+   ]
+  ],
+  "deadPics": [
+   [
+    "Mobs/Aliens/slimes.rsi#yellow_adult_slime_dead",
+    0
+   ]
+  ]
+ },
+ "adder": {
+  "id": "MobPurpleSnake",
+  "name": "space adder",
+  "desc": "A menacing purple snake from Kepler-283c.",
+  "crit": 100,
+  "dead": 200,
+  "walk": 4,
+  "run": 4,
+  "bite": {
+   "Piercing": 5
+  },
+  "rate": 1,
+  "slow": [
+   [
+    60,
+    0.7
+   ],
+   [
+    80,
+    0.5
+   ]
+  ],
+  "venom": {
+   "what": "Toxin",
+   "dose": 1,
+   "max": 15,
+   "more": 0
+  },
+  "vacuum": true,
+  "doors": true,
+  "drops": [
+   [
+    "FoodMeatSnake",
+    4,
+    1
+   ]
+  ],
+  "pics": [
+   [
+    "Mobs/Aliens/Xenos/purple_snake.rsi#purple_snake",
+    0
+   ]
+  ],
+  "deadPics": [
+   [
+    "Mobs/Aliens/Xenos/purple_snake.rsi#dead_purple_snake",
+    0
+   ]
+  ]
+ },
+ "adderSmall": {
+  "id": "MobSmallPurpleSnake",
+  "name": "space adder",
+  "desc": "A smaller version of the menacing purple snake from Kepler-283c.",
+  "crit": 100,
+  "dead": 200,
+  "walk": 4,
+  "run": 4,
+  "bite": {
+   "Piercing": 5
+  },
+  "rate": 1,
+  "slow": [
+   [
+    60,
+    0.7
+   ],
+   [
+    80,
+    0.5
+   ]
+  ],
+  "venom": {
+   "what": "Toxin",
+   "dose": 1,
+   "max": 15,
+   "more": 0
+  },
+  "vacuum": true,
+  "doors": true,
+  "drops": [
+   [
+    "FoodMeatSnake",
+    2,
+    1
+   ]
+  ],
+  "pics": [
+   [
+    "Mobs/Aliens/Xenos/purple_snake.rsi#small_purple_snake",
+    0
+   ]
+  ],
+  "deadPics": [
+   [
+    "Mobs/Aliens/Xenos/purple_snake.rsi#dead_small_purple_snake",
+    0
+   ]
+  ]
+ },
+ "cobra": {
+  "id": "MobCobraSpace",
+  "name": "space cobra",
+  "desc": "Long fangs and a glowing hood, and the alluring look begs to come closer.",
+  "crit": 45,
+  "dead": 45,
+  "walk": 4,
+  "run": 4,
+  "bite": {
+   "Piercing": 6,
+   "Poison": 4
+  },
+  "rate": 1,
+  "slow": [
+   [
+    60,
+    0.7
+   ],
+   [
+    80,
+    0.5
+   ]
+  ],
+  "venom": {
+   "what": "NorepinephricAcid",
+   "dose": 6,
+   "max": 15,
+   "more": 0
+  },
+  "vacuum": true,
+  "flies": true,
+  "doors": true,
+  "drops": [
+   [
+    "FoodMeatSnake",
+    2,
+    1
+   ],
+   [
+    "UraniumOre1",
+    1,
+    1
+   ],
+   [
+    "ClothingShoesSnakeskinBoots",
+    1,
+    0.3
+   ]
+  ],
+  "pics": [
+   [
+    "Mobs/Animals/spacecobra.rsi#spacecobra",
+    0
+   ],
+   [
+    "Mobs/Animals/spacecobra.rsi#glow",
+    1
+   ]
+  ],
+  "deadPics": [
+   [
+    "Mobs/Animals/spacecobra.rsi#dead_spacecobra",
+    0
+   ]
+  ]
+ },
+ "tarantula": {
+  "id": "MobGiantSpiderTarantulaAngry",
+  "name": "tarantula",
+  "desc": "Widely considered to be the worse thing in existence.",
+  "crit": 90,
+  "dead": 90,
+  "walk": 4,
+  "run": 4,
+  "bite": {
+   "Piercing": 4
+  },
+  "rate": 1,
+  "slow": [
+   [
+    60,
+    0.7
+   ],
+   [
+    80,
+    0.5
+   ]
+  ],
+  "mend": {
+   "Poison": -0.07,
+   "Blunt": -0.03,
+   "Slash": -0.03,
+   "Piercing": -0.03,
+   "Heat": -0.03,
+   "Cold": -0.03,
+   "Shock": -0.03
+  },
+  "venom": {
+   "what": "Mechanotoxin",
+   "dose": 5,
+   "max": 5,
+   "more": 0.1
+  },
+  "pry": 1.5,
+  "doors": true,
+  "drops": [
+   [
+    "FoodMeatSpider",
+    2,
+    1
+   ]
+  ],
+  "pics": [
+   [
+    "Mobs/Animals/Spiders/tarantulaspider.rsi#idle",
+    0
+   ]
+  ],
+  "moving": "Mobs/Animals/Spiders/tarantulaspider.rsi#moving",
+  "deadPics": [
+   [
+    "Mobs/Animals/Spiders/tarantulaspider.rsi#dead",
+    0
+   ]
+  ]
+ },
+ "hunter": {
+  "id": "MobGiantSpiderHunterAngry",
+  "name": "hunter spider",
+  "desc": "An aggressive, fast-moving variety of giant spider.",
+  "crit": 60,
+  "dead": 60,
+  "walk": 3,
+  "run": 6,
+  "bite": {
+   "Piercing": 8
+  },
+  "rate": 1,
+  "slow": [
+   [
+    60,
+    0.7
+   ],
+   [
+    80,
+    0.5
+   ]
+  ],
+  "mend": {
+   "Poison": -0.07,
+   "Blunt": -0.03,
+   "Slash": -0.03,
+   "Piercing": -0.03,
+   "Heat": -0.03,
+   "Cold": -0.03,
+   "Shock": -0.03
+  },
+  "venom": {
+   "what": "Mechanotoxin",
+   "dose": 10,
+   "max": 10,
+   "more": 0.1
+  },
+  "pry": 1.5,
+  "doors": true,
+  "drops": [
+   [
+    "FoodMeatSpider",
+    2,
+    1
+   ]
+  ],
+  "pics": [
+   [
+    "Mobs/Animals/Spiders/hunterspider.rsi#idle",
+    0
+   ]
+  ],
+  "moving": "Mobs/Animals/Spiders/hunterspider.rsi#moving",
+  "deadPics": [
+   [
+    "Mobs/Animals/Spiders/hunterspider.rsi#dead",
+    0
+   ]
+  ]
+ },
+ "guard": {
+  "id": "MobGiantSpiderGuardAngry",
+  "name": "guard spider",
+  "desc": "A stockier spider that stands its ground and blocks escape routes with webs.",
+  "crit": 180,
+  "dead": 180,
+  "walk": 3,
+  "run": 3,
+  "bite": {
+   "Piercing": 4
+  },
+  "rate": 1,
+  "slow": [
+   [
+    60,
+    0.7
+   ],
+   [
+    80,
+    0.5
+   ]
+  ],
+  "mend": {
+   "Poison": -0.07,
+   "Blunt": -0.03,
+   "Slash": -0.03,
+   "Piercing": -0.03,
+   "Heat": -0.03,
+   "Cold": -0.03,
+   "Shock": -0.03
+  },
+  "venom": {
+   "what": "Mechanotoxin",
+   "dose": 1,
+   "max": 5,
+   "more": 0.5
+  },
+  "pry": 1.5,
+  "doors": true,
+  "drops": [
+   [
+    "FoodMeatSpider",
+    2,
+    1
+   ]
+  ],
+  "pics": [
+   [
+    "Mobs/Animals/Spiders/guardspider.rsi#idle",
+    0
+   ]
+  ],
+  "moving": "Mobs/Animals/Spiders/guardspider.rsi#moving",
+  "deadPics": [
+   [
+    "Mobs/Animals/Spiders/guardspider.rsi#dead",
+    0
+   ]
+  ]
+ },
+ "clownSpider": {
+  "id": "MobGiantSpiderClownAngry",
+  "name": "clown spider",
+  "desc": "Combines the two most terrifying things in existence, spiders and clowns.",
+  "crit": 180,
+  "dead": 180,
+  "walk": 4,
+  "run": 4,
+  "bite": {
+   "Piercing": 6
+  },
+  "rate": 1,
+  "slow": [
+   [
+    60,
+    0.7
+   ],
+   [
+    80,
+    0.5
+   ]
+  ],
+  "mend": {
+   "Poison": -0.07,
+   "Blunt": -0.03,
+   "Slash": -0.03,
+   "Piercing": -0.03,
+   "Heat": -0.03,
+   "Cold": -0.03,
+   "Shock": -0.03
+  },
+  "venom": {
+   "what": "Laughter",
+   "dose": 5,
+   "max": 30,
+   "more": 1
+  },
+  "pry": 1.5,
+  "doors": true,
+  "drops": [
+   [
+    "MaterialBananium1",
+    1,
+    1
+   ]
+  ],
+  "pics": [
+   [
+    "Mobs/Animals/Spiders/clownspider.rsi#idle",
+    0
+   ]
+  ],
+  "moving": "Mobs/Animals/Spiders/clownspider.rsi#moving",
+  "deadPics": [
+   [
+    "Mobs/Animals/Spiders/clownspider.rsi#dead",
+    0
+   ]
+  ]
+ },
+ "carp": {
+  "id": "MobCarpDragon",
+  "name": "space carp",
+  "desc": "It's a space carp.",
+  "crit": 40,
+  "dead": 40,
+  "walk": 2.5,
+  "run": 3.5,
+  "bite": {
+   "Blunt": 5,
+   "Slash": 7,
+   "Structural": 8
+  },
+  "rate": 1,
+  "slow": [
+   [
+    60,
+    0.7
+   ],
+   [
+    80,
+    0.5
+   ]
+  ],
+  "vacuum": true,
+  "flies": true,
+  "doors": true,
+  "drops": [
+   [
+    "FoodMeatFish",
+    2,
+    1
+   ],
+   [
+    "MaterialToothSpaceCarp1",
+    1,
+    1
+   ]
+  ],
+  "pics": [
+   [
+    "Mobs/Aliens/Carps/space.rsi#alive",
+    0
+   ],
+   [
+    "Mobs/Aliens/Carps/space.rsi#mouth",
+    1
+   ]
+  ],
+  "deadPics": [
+   [
+    "Mobs/Aliens/Carps/space.rsi#dead",
+    0
+   ],
+   [
+    "Mobs/Aliens/Carps/space.rsi#dead_mouth",
+    1
+   ]
+  ]
+ },
+ "shark": {
+  "id": "MobSharkDragon",
+  "name": "sharkminnow",
+  "desc": "A dangerous shark from the blackness of endless space, who loves to drink blood.",
+  "crit": 100,
+  "dead": 100,
+  "walk": 2.5,
+  "run": 3.5,
+  "bite": {
+   "Slash": 10,
+   "Bloodloss": 5
+  },
+  "rate": 1,
+  "slow": [
+   [
+    60,
+    0.7
+   ],
+   [
+    80,
+    0.5
+   ]
+  ],
+  "vacuum": true,
+  "flies": true,
+  "doors": true,
+  "drops": [
+   [
+    "FoodMeatFish",
+    4,
+    1
+   ]
+  ],
+  "pics": [
+   [
+    "Mobs/Aliens/Carps/sharkminnow.rsi#alive",
+    0
+   ],
+   [
+    "Mobs/Aliens/Carps/sharkminnow.rsi#mouth",
+    1
+   ]
+  ],
+  "deadPics": [
+   [
+    "Mobs/Aliens/Carps/sharkminnow.rsi#dead",
+    0
+   ],
+   [
+    "Mobs/Aliens/Carps/sharkminnow.rsi#dead_mouth",
+    1
+   ]
+  ]
+ },
+ "dragon": {
+  "id": "MobDragon",
+  "name": "space dragon",
+  "desc": "A flying leviathan, loosely related to space carps.",
+  "crit": 450,
+  "dead": 500,
+  "walk": 3,
+  "run": 5,
+  "bite": {
+   "Piercing": 15,
+   "Slash": 15
+  },
+  "rate": 1,
+  "slow": [
+   [
+    250,
+    0.7
+   ],
+   [
+    400,
+    0.5
+   ]
+  ],
+  "vacuum": true,
+  "flies": true,
+  "pry": 2.5,
+  "doors": true,
+  "drops": [
+   [
+    "FoodMeatDragon",
+    2,
+    1
+   ]
+  ],
+  "pics": [
+   [
+    "Mobs/Aliens/Carps/dragon.rsi#alive",
+    0
+   ],
+   [
+    "Mobs/Aliens/Carps/dragon.rsi#alive-unshaded",
+    1
+   ]
+  ],
+  "deadPics": [
+   [
+    "Mobs/Aliens/Carps/dragon.rsi#dead",
+    0
+   ],
+   [
+    "Mobs/Aliens/Carps/dragon.rsi#dead-unshaded",
+    1
+   ]
+  ]
+ },
+ "ratKing": {
+  "id": "MobRatKing",
+  "name": "rat king",
+  "desc": "He's da rat. He make da roolz.",
+  "crit": 200,
+  "dead": 200,
+  "walk": 3,
+  "run": 5,
+  "bite": {
+   "Slash": 12,
+   "Piercing": 8
+  },
+  "rate": 1,
+  "slow": [
+   [
+    60,
+    0.7
+   ],
+   [
+    80,
+    0.5
+   ]
+  ],
+  "drops": [
+   [
+    "ClothingHeadHatFancyCrown",
+    1,
+    1
+   ]
+  ],
+  "pics": [
+   [
+    "Mobs/Animals/Rodents/regalrat.rsi#regalrat",
+    0
+   ],
+   [
+    "Mobs/Animals/Rodents/regalrat.rsi#eyes",
+    1
+   ]
+  ],
+  "deadPics": [
+   [
+    "Mobs/Animals/Rodents/regalrat.rsi#dead",
+    0
+   ]
+  ]
+ },
+ "rat": {
+  "id": "MobRatServant",
+  "name": "rat servant",
+  "desc": "He's da mini rat. He don't make da roolz.",
+  "crit": 15,
+  "dead": 30,
+  "walk": 3.5,
+  "run": 3.5,
+  "bite": {
+   "Slash": 5,
+   "Piercing": 3
+  },
+  "rate": 1,
+  "slow": [
+   [
+    60,
+    0.7
+   ],
+   [
+    80,
+    0.5
+   ]
+  ],
+  "drops": [
+   [
+    "FoodMeatRat",
+    1,
+    1
+   ]
+  ],
+  "pics": [
+   [
+    "Mobs/Animals/Rodents/rat.rsi#rat",
+    0
+   ],
+   [
+    "Mobs/Animals/Rodents/rat.rsi#eyes",
+    1
+   ]
+  ],
+  "moving": "Mobs/Animals/Rodents/rat.rsi#rat-moving",
+  "deadPics": [
+   [
+    "Mobs/Animals/Rodents/rat.rsi#splat",
+    0
+   ]
+  ]
+ },
+ "bear": {
+  "id": "MobBearSpace",
+  "name": "space bear",
+  "desc": "It looks friendly. Why don't you give it a hug?",
+  "crit": 80,
+  "dead": 80,
+  "walk": 4,
+  "run": 4,
+  "bite": {
+   "Blunt": 5,
+   "Slash": 10
+  },
+  "rate": 1,
+  "slow": [
+   [
+    60,
+    0.7
+   ],
+   [
+    80,
+    0.5
+   ]
+  ],
+  "vacuum": true,
+  "flies": true,
+  "doors": true,
+  "drops": [
+   [
+    "FoodMeatBear",
+    3,
+    1
+   ]
+  ],
+  "pics": [
+   [
+    "Mobs/Animals/bear.rsi#bear",
+    0
+   ],
+   [
+    "Mobs/Animals/bear.rsi#glow",
+    1
+   ]
+  ],
+  "deadPics": [
+   [
+    "Mobs/Animals/bear.rsi#bear_dead",
+    0
+   ]
+  ]
+ },
+ "kangaroo": {
+  "id": "MobKangarooSpace",
+  "name": "space kangaroo",
+  "desc": "It looks friendly. Why don't you give it a hug?",
+  "crit": 60,
+  "dead": 60,
+  "walk": 3.5,
+  "run": 4.5,
+  "bite": {
+   "Blunt": 9,
+   "Slash": 2
+  },
+  "rate": 1,
+  "slow": [
+   [
+    60,
+    0.7
+   ],
+   [
+    80,
+    0.5
+   ]
+  ],
+  "vacuum": true,
+  "flies": true,
+  "doors": true,
+  "drops": [
+   [
+    "FoodMeat",
+    1,
+    1
+   ]
+  ],
+  "pics": [
+   [
+    "Mobs/Animals/kangaroo.rsi#kangaroo-space",
+    0
+   ],
+   [
+    "Mobs/Animals/kangaroo.rsi#glow",
+    1
+   ]
+  ],
+  "deadPics": [
+   [
+    "Mobs/Animals/kangaroo.rsi#kangaroo-space-dead",
+    0
+   ]
+  ]
+ },
+ "spaceSpider": {
+  "id": "MobSpiderSpace",
+  "name": "space spider",
+  "desc": "It's so glowing, it looks dangerous.",
+  "crit": 45,
+  "dead": 45,
+  "walk": 4,
+  "run": 4,
+  "bite": {
+   "Piercing": 6,
+   "Poison": 4
+  },
+  "rate": 1,
+  "slow": [
+   [
+    60,
+    0.7
+   ],
+   [
+    80,
+    0.5
+   ]
+  ],
+  "venom": {
+   "what": "ChloralHydrate",
+   "dose": 4,
+   "max": 15,
+   "more": 0
+  },
+  "vacuum": true,
+  "flies": true,
+  "doors": true,
+  "drops": [
+   [
+    "FoodMeatSpider",
+    2,
+    1
+   ]
+  ],
+  "pics": [
+   [
+    "Mobs/Animals/spacespider.rsi#spacespider",
+    0
+   ],
+   [
+    "Mobs/Animals/spacespider.rsi#glow",
+    1
+   ]
+  ],
+  "deadPics": [
+   [
+    "Mobs/Animals/spacespider.rsi#spacespider_dead",
+    0
+   ]
+  ]
+ },
+ "burrower": {
+  "id": "MobXeno",
+  "name": "burrower",
+  "desc": "They mostly come at night. Mostly.",
+  "crit": 50,
+  "dead": 50,
+  "walk": 4,
+  "run": 4,
+  "bite": {
+   "Piercing": 6
+  },
+  "rate": 1,
+  "slow": [
+   [
+    25,
+    0.5
+   ]
+  ],
+  "vacuum": true,
+  "pry": 1.5,
+  "doors": true,
+  "drops": [],
+  "pics": [
+   [
+    "Mobs/Aliens/Xenos/burrower.rsi#running",
+    0
+   ]
+  ],
+  "deadPics": [
+   [
+    "Mobs/Aliens/Xenos/burrower.rsi#dead",
+    0
+   ]
+  ]
+ },
+ "corgi": {
+  "id": "MobCorgiIan",
+  "name": "Ian",
+  "desc": "Favorite pet corgi.",
+  "crit": 100,
+  "dead": 200,
+  "walk": 4,
+  "run": 4,
+  "bite": {
+   "Blunt": 5
+  },
+  "rate": 1,
+  "slow": [
+   [
+    60,
+    0.7
+   ],
+   [
+    80,
+    0.5
+   ]
+  ],
+  "drops": [],
+  "pics": [
+   [
+    "Mobs/Pets/corgi.rsi#ian",
+    0
+   ]
+  ],
+  "deadPics": [
+   [
+    "Mobs/Pets/corgi.rsi#ian_dead",
+    0
+   ]
+  ]
+ },
+ "cat": {
+  "id": "MobCatRuntime",
+  "name": "Runtime",
+  "desc": "Professional mouse hunter. Escape artist.",
+  "crit": 100,
+  "dead": 200,
+  "walk": 2,
+  "run": 4,
+  "bite": {
+   "Piercing": 5
+  },
+  "rate": 1,
+  "slow": [
+   [
+    60,
+    0.7
+   ],
+   [
+    80,
+    0.5
+   ]
+  ],
+  "drops": [
+   [
+    "FoodMeat",
+    3,
+    1
+   ]
+  ],
+  "pics": [
+   [
+    "Mobs/Pets/cat.rsi#cat",
+    0
+   ]
+  ],
+  "deadPics": [
+   [
+    "Mobs/Pets/cat.rsi#cat_dead",
+    0
+   ]
+  ]
+ },
+ "fox": {
+  "id": "MobFoxRenault",
+  "name": "Renault",
+  "desc": "The captain's trustworthy fox.",
+  "crit": 100,
+  "dead": 200,
+  "walk": 4,
+  "run": 4,
+  "bite": {
+   "Piercing": 8
+  },
+  "rate": 1,
+  "slow": [
+   [
+    60,
+    0.7
+   ],
+   [
+    80,
+    0.5
+   ]
+  ],
+  "drops": [
+   [
+    "FoodMeat",
+    3,
+    1
+   ]
+  ],
+  "pics": [
+   [
+    "Mobs/Animals/fox.rsi#fox",
+    0
+   ]
+  ],
+  "moving": "Mobs/Animals/fox.rsi#fox-moving",
+  "deadPics": [
+   [
+    "Mobs/Animals/fox.rsi#fox_dead",
+    0
+   ]
+  ]
+ },
+ "parrot": {
+  "id": "MobParrot",
+  "name": "parrot",
+  "desc": "Infiltrates your domain, spies on you, and somehow still a cool pet.",
+  "crit": 100,
+  "dead": 200,
+  "walk": 2.5,
+  "run": 6,
+  "bite": {
+   "Blunt": 5
+  },
+  "rate": 1,
+  "slow": [
+   [
+    60,
+    0.7
+   ],
+   [
+    80,
+    0.5
+   ]
+  ],
+  "flies": true,
+  "doors": true,
+  "drops": [
+   [
+    "FoodMeat",
+    1,
+    1
+   ]
+  ],
+  "pics": [
+   [
+    "Mobs/Animals/parrot/parrot.rsi#parrot",
+    0
+   ]
+  ],
+  "deadPics": [
+   [
+    "Mobs/Animals/parrot/parrot.rsi#dead",
+    0
+   ]
+  ]
+ }
+}

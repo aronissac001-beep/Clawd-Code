@@ -6,7 +6,7 @@ import { wallKindOf } from '../map.ts';
 import { Rng } from '../rng.ts';
 import { account, aware, eye, overBody } from './shift.ts';
 import type { Orders } from './types.ts';
-import type { Body, Feel, Heard, Item, Percepts, SeenPerson } from './types.ts';
+import type { Body, Feel, Heard, Item, Percepts, SeenBeast, SeenPerson } from './types.ts';
 import { T } from './types.ts';
 import { Way } from './plan.ts';
 import type { Plan } from './plan.ts';
@@ -19,6 +19,7 @@ import type { Act } from './speech.ts';
 import { goals } from './goals.ts';
 import { listen, reads, openTalk, pipeUp } from './talk.ts';
 import type { Task } from './tasks.ts';
+import { has as carries } from './tasks.ts';
 
 /** Something worth doing, why, and which memories say so. */
 export interface Goal { id: string; name: string; kind: string; score: number; why: string; cites: Fact[]; run: (m: Mind) => Task; cool?: number; urgent?: boolean; about?: string }
@@ -28,7 +29,7 @@ const HZ = 20;
 
 export class Mind {
   body: Body; plan: Plan; way: Way; mem = new Memory(); r: Rng; nature: Nature; voice: Voice; caretaker: boolean;
-  t = 0; now = 0; routed = -1; f!: Feel; here: SeenPerson[] = []; crew: { n: string; j: string }[] = []; area = ''; lit = true;
+  t = 0; now = 0; routed = -1; f!: Feel; here: SeenPerson[] = []; beasts: SeenBeast[] = []; crew: { n: string; j: string }[] = []; area = ''; lit = true;
   route: [number, number][] = []; run = false; arrived = false; brave = false;
   goal: Goal | null = null; task: Task | null = null; private wake = 0; steps: string[] = []; log: Decision[] = []; lastGoals: [string, number][] = [];
   cool = new Map<string, number>(); own = new Map<number, Item & { in: number }>(); searched = false; missed = new Map<number, number>();
@@ -66,7 +67,7 @@ export class Mind {
   tick(t: number) {
     this.t = t; this.now = this.mem.now = t / HZ; const beat = t + this.body.id;
     if (!this.f || beat % 10 === 0) {
-      this.f = this.body.feel(); if (this.f.state) { this.halt(); this.here = []; return; }
+      this.f = this.body.feel(); if (this.f.state) { this.halt(); this.here = []; this.beasts = []; return; }
       if (this.first) this.arrive();
       if (beat % 20 === 0 || this.stress > 45 || this.here.length > 1) this.look();
       if (!this.f.zombie && this.reflex()) return;
@@ -122,6 +123,7 @@ export class Mind {
       else { const h = m.has('hurt', q.name, '', 5); if (h && this.now - h.t > 8 && !this.goal?.id.startsWith('treat')) m.drop(h); const d = m.has('dead', q.name, '', 5); if (d) m.drop(d); }
       if (q.fire) m.note('fire', { what: 'someone burning', x: q.x, y: q.y, area, src: 'saw' });
     }
+    this.beasts = p.beasts; for (const q of p.beasts) if (q.wild && !this.f.zombie) { const f = m.note('beast', { who: q.kind, what: q.what, x: q.x, y: q.y, area: this.plan.areaAt(q.x, q.y) || this.area, src: 'saw', s: q.dead ? 'dead' : 'up', v: q.id }); if (f.n === 1 && !q.dead) this.shock(q.tough > 150 ? 26 : 12); }
     const darkIn = new Map<string, number>();
     for (const t of p.things) {
       m.see(t); const d = PROTOS[t.p]; if (!d || d.door) continue; const k = Math.floor(t.y) * this.plan.w + Math.floor(t.x);
@@ -133,6 +135,7 @@ export class Mind {
     for (const id of p.gone) { const t = m.things.get(id); if (t && !PROTOS[t.p]?.item) this.way.forget(Math.floor(t.y) * this.plan.w + Math.floor(t.x)); m.lose(id); }
     for (const t of p.tiles) this.fabric(t);
     this.way.hot.clear(); this.way.thin.clear(); for (const q of ['fire', 'heat', 'noair', 'breach']) for (const f of this.mem.of(q, q === 'fire' ? 30 : 25)) if (f.area && this.now - f.t < (q === 'fire' || q === 'heat' ? 120 : 540)) (q === 'noair' && (f.s === 'thin' || (!this.plan.maint(f.area) && (this.now - f.t > 120 || (!f.s && f.src !== 'felt')))) ? this.way.thin : this.way.hot).add(this.plan.map.areas.findIndex((a) => a.id === f.area) + 1);
+    if (!carries(this, /^Weapon(Rifle|Shotgun|Laser)/)) for (const f of this.mem.of('beast', 40)) if (f.area && f.s !== 'dead' && /^(dragon|ratKing|bear)$/.test(f.who) && this.now - f.t < 150) this.way.hot.add(this.plan.map.areas.findIndex((a) => a.id === f.area) + 1);
     if (p.fire.length) { for (const k of p.fire) for (const o of [0, 1, -1, this.plan.w, -this.plan.w]) this.way.hazard.set(k + o, this.now + 9); const k = p.fire[0], fx = (k % this.plan.w) + 0.5, fy = Math.floor(k / this.plan.w) + 0.5, f = m.note('fire', { x: fx, y: fy, area: this.placeOf(fx, fy), src: 'saw', v: p.fire.length }); if (f.n === 1) this.shock(25); }
     else { const f = m.of('fire', 1).find((q) => q.area === this.area && this.now - q.t > 6); if (f && Math.hypot(f.x - x, f.y - y) < 6 && this.lit) m.drop(f); }
     for (const e of p.events) {

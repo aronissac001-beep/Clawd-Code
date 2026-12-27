@@ -1,5 +1,6 @@
 // The whole station: entities, the tile grids they live on, and the containers
 // they can be inside. No browser or Node code is allowed in this folder.
+import type { Rift, Wits } from './beasts.ts';
 import type { Level, Story } from './office.ts';
 import { retract, startLaws, wake } from './silicon.ts';
 import type { Law } from './silicon.ts';
@@ -42,7 +43,7 @@ export interface Aim { a: number; id: Eid; x?: number; y?: number; go: boolean }
 export interface Body {
   name: string; job: string; look: Look; hands: [Eid, Eid]; active: 0 | 1; slots: Record<string, Eid>;
   /** Made of metal: which kind, what is left in its battery, where the AI is looking, laws of its own, not yet chosen a kind, which camera they are watching. */
-  chassis?: string; power?: number; eye?: { x: number; y: number }; laws?: Law[]; fresh?: boolean; cam?: Eid;
+  chassis?: string; /** Not a person at all: which creature, what is on its mind, somebody is playing it, when it died, running from something. */ beast?: string; wits?: Wits; played?: boolean; diedBeast?: number; fled?: number; power?: number; eye?: { x: number; y: number }; laws?: Law[]; fresh?: boolean; cam?: Eid;
   downUntil: number; seat: Eid; inside: Eid; pulling: Eid; ui: Eid; wiring?: Eid; resistAt: number; standAt: number;
   slideX: number; slideY: number; slideUntil: number; stepped: number; lookVer: number; invVer: number; nextUse: number;
   /** Handcuffs in place, whose blood is on them, and what is under their skin. */
@@ -58,7 +59,7 @@ export const DOOR = { closed: 0, opening: 1, open: 2, closing: 3 } as const;
 export interface Ent {
   id: Eid; p: string; def: Proto; x: number; y: number; dir: number;
   holder: Eid; slot: string; gx: number; gy: number; rot: number;
-  body?: Body; door?: DoorState; locker?: { open: boolean; locked: boolean };
+  body?: Body; door?: DoorState; rift?: Rift; locker?: { open: boolean; locked: boolean };
   /** Built into this body and not to be parted from it; a door the AI has put current through. */ fixed?: Eid; live?: boolean; items?: Eid[]; loom?: Loom; hidden?: Record<string, number>; parts?: Record<string, number>; reader?: string[][]; stock?: Record<string, number>; busyUntil?: number;
   on?: boolean; broken?: boolean; text?: string; count?: number; idName?: string; idJob?: string; access?: string[];
   fly?: { vx: number; vy: number; left: number }; pulledBy?: Eid; color?: string; still?: boolean;
@@ -98,7 +99,7 @@ export type Happening =
   | { k: 'boom'; x: number; y: number; r: number }
   | { k: 'took'; who: Eid; from: Eid; item: string } | { k: 'cell'; door: Eid; open: boolean }
   | { k: 'record'; name: string; status: Status; was: Status; why: string; by: string }
-  | { k: 'vision'; to: Eid } | { k: 'role'; to: Eid } | { k: 'end' } | { k: 'rose'; who: Eid } | { k: 'glare'; x: number; y: number; who?: Eid; by?: Eid } | { k: 'laws'; to: Eid } | { k: 'born'; x: number; y: number; by: Eid }
+  | { k: 'vision'; to: Eid } | { k: 'role'; to: Eid } | { k: 'end' } | { k: 'offer'; kind: string } | { k: 'rose'; who: Eid } | { k: 'glare'; x: number; y: number; who?: Eid; by?: Eid } | { k: 'laws'; to: Eid } | { k: 'born'; x: number; y: number; by: Eid }
   | { k: 'log'; who: Eid; text: string };
 
 export const HANDS = ['hand0', 'hand1'] as const;
@@ -111,6 +112,8 @@ export class World {
   map: StationMap;
   ents = new Map<Eid, Ent>();
   bodies = new Set<Eid>();
+  /** Animals and worse, never counted among the crew; tears in space; and fire on its way somewhere. */
+  beasts = new Set<Eid>(); rifts = new Set<Eid>(); flames: { x: number; y: number; vx: number; vy: number; at: number; left: number; by: Eid }[] = [];
   doors = new Set<Eid>();
   moving = new Set<Eid>(); // thrown or dragged things
   servers = new Set<Eid>();
@@ -335,7 +338,7 @@ export class World {
     for (const id of e.items ?? []) { const c = this.ents.get(id); if (c) { c.holder = 0; this.remove(c); } }
     if (e.body) for (const id of [...e.body.hands, ...Object.values(e.body.slots)]) { const c = this.ents.get(id); if (c) { c.holder = 0; this.remove(c); } }
     if (e.holder) this.detach(e);
-    this.ents.delete(e.id); this.bodies.delete(e.id); this.doors.delete(e.id); this.moving.delete(e.id); this.fuses.delete(e.id); this.servers.delete(e.id); if (this.machines.delete(e.id)) this.rewire = true;
+    this.ents.delete(e.id); this.bodies.delete(e.id); this.beasts.delete(e.id); this.rifts.delete(e.id); this.doors.delete(e.id); this.moving.delete(e.id); this.fuses.delete(e.id); this.servers.delete(e.id); if (this.machines.delete(e.id)) this.rewire = true;
     this.track(e);
   }
 
@@ -450,9 +453,10 @@ export class World {
   // ---- people --------------------------------------------------------------
   /** SS14 widens some jobs' access while fewer than 15 people play. */
   short = true;
+  newBody(name: string, job: string, look: Look): Body { return { name, job, look, hands: [0, 0], active: 0, slots: {}, downUntil: 0, seat: 0, inside: 0, pulling: 0, ui: 0, resistAt: 0, standAt: 0, slideX: 0, slideY: 0, slideUntil: 0, stepped: 0, lookVer: 1, invVer: 1, nextUse: 0, life: newLife(), doing: null, hitAt: 0, combat: false, driftX: 0, driftY: 0, aim: null, queued: null, lag: 0, recoil: 0, trail: [], scan: 0 }; }
   spawnBody(name: string, job: string, look: Look, x: number, y: number): Ent {
     const e = this.create('Human', x, y);
-    e.body = { name, job, look, hands: [0, 0], active: 0, slots: {}, downUntil: 0, seat: 0, inside: 0, pulling: 0, ui: 0, resistAt: 0, standAt: 0, slideX: 0, slideY: 0, slideUntil: 0, stepped: 0, lookVer: 1, invVer: 1, nextUse: 0, life: newLife(), doing: null, hitAt: 0, combat: false, driftX: 0, driftY: 0, aim: null, queued: null, lag: 0, recoil: 0, trail: [], scan: 0 };
+    e.body = this.newBody(name, job, look);
     this.bodies.add(e.id); const [H, T] = [KITCHEN.hunger.start, KITCHEN.thirst.start]; e.body.life.food = this.rng.range(H[0], H[1]); e.body.life.water = this.rng.range(T[0], T[1]);
     const def = JOB[job];
     if (def) {
@@ -487,7 +491,7 @@ export class World {
   wornId(e: Ent): Ent | undefined { const it = this.get(e.body!.slots.id); return it?.def.idCard ? it : it?.items?.map((i) => this.get(i)!).find((c) => c.def.idCard); }
   /** What onlookers call someone: their face, or their ID when the face is covered. */
   nameOf(e: Ent): string {
-    const b = e.body!; if (b.chassis) return b.name;
+    const b = e.body!; if (b.chassis || b.beast) return b.name;
     const hidden = ['mask', 'head'].some((s) => { const c = this.get(b.slots[s])?.def.hidesFace; return c === 'full'; }) ||
       (['mask', 'head', 'eyes'].map((s) => this.get(b.slots[s])?.def.hidesFace).filter((c) => c && c !== 'none').length > 1);
     return hidden ? this.wornId(e)?.idName ?? 'Unknown' : b.name;
@@ -518,7 +522,7 @@ export class World {
   announce(title: string, text: string, tone: 'info' | 'warn' | 'bad' = 'info', about = '', area = '') { this.happenings.push({ k: 'announce', title, text, tone, about, area }); }
   tell(to: Eid, text: string, tone?: 'info' | 'warn') { this.happenings.push({ k: 'tell', to, text, tone }); }
   /** Everybody with even a shoulder in a doorway, and whatever lies in it, so a door that must shut can clear it first. */
-  doorway(d: Ent): Ent[] { return [...new Set([...[...this.bodies].map((i) => this.get(i)!).filter((b) => Math.abs(b.x - d.x) < 1 && Math.abs(b.y - d.y) < 1), ...[...this.on(Math.floor(d.x), Math.floor(d.y))].map((i) => this.get(i)!)])].filter((e) => e !== d); }
+  doorway(d: Ent): Ent[] { return [...new Set([...[...this.bodies, ...this.beasts].map((i) => this.get(i)!).filter((b) => Math.abs(b.x - d.x) < 1 && Math.abs(b.y - d.y) < 1), ...[...this.on(Math.floor(d.x), Math.floor(d.y))].map((i) => this.get(i)!)])].filter((e) => e !== d); }
   log(who: Eid, text: string) { this.happenings.push({ k: 'log', who, text }); }
 }
 

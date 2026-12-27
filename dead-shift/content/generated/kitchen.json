@@ -1937,6 +1937,70 @@
    "name": "left-4-zed",
    "color": "#5b406c"
   },
+  "UncookedAnimalProteins": {
+   "rate": 0.5,
+   "fx": [
+    {
+     "p": 0.5,
+     "k": "feel",
+     "v": 1,
+     "say": [
+      "You feel sick after consuming that..."
+     ]
+    },
+    {
+     "p": 0.1,
+     "k": "vomit",
+     "v": 1
+    },
+    {
+     "d": {
+      "Poison": 1
+     }
+    }
+   ],
+   "name": "uncooked animal proteins",
+   "color": "#FFFFE5"
+  },
+  "Fat": {
+   "name": "fat",
+   "color": "#d8d8b0"
+  },
+  "Ichor": {
+   "plant": [
+    [
+     "Water",
+     0.5,
+     1,
+     0
+    ]
+   ],
+   "rate": 0.5,
+   "fx": [
+    {
+     "k": "blood",
+     "v": 3
+    },
+    {
+     "g": {
+      "Burn": -3,
+      "Brute": -3,
+      "Toxin": -2
+     }
+    },
+    {
+     "d": {
+      "Bloodloss": -3
+     }
+    },
+    {
+     "k": "bleed",
+     "v": -1.5
+    }
+   ],
+   "name": "ichor",
+   "color": "#f4692e"
+  },
   "Omnizine": {
    "med": 1,
    "rate": 0.5,
@@ -2928,31 +2992,6 @@
    "name": "sodium",
    "color": "#a7b3d6"
   },
-  "UncookedAnimalProteins": {
-   "rate": 0.5,
-   "fx": [
-    {
-     "p": 0.5,
-     "k": "feel",
-     "v": 1,
-     "say": [
-      "You feel sick after consuming that..."
-     ]
-    },
-    {
-     "p": 0.1,
-     "k": "vomit",
-     "v": 1
-    },
-    {
-     "d": {
-      "Poison": 1
-     }
-    }
-   ],
-   "name": "uncooked animal proteins",
-   "color": "#FFFFE5"
-  },
   "MilkSoy": {
    "name": "soy milk",
    "color": "#D2C29D",
@@ -3296,10 +3335,6 @@
   "OilOlive": {
    "name": "olive oil",
    "color": "olive"
-  },
-  "Fat": {
-   "name": "fat",
-   "color": "#d8d8b0"
   },
   "Amatoxin": {
    "rate": 0.2,
@@ -7638,6 +7673,20 @@
    "reagents": {}
   },
   {
+   "id": "RecipeBisque",
+   "to": "FoodSoupBisque",
+   "time": 10,
+   "solids": {
+    "FoodBowlBig": 1,
+    "FoodTomato": 1,
+    "FoodMushroom": 1,
+    "FoodMeatFish": 1
+   },
+   "reagents": {
+    "Water": 10
+   }
+  },
+  {
    "id": "RecipeNettleSoup",
    "to": "FoodSoupNettle",
    "time": 10,
@@ -7744,6 +7793,18 @@
    }
   },
   {
+   "id": "RecipeWingFangChuSoupSpider",
+   "to": "FoodSoupWingFangChu",
+   "time": 10,
+   "solids": {
+    "FoodBowlBig": 1,
+    "FoodMeatSpider": 2
+   },
+   "reagents": {
+    "Soysauce": 5
+   }
+  },
+  {
    "id": "RecipeVegetableSoup",
    "to": "FoodSoupVegetable",
    "time": 10,
@@ -7823,6 +7884,17 @@
    },
    "reagents": {
     "Water": 5
+   }
+  },
+  {
+   "id": "RecipeSashimi",
+   "to": "FoodMealSashimi",
+   "time": 15,
+   "solids": {
+    "FoodMeatFish": 1
+   },
+   "reagents": {
+    "TableSalt": 1
    }
   },
   {
@@ -8454,6 +8526,16 @@
    "reagents": {}
   },
   {
+   "id": "RecipeBearger",
+   "to": "FoodBurgerBear",
+   "time": 10,
+   "solids": {
+    "FoodBreadBun": 1,
+    "FoodMeatBear": 1
+   },
+   "reagents": {}
+  },
+  {
    "id": "RecipeBigBiteBurger",
    "to": "FoodBurgerBig",
    "time": 15,
@@ -8533,6 +8615,17 @@
    "time": 10,
    "solids": {
     "FoodBreadBun": 1
+   },
+   "reagents": {}
+  },
+  {
+   "id": "RecipeCarpBurger",
+   "to": "FoodBurgerCarp",
+   "time": 10,
+   "solids": {
+    "FoodBreadBun": 1,
+    "FoodMeatFish": 1,
+    "FoodCheeseSlice": 1
    },
    "reagents": {}
   },
@@ -8747,6 +8840,17 @@
    "solids": {
     "FoodDough": 1,
     "FoodMeat": 1
+   },
+   "reagents": {}
+  },
+  {
+   "id": "RecipeSpiderMeatBread",
+   "to": "FoodBreadMeatSpider",
+   "time": 15,
+   "solids": {
+    "FoodDough": 1,
+    "FoodMeatSpiderCutlet": 2,
+    "FoodCheeseSlice": 1
    },
    "reagents": {}
   },
@@ -9037,6 +9141,18 @@
     "Sugar": 5,
     "Milk": 5
    }
+  },
+  {
+   "id": "RecipeCubanCarp",
+   "to": "FoodMealCubancarp",
+   "time": 15,
+   "solids": {
+    "FoodDoughSlice": 1,
+    "FoodCheeseSlice": 2,
+    "FoodChiliPepper": 1,
+    "FoodMeatFish": 2
+   },
+   "reagents": {}
   },
   {
    "id": "RecipeCake",

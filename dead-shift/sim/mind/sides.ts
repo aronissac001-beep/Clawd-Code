@@ -4,7 +4,7 @@ import type { Offer } from './jobs.ts';
 import { PROTOS } from '../content.ts';
 import type { Mind } from './mind.ts';
 import type { SeenPerson } from './types.ts';
-import { active, fetch, find, free, go, goTo, has, hold, part, pause, seeing, stow } from './tasks.ts';
+import { active, fetch, find, free, go, goTo, has, hold, part, pause, pick, seeing, stow, stowAll } from './tasks.ts';
 import type { Task } from './tasks.ts';
 import { hand } from './goals.ts';
 import { alone, murder } from './shift.ts';
@@ -16,6 +16,10 @@ const near = (m: Mind, p: { x: number; y: number }) => Math.hypot(p.x - m.f.x, p
 export const mate = (m: Mind, who: string) => !!m.orders?.side?.mates.includes(who);
 const BLADE = /^(EnergySword|EnergyDagger|FireAxe|CombatKnife|Machete|KitchenKnife|Butch|Spear|BaseBallBat|Crowbar|Toolbox|Welder|Wrench|FireExtinguisher|Stunbaton)/;
 const GUN = (i: { p: string }) => !!PROTOS[i.p]?.gun && !/CHIMP|Taser/.test(i.p);
+/** What it takes to stop something the size of a shuttle, and the things that take it. */
+const LETHAL = /^Weapon(Rifle|Shotgun|LaserCarbine|LaserGun|Pistol|Revolver|SubMachine|Sniper|AdvancedLaser)/;
+export const BIG = /^(dragon|ratKing|bear)$/;
+const heavy = (m: Mind) => has(m, LETHAL, GUN);
 export const armed = (m: Mind) => has(m, /^Weapon/, GUN) || has(m, BLADE);
 
 export function sides(m: Mind, add: Offer) {
@@ -82,31 +86,53 @@ function* hunt(m: Mind): Task {
 }
 
 // ---- everybody else -------------------------------------------------------------------------
-/** What to do about somebody who should be lying down. */
-function living(m: Mind, add: Offer) {
-  const close = m.here.filter((p) => p.zombie && !p.dead).sort((a, b) => near(m, a) - near(m, b)), t = m.nature.trait, guard = GUARDED.test(m.body.job);
-  if (close.length && !m.body.kind) {
-    const p = close[0], f = m.mem.has('undead', p.name, '', 1), friends = m.here.filter((q) => !q.zombie && !q.down && !q.dead).length, nerve = t.bravery * 0.5 + (armed(m) ? 24 : -10) + (guard ? 34 : 0) + friends * 5 - close.length * 13 - m.f.hp * 17 - (m.caretaker ? 200 : 0) + (p.out ? 30 : 0);
-    if (nerve > 34 && !m.f.cuffed) add({ id: 'dead:fight', name: `Put ${p.name} down`, about: 'nobody', score: 118, why: 'the dead are walking', cites: [f], kind: 'safety', urgent: true, run: (m) => part(m, 'Put them down', battle(m)), cool: 1 });
-    else if (near(m, p) < 8) add({ id: 'dead:run', name: 'Get away from the dead', about: 'nobody', score: 119, why: 'the dead are walking', cites: [f], kind: 'safety', urgent: true, run: (m) => part(m, 'Run for it', escape(m)), cool: 1 }); return;
-  }
-  const known = m.mem.of('undead', 45).filter((f) => f.s !== 'dead' && m.now - f.t < 240)[0]; if (!known || m.caretaker || m.f.cuffed) return; if (m.body.kind) return;
-  if (!armed(m) && !m.nature.has('gentle')) add({ id: 'dead:arm', name: 'Find something to fight with', about: 'nobody', score: 71 + (guard ? 12 : 0), why: 'the dead are walking', cites: [known], kind: 'safety', run: (m) => part(m, 'Find a weapon', (function* (): Task { const i = yield* fetch(m, BLADE, 'something heavy'); return !!i && (yield* stow(m, false)); })()), cool: 90 });
-  if (guard && known.area && m.f.hp < 2) add({ id: `dead:hunt:${known.area}`, name: 'Hunt the dead', about: 'nobody', score: 90, why: 'somebody has to', cites: [known], run: (m) => part(m, 'Hunt the dead', (function* (): Task { if (!(yield* goTo(m, known.area, true))) return false; m.look(); if (!m.here.some((p) => p.zombie)) m.mem.drop(known); return true; })()), cool: 15 });
+interface Foe { id: number; name: string; what?: string; x: number; y: number; out: boolean; dead: boolean; tough?: number; kind?: string }
+/** Whatever is here and means them harm: the walking dead, and beasts, nearest first. */
+const foes = (m: Mind): Foe[] => [...m.here.filter((p) => p.zombie && !p.dead) as Foe[], ...m.beasts.filter((b) => b.wild && !b.dead)].sort((a, b) => near(m, a) - near(m, b));
+/** A tear in space aboard: somebody has to go and break it while it can still be broken. */
+function tear(m: Mind, add: Offer, guard: boolean) {
+  const f = m.mem.has('event', '', 'rift', 0); if (!guard || !f || !f.area || m.body.kind || m.f.hp >= 2 || m.f.cuffed || m.now - f.t > 170) return; const t = m.nature.trait, keen = (guard ? 60 : 0) + t.bravery * 0.5 + (armed(m) ? 24 : 0); if (keen < 62) return;
+  add({ id: 'rift', name: 'Break the rift', about: 'nobody', score: guard ? 104 : 88, why: 'it has to be broken before it is complete', cites: [f], urgent: true, run: (m) => part(m, 'Break the rift', (function* (): Task {
+    if (!armed(m)) { yield* fetch(m, BLADE, 'something heavy'); yield* stow(m, false); } if (!(yield* goTo(m, f.area, true))) return false;
+    for (let i = 0; i < 90; i++) { m.look(); if (foes(m).some((b) => near(m, b) < 5) || m.f.hp >= 2) return true; const r = [...m.mem.things.values()].find((q) => q.p === 'CarpRift'); if (!r) { m.mem.drop(f); return i > 0; } if (near(m, r) > 1.4) { if (!(yield* go(m, r.x, r.y, 1.2, true))) return false; } if (!i && !(yield* hold(m, BLADE))) yield* free(m); m.body.act({ t: 'hit', id: r.id, x: r.x, y: r.y }); yield 18 + m.r.int(6); } return true;
+  })()), cool: 6 });
 }
+/** What to do about somebody who should be lying down, or something that should not be here. */
+function living(m: Mind, add: Offer) {
+  const close = foes(m), t = m.nature.trait, guard = GUARDED.test(m.body.job) || m.body.job === 'SalvageSpecialist';
+  if (close.length && !m.body.kind) {
+    const p = close[0], f = m.mem.has(p.tough ? 'beast' : 'undead', p.tough ? p.kind : p.name, '', 1), friends = m.here.filter((q) => !q.zombie && !q.down && !q.dead).length, nerve = t.bravery * 0.5 + (armed(m) ? 24 : -10) + (guard ? 34 : 0) + friends * 5 - close.length * 13 - m.f.hp * 17 - (m.caretaker ? 200 : 0) + (p.out ? 30 : 0) + (p.tough ? 18 - Math.min(60, p.tough / 8) : 0) + (p.tough && near(m, p) < 1.6 ? 8 : 0) + ((p.tough ?? 0) >= 300 ? (heavy(m) ? 34 : guard ? -14 : -45) : 0);
+    if (nerve > 34 && !m.f.cuffed) add({ id: 'dead:fight', name: p.tough ? `Fight the ${p.what}` : `Put ${p.name} down`, about: 'nobody', score: 118, why: p.tough ? 'it bites' : 'the dead are walking', cites: [f], kind: 'safety', urgent: true, run: (m) => part(m, 'Put them down', battle(m)), cool: 1 });
+    else if (near(m, p) < 8) add({ id: 'dead:run', name: p.tough ? `Get away from the ${p.what}` : 'Get away from the dead', about: 'nobody', score: 119, why: p.tough ? 'it bites' : 'the dead are walking', cites: [f], kind: 'safety', urgent: true, run: (m) => part(m, 'Run for it', escape(m)), cool: 1 }); return;
+  }
+  tear(m, add, guard || heavy(m)); const known = [...m.mem.of('undead', 45), ...m.mem.of('beast', 45)].filter((f) => f.s !== 'dead' && m.now - f.t < (f.k === 'beast' ? 120 : 240))[0], dead = known?.k === 'undead', why = dead ? 'the dead are walking' : 'something is loose'; if (!known || m.caretaker || m.f.cuffed) return; if (m.body.kind) return;
+  const huge = m.mem.of('beast', 45).find((f) => BIG.test(f.who) && f.s !== 'dead' && m.now - f.t < 240) ?? m.mem.has('event', '', 'rift', 0); if (huge && !heavy(m) && (guard || /^Captain$/.test(m.body.job))) add({ id: 'beast:gun', name: 'Get a real gun', about: 'nobody', score: 99, why: 'nothing smaller will do', cites: [huge], urgent: true, run: (m) => part(m, 'Get a real gun', issue(m)), cool: 25 });
+  if (!armed(m) && !m.nature.has('gentle')) add({ id: 'dead:arm', name: 'Find something to fight with', about: 'nobody', score: (dead ? 71 : 58) + (guard ? 12 : 0), why, cites: [known], kind: 'safety', run: (m) => part(m, 'Find a weapon', (function* (): Task { const i = yield* fetch(m, BLADE, 'something heavy'); return !!i && (yield* stow(m, false)); })()), cool: 90 });
+  if (guard && known.area && m.f.hp < 2 && (!BIG.test(known.who) || heavy(m) || dead)) add({ id: `dead:hunt:${known.area}`, name: dead ? 'Hunt the dead' : `Hunt the ${known.what}`, about: 'nobody', score: dead ? 90 : 84, why: 'somebody has to', cites: [known], run: (m) => part(m, 'Hunt it down', (function* (): Task { if (!(yield* goTo(m, known.area, true))) return false; m.look(); if (!foes(m).length) m.mem.drop(known); return true; })()), cool: 15 });
+}
+/** Whoever can open the armoury empties it for the others; whoever cannot waits where it is handed out. */
+function* issue(m: Mind): Task {
+  const lay = 'secOffice', loose = () => [...m.mem.things.values()].filter((t) => LETHAL.test(t.p) && !m.missed.has(t.id)).sort((a, b) => near(m, a) - near(m, b)); let mine = 0, kept = false;
+  if (!m.body.access.includes('Armory')) { if (!(yield* goTo(m, lay, true))) return false; for (let i = 0; i < 8; i++) { m.look(); const t = loose().find((q) => near(m, q) < 9); if (t && (yield* pick(m, t))) { yield* stow(m, false); yield* muster(m); return true; } yield* pause(m, 2); } return false; }
+  if (!(yield* goTo(m, 'armoury', true))) return false; yield* stowAll(m); m.look(); for (const t of loose().slice(0, 5)) { if (near(m, t) > 8 || m.f.hands.filter(Boolean).length > 1) break; if (yield* pick(m, t)) mine++; m.f = m.body.feel(); if (mine === 1) kept = (yield* stow(m, false)) && !active(m); }
+  m.f = m.body.feel(); if (mine > 1) { m.tell(['guns'], { where: m.where(lay) }, { ch: m.radio('Security'), quick: true }); if (yield* goTo(m, lay, true)) for (const k of [0, 1] as const) { m.f = m.body.feel(); if (!m.f.hands[k] || !LETHAL.test(m.f.hands[k]!.p)) continue; if (mine-- < 2 && !kept) break; m.body.act({ t: 'hand', i: k }); yield 2; m.body.act({ t: 'drop' }); yield 3; } yield* muster(m); } return mine > 0;
+}
+/** Nobody goes after something that size alone if they can help it. */
+function* muster(m: Mind): Task { for (let i = 0; i < 12; i++) { m.look(); if (foes(m).length || m.here.filter((p) => !p.down && GUARDED.test(p.job)).length >= 2) break; yield* pause(m, 2); } return true; }
 function* battle(m: Mind): Task {
-  let g = yield* hold(m, /^Weapon/, GUN); const w = g ?? (yield* hold(m, BLADE)); if (!w) yield* free(m); if (w && !w.on && PROTOS[w.p]?.lit) { m.body.act({ t: 'use' }); yield 5; } let dry = 0;
+  let g = (yield* hold(m, LETHAL, GUN)) ?? (yield* hold(m, /^Weapon/, GUN)); const w = g ?? (yield* hold(m, BLADE)); if (!w) yield* free(m); if (w && !w.on && PROTOS[w.p]?.lit) { m.body.act({ t: 'use' }); yield 5; } let dry = 0;
   for (let i = 0; i < 40; i++) {
-    m.look(); const l = m.here.filter((p) => p.zombie && !p.dead).sort((a, b) => near(m, a) - near(m, b)), p = l[0]; if (!p || m.f.hp >= 3) break; const d = near(m, p);
+    m.look(); const p = foes(m)[0]; if (!p || m.f.hp >= 3) break; const d = near(m, p);
     if (g) { m.f = m.body.feel(); const said = m.toast; if (m.now - m.toastAt < 2 && /empty|flat/.test(said) && ++dry > 1) { yield* stow(m, false); g = null; yield* hold(m, BLADE); continue; } if (d > 7) { yield* go(m, p.x, p.y, 5, true); continue; } }
-    else if (d > 1.3) { yield* go(m, p.x, p.y, 1.1, true); continue; }
+    if (g && (p.tough ?? 0) >= 100 && d < 3.2 && !p.out) { const k = 3 / Math.max(0.4, d); if (yield* go(m, m.f.x + (m.f.x - p.x) * k * 0.6, m.f.y + (m.f.y - p.y) * k * 0.6, 0.6, true)) m.look(); }
+    if (!g && d > 1.3) { yield* go(m, p.x, p.y, 1.1, true); continue; }
     m.body.act({ t: 'hit', id: p.id, x: p.x + m.r.range(-0.15, 0.15), y: p.y + m.r.range(-0.15, 0.15) }); yield 10 + m.r.int(5);
   }
   m.f = m.body.feel(); const h = active(m); if (h?.on && PROTOS[h.p]?.lit) { m.body.act({ t: 'use' }); yield 3; } return true;
 }
 /** Away from them, by a way that does not go past them. */
 function* escape(m: Mind): Task {
-  const bad = m.here.filter((p) => p.zombie && !p.dead), from = [m.f.x, m.f.y], score = (a: string) => { const [x, y] = m.plan.middle(a), to = Math.hypot(x - from[0], y - from[1]); return Math.min(...bad.map((b) => Math.hypot(x - b.x, y - b.y))) - to * 0.6 - (m.mem.of('undead', 45).some((f) => f.area === a) ? 30 : 0) - (to < 8 ? 12 : 0); };
-  if (m.dice(0.25)) m.tell(['zombie.run'], {}, { quick: true }); const W = m.plan.w; for (const b of bad) for (const o of [0, 1, -1, W, -W]) m.way.hazard.set(Math.floor(b.y) * W + Math.floor(b.x) + o, m.now + 3);
+  const bad = foes(m), from = [m.f.x, m.f.y], score = (a: string) => { const [x, y] = m.plan.middle(a), to = Math.hypot(x - from[0], y - from[1]); return Math.min(...bad.map((b) => Math.hypot(x - b.x, y - b.y))) - to * 0.6 - ([...m.mem.of('undead', 45), ...m.mem.of('beast', 45)].some((f) => f.area === a) ? 30 : 0) - (to < 8 ? 12 : 0); };
+  if (m.dice(0.25)) m.tell([bad[0]?.tough ? 'beast.run' : 'zombie.run'], {}, { quick: true }); const W = m.plan.w; for (const b of bad) for (const o of [0, 1, -1, W, -W]) m.way.hazard.set(Math.floor(b.y) * W + Math.floor(b.x) + o, m.now + 3);
   const list = [...m.plan.tiles.keys()].filter((a) => a !== m.area && m.way.enters(a) && !/^(engine|crystal|solar|pod)/.test(a)).sort((a, b) => score(b) - score(a)); for (const a of list.slice(0, 4)) if (yield* goTo(m, a, true)) { yield* pause(m, 3); return true; } return false;
 }

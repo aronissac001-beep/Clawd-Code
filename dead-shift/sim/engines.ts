@@ -66,7 +66,7 @@ export function eatBody(w: World, t: Ent, a: Ent): boolean { w.tell(a.id, 'You t
 /** Heat bursts it, a weight of gas folds it in on itself, and a surplus of energy earths itself through everything. */
 export function shatter(w: World, e: Ent) {
   const c = e.core!, how = blame(c), { x, y } = e; w.cores.delete(e.id); w.remove(e); w.log(0, `the crystal broke: ${how}`); w.round?.moment(how === 'gas' ? 'The crystal folded in on itself and took the engine room with it.' : how === 'energy' ? 'The crystal broke in a storm of lightning.' : 'The crystal exploded.', true);
-  for (const id of w.bodies) { const q = w.get(id)!, d = Math.hypot(q.x - x, q.y - y); if (!q.body!.inside && d < 26) hurtBody(w, q, { Radiation: 45 / (1 + d / 5) }); }
+  for (const id of [...w.bodies, ...w.beasts]) { const q = w.get(id)!, d = Math.hypot(q.x - x, q.y - y); if (!q.body!.inside && d < 26) hurtBody(w, q, { Radiation: 45 / (1 + d / 5) }); }
   if (how === 'gas') {
     const near = [...w.near(x, y, 13)].sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y)); w.sound('explosion', x, y, 1, 60); w.happenings.push({ k: 'boom', x, y, r: 7 });
     for (const q of near) { const d = Math.hypot(q.x - x, q.y - y), a = Math.atan2(y - q.y, x - q.x); if (q.body) { if (d < 5) hurtBody(w, q, { Blunt: 260 }); else { q.body.driftX += Math.cos(a) * 1.2; q.body.driftY += Math.sin(a) * 1.2; w.fall(q, 3); } } else if (q.def.item) { q.fly = { vx: Math.cos(a) * 9, vy: Math.sin(a) * 9, left: Math.min(d, 9) } as Ent['fly']; w.moving.add(q.id); } }

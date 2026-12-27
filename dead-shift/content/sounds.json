@@ -88,7 +88,7 @@
   "own:honk"
  ],
  "squeak": [
-  "own:squeak"
+  "Animals/mouse_squeak.ogg"
  ],
  "clownstep": [
   "Effects/Footsteps/jesterstep1.ogg",
@@ -393,5 +393,31 @@
  ],
  "flash": [
   "own:flash"
+ ],
+ "bark": [
+  "Animals/dog_bark1.ogg",
+  "Animals/dog_bark2.ogg"
+ ],
+ "meow": [
+  "Animals/cat_meow.ogg",
+  "Animals/cat_meow2.ogg"
+ ],
+ "squawk": [
+  "Animals/parrot_raught.ogg"
+ ],
+ "growl": [
+  "Animals/bear.ogg"
+ ],
+ "roar": [
+  "Animals/space_dragon_roar.ogg"
+ ],
+ "dragon_fire": [
+  "Animals/space_dragon_breath.ogg"
+ ],
+ "chitter": [
+  "own:chitter"
+ ],
+ "yip": [
+  "Animals/fox_squeak.ogg"
  ]
 }

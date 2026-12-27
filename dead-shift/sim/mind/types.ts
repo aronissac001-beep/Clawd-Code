@@ -6,6 +6,8 @@ export type { Intent };
 export interface Item { id: number; p: string; n: number; on: boolean; /** How full, in quarters. */ v: number; name: string }
 /** A person as an onlooker sees them. */
 export interface SeenPerson { id: number; name: string; job: string; x: number; y: number; down: boolean; out: boolean; dead: boolean; fire: boolean; bleeding: boolean; cuffed: boolean; bloody: boolean; /** Worn in plain sight and not for everyone. */ wears: string[]; holds: string[]; seated: boolean; /** A machine, and one that shows the damage. */ metal: boolean; dented: boolean; /** Dead, and up again. */ zombie: boolean; /** Eyes covered by something dark. */ shades: boolean }
+/** An animal or worse: whether it is the dangerous sort, somebody's pet, or vermin, and how much killing it takes. */
+export interface SeenBeast { id: number; name: string; /** The sort of animal, in words. */ what: string; kind: string; x: number; y: number; out: boolean; dead: boolean; wild: boolean; pet: boolean; pest: boolean; tough: number; meat: boolean }
 /** Something that is not a person. `s` is a set of the flags below. */
 export interface SeenThing { id: number; p: string; x: number; y: number; s: number; n: number; v: number }
 export const T = { open: 1, broken: 2, dark: 4, on: 8, ripe: 16, withered: 32, growing: 64, slick: 128, taken: 256, poorly: 512 } as const;
@@ -17,7 +19,7 @@ export type Event = { k: 'hit'; who: string; id: number; by: string; how: string
   | { k: 'news'; about: string; area: string; text: string } | { k: 'record'; name: string; status: string; why: string; by: string } | { k: 'took'; id: number; by: string; who: string; item: string } | { k: 'orders' } | { k: 'cell'; at: number; open: boolean };
 
 /** One look around: only what is new or different since the last. */
-export interface Percepts { people: SeenPerson[]; things: SeenThing[]; gone: number[]; tiles: SeenTile[]; fire: number[]; events: Event[]; lit: boolean }
+export interface Percepts { people: SeenPerson[]; beasts: SeenBeast[]; things: SeenThing[]; gone: number[]; tiles: SeenTile[]; fire: number[]; events: Event[]; lit: boolean }
 /** How it feels to be this body right now: what a player reads off their own screen. */
 export interface Feel {
   x: number; y: number; hp: number; tired: number; state: 0 | 1 | 2; down: boolean; alerts: string[]; foe: string; busy: boolean; seat: number; inside: number; pulling: number; /** What is left in a machine's battery, in per cent. */ power: number; active: 0 | 1; /** Somebody is playing within earshot. */ music: boolean; combat: boolean; cuffed: boolean; free: number; /** What they are now. */ zombie: boolean;

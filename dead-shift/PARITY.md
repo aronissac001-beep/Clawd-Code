@@ -67,11 +67,12 @@ What exists compared with Space Station 14. **Done** means finished for its scop
 | Security | partial | `Cuffs`, `CriminalRecords` | Cuffs, searching, records, cell timers on the doors. No armoury sign-out or trials |
 | Accidents | partial | `events.yml` weights, delays and minimum crew | Meteors, gas leaks, solar flares, power faults, vent clogs, clerical errors, haywire machines, hallucinations. Ion storms, kudzu and anomalies too. No vermin or immovable rod |
 | Explosions | partial | `ExplosionSystem` | Damage by distance, holes in the deck, broken walls. Emagged doors stay open to anyone |
-| Ghosts | partial | own layout | Watch anybody, talk to the dead, return as new crew. No haunting or special roles |
+| Ghosts | partial | own layout | Watch anybody, talk to the dead, return as new crew, or take over a cyborg, an animal that can think, a rat, the rat king or a space dragon. First come, first served, where SS14 holds a raffle. No haunting |
 | Ending | done | own text | Every role, order and result, key moments, statistics, and a line from each bot |
 | Story director | partial | `dynamic_rules.yml`, `events.yml` | Budget 150 to 350, income, weights, costs, minimum crew and 3 to 9 minute picks. It can only choose threats that are built |
 | Zombies | partial | `ZombieRule`, `PendingZombie`, `Zombie` | Infection, bites, armour, turning, healing, prying doors, the cure, the 70% shuttle and five endings. Late outbreaks. Bots do not brew the cure. Dead stand-ins are played by the station, not offered to ghosts |
 | Revolution | partial | `RevolutionaryRule`, `Flash` | Flash conversion, mindshields, both endings. Bots do not order mindshields from cargo |
 | Sleeper agents | done | `SleeperAgents` | One or two late traitors, announced, alert goes to blue |
 | Opting in | done | own | Never, by chance or ask, and each hidden part can be refused |
-| Creatures, operatives, wizard, thief, changeling, xenoborgs, dragon, ninja, revenant and other visitors | missing |  | Milestone 6, later slices |
+| Creatures | partial | SS14's `Mobs/NPCs`, `Player/dragon`, `pests`, `events` | Vermin, vent hordes, salvage fauna, carp, rat king, dragon with rifts, four pets, animals that wake up. 29 kinds. Fewer species than SS14; the crew's defence against a dragon is weaker than good players' |
+| Operatives, wizard, thief, changeling, xenoborgs, ninja, revenant and other visitors | missing |  | Milestone 6, later slices |

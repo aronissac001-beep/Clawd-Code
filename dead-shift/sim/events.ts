@@ -1,5 +1,6 @@
 // Things that happen to the station. Each one only pushes on systems that already exist
 // (breakers, air, vending machines, radio), and the consequences follow from there.
+import { SAY, enlighten, pests } from './beasts.ts';
 import { ionStorm } from './silicon.ts';
 import { DOOR } from './world.ts';
 import type { Ent, World } from './world.ts';
@@ -46,6 +47,9 @@ export function startEvent(w: World, r: Round, id: string): boolean {
   const def = ALL.find((e) => e.id === id); if (!def) return false; const g = r.rng, q: Running = { def, until: w.seconds + def.sec }; r.events.last.set(id, w.seconds); r.events.happened.push(id);
   const vents = [...w.machines].map((i) => w.get(i)!).filter((e) => /^GasVentPump/.test(e.p)), scrub = [...w.machines].map((i) => w.get(i)!).filter((e) => /^GasVentScrubber/.test(e.p)), apcs = [...w.machines].map((i) => w.get(i)!).filter((e) => /^APC/.test(e.p) && !e.broken);
   switch (id) {
+    case 'mice': case 'roaches': case 'snails': if (!pests(w, id, g)) return false; break;
+    case 'sentience': { if (!enlighten(w, g)) return false; w.announce('Hazard desk', SAY.sentience.replace('{why}', g.pick(SAY.why)), 'info', id); r.moment('Some of the animals started having opinions.'); return true; }
+    case 'critters': case 'slimes': case 'snakes': case 'spiders': case 'clowns': { if (!vents.length) return false; const v = g.pick(vents); q.at = v.id; q.until = w.seconds + 5 + g.int(16); q.next = 0; const a = w.areaAt(v.x, v.y); w.announce(def.title!, def.start!.replace('{where}', a?.name ?? 'the station'), 'bad', 'horde', a?.id ?? ''); r.moment(NOTE[id], id !== 'critters'); r.events.running.push(q); return true; }
     case 'kudzu': { const at = anywhere(w); if (!at) return false; vine(w, 'Kudzu', Math.floor(at[0]), Math.floor(at[1])); break; }
     case 'breaker': for (const a of g.shuffle(apcs).slice(0, 3 + g.int(3))) { a.on = a.on === false; w.touch(a); w.sound(a.on ? 'power_on' : 'power_off', a.x, a.y, 0.8, 12); } break;
     case 'grid': q.left = g.shuffle(apcs.filter((a) => a.on !== false)); q.off = []; q.n = Math.max(1, Math.floor(q.left.length / 30)); break;
@@ -61,11 +65,12 @@ export function startEvent(w: World, r: Round, id: string): boolean {
   }
   if (def.start) w.announce(def.title!, def.start.replace('{source}', g.pick(data.source)), /^meteors/.test(id) || id === 'leak' ? 'bad' : 'warn', id, ''); if (def.start) r.moment(def.title === 'Power desk' ? 'Head Office meddled with the power.' : NOTE[id.replace(/\d$/, '')] ?? def.start, /^meteors/.test(id)); if (def.sec > 1 || q.at != null) r.events.running.push(q); return true;
 }
-const NOTE: Record<string, string> = { leak: 'Gas leaked into the station.', flare: 'A solar flare cut the radio.', clog: 'The vents spat out something wet.', kudzu: 'Kudzu took root aboard.', vendor: 'The vending machines opened fire.', clerical: 'Head Office lost some of the staff records.', dust: 'Debris peppered the hull.', meteors: 'Meteors hit the station.' };
+const NOTE: Record<string, string> = { leak: 'Gas leaked into the station.', flare: 'A solar flare cut the radio.', clog: 'The vents spat out something wet.', kudzu: 'Kudzu took root aboard.', vendor: 'The vending machines opened fire.', clerical: 'Head Office lost some of the staff records.', dust: 'Debris peppered the hull.', meteors: 'Meteors hit the station.', critters: 'Something came out of the vents. It was mostly snails.', slimes: 'Slimes came out of the vents.', snakes: 'Snakes came out of the vents.', spiders: 'Spiders came out of the vents.', clowns: 'Spiders came out of the vents, honking.' };
 
 function run(w: World, r: Round, q: Running) {
   const g = r.rng;
   switch (q.def.id) {
+    case 'critters': case 'slimes': case 'snakes': case 'spiders': case 'clowns': { const v = w.get(q.at!); if (v && w.seconds >= q.next!) { q.next = w.seconds + 2.5; w.sound('metal_hit', v.x, v.y, 0.6, 14); } break; }
     case 'grid': for (let i = 0; i < q.n! && q.left!.length; i++) { const a = q.left!.pop()!; if (a.on !== false && w.get(a.id)) { a.on = false; q.off!.push(a); w.touch(a); w.sound('power_off', a.x, a.y, 0.6, 10); } } break;
     case 'leak': if (w.gas.open[q.at!]) { const m = mix(2500, { [q.gas!]: q.rate! }, T20); w.gas.add(q.at!, m, Infinity); } break;
     case 'flare': for (const id of w.doors) if (g.chance(0.001)) { const d = w.get(id)!; if (!d.def.door!.firelock && d.powered !== false && !d.bolt && !d.welded && d.door!.state === DOOR.closed) openDoor(w, d); } for (const id of w.machines) { const e = w.get(id)!; if (/light/i.test(e.p) && !e.broken && g.chance(0.0003)) { e.broken = true; e.on = false; w.sound('glass_break', e.x, e.y, 0.7, 10); } } break;
@@ -79,6 +84,7 @@ function run(w: World, r: Round, q: Running) {
 function stop(w: World, r: Round, q: Running) {
   if (q.def.id === 'grid') for (const a of q.off!) if (w.get(a.id)) { a.on = true; w.touch(a); }
   if (q.def.id === 'flare') w.jammed.clear();
+  if (/^(critters|slimes|snakes|spiders|clowns)$/.test(q.def.id)) { const v = w.get(q.at!); if (v) pests(w, q.def.id, r.rng, v); }
   if (q.def.id === 'leak' && r.rng.chance(0.05)) { w.gas.ignite(q.at!, 700, 50, false); w.sound('sparks', q.at! % w.w, Math.floor(q.at! / w.w), 1, 12); }
   if (q.def.end) w.announce(q.def.title!, q.def.end, 'info', `${q.def.id}End`, '');
 }

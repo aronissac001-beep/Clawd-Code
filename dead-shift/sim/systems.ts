@@ -1,4 +1,5 @@
 // Per-tick systems: doors, thrown and dragged things, slipping, and body movement.
+import { beastTick, kindOf, speeds, swallowed } from './beasts.ts';
 import { musicTick } from './office.ts';
 import { flat, siliconTick } from './silicon.ts';
 import { jolt } from './combat.ts';
@@ -44,6 +45,8 @@ export function step(w: World) {
   cargoTick(w); wireTick(w); latheTick(w); magnetTick(w); siliconTick(w); anomalyTick(w); artifactTick(w);
   if (w.fuses.size) fuseTick(w);
   for (const id of w.bodies) bodyTick(w, w.get(id)!);
+  for (const id of w.beasts) bodyTick(w, w.get(id)!);
+  if (w.beasts.size || w.rifts.size || w.flames.length) beastTick(w);
   if (w.tick % TICK_RATE === 5) cellTick(w);
   w.round?.tick();
 }
@@ -197,6 +200,7 @@ export const isDown = (w: World, e: Ent) => e.body!.downUntil > w.tick || e.body
 export function speedFactor(w: World, e: Ent): number {
   const b = e.body!;
   if (b.eye) return b.life.state || flat(e) ? 0 : 1.6;
+  if (b.beast) { const k = kindOf(e)!; return isDown(w, e) || b.inside || (!k.flies && w.adrift(e.x, e.y)) ? 0 : (k.big ? 1 : tangle(w, e)) * ((b.slowUntil ?? 0) > w.tick ? 0.5 : 1) * speeds(w, e, k); }
   if (isDown(w, e) || b.seat || b.inside || w.adrift(e.x, e.y)) return 0;
   return tangle(w, e) * ((b.slowUntil ?? 0) > w.tick ? 0.5 : 1) * (b.pulling ? PULL_FACTOR : 1) * (b.chassis ? (flat(e) ? 0.25 : 1) : limp(w, e));
 }
@@ -206,7 +210,7 @@ export function walk(w: World, e: Ent, i: MoveInput) {
   const b = e.body!;
   if (b.eye) { const [x, y] = wish(i, Math.round(speedFactor(w, e) * 100) / 100); b.eye.x = Math.max(1, Math.min(w.w - 1, b.eye.x + x)); b.eye.y = Math.max(1, Math.min(w.h - 1, b.eye.y + y)); return; }
   const pushing = Math.hypot(i.dx, i.dy) > 20; if (pushing && b.cam) { b.cam = 0; b.ui = 0; return; }
-  if (pushing && b.inside) return struggle(w, e);
+  if (pushing && b.inside) return b.inside < 0 || swallowed(w, e) ? undefined : struggle(w, e);
   if (pushing && b.seat && !isDown(w, e)) {
     // Standing up takes a moment, so brushing the stick does not tip you out of a chair.
     if (!b.standAt) b.standAt = w.ticks(0.25);
@@ -274,7 +278,7 @@ export function stand(w: World, e: Ent) { e.body!.seat = 0; e.body!.standAt = 0;
 function bodyTick(w: World, e: Ent) {
   const b = e.body!;
   live(w, e); carryOn(w, e);
-  if (!b.inside && !b.pulling && !e.pulledBy && w.adrift(e.x, e.y)) { // no footing and nothing to hold: you keep going
+  if (!b.inside && !b.pulling && !e.pulledBy && !(b.beast && kindOf(e)!.flies) && w.adrift(e.x, e.y)) { // no footing and nothing to hold: you keep going
     const m = { x: e.x, y: e.y }; if (slide(m, b.driftX, b.driftY, w.blocked)) { b.driftX *= -0.4; b.driftY *= -0.4; } w.moveTo(e, m.x, m.y);
   }
   if (b.slideUntil > w.tick) {
@@ -283,7 +287,7 @@ function bodyTick(w: World, e: Ent) {
     w.moveTo(e, m.x, m.y);
   }
   if (b.seat) { const s = w.get(b.seat); if (!s || Math.hypot(s.x - e.x, s.y - e.y) > 1) b.seat = 0; else if (s.pulledBy) w.moveTo(e, s.x, s.y); }
-  if (b.inside) { const l = w.get(b.inside); if (l) w.moveTo(e, l.x, l.y); else b.inside = 0; }
+  if (b.inside) { const l = w.get(b.inside); if (l) w.moveTo(e, l.x, l.y); else if (b.inside > 0) b.inside = 0; }
 }
 
 // ---- lockers ---------------------------------------------------------------

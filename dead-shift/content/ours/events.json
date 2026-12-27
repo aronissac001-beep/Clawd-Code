@@ -121,6 +121,88 @@
    "again": 0,
    "title": "Grounds",
    "start": "Something green has taken root aboard and it is not on the plant register. Anyone with a blade is asked to deal with it before it deals with a corridor."
+  },
+  {
+   "id": "mice",
+   "weight": 6,
+   "from": 15,
+   "crew": 0,
+   "sec": 1,
+   "again": 0
+  },
+  {
+   "id": "roaches",
+   "weight": 6,
+   "from": 15,
+   "crew": 0,
+   "sec": 1,
+   "again": 0
+  },
+  {
+   "id": "snails",
+   "weight": 6,
+   "from": 15,
+   "crew": 0,
+   "sec": 1,
+   "again": 0
+  },
+  {
+   "id": "critters",
+   "weight": 6,
+   "from": 15,
+   "crew": 0,
+   "sec": 12,
+   "again": 15,
+   "title": "Hazard desk",
+   "start": "The vents near {where} are full of something, and it is not air. Keep back from the grilles."
+  },
+  {
+   "id": "slimes",
+   "weight": 5,
+   "from": 20,
+   "crew": 15,
+   "sec": 12,
+   "again": 0,
+   "title": "Hazard desk",
+   "start": "The vents near {where} are full of something, and it is not air. Keep back from the grilles."
+  },
+  {
+   "id": "snakes",
+   "weight": 5,
+   "from": 20,
+   "crew": 15,
+   "sec": 12,
+   "again": 0,
+   "title": "Hazard desk",
+   "start": "The vents near {where} are full of something, and it is not air. Keep back from the grilles."
+  },
+  {
+   "id": "spiders",
+   "weight": 5,
+   "from": 20,
+   "crew": 15,
+   "sec": 12,
+   "again": 0,
+   "title": "Hazard desk",
+   "start": "The vents near {where} are full of something, and it is not air. Keep back from the grilles."
+  },
+  {
+   "id": "clowns",
+   "weight": 1.5,
+   "from": 20,
+   "crew": 20,
+   "sec": 12,
+   "again": 0,
+   "title": "Hazard desk",
+   "start": "The vents near {where} are full of something, and it is not air. Keep back from the grilles."
+  },
+  {
+   "id": "sentience",
+   "weight": 6,
+   "from": 0,
+   "crew": 0,
+   "sec": 1,
+   "again": 999
   }
  ],
  "source": [

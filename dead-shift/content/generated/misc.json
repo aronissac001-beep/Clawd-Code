@@ -2032,6 +2032,16 @@
     "Radiation": 0
    },
    "flat": {}
+  },
+  "Slime": {
+   "coef": {
+    "Blunt": 0.6,
+    "Slash": 1.2,
+    "Piercing": 1.2,
+    "Cold": 1.5,
+    "Poison": 0.8
+   },
+   "flat": {}
   }
  },
  "graphs": {

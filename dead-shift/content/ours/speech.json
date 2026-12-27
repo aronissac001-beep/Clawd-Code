@@ -572,6 +572,24 @@
    "zombies! {where}! {who} is one of them",
    "stay out of {where}, {who} is a zombie"
   ],
+  "beast": [
+   "theres a {what} in {where}",
+   "{what} loose in {where}!",
+   "help, {what}, {where}",
+   "stay out of {where}. {what}. big teeth",
+   "can somebody deal with the {what} in {where}"
+  ],
+  "guns": [
+   "putting rifles out in {where}. take one",
+   "armoury is open. guns on the floor in {where}",
+   "long guns in {where}, sign for them later"
+  ],
+  "beast.run": [
+   "run!",
+   "its coming!",
+   "nope nope nope",
+   "somebody shoot that thing!"
+  ],
   "zombie.run": [
    "run!",
    "theyre dead! theyre DEAD!",

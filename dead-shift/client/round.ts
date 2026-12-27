@@ -16,13 +16,14 @@ export const SIDES: Record<string, { call: string; you: string; tag: string }> =
   infected: { call: 'Something is wrong with you', you: 'You are infected.', tag: 'Carried it aboard' }, zombie: { call: 'You got up again', you: 'You are one of the dead.', tag: 'Dead' },
   headrev: { call: 'The revolution starts with you', you: 'You lead the revolution.', tag: 'Led the revolution' }, rev: { call: 'You see it now', you: 'You are with the revolution.', tag: 'Won over' },
 };
+SIDES.beast = { call: 'Something else entirely', you: 'You are not crew any more.', tag: '' };
 const mmss = (s: number) => `${Math.floor(Math.max(0, s) / 60)}:${String(Math.floor(Math.max(0, s)) % 60).padStart(2, '0')}`;
 interface Ware { id: string; item: string; name: string; desc: string; cost: number; cat: string }
 const WARES = new Map((uplink.items as Ware[]).map((i) => [i.id, i]));
 
 /** What this device has been told about the round. Nothing here is known to anybody else. */
 export class Shift {
-  ship: { state: string; due: number; at: string; out: number; watch?: string; sup?: number; free?: number; alert?: string } = { state: 'idle', due: 0, at: '', out: 0 };
+  ship: { state: string; due: number; at: string; out: number; watch?: string; sup?: number; free?: [string, string, string, number][]; alert?: string } = { state: 'idle', due: 0, at: '', out: 0 };
   role: Role | null = null; ended: any = null; private cat = ''; private who = ''; private why = ''; private asked = false; private said = '';
   clear() { this.ship = { state: 'idle', due: 0, at: '', out: 0 }; this.role = null; this.ended = null; this.asked = false; document.querySelector('#end')?.remove(); }
 

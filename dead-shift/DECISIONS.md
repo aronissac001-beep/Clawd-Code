@@ -79,3 +79,8 @@
 | Bots of the revolution all go after the same head of staff, and hide the body | One at a time they were beaten, and medbay brought every victim back |
 | Zombie voices and the flash are synthesised here | SS14's zombie sounds are licensed non-commercial |
 | Bots who go to medbay say where they are sitting, and medics fetch radiation pills | Patients and medics walked past each other until the patient died |
+| Creatures are kept apart from people in the simulation and never count as crew | Population rules, the shuttle's head count and medbay must not notice a mouse |
+| A dragon nobody plays stays within eight tiles of a rift until it is complete | Roaming the whole station it ate the crew in five minutes, and no player would leave a rift alone |
+| The captain or warden empties the armoury onto the floor of the security office when something enormous is aboard | Officers cannot open the armoury, and disablers do nothing to a dragon |
+| The dead choose a creature themselves, first come first served | SS14 raffles them; with a handful of players that is only a wait |
+| The fox borrows a squeak that is free to use | SS14's fox sounds are licensed non-commercial |

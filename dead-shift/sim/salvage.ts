@@ -1,5 +1,6 @@
 // The salvage magnet: it takes hold of a passing rock or wreck, holds it against the hull for a few
 // minutes, and lets go. Timing and ore weights are SS14's; docking it to the airlock is ours.
+import { lodgers } from './beasts.ts';
 import { PROTOS } from './content.ts';
 import { DIRS } from './map.ts';
 import type { StationMap } from './map.ts';
@@ -49,10 +50,11 @@ function lay(w: World, o: Offer) {
   for (const k of list) { w.map.area[k] = y.area; w.setTile(k, { floor: o.kind === 'rock' ? SAND : r.chance(0.25) ? 'PlatingDamaged' : 'Plating', wall: wall.get(k) ?? null }); w.map.floor[k] = w.floor[k]; w.map.wall[k] = w.wall[k]; }
   const spare = list.filter((k) => !wall.has(k) && !open(k)), loot = o.kind === 'wreck' ? ['CrateGenericSteel', 'ClosetMaintenanceFilledRandom', 'ClosetEmergencyFilledRandom', 'CrateSalvageAssortedGoodies', 'CrateSalvageEquipment', 'LockerSalvageSpecialist'] : r.chance(0.5) ? ['CrateSalvageAssortedGoodies'] : [];
   for (const p of loot) if (PROTOS[p] && spare.length) { const k = spare.splice(r.int(spare.length), 1)[0]; w.create(p, (k % W) + 0.5, Math.floor(k / W) + 0.5); }
+  if (o.kind === 'wreck') lodgers(w, spare, r);
   planOf(w.map).redraw(w.evacIn, w.supplyIn);
 }
 function clear(w: World) {
-  const y = w.map.yard!; for (const k of y.cells) if (w.floor[k] || w.wall[k]) { for (const id of [...w.on(k % w.w, Math.floor(k / w.w))]) { const e = w.get(id); if (e && !e.body) { for (const i of e.items ?? []) { const q = w.get(i); if (q) w.remove(q); } w.remove(e); } } w.setTile(k, { wall: null, floor: null }); w.map.area[k] = w.map.floor[k] = w.map.wall[k] = 0; }
+  const y = w.map.yard!; for (const k of y.cells) if (w.floor[k] || w.wall[k]) { for (const id of [...w.on(k % w.w, Math.floor(k / w.w))]) { const e = w.get(id); if (e && (!e.body || (e.body.beast && !e.body.played))) { for (const i of e.items ?? []) { const q = w.get(i); if (q) w.remove(q); } w.remove(e); } } w.setTile(k, { wall: null, floor: null }); w.map.area[k] = w.map.floor[k] = w.map.wall[k] = 0; }
   planOf(w.map).redraw(w.evacIn, w.supplyIn);
 }
 export function magnetPanel(w: World, e: Ent, a?: Ent): object | null { if (e.p !== 'SalvageMagnet') return null; const p = w.pull; return { kind: 'magnet', power: e.powered !== false, room: !!w.map.yard, can: a ? w.opens(a, e, [['Salvage'], ['Cargo']]) : false, on: p.on, left: Math.max(0, Math.round((p.on ? p.until : p.next) - w.seconds)), l: p.on ? [] : p.offers.map(nameOf) }; }

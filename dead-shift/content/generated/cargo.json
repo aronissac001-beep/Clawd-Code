@@ -1205,6 +1205,21 @@
    ]
   },
   {
+   "id": "BountyCubanCarp",
+   "pay": 16000,
+   "why": "To celebrate the birth of Castro XXVII, ship one cuban carp to Head Office.",
+   "want": [
+    {
+     "name": "Cuban carp",
+     "n": 1,
+     "tags": [
+      "CubanCarp"
+     ],
+     "comps": []
+    }
+   ]
+  },
+  {
    "id": "BountyDonut",
    "pay": 6000,
    "why": "Head Office's security forces are facing heavy losses against the Undersigned. Ship donuts to raise morale.",
@@ -1930,6 +1945,21 @@
    ]
   },
   {
+   "id": "BountyTeethSpaceCarp",
+   "pay": 7500,
+   "why": "",
+   "want": [
+    {
+     "name": "Space Carp Tooth",
+     "n": 10,
+     "tags": [
+      "ToothSpaceCarp"
+     ],
+     "comps": []
+    }
+   ]
+  },
+  {
    "id": "BountySalvageOreGold",
    "pay": 7500,
    "why": "",
@@ -2129,12 +2159,10 @@
    "BountyArtifact",
    "BountyBrain",
    "BountyCarp",
-   "BountyCubanCarp",
    "BountyLung",
    "BountyPrisonUniform",
    "BountyTorch",
    "BountyRing",
-   "BountyTeethSpaceCarp",
    "BountySalvageScrap",
    "BountyTeethSharkminnow",
    "BountyGoliathPlates",

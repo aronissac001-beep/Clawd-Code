@@ -1,10 +1,12 @@
 // What keeps a person alive, and what stops them. Every number is SS14's; the constants
 // below name the prototype or component they come from. Bots and players share all of it.
+import { called, felled, kindOf, noise, riled } from './beasts.ts';
 import { METAL, SCRAP } from './silicon.ts';
 import { KITCHEN, MODS } from './content.ts';
 import { Z, shamble, sicken } from './zombie.ts';
 import type { Hurt } from './content.ts';
 import { digest, hungrySpeed, spill } from './food.ts';
+import { metabolise } from './chem.ts';
 import { clearLine } from './actions.ts';
 import { mourned } from './artifact.ts';
 import { AMMONIA, CO2, G, N2O, O2, PLASMA, R, TRITIUM, CELL, heatCap, pour, mix, pressureOf, total } from './gas.ts';
@@ -47,12 +49,13 @@ export function hurtBody(w: World, e: Ent, d: Hurt, o: HurtOpt = {}): number {
   const b = e.body!, l = b.life;
   const metal = !!b.chassis; if (metal) d = Object.fromEntries(Object.entries(d).filter(([k]) => METAL.has(k)));
   if (l.zombie) d = Object.fromEntries(Object.entries(d).map(([k, v]) => [k, v * (MODS.Zombie?.coef[k] ?? 1)]));
+  const k = kindOf(e); if (k?.mod) d = Object.fromEntries(Object.entries(d).map(([q, v]) => [q, v * (MODS[k.mod!]?.coef[q] ?? 1)]));
   const got = o.armour === false ? d : armoured(w, e, d); let n = 0, bleed = 0;
   for (const k in got) { const v = got[k]; if (!v || k === 'Structural') continue; // flesh is not a wall
     l.dmg[k] = Math.max(0, (l.dmg[k] ?? 0) + v); if (v > 0) { n += v; bleed += metal || l.zombie ? 0 : v * (BLEEDS[k] ?? 0); } }
   if (n > 0) {
     l.hurtAt = w.tick;
-    if (o.by?.body && o.by !== e && !o.quiet) { l.byId = o.by.id; w.round?.count('hurt', o.by.id, n); }
+    if (o.by?.body && o.by !== e && !o.quiet) { l.byId = o.by.id; if (kindOf(e)) riled(w, e, o.by); else w.round?.count('hurt', o.by.id, n); }
     if (o.by) { l.by = o.by.body ? w.nameOf(o.by) : o.by.def.name; b.hitAt = w.tick; l.foe = o.by.body && Math.hypot(o.by.x - e.x, o.by.y - e.y) < 12 && clearLine(w, e.x, e.y, o.by.x, o.by.y) ? w.nameOf(o.by) : ''; }
     if (l.state !== IS_DEAD && !o.quiet) l.bleed = Math.min(10, Math.max(0, l.bleed + bleed));
     // SS14: a big enough blow can open a wound at once.
@@ -76,8 +79,8 @@ export function tire(w: World, e: Ent, n: number) {
 function judge(w: World, e: Ent) {
   const l = e.body!.life, n = wounds(e);
   if (l.state === IS_DEAD) return;
-  if (n >= (e.body!.chassis ? SCRAP : DEAD)) return die(w, e);
-  const now = n >= CRIT ? IN_CRIT : ALIVE;
+  const k = kindOf(e); if (n >= (k ? k.dead : e.body!.chassis ? SCRAP : DEAD)) return die(w, e);
+  const now = n >= (k ? k.crit : CRIT) ? IN_CRIT : ALIVE;
   if (now === l.state) return;
   l.state = now;
   if (now) { w.fall(e, 0.1); w.sound('thud', e.x, e.y, 0.7); w.happenings.push({ k: 'emote', who: e.id, name: w.nameOf(e), text: 'collapses.', x: e.x, y: e.y }); w.log(e.id, 'fell into a critical state'); }
@@ -87,13 +90,13 @@ function judge(w: World, e: Ent) {
 export function die(w: World, e: Ent) {
   const l = e.body!.life; if (l.state === IS_DEAD) return;
   w.fall(e, 0.1);
-  l.state = IS_DEAD; l.diedAt = w.tick; const by = l.byId && w.tick - l.hurtAt < 2400 ? w.get(l.byId) : undefined; if (by) w.round?.count('kills', by.id); w.round?.moment(`${e.body!.name} died${by ? `, last hurt by ${by.body!.name}` : ''}.`, true); l.alerts = []; l.internals = false; l.stam = 0; l.stunned = false; e.body!.lookVer++;
+  l.state = IS_DEAD; l.diedAt = w.tick; const by = l.byId && w.tick - l.hurtAt < 2400 ? w.get(l.byId) : undefined, beast = kindOf(e); if (beast) { l.alerts = []; e.body!.lookVer++; w.happenings.push({ k: 'emote', who: e.id, name: e.body!.name, text: beast.small ? 'goes still.' : 'drops and stops moving.', x: e.x, y: e.y }); noise(w, e, 0.9); w.log(e.id, `died${l.by ? `; last hurt by ${l.by}` : ''}`); return felled(w, e); } if (by) w.round?.count('kills', by.id); w.round?.moment(`${e.body!.name} died${by ? `, last hurt by ${called(by)}` : ''}.`, true); l.alerts = []; l.internals = false; l.stam = 0; l.stunned = false; e.body!.lookVer++;
   w.happenings.push({ k: 'emote', who: e.id, name: w.nameOf(e), text: e.body!.chassis ? 'sparks, slumps and goes dark.' : 'seizes up and falls limp, eyes dead and lifeless.', x: e.x, y: e.y });
   mourned(w, e.x, e.y); w.sound(e.body!.chassis ? 'sparks' : 'deathgasp', e.x, e.y, 0.8);
   w.log(e.id, `died (${Object.entries(l.dmg).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([k, v]) => `${k} ${Math.round(v)}`).join(', ')}${l.by ? `; last hurt by ${l.by}` : ''})`);
 }
 export function revive(w: World, e: Ent): boolean {
-  const l = e.body!.life; if (l.state !== IS_DEAD || wounds(e) >= (e.body!.chassis ? CRIT : DEAD)) return false;
+  const l = e.body!.life; if (l.state !== IS_DEAD || e.body!.beast || wounds(e) >= (e.body!.chassis ? CRIT : DEAD)) return false;
   l.state = wounds(e) >= CRIT ? IN_CRIT : ALIVE; l.breath = 5; l.burning = false; l.fire = 0; l.bleed = Math.min(l.bleed, 2); e.body!.lookVer++; w.log(e.id, 'was brought back'); return true;
 }
 
@@ -207,6 +210,13 @@ function flag(l: Life, a: string, on: boolean) { const i = l.alerts.indexOf(a); 
 export function live(w: World, e: Ent) {
   const b = e.body!, l = b.life, t = w.tick + e.id * 7;
   if (b.chassis) return; // no lungs, no blood, no stomach: silicon.ts looks after the battery
+  const beast = kindOf(e); if (beast && l.state !== IS_DEAD) {
+    if (t % TICK_RATE === 0) {
+      const k = tileOf(w, e); if (!beast.vacuum) { pressure(w, e, w.gas.pressure(k)); warmth(w, e, k); } if (beast.side !== 'fish') flames(w, e, k); if (wounds(e) >= beast.dead) return;
+      metabolise(w, e, l, (a, on) => flag(l, a, on)); flag(l, 'fire', l.burning); flag(l, 'nogravity', !beast.flies && w.adrift(e.x, e.y)); l.bleed = Math.max(0, l.bleed - 0.5); if (l.bleed > 0 && t % (3 * TICK_RATE) === 0) spill(w, e.x, e.y, { Blood: Math.min(2, l.bleed) });
+    }
+    if (!beast.vacuum && t % (2 * TICK_RATE) === 0) breathe(w, e); if (l.stam > 0 && w.tick - l.stamAt > 3 * TICK_RATE) { l.stam = Math.max(0, l.stam - 3 * DT * (l.stunned ? 5 : 1)); if (!l.stam) l.stunned = false; } return;
+  }
   if (l.stam > 0 && w.tick - l.stamAt > 3 * TICK_RATE) { l.stam = Math.max(0, l.stam - 3 * DT * (l.stunned ? 5 : 1)); if (!l.stam) l.stunned = false; }
   if (l.rot && t % TICK_RATE === 0) { sicken(w, e); if (l.zombie) return; }
   if (l.zombie && l.state !== IS_DEAD) { if (t % TICK_RATE === 0) { flames(w, e, tileOf(w, e)); shamble(w, e); flag(l, 'fire', l.burning); } return; }

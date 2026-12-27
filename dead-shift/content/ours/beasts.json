@@ -1,0 +1,61 @@
+{
+ "comment": "What each creature is like. Numbers and pictures are SS14's, in content/generated/beasts.json. side: who they stand with; way: what they do when nobody is playing them; ghost: whether the dead may step in; voice: a sound, and what comes out when they try to talk.",
+ "kinds": {
+  "mouse": { "side": "vermin", "way": "vermin", "ghost": "Eat crumbs. Get under feet. Be adorable.", "voice": "squeak", "says": ["Squeak!", "Squeak?", "Squeeak.", "Piep."], "small": true },
+  "mouse1": { "like": "mouse" }, "mouse2": { "like": "mouse" },
+  "roach": { "side": "vermin", "way": "vermin", "says": ["Chitter.", "Click."], "small": true },
+  "mothroach": { "side": "vermin", "way": "vermin", "ghost": "Flutter about. Look for lamps. Harm nobody.", "says": ["Flutter.", "Chirrup!"], "small": true },
+  "snail": { "side": "vermin", "way": "vermin", "ghost": "Take your time.", "says": ["...", "Slorp."], "small": true },
+  "slimeBlue": { "side": "wild", "way": "hunt", "ghost": "Hungry jelly. Everybody is food.", "says": ["Blorble.", "Blup!"], "announced": "slimes" },
+  "slimeGreen": { "like": "slimeBlue" }, "slimeYellow": { "like": "slimeBlue" },
+  "adder": { "side": "wild", "way": "hunt", "ghost": "Hiss, bite, slither off.", "voice": "hiss", "says": ["Hisss.", "Ssss!"] },
+  "adderSmall": { "like": "adder" }, "cobra": { "like": "adder" },
+  "tarantula": { "side": "wild", "way": "hunt", "ghost": "Eight legs and a grudge. Your bite slows them down.", "voice": "chitter", "says": ["Chitter!", "Click click."] },
+  "hunter": { "like": "tarantula" }, "guard": { "like": "tarantula" }, "clownSpider": { "like": "tarantula", "voice": "horn" },
+  "carp": { "side": "fish", "way": "hunt", "ghost": "Follow the dragon. Bite everything else.", "says": ["Glub.", "Gnash!"] },
+  "shark": { "like": "carp" },
+  "dragon": { "side": "fish", "way": "dragon", "ghost": "Open three rifts aboard and keep them open. Eat whoever objects.", "voice": "roar", "speaks": true, "big": true },
+  "ratKing": { "side": "rats", "way": "king", "ghost": "Eat, raise an army of rats, and rule a corner of the station.", "voice": "squeak", "speaks": true, "big": true, "named": true },
+  "rat": { "side": "rats", "way": "servant", "ghost": "Do what the king says.", "voice": "squeak", "says": ["Da boss!", "Cheese!", "Squeak!"], "small": true },
+  "bear": { "side": "wild", "way": "hunt", "voice": "growl", "says": ["Grrr.", "RAAWR."] },
+  "kangaroo": { "side": "wild", "way": "hunt", "says": ["Grunt."] },
+  "spaceSpider": { "like": "tarantula" },
+  "burrower": { "side": "wild", "way": "hunt", "voice": "hiss", "says": ["Hisss."] },
+  "corgi": { "side": "pet", "way": "pet", "voice": "bark", "says": ["Woof!", "Yap!", "Arf."], "pet": ["scratches {it} behind the ears.", "rubs {it}'s belly."] },
+  "cat": { "side": "pet", "way": "cat", "voice": "meow", "says": ["Meow.", "Mrrp?", "Prrrr."], "pet": ["strokes {it}, who allows it for now.", "gets a purr out of {it}."] },
+  "fox": { "side": "pet", "way": "pet", "voice": "yip", "says": ["Yip!", "Geck.", "Ack-ack."], "pet": ["ruffles {it}'s ears.", "strokes {it}'s tail."] },
+  "parrot": { "side": "pet", "way": "parrot", "voice": "squawk", "says": ["Squawk!", "Hello!", "Who left the door open?", "Coffee!"], "pet": ["scratches {it}'s neck feathers.", "gets a finger nibbled by {it}."] }
+ },
+ "pets": [
+  { "kind": "corgi", "name": "Biscuit", "desc": "The Head of Personnel's dog. Approves most requests.", "home": ["hop", "foyer", "bridge"] },
+  { "kind": "cat", "name": "Ledger", "desc": "The Quartermaster's cat. Counts mice.", "home": ["cargo", "cargoLobby", "qm"] },
+  { "kind": "fox", "name": "Regent", "desc": "The Captain's fox. In charge when the Captain is out.", "home": ["captain", "bridge"] },
+  { "kind": "parrot", "name": "Overtime", "desc": "The Chief Engineer's parrot. Repeats what it hears.", "home": ["ce", "engBay", "engLobby"] }
+ ],
+ "wreck": { "bear": 1, "kangaroo": 1.2, "spaceSpider": 1.2, "burrower": 1.4, "carp": 2.2 },
+ "events": {
+  "mice": { "vents": { "mouse": 0.02, "mouse1": 0.02, "mouse2": 0.02 } },
+  "roaches": { "vents": { "roach": 0.03, "mothroach": 0.008 } },
+  "snails": { "vents": { "snail": 0.024 } },
+  "critters": { "rolls": [3, 5], "of": { "snail": 1, "roach": 0.6, "mothroach": 0.6, "mouse": 0.34, "mouse1": 0.33, "mouse2": 0.33 } },
+  "slimes": { "rolls": [4, 8], "of": { "slimeBlue": 1, "slimeGreen": 1, "slimeYellow": 1 } },
+  "snakes": { "rolls": [4, 8], "of": { "adder": 1, "adderSmall": 1, "cobra": 1 } },
+  "spiders": { "rolls": [4, 8], "of": { "tarantula": 1, "hunter": 1, "guard": 1 } },
+  "clowns": { "rolls": [4, 8], "of": { "clownSpider": 1 } }
+ },
+ "sight": 10, "rot": 480,
+ "king": { "start": 150, "max": 200, "drain": 0.0167, "army": 25, "domain": 50, "ammonia": 200, "names": [["Cheddar", "Gouda", "Stilton", "Brie", "Camembert", "Edam", "Gorgonzola", "Parmesan"], ["the Gnawer", "the First", "Vent-Lord", "of the Lower Pipes", "the Unwashed", "Crumb-Taker"]] },
+ "dragon": { "rifts": 3, "charge": 300, "every": 30, "shark": 0.15, "apart": 15, "clear": 2, "patience": 300, "leash": 8, "weak": 120, "weakBy": 0.5, "devour": 3, "gnaw": 10, "heal": 7.5, "breath": 5, "names": ["Ashmaw", "Cinderwake", "Old Fathom", "Vantascale", "Emberlung"] },
+ "powers": {
+  "ratKing": [["army", "Raise a rat"], ["domain", "Foul the air"], ["follow", "Follow me"], ["stay", "Stay"], ["kill", "Attack"], ["loose", "Run loose"]],
+  "dragon": [["rift", "Open a rift"], ["breath", "Breathe fire"], ["devour", "Devour"]]
+ },
+ "say": {
+  "dragon": "You are a space dragon. Open a rift aboard the station, guard it until it is charged, then open two more. If five minutes pass without a rift you will come apart. Lose one and you will be weak for a while.",
+  "ratKing": "You are the rat king. Eat to grow stronger. Every rat you raise costs you some of what you have eaten.",
+  "beast": "You are {a}. {what}",
+  "rift": "A rift is tearing itself open in {where}. It must be broken before it is complete. Expect teeth.",
+  "sentience": "Something in the {why} has given some of the station's animals a mind of their own. Please be polite to them.",
+  "why": ["water supply", "last delivery of feed", "air filters", "canteen's leftovers"]
+ }
+}

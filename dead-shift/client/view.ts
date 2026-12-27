@@ -1,4 +1,5 @@
 // Draws the station: floors, walls, things, people, light, and the dark beyond sight.
+import { KINDS } from './beasts.ts';
 import 'pixi.js/unsafe-eval';
 import { Application, Container, Graphics, RenderTexture, Sprite, Texture, TilingSprite } from 'pixi.js';
 import { PROTOS } from '../sim/content.ts';
@@ -61,6 +62,7 @@ function worn(p: string, slot: string, place: string): Layer[] {
 }
 /** Every picture that makes up a person, bottom to top. Also used for the portrait on the join screen. */
 export function personLayers(e: Person): Layer[] {
+  if (e.bt) { const k = KINDS[e.bt]; if (!k) return []; return (e.d === 2 && k.deadPics.length ? k.deadPics : k.pics).map(([key, glow]) => ({ key, glow: !!glow, ...(e.tc && !glow && { color: e.tc }) })); }
   if (e.c === 'ai') return [{ key: 'Mobs/Silicon/station_ai.rsi#base' }, { key: `Mobs/Silicon/station_ai.rsi#${e.d === 1 ? 'ai_dead' : e.d ? 'ai_unpowered' : 'ai'}`, glow: !e.d }];
   if (e.c) { const k = `Mobs/Silicon/Chassis/${e.c}.rsi#${e.c}`; return [{ key: k }, ...(e.d ? [] : [{ key: `${k}_e`, glow: true }])]; }
   const l = e.l, sex = l.body, out: Layer[] = [];
@@ -259,6 +261,7 @@ export class View {
       a.pics.push({ sp, s, glow: !!o.glow, key: o.id, cut: -1, ox, oy }); if (s.frames > 1) a.anim = true;
       return true;
     };
+    if (t.human && (t.extra as Person).bt) { for (const l of personLayers(t.extra as Person)) add(l.key, { ...l, id: l.glow ? undefined : 'beast' }); add('Mobs/Effects/onfire.rsi#Generic_mob_burning', { glow: true, id: 'onfire' }); a.anim = true; return; }
     if (t.human) { for (const l of personLayers(t.extra as Person)) add(l.key, l); this.stains(a, t.extra as Person); add('Mobs/Effects/onfire.rsi#Generic_mob_burning', { glow: true, id: 'onfire' }); a.anim = true; return; }
     const d = t.def, sm = SMOOTH[t.p];
     if (sm) {
@@ -365,7 +368,7 @@ export class View {
         const step = Math.hypot(x - a.at[0], y - a.at[1]);
         a.bob = step > 0.004 && step < 0.5 ? a.bob + step * 5.2 : 0;
         if (!this.reduce && a.bob) dy = -Math.abs(Math.sin(a.bob)) * 0.045;
-        turn = t.state & S.down ? Math.PI / 2 : 0;
+        const bt = (t.extra as Person).bt; turn = t.state & S.down && !(bt && (t.extra as Person).d === 2) ? Math.PI / 2 : 0; if (bt) dy *= KINDS[bt]?.moving ? 0 : 0.7;
         if (t.state & S.seat) dy -= 0.06;
       } else if (t.extra?.rot) turn = (t.extra.rot / 36) * Math.PI * 2;
       else if (t.state & S.fly && !this.reduce) { a.spin += dt * 14; turn = a.spin; } else a.spin = 0;

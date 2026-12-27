@@ -247,7 +247,9 @@
  {
   "id": "revolution",
   "title": "The revolution",
-  "about": ["Flash"],
+  "about": [
+   "Flash"
+  ],
   "text": [
    "Some shifts have a leader who is winning the crew over. They strike people with a flash, up close, and those people are theirs.",
    "Security and the heads of staff carry a mindshield and cannot be won over. Dark glasses and welding masks keep anybody safe from the light.",
@@ -259,13 +261,29 @@
  {
   "id": "dead",
   "title": "When the dead walk",
-  "about": ["MachineCentrifuge", "Syringe"],
+  "about": [
+   "MachineCentrifuge",
+   "Syringe"
+  ],
   "text": [
    "Somebody brought an infection aboard. After a few minutes it makes them ill, and when they die they get up again and bite.",
    "Three bites in four pass it on. Thick clothing and armour help. You have about two minutes before you start to feel it, and then you are dying slowly.",
    "Anyone who dies of it, or is bitten while they are down, gets up on the other side. If that is you, keep playing: bite the living.",
    "The dead claw doors open. They cannot open a bolted or welded one. They do not need air, and they heal by themselves.",
    "There is a cure. Draw blood from a zombie that is down. Spin it in the centrifuge in Chemistry to get romerodone. Mix one part of that with one part ultravasculine and two parts mannitol to make ambuzol. It stops the infection if they are still alive. It does nothing for the first ones who carried it."
+  ]
+ },
+ {
+  "id": "beasts",
+  "title": "Things with teeth",
+  "about": [],
+  "text": [
+   "The station has four pets. They are friendly, and stroking one is good for you. Mice, cockroaches and snails are not pets, and the janitor would like a word with them.",
+   "If Head Office says the vents near somewhere are full of something, you have a few seconds. Slimes and snakes are poisonous. Spiders are fast. Most of them die to a few good hits, so fight in company and with something heavy.",
+   "A rat king moves into maintenance, eats, and raises rats with what it has eaten. Keep food out of its reach.",
+   "A space dragon opens rifts that let carp through. A rift takes five minutes to complete and can be broken with anything heavy until then. After that nothing breaks it. Breaking one weakens the dragon.",
+   "A dragon swallows people who are down, and that heals it. Whoever it swallowed comes out again if it is killed. Do not take it on without real guns, and do not go alone.",
+   "If you are dead you may be offered a creature to play. Tap Come back as. The buttons above your thumb are the things only that creature can do; tap something to bite it."
   ]
  },
  {

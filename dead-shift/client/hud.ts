@@ -20,6 +20,11 @@ const deptColor = (job: string) => { const d = DEPARTMENTS[JOB[job]?.department]
 export const channelName = (c: string) => ({ announce: 'Announcement', dead: 'Dead', local: 'Say', whisper: 'Whisper', emote: 'Do', Common: 'Radio', Supply: 'Cargo', system: '' } as Record<string, string>)[c] ?? c;
 const chColor = (c: string) => (c === 'local' ? '#f2efe6' : c === 'whisper' ? '#b9c0c0' : c === 'emote' ? '#d8c9a4' : c === 'system' ? '#9fd6cf' : c === 'dead' ? '#b8a9d9' : CHANNELS[c]?.color.slice(0, 7) ?? '#f2efe6');
 
+/** The few things only this creature can do, and how it is getting on. */
+function powers(b: any, go: (s: string) => void): HTMLElement[] {
+  const line = b.k === 'ratKing' ? `Fed ${Math.round(b.food / 2)}%` : b.k === 'dragon' ? (b.weak ? 'Weakened' : b.left != null ? `Open a rift within ${Math.floor(b.left / 60)}:${String(b.left % 60).padStart(2, '0')}` : b.tears.length ? `Rifts: ${b.tears.map((n: number) => (n >= 100 ? 'open' : `${n}%`)).join(', ')}` : 'No rift yet') : '';
+  return [...(line ? [h('span', { class: 'gauge' }, line)] : []), ...(b.pw as [string, string][]).map(([id, name]) => h('button', { class: `pill${id === b.order ? ' hot' : ''}`, disabled: (id === 'army' && b.food < b.cost[0]) || (id === 'domain' && b.food < b.cost[1]), onclick: () => go(id) }, name))];
+}
 export class Hud {
   root: HTMLElement; private send: Send; private st: State; private shift: Shift; now: () => number = () => 0;
   inv: Inv = { active: 0, hands: [null, null], slots: {}, ch: [], pull: null };
@@ -93,7 +98,7 @@ export class Hud {
     const v = $('#veil'); v.dataset.hp = String(m.dead === 2 ? 9 : m.dead ? 5 + Math.min(3, m.hp - 5) : m.hp); v.classList.toggle('thin', al.has('breath')); v.classList.toggle('white', al.has('dazed') && !m.dead);
     const q = (n: string, fn: () => void, hot = false) => h('button', { class: `pill${hot ? ' hot' : ''}`, onclick: () => { buzz(10); fn(); } }, n), low = al.has('breath') || al.has('toxin') || al.has('lowpressure') || al.has('lowpressure2');
     $('#quick').replaceChildren(...[(m.cuffs || m.shut) && !m.dead && q(m.cuffs ? 'Struggle free' : 'Break out', () => this.send({ t: 'resist' }), true), m.cuffs && m.free > 0 && !m.dead && q('Use implant', () => this.send({ t: 'free' }), true), al.has('fire') && !m.dead && q('Stop, drop, roll', () => this.send({ t: 'roll' }), true), m.air && !m.dead && q(m.air === 2 ? 'Tank off' : 'Use tank', () => this.send({ t: 'internals' }), m.air === 1 && low), m.make && !m.dead && q('Build', () => this.toggle('build'))].filter(Boolean) as Node[]);
-    document.body.classList.toggle('machine', !!m.si); document.body.classList.toggle('core', m.si === 'ai');
+    document.body.classList.toggle('machine', !!m.si); document.body.classList.toggle('beast', !!m.bt); if (m.bt && !m.dead) $('#quick').append(...powers(m.bt, (s) => { buzz(10); this.send({ t: 'power', s }); })); document.body.classList.toggle('core', m.si === 'ai');
     if (m.si && m.dead !== 2) $('#quick').prepend(q('Laws', () => this.toggle('laws')), ...(m.si === 'ai' ? [q('Go to', () => this.toggle('watch')), q('Core', () => this.send({ t: 'eye' }))] : []));
     if (!!was.fresh !== !!m.fresh) this.card('fresh', m.fresh ? h('div', {}, h('b', {}, 'What kind of cyborg are you?'), h('p', {}, 'Choose once. The tools are built in.'), h('div', { class: 'kinds' }, Object.entries(CHASSIS).filter(([k]) => k !== 'robot').map(([k, c]) => h('button', { onclick: () => { buzz(12); this.send({ t: 'chassis', s: k }); } }, portrait(personLayers({ n: '', c: k } as Person)), h('b', {}, c.name), h('small', {}, c.does))))) : '');
     if (was.dead !== m.dead) this.mortal(m.dead);
@@ -103,7 +108,7 @@ export class Hud {
     if (d === 1) {
       const say = h('input', { maxLength: 30, placeholder: 'Last words', 'aria-label': 'Last words' });
       this.card('mortal', h('div', {}, h('b', {}, 'You are dying'), h('p', {}, 'You cannot move. Whisper one last thing, or hold on: someone may still reach you.'), h('div', { class: 'row' }, say, h('button', { class: 'pill warn', onclick: () => { this.send({ t: 'last', text: say.value }); } }, 'Give up'))));
-    } else this.card('mortal', h('div', {}, h('b', {}, 'You are dead'), h('p', {}, 'You can stay with your body in case someone brings you back, or start again as somebody new. Only the dead hear you now.'), h('div', { class: 'row' }, h('button', { class: 'pill', onclick: () => { this.card('mortal'); this.ghost(); } }, 'Stay'), h('button', { class: 'main', onclick: () => this.ask({ t: 'rejoin' }) }, 'New crew member'))));
+    } else this.card('mortal', h('div', {}, h('b', {}, 'You are dead'), h('p', {}, 'You can stay with your body in case someone brings you back, or start again as somebody new. Only the dead hear you now.'), h('div', { class: 'row' }, h('button', { class: 'pill', onclick: () => { this.card('mortal'); this.ghost(); } }, 'Stay'), h('button', { class: 'main', onclick: () => this.ask({ t: 'rejoin' }) }, 'New crew member'), h('button', { class: 'pill take', hidden: !this.shift.ship.free?.length, onclick: () => { this.card('mortal'); this.ghost(); this.come(); } }, 'Come back as…'))));
   }
   laws: [string, string][] = [];
   setLaws(l: [string, string][]) { const was = this.laws; this.laws = l; if (this.sheet === 'laws') this.draw(); else if (was.length && JSON.stringify(was) !== JSON.stringify(l)) { buzz([40, 60, 40]); this.open('laws'); } }
@@ -195,9 +200,15 @@ export class Hud {
   /** The dead may look over anybody's shoulder. */
   private ghost() {
     const go = (d: number) => () => { buzz(8); this.ask({ t: 'watch', d }); };
-    this.card('ghost-bar', h('button', { class: 'round flat', 'aria-label': 'Watch the one before', onclick: go(-1) }, '‹'), h('p', {}, h('b', { id: 'watched' }, 'Your body'), h('small', {}, 'Watching')), h('button', { class: 'round flat', 'aria-label': 'Watch the next one', onclick: go(1) }, '›'), h('button', { class: 'main', onclick: () => this.ask({ t: 'rejoin' }) }, 'New crew'), h('button', { id: 'b-take', class: 'main', hidden: !this.shift.ship.free, onclick: () => this.ask({ t: 'take' }) }, 'Be a cyborg'));
+    this.card('ghost-bar', h('button', { class: 'round flat', 'aria-label': 'Watch the one before', onclick: go(-1) }, '‹'), h('p', {}, h('b', { id: 'watched' }, 'Your body'), h('small', {}, 'Watching')), h('button', { class: 'round flat', 'aria-label': 'Watch the next one', onclick: go(1) }, '›'), h('button', { class: 'main', onclick: () => this.ask({ t: 'rejoin' }) }, 'New crew'), h('button', { id: 'b-take', class: 'main take', hidden: !this.shift.ship.free?.length, onclick: () => this.come() }, 'Come back as…')); this.menuOf = '';
   }
-  watching(name = '') { const t = document.querySelector<HTMLElement>('#b-take'); if (t) t.hidden = !this.shift.ship.free; const e = document.querySelector('#watched'); if (e) e.textContent = name || 'Your body'; }
+  private menuOf = '';
+  /** What one of the dead could be instead. */
+  private come() {
+    const l = this.shift.ship.free ?? []; this.menuOf = JSON.stringify(l); if (!l.length) return this.card('come');
+    this.card('come', h('div', {}, h('b', {}, 'Come back as'), h('p', {}, 'What you knew before is behind you.'), h('div', { class: 'kinds roles' }, l.map(([k, n, what, c]) => h('button', { onclick: () => { buzz(12); this.card('come'); this.ask({ t: 'take', k }); } }, k === 'borg' ? portrait(personLayers({ n: '', c: 'robot' } as Person)) : portrait(personLayers({ n: '', bt: k } as Person)), h('b', {}, n[0].toUpperCase() + n.slice(1), c > 1 ? h('i', {}, ` ×${c}`) : null), h('small', {}, what)))), h('button', { class: 'pill', onclick: () => this.card('come') }, 'Not now')));
+  }
+  watching(name = '') { for (const t of document.querySelectorAll<HTMLElement>('.take')) t.hidden = !this.shift.ship.free?.length; if (this.menuOf && document.querySelector('#come') && this.menuOf !== JSON.stringify(this.shift.ship.free ?? [])) this.come(); const e = document.querySelector('#watched'); if (e) e.textContent = name || 'Your body'; }
   newRole() { $('#b-pda').classList.toggle('secret', !!this.shift.role); if (this.sheet === 'pda' && this.tab === 'Job') this.drawPda(); }
   /** The call comes: you are one of them. */
   hired() {

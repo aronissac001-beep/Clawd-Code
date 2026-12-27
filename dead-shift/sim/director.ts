@@ -1,6 +1,7 @@
 // The director: a budget of trouble, spent by weight on whatever the crew is big enough for.
 // It picks what kind of shift this is, then something more every few minutes. It works on the
 // same numbers for players and stand-ins, and never says a word about what it chose.
+import { floorIn, outside, spawnBeast } from './beasts.ts';
 import { LEVELS } from './office.ts';
 import data from '../content/ours/threats.json' with { type: 'json' };
 import { EVENT_IDS, startEvent } from './events.ts';
@@ -37,6 +38,8 @@ function decide(r: Round) {
 export function begin(r: Round, id: string): boolean {
   const n = crewOf(r), Z = data.zombie, V = data.revolt;
   switch (id) {
+    case 'ratKing': { const l = r.w.map.areas.filter((a) => a.maint && !/^(rock|solar)/.test(a.id)); for (const a of r.rng.shuffle(l)) { const at = floorIn(r.w, a.id, r.rng); if (!at) continue; const e = spawnBeast(r.w, 'ratKing', ...at); for (let i = 0; i < 3; i++) spawnBeast(r.w, 'mouse', at[0], at[1]); r.moment(`${e.body!.name}, king of the rats, moved in.`, true); r.w.happenings.push({ k: 'offer', kind: 'ratKing' }); return true; } return false; }
+    case 'dragon': { const at = outside(r.w, r.rng), e = spawnBeast(r.w, 'dragon', ...at); r.w.sound('roar', at[0], at[1], 1, 60); r.moment(`${e.body!.name} the space dragon found the station.`, true); r.w.happenings.push({ k: 'offer', kind: 'dragon' }); return true; }
     case 'traitor': r.activate(); return true;
     case 'sleepers': { const l = r.activate(1 + r.rng.int(2)); if (!l.length) return false; r.w.announce('Communications', data.say.sleepers, 'warn', 'sleepers'); if (r.w.alert === 'green') { r.w.alert = 'blue'; r.w.announce(`Alert level ${LEVELS.blue.name}`, LEVELS.blue.text, LEVELS.blue.tone as 'warn', 'alert:blue'); } r.moment('Head Office caught a message to sleeping agents.', true); return true; }
     case 'zombies': case 'outbreak': { const count = id === 'outbreak' ? 1 + r.rng.int(3) : Math.max(1, Math.min(Z.max, Math.floor(n / Z.each))), l = r.choose(count, 'zombies'); for (const e of l) { infect(r.w, e, r.rng.range(Z.grace[0], Z.grace[1]) * r.scale, true); r.join(e, 'infected', true); } if (l.length) r.plague = true; return l.length > 0; }

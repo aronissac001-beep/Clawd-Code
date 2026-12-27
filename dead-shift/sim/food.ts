@@ -67,6 +67,12 @@ export function eat(w: World, a: Ent, t: Ent, it: Ent): boolean {
   }, t === a ? 0 : t.id);
 }
 
+/** Something with no plate takes a bite: how much it got. The last bite takes the thing with it. */
+export function eatAway(w: World, it: Ent, n: number): number {
+  if (!it.soln) return 0; const have = volume(it.soln), got = Math.min(n, have); if (got <= 0) return 0; for (const k of Object.keys(it.soln)) put(it.soln, k, -it.soln[k] * (got / have));
+  if (volume(it.soln) < 0.05 && !it.def.food!.keep) { const { x, y } = w.owner(it); w.remove(it); for (const id of it.def.food!.trash) { const j = w.create(id, x, y); if (j.soln) j.soln = {}; } } else changed(w, it); return got;
+}
+
 // ---- containers --------------------------------------------------------------------
 /** Pouring, filling, planting and mopping: using what you hold on something that takes it. Null when it means nothing. */
 export function useOnThing(w: World, a: Ent, t: Ent, held: Ent | undefined): boolean | null {

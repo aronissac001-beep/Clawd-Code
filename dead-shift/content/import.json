@@ -691,6 +691,20 @@
    "AcousticGuitarInstrument",
    "ViolinInstrument",
    "SaxophoneInstrument"
+  ],
+  "beasts": [
+   "CarpRift",
+   "FoodMeat",
+   "FoodMeatRat",
+   "FoodMeatSpider",
+   "FoodMeatFish",
+   "FoodMeatSnake",
+   "FoodMeatBear",
+   "FoodMeatDragon",
+   "FoodMeatSlime",
+   "FoodMeatXeno",
+   "ClothingHeadHatFancyCrown",
+   "MaterialToothSpaceCarp1"
   ]
  },
  "graphs": {
@@ -771,5 +785,36 @@
   "UplinkChemistryKitBundle",
   "UplinkAntimovCircuitBoard",
   "UplinkBinaryTranslatorKey"
- ]
+ ],
+ "beasts": {
+  "mouse": "MobMouse",
+  "mouse1": "MobMouse1",
+  "mouse2": "MobMouse2",
+  "roach": "MobCockroach",
+  "mothroach": "MobMothroach",
+  "snail": "MobSnail",
+  "slimeBlue": "MobAdultSlimesBlueAngry",
+  "slimeGreen": "MobAdultSlimesGreenAngry",
+  "slimeYellow": "MobAdultSlimesYellowAngry",
+  "adder": "MobPurpleSnake",
+  "adderSmall": "MobSmallPurpleSnake",
+  "cobra": "MobCobraSpace",
+  "tarantula": "MobGiantSpiderTarantulaAngry",
+  "hunter": "MobGiantSpiderHunterAngry",
+  "guard": "MobGiantSpiderGuardAngry",
+  "clownSpider": "MobGiantSpiderClownAngry",
+  "carp": "MobCarpDragon",
+  "shark": "MobSharkDragon",
+  "dragon": "MobDragon",
+  "ratKing": "MobRatKing",
+  "rat": "MobRatServant",
+  "bear": "MobBearSpace",
+  "kangaroo": "MobKangarooSpace",
+  "spaceSpider": "MobSpiderSpace",
+  "burrower": "MobXeno",
+  "corgi": "MobCorgiIan",
+  "cat": "MobCatRuntime",
+  "fox": "MobFoxRenault",
+  "parrot": "MobParrot"
+ }
 }

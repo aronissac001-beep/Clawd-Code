@@ -16,12 +16,16 @@ export type Act =
   | 'whereperson' | 'whereplace' | 'whereitem' | 'whodid' | 'whathappened' | 'when' | 'opinion' | 'accuse' | 'question' | 'wantitem'
   | 'follow' | 'come' | 'stop' | 'goto' | 'fix' | 'heal' | 'bring' | 'clean' | 'attackorder' | 'silly' | 'leave' | 'wait' | 'helpme' | 'work' | 'start'
   | 'alibi' | 'whereyou' | 'halt' | 'bribe' | 'blackmail' | 'charm' | 'callshuttle' | 'innocent' | 'tip'
-  | 'fire' | 'breach' | 'noair' | 'hurt' | 'dead' | 'attack' | 'dark' | 'cold' | 'shut' | 'engineon' | 'claim' | 'fixed' | 'clear' | 'hungry' | 'needs' | 'mail' | 'mess' | 'crystal' | 'invite' | 'comfort' | 'askcard' | 'plea' | 'huh' | 'never' | 'unknown';
+  | 'beast' | 'fire' | 'breach' | 'noair' | 'hurt' | 'dead' | 'attack' | 'dark' | 'cold' | 'shut' | 'engineon' | 'claim' | 'fixed' | 'clear' | 'hungry' | 'needs' | 'mail' | 'mess' | 'crystal' | 'invite' | 'comfort' | 'askcard' | 'plea' | 'huh' | 'never' | 'unknown';
 export interface Meant { act: Act; text: string; who: string[]; area: string; item: string; what: string; named: boolean; question: boolean; urgent: boolean }
 
 const ORDER: Act[] = ['follow', 'come', 'stop', 'goto', 'fix', 'heal', 'bring', 'clean', 'attackorder', 'silly', 'leave', 'wait', 'work', 'start'];
 export const isOrder = (a: Act) => ORDER.includes(a);
-export const isNews = (a: Act) => /^(fire|breach|noair|hurt|dead|attack|dark|cold|engineon|claim|fixed|clear|hungry|needs|shut|crystal|mail|mess|accuse|tip|alibi|invite|comfort|plea)$/.test(a);
+/** Creatures people shout about, by the words they use. */
+const CREATURE = /\b(dragon|rat king|king rat|carps?|shark\w*|spiders?|tarantula|slimes?|snakes?|adder|cobra|bear|kangaroo|burrower)\b/;
+const kindIn = (s: string) => { const m = CREATURE.exec(s)?.[1] ?? ''; return /rat/.test(m) ? 'ratKing' : /shark/.test(m) ? 'shark' : m.replace(/s$/, ''); };
+const question = (s: string) => /\?|^(who|what|where|when|why|how|is|are|did|do|any)\b/.test(s);
+export const isNews = (a: Act) => /^(beast|fire|breach|noair|hurt|dead|attack|dark|cold|engineon|claim|fixed|clear|hungry|needs|shut|crystal|mail|mess|accuse|tip|alibi|invite|comfort|plea)$/.test(a);
 
 /** Works out what somebody meant. `crew` are the names on the crew list; `me` is the listener. */
 export function understand(raw: string, me: string, speaker: string, crew: string[]): Meant {
@@ -92,6 +96,7 @@ export function understand(raw: string, me: string, speaker: string, crew: strin
   if (command && (has(/\bget back to work\b|\bdo your job\b|\bback to work\b/))) return mean('work');
   if (command && area && has(/\b(go|head|move|get) (to|over|down|up|back)\b/)) return mean('goto');
   if (has(/\b(trade|swap|deal|ill give you|in exchange|how much for)\b/)) return mean('trade');
+  if (area && !question(text) && has(CREATURE) && !has(/\b(killed|dead|gone|pet|pat|cute|like|love)\b/)) return mean('beast', kindIn(text));
   if (has(/\b(attack|attacks|attacked|attacking|assault|assaulted|assaulting|stabbed|stabbing|shot|shooting|punched|punching|beating|being attacked)\b|\bis fighting\b|\bhit me\b|\bfight in\b/)) return mean('attack');
   if (has(/\b(dead|died|a body|corpse|murdered|killed)\b/) && !has(/\bdead (good|quiet|on)\b/)) return mean('dead');
   if (has(/\b(breach|breached|venting|spaced|decompress\w*|hole in the hull|hull is)\b/)) return mean('breach');

@@ -1,10 +1,21 @@
 {
  "comment": "Sprite sets the renderer uses that no imported entity names directly. Paths are inside SS14 Resources/Textures.",
  "sets": {
-  "Structures/Piping/Atmospherics/thermomachine.rsi": ["freezerOn", "freezerOff"],
-  "Structures/Power/Generation/Singularity/emitter.rsi": ["emitter2", "beam"],
-  "Structures/Power/Generation/portable_generator.rsi": ["portgen0on"],
-  "Structures/Power/Generation/solar_panel.rsi": ["solar_panel_glass", "solar_panel_glass_broken"],
+  "Structures/Piping/Atmospherics/thermomachine.rsi": [
+   "freezerOn",
+   "freezerOff"
+  ],
+  "Structures/Power/Generation/Singularity/emitter.rsi": [
+   "emitter2",
+   "beam"
+  ],
+  "Structures/Power/Generation/portable_generator.rsi": [
+   "portgen0on"
+  ],
+  "Structures/Power/Generation/solar_panel.rsi": [
+   "solar_panel_glass",
+   "solar_panel_glass_broken"
+  ],
   "Mobs/Species/Human/parts.rsi": [
    "head_m",
    "head_f",
@@ -342,6 +353,134 @@
    "kudzu_31",
    "kudzu_32",
    "kudzu_33"
+  ],
+  "Mobs/Animals/Rodents/mouse.rsi": [
+   "mouse-0",
+   "splat-0",
+   "mouse-moving-0",
+   "mouse-1",
+   "splat-1",
+   "mouse-moving-1",
+   "mouse-2",
+   "splat-2",
+   "mouse-moving-2"
+  ],
+  "Mobs/Animals/Insects/cockroach.rsi": [
+   "cockroach",
+   "cockroach_dead"
+  ],
+  "Mobs/Animals/Insects/mothroach/mothroach.rsi": [
+   "mothroach",
+   "mothroach_dead",
+   "mothroach-moving"
+  ],
+  "Mobs/Animals/snail.rsi": [
+   "snail",
+   "dead"
+  ],
+  "Mobs/Aliens/slimes.rsi": [
+   "blue_adult_slime",
+   "blue_adult_slime_dead",
+   "green_adult_slime",
+   "green_adult_slime_dead",
+   "yellow_adult_slime",
+   "yellow_adult_slime_dead"
+  ],
+  "Mobs/Aliens/Xenos/purple_snake.rsi": [
+   "purple_snake",
+   "dead_purple_snake",
+   "small_purple_snake",
+   "dead_small_purple_snake"
+  ],
+  "Mobs/Animals/spacecobra.rsi": [
+   "spacecobra",
+   "glow",
+   "dead_spacecobra"
+  ],
+  "Mobs/Animals/Spiders/tarantulaspider.rsi": [
+   "idle",
+   "dead",
+   "moving"
+  ],
+  "Mobs/Animals/Spiders/hunterspider.rsi": [
+   "idle",
+   "dead",
+   "moving"
+  ],
+  "Mobs/Animals/Spiders/guardspider.rsi": [
+   "idle",
+   "dead",
+   "moving"
+  ],
+  "Mobs/Animals/Spiders/clownspider.rsi": [
+   "idle",
+   "dead",
+   "moving"
+  ],
+  "Mobs/Aliens/Carps/space.rsi": [
+   "alive",
+   "mouth",
+   "dead",
+   "dead_mouth"
+  ],
+  "Mobs/Aliens/Carps/sharkminnow.rsi": [
+   "alive",
+   "mouth",
+   "dead",
+   "dead_mouth"
+  ],
+  "Mobs/Aliens/Carps/dragon.rsi": [
+   "alive",
+   "alive-unshaded",
+   "dead",
+   "dead-unshaded"
+  ],
+  "Mobs/Animals/Rodents/regalrat.rsi": [
+   "regalrat",
+   "eyes",
+   "dead"
+  ],
+  "Mobs/Animals/Rodents/rat.rsi": [
+   "rat",
+   "eyes",
+   "splat",
+   "rat-moving"
+  ],
+  "Mobs/Animals/bear.rsi": [
+   "bear",
+   "glow",
+   "bear_dead"
+  ],
+  "Mobs/Animals/kangaroo.rsi": [
+   "kangaroo-space",
+   "glow",
+   "kangaroo-space-dead"
+  ],
+  "Mobs/Animals/spacespider.rsi": [
+   "spacespider",
+   "glow",
+   "spacespider_dead"
+  ],
+  "Mobs/Aliens/Xenos/burrower.rsi": [
+   "running",
+   "dead"
+  ],
+  "Mobs/Pets/corgi.rsi": [
+   "ian",
+   "ian_dead"
+  ],
+  "Mobs/Pets/cat.rsi": [
+   "cat",
+   "cat_dead"
+  ],
+  "Mobs/Animals/fox.rsi": [
+   "fox",
+   "fox_dead",
+   "fox-moving"
+  ],
+  "Mobs/Animals/parrot/parrot.rsi": [
+   "parrot",
+   "dead"
   ]
  },
  "smooth": {

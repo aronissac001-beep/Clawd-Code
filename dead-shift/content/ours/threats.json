@@ -12,9 +12,11 @@
  "mid": [
   { "id": "calm", "weight": 30, "from": 0, "crew": 0, "cost": 0 },
   { "id": "sleepers", "weight": 15, "from": 20, "crew": 5, "cost": 50 },
+  { "id": "ratKing", "weight": 25, "from": 20, "crew": 15, "cost": 50 },
+  { "id": "dragon", "weight": 15, "from": 30, "crew": 15, "cost": 75 },
   { "id": "outbreak", "weight": 2.5, "from": 45, "crew": 20, "cost": 200 }
  ],
- "calm": { "anomaly": 10, "relic": 10, "breaker": 10, "clerical": 15, "leak": 25, "kudzu": 40, "grid": 20, "flare": 10, "vendor": 5, "clog": 15, "visions": 10, "ion": 25 },
+ "calm": { "anomaly": 10, "relic": 10, "breaker": 10, "clerical": 15, "leak": 25, "kudzu": 40, "grid": 20, "flare": 10, "vendor": 5, "clog": 15, "visions": 10, "ion": 25, "slimes": 30, "snakes": 30, "spiders": 30, "clowns": 30 },
  "zombie": {
   "each": 10, "max": 6, "grace": [300, 450], "bitten": 120, "poison": 0.3, "crit": 10, "warn": 0.0166,
   "bite": { "Slash": 13, "Piercing": 7, "Structural": 10 }, "range": 1.2, "heal": 2, "speed": 0.7, "pry": 2,
