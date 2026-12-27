@@ -1,29 +1,26 @@
 # Next
 
-Milestones 1 to 5 are finished in emulated phones. None has been tried on a **physical phone** or a **public host**.
+Milestones 1 to 6 are finished in emulated phones. None has been tried on a **physical phone** or a **public host**.
 
 Hosting must stay free: keep the server inside a tenth of a processor and 512 MB (`tests/e2e/load.mjs`).
 
-## Left out of milestone 5
-- Thermoelectric generator, singularity and Tesla engines. Building solar panels and engines by hand.
-- Exosuits. Cyborg modules, cell swapping and brains from people.
-- 113 of 159 traitor listings (`content/generated/uplink.json`, `missing`). Bots do not buy the newest five: hypopen, nocturine, chemistry kit, Antimov board, binary key.
-- Bots do not repair hacked doors, close open wire panels or rebuild destroyed machines.
+## Milestone 7, "Polish and balance"
+1. **Too many people die.** Over 12 traitor shifts with 24 crew, 1 to 22 died in each, about 13 on average. The space dragon (11 to 20 in a round), the rat king and packs from the vents do most of it. The crew need better defence: arming together, holding doors, treating each other.
+2. **Traitors finish every order in about 26% of cases** (24 of 91 over three batches, seeds 41 to 52). The target is 30 to 55%. Milestone 5 had 37.5%, before the new threats. Most who fail did the job and then died before the shuttle, so item 1 comes first.
+3. **One-sided kinds of shift.** In 70 bot-only shifts nobody beat zombies or an outbreak (7 of 7 lost), operatives won all 6, the growth won 2 of 2 before it was weakened (now about 6 of 8). The cult and hostile cyborgs won none of 4, the lone operative none of 2.
+4. **200 shifts of each kind**, as the plan asks. Only 70 in all have been run: 28 kinds, two to six each, no crashes. Use `node tests/modes.ts <threat> <rounds>`.
+5. The heretic has never been seen to finish, and the thief seldom does.
+
+## Left out so far
+- Exosuits, thermoelectric generator, singularity and Tesla engines. Cyborg modules, cell swapping and brains from people.
+- 89 of 159 traitor listings (`content/generated/uplink.json`, `missing`). Bots buy only about a dozen.
+- Bots do not repair hacked doors, close wire panels, rebuild destroyed machines, brew the zombie cure or use the morgue.
 - The rest is in `PARITY.md`, row by row.
 
-## Milestone 6, "Full threat list"
-Built: the director, zombies, revolution, creatures and ghost roles, operatives with the bomb.
-1. Wizard, thief, changeling, hostile cyborgs, the mid-round visitors, and rounds led by the AI.
-2. Smoke that blocks sight, then smoke grenades; the remaining shop items with their threats.
-3. Locker, clerical and greytide events.
-
-## Known weak spots in the round
-- Traitors finished every objective in 9 of 24 cases (37.5%) over bot-only shifts with seeds 41 to 52. The target is 30 to 55%.
-- In those twelve shifts 59 of about 290 crew died. Seeds 48, 50 and 51 lost 8, 9 and 13; most of the rest lost six or fewer. 12 anomalies went off and the crystal exploded twice.
-- On seed 48 ten people missed the shuttle, most of them because the dock fell to about a quarter of normal pressure.
-- `tests/e2e/run.mjs` fails now and then, at a different step each time. Cause not found; it may be the test or a lost tap.
-- Clowns are still slipped on a great deal.
-- Measure with `LOUD=1 node tests/round.ts 1 <seed> classic 140`; see every role on screen with `tests/e2e/stage.ts`; look for crashes with `node tests/fuzz.ts <seed> <steps>`.
+## Testing notes
+- `LOUD=1 node tests/round.ts 1 <seed> classic 140` shows one shift; `tests/e2e/stage.ts` shows every role on screen; `node tests/fuzz.ts <seed> <steps>` looks for crashes.
+- `tests/e2e/fight.mjs` runs six simulated phones at once and can fail on a slow machine. Give it one size: `node tests/e2e/fight.mjs 390x844`.
+- One shift with 12 moving players and 24 bots used 6.4 s of processor in about 65 s on the build machine: right at the free limit of a tenth. It has not been measured again inside a container held to that limit.
 
 ## Known weak spots in the crew
 - Command staff still spend a good part of a quiet shift at their desks. Lending books and counselling fail about half the time because people walk off.

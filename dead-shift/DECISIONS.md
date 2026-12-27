@@ -119,3 +119,5 @@
 | Power sink fills three times as fast as SS14's per watt | This station makes about 150 kW. At SS14's rate it would take half an hour; now it takes ten minutes |
 | Scrambled DNA changes the face, not the ID | The same as a stolen shape: the card is what gives you away |
 | Creatures count as a pack the crew stands up to, and the director waits for each event's earliest minute | SS14's own minimum of 20 minutes was being skipped, and bots ran from four snakes one at a time until everybody was dead |
+| Crew shut in a room their card does not open ask the AI for the door, then break a window | The escape implant can land a traitor in a locked department, where they used to stand until the shift ended |
+| Traitors hide bodies, die by their own bomb when ordered to die, and keep out of danger once done | Medics revived victims up to five times; bombs were thrown away. Behaviour only, no item numbers changed |

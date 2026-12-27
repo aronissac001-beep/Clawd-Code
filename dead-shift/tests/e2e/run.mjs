@@ -31,7 +31,9 @@ async function pair(b, url, size, port) {
   await A.drag(await A.mid(`.grid .item[data-item="${item}"]`), await A.mid('.hand[data-hand="0"]'));
   say(await until(() => A.s((i) => window.deadshift.hud.inv.hands[0]?.id === Number(i), item)), 'dragging from bag to hand works');
   await A.page.locator('#sheet header .round').tap(); await sleep(500);
-  const at = await A.s((id) => window.deadshift.view.place(id), ids[1]); await A.tapAt(at[0], at[1]);
+  // An arm is a tile and a half long: step closer if the walk ended short.
+  let at = await A.s((id) => window.deadshift.view.place(id), ids[1]); for (let i = 0; i < 4; i++) { const me = await A.pos(); if (Math.hypot(at[0] - me[0], at[1] - me[1]) < 1.35) break; await A.walk(at[0] - 0.7, at[1]); at = await A.s((id) => window.deadshift.view.place(id), ids[1]); }
+  await A.tapAt(at[0], at[1]);
   say(await B.page.waitForSelector('#offer', { timeout: 5000 }).then(() => true, () => false), 'the offer shows on the other phone'); await snap(B, 'offer');
   await B.page.locator('#offer .main').tap();
   say(await until(() => B.s((i) => window.deadshift.hud.inv.hands.some((h) => h?.id === Number(i)), item)), 'the item changes hands');
@@ -42,8 +44,8 @@ async function pair(b, url, size, port) {
   // Pull the plug on B for longer than the ten seconds before a stand-in takes over.
   line.cut(); const t0 = Date.now();
   say(await until(() => B.s(() => !document.querySelector('#line').hidden), 9000), 'the lost connection is shown'); await snap(B, 'lost');
-  await sleep(Math.max(0, 17000 - (Date.now() - t0)));
   say(await A.s((id) => window.deadshift.st.things.has(id), ids[1]), 'the body stays on the station');
+  await sleep(Math.max(0, 17000 - (Date.now() - t0)));
   line.mend();
   say(await until(() => B.s(() => document.querySelector('#line').hidden && window.deadshift.st.things.size > 3), 9000), 'the phone gets back in by itself');
   say((await B.s(() => window.deadshift.st.me)) === ids[1], 'into the same body');

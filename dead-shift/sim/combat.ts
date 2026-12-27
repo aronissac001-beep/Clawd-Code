@@ -135,7 +135,7 @@ export function swing(w: World, a: Ent, ang: number): boolean {
 
 // ---- breaking things ------------------------------------------------------------
 export function hurtTile(w: World, k: number, d: Hurt, by?: Ent, tool?: Ent): number {
-  const id = w.wallId(k); if (!id) return 0;
+  const id = w.wallId(k); if (!id) return 0; if (!PROTOS[id]) return 0; // the edge of the map
   const def = PROTOS[id], hp = def.hp, x = (k % w.w) + 0.5, y = Math.floor(k / w.w) + 0.5, glass = /Window/.test(id);
   if (/Grille/.test(id) && by?.body && !tool && shock(w, by, k)) return 0;
   const n = sum(throughArmour(d, hp?.mod)); w.sound(glass ? 'glass_hit' : /Grille/.test(id) ? 'grille_hit' : 'metal_hit', x, y, 0.8, 11);

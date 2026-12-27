@@ -72,7 +72,7 @@ export function hack(w: World, a: Ent, t: Ent): boolean {
 export function wake(w: World, e: Ent) { const b = e.body!; b.chassis = b.job === 'StationAi' ? 'ai' : 'robot'; b.power = CELL; b.life.dmg = {}; if (b.chassis === 'ai') b.eye = { x: e.x, y: e.y }; else { b.fresh = true; dress(w, e, 'robot'); } }
 /** Chooses what kind of cyborg this is, once, and hands it the tools that come with it. */
 export function choose(w: World, e: Ent, kind: string, any = false): boolean {
-  const b = e.body!; if (!b.fresh || !CHASSIS[kind] || !isBorg(e) || (!any && CHASSIS[kind].foe)) return false; b.fresh = false; b.chassis = kind; const bag = w.get(b.slots.back); if (bag) { for (const h of b.hands) { const it = w.get(h); if (it?.fixed) w.remove(it); } w.remove(bag); } dress(w, e, kind); w.sound('machine_done', e.x, e.y, 0.6, 8); w.log(e.id, `became a ${CHASSIS[kind].name} cyborg`); return true;
+  const b = e.body!; if (!b.fresh || !Object.hasOwn(CHASSIS, kind) || !Array.isArray(CHASSIS[kind].kit) || !isBorg(e) || (!any && CHASSIS[kind].foe)) return false; b.fresh = false; b.chassis = kind; const bag = w.get(b.slots.back); if (bag) { for (const h of b.hands) { const it = w.get(h); if (it?.fixed) w.remove(it); } w.remove(bag); } dress(w, e, kind); w.sound('machine_done', e.x, e.y, 0.6, 8); w.log(e.id, `became a ${CHASSIS[kind].name} cyborg`); return true;
 }
 function dress(w: World, e: Ent, kind: string) { const bag = w.create('ClothingBackpackDuffel', e.x, e.y); bag.fixed = e.id; bag.label = 'built in'; w.put(bag, e, 'back'); restock(w, e); void kind; e.body!.invVer++; e.body!.lookVer++; }
 /** Puts back whatever has been used up or worn out. */
