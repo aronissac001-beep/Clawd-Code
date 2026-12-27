@@ -6,7 +6,7 @@
 //      (index.js missingParts empty), cityStyleKey falls back to human for an unknown people;
 //   2. palette unchanged: js/engine/art/palette.js is byte-identical to the committed HEAD.
 // Browser (the real page, ?debug=1):
-//   3. every style key draws pixels, every opaque pixel is a palette colour or the bake's ink;
+//   3. every style key draws pixels, every opaque pixel is a colour of the new look (lib/look-colours.mjs), none of the old palette;
 //   4. within each part the 10 peoples draw 10 different sprites (a style is visible);
 //   5. 0 errors (no console errors, no throw). Contact sheet: tools/out/render/citystyle-sheet.png (rows peoples, columns parts).
 // Exit 0 pass, 1 fail, 2 browser unavailable.
@@ -51,8 +51,8 @@ page.on('pageerror', (e) => errs.push(e.message.slice(0, 200)));
 await page.goto(srv.url + '?debug=1');
 await page.waitForTimeout(600);
 const res = await page.evaluate(async (keys) => {
-  const I = await import('/js/engine/art/index.js'), P = await import('/js/engine/art/palette.js'), K = await import('/js/engine/art/keys.js');
-  const pal = new Set(Object.values(P.PAL).map((c) => c.toLowerCase()));
+  const I = await import('/js/engine/art/index.js'), K = await import('/js/engine/art/keys.js');
+  const { offLook } = await import('/tools/lib/look-colours.mjs');
   const hex = (r, g, b) => '#' + [r, g, b].map((v) => v.toString(16).padStart(2, '0')).join('');
   const CW = 200, CH = 170, cols = 6;
   const sheet = document.createElement('canvas'); sheet.width = CW * cols; sheet.height = CH * Math.ceil(keys.length / cols);
@@ -69,7 +69,7 @@ const res = await page.evaluate(async (keys) => {
     for (let i = 0; i < d.length; i += 4) {
       if (d[i + 3] === 0) continue;
       n++; sig = (sig * 31 + d[i] + d[i + 1] * 3 + d[i + 2] * 7 + i) >>> 0;
-      if (d[i + 3] === 255) { const h = hex(d[i], d[i + 1], d[i + 2]); if (!pal.has(h)) { off++; if (offs.size < 4) offs.add(h); } }
+      if (d[i + 3] === 255) { const h = hex(d[i], d[i + 1], d[i + 2]); if (offLook(d[i], d[i + 1], d[i + 2])) { off++; if (offs.size < 4) offs.add(h); } }
     }
     out.push({ key, drew, err, n, off, offs: [...offs], sig });
     sg.drawImage(c, (k % cols) * CW, Math.floor(k / cols) * CH);
@@ -82,7 +82,7 @@ writeFileSync(join(OUT, 'citystyle-sheet.png'), Buffer.from(png.split(',')[1], '
 const empty = res.filter((r) => !r.drew || r.err || r.n < 40);
 add('every style key draws pixels (0 errors)', !empty.length, empty.length ? empty.map((r) => `${r.key}${r.err ? ' threw ' + r.err : ' n=' + r.n}`).join(', ') : `${res.length} keys, min ${Math.min(...res.map((r) => r.n))} px`);
 const offP = res.filter((r) => r.off);
-add('opaque pixels are palette colours', !offP.length, offP.length ? offP.map((r) => `${r.key} ${r.off} (${r.offs.join(' ')})`).join('; ') : 'all cells');
+add('opaque pixels are colours of the new look, none of the old palette', !offP.length, offP.length ? offP.map((r) => `${r.key} ${r.off} (${r.offs.join(' ')})`).join('; ') : 'all cells');
 const same = CS.STYLE_PART_IDS.map((part) => [part, new Set(res.filter((r) => r.key.endsWith('.' + part)).map((r) => r.sig)).size]);
 add('each part looks different for each people', same.every((x) => x[1] === 10), same.map((x) => `${x[0]} ${x[1]}/10`).join(', '));
 add('no console errors', !errs.length, errs.slice(0, 3).join(' | ') || 'none');

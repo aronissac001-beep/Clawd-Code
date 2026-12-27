@@ -387,7 +387,7 @@ export class EntityLayer {
   }
 
   drawBuilding(g, s, r, ctx) {
-    if (r.e.st === 'bp') { g.globalAlpha = 0.38; this.drawBuildingArt(g, s, r, ctx); g.globalAlpha = 1; return; }
+    if (r.e.st === 'bp') { g.globalAlpha = 0.5; this.drawBuildingArt(g, s, r, ctx); g.globalAlpha = 1; return; }
     this.drawBuildingArt(g, s, r, ctx);
     if (r.e.st === 'done') drawFurnTrim(g, s, r.e, r.w, r.h, T);   // v0.9 WSH: quality trims and a broken crack (WORKSHOP2 only)
   }

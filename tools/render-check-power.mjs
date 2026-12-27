@@ -8,7 +8,7 @@
 //   2. the turning frame: turnFrame gives only 0 and 1 (2 frames), both over a second, and always 0 when still (Reduce motion);
 //   3. palette unchanged: js/engine/art/palette.js is byte-identical to the committed HEAD.
 // Browser (the real page, ?debug=1):
-//   4. every Works key drawn into a cell has pixels, and every opaque pixel is a palette colour;
+//   4. every Works key drawn into a cell has pixels, and every opaque pixel is a colour of the new look (lib/look-colours.mjs), none of the old palette;
 //   5. each turning key's two baked frames differ, each still key's frames are the same sprite; the axle draws both ways;
 //   6. no console errors. Contact sheet: tools/out/render/power-sheet.png.
 // Exit 0 pass, 1 fail, 2 browser unavailable.
@@ -67,8 +67,8 @@ page.on('pageerror', (e) => errs.push(e.message.slice(0, 200)));
 await page.goto(srv.url + '?debug=1');
 await page.waitForTimeout(600);
 const res = await page.evaluate(async ({ keys, turn, itemKeys }) => {
-  const I = await import('/js/engine/art/index.js'), P = await import('/js/engine/art/palette.js');
-  const pal = new Set(Object.values(P.PAL).map((c) => c.toLowerCase()));
+  const I = await import('/js/engine/art/index.js');
+  const { offLook } = await import('/tools/lib/look-colours.mjs');
   const hex = (r, g, b) => '#' + [r, g, b].map((v) => v.toString(16).padStart(2, '0')).join('');
   const cells = [];
   for (const k of keys) { cells.push([k, { n: 0 }]); cells.push([k, { n: 1 }]); }
@@ -88,7 +88,7 @@ const res = await page.evaluate(async ({ keys, turn, itemKeys }) => {
     for (let i = 0; i < d.length; i += 4) {
       if (d[i + 3] === 0) continue;
       n++; sig = (sig * 31 + d[i] + d[i + 1] * 3 + d[i + 2] * 7 + i) >>> 0;
-      if (d[i + 3] === 255) { const h = hex(d[i], d[i + 1], d[i + 2]); if (!pal.has(h)) { off++; if (offs.size < 4) offs.add(h); } }
+      if (d[i + 3] === 255) { const h = hex(d[i], d[i + 1], d[i + 2]); if (offLook(d[i], d[i + 1], d[i + 2])) { off++; if (offs.size < 4) offs.add(h); } }
     }
     out.push({ key, o: JSON.stringify(o), drew, n, off, offs: [...offs], sig, turn: turn.includes(key) });
     sg.drawImage(c, (k % cols) * Cc, Math.floor(k / cols) * Cc);
@@ -102,7 +102,7 @@ const empty = res.filter((r) => !r.drew || r.n < 20);
 add('every Works key draws pixels', !empty.length, empty.length ? empty.map((r) => r.key + r.o).join(', ') : `${res.length} cells, min ${Math.min(...res.map((r) => r.n))} px`);
 // the lens lantern's live flame (FLAME_AT) is the shared flame sprite, already palette-checked; count only the baked art
 const offP = res.filter((r) => r.off && r.key !== 'struct.lenslantern');
-add('opaque pixels are palette colours', !offP.length, offP.length ? offP.map((r) => `${r.key} ${r.off} (${r.offs.join(' ')})`).join('; ') : 'all cells');
+add('opaque pixels are colours of the new look, none of the old palette', !offP.length, offP.length ? offP.map((r) => `${r.key} ${r.off} (${r.offs.join(' ')})`).join('; ') : 'all cells');
 const pairsOf = (pred) => { const m = new Map(); for (const r of res.filter(pred)) { const id = r.key + JSON.parse(r.o).rot; (m.get(id) || m.set(id, []).get(id)).push(r.sig); } return [...m]; };
 const tp = pairsOf((r) => r.turn), sp = pairsOf((r) => !r.turn && r.key.startsWith('struct.'));
 const tBad = tp.filter(([, s]) => s.length !== 2 || s[0] === s[1]).map(([k]) => k), sBad = sp.filter(([, s]) => s[0] !== s[1]).map(([k]) => k);

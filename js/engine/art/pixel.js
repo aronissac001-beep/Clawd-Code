@@ -37,10 +37,12 @@ export class Px {
     if (this.sw) { this.tint(level / 20, () => this.g.fillRect((x | 0) + this.ox, (y | 0) + this.oy, w | 0, h | 0)); return; }
     for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) if (dith(i + this.ox, j + this.oy, level)) this.g.fillRect(i + this.ox, j + this.oy, 1, 1);
   }
-  /** An even tint of strength k in place of a dither: full on what is painted, faint (under the outline's line) on bare ground. */
+  /** An even tint of strength k in place of a dither: full on what is painted, faint (under the outline's line) on bare ground
+   *  (none there when the painter keeps to what is painted itself: damage over a finished picture). */
   tint(k, fill) {
     const g = this.g, a0 = g.globalAlpha, op = g.globalCompositeOperation;
     g.globalAlpha = a0 * k; g.globalCompositeOperation = 'source-atop'; fill();
+    if (op === 'source-atop') { g.globalAlpha = a0; return; }
     g.globalAlpha = a0 * Math.min(k, 0.3); g.globalCompositeOperation = 'destination-over'; fill();
     g.globalAlpha = a0; g.globalCompositeOperation = op;
   }

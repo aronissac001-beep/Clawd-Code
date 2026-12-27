@@ -67,7 +67,7 @@ const PLAIN = /^(slp|selring|part|mark|zone|ghost|stripes|pv|edgemark|pip|raidhu
 /** The sprites the rule leaves as they are painted: people (numeric keys), order marks, zones, live effects. */
 export const plainKey = (key) => typeof key === 'number' || PLAIN.test(key);
 
-const LIT = [255, 236, 180], DIM = [44, 16, 58];
+export const LIT = [255, 236, 180], DIM = [44, 16, 58];
 const near = (d, i, j) => Math.abs(d[i] - d[j]) < 62 && Math.abs(d[i + 1] - d[j + 1]) < 62 && Math.abs(d[i + 2] - d[j + 2]) < 62;
 /** The last pass of a bake (canvas px w x h): specks, edge light, outline. skip(x, y) keeps the outline off chosen pixels. */
 export function finish(g, w, h, ink, skip = null) {
