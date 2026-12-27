@@ -1189,7 +1189,7 @@ async function runCards(vp, want) {
     }
     await text(130); await screen('settings-130'); await text(100);
     flow('S1', 'Settings: six groups, a jump strip, every switch toggles in one tap',
-      ss.open && ss.crumb === 'Menu / Settings' && JSON.stringify(groups) === JSON.stringify(['display', 'play', 'threats', 'sound', 'storage', 'access']) && jump >= 0 && jump <= 120 && ok1 === keys.length - skipped.length && ok1 > 0,
+      ss.open && ss.crumb === 'Menu / Settings' && JSON.stringify(groups) === JSON.stringify(['display', 'play', 'threats', 'sound', 'storage']) && jump >= 0 && jump <= 120 && ok1 === keys.length - skipped.length && ok1 > 0,
       `"${ss.crumb}" at ${ss.detent}; groups ${groups.join(', ')}; jump to Sound puts it ${jump} pt under the sheet top; ${ok1}/${keys.length - skipped.length} switches toggle in one tap${skipped.length ? ` (${skipped.join(', ')}: Home Screen app only, explained on tap)` : ''}${bad.length ? '; failed: ' + bad.join(', ') : ''}`);
   }
   return done();

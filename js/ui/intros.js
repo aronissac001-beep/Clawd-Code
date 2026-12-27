@@ -86,7 +86,7 @@ export const INTROS = Object.freeze([
     how: $t('tree.studyIntro'),
     when: (s) => done(s, 'study'), go: { label: $t('intros.research'), colony: $t('intros.research') } },
   { id: 'rooms', title: $t('intros.rooms'),
-    how: 'Walls, a door and a roof make a room. What is inside sets its role (bedroom, dining hall, workshop); wealth, beauty, space and light set its tier. Fine rooms lift the mood.',
+    how: 'Walls, a door and a roof make a room. What is inside says what it is for; wealth, beauty, space and light make it fine. Fine rooms lift the mood.',
     when: (s) => dayOf(s.tick) >= 4 && s.bld.some((b) => b && (b.def === 'bed' || b.def === 'table') && b.st === 'done'), go: { label: $t('intros.build'), panel: 'build' } },
   { id: 'trader', title: $t('intros.aTraderIsHere'),
     how: $t('intros.aCaravanStaysOne'),

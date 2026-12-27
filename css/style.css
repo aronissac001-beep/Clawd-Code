@@ -375,7 +375,7 @@ body.land .ec-speed-host { order: 2; }
 body.land .ec-tabs, body.land .ec-toolbar { flex-direction: column; order: 1; }
 body.land .ec-tab { flex: 1 1 0; min-height: 44px; min-width: 0; width: 56px; }
 body.land .ec-toolbar { justify-content: flex-end; gap: 4px; padding-bottom: 4px; min-height: 0; }
-body.land .ec-tchip, body.land .ec-tdone { min-width: 0; width: 56px; padding: 0; border-radius: 12px; font-size: var(--fs-1); }
+body.land .ec-tdone { min-width: 0; width: 56px; padding: 0; border-radius: 12px; font-size: var(--fs-1); }
 body.land .ec-toolbar .ec-ibtn { margin: 0 6px; }
 body.land .ec-peek, body.land .ec-panel, body.land .ec-sheet {
   left: auto; right: calc(var(--sa-r) + var(--side)); width: var(--panelw); top: calc(var(--sa-t) + var(--top)); bottom: var(--sa-b);
@@ -415,10 +415,10 @@ body.land .ec-best { grid-column: 1; justify-self: center; }
 .ec-tchip .ic { width: 20px; height: 20px; }
 .ec-tchip-l { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ec-tchip:disabled { opacity: 0.4; }
-.ec-tchips.tight .ec-tchip { min-width: 52px; padding: 0 6px; }
-.ec-tchips.tight .ec-tchip span + .ec-tchip-l { display: none; }
-.ec-tchips.tighter { gap: 3px; }
-.ec-tchips.tighter .ec-tchip { min-width: 44px; width: 44px; padding: 0; }
+.ec-tchips.tight .ec-tchip, body.land .ec-tchip { flex-direction: column; gap: 1px; min-width: 44px; padding: 0 4px; border-radius: 12px; font-size: var(--fs-1); line-height: 1.1; }
+.ec-tchips.tight .ec-tchip .ic, body.land .ec-tchip .ic { width: 18px; height: 18px; }
+.ec-tchips.tighter { gap: 2px; }
+.ec-tchips.tighter .ec-tchip { padding: 0 2px; }
 .ec-toolbar.tighter { gap: 4px; }
 .ec-toolbar.tighter .ec-tdone { min-width: 60px; padding: 0 8px; }
 .ec-tdone { flex: none; }
@@ -428,8 +428,8 @@ body.land .ec-tchips { flex-direction: column; overflow-x: hidden; overflow-y: a
 body.land .ec-tchips > :first-child { margin-top: auto; }
 body.land .ec-tchips > * { flex: none; }
 @media (max-height: 350px) { body.land .ec-tchips { gap: 1px; } body.land .ec-toolbar { gap: 2px; padding-bottom: 0; } body.land .ec-speed-host, body.land .ec-speed { height: 50px; } }
-body.land .ec-tchip { width: 52px; min-width: 0; max-width: 52px; padding: 0 2px; }
-body.land .ec-tchip .ic + .ec-tchip-l { display: none; }
+body.land .ec-tchip { width: 56px; min-width: 0; max-width: 56px; padding: 0; letter-spacing: -0.02em; }
+body.land .ec-tchip-l { max-width: 100%; }
 
 /* long-press menu */
 .ec-ctx-scrim { position: fixed; inset: 0; z-index: 38; background: rgba(10, 8, 12, 0.2); }
@@ -507,8 +507,6 @@ body.land .ec-skill { grid-template-columns: minmax(calc(90px * var(--ts)), 1.2f
 body.land .ec-grid { grid-template-columns: 1fr 1fr; }
 .ec-card { min-width: 0; }
 body.land.has-peek .ec-hint, body.land.has-panel .ec-hint { left: calc(var(--sa-l) + (100% - var(--sa-l) - var(--sa-r) - var(--side) - var(--panelw)) / 2); }
-body.land .ec-tchip .ec-tchip-l { display: none; }
-body.land .ec-tchip .ic { width: 24px; height: 24px; }
 /* AJ 1a polish: the tool hint sizes to its text (not to half the screen) and clamps cleanly at 3
    lines (vertical padding as a transparent border, so a 4th line never peeks into it) */
 .ec-hint { width: max-content; -webkit-line-clamp: 3; padding: 0 14px; border: 7px solid transparent; border-left-width: 0; border-right-width: 0; box-shadow: 0 0 0 1px var(--line); }
@@ -965,6 +963,8 @@ body.has-levels.land .ec-guide { max-height: calc(100% - var(--sa-t) - var(--top
    844 x 335 world with no scroll (the depth card scrolled its buttons below the fold) */
 body.land .ec-intro { width: min(540px, calc(100% - var(--sa-l) - var(--sa-r) - var(--side) - 200px)); display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 10px; align-items: start; }
 body.land .ec-intro .ec-guide-head { grid-column: 1 / -1; }
+body.land .ec-intro:not(.ec-deck) { padding-top: 8px; }
+body.land .ec-intro:not(.ec-deck) .ec-guide-head { display: none; }   /* Got it closes it: a low card leaves the map in view */
 body.land .ec-intro .ec-guide-t { grid-column: 1; grid-row: 2; }
 body.land .ec-intro .ec-guide-how { grid-column: 1; grid-row: 3; }
 body.land .ec-intro .ec-intro-row { grid-column: 2; grid-row: 2 / span 2; flex-direction: column; flex-wrap: nowrap; margin-right: 6px; }
@@ -1342,7 +1342,7 @@ body.land .ec-lv-capsule { align-items: flex-start; }
 /* Settings: a sticky jump strip, group heads, pixel-art switches (44 x 28 inside 52 pt rows) */
 .ec-setjump-bar { position: sticky; top: 0; z-index: 2; padding-top: 4px; background: var(--surface); box-shadow: 0 -8px 0 var(--surface), 0 2px 0 rgba(0, 0, 0, 0.35); }
 body .ec-strip.ec-setjump { display: flex; flex-wrap: nowrap; overflow-x: auto; margin: 0; background: var(--surface-2); }
-body .ec-setjump .ec-strip-tab { flex: none; min-width: 0; padding: 0 12px; color: var(--text); }
+body .ec-setjump .ec-strip-tab { flex: 1 0 auto; min-width: 0; padding: 0 8px; color: var(--text); }
 .ec-setgroup { scroll-margin-top: 60px; }
 .ec-row.ec-swrow { min-height: 52px; padding: 4px; }
 .ec-swrow .ec-row-n { flex: 1; }

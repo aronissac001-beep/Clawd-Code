@@ -1,5 +1,5 @@
 // Settings and Storage (owner I; W1.4, EMBERCROWN-WORLD.md 8.7, 11 item 12; A request W1.4a: the Storage UI moves
-// out of js/main.js). Every setting of A's save/settings.js, grouped Display, Play, Sound, Storage, Accessibility,
+// out of js/main.js). Every setting of A's save/settings.js, grouped Display, Play, Sound, Storage,
 // with a jump strip that scrolls to each group. Yes/no settings are pixel-art switches (a 44 x 28 pt switch inside a
 // 44 pt row; the whole row is the target, one tap toggles). Values live in A's settings (readSettings /
 // writeSettings, applied to <html> as data-ec-*). Backup reminders can be turned off only in the Home Screen app.
@@ -23,15 +23,14 @@ import { ux2On, hintsRow } from './explain.js';   // v0.9.7 UX
 import { rebuildOn } from '../game/work/rebuild.js';   // v0.9.8
 
 export const SETTING_GROUPS = Object.freeze([
-  ['display', ['textSize', 'reduceMotion', 'batterySaver', 'colourSafe']],
-  ['play', ['autoPauseImminent', 'autoPauseLetter', 'autoPauseDowned']],
+  ['display', ['textSize', 'reduceMotion', 'batterySaver', 'colourSafe', 'leftHanded']],
+  ['play', ['autoPauseImminent', 'autoPauseLetter', 'autoPauseDowned', 'twoFingerPause']],
   ['sound', ['sound', 'effectsVolume', 'musicLevel', 'musicVolume']],   // v0.8 SND: Volume stays as the old fallback
   ['storage', ['backupPrompt']],
-  ['access', ['leftHanded', 'twoFingerPause']],
 ]);
 
 // t-keys: mx.setd.*
-const SET_IC = { display: 'eye', play: 'play', threats: 'shield', sound: 'sound', storage: 'export', access: 'pop' };
+const SET_IC = { display: 'eye', play: 'play', threats: 'shield', sound: 'sound', storage: 'export' };
 /** The groups on show: Threats (C1.7) after Play when the caller fills it (o.threats). */
 const groupsOf = (o) => (o.threats ? [SETTING_GROUPS[0], SETTING_GROUPS[1], ['threats', []], ...SETTING_GROUPS.slice(2)] : SETTING_GROUPS);
 
