@@ -76,7 +76,7 @@ export const WHATSNEW_TEXT = Object.freeze({
     fields81: { title: 'Crops by season', how: 'Fields under the sky are sown only in their crop\'s seasons. Harvests tire the soil: spread fertiliser from the compost heap. Fields near water yield more. Five new crops.' },
     animals81: { title: 'Pets and work animals', how: 'Open a tame animal to give it a role: a pet for one of your people, a guard dog, a pack mule for a hauler or a plough ox for a field. Each pen can stop breeding or cap its numbers.' },
     // ---- v0.8 W3-SHIP: v0.8.2, its own four-card set after v0.8.1
-    plans82: { title: 'Defence plans', how: 'Military > Plans: put each squad on a station and raise the alert with one tap, or let it rise when a raid is sighted. Ranged squads keep ammunition; Fine barracks train faster.' },
+    plans82: { title: 'Defence plans', how: 'People > Squads > Plans: put each squad on a station and raise the alert with one tap, or let it rise when a raid is sighted. Ranged squads keep ammunition; Fine barracks train faster.' },
     war82: { title: 'War animals', how: 'Build a kennel and give a tame dog or wolf to a squad. Once trained, it follows the squad leader into battle and bites foes nearby.' },
     demands82: { title: 'Nobles\' demands', how: 'After the first year your Lord and Thane may demand a room or a fine item, with a reason and a deadline. Offices > Demands shows them; meet them for renown.' },
     moods82: { title: 'Strange moods', how: 'An inspired, grieving or grim crafter claims a workshop, fetches what they need and makes a Legendary artifact with its own story. Tap their mood line for the checklist.' },

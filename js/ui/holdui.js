@@ -320,7 +320,7 @@ function stockTab(el, ctx) {
   }
   // v0.9.8 ORE: the Minerals list (every known deposit, Go to and Mine all)
   { let n = 0; try { n = knownDeposits(ctx.s).length; } catch (_) { n = 0; }
-    el.append(irow({ act: 'stock-minerals', ic: 'pick', title: t('ore.min.row'), sub: t('ore.min.rowSub', { n }), fn: () => { ctx.closeSheet(); openMinerals(ctx); } })); }
+    el.append(irow({ act: 'stock-minerals', ic: 'pick', title: t('ore.min.row'), sub: t('ore.min.rowSub', { n }), fn: () => openMinerals(ctx, { push: true }) })); }
   const tot = new Map(), stored = new Map();
   for (const it of s.items) {
     if (!it || it.f) continue;

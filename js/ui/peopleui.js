@@ -2,7 +2,7 @@
 // merged (each colonist with the job line, the top skills and the role chips), filtered by All, Soldiers,
 // Children, Visitors and Animals. Views (the sheet's tab strip): List, Grid (the work priorities) and Schedule.
 // Military is a section: the alert switch is pinned at the top of the List and "Squads" pushes the squad
-// screen inside the sheet ("People / Military"); a colonist's ">" pushes the colonist on the Skills tab. Never a
+// screen inside the sheet ("People / Squads"); a colonist's ">" pushes the colonist on the Skills tab. Never a
 // second sheet (G21). Read-only views of state; every change is a command (C3).
 //   openPeople(ctx, { view, filter, military })   open the sheet (view: 'List' | 'Grid' | 'Schedule')
 //   workTab(el, ctx, ui), scheduleTab(el, ctx), scheduleEditor(ctx, c), gridView(el, ctx, ui)
@@ -67,9 +67,9 @@ export function openPeople(ctx, { view = null, filter = null, military = false }
   }, { tabs: PEOPLE_VIEWS, tab: mem.view, crumb: () => t('people.title'), intro: { key: 'people', text: t('people.intro') } });
   if (military) openMilitary(ctx);
 }
-/** The squad screen inside the People sheet ("People / Military"). */
+/** The squad screen inside the People sheet ("People / Squads"). */
 export function openMilitary(ctx) {
-  ctx.openSheet(t('people.military'), (el) => militaryTab(el, ctx), { push: true });
+  ctx.openSheet(t('people.squads'), (el) => militaryTab(el, ctx), { push: true });
 }
 
 // ---- List: the pinned Military row, the filters, the roster ----------------------------------------------

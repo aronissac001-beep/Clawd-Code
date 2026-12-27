@@ -330,7 +330,7 @@ function peekBody(ctx, sel) {
     if (!it) return null;
     const mix = mixItemName(it.k, it.m), ith = (mix && mixThumb(it.k, it.m, 32)) || itemThumb(def('item', it.k), 36, it.m);   // v0.10.3 AUI
     const head = h('div.ec-peek-head', null, ith ? h('span.ec-peek-ic.ec-peek-art', null, ith) : h('span.ec-peek-ic', { html: icon(it.k === 'wood' ? 'wood' : it.k === 'stone' || it.k === 'block' ? 'stone' : 'crate') }),
-      h('div.ec-peek-txt', null, h('div.ec-peek-name' + (mix ? '.ec-alch-name' : ''), null, h('b', { text: mix ? `${mix} x${it.n}` : `${it.m && def('material', it.m) ? MAT(it.m) + ' ' : ''}${ITEM(it.k).toLowerCase()} x${it.n}`.replace(/^./, (x) => x.toUpperCase()) })),
+      h('div.ec-peek-txt', null, h('div.ec-peek-name' + (mix ? '.ec-alch-name' : ''), null, h('b', { text: mix ? `${mix} x${it.n}` : `${it.m && def('material', it.m) && MAT(it.m).toLowerCase() !== ITEM(it.k).toLowerCase() ? MAT(it.m) + ' ' : ''}${ITEM(it.k).toLowerCase()} x${it.n}`.replace(/^./, (x) => x.toUpperCase()) })),
         h('div.ec-peek-sub', { text: `${it.f ? $t('peek.forbidden') : inStockpile(s, idx(it.x, it.y, it.z | 0)) ? $t('peek.inAStockpile') : $t('peek.onTheGround')}${it.q !== 1 && def('item', it.k) && (def('item', it.k).tags || []).includes('unique') ? ' · ' + QUALITY[it.q] : ''}` })));
     return { head, acts: [
       [it.f ? $t('peek.allow') : $t('peek.forbid'), () => ctx.send({ t: 'forbid', ids: [it.id], on: !it.f }, it.f ? $t('peek.allowed') : $t('peek.forbiddenNobodyTouchesIt')), 'forbid'],
