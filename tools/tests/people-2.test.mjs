@@ -177,7 +177,7 @@ test('Ember-touched: a met demand produces a named artifact, a level and "Made a
   assert.equal(c.sk[SKILL_IDS.indexOf('smithing')][0], lvl0 + 1, 'the skill gained a level');
   assert.ok(mood.hasThought(c, 'ember_made'));
   assert.equal(s.colony.ember, null);
-  assert.ok(s.chron.some((e) => e[2] === 'chron_artifact'));
+  assert.equal(s.chron.filter((e) => e[3] && e[3].item === art.name).length, 1, 'the Chronicle says it once');
 });
 test('Ember-touched: an unmet demand leads to a major break at the deadline', () => {
   const { s, c } = emberColony();

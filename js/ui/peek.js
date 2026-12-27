@@ -15,7 +15,7 @@ import { w10PeekSub } from './w10ui.js';   // v0.9.7 W10-SHIP
 import { h, icon, onTap } from './kit.js';
 import { defThumb, itemThumb } from './thumbs.js';
 import { t, t as $t } from './strings.js';
-import { W, PLANE, TER, TER_NAMES, TER_MINEABLE, DESIG, idx } from '../game/core/grid.js';
+import { W, PLANE, TER, TER_FLOOR, TER_NAMES, TER_MINEABLE, DESIG, idx } from '../game/core/grid.js';
 import { def, all, structDef, hasFlag } from '../game/core/content.js';
 import { FIX, WORK_IDS } from '../game/core/schema.js';
 import { isTreeCode } from '../game/world/defs.js';
@@ -36,6 +36,7 @@ import { stairDirs } from '../game/tools/levels.js';
 import { removeTarget } from '../game/world/vertical.js';
 import { vdigAt, VD } from '../game/work/vdig.js';
 import { levelName } from './levels.js';
+import { waterAt } from '../game/world/fluids2.js';
 import { tavPeek } from './tavernui.js';
 import { linkActs, mechLine } from './linkui.js';
 import { mechPeek, isMachineDef } from './mechui.js';   // v0.10.1 MUI
@@ -106,9 +107,15 @@ export function shutWord(s, b) {
   const name = r.who[0].name.split(' ')[0];
   return r.who.length === 1 ? $t('safe.wouldShut', { name }) : $t('safe.wouldShutMany', { name, n: r.who.length - 1 });
 }
+/** A planned piece nobody can get to: its tile is under water too deep to stand in (4 of 7), and so is every floor beside it. */
+function drowned(s, b) {
+  const i = idx(b.x, b.y) + (b.z | 0) * PLANE, deep = (j) => waterAt(s, j).depth >= 4;
+  return deep(i) && [1, -1, W, -W].every((d) => deep(i + d) || !TER_FLOOR[s.L.terrain[i + d]]);
+}
 /** Building status line: blueprint needs, frame, deconstruct mark, or the current bill. */
 export function buildingStatus(s, b) {
   if (b.st === 'bp' || b.st === 'frame') {
+    if (drowned(s, b)) return $t('peek.drowned');
     const need = b.need || {};
     // v0.9.6: what is left by need key (got is kept by kind: 'ingot:iron' counts the ingots delivered, construct.js gotFor)
     const open = Object.keys(need).sort().filter((k) => remaining(b, k) > 0);

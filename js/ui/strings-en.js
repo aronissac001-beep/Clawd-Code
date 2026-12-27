@@ -1514,6 +1514,7 @@ export const EN = Object.freeze({
   'peek.legendary': 'Legendary',
   'peek.wooden': 'Wooden',
   'peek.beingBuilt': 'Being built',
+  'peek.drowned': 'Flooded: drain it to build',
   'peek.blueprintReadyToBuild': 'Blueprint: ready to build',
   'peek.blueprintNeeds': 'Blueprint: needs {v1}{v2}',
   'peek.markedToTakeDown': 'Marked to take down',

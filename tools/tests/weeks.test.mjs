@@ -66,6 +66,7 @@ test('a Chronicle line reads as a sentence whatever the kind is', () => {
   const line = (id, a) => chronLine([0, 'x', id, a]);
   assert.equal(line('chron_born', { kind: 'Goat' }), 'A goat was born in the pens.');
   assert.equal(line('chron_tamed', { tamer: 'Hal', kind: 'ice_hare' }), 'Hal tamed an ice hare.');
+  assert.match(line('chron_visitor', { name: 'Tobin', kind: 'pilgrim of the Ostholt League', entry: 'by the vale road' }), /Ostholt League/);
 });
 
 test('a herd comes in on open ground, never in deep water or the air, and leaves the land again', () => {
