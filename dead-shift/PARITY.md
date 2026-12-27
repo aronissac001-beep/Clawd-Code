@@ -7,7 +7,7 @@ What exists compared with Space Station 14. **Done** means finished for its scop
 | Walking and running | done | `mob` movement speed | No acceleration (see DECISIONS) |
 | Airlocks, access, opening and closing | partial | `Entities/Structures/Doors`, `Wires` | Bolts, wires, welding, crushing with the safety off, prying, forcing by hand. No emergency access or per-door timers from a console |
 | Hands, bag grid, belt, pockets, clothing | partial | `Item`, `Storage`, `Clothing` | Items cannot be rotated in the grid |
-| Picking up, dropping, throwing | partial | `ThrowingSystem` | Thrown things do no damage |
+| Picking up, dropping, throwing | partial | `ThrowingSystem` | Thrown weapons do SS14's damage but never stay stuck in anybody |
 | Handing items over | done | `Offer` | Shown as a card to accept or refuse |
 | Lockers and crates, hiding inside | partial | `EntityStorage` | No locks beyond ID access, no welding. Contents are laid out in rows, not a heap, so a finger can choose |
 | Pulling | partial | `PullingSystem` | No grab stages |
@@ -65,7 +65,7 @@ What exists compared with Space Station 14. **Done** means finished for its scop
 | Traitor shop | partial | `uplink_catalog` | 70 of 159 listings; `content/generated/uplink.json` names the rest. Bots buy only a dozen of them |
 | Evidence | partial | `Forensics` | Prints, fibres, blood on clothes and floors, scanner, pad. No DNA, camera footage or door logs |
 | Security | partial | `Cuffs`, `CriminalRecords` | Cuffs, searching, records, cell timers on the doors. No armoury sign-out or trials |
-| Accidents | partial | `events.yml` weights, delays and minimum crew | Meteors, gas leaks, solar flares, power faults, vent clogs, clerical errors, haywire machines, hallucinations. Ion storms, kudzu and anomalies too. No vermin or immovable rod |
+| Accidents | partial | `events.yml` weights, delays and minimum crew | Meteors, gas leaks, solar flares, power faults, vent clogs, clerical errors, haywire machines, hallucinations. Ion storms, kudzu and anomalies too. Vermin and vent hordes too. No immovable rod |
 | Explosions | partial | `ExplosionSystem` | Damage by distance, holes in the deck, broken walls. Emagged doors stay open to anyone |
 | Morgue and crematorium | done | `Morgue`, `Crematorium` | The drawer light does not say whether anyone is still in there. The crew do not use either |
 | Ghosts | partial | own layout | Watch anybody, talk to the dead, return as new crew, or take over a cyborg, an animal that can think, a rat, the rat king, a space dragon or the growth. First come, first served, where SS14 holds a raffle. No haunting |

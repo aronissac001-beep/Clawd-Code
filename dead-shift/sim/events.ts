@@ -26,6 +26,8 @@ export interface Events { next: number; rocks: number; running: Running[]; last:
 const L = rules.large;
 export const newEvents = (r: Rng, scale: number): Events => ({ next: (L.eventFirst + r.range(0, L.eventFirstMore)) * scale, rocks: (L.rockFirst + r.range(0, L.eventFirstMore)) * scale, running: [], last: new Map(), scale, happened: [] });
 export const EVENT_IDS = ALL.map((e) => e.id);
+/** The minute before which it never happens, whoever asks for it. */
+export const earliest = (id: string) => ALL.find((e) => e.id === id)?.from ?? 0;
 export const VISIONS = data.visions;
 
 export function eventTick(w: World, r: Round) {

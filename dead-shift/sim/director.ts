@@ -11,7 +11,7 @@ import { muster } from './ops.ts';
 import { floorIn, outside, spawnBeast } from './beasts.ts';
 import { LEVELS } from './office.ts';
 import data from '../content/ours/threats.json' with { type: 'json' };
-import { EVENT_IDS, startEvent } from './events.ts';
+import { EVENT_IDS, earliest, startEvent } from './events.ts';
 import { IS_DEAD } from './life.ts';
 import { infect } from './zombie.ts';
 import { enlist } from './revolt.ts';
@@ -36,7 +36,7 @@ export function direct(r: Round) {
   if (r.ship === 'docked' || r.ship === 'flight' || (r.ship === 'called' && !r.canRecall)) return; // too late to be worth starting anything
   const n = crewOf(r), may = data.mid.filter((m) => m.cost <= d.money && n >= m.crew && now >= m.from * 60 * r.scale && !d.used.has(m.id)); if (!may.length || d.force === 'calm') return;
   const m = r.rng.weighted(may, (q) => q.weight);
-  if (m.id === 'calm') { const list = Object.entries(data.calm).filter(([id, c]) => c <= d.money && EVENT_IDS.includes(id) && !r.events.running.some((q) => q.def.id === id)); if (!list.length) return; const [id, cost] = r.rng.pick(list); if (startEvent(r.w, r, id)) d.money -= cost; return; }
+  if (m.id === 'calm') { const list = Object.entries(data.calm).filter(([id, c]) => c <= d.money && EVENT_IDS.includes(id) && now >= earliest(id) * 60 * r.scale && !r.events.running.some((q) => q.def.id === id)); if (!list.length) return; const [id, cost] = r.rng.pick(list); if (startEvent(r.w, r, id)) d.money -= cost; return; }
   if (begin(r, m.id)) { d.money -= m.cost; d.used.add(m.id); }
 }
 /** What kind of shift this will be. The crew has to be large enough, and the budget has to stretch to it. */
