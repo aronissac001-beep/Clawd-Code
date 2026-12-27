@@ -4,11 +4,11 @@
 // text call per frame. Floating numbers come from the 5 x 7 glyphs of the same sheet.
 //
 // Frames are grids of levels: 0 clear, 1 shade, 2 body, 3 light (lit from the top left), 4 ink (the
-// outline, always PAL.ink). Fading is baked as Bayer dither density (the "alphas"), not globalAlpha.
+// outline, always PAL.ink). Fading is baked into the frame as an even alpha: no dither, no globalAlpha at draw time.
 // A tint is three palette colours [shade, body, light]; any colour asked for snaps to the palette.
 //
 // Pure (node tests and tools):
-//   fxLayout()           (built once, on first call) { frames: [{ name, w, h, ax, ay, px: Uint8Array }], rects: Int16Array(n * 6)
+//   fxLayout()           (built once, on first call) { frames: [{ name, w, h, ax, ay, px: Uint8Array, al }], rects: Int16Array(n * 6)
 //                        [sx, sy, w, h, ax, ay] native px, index: { frame name: i }, sw, sh }
 //   fxTint(color)        tint id (a small int, cached) of a RAMP name, a PAL name or any '#rgb' / '#rrggbb'
 //   tintColours(id)      [shade, body, light] palette hexes of a tint
@@ -22,30 +22,28 @@
 // Sky frames (W5.4; EMBERCROWN-WORLD.md 6.5), pure level grids that js/engine/render/weather.js bakes once
 // per colour set with bakeLevels (levels 1-3 map to the colours given; 0 is clear):
 //   noiseField(w, h, cell, seed)     tileable two-octave value noise (Uint8Array 0-255): cloud shadows, fog
-//   cloudSheet(field, w, h, cover)   shadow mask (1) over about `cover` of the tile, Bayer 4 at the edges
-//   fogSheet(field, w, h, density)   mist (1) and bone (2) sheet, density 0-2
+//   cloudSheet(field, w, h, cover)   shadow over about `cover` of the tile, in three steps (1 its rim .. 3 its middle)
+//   fogSheet(field, w, h, density)   banks of mist in three steps (1 thin .. 3 thick), density 0-2
 //   rainSheet(slant, heavy, snow)    a 64 x 64 tileable precipitation grid: streaks slanted -1/0/+1 (rain:
 //                                    1 body, 2 head) or flakes (snow: 1 mist, 2 bone); heavy = twice as many
 //   puddleGrid(shape, size)          puddle decals (3 shapes x 2 sizes): 1 rim, 2 water, 3 the sky glint
-//   snowGrid(stage, v)               16 x 16 snow on a tile: stage 1 dusting, 2 cover (1 mist, 2 bone)
-//   driftGrid(side, v)               16 x 16 drift heaped on one edge (0 N, 1 E, 2 S, 3 W): 1 mist, 2 bone
+//   driftGrid(side, v)               16 x 16 drift heaped on one edge (0 N, 1 E, 2 S, 3 W): 1 its foot, 2 body, 3 crest
 //   bakeLevels(grid, cols, rep)      (browser) a canvas of the grid in cols[1..3], repeated rep x rep
-import { PAL, RAMP, BAYER4, rgbOf } from './palette.js';
+import { PAL, RAMP, rgbOf } from './palette.js';
 
 const L = { S: 1, B: 2, H: 3, K: 4 };
-const ALPHA = [16, 11, 6]; // dither density of the three baked alphas (of 16)
-const dith = (x, y, lv) => lv >= 16 || BAYER4[((y & 3) << 2) | (x & 3)] < lv;
+const ALPHA = [1, 0.66, 0.36]; // the three baked alphas
 
 // ---- frame painters (pure: grids of levels) ----------------------------------------------------------
-function grid(w, h) { return { w, h, px: new Uint8Array(w * h) }; }
+function grid(w, h, al = 1) { return { w, h, px: new Uint8Array(w * h), al }; }
 const put = (g, x, y, v) => { if (x >= 0 && y >= 0 && x < g.w && y < g.h) g.px[y * g.w + x] = v; };
 
-/** A shaded disc (radius r native px), lit from the top left, thinned by dither level a. */
+/** A shaded disc (radius r native px), lit from the top left, at alpha a. */
 function disc(r, a) {
-  const n = Math.ceil(r * 2), g = grid(n, n), c = n / 2;
+  const n = Math.ceil(r * 2), g = grid(n, n, a), c = n / 2;
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
     const dx = x + 0.5 - c, dy = y + 0.5 - c;
-    if (dx * dx + dy * dy > r * r || !dith(x, y, a)) continue;
+    if (dx * dx + dy * dy > r * r) continue;
     const lit = dx + dy; // < 0 towards the top left
     put(g, x, y, lit < -r * 0.55 ? L.H : lit > r * 0.6 ? L.S : L.B);
   }
@@ -72,13 +70,12 @@ function splash(step) {
   else { put(g, 0, 0, L.H); put(g, 6, 0, L.H); put(g, 1, 2, L.B); put(g, 5, 2, L.B); put(g, 0, 4, L.S); put(g, 6, 4, L.S); put(g, 3, 4, L.S); }
   return g;
 }
-/** A 1 px ring (an ellipse rx x rx / 2): light on top, body at the sides, shade below; dithered at a. */
+/** A 1 px ring (an ellipse rx x rx / 2): light on top, body at the sides, shade below; at alpha a. */
 function ripple(rx, a) {
-  const ry = Math.max(1, Math.round(rx / 2)), w = rx * 2 + 1, h = ry * 2 + 1, g = grid(w, h);
+  const ry = Math.max(1, Math.round(rx / 2)), w = rx * 2 + 1, h = ry * 2 + 1, g = grid(w, h, a);
   const steps = Math.max(16, rx * 10);
   for (let i = 0; i < steps; i++) {
     const t = (i / steps) * Math.PI * 2, x = Math.round(rx + Math.cos(t) * rx), y = Math.round(ry + Math.sin(t) * ry);
-    if (!dith(x, y, a)) continue;
     put(g, x, y, y < ry - ry * 0.4 ? L.H : y > ry + ry * 0.4 ? L.S : L.B);
   }
   return g;
@@ -96,21 +93,20 @@ function rows(r) {
   r.forEach((row, y) => { for (let x = 0; x < row.length; x++) { const ch = row[x]; if (ch !== '.') put(g, x, y, ch === 'H' ? L.H : ch === 'S' ? L.S : L.B); } });
   return g;
 }
-/** A puddle decal (an ellipse rx x ry), the rim lit on top, thinned by dither level a. */
+/** A puddle decal (an ellipse rx x ry), the rim lit on top, at alpha a. */
 function puddle(rx, ry, a) {
-  const w = rx * 2, h = ry * 2, g = grid(w, h);
+  const w = rx * 2, h = ry * 2, g = grid(w, h, a);
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     const dx = (x + 0.5 - rx) / rx, dy = (y + 0.5 - ry) / ry, d = dx * dx + dy * dy;
-    if (d > 1 || !dith(x, y, a)) continue;
+    if (d > 1) continue;
     put(g, x, y, d > 0.55 && dy < 0 ? L.B : d < 0.25 && dx < 0 ? L.H : L.S);
   }
   return g;
 }
-/** A footprint (left or right): sole and heel in shade, thinned by dither level a. */
+/** A footprint (left or right): sole and heel in shade, at alpha a. */
 function foot(right, a) {
-  const g = grid(3, 4), pts = right ? [[1, 0], [2, 0], [1, 1], [2, 1], [2, 3]] : [[0, 0], [1, 0], [0, 1], [1, 1], [0, 3]];
-  for (const [x, y] of pts) if (dith(x + (right ? 1 : 0), y, a)) put(g, x, y, L.S);
-  if (!g.px.some((v) => v)) put(g, right ? 1 : 0, 0, L.S);
+  const g = grid(3, 4, a), pts = right ? [[1, 0], [2, 0], [1, 1], [2, 1], [2, 3]] : [[0, 0], [1, 0], [0, 1], [1, 1], [0, 3]];
+  for (const [x, y] of pts) put(g, x, y, L.S);
   return g;
 }
 /** A floating mote: one light pixel, or a soft 2 x 2 (the twinkle). */
@@ -152,7 +148,7 @@ function frameDefs() {
   for (let n = 1; n <= 3; n++) d.push([`sq${n}`, square(n)]);
   d.push(['star', star()], ['chip', chip()], ['drop', drop()]);
   for (let k = 0; k < 3; k++) d.push([`splash${k}`, splash(k)]);
-  for (let k = 0; k < RIPPLE_RX.length; k++) d.push([`ripple${k}`, ripple(RIPPLE_RX[k], 16)]);
+  for (let k = 0; k < RIPPLE_RX.length; k++) d.push([`ripple${k}`, ripple(RIPPLE_RX[k], 1)]);
   d.push(['ripple-fade', ripple(RIPPLE_RX[RIPPLE_RX.length - 1], ALPHA[2])]);
   for (let k = 0; k < 4; k++) d.push([`leaf${k}`, rows(LEAF[k])]);
   for (let k = 0; k < 2; k++) d.push([`petal${k}`, rows(PETAL[k])]);
@@ -169,7 +165,7 @@ let LAYOUT = null;
 export function fxLayout() {
   if (LAYOUT) return LAYOUT;
   const defs = frameDefs(), frames = [], rects = new Int16Array(defs.length * 6), index = {};
-  defs.forEach(([name, g, ax, ay], i) => { frames.push({ name, w: g.w, h: g.h, ax: ax ?? (g.w >> 1), ay: ay ?? (g.h >> 1), px: g.px }); index[name] = i; });
+  defs.forEach(([name, g, ax, ay], i) => { frames.push({ name, w: g.w, h: g.h, ax: ax ?? (g.w >> 1), ay: ay ?? (g.h >> 1), px: g.px, al: g.al }); index[name] = i; });
   const order = frames.map((f, i) => i).sort((a, b) => frames[b].h - frames[a].h || frames[b].w - frames[a].w || a - b);
   let x = 0, y = 0, row = 0;
   for (const i of order) {
@@ -250,6 +246,7 @@ function paintNative(c, t) {
   g.imageSmoothingEnabled = false;
   lay.frames.forEach((f, i) => {
     const sx = lay.rects[i * 6], sy = lay.rects[i * 6 + 1];
+    g.globalAlpha = f.al;
     for (let v = 1; v <= 4; v++) {
       g.fillStyle = cols[v];
       for (let y = 0; y < f.h; y++) {
@@ -357,23 +354,17 @@ function quantile(field, frac) {
   for (let v = 0; v < 256; v++) { n += hist[v]; if (n >= want) return v; }
   return 255;
 }
-const bias = (x, y) => (BAYER4[((y & 3) << 2) | (x & 3)] - 7.5) * 3; // Bayer 4 posterising offset (+-22)
-/** Cloud shadow mask: level 1 over about `cover` (0-1) of the tile, the edges broken by Bayer 4. */
+/** Cloud shadow over about `cover` (0-1) of the tile, darker toward its middle: 1 the rim, 2, 3 (soft steps, no dither). */
 export function cloudSheet(field, w, h, cover) {
   const g = grid(w, h), thr = quantile(field, cover);
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (field[y * w + x] + bias(x, y) > thr) g.px[y * w + x] = 1;
+  for (let i = 0; i < w * h; i++) { const v = field[i] - thr; if (v > 0) g.px[i] = v > 24 ? 3 : v > 11 ? 2 : 1; }
   return g;
 }
-/** A fog sheet at density 0-2: mist (1) where the field is mid, bone (2) at its cores, both dithered. */
+/** Banks of mist at density 0-2: 1 where the field is mid, 3 at its cores. */
 export function fogSheet(field, w, h, density) {
   const g = grid(w, h), d = density < 0 ? 0 : density > 2 ? 2 : density | 0;
-  const edge = quantile(field, [0.45, 0.6, 0.8][d]), core = quantile(field, [0.12, 0.22, 0.38][d]);
-  const lvE = [4, 6, 8][d], lvC = [8, 10, 12][d];
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    const v = field[y * w + x] + bias(x, y) * 0.5;
-    if (v > core && dith(x, y, lvC)) g.px[y * w + x] = 2;
-    else if (v > edge && dith(x + 2, y + 1, lvE)) g.px[y * w + x] = 1;
-  }
+  const edge = quantile(field, [0.45, 0.6, 0.8][d]), core = quantile(field, [0.12, 0.22, 0.38][d]), mid = (edge + core) / 2;
+  for (let i = 0; i < w * h; i++) { const v = field[i]; if (v > edge) g.px[i] = v > core ? 3 : v > mid ? 2 : 1; }
   return g;
 }
 /**
@@ -406,25 +397,14 @@ export function puddleGrid(shape, size) {
   for (let y = 0; y < h && glint; y++) for (let x = 0; x < w && glint; x++) if (g.px[y * w + x] === 2 && x > 0 && g.px[y * w + x - 1] === 2) { g.px[y * w + x] = 3; glint--; x++; }
   return g;
 }
-/** Snow on a 16 x 16 tile: stage 1 a dusting of specks (about 20 %), stage 2 a cover with a few hollows. */
-export function snowGrid(stage, v) {
-  const g = grid(16, 16);
-  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
-    const n = hashI(x * 131 + y * 7 + v * 4099 + 70001) & 255;
-    if (stage <= 1) { if (n < 34) g.px[y * 16 + x] = n < 12 ? 1 : 2; continue; }
-    if (n < 14) continue;                              // the ground shows through
-    g.px[y * 16 + x] = n < 44 ? 1 : 2;
-  }
-  return g;
-}
-/** A drift heaped against one edge of a tile (side 0 N, 1 E, 2 S, 3 W): bone, its inner rim in mist. */
+/** A drift heaped against one edge of a tile (side 0 N, 1 E, 2 S, 3 W): a crest along the wall, its body, a soft foot. */
 export function driftGrid(side, v) {
-  const g = grid(16, 16);
+  const g = grid(16, 16), swell = [0, 1, 1, 2, 2, 2, 1, 1, 0, 0, 1, 1, 1, 0, 0, 0];
   for (let a = 0; a < 16; a++) {
-    const depth = 4 + ((hashI(a * 31 + v * 977 + side * 13) & 3) === 0 ? 1 : 0) + (a > 2 && a < 13 ? 1 : 0);
+    const depth = 4 + swell[(a + v * 7) & 15];
     for (let d = 0; d < depth; d++) {
       const x = side === 1 ? 15 - d : side === 3 ? d : a, y = side === 0 ? d : side === 2 ? 15 - d : a;
-      g.px[y * 16 + x] = d === depth - 1 ? 1 : 2;
+      g.px[y * 16 + x] = d === depth - 1 ? 1 : d < 2 ? 3 : 2;
     }
   }
   return g;

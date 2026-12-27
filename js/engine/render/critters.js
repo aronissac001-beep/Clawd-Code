@@ -485,7 +485,7 @@ export class CritterLayer {
     this.drawRuins(g);   // v0.8 CAV
     if (!this.on || !this.st.live) return;
     if (!this.sheet && !(this.sheet = critterSheet())) return;
-    // the shadow frame is an ink checker (a baked 50 % dither): drawn opaque, no alpha state change per frame
+    // the shadow frame has its thin alpha baked in: no alpha state change per frame
     for (let i = 0; i < CRIT_MAX; i++) {
       const k = this.kind[i];
       if ((k !== CK.FLOCK && k !== CK.PERCH && k !== CK.HERON) || this.alt[i] < 8 || !this.inView(i, 16) || this.indoors(this.x[i], this.y[i])) continue;

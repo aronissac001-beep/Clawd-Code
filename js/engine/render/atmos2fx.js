@@ -19,8 +19,8 @@ import { drawAir3 } from '../art/pipes3.js';   // v0.10.2 FART (moving air)
 const T = TILE;
 const STEAM_MAX = 24, STEAM_TICKS = 40;
 const hash = (n) => { let x = (n | 0) * 0x45d9f3b; x = ((x >>> 16) ^ x) * 0x45d9f3b; x = (x >>> 16) ^ x; return x >>> 0; };
-const MOTE_COL = ['rgba(232,240,200,0.85)', 'rgba(250,246,226,0.9)', 'rgba(214,132,58,0.9)', 'rgba(240,246,255,0.95)'];
-const MOTE_TRAIL = ['rgba(232,240,200,0.35)', 'rgba(250,246,226,0.35)', 'rgba(214,132,58,0.35)', 'rgba(240,246,255,0.4)'];
+const MOTE_COL = ['rgba(232,240,200,0.5)', 'rgba(250,246,226,0.5)', 'rgba(204,122,56,0.85)', 'rgba(240,246,255,0.7)'];
+const MOTE_TRAIL = ['rgba(232,240,200,0.2)', 'rgba(250,246,226,0.2)', 'rgba(204,122,56,0.3)', 'rgba(240,246,255,0.3)'];
 export const st = { steam: 0, motes: 0 };
 
 /** Tile i is open to the sky and somebody has seen it: weather over unseen ground would draw its shape in the dark. */
@@ -30,7 +30,7 @@ export const underSky = (L, i) => L.roof[i] === ROOF.OPEN && L.terrain[i] !== TE
 export function moteBudget(view, A) {
   if (!A || A.reduce || !A.surface || A.strategic || A.wind < 0.15) return 0;
   const w = view.w !== undefined ? view.w : view.x1 - view.x0, h = view.h !== undefined ? view.h : view.y1 - view.y0;
-  let n = Math.min(A2.motes, Math.ceil((w * h) / (T * T * 8)));
+  let n = Math.min(A2.motes, Math.ceil((w * h) / (T * T * 14)));
   n = Math.round(n * Math.min(1, A.wind * 1.5));
   return A.battery ? n >> 1 : n;
 }
@@ -75,7 +75,7 @@ export function drawMotes(g, s, view, ctx) {
   const L = s.L, t = ctx.time || 0, season = seasonOf(s.tick) & 3;
   const vw = view.x1 - view.x0, vh = view.y1 - view.y0;
   const sp = 20 + 90 * A.wind, dx = A.windX * sp, dy = A.windY * sp;
-  const sz = season === 2 ? 6 : 4, tx6 = Math.round(-A.windX * 8), ty6 = Math.round(-A.windY * 8);
+  const sz = season === 2 ? 4 : 2, tx6 = Math.round(-A.windX * 8), ty6 = Math.round(-A.windY * 8);
   for (let k = 0; k < n; k++) {
     const h1 = hash(k * 7 + 1), h2 = hash(k * 11 + 3);
     const px = view.x0 + ((((h1 & 0xffff) / 65536) * vw + t * dx * (0.7 + (h2 & 7) / 16)) % vw + vw) % vw;
@@ -83,8 +83,8 @@ export function drawMotes(g, s, view, ctx) {
     const tx = (px / T) | 0, ty = (py / T) | 0;
     if (tx < 0 || ty < 0 || tx >= W || ty >= H || !underSky(L, ty * W + tx)) continue;
     const qx = Math.round(px / 2) * 2, qy = Math.round(py / 2) * 2;
-    g.fillStyle = MOTE_TRAIL[season]; g.fillRect(qx + tx6, qy + ty6, sz - 2, 2);   // a short trail: the wind's direction
-    g.fillStyle = MOTE_COL[season]; g.fillRect(qx, qy, sz, season === 2 ? 4 : sz);
+    g.fillStyle = MOTE_TRAIL[season]; g.fillRect(qx + tx6, qy + ty6, 2, 2);   // a short trail: the wind's direction
+    g.fillStyle = MOTE_COL[season]; g.fillRect(qx, qy, sz, 2);
     st.motes++;
   }
 }

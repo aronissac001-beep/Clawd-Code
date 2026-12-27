@@ -12,7 +12,8 @@
 //   paintDim(g, tx, ty)              the 55% dark overlay on a tile that shows the level below
 //   paintLip(g, tx, ty, mask)        the 2 px cliff lip on the open-air sides that meet standing ground
 //                                    (mask: N 1, E 2, S 4, W 8)
-//   paintHatch(g, tx, ty)            the faint diagonal hatch of a floor with no ceiling on an underground level
+//   paintHatch(g, tx, ty, mask)      a floor with no ceiling on an underground level: a breath of light from above, and a
+//                                    line where the ceiling begins again (mask: N 1, E 2, S 4, W 8)
 //   paintVoid(g, tx, ty, band, air)  one unknown-rock tile in the band's void tint (air: seen through open air)
 //   voidPattern(g, band, air)        a repeat pattern of paintVoid in world units (32 per tile), for uniform chunks
 //   voidColour(band, air)            the flat colour of the tint (placeholder, minimap)
@@ -82,7 +83,9 @@ export const MARKS = Object.freeze({ chevron: PAL.bone, chevron2: PAL.gold, lip:
 
 // ---- tile painters -----------------------------------------------------------------------------------
 const STAIR_KEY = ['v:st:u', 'v:st:d', 'v:st:ud'];
-const INK2 = '#1d1226', UP5 = ['#4b4562', '#665f7d', '#847d98', '#a59fb3', '#cdc8d1'], DOWN5 = ['#b9b3c2', '#8d869f', '#625b79', '#3f3956', '#241c38'];
+// treads of cut stone, and a ramp of trodden earth: quieter than the arrow on them, which is what the eye should find
+const INK2 = '#1d1226', UP5 = ['#4b4550', '#5f5760', '#746a6e', '#897d7d', '#9f918b'], DOWN5 = ['#8f8380', '#726868', '#544d55', '#393441', '#231c30'];
+const UPR = ['#4c3b39', '#5e4a45', '#705a50', '#816a5c', '#927a69'], DOWNR = ['#84705f', '#6b5850', '#504142', '#372d35', '#231c2a'];
 /** A flight of five treads in a stone frame: they climb into the light, or sink into the dark. */
 function flight(p, x, w, shades) {
   p.rect(x, 1, w, 15, INK2);
@@ -106,7 +109,7 @@ export function paintStair(g, tx, ty, kind) {
 /** A ramp (top false: TER.RAMP, climbing north) or a ramp top (top true: TER.RAMP_TOP, falling away). */
 export function paintRamp(g, tx, ty, top) {
   put(g, tileCanvas(top ? 'v:rp:t' : 'v:rp:b', (p) => {
-    const sh = top ? DOWN5 : UP5;
+    const sh = top ? DOWNR : UPR;
     for (let s = 0; s < 5; s++) p.rect(1, 13 - s * 3, 14, 3, sh[s]);
     p.vl(0, 1, 15, INK2); p.vl(15, 1, 15, INK2);
     arrow(p, 7, 5, !top);
@@ -128,9 +131,14 @@ export function paintLip(g, tx, ty, mask) {
     if (mask & 2) { p.vl(15, 0, 16, MARKS.lip); p.vl(14, 0, 16, PAL.slate1); }
   }), tx, ty);
 }
-/** A faint diagonal hatch: this floor has no ceiling (open to the sky or a shaft) on an underground level. */
-export function paintHatch(g, tx, ty) {
-  put(g, tileCanvas('v:hatch', (p) => { for (let k = 0; k < 32; k += 4) for (let y = 0; y < 16; y++) { const x = k - y; if (x >= 0 && x < 16 && (y & 1) === 0) p.px(x, y, 'rgba(201,203,212,0.28)'); } }), tx, ty);
+/** This floor has no ceiling (open to the sky or a shaft) on an underground level: a little light falls in, and a thin line
+ *  runs where the ceiling begins again (mask: those sides). */
+export function paintHatch(g, tx, ty, mask = 0) {
+  put(g, tileCanvas('v:hatch:' + mask, (p) => {
+    const c = 'rgba(201,203,212,0.2)';
+    p.rect(0, 0, 16, 16, 'rgba(201,203,212,0.055)');
+    if (mask & 1) p.hl(0, 0, 16, c); if (mask & 4) p.hl(0, 15, 16, c); if (mask & 8) p.vl(0, 0, 16, c); if (mask & 2) p.vl(15, 0, 16, c);
+  }), tx, ty);
 }
 function voidTile(band, air) {
   return tileCanvas('v:void:' + band.id + (air ? ':a' : ''), (p) => {

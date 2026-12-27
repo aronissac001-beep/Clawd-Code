@@ -80,9 +80,11 @@ const SPEC = {
 const LEAF_OF = (sp, se) => (sp.ever ? sp.leaf : se === 0 ? DECID.blossom : se === 2 ? sp.ember : DECID.full);
 
 // ---- parts ---------------------------------------------------------------------------------------------
+/** Weathered bark of the leafless trees: lighter than the summer's, so a winter wood is not a black lattice. */
+const BARE = ['#553e3a', '#75574b', '#97755f'];
 /** The trunk: root flare, bark lit from the left, branch stubs. Returns { top, cx } (the crown seat). */
-function trunk(B, sp, s, st, R, sway) {
-  const th = Math.max(3, Math.round(sp.th * s) + 2), tw = st === 0 ? 2 : sp.tw, r = sp.bark, top = BASE - th + 1;
+function trunk(B, sp, s, st, R, sway, bare) {
+  const th = Math.max(3, Math.round(sp.th * s) + 2), tw = st === 0 ? 2 : sp.tw, r = bare && !sp.marks ? [BARE[0], BARE[0], BARE[1], BARE[2]] : sp.bark, top = BASE - th + 1;
   const x0 = AX - (tw >> 1);
   for (let y = top; y <= BASE; y++) {
     const lean = sp.lean && y < top + (th >> 1) ? sp.lean : 0;
@@ -134,28 +136,31 @@ function blobsOf(sp, cx, cy, s, R, sway) {
   out.push([cx + (sway ? 1 : 0), cy - sp.ry * s * 0.7, br * 0.85, br * 0.8]); // the crown top
   return out;
 }
-/** Bare branches (Deepcold): forks from the trunk top; the tips move with the sway. */
+/** Bare boughs (Deepcold): a few stout ones fanned from the trunk top, each forked once, with a line of snow along them;
+ *  the tips move with the sway. */
 function branches(B, sp, t, s, R, sway) {
-  const r = sp.bark, n = 4, len = Math.max(3, sp.ry * s * 1.6);
-  for (let k = 0; k < n; k++) {
-    const a = -Math.PI / 2 + (k - (n - 1) / 2) * 0.55 + (R() - 0.5) * 0.25;
-    const x1 = t.cx + Math.cos(a) * len * 0.7, y1 = t.top + Math.sin(a) * len * 0.7;
-    B.line(t.cx, t.top + 1, x1, y1, k < 2 ? r[1] : r[0]);
-    for (const da of [-0.5, 0.45]) {
-      const tl = len * (0.35 + R() * 0.2);
-      B.line(x1, y1, x1 + Math.cos(a + da) * tl + (sway ? 1 : 0), y1 + Math.sin(a + da) * tl, r[1]);
+  const pale = sp.marks, r = pale ? [P.slate2, P.slate3, P.mist] : BARE, len = Math.max(3, (sp.ry + 3) * s), tw = sp.tw > 2 && s > 0.6 ? 2 : 1;
+  const bough = (x0, y0, x1, y1, w, snowy) => {
+    const n = Math.max(1, Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0))));
+    for (let k = 0; k <= n; k++) {
+      const x = Math.round(x0 + ((x1 - x0) * k) / n), y = Math.round(y0 + ((y1 - y0) * k) / n);
+      if (snowy && k > 1) B.put(x, y - 1, KIN.snow[2]);
+      B.put(x, y, r[w > 1 ? 2 : 1]); if (w > 1) B.put(x + 1, y, r[1]);
     }
+  };
+  const fan = [[-1.15, 0.8], [1.1, 0.78], [-0.5, 1], [0.46, 1.04]];
+  for (const [a0, l] of fan) {
+    const a = a0 + (R() - 0.5) * 0.2, mx = t.cx + Math.sin(a) * len * 0.62 * l, my = t.top + 1 - Math.cos(a) * len * 0.62 * l;
+    for (const da of [-0.42, 0.5]) { const tl = len * (0.44 + R() * 0.14) * l, tx = mx + Math.sin(a + da) * tl + (sway ? 1 : 0), ty = my - Math.cos(a + da) * tl; if (Math.abs(a0) > 0.7 ? s > 0.6 || da < 0 : da * a0 > 0) bough(mx, my, tx, ty, 1, false); }
+    bough(t.cx - (tw > 1 ? 1 : 0), t.top + 1, mx, my, tw, Math.abs(a) > 0.7);
   }
 }
-/** Snow lying on the tops: evergreens' top surfaces turn bone with frost below; thin branches carry it above. */
-function snow(B, onTop, seed) {
+/** Snow lying on the tops of an evergreen: every top edge white, with a soft shade under it. */
+function snow(B, seed) {
   const add = [];
-  for (let y = 1; y < B.h - 1; y++) for (let x = 0; x < B.w; x++) {
-    const c = B.get(x, y);
-    if (!c || B.get(x, y - 1)) continue;
-    if (y >= BASE - 1) continue;
-    if (onTop) { add.push([x, y, P.bone]); if (B.get(x, y + 1) && hh(x, y, seed) % 3) add.push([x, y + 1, P.frost]); }
-    else if ((B.get(x - 1, y) || B.get(x + 1, y)) && hh(x, y, seed) % 3) add.push([x, y - 1, P.bone]);
+  for (let y = 1; y < BASE - 1; y++) for (let x = 0; x < B.w; x++) {
+    if (!B.get(x, y) || B.get(x, y - 1)) continue;
+    add.push([x, y, KIN.snow[2]]); if (B.get(x, y + 1) && hh(x >> 1, y >> 1, seed) % 3) add.push([x, y + 1, KIN.snow[0]]);
   }
   for (const [x, y, c] of add) B.put(x, y, c);
 }
@@ -244,27 +249,27 @@ const TREE_N = TREE_LOOKS.length;
 /** A tree look (cached): look, shape v 0-2, stage 0-2, season 0-3, sway frame 0-1. */
 export function treeArt(look = 'oak', v = 0, stage = 2, season = 1, sway = 0) {
   const li = TREE_LOOKS.indexOf(speciesOf(look)), vv = ((v | 0) % 3 + 3) % 3, st = Math.max(0, Math.min(2, stage | 0)), se = (season | 0) & 3, sw = sway ? 1 : 0;
-  const key = skey('tree7', ((((li * 3 + vv) * 3 + st) * 4 + se) << 1) | sw), hit = peek(key);
+  const key = skey('tree8', ((((li * 3 + vv) * 3 + st) * 4 + se) << 1) | sw), hit = peek(key);
   if (hit) return hit;
   return bake(key, TW, TH, AX, BASE + 1, (p) => { const B = paintTree(TREE_LOOKS[li], vv, st, se, sw); B.flush(p); }, INK);
 }
 /** The tree painted into a colour buffer (exported for the headless checks through treeBuffer). */
 function paintTree(look, v, st, se, sw) {
   const sp = SPEC[look], s = [0.45, 0.72, 1][st], seed = hh(TREE_LOOKS.indexOf(look) + 1, v + 1, st + 1);
-  const R = rng(seed), B = new Buf(TW, TH), t = trunk(B, sp, s, st, R, sw);
+  const R = rng(seed), B = new Buf(TW, TH), t = trunk(B, sp, s, st, R, sw, se === 3 && !sp.ever);
   switch (sp.form) {
     case 'crown': case 'willow': {
-      if (se === 3 && !sp.ever) { branches(B, sp, t, s, R, sw); if (sp.form === 'willow') willowStrands(B, sp, t, s, st, se, v, sw); snow(B, false, seed); break; }
+      if (se === 3 && !sp.ever) { branches(B, sp, t, s, R, sw); if (sp.form === 'willow') willowStrands(B, sp, t, s, st, se, v, sw); break; }
       const cy = t.top - Math.round(sp.ry * s * 0.6);
       const m = crown(B, blobsOf(sp, t.cx, cy, s, R, sw), LEAF_OF(sp, se));
       if (sp.form === 'willow') willowStrands(B, sp, t, s, st, se, v, sw);
       if (se === 0) dots(B, m, sp.ever ? [sp.tip] : sp.bloom, 7, seed);
       if (sp.berry && se === 2) dots(B, m, [sp.berry], 11, seed);
-      if (sp.ever && se === 3) snow(B, true, seed);
+      if (sp.ever && se === 3) snow(B, seed);
       break;
     }
-    case 'cone': case 'slab': tiers(B, sp, t, s, st, se, sw, seed); if (se === 3) snow(B, true, seed); break;
-    case 'rosette': rosettes(B, sp, t, s, st, se, R, sw); if (se === 3) snow(B, true, seed); break;
+    case 'cone': case 'slab': tiers(B, sp, t, s, st, se, sw, seed); if (se === 3) snow(B, seed); break;
+    case 'rosette': rosettes(B, sp, t, s, st, se, R, sw); if (se === 3) snow(B, seed); break;
     case 'cap': cap(B, sp, t, s, st, se, v, sw); break;
   }
   return B;

@@ -49,7 +49,7 @@ import { PEOPLE_PARTS, colonistSprite, downedSprite, drawColonist, toolOfJob, ca
 import { treeArt, stumpArt, logArt, tuftArt, speciesOf } from './trees.js';
 import { foeSprite, animalSprite, treeSprite, bushSprite, cropSprite, stageOf } from './beings.js';
 import { MARK_PARTS, markSprite, zoneSprite, ghostSprite, pipSprite, stripeSprite, previewSprite, pixelPath, drawDesigMark, drawZoneTile, zoneTint, drawPip, drawRaidBlob, edgeMarker, PATH_ROUTE, DESIG_MARKS } from './marks.js';
-import { paintGround, paintRockTile, paintMinedFloor, paintOreGlint, paintFloorTile, paintPileMark, paintSurfaceTile, paintShadowN, paintBlight, paintShimmer, rockColour, floorColour, terrainColour } from './ground.js';
+import { paintGround, paintRockTile, paintMinedFloor, paintOreGlint, paintFloorTile, paintPileMark, paintSurfaceTile, paintCreep, paintShadowN, paintBlight, paintShimmer, rockColour, floorColour, terrainColour } from './ground.js';
 
 export { paintGround, paintRockTile, paintMinedFloor, paintOreGlint, paintFloorTile, paintPileMark, paintSurfaceTile, rockColour, floorColour, terrainColour };
 export { treeArt, stumpArt, logArt, tuftArt, speciesOf };
@@ -61,7 +61,7 @@ const FLAME_AT = { ...FLAME_AT1, ...FLAME_AT2 };
 const topOf = (base, key) => KEY_TOP[key] ?? TOP[base] ?? TOP2[base] ?? WARE_TOP[base] ?? WATER_TOP[base] ?? MACH_TOP[base] ?? FLOW3_TOP[base] ?? MODERN_TOP[base] ?? 8;
 const M = 2; // sprite margin (px) around the footprint (outlines, shadows)
 /** Terrain painters for render/terrain.js (installed by useArtKit; not tile-art hooks). */
-export const GROUND_ART = Object.freeze({ surface: paintSurfaceTile, shadowN: paintShadowN, blight: paintBlight, shimmer: paintShimmer, colour: terrainColour });
+export const GROUND_ART = Object.freeze({ surface: paintSurfaceTile, creep: paintCreep, shadowN: paintShadowN, blight: paintBlight, shimmer: paintShimmer, colour: terrainColour });
 
 // Ground and creature parts drawn by the other modules, listed here so every KIT_PART has a drawer.
 const groundIn = (p, key, o) => { const g = p.g; g.save(); g.translate(p.ox, p.oy); g.scale(1 / NPX, 1 / NPX); paintGround(g, key, 0, 0, o); g.restore(); p.fs = null; };

@@ -14,7 +14,7 @@
 //   stageOf(growth)                   growth (0-255) -> stage 0-2
 // Every record is the sprites.js shape in world units (pixel.js bake).
 
-import { PAL, RAMP, dith } from './palette.js';
+import { PAL, RAMP } from './palette.js';
 import { bake, skey, peek } from './pixel.js';
 import { caveAnimalSprite, cavePlantSprite } from './caverns.js'; // v0.8 W4 gate: the Reach's animals and plants
 
@@ -480,23 +480,18 @@ const ANIMALS = {
  *  Trees have three looks (3 draws as 2). */
 export const stageOf = (gr) => (gr < 90 ? 0 : gr < 190 ? 1 : gr < 255 ? 2 : 3);
 
-/** Canopy clusters shaded from the top-left with a dither between the tones (r: dark .. light ramp). */
+/** Leaf clumps [cx, cy, radius], the later ones in front: each round, in three clean tones lit from the top left, with a
+ *  dark gap where it hangs over the one behind (r: dark .. light ramp), as the crowns of trees.js. */
 function clusters(p, list, r) {
-  // list: [cx, cy, radius] discs; every pixel takes the light of the nearest-front disc
-  let x0 = 99, y0 = 99, x1 = -99, y1 = -99;
-  for (const [cx, cy, rr] of list) { x0 = Math.min(x0, cx - rr); y0 = Math.min(y0, cy - rr); x1 = Math.max(x1, cx + rr); y1 = Math.max(y1, cy + rr); }
-  for (let y = Math.floor(y0); y <= Math.ceil(y1); y++) for (let x = Math.floor(x0); x <= Math.ceil(x1); x++) {
-    let best = -1, lit = 0;
-    for (let k = 0; k < list.length; k++) {
-      const [cx, cy, rr] = list[k], dx = (x + 0.5 - cx) / rr, dy = (y + 0.5 - cy) / rr, d = dx * dx + dy * dy;
-      if (d > 1) continue;
-      best = k; lit = -(dx * 0.62 + dy * 0.78) * 0.9 + (1 - d) * 0.35; // later discs sit in front
-    }
-    if (best < 0) continue;
-    const t = (lit + 0.6) * 2.2; // ~0..3.5
-    const lv = Math.max(0, Math.min(3, Math.floor(t))), f = t - Math.floor(t);
-    const c = lv < 3 && f > 0.55 && dith(x, y, 8) ? r[lv + 1] : r[lv];
-    p.px(x, y, c);
+  const over = [];
+  for (const [cx, cy, rr] of list) {
+    const each = (f) => { for (let y = Math.floor(cy - rr - 1); y <= Math.ceil(cy + rr + 1); y++) for (let x = Math.floor(cx - rr - 1); x <= Math.ceil(cx + rr + 1); x++) f(x, y, (x + 0.5 - cx) / rr, (y + 0.5 - cy) / rr); };
+    each((x, y, dx, dy) => { const u = dx - 0.8 / rr, v = dy - 1.2 / rr; if (u * u + v * v <= 1.02 && over.some((q) => q === y * 64 + x)) p.px(x, y, r[0]); });
+    each((x, y, dx, dy) => {
+      if (dx * dx + dy * dy > 1) return;
+      over.push(y * 64 + x);
+      p.px(x, y, (dx + 0.34) ** 2 + (dy + 0.42) ** 2 < 0.2 ? r[3] : (dx + 0.3) ** 2 + (dy + 0.36) ** 2 < 0.95 ? r[2] : r[1]);
+    });
   }
 }
 const LEAF = [P.moss0, P.moss1, P.moss2, P.moss3];
@@ -526,7 +521,7 @@ export function treeSprite(kind = 'oak', v = 0, stage = 2) {
         for (let j = 0; j < hgt; j++) {
           const hw = Math.max(1, Math.round((w * (j + 1)) / hgt));
           for (let x = 14 - hw; x < 14 + hw; x++) {
-            const right = x >= 14 + (vv - 1), c = j === 0 ? NEEDLE[3] : right ? (dith(x, y + j - hgt, 6) ? NEEDLE[0] : NEEDLE[1]) : x < 14 - hw + 2 ? NEEDLE[3] : NEEDLE[2];
+            const right = x >= 14 + (vv - 1), c = j === 0 ? NEEDLE[3] : right ? NEEDLE[1] : x < 14 - hw + 2 ? NEEDLE[3] : NEEDLE[2];
             p.px(x, y - hgt + j, c);
           }
         }
@@ -601,8 +596,28 @@ export function bushSprite(v = 0, ripe = true) {
     if (ripe) for (const [x, y] of [[3, 7], [7, 4], [10, 6], [11, 9], [5, 10], [8, 8]].slice(0, 4 + (v % 3))) { p.rect(x, y, 2, 2, P.danger); p.px(x, y, P.peach); p.px(x + 1, y + 1, P.ember1); }
   });
 }
+/** A low bush of three clumps at base row b, stage 1 (small) to 3 (full); r: dark .. light ramp. */
+const clump = (p, b, st, r) => clusters(p, st === 1 ? [[6.5, b - 1, 2.6], [10, b - 1.5, 3]] : [[4.8, b - 2, 3.4], [11.2, b - 2, 3.4], [8, b - (st === 2 ? 4 : 4.8), 4]], r);
+/** Berries, pods and blossom that read: 2 x 2 px each with one lit px. */
+const bits = (p, at, c, lit) => { for (const [x, y] of at) { p.rect(x, y, 2, 2, c); p.px(x, y, lit); } };
+/** The gaps between thin stalks take a deep tone of the stalks themselves, so a row of corn does not turn into black bars. */
+function fillGaps(p) {
+  const cv = p.g.canvas, w = cv.width, h = cv.height;
+  let img;
+  try { img = p.g.getImageData(0, 0, w, h); } catch (_) { return; }
+  const d = img.data, on = (x, y) => x >= 0 && x < w && d[(y * w + x) * 4 + 3] > 96, src = d.slice();
+  const was = (x, y) => x >= 0 && x < w && src[(y * w + x) * 4 + 3] > 96;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    if (on(x, y)) continue;
+    const l = was(x - 1, y) ? x - 1 : was(x - 2, y) ? x - 2 : -1, r = was(x + 1, y) ? x + 1 : was(x + 2, y) ? x + 2 : -1;
+    if (l < 0 || r < 0 || y < 2 || !was(l, y - 2) || !was(r, y - 2)) continue;   // the tips stay apart
+    for (let k = 0; k < 3; k++) d[(y * w + x) * 4 + k] = Math.min(src[(y * w + l) * 4 + k], src[(y * w + r) * 4 + k]) * 0.56;
+    d[(y * w + x) * 4 + 3] = 255;
+  }
+  p.g.putImageData(img, 0, 0);
+}
 /**
- * A crop at its stage (cached), 16 x 16 px with its base on a soil mound: stage 0 sown (sprouts),
+ * A crop at its stage (cached), 16 x 16 px on a soft foot of shade (the ground it stands on is the tile's own): stage 0 sown (sprouts),
  * 1 young, 2 grown, 3 ripe (ready to harvest). Eight looks (doc 6.5): hearthroot (orange crowns at the
  * soil), grain (stalks that turn gold), greens (a leafy rosette), flax (thin stems, blue flowers),
  * herb (a bushy clump, white flowers), glowcap (teal caps that glow, on cave moss), berry (a bush
@@ -621,13 +636,9 @@ export function cropSprite(kind = 'hearthroot', stage = 2) {
   const kn = CROP_KINDS.includes(kind) ? kind : 'generic';
   const key = skey(kind === 'hearthroot' ? 'crop' : `crop:${kn}`, st), hit = peek(key);
   if (hit) return hit;
-  return bake(key, 16, 20, 8, 17, (p) => {
+  const paint = (p) => {
     const Y = 4; // the art sits 4 px lower in the 20 px canvas (tall crops reach up)
     const leaf = (x, y, dx, hgt, c, tip) => { for (let k = 0; k < hgt; k++) p.px(x + Math.round((dx * k) / hgt), y - k, k === hgt - 1 && tip ? tip : c); };
-    // the mound (cave moss for glowcaps)
-    if (kn === 'glowcap') { p.rect(3, 12 + Y, 10, 2, P.moss0); p.hl(4, 11 + Y, 8, P.moss1); }
-    else if (kn === 'emberbloom' || kn === 'cinderweed') { p.rect(3, 12 + Y, 10, 2, P.slate0); p.hl(4, 11 + Y, 8, P.slate1); p.px(6, 12 + Y, P.ember0); }
-    else { p.rect(3, 12 + Y, 10, 2, P.umber1); p.hl(4, 11 + Y, 8, P.umber2); p.px(5, 11 + Y, P.umber3); p.px(10, 13 + Y, P.umber0); }
     const b = 11 + Y;
     if (st === 0) { // sprouts (glowcap: pinhead caps)
       if (kn === 'glowcap') { p.px(6, b - 1, P.bone); p.px(9, b - 1, P.teal); p.px(11, b - 1, P.bone); return; }
@@ -652,8 +663,8 @@ export function cropSprite(kind = 'hearthroot', stage = 2) {
         return;
       }
       case 'herb': {
-        p.ellipse(8, b - 2, st === 1 ? 3 : 5, st === 1 ? 2 : 4, P.moss1); p.dither(4, b - 6, 9, 5, P.moss2, 8); p.px(6, b - 4, P.moss3); p.px(10, b - 5, P.moss3);
-        if (st >= 2) for (const [x, y] of [[5, b - 6], [9, b - 7], [12, b - 4]]) p.px(x, y, ripe ? P.bone : P.mist);
+        clump(p, b, st, LEAF);
+        if (st >= 2) bits(p, ripe ? [[4, b - 4], [8, b - 7], [11, b - 3], [7, b - 3]] : [[5, b - 4], [10, b - 5]], ripe ? P.bone : P.moss3, P.bone);
         return;
       }
       case 'glowcap': {
@@ -662,18 +673,16 @@ export function cropSprite(kind = 'hearthroot', stage = 2) {
         return;
       }
       case 'berry': {
-        const r = st === 1 ? 3 : st === 2 ? 4.5 : 5;
-        p.ellipse(8, b - r, r + 1, r, P.moss1); p.ellipse(7, b - r - 1, r, r - 1, P.moss2); p.px(6, b - r - 2, P.moss3); p.px(9, b - r - 3, P.moss3);
-        if (st >= 2) for (const [x, y] of [[5, b - 4], [9, b - 6], [11, b - 3], [7, b - 2]]) { p.px(x, y, ripe ? P.danger : P.moss3); if (ripe) p.px(x + 1, y + 1, P.ember1); }
+        clump(p, b, st, LEAF);
+        if (ripe) bits(p, [[3, b - 3], [8, b - 7], [11, b - 3], [7, b - 3]], P.danger, P.peach);
         return;
       }
       case 'apple': {
         const tr = RAMP.darkwood, th = st === 1 ? 4 : 6;
         p.rect(7, b - th, 2, th, tr[1]); p.vl(7, b - th, th, tr[2]);
         const r = st === 1 ? 3 : 5;
-        p.ellipse(8, b - th - r + 1, r + 1, r, P.moss1); p.ellipse(7, b - th - r, r, r - 1, P.moss2); p.px(6, b - th - r - 1, P.moss3);
-        if (st >= 2) for (const [x, y] of [[5, b - th - 2], [10, b - th - 4], [8, b - th - 1], [11, b - th - 1]]) p.px(x, y, ripe ? P.danger : P.moss3);
-        if (ripe) { p.px(6, b - 1, P.danger); }
+        if (st === 1) clusters(p, [[8, b - th - 2, r]], LEAF); else clusters(p, [[5, b - th - 2, 3.2], [11, b - th - 2, 3.2], [8, b - th - 5, 3.8]], LEAF);
+        if (ripe) bits(p, [[4, b - th - 3], [9, b - th - 6], [10, b - th - 2], [7, b - th - 2]], P.danger, P.peach);
         return;
       }
       default: if (CROPS2[kn]) { CROPS2[kn](p, st, b, h, ripe, leaf); return; } break;
@@ -687,16 +696,16 @@ export function cropSprite(kind = 'hearthroot', stage = 2) {
       p.rect(5, b, 2, 2, P.orange); p.px(5, b, P.gold); p.rect(9, b, 3, 2, P.orange); p.px(9, b, P.gold); p.px(11, b + 1, P.ember1);
     }
     if (kn === 'generic' && st >= 2) { p.px(4, b - 7, ripe ? P.gold : P.moss3); p.px(12, b - 7, ripe ? P.gold : P.moss3); p.px(8, b - 9, ripe ? P.gold : P.moss3); }
-  });
+  };
+  return bake(key, 16, 20, 8, 17, (p) => { paint(p); if (st) fillGaps(p); }, { after: (p) => { p.hl(3, 16, 10, 'rgba(20,12,36,0.3)'); p.hl(5, 17, 6, 'rgba(20,12,36,0.18)'); } });
 }
 
 /** W6.1 crop and wild-plant looks: (p, stage 1-3, base y, height, ripe, leaf(x, y, dx, h, c, tip)). */
 const CROPS2 = {
   thornbush(p, st, b, h, ripe) { // a tangle of dark thorny stems, blue-black sloes when ripe
-    const r = st === 1 ? 3 : 5;
-    p.ellipse(8, b - r, r + 1, r, P.moss0); p.dither(8 - r, b - 2 * r, 2 * r + 1, 2 * r, P.moss1, 7);
-    for (const [x, y] of [[4, b - 3], [11, b - 5], [7, b - 2 * r + 1], [12, b - 2]]) p.px(x, y, P.umber2);
-    if (st >= 2) for (const [x, y] of [[5, b - 5], [9, b - 7], [11, b - 3]]) { p.px(x, y, ripe ? P.deep : P.moss3); if (ripe) p.px(x, y - 1, P.slate2); }
+    clump(p, b, st, YEW);
+    for (const [x, y] of st === 1 ? [[6, b - 3]] : [[3, b - 5], [12, b - 5], [7, b - 8]]) { p.px(x, y, P.umber3); p.px(x + 1, y - 1, P.umber2); }
+    if (ripe) bits(p, [[4, b - 3], [9, b - 6], [11, b - 3]], P.water, P.shallow);
   },
   saltgrass(p, st, b, h, ripe) { // stiff grey-green blades, pale salt-tipped
     for (const x of [4, 6, 8, 10, 12]) { const hh = h - (x % 4); p.vl(x, b - hh, hh, P.moss2); p.px(x, b - hh, ripe ? P.frost : P.moss3); }
@@ -706,9 +715,7 @@ const CROPS2 = {
     if (st >= 2) for (const x of [6, 10]) { p.vl(x, b - h - 2, 2, ripe ? P.umber2 : P.moss2); }
   },
   heather(p, st, b, h, ripe) { // a low rounded mound of purple bloom
-    const r = st === 1 ? 3 : 5;
-    p.ellipse(8, b - r + 1, r + 1, r - 1, P.moss1); p.dither(8 - r, b - 2 * r + 1, 2 * r + 2, 2 * r - 1, ripe ? P.rose : P.plum1, ripe ? 10 : 6);
-    if (st >= 2) { p.px(6, b - r, P.rose); p.px(10, b - r - 1, P.rose); }
+    clump(p, b, st, st === 1 ? LEAF : ripe ? [P.plum0, P.plum1, P.rose, P.peach] : [P.moss0, P.moss1, P.moss2, P.rose]);
   },
   reedmace(p, st, b, h, ripe, leaf) { // tall reeds with a brown velvet head
     for (const [x, dx] of [[5, -1], [10, 1], [12, 2]]) leaf(x, b, dx, h + 2, P.moss2);
@@ -721,8 +728,8 @@ const CROPS2 = {
   },
   seakale(p, st, b, h, ripe) { // a sea-grey cabbage of crinkled leaves, white flowers
     const w = st === 1 ? 3 : 5;
-    p.ellipse(8, b - 2, w, Math.max(2, w - 2), P.slate2); p.ellipse(8, b - 3, w - 1, Math.max(1, w - 3), P.slate3); p.px(6, b - 3, P.mist);
-    if (ripe) for (const [x, y] of [[6, b - 6], [9, b - 7], [11, b - 5]]) p.px(x, y, P.bone);
+    clusters(p, [[8 - w * 0.5, b - 1.5, w * 0.62], [8 + w * 0.5, b - 1.5, w * 0.62], [8, b - w * 0.6, w * 0.66]], [P.leaf, P.slate2, P.slate3, P.mist]);
+    if (ripe) bits(p, [[5, b - 6], [9, b - 7]], P.bone, P.flame);
   },
   cinderweed(p, st, b, h, ripe, leaf) { // wiry grey stems with ember-orange tips
     for (const [x, dx] of [[5, -2], [7, 0], [9, 1], [11, 3]]) leaf(x, b, dx, h, P.slate2, st >= 2 ? (ripe ? P.orange : P.ember1) : null);
@@ -760,9 +767,8 @@ Object.assign(CROPS2, {
     for (const x of [4, 6, 9, 11, 13]) { p.vl(x, b - h - 1, h + 1, ripe ? P.sand : P.moss2); if (st >= 2) { p.rect(x - 1, b - h - 4, 2, 3, ripe ? P.gold : P.moss3); if (ripe) p.px(x, b - h - 5, P.bone); } }
   },
   frostkale(p, st, b, h, ripe, leaf) { // a crinkled blue-green rosette, rimed white when ripe
-    p.ellipse(8, b - 2, st === 1 ? 3 : 5, st === 1 ? 2 : 3, P.teal);
-    for (const [x, dx] of [[5, -2], [8, 0], [11, 2]]) leaf(x, b, dx, h - 1, P.shallow, P.teal);
-    if (st >= 2) for (const [x, y] of [[5, b - 4], [8, b - h], [11, b - 3], [7, b - 2]]) p.px(x, y, ripe ? P.mist : P.teal);
+    clump(p, b, st, [P.deep, P.water, P.teal, ripe ? P.frost : P.mist]);
+    if (ripe) { p.hl(6, b - 8, 3, P.frost); p.hl(3, b - 5, 2, P.frost); p.hl(11, b - 5, 2, P.frost); }
   },
   marsh_rice(p, st, b, h, ripe, leaf) { // thin stalks standing in a sheet of water, nodding ears
     p.rect(2, b - 1, 12, 2, P.water); p.hl(3, b - 1, 10, P.shallow);
@@ -770,8 +776,8 @@ Object.assign(CROPS2, {
     if (ripe) for (const x of [3, 7, 11, 13]) p.px(x, b - h - 1, P.tan);
   },
   stonebean(p, st, b, h, ripe) { // a low grey-green bush on cave loam with pale pods
-    p.ellipse(8, b - 2, st === 1 ? 3 : 5, st === 1 ? 2 : 3, P.moss0); p.dither(4, b - 5, 9, 4, P.slate2, 7);
-    if (st >= 2) for (const [x, y] of [[5, b - 3], [9, b - 4], [11, b - 2]]) { p.rect(x, y, 2, 1, ripe ? P.bone : P.moss2); if (ripe) p.px(x, y + 1, P.slate1); }
+    clump(p, b, st, [P.slate0, P.moss0, P.moss1, P.slate2]);
+    if (st >= 2) for (const [x, y] of [[4, b - 3], [8, b - 6], [11, b - 2]]) p.rect(x, y, 3, 1, ripe ? P.bone : P.moss2);
   },
   emberpepper(p, st, b, h, ripe, leaf) { // dark leaves on warm slate, hanging red pods
     p.px(6, b + 1, P.ember0);

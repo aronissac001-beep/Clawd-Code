@@ -175,6 +175,9 @@ export const KIN = Object.freeze({
   sand: F4('#ba8d5b', '#d3ae78', '#ddb885', '#eac79e'),
   tilled: F4('#352423', '#4f352e', '#6b4938', '#8d6445'),
   ice: F4('#949fb4', '#bcc5d2', '#d0dee6', '#edece2'),
+  // what lies over the ground: snow, and the leaves under a wood in Ashfall
+  snow: F4('#c0c9d6', '#ced6df', '#d7dee5', '#ece9e2'),
+  litter: F4('#6a4431', '#7d5137', '#8d5c3c', '#c4863f'),
   shallow: F4('#285b78', '#2d6582', '#397691', '#b2cdd1'),
   deep: F4('#1a3653', '#1e3e5c', '#254a6b', '#4f8ea7'),
   // earth edge dark, light, foam, water shade
