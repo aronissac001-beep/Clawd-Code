@@ -88,7 +88,7 @@ export const FOE_ROLE = Object.freeze({ reaver: 'ashfang', gutterkin: 'gutterkin
 
 /** Words. {n} amounts are understanding out of 1000. */
 export const KSRC_WORDS = Object.freeze({
-  settler: '{who} was {job} {where} and brings research: {techs}.',
+  settler: '{who} was {job} {where}: {techs}.',
   where: 'in {home}', among: 'among the {people}', human: 'in the old towns',
   more: { one: 'One more brings a trade of their own.', other: '{n} more bring trades of their own.' },
   tech: '{tech} +{n}',
