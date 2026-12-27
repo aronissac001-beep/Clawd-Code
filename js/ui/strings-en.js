@@ -730,6 +730,7 @@ export const EN = Object.freeze({
   'billsui.forever': 'Forever',
   'billsui.untilHave': 'Until {v1}{v2}, have {have}',
   'billsui.makeMore': 'Make {n} more',
+  'billsui.noneLeft': 'None left to make',
   'billsui.billsStartOnceThe': 'Bills start once the bench is built.',
   'billsui.noBillsAddOne': 'No bills. Add one and a crafter will work it.',
   'billsui.remove': 'Remove {name}',

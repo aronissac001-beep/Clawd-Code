@@ -220,7 +220,7 @@ export const mixBillName = (bl) => (billMix(bl) ? t('alch.item.' + billWay(bl), 
 /** 'Clean water 1, Herb 2' of a mixture bill. */
 export function mixBillLine(bl) { const m = infoOf(billMix(bl)); return m ? cap(list([labelOf(BASE[m.base]), ...m.ings.map((id) => labelOf(INGREDIENT[id]))].map(low))) : null; }
 /** '2 batches, 4 in all' of a bill that counts down. */
-export const mixBillText = (bl) => (billMix(bl) && bl.mode === 'count' ? t('alch.batches', { n: bl.n, all: bl.n * DELIVERY[wayOf(billWay(bl)).delivery].makes }) : null);
+export const mixBillText = (bl) => (billMix(bl) && bl.mode === 'count' ? !(bl.n > 0) ? t('billsui.noneLeft') : t('alch.batches', { n: bl.n, all: bl.n * DELIVERY[wayOf(billWay(bl)).delivery].makes }) : null);
 /** What a mixture bill waits for, in a sentence, or null: its ingredients follow the mixture, not the recipe's own row. */
 export function mixBillWhy(s, bl) { const c = billMix(bl) && !bl.paused ? costOf(s, billMix(bl), billWay(bl)) : null; return c && !c.ok ? c.why : null; }
 /** The bench's line on its map card: 'Flask of healing water: 2 batches, 4 in all'. null: not a mixture bill. */

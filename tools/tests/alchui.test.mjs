@@ -93,6 +93,8 @@ test('Heal, then Make 4: two taps on the bench make a working bill of what the s
   assert.match(el.textContent, /What should it do\?/, 'back on the first question');
   assert.match(el.textContent, /Flask of [a-z ]*heal/, 'the bill names the mixture');
   assert.match(billText(s, b.bills[0]), /^2 batches, 4 in all$/);
+  assert.equal(billText(s, { ...b.bills[0], n: 0 }), 'None left to make', 'an order that is done says so');
+  assert.equal(billText(s, { recipe: 'gears', mode: 'count', n: 0 }), 'None left to make');
 });
 
 test('With stores for one batch only, the button offers one batch', () => {
