@@ -251,7 +251,10 @@ function roomCards(grid, ctx) {
   }
   const tms = ctx.s.colony.templates;
   for (const tm of tms) {
-    grid.append(buildCard(tm.name, { thumb: null, ic: 'copy', cost: t('build.copied', { w: tm.w, h: tm.h }), act: 'paste-' + tm.id, toast: ctx.toast, onPick: () => ctx.startTool({ kind: 'paste', templateId: tm.id }) }));
+    // what stands in it, the biggest piece first: its picture and names tell one copy from another
+    const own = [...new Set(tm.cells.map((c) => c[2]))].map((id) => def('structure', id)).filter((d) => d && !hasFlag(d, 'wall') && !hasFlag(d, 'door')).sort((a, b) => b.size[0] * b.size[1] - a.size[0] * a.size[1] || (b.work || 0) - (a.work || 0));
+    const size = t('build.copied', { w: tm.w, h: tm.h });
+    grid.append(buildCard(tm.name, { thumb: own.length ? defThumb(own[0], 32) : null, ic: 'copy', cost: own.length ? `${own.slice(0, 2).map((d) => d.name).join(', ')} \u00b7 ${size}` : size, act: 'paste-' + tm.id, toast: ctx.toast, onPick: () => ctx.startTool({ kind: 'paste', templateId: tm.id }) }));
   }
   if (!tms.length) grid.append(h('p.ec-note.ec-span.ec-bc-note', { text: t('build.copyHint') }));
   return shut;

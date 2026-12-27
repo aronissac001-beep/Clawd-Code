@@ -24,14 +24,14 @@
 // depth row at once (Down 1 | 2 | 3 | 5 | 10, Up 1 | 2 | 3) and remember the last depth (UI memory). With
 // Levels above 1, "Cancel all levels" clears the last stroke on every level of its stack. The row is t.row().
 // On a D = 1 map no command carries z, levels or dir, so the Stage 2.9 commands are byte-identical.
-import { TILE, W, PLANE, idx, TER_MINEABLE } from '../game/core/grid.js';
+import { TILE, W, H, PLANE, idx, TER_MINEABLE } from '../game/core/grid.js';
 import { CANCEL_KINDS } from '../game/core/commands.js';
 import { stackPlan, stackLabel, removable, removeMarksOn } from '../game/tools/levels.js';
 import { WORK_IDS } from '../game/core/schema.js';
-import { def, all, structDef } from '../game/core/content.js';
+import { def, all, structDef, sizeOf } from '../game/core/content.js';
 import { rectOf, rectLabel, strokeCommand, undoCommand, RECT_TOOLS } from '../game/tools/rect.js';
 import { linePath, rectPath, lineLabel } from '../game/tools/line.js';
-import { ghost, placeShape, anchorFor, nextRot, turnOf, matChoices, floorChoices, costText, needsText, NEEDS_FLOOR } from '../game/tools/place.js';
+import { ghost, placeShape, anchorFor, nextRot, turnOf, matChoices, floorChoices, costText, needsText, NEEDS_FLOOR, BLOCKS_DOOR } from '../game/tools/place.js';
 import { stampPlan, stampCommand, stampLabel, snapDoor, benchDefs, doorSpotOk, sideOfDoor } from '../game/tools/stamp.js';
 import { carvePlan, carveCommand, carveLabel, CARVE_PATTERNS } from '../game/tools/carve.js';
 import { pastePlan, pasteCommand, pasteAnchor, templateById } from '../game/tools/copy.js';
@@ -39,12 +39,14 @@ import { shaftTurn } from '../game/world/power.js';
 import { planUnsupported } from '../game/world/support.js';
 import { availableIn } from '../data/schema.js';
 import { STAGE } from './stage.js';
+import { haveOf } from './why.js';
 import { t as $t, has as hasText } from './strings.js';
 import { bridgeTool } from '../game/tools/bridgetool.js';   // v0.8 BRG
 import { isMountId, wallMountTool } from '../game/tools/wallmount.js';   // v0.8 LIT
 import { eng2Tool } from './engraveui.js';   // v0.8 ENG
 import { areaTool } from '../game/tools/areatool.js';   // v0.8 ZON
 import { fish2Tool } from './fishui.js';   // v0.8 FSH
+import { presetIcon } from './zonesui.js';
 import { drainTool } from './w10ui.js';   // v0.9.7 W10-SHIP: Orders > Drain
 /** v0.9.8 ORE: the Mine tool's Ore only chip (UI memory for the session). */
 let oreOnly = false;
@@ -97,6 +99,7 @@ export function createTool(spec, ctx) {
   const t = {
     kind: spec.kind, spec, mode: 'add', stroke: null, pending: null, undo: null, risky: false,
     name: '', chips: () => [], ...spec,
+    overlay: ['place', 'stamp', 'paste'].includes(spec.kind) ? 'zones' : undefined,   // the stockpiles and fields show while something is placed
   };
   const undoable = (cmds) => { t.undo = cmds && cmds.length ? { cmds, until: now() + UNDO_MS } : null; ctx.refreshBar(); if (t.undo) setTimeout(() => ctx.refreshBar(), UNDO_MS + 60); };
   t.canUndo = () => !!(t.undo && now() < t.undo.until) || !!t.pending;
@@ -312,7 +315,11 @@ export function createTool(spec, ctx) {
       if (t.pending && doorSpotOk(t.pending.plan.q, tile.x, tile.y)) { setSide(sideOfDoor(t.pending.plan.q, tile.x, tile.y)); return; }
       if (t.pending && t.pending.plan.door && Math.max(Math.abs(tile.x - t.pending.plan.door.x), Math.abs(tile.y - t.pending.plan.door.y)) <= 1) { ctx.toast($t('toolbar.dragTheDoorMarker')); return; }
       if (t.pending) ctx.toast($t('toolbar.doneBuildsThisRoom'));
-      else ctx.toast($t('toolbar.dragARectangleFor', { v1: t.name.toLowerCase() }));
+      else {   // a tap plans a ready-made 5 x 5 round it
+        const rect = { x0: Math.max(0, tile.x - 2), y0: Math.max(0, tile.y - 2), x1: Math.min(W - 1, tile.x + 2), y1: Math.min(s.h - 1, tile.y + 2) };
+        t.pending = { rect, door: null, plan: stampPlan(s, opts(rect, null)) };
+        ctx.redraw(); ctx.refreshBar(); ctx.hint();
+      }
     };
     t.strokeStart = (a) => {
       const p = t.pending;
@@ -332,10 +339,12 @@ export function createTool(spec, ctx) {
     t.done = () => commit();
     t.refused = () => (t.pending && !t.pending.plan.ok ? t.pending.plan.why : null);
     t.draw = (g, view) => { if (t.pending) drawStamp(g, view, t.pending.plan); };
+    const overStock = (q) => { for (let y = q.y0; y <= q.y1; y++) for (let x = q.x0; x <= q.x1; x++) { const id = s.L.zone[idx(x, y, zv())]; if (id && s.zones.some((z) => z.id === id && z.type === 'stockpile')) return true; } return false; };
     t.hintText = () => {
       if (!t.pending) return $t('toolbar.dragARectangleAt', { name: t.name });
       const p = t.pending.plan;
-      return p.ok ? `${stampLabel(opts(t.pending.rect, t.pending.door), p)}${Object.keys(p.need).length ? '. ' + needsText(p.need) : ''}` : stampLabel(opts(t.pending.rect), p);
+      const wood = p.need.wood | 0, have = wood ? haveOf(s, { k: 'wood' }) : 0;
+      return p.ok ? `${stampLabel(opts(t.pending.rect, t.pending.door), p)}${Object.keys(p.need).length ? '. ' + needsText(p.need) : ''}${wood > have ? '. ' + $t('toolbar.woodShort', { n: have }) : ''}${overStock(p.q) ? '. ' + $t('toolbar.overStock') : ''}` : stampLabel(opts(t.pending.rect), p);
     };
     return t;
   }
@@ -387,10 +396,21 @@ export function createTool(spec, ctx) {
       if (mats.length > 1) out.push({ id: 'mat', icon: 'wall', label: (mats.find((m) => m.id === t.mat) || mats[0]).name.replace('Any stone', $t('toolbar.stone')), on: false, act: () => { t.mat = mats[(mats.findIndex((m) => m.id === t.mat) + 1) % mats.length].id; ctx.refreshBar(); ctx.hint(); } });
       return out;
     };
-    const at = (tile) => { const rot = rotAt(tile.x, tile.y), a = anchorFor(d, tile, rot); return { tile, rot, ...a, ...ghost(s, t.def, a.x, a.y, rot, deep ? zv() : null) }; };
+    /** Where a piece lands for a finger on `tile`: when it does not fit as it stands, shifted or turned so that it still covers the tile. */
+    const at = (tile) => {
+      const rot = rotAt(tile.x, tile.y), put = (r, x, y) => ({ tile, rot: r, x, y, ...ghost(s, t.def, x, y, r, deep ? zv() : null) });
+      const a = anchorFor(d, tile, rot), g0 = put(rot, a.x, a.y);
+      if (g0.ok || turn || shape !== 'single') return g0;
+      for (const r of [rot, nextRot(d, rot)]) {
+        const [w, h] = sizeOf(d, r);
+        for (let y = Math.max(0, tile.y - h + 1); y <= tile.y; y++) for (let x = Math.max(0, tile.x - w + 1); x <= tile.x; x++) { const g = put(r, x, y); if (g.ok) return g; }
+      }
+      return g0;
+    };
     const placeAt = (tile) => {
       const g0 = at(tile);
       if (deep && g0.why === NEEDS_FLOOR) { ctx.toast(NEEDS_FLOOR + '.', 'bad'); return null; }   // 4.4: never over open air
+      if (g0.why === BLOCKS_DOOR) { ctx.toast(BLOCKS_DOOR + '.', 'bad'); return null; }
       const cmd = { t: 'place', def: t.def, x: g0.x, y: g0.y, rot: g0.rot };
       if (deep) cmd.z = zv();
       if (t.mat) cmd.mat = t.mat;
@@ -451,18 +471,18 @@ export function createTool(spec, ctx) {
     // levels (4.4): "Add to zone: Main store" when a zone of this type already exists (on any level)
     const same = deep && t.op === 'new' ? s.zones.filter((z) => z.type === t.type) : [];
     t.chips = () => {
-      if (t.op === 'expand' && t.addTo) return [{ id: 'addto', icon: 'crate', label: $t('toolbar.addTo', { v1: t.addTo.name || 'zone' }), on: true, act: () => { t.op = 'new'; t.zoneId = null; t.addTo = null; t.name = names.new; ctx.refreshBar(); ctx.hint(); } }];
+      if (t.op === 'expand' && t.addTo) return [{ id: 'addto', icon: 'plus', label: $t('toolbar.addTo', { v1: t.addTo.name || 'zone' }), on: true, act: () => { t.op = 'new'; t.zoneId = null; t.addTo = null; t.name = names.new; ctx.refreshBar(); ctx.hint(); } }];
       if (t.op !== 'new') return [];
       if (same.length) {
         const z0 = same[same.length - 1];
-        const add = { id: 'addto', icon: 'crate', label: $t('toolbar.addTo', { v1: z0.name || 'zone' }), on: false, act: () => { t.op = 'expand'; t.zoneId = z0.id; t.addTo = z0; t.name = $t('toolbar.addTo', { v1: z0.name || 'zone' }); ctx.refreshBar(); ctx.hint(); } };
+        const add = { id: 'addto', icon: 'plus', label: $t('toolbar.addTo', { v1: z0.name || 'zone' }), on: false, act: () => { t.op = 'expand'; t.zoneId = z0.id; t.addTo = z0; t.name = $t('toolbar.addTo', { v1: z0.name || 'zone' }); ctx.refreshBar(); ctx.hint(); } };
         const base = grow || stock ? null : add;
         if (base) return [base];
       }
       if (grow && cropList.length > 1) return [{ id: 'crop', icon: 'farm', label: (def('plant', t.crop) || { name: $t('toolbar.crop') }).name, on: true, act: () => { t.crop = cropList[(cropList.findIndex((p) => p.id === t.crop) + 1) % cropList.length].id; ctx.refreshBar(); ctx.hint(); } }];
       if (!stock) return [];
-      const pre = [{ id: 'preset', icon: 'crate', label: presetName(t.preset), on: true, act: () => { const ps = presets(); t.preset = ps[(ps.findIndex((p) => p.id === t.preset) + 1) % ps.length].id; ctx.refreshBar(); ctx.hint(); } }];
-      if (same.length) { const z0 = same[same.length - 1]; pre.push({ id: 'addto', icon: 'crate', label: $t('toolbar.addTo', { v1: z0.name || 'zone' }), on: false, act: () => { t.op = 'expand'; t.zoneId = z0.id; t.addTo = z0; t.name = $t('toolbar.addTo', { v1: z0.name || 'zone' }); ctx.refreshBar(); ctx.hint(); } }); }
+      const pre = [{ id: 'preset', icon: presetIcon(t.preset), label: presetName(t.preset), on: true, act: () => { const ps = presets(); t.preset = ps[(ps.findIndex((p) => p.id === t.preset) + 1) % ps.length].id; ctx.refreshBar(); ctx.hint(); } }];
+      if (same.length) { const z0 = same[same.length - 1]; pre.push({ id: 'addto', icon: 'plus', label: $t('toolbar.addTo', { v1: z0.name || 'zone' }), on: false, act: () => { t.op = 'expand'; t.zoneId = z0.id; t.addTo = z0; t.name = $t('toolbar.addTo', { v1: z0.name || 'zone' }); ctx.refreshBar(); ctx.hint(); } }); }
       return pre;
     };
     const newCmd = (rect) => (stock || t.type === 'dump' ? { t: 'zone', op: 'new', type: t.type, rect: zr(rect), preset: t.preset } : { t: 'zone', op: 'new', type: t.type, rect: zr(rect) });
@@ -612,7 +632,10 @@ export function createTool(spec, ctx) {
     const tm = templateById(s, t.templateId);
     t.name = tm ? $t('toolbar.paste', { name: tm.name }) : $t('toolbar.paste2');
     t.rot = 0;
-    t.chips = () => [{ id: 'rotate', label: $t('toolbar.rotate'), icon: 'rotate', on: false, act: () => { t.rot = (t.rot + 1) & 3; if (t.ghost) t.ghost = at(t.ghost.tile); ctx.redraw(); } }];
+    // Rotate shows the turned room (in the middle of the view until a finger says where)
+    const mid = () => ({ x: Math.max(0, Math.min(W - 1, Math.floor(ctx.cam.x / T))), y: Math.max(0, Math.min(H - 1, Math.floor(ctx.cam.y / T))) });
+    t.chips = () => (tm ? [{ id: 'rotate', label: $t('toolbar.rotate'), icon: 'rotate', on: false, act: () => { t.rot = (t.rot + 1) & 3; t.ghost = at(t.ghost ? t.ghost.tile : mid()); ctx.redraw(); } },
+      { id: 'dropcopy', label: $t('toolbar.deleteCopy'), icon: 'trash', on: false, act: () => { ctx.send({ t: 'dropCopy', templateId: tm.id }, $t('toolbar.copyDeleted', { name: tm.name })); ctx.endTool(); } }] : []);
     const at = (tile) => { const a = pasteAnchor(tm, tile, t.rot); return { tile, ...a, plan: pastePlan(s, tm, a.x, a.y, t.rot, zv()) }; };
     const put = (tile) => { const g0 = at(tile); if (!g0.plan.ok) { ctx.toast(g0.plan.why, 'bad'); return null; } return sendOk(pasteCommand(tm, g0.x, g0.y, t.rot, zv()), deconIds); };
     t.tap = (tile) => { t.ghost = null; put(tile); };

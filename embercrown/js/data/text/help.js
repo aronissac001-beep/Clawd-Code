@@ -20,15 +20,15 @@ export const COACH_TEXT = Object.freeze({
   showMe: 'Show me',
   done: 'Done: {what}.',
   steps: Object.freeze({
-    chop: { title: 'Chop some trees', how: 'Wood builds walls, doors and beds, and feeds your fires.' },
-    stockpile: { title: 'Make a stockpile', how: 'Haulers bring what you gather to it. Put it near your camp.' },
-    bed: { title: 'Build a bedroom', how: "A carpenter's bench first: it makes the bed. Then a room for each person." },
-    food: { title: 'Feed the hold', how: 'Cooks make meals at a campfire; grow zones sow hearthroot.' },
-    dig: { title: 'Dig into the rock', how: 'Mark some rock to mine: it gives stone. Then stairs down, to coal and iron.' },
-    carve: { title: 'Carve into the mountain', how: 'Drag over rock: the pillars are planned for you.' },
-    defend: { title: 'Warm the bedroom', how: 'Put a brazier inside. One in the open warms only the ground beside it.' },
+    chop: { title: 'Chop some trees', how: ['Drag a box over eight trees or more.', 'A few more: a bedroom takes eight trees.'] },
+    stockpile: { title: 'Make a stockpile', how: ['Drag about 6 by 6 tiles near your camp.'] },
+    bed: { title: 'Build a bedroom', how: ["First a carpenter's bench: it makes the beds.", 'One room for all: tap a spot, then Build.', 'Now a bed for each person, in the same room.'] },
+    food: { title: 'Feed the hold', how: ['Build a campfire, away from anything wooden.', 'Drag a grow zone: hearthroot ripens in 6 days.'] },
+    dig: { title: 'Dig into the rock', how: ['Mark some rock to mine: it gives stone.', 'Now stairs down: coal and iron lie below.'] },
+    carve: { title: 'Carve into the mountain', how: ['Drag over rock: the pillars are planned for you.'] },
+    defend: { title: 'Warm the bedroom', how: ['Put a brazier inside: one outside warms little.'] },
   }),
-  end: { title: 'Your hold has begun', how: 'Keep the fires fed and dig for coal and iron. Threats are known only once someone sees them.' },
+  end: { title: 'Your hold has begun', how: 'Not sure what comes next? Tap the crown at the right edge: it shows what the hold needs most.' },
 });
 
 /** One-line hints, each shown once per hold the first time its moment comes (8.8), listed under Help / Hints. */
@@ -161,6 +161,10 @@ export const WHATSNEW_TEXT = Object.freeze({
     trade112: { title: 'Trading is one sheet', how: 'It opens on the goods. A chip says what is cheap or dear, your offer stays in view at the foot, and you can ask for a better price before you agree.' },
     ore112: { title: 'Ore for a waiting bill', how: 'A bill that waits for ore now has buttons: go to the ore you know of, mine all of it, or prospect on the level where that ore is found.' },
     older112: { title: 'What older holds keep', how: 'Nothing you built is lost. Those outside now feel rain, heat and storms, people with nothing to do gather at the fire, and herds move on after a while. A brazier or fireplace no longer sets the house it warms on fire.' },
+    crown113: { title: 'The crown says what next', how: 'Tap the crown at the edge of the map: it goes to what the hold needs most and hands you the tool. The Hold page and the Dawn Ledger name the same steps.' },
+    raid113: { title: 'Raids you can lead', how: 'The warning says who comes, when and on which level, with buttons to look and to attack. Make squads and pick their members by tapping, and post them where you want them.' },
+    laws113: { title: 'Laws do what they say', how: 'Each law of the Council now has the effect its text names, and the sheet shows it in numbers before you propose it: work, mood, prices, settlers, goodwill.' },
+    older113: { title: 'What older holds keep', how: 'Nothing you built is lost. Wooden floors now look like boards, the dead of a deep hold are buried at last, and with laws in force prices are a little better from the start.' },
   }),
 });
 

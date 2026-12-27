@@ -20,7 +20,7 @@ import { TINCTURES } from '../engine/art/atlas.js';
 import { ETHIC_AXES } from '../data/realm/ethics.js';
 import { CIVKINDS } from '../data/realm/civkinds.js';
 import { WORLD_TEXT as WT, civName, civText, peopleWord, oathText, yearText, warName, CIVKIND_WORDS, SITE_WORDS } from '../data/text/realm.js';
-import { realmRec, sitesNow, bindRoles, factionOfCiv, goodwill, standingOf, civOfFaction, ROLE_IDS } from '../game/colony/factions.js';
+import { realmRec, sitesNow, bindRoles, factionOfCiv, civGoodwill, standingWord, civOfFaction, ROLE_IDS } from '../game/colony/factions.js';
 import { caravanSources, cadenceDays, REALM_CARAVAN, atWarWithLiege } from '../game/colony/caravans.js';
 import { isSea, riverClass, band } from '../game/realm/query.js';
 import { BAND } from '../game/realm/biomes.js';
@@ -172,9 +172,9 @@ export function realmView(s, R) {
   const d2 = (x) => (x.x - rx) * (x.x - rx) + (x.y - ry) * (x.y - ry);
   const near = sites.filter(living).sort((a, b) => days(a.x, a.y) - days(b.x, b.y) || d2(a) - d2(b) || a.id - b.id);
   const row = (x, role) => {
-    const fac = factionOfCiv(sh, x.civ), g = goodwill(sh, fac);
+    const fac = factionOfCiv(sh, x.civ), g = civGoodwill(sh, x.civ);
     return { site: x.id, x: x.x, y: x.y, name: R.tables.sites[x.id].name || '', kind: x.kind, civ: x.civ, role, days: days(x.x, x.y), fac, goodwill: g,
-      word: x.civ === liege ? P.liege : atWarWithLiege(sh, R, x.civ) ? P.atWar : standingOf(sh, fac) };
+      word: x.civ === liege ? P.liege : atWarWithLiege(sh, R, x.civ) ? P.atWar : standingWord(g) };
   };
   const liegeSite = liege !== null ? near.find((x) => x.civ === liege) || null : null;
   const rows = [];
@@ -272,8 +272,8 @@ function demandLines(s, V, id) {
 export function civCard(ctx, R, id, opt = {}) {
   const s = ctx.s, V = realmView(s, R), c = R.tables.civs[id];
   if (!c) return h('p.ec-note', { text: WT.gone });
-  const fac = factionOfCiv(V.sh, id), g = goodwill(V.sh, fac), liege = id === V.liege, war = atWarWithLiege(V.sh, R, id);
-  const word = liege ? P.liege : war ? P.atWar : standingOf(V.sh, fac);
+  const fac = factionOfCiv(V.sh, id), g = civGoodwill(V.sh, id), liege = id === V.liege, war = atWarWithLiege(V.sh, R, id);
+  const word = liege ? P.liege : war ? P.atWar : standingWord(g);
   const E = ethicLines(c.eth);
   const seat = (V.sites.find((x) => x.id === c.cap && x.civ === id) || V.sites.filter((x) => x.civ === id).sort((a, b) => V.days(a.x, a.y) - V.days(b.x, b.y) || a.id - b.id)[0]) || null;
   const nearest = V.sites.filter((x) => x.civ === id).sort((a, b) => V.days(a.x, a.y) - V.days(b.x, b.y) || a.id - b.id)[0] || seat;
@@ -284,7 +284,7 @@ export function civCard(ctx, R, id, opt = {}) {
       h('b', { text: civName(c), style: { fontSize: 'var(--fs-3, 16px)', overflowWrap: 'anywhere' } }),
       line(`${P.civSub(peopleWord(c.people), String(CIVKIND_WORDS[kindOf(c)] || '').toLowerCase())}${seat ? ' \u00b7 ' + WT.capital(R.tables.sites[seat.id].name).replace(/\.$/, '') : ''}`)),
     h('span', { text: word, 'data-word': word, style: { flex: 'none', fontSize: 'var(--fs-1, 14px)', fontWeight: '650', padding: '2px 8px', borderRadius: '11px', color: war ? 'var(--bad-text, #ff8a7a)' : liege ? 'var(--brass-hi, #f0c86a)' : 'var(--dim, #d3c3a3)', border: '1px solid currentColor' } })));
-  card.append(standingBar(g, standingOf(V.sh, fac)));
+  card.append(standingBar(g, standingWord(g)));
   card.append(h('div.ec-civ-ethic', { style: { display: 'flex', flexDirection: 'column', gap: '2px' } }, ...[E.strong, E.leans, E.none ? P.noEthic : null, E.refuses].filter(Boolean).map((x) => line(x))));
   card.append(line(P.oath(oathText(c.oath))));
   card.append(h('div.ec-civ-demands', null, ...demandLines(s, V, id).map((x) => line(x))));

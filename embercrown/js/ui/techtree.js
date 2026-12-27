@@ -217,12 +217,6 @@ export function tierStep(s) {
   if (w.tech) return { text, why: t('tree.tier.learn', { x: name(w.tech) }), label: t('tree.go.learn', { x: name(w.tech) }), tech: w.tech };
   return { text, why: t('tree.tier.build', { x }), label: t('tree.go.build', { x }), tool: { kind: 'place', def: w.id } };
 }
-/** The alert (alerts.js) for a tier held back by one thing: { text, why, target } or null. */
-export function tierAlert(s) {
-  const w = tierStep(s);
-  if (!w) return null;
-  return { text: w.text, why: w.why, target: w.tool ? { tool: w.tool } : w.building !== undefined ? { building: w.building } : { open: 'research' } };
-}
 /** Who the scholars are and how many documents wait for them. */
 export function scholarsIdle(s) {
   const scholars = s.col.filter((c) => c && !c.gone && c.hp && !c.hp.dead && (c.role || []).includes('scholar'));

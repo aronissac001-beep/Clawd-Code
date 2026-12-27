@@ -45,7 +45,7 @@ export function billText(s, bl) {
     const have = k ? untilStock(s, bl) : 0;   // v0.11 ARC: the number the bench itself goes by
     return t('billsui.untilHave', { v1: untilTarget(s, bl), v2: bl.perCol ? ` (${bl.n} each)` : '', have });
   }
-  return t('billsui.makeMore', { n: bl.n });
+  return bl.n > 0 ? t('billsui.makeMore', { n: bl.n }) : t('billsui.noneLeft');
 }
 
 /** Fill the Bills tab of a workbench's sheet. ctx: shell context; ui: { more: Set(bill index) }. */

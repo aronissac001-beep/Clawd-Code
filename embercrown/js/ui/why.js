@@ -12,7 +12,9 @@
 // Words why.* (js/ui/strings-en.js). t-keys: why.*
 import { def, all, structDef } from '../game/core/content.js';
 import { categoryOf, matFits } from '../game/work/items.js';
-import { needFilter, remaining, openNeeds } from '../game/work/construct.js';
+import { needFilter, remaining, openNeeds, footprint } from '../game/work/construct.js';
+import { colTile } from '../game/work/reserve.js';
+import { compOf, passable } from '../game/world/terrain.js';
 import { billWanted } from '../game/work/bills.js';
 import { t } from './strings.js';
 import { h } from './kit.js';
@@ -22,7 +24,7 @@ import { colonistThumb } from './thumbs.js';   // v0.9.9: the idle list shows fa
 import { foodFor } from '../game/people/needjobs.js';   // v0.9.9: food out of reach
 import { NEED, NEED_MAX, mineralEater } from '../game/people/needs.js';
 import { fluidAt, fluidWalk } from '../game/world/pass.js';
-import { idx, zS } from '../game/core/grid.js';
+import { W, idx, zS } from '../game/core/grid.js';
 import { levelText } from '../game/tools/levels.js';
 import { scholarsIdle, scholarLine } from './techtree.js';   // v0.10 TREE
 
@@ -87,6 +89,9 @@ export function sourceOf(s, f, depth = 0) {
   }
   return t('why.srcBuy');
 }
+/** Is f on its way: a bench for it planned, or one with a bill for it and what it takes (wood is chopped, not made)? */
+export const onItsWay = (s, f) => makers(f).some((r) => s.bld.some((b) => b && r.bench.includes(b.def)
+  && (b.st !== 'done' || (b.bills || []).some((bl) => !bl.paused && bl.recipe === r.id) && r.in.every((x) => x.k === 'wood' || haveOf(s, inFilter(x)) >= x.n))));
 /** "Waits for iron ore: 0 of 10 in the hold. Mine for it, or buy it from a caravan." */
 export function needReason(s, f, n, have = haveOf(s, f)) {
   return withOre(s, f, t('why.waits', { what: needName(f, n), have, n }) + ' ' + sourceOf(s, f));
@@ -116,6 +121,15 @@ export function frameWhy(s, b) {
   }
   return null;
 }
+/** Can nobody get to a planned piece (the way in is shut, or there is none yet)? The builders pass it by. A wall light takes no tile: not judged. */
+export function cutOff(s, b, comps = peopleComps(s)) {
+  const own = footprint(s, b);
+  if (!own.length || !comps.size) return false;
+  for (const i of own) for (const j of [i, i + 1, i - 1, i + W, i - W]) if (passable(s, j, 0) && comps.has(compOf(s, j, 0))) return false;
+  return true;
+}
+/** The connected parts of the map somebody stands in (counted once for a whole list of plans). */
+export const peopleComps = (s) => new Set(s.col.filter((c) => c.hp && !c.hp.dead).map((c) => compOf(s, colTile(c), 0)));
 const FOOD_CATS = new Set(['meals', 'rawfood', 'preserved']);
 /**
  * v0.9.9: hungry people who cannot reach any food while the hold has some (a flood over the storeroom, a way cut off):
@@ -204,7 +218,12 @@ const ROW_IC = { food: 'hunger', bill: 'alert', frame: 'crate', nobills: 'hammer
 export function openIdle(ctx) {
   ctx.openSheet(t('why.idleTitle'), (el) => {
     const s = ctx.s, idle = idleNow(s);
-    el.append(h('p.ec-note', { text: t('why.idleHelp') }));
+    // what the player can do about it comes first: one tap arms the tool
+    const steps = ctx.nextSteps();
+    if (steps.length) {
+      el.append(secHead('crown', t('ledger.nextSteps')));
+      for (const st of steps) el.append(irow({ act: 'idle-step', ic: 'crown', tone: 'step', title: st.text, fn: () => { ctx.closeSheet(); ctx.runStep(st); } }));
+    }
     el.append(secHead('pop', idle.length ? t('why.idleNow', { n: idle.length }) : t('why.idleNone')));
     let cut = null;
     try { cut = foodCutOff(s); } catch (_) { cut = null; }
@@ -214,7 +233,7 @@ export function openIdle(ctx) {
     el.append(secHead('alert', t('why.waitsHead')));
     let rows = [];
     try { rows = holdWaits(s); } catch (_) { rows = []; }
-    if (!rows.length) { el.append(empty('check', t('why.idleNone'), t('why.nothingWaits'))); return; }
+    if (!rows.length) { el.append(h('p.ec-note', { text: t('why.nothingWaits') })); return; }
     for (const r of rows) {
       const b = r.b;
       const fn = b ? () => { ctx.closeSheet(); if (ctx.setLevel) ctx.setLevel(b.z | 0); ctx.centerOn((b.x + 1) * 32, (b.y + 1) * 32); ctx.select({ kind: 'building', id: b.id, x: b.x, y: b.y }); }

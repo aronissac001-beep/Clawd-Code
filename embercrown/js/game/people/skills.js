@@ -20,6 +20,7 @@ import { TICKS_PER_HOUR, phaseOf } from '../core/time.js';
 import { ensurePeople, putKey } from './peoplerec.js';
 import { PROFESSION_RULES } from '../../data/professions.js';
 import { ancWorkPct } from './mood.js';
+import { lawEffect } from '../city/citymod.js';
 
 export const MAX_LVL = 20;
 export const XP_FIX = 100;
@@ -82,6 +83,7 @@ export function workSpeed(s, col, toil) {
   v = (v * ancWorkPct(s, col)) / 100;   // W4.2: sun glare, Deepforge dark work, the Lamplost lantern (100 with PEOPLES2 off)
   if (talentHook && col.perks && col.perks.length) { const p = talentHook(s, col, toil); if (p !== 100) v = (v * p) / 100; }   // v0.11.2: talents
   if (effectHook) { const p = effectHook(s, col, toil); if (p !== 100) v = (v * p) / 100; }   // v0.11.2: tools, helper buildings, diggers of soil
+  { const p = lawEffect(s, 'workPct'); if (p) v = (v * (100 + p)) / 100; }   // the Labour laws: long shifts, rest days, militia duty
   if (clockHook) { const p = clockHook(s); if (p) v = (v * (100 + p)) / 100; }   // City C8.5: the clock tower
   if (unrestHook) { const u = unrestHook(s, col, toil); if (u !== 100) v = (v * u) / 100; }   // City C3.6: a slowdown (100 without circles)
   return Math.max(1, Math.floor(v));

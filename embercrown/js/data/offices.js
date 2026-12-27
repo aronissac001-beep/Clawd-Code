@@ -14,7 +14,7 @@
 //   The doc's "desk" is a table: the hold has no desk structure (a G request if one is wanted).
 // MANDATE: the Thane's and the Lord's mandates (3.4). KEEP_KINDS: what a Keep mandate may bar from trade.
 // DOMAIN_OF: the renown domain a met mandate adds to (+2, read by renown.js in Z2.4).
-// DATA.thought: the office thoughts (registered once offices.js is in DATA_FILES; G request).
+// DATA.thought: the office thoughts.
 
 export const OFFICES = Object.freeze([
   { id: 'lord', name: 'Lord of the Hold', nameAlt: 'Lady of the Hold', opens: { pop: 20, tier: 'hold' }, by: 'arrives', needs: ['bedroom_grand', 'dining_grand', 'office_majestic', 'tomb'],
@@ -24,7 +24,7 @@ export const OFFICES = Object.freeze([
   { id: 'steward', name: 'Steward', opens: { pop: 4 }, by: 'player', needs: ['office_plain'],
     verb: 'Keeps stock targets: "keep 40 meals" becomes a bill at a bench that can make it.', open: 'Opens at 4 colonists.' },
   { id: 'reckoner', name: 'Reckoner', opens: { pop: 6 }, by: 'player', needs: ['desk'],
-    verb: 'Exact counts in the Steward\'s list of stock to keep. Without one, counts above 20 there are rounded.', open: 'Opens at 6 colonists.' },
+    verb: 'Knows what every good is worth: 5% better prices in every trade. The Steward\'s stock list shows exact counts instead of round ones.', open: 'Opens at 6 colonists.' },
   { id: 'marshal', name: 'Marshal', opens: { squad: true }, by: 'player', needs: ['weaponrack', 'barracks'],
     verb: 'Squad training schedules, uniforms and alert levels.', open: 'Opens with the first squad.' },
   { id: 'healer', name: 'Chief Healer', opens: { pop: 8 }, by: 'player', needs: ['infirmary_decent'],
@@ -53,6 +53,8 @@ export const NEEDS = Object.freeze({
   dining_grand: { label: 'A Grand dining hall', room: { role: 'dining', tier: 'grand' } },
   tomb: { label: 'A tomb prepared', build: ['sarcophagus', 'crypt'] },
 });
+/** The Reckoner's share of every price, percent: what is bought costs less, what is sold brings more (trade.js envoyPct). */
+export const RECKONER_PCT = 5;
 export const BED_DEFS = Object.freeze(BEDS);
 
 /** Requests and mandates (3.4). Days are game days. */
@@ -60,7 +62,7 @@ export const RULES = Object.freeze({
   unmetGraceDays: 10,     // a need unmet this long gives the holder -4 ...
   unmetStart: 2,          // ... as stack 2 of office_unmet (-2 a stack) ...
   unmetPerSeason: 1,      // ... growing by one stack (-2) a season
-  unmetMax: 10,
+  unmetMax: 5,            // -10 at the most
   nobleGoodwill: -1,      // Hearthwatch goodwill a day while a noble's need is unmet past the grace
   wellLedMood: 50,        // the Thane's mood at or above this: "Well led" for all
   orderMin: 1,            // "Poorly kept nobles" and "Mandate ignored" touch colonists with Order >= this
@@ -108,11 +110,11 @@ export const TEXT = Object.freeze({
 
 export const DATA = {
   thought: [
-    { id: 'office_unmet', label: 'My office is poorly kept', value: -2, durationH: 0, stack: { max: 10, decay: 100 }, tags: ['office', 'v_order'], text: 'A request of their office has gone unmet for days.' },
+    { id: 'office_unmet', label: 'My office is poorly kept', value: -2, durationH: 0, stack: { max: 5, decay: 100 }, tags: ['office', 'v_order'], text: 'A request of their office has gone unmet for days.' },
     { id: 'well_led', label: 'Well led', value: 2, durationH: 0, tags: ['office', 'v_order'], text: 'The Thane is in good spirits.' },
     { id: 'nobles_poorly_kept', label: 'Our nobles are poorly kept', value: -1, durationH: 0, tags: ['office'], text: 'A noble\'s request goes unmet.' },
     { id: 'mandate_met', label: 'My mandate was met', value: 6, durationH: 240, tags: ['office'] },
-    { id: 'mandate_broken', label: 'My mandate was ignored', value: -8, durationH: 240, tags: ['office'] },
+    { id: 'mandate_broken', label: 'My mandate was ignored', value: -6, durationH: 240, tags: ['office'] },
     { id: 'mandate_ignored', label: 'Mandate ignored', value: -2, durationH: 120, tags: ['office'], text: 'A noble\'s mandate went unmet, and nobody answered for it.' },
     { id: 'chosen_thane', label: 'Chosen as Thane', value: 6, durationH: 240, tags: ['office', 'v_order'] },
   ],

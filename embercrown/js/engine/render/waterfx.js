@@ -8,11 +8,11 @@
 //            lip), or under falling water higher up the same open column, MAX_UP levels at most), and a foam pool with spray where it lands (a floored tile
 //            under a falling column);
 //   fountains jets and a ring of drops over a running spray basin, tiered fountain or decor fountain;
-//   mist     the sim's mist field as a drifting haze with a damp sheen on the floor under it;
+//   mist     the sim's mist field as one soft drifting haze (1 px per tile, scaled up smooth: no tile edges);
 //   splashes a ring of drops when a colonist steps into water at least 2 deep or an item lands in water (a ring buffer).
 //
 // Reduce motion: everything holds still (streaks, sheets and haze at rest; no ripples, spray or splashes). Battery
-// saver: no ripples, spray or splashes, and the haze is one fill per tile. Allocation-free per frame: fixed typed
+// saver: no ripples, spray or splashes. Allocation-free per frame: fixed typed
 // arrays, colour strings built at load, the fountain list rebuilt only when s.bld changes length.
 
 import { TILE, W, H, PLANE, N, TER, DX4, DY4 } from '../../game/core/grid.js';
@@ -28,9 +28,10 @@ const WETEDGE = rgba(PAL.deep, 0.32);
 const RING = rgba(PAL.mist, 0.30);
 const SHEET = rgba(PAL.shallow, 0.78), SHEET_D = rgba(PAL.water, 0.85), SHEET_S = rgba(PAL.bone, 0.65), SHEET_E = rgba(PAL.deep, 0.55);
 const FOAM = rgba(PAL.bone, 0.70), FOAM2 = rgba(PAL.mist, 0.55), SPRAY = rgba(PAL.bone, 0.80);
+/** The foam where a fall lands, as rows of a round pool: [x, y, w, h] in the tile. */
+const POOL = [[10, 2, 12, 2], [6, 4, 20, 4], [2, 8, 28, 16], [6, 24, 20, 4], [10, 28, 12, 2]];
+const MIST_RGB = hex(PAL.mist);
 const JET = rgba(PAL.mist, 0.85), DROP = rgba(PAL.shallow, 0.9);
-const HAZE = Array.from({ length: 8 }, (_, k) => rgba(PAL.mist, (0.05 + k * 0.035).toFixed(3)));
-const DAMP = rgba(PAL.water, 0.12);
 const SPLASH = [rgba(PAL.bone, 0.85), rgba(PAL.mist, 0.6), rgba(PAL.mist, 0.3)];
 
 const HOLE_T = new Uint8Array(32);
@@ -52,9 +53,10 @@ export class WaterFx {
     this.spl = new Float32Array(SPL_MAX * 3); this.splN = 0; this.splAt = 0;
     this.colWet = new Uint8Array(1024);
     this.itemWet = null; this.lastZ = -1; this.primed = false;
+    this.hazeC = null; this.hazeG = null; this.hazeI = null; this.hazeOf = null; this.hazeZ = -1; this.hazeT = -1;
     this.fount = []; this.fountLen = -1; this.fountS = null;
   }
-  reset() { this.falls = 0; this.foam = 0; this.jets = 0; this.mist = 0; this.streaks = 0; this.splashes = 0; }
+  reset() { this.falls = 0; this.foam = 0; this.jets = 0; this.streaks = 0; this.splashes = 0; }
 
   /** Is voxel i (a hole on the view level) part of a falling column? */
   fallCol(fl, ter, i) {
@@ -142,10 +144,10 @@ export class WaterFx {
   foamAt(g, x, y, time) {
     const px = x * T, py = y * T, hh = h8(x, y);
     const pulse = this.calm ? 0 : ((time * 6) | 0) & 1;
-    g.fillStyle = FOAM2; g.fillRect(px - 2, py + 2, T + 4, T - 4); g.fillRect(px + 2, py - 2, T - 4, T + 4);
+    g.fillStyle = FOAM2; for (const r of POOL) g.fillRect(px + r[0], py + r[1], r[2], r[3]);
     g.fillStyle = FOAM;
     for (let k = 0; k < 6; k++) {
-      const fx = px + 3 + (((hh >> k) * 5 + k * 9 + pulse * 3) % 24), fy = py + 3 + (((hh >> (k + 1)) * 3 + k * 7 + pulse * 2) % 24);
+      const fx = px + 5 + (((hh >> k) * 5 + k * 9 + pulse * 3) % 18), fy = py + 8 + (((hh >> (k + 1)) * 3 + k * 7 + pulse * 2) % 13);
       g.fillRect(fx, fy, 4 + (k & 1) * 2, 4);
     }
     if (!this.calm && !this.saver) {
@@ -206,28 +208,27 @@ export class WaterFx {
     }
   }
 
-  /** The sim's mist on level z as a drifting haze (binary search to the level, then a walk). */
+  /** The sim's mist on level z as one drifting haze; its picture is made again when the mist has moved. */
   drawMist(g, s, view, z, time) {
     const w = s.colony && s.colony.world, r = w && w.mist;
-    if (!r || !r.length) return;
-    const lo0 = z * PLANE, hi0 = lo0 + PLANE;
-    let lo = 0, hi = r.length;
+    if (!r || !r.length) { this.mist = 0; return; }
+    if (!this.hazeC) { this.hazeC = document.createElement('canvas'); this.hazeC.width = W; this.hazeC.height = H; this.hazeG = this.hazeC.getContext('2d'); this.hazeI = this.hazeG.createImageData(W, H); }
+    if (this.hazeOf !== r || this.hazeZ !== z || this.hazeT !== s.tick) { this.hazeOf = r; this.hazeZ = z; this.hazeT = s.tick; this.mistPicture(r, z); }
+    if (!this.mist) return;
+    const x0 = Math.max(0, Math.floor(view.x0 / T) - 2), y0 = Math.max(0, Math.floor(view.y0 / T) - 2), x1 = Math.min(W, Math.ceil(view.x1 / T) + 2), y1 = Math.min(H, Math.ceil(view.y1 / T) + 2);
+    const dx = this.calm ? 0 : Math.sin(time * 0.45) * 5, dy = this.calm ? 0 : Math.cos(time * 0.3) * 3, was = g.imageSmoothingEnabled;
+    g.imageSmoothingEnabled = true;
+    g.drawImage(this.hazeC, x0, y0, x1 - x0, y1 - y0, x0 * T + dx, y0 * T + dy, (x1 - x0) * T, (y1 - y0) * T);
+    g.imageSmoothingEnabled = was;
+  }
+  mistPicture(r, z) {
+    const d = this.hazeI.data, [cr, cg, cb] = MIST_RGB, lo0 = z * PLANE;
+    d.fill(0);
+    let lo = 0, hi = r.length, n = 0;   // binary search to the level, then a walk
     while (lo < hi) { const m = (lo + hi) >> 1; if (r[m][0] < lo0) lo = m + 1; else hi = m; }
-    const x0 = view.x0 - T, x1 = view.x1 + T, y0 = view.y0 - T, y1 = view.y1 + T;
-    for (let k = lo; k < r.length; k++) {
-      const e = r[k], i = e[0];
-      if (i >= hi0) break;
-      const p = i - lo0, x = p % W, y = (p / W) | 0, px = x * T, py = y * T;
-      if (px < x0 || px > x1 || py < y0 || py > y1) continue;
-      const v = e[1], lvl = v >> 5;
-      if (v >= 40) { g.fillStyle = DAMP; g.fillRect(px, py, T, T); }
-      g.fillStyle = HAZE[lvl];
-      if (this.saver) { g.fillRect(px, py, T, T); this.mist++; continue; }
-      const dx = this.calm ? 0 : Math.sin(time * 0.45 + x * 0.9 + y * 0.4) * 6, dy = this.calm ? 0 : Math.cos(time * 0.3 + y * 0.8) * 3;
-      g.fillRect(px + dx - 4, py + dy + 2, T + 8, T - 4);
-      g.fillRect(px + dx + 2, py + dy - 4, T - 4, T + 8);
-      this.mist++;
-    }
+    for (; lo < r.length && r[lo][0] < lo0 + PLANE; lo++, n++) { const o = (r[lo][0] - lo0) * 4; d[o] = cr; d[o + 1] = cg; d[o + 2] = cb; d[o + 3] = 14 + (r[lo][1] >> 2); }
+    this.hazeG.putImageData(this.hazeI, 0, 0);
+    this.mist = n;
   }
 
   /** Splashes: a colonist stepping into water >= 2 deep, an item landing in water. Spawned into the ring buffer. */

@@ -11,16 +11,17 @@
 import { TICKS_PER_HOUR, TICKS_PER_DAY, START_TICK } from '../game/core/time.js';
 import { FIX, NEED_IDS, WORK_IDS } from '../game/core/schema.js';
 import { W, D, PLANE } from '../game/core/grid.js';
+import { graveReady } from '../game/people/death.js';
 /** A tile target from a voxel index: [x, y] on a D = 1 map, [x, y, z] with levels (the shell jumps to z, 4.3). */
 const tileTarget = (i) => { const p = i % PLANE; return D > 1 ? [p % W, (p / W) | 0, (i / PLANE) | 0] : [i % W, (i / W) | 0]; };
 import { threatChip, threatViews } from '../game/threat/warnings.js';
 import { zS } from '../game/core/grid.js';
 import { fluidRec, FLOW } from '../game/world/fluids.js';
 import { levelName } from './levels.js';
+import { whenText } from './threatui.js';
 import { announce } from './a11y.js';
 import { holdWaits, foodCutOff } from './why.js';
 import { holdFloodVoxel } from './fluids2text.js';
-import { tierAlert } from './techtree.js';   // v0.10 TREE
 import { shutInPeople } from '../game/work/escape.js';   // v0.10.3 SAFE
 
 // Z3.5: a threat that enters below the surface (a breach up a seep, a cavern pack, the Lamplost) is the
@@ -47,6 +48,7 @@ const ownField = (s) => { const a = s.colony && s.colony.aid, sf = a ? a.field |
 import { fallClockHours, FALL_HOURS, isFallen } from '../game/colony/fall.js';
 import { t as $t } from './strings.js';
 import { mineralEater } from '../game/people/needs.js';
+import { lawsOn, wardenOpen, wardenOf } from '../game/colony/justice.js';
 /** F's ember record: met is the tick the demand was met, or -1 (null in older records). */
 const emberMet = (em) => typeof em.met === 'number' ? em.met >= 0 : !!em.met;
 
@@ -89,7 +91,7 @@ export const ALERT_RULES = Object.freeze([
       if (!v || !(v.stage === 'imminent' || v.stage === 'active')) return null;
       { const dv = deepView(s); if (dv && dv.id === v.id) return null; }   // the 'breach' alert carries it, with its level
       const n = v.onMap !== null && v.onMap !== undefined ? v.onMap : v.size ? v.size.n : 0;
-      const text = v.stage === 'active' ? $t('alerts.onTheMap', { name: v.name, n }) : $t('alerts.inHFromThe', { name: v.name, hours: v.hours, v1: v.edge ? v.edge.word : 'edge' });
+      const text = v.stage === 'active' ? $t('alerts.onTheMap', { name: v.name, n }) : $t('alerts.inHFromThe', { name: v.name, when: whenText(s, v) });
       return { text, why: $t('alerts.draftYourColonistsTap'), target: { threat: true } };
     },
   },
@@ -254,9 +256,9 @@ export const ALERT_RULES = Object.freeze([
       const idle = alive(s).filter((c) => isIdle(c) && view.idleSince.has(c.id) && s.tick - view.idleSince.get(c.id) >= IDLE_TICKS);
       if (!idle.length) return null;
       // v0.9.6: the reason names what the hold waits on (why.js), and the tap opens the Idle sheet
-      const waits = safe(() => holdWaits(s, 3), []) || [];
+      const waits = [...new Set((safe(() => holdWaits(s, 9), []) || []).map((w) => w.short))].slice(0, 3);   // three pieces that lack wood are one 'wood'
       return { text: idle.length === 1 ? $t('alerts.isIdle', { v1: first(idle[0]) }) : $t('alerts.colonistsAreIdle', { length: idle.length }),
-        why: waits.length ? $t('why.idleWhy', { list: waits.map((w) => w.short).join(', ') }) : $t('alerts.nothingTheirRolesAllow'), target: { open: 'idle' } };
+        why: waits.length ? $t('why.idleWhy', { list: waits.join(', ') }) : $t('alerts.nothingTheirRolesAllow'), target: { open: 'idle' } };
     },
   },
   {
@@ -267,6 +269,14 @@ export const ALERT_RULES = Object.freeze([
       const k = WORK_IDS.indexOf('care');
       if (!hurt || alive(s).some((c) => !c.hp.down && c.prio[k] >= 1 && c.prio[k] <= 2)) return null;
       return { text: $t('alerts.noDoctorForThe'), why: $t('alerts.nobodyHasCareAt'), target: { open: 'work' } };
+    },
+  },
+  {
+    // the laws are on, the hold is big enough for a Warden of Law and has none: every case waits, and the hold feels it
+    id: 'warden', icon: 'book', tone: 'warn',
+    test(s) {
+      const n = lawsOn(s) && wardenOpen(s) && !wardenOf(s) ? (s.colony.cases || []).filter((k) => k.st === 'open').length : 0;
+      return n ? { text: $t('alerts.casesWait', { n }), why: $t('alerts.casesWaitWhy'), target: { open: 'justice' } } : null;
     },
   },
   {
@@ -288,7 +298,7 @@ export const ALERT_RULES = Object.freeze([
       if (!stage2(s)) return null;
       const it = s.items.find((x) => x && x.k === 'corpse');
       if (!it) return null;
-      return { text: $t('alerts.theDeadLieUnburied'), why: $t('alerts.buildAGraveBuild'), target: { tile: D > 1 ? [it.x, it.y, it.z | 0] : [it.x, it.y] } };
+      return { text: $t('alerts.theDeadLieUnburied'), why: $t('alerts.bury.' + graveReady(s)), target: { item: it.id, tile: D > 1 ? [it.x, it.y, it.z | 0] : [it.x, it.y] } };   // t-keys: alerts.bury.0 alerts.bury.1 alerts.bury.2
     },
   },
   {
@@ -307,9 +317,11 @@ export const ALERT_RULES = Object.freeze([
     id: 'bed', icon: 'bed', tone: 'warn',
     test(s) {
       if (!stage2(s) || s.tick < TICKS_PER_DAY) return null;
-      const beds = s.bld.filter((b) => b && b.st === 'done' && /bed|cot|bunk|bedroll|infirmary/.test(b.def)).length;
+      const all = s.bld.filter((b) => b && /bed|cot|bunk|bedroll|infirmary/.test(b.def)), beds = all.filter((b) => b.st === 'done').length;
       const n = alive(s).length;
       if (beds >= n) return null;
+      const plan = all.length >= n ? all.find((b) => b.st !== 'done') : null;   // enough are planned: go to one, it says what it waits for
+      if (plan) return { text: $t('alerts.withoutABed', { v1: n - beds }), why: $t('alerts.bedsPlanned'), target: { building: plan.id } };
       return { text: $t('alerts.withoutABed', { v1: n - beds }), why: $t('alerts.sleepingOnTheFloor'), target: { open: 'build' } };
     },
   },
@@ -322,9 +334,14 @@ export const ALERT_RULES = Object.freeze([
     },
   },
   {
-    // v0.10 TREE: the next tier waits for one building or technology only
-    id: 'tier', icon: 'crown', tone: '',
-    test(s) { return tierAlert(s); },
+    // what to do next: the first of the next steps (ledger.js), once the coach has ended. The tap arms its tool.
+    id: 'next', icon: 'crown', tone: '',
+    test(s, view, x) {
+      if (!x || !x.nextStep) return null;
+      if (!view.stepIn) { view.step = x.nextStep(); view.stepIn = 2; }   // looked up every other second
+      view.stepIn--;
+      return view.step ? { text: $t('alerts.next', { what: view.step.text }), why: '', target: { step: view.step } } : null;
+    },
   },
   {
     id: 'rumble', icon: 'alert', tone: 'bad',

@@ -45,8 +45,9 @@ import { LAW_LEGACY, RULE_BY_CIVKIND } from '../../data/laws.js';
 import { RULES } from '../../data/city/circles.js';
 import { CIVKINDS } from '../../data/realm/civkinds.js';
 import { polityRec, ensurePolity, circlesOf, addStanding } from './circles.js';
+import { lawEffect } from './citymod.js';
 import { lawsOn, forceLaws, setLawBook } from '../colony/justice.js';
-import { liegeCiv, realmRec } from '../colony/factions.js';
+import { liegeCiv, realmRec, addGoodwill, factionOfCiv, GOODWILL_IDS } from '../colony/factions.js';
 import { hasTech } from '../colony/research.js';
 import { registerSubMigration } from '../core/state.js';
 
@@ -130,8 +131,7 @@ export function lawOf(s, lawId) {
   const r = lawRow(lawId);
   return r ? r.default : null;
 }
-/** One summed effect of the laws in force (LAW_EFFECTS key); 0 with no book. Changes only at a dawn. */
-export const lawEffect = (s, key) => { const b = bookOf(s); return b && b.fx ? b.fx[key] | 0 : 0; };
+export { lawEffect };
 /** The Order sentence offset (justice.js): -1 lenient, +1 harsh. */
 export const sentenceOffset = (s) => lawEffect(s, 'sentence');
 /** The government: the Rule option row's gov ({ head, moot, seats }) and its id. */
@@ -277,6 +277,15 @@ function standingFor(s, lawId, from, to) {
   }
 }
 
+/** Word travels: every people the hold has a standing with thinks better or worse of it by the change in the law's goodwill
+ *  (the difference, as with the circles: a law kept from the founding day moves nothing). */
+function goodwillFor(s, lawId, from, to) {
+  const g = (id) => { const o = optionOf(lawId, id); return (o && o.effects && o.effects.goodwill) | 0; }, d = g(to) - g(from);
+  if (!d) return;
+  for (const id of GOODWILL_IDS) addGoodwill(s, id, d);
+  for (const row of ((s.realm && s.realm.stand) || []).slice()) if (!GOODWILL_IDS.includes(factionOfCiv(s, row[0]))) addGoodwill(s, 'c' + row[0], d);
+}
+
 /** The dawn step: every change whose dawn has come takes force. Returns the changes [[law, from, to, by]]. */
 export function lawsDawn(s) {
   const b = bookOf(s);
@@ -296,6 +305,7 @@ export function lawsDawn(s) {
   b.fx = sumEffects(b.cur);
   for (const [lawId, from, to] of out) {
     standingFor(s, lawId, from, to);
+    goodwillFor(s, lawId, from, to);
     if (lawId === 'justice') {
       const leg = LAW_LEGACY.justice;
       forceLaws(s, !(leg && to === leg.off));

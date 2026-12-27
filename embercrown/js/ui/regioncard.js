@@ -38,6 +38,7 @@ import { regionOpts } from '../game/realm/region.js';
 import { cardFacts, localArea, compass } from '../game/realm/finder.js';
 import { finderSession, renderFinder } from './finderui.js';
 import { REALM_BIOMES } from '../data/realm/biomes.js';
+import { civText, peopleWord } from '../data/text/realm.js';
 import { arrivalsUi } from './threatsheet.js';
 import { arrivalRow } from '../data/arrivals.js';
 
@@ -219,7 +220,7 @@ function cardBody(realm, rx, ry, { used, start, onPick, onPreview, size = 'stand
   if (arrivalsUi(null)) {
     const foes = cf.neighbours.filter((x) => x.hostile && Number.isFinite(x.days) && x.days <= REACH_FOE);
     const remote = !cf.reach.unsettled && cf.neighbours.length > 0 && !cf.neighbours.some((x) => Number.isFinite(x.days));
-    const rows = remote ? [fact(t('card.reach.remote'), null, 'remote')] : foes.map((x) => fact(t('card.reach.foe', { name: x.name, civ: x.civ || t('card.nobody') }), t('card.reach.days', { n: Math.max(1, Math.round(x.days)) }), 'foe'));
+    const rows = remote ? [fact(t('card.reach.remote'), null, 'remote')] : foes.map((x) => fact(x.civ ? t('card.reach.foe', { name: x.name, civ: civText({ name: x.civ }) }) : x.name, t('card.reach.days', { n: Math.max(1, Math.round(x.days)) }), 'foe'));
     if (!remote && !foes.length) rows.push(fact(t('card.reach.none'), null, 'foe'));
     for (const b of D.lairs) rows.push(fact(t('card.reach.lair', { name: b.name }), null, 'reach-lair'));
     if (F.taint > 0) rows.push(fact(t('card.reach.taint'), null, 'reach-taint'));
@@ -229,7 +230,7 @@ function cardBody(realm, rx, ry, { used, start, onPick, onPreview, size = 'stand
   }
   // neighbours and history (the W2 world is unsettled: W3 fills sites, civs and events)
   el.append(section(t('card.sec.neighbours'), ...(cf.neighbours.length
-    ? cf.neighbours.map((x) => fact(t('card.site', { name: x.name, civ: x.civ || t('card.nobody') }), t('card.siteNum', { people: x.people || t('card.nobody'), n: Number.isFinite(x.days) ? Math.round(x.days) : '-' }), 'site'))
+    ? cf.neighbours.map((x) => fact(x.civ ? t('card.site', { name: x.name, civ: civText({ name: x.civ }) }) : t('card.free', { name: x.name }), !Number.isFinite(x.days) ? t('card.noWay') : x.people ? t('card.siteNum', { people: peopleWord(x.people, true), n: Math.round(x.days) }) : t('card.reach.days', { n: Math.max(1, Math.round(x.days)) }), 'site'))
     : [fact(t('card.noSites'), null, 'sites')])));
   el.append(section(t('card.sec.history'), ...(cf.history.length ? cf.history.slice(0, 3).map((e) => fact(e.text || '', e.year !== undefined ? t('card.year', { n: e.year }) : null, 'event')) : [fact(t('card.noHistory'), null, 'history')])));
   return { el, cf, grid };

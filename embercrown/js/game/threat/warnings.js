@@ -16,6 +16,7 @@
 //   route: [tile index] | null   (from Sighted: edge to goal down the goal's flow field)
 //   comp: [{ id, name, n }] | null   (from Imminent: the exact composition, most first, then by id)
 //   onMap: number | null             (members still on the map, once it has arrived)
+//   at: { x, y, z } | null           (world units and level of the first member still on the map)
 //   prey: colId | null               (the cast's prey, once chosen at the Omen)
 // }
 // Imminent drops the game to 1x and may auto-pause: that is the UI's (speed is not sim state); it
@@ -67,7 +68,7 @@ function fill(v, s, raid, plan, members) {
   if (rank >= 3 && members) v.comp = composition(members);
   return v;
 }
-const blank = (id, inc, stage, arriveTick) => ({ id, inc, name: incidentName(inc), stage, arriveTick, hours: 0, chip: '', edge: null, size: null, types: null, route: null, comp: null, onMap: null, prey: null, why: null });
+const blank = (id, inc, stage, arriveTick) => ({ id, inc, name: incidentName(inc), stage, arriveTick, hours: 0, chip: '', edge: null, size: null, types: null, route: null, comp: null, onMap: null, at: null, prey: null, why: null });
 
 /** Every warned or live threat, soonest first. Migrants, traders and herds on the road are none (Hold > Threats lists them). */
 export function threatViews(s) {
@@ -90,8 +91,9 @@ export function threatViews(s) {
     const v = blank(r.id, r.inc, r.stage, s.tick);
     v.chip = `${v.name}: ${r.stage === 'retreat' ? 'fleeing' : 'on the map'}`;
     v.onMap = r.members.length;
-    const kinds = r.members.map((id) => { for (const f of s.foes) if (f.id === id) return f.kind; return null; }).filter(Boolean);
-    out.push(fill(v, s, r, null, kinds));
+    const foes = r.members.map((id) => s.foes.find((f) => f.id === id)).filter(Boolean);
+    if (foes.length) v.at = { x: foes[0].x, y: foes[0].y, z: foes[0].z | 0 };
+    out.push(fill(v, s, r, null, foes.map((f) => f.kind)));
   }
   out.sort((a, b) => a.arriveTick - b.arriveTick || a.id - b.id);
   return out;

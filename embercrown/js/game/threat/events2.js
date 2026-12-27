@@ -27,7 +27,7 @@
 
 import { headCount } from '../people/family.js';
 import { TICKS_PER_DAY, TICKS_PER_HOUR, DAYS_PER_YEAR, dayOf, hourOf, yearOf, seasonOf } from '../core/time.js';
-import { W, H, N, TER, ROOF, PLANE, D, zS } from '../core/grid.js';
+import { W, H, N, idx, TER, ROOF, PLANE, D, zS } from '../core/grid.js';
 import { nextU32, hash32 } from '../core/rand.js';
 import { colById } from '../core/state.js';
 import { toPlain, fromPlain } from '../core/schema.js';
@@ -35,7 +35,7 @@ import { addThought } from '../people/mood.js';
 import { damage, infect } from '../people/health.js';
 import { generateColonist, spawnColonist, namedOnly } from '../people/colonists.js';
 import { reachOf } from '../realm/finder.js';
-import { ignite, canBurn, burning } from '../world/fire.js';
+import { ignite, canBurn, burning, burnName } from '../world/fire.js';
 import { riverIn } from '../world/fluids.js';
 import { isBurning } from '../world/fuel.js';
 import { structDef, hasFlag } from '../world/defs.js';
@@ -57,7 +57,7 @@ import { edgeTile, deepestTile } from './raidplan.js';
 import { cavernOpened, openedCaverns, passagesOf } from './causes.js';
 import { def, all, bal } from './defs.js';
 import { aidNear, modVal } from '../people/effects.js';   // v0.11.2
-import { cityMod } from '../city/citymod.js';
+import { cityMod, lawIs } from '../city/citymod.js';
 import { onStoryHour, scheduleIncident } from './storyteller.js';
 import { holdCentre } from '../colony/centre.js';
 import { newcomersLine, settlerJoins } from '../colony/knowsources.js';   // v0.9.9 SRC
@@ -107,8 +107,9 @@ const FIRE = L({
     for (const b of s.bld) if (b && b.st === 'done' && b.def !== 'hearth' && !BEDS.has(b.def) && !asleepNear(s, b.x, b.y)) { const i = b.y * W + b.x; if (canBurn(s, i)) cands.push(i); }
     if (!cands.length) { const [hx, hy] = hearthAt(s); for (let r = 4; r < 24 && !cands.length; r += 4) for (let y = hy - r; y <= hy + r; y++) for (let x = hx - r; x <= hx + r; x++) { if (x < 0 || y < 0 || x >= W || y >= H) continue; const i = y * W + x; if (canBurn(s, i)) cands.push(i); } }
     if (!cands.length) return null;
-    ignite(s, cands[nextU32(s, 'story') % cands.length]);
-    note(s, 'fire');
+    const i = cands[nextU32(s, 'story') % cands.length], what = burnName(s, i);
+    ignite(s, i);
+    note(s, 'fire', { where: what ? `the ${what}` : 'in the hold' });
     return null;
   },
 });
@@ -188,7 +189,7 @@ const VERMIN = L({
       if (!it) continue;
       const d = def('item', it.k);
       if (!d || (d.cat !== 'rawfood' && d.cat !== 'meals')) continue;
-      const sb = storeBldAt(s, it.y * W + it.x);
+      const sb = storeBldAt(s, idx(it.x, it.y, it.z | 0));
       if (sb && SAFE_STORES.has(sb.def)) continue;
       const n = Math.ceil(it.n / 5);
       lost += consume(s, it.id, n);
@@ -223,6 +224,7 @@ export function nearNamedPeoples(s) {
 export function callOf(s, K, k) {
   const h = hash32(s.seed >>> 0, 'kinjoin', s.tick, k) >>> 0, kin = K.near.length ? K.near : K.far;
   if (cityMod(s, 'kinMigrants') > 0 && (h >>> 20) % 2 === 0) { const c = s.col[(h >>> 4) % s.col.length]; if (c && !c.hp.dead && def('ancestry', c.anc)) return { anc: c.anc }; }
+  if (lawIs(s, 'gates', 'kin_first') && (h >>> 20) % 2 === 0) { const a = s.colony.polity.found; if (def('ancestry', a)) return { anc: a }; }   // Kin first: half of them are the founders' own
   // a by-name people at K.pct % (a hash of the seed and tick: no stream draw); a hold with none keeps every draw
   return K.pct && h % 100 < K.pct ? { anc: kin[(h >>> 8) % kin.length] } : {};
 }
@@ -412,6 +414,19 @@ function flameSpot(s) {
   }
   return null;
 }
+/** 'the wood beside the campfire. ...': what flameSpot's tile holds and the open flame next to it. */
+function flameWhere(s, i) {
+  const what = burnName(s, i), x = i % W, y = ((i % PLANE) / W) | 0, z = (i / PLANE) | 0;
+  const src = s.bld.find((b) => {
+    const d = b && b.st === 'done' ? structDef(b.def) : null;
+    if (!d || (d.heat | 0) < SIM.flameHeat || (D > 1 && (b.z | 0) !== z) || hasFlag(d, 'noflame') || !isBurning(s, b)) return false;
+    const [w, h] = d.size || [1, 1];
+    return x >= b.x - 1 && x <= b.x + w && y >= b.y - 1 && y <= b.y + h;
+  });
+  if (!what) return 'in the hold';
+  const n = src ? structDef(src.def).name : '';
+  return src ? `the ${what} beside the ${n.charAt(0).toLowerCase() + n.slice(1)}. Keep what burns a tile away from open flames` : `the ${what}`;
+}
 /** A crop with crops on all four sides (a dense field), first in voxel order, or null. */
 function denseCrop(s) {
   for (let i = 0; i < N; i++) {
@@ -429,7 +444,7 @@ function openFood(s) {
     if (!it) continue;
     const d = def('item', it.k);
     if (!d || (d.cat !== 'rawfood' && d.cat !== 'meals')) continue;
-    const sb = storeBldAt(s, it.y * W + it.x);
+    const sb = storeBldAt(s, idx(it.x, it.y, it.z | 0));
     if (!sb || !SAFE_STORES.has(sb.def)) n += it.n | 0;
   }
   return n;
@@ -441,7 +456,7 @@ const dugLately = (s) => { const l = s.colony.ledger; return !!l && ((l.day && l
 const w6Rule = (id) => ({ when: (s) => (w6Cause(s, id) ? 1 : null), fire: (s) => { logicOf(id).start(s, {}); } });
 /** The sim rules, in check order. */
 export const SIM_RULES = Object.freeze({
-  fire: { when: flameSpot, fire(s, i) { ignite(s, i); note(s, 'fire'); } },
+  fire: { when: flameSpot, fire(s, i) { const where = flameWhere(s, i); ignite(s, i); note(s, 'fire', { where }); } },
   brawl: {
     when(s) {
       const l = byId(s);

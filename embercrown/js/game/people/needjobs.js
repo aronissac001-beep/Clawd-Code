@@ -72,6 +72,7 @@ import { canBurn, ignite, burning } from '../world/fire.js';
 import { removeBuilding } from '../core/apply.js';
 import { addOpinion } from './social.js';
 import { holdCentre } from '../colony/centre.js';
+import { lawEffect } from '../city/citymod.js';
 
 const N_ = () => bal('needs');
 const E_ = () => N_().eat || {};
@@ -214,7 +215,12 @@ export function dormantJob(s, col, here = false) {
   const i = here ? -1 : heatSpot(s, col);
   return makeJob('sleep', -1, i >= 0 ? [T.goto(i), { t: 'sleep', g: 0, dorm: 1 }] : [{ t: 'sleep', g: 1, dorm: 1 }], { need: true, bed: -1, dorm: 1 });
 }
-const sleepHour = (s, col) => col.sched[hourOf(s.tick)] === SCHED.SLEEP;
+export const sleepHour = (s, col) => {
+  const h = hourOf(s.tick);
+  if (col.sched[h] !== SCHED.SLEEP) return false;
+  const cut = -lawEffect(s, 'restHours');   // Long shifts: the last hours of the night are working hours
+  return !(cut > 0 && col.sched[(h + cut) % 24] !== SCHED.SLEEP);
+};
 registerToil('sleep', (s, col, job, toil) => {
   if (job.work === 0 && job.bed >= 0) {
     const b = bldById(s, job.bed);

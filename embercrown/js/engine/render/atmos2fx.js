@@ -10,7 +10,7 @@
 //                                 Reduce motion, underground, in the strategic view or in a calm)
 //   fogBoost(s, A, season, m)    the Thaw morning fog bank: every other calm Thaw morning a thicker bank (0.45) until
 //                                 09:30, burnt off by 10:00 (weather.js takes the larger of this and its own mist)
-import { TILE, W, H, PLANE, ROOF, D } from '../../game/core/grid.js';
+import { TILE, W, H, PLANE, TER, ROOF, D, getBit } from '../../game/core/grid.js';
 import { steamEvents } from '../../game/world/fluids.js';
 import { ATMOS2 as A2 } from '../../data/atmos2.js';
 import { seasonOf, TICKS_PER_DAY } from '../../game/core/time.js';
@@ -22,6 +22,9 @@ const hash = (n) => { let x = (n | 0) * 0x45d9f3b; x = ((x >>> 16) ^ x) * 0x45d9
 const MOTE_COL = ['rgba(232,240,200,0.85)', 'rgba(250,246,226,0.9)', 'rgba(214,132,58,0.9)', 'rgba(240,246,255,0.95)'];
 const MOTE_TRAIL = ['rgba(232,240,200,0.35)', 'rgba(250,246,226,0.35)', 'rgba(214,132,58,0.35)', 'rgba(240,246,255,0.4)'];
 export const st = { steam: 0, motes: 0 };
+
+/** Tile i is open to the sky and somebody has seen it: weather over unseen ground would draw its shape in the dark. */
+export const underSky = (L, i) => L.roof[i] === ROOF.OPEN && L.terrain[i] !== TER.ROCK && !(L.fog && !getBit(L.fog, i));
 
 /** How many wind motes a view of view.w x view.h world units shows (see the header). */
 export function moteBudget(view, A) {
@@ -78,7 +81,7 @@ export function drawMotes(g, s, view, ctx) {
     const px = view.x0 + ((((h1 & 0xffff) / 65536) * vw + t * dx * (0.7 + (h2 & 7) / 16)) % vw + vw) % vw;
     const py = view.y0 + (((((h1 >>> 16) / 65536) * vh + t * (dy + 6) * (0.7 + (h2 & 7) / 16)) % vh + vh) % vh) + Math.sin(t * 1.7 + k) * 3;
     const tx = (px / T) | 0, ty = (py / T) | 0;
-    if (tx < 0 || ty < 0 || tx >= W || ty >= H || (L.roof && L.roof[ty * W + tx] !== ROOF.OPEN)) continue;
+    if (tx < 0 || ty < 0 || tx >= W || ty >= H || !underSky(L, ty * W + tx)) continue;
     const qx = Math.round(px / 2) * 2, qy = Math.round(py / 2) * 2;
     g.fillStyle = MOTE_TRAIL[season]; g.fillRect(qx + tx6, qy + ty6, sz - 2, 2);   // a short trail: the wind's direction
     g.fillStyle = MOTE_COL[season]; g.fillRect(qx, qy, sz, season === 2 ? 4 : sz);

@@ -59,7 +59,13 @@ function letterWords(s, e) {
   if (d.kind === 'envoy') { const f = def('faction', d.faction) || { name: d.faction }, it = def('item', d.k) || { name: d.k }; return { title: $t('letters.anEnvoyOfThe', { name: f.name }), text: $t('letters.theyAskForKeep', { n: d.n, v1: it.name.toLowerCase() }) }; }
   if (d.kind === 'envoyMet') { const f = def('faction', d.faction) || { name: d.faction }; return { title: $t('letters.theEnvoyIsPleased'), text: $t('letters.theTookWhatThey', { name: f.name }) }; }
   if (d.kind === 'envoyFailed') { const f = def('faction', d.faction) || { name: d.faction }; return { title: $t('letters.theEnvoyLeftEmpty'), text: $t('letters.theWillRememberIt', { name: f.name }) }; }
-  return { title: d.title || (def('incident', d.inc) || {}).name || incTitle(d.inc) || $t('letters.aLetter'), text: d.text || '' };
+  return { title: d.title || (def('incident', d.inc) || {}).name || incTitle(d.inc) || $t('letters.aLetter'), text: sayKnow(d.text || '') };
+}
+
+/** A saved letter names research as 'Smithing +170' (of 1000, knowsources.js): shown as '17%', and a newcomer's as what they bring. */
+export function sayKnow(text) {
+  const names = all('tech').map((d) => d.name).join('|');
+  return text.replace(new RegExp(`( was [^:.]*): (?=(?:${names}) \\+\\d)`, 'g'), (_, a) => a + $t('letters.bringsResearch')).replace(new RegExp(`(${names}) \\+(\\d+)`, 'g'), (_, n, k) => `${n} ${Math.round(k / 10)}%`);
 }
 
 const NEWS_MAX = 100;
@@ -117,6 +123,7 @@ export function mountLetters(ctx, hooks = {}) {
   return api;
 }
 
+const captive = (l) => !!(l.data && l.data.k === 'captive');
 const hoursLeft = (s, until) => Math.max(0, Math.ceil((until - s.tick) / TICKS_PER_HOUR));
 /** A waiting choice letter (H): its text, the choices, and the default taken when time runs out. */
 export function openChoice(ctx, l, hooks = {}) {
@@ -129,17 +136,18 @@ export function openChoice(ctx, l, hooks = {}) {
     el.append(h('div.ec-letter-from', null, h('span.ec-irow-art', { html: icon(ic) }),
       h('span.ec-letter-from-t', null, h('b', { text: who ? $t('mx.let.from', { who }) : $t('mx.let.aChoice') }),
         h('span', { text: l.until ? $t('mx.let.answerIn', { n: hoursLeft(s, l.until) }) : $t('mx.let.noRush') }))),
-      h('p.ec-letter-t', { text: l.text || '' }));
+      h('p.ec-letter-t', { text: sayKnow(l.text || '') }));
     const left = letterById(s, l.id);
     if (!left) { el.append(h('p.ec-note', { text: $t('letters.thisLetterHasBeen') })); return; }
     const acts = h('div.ec-choices');
     l.choices.forEach((label, k) => {
       const b = h('button.ec-act' + (k === 0 ? '.primary' : ''), { type: 'button', 'data-act': 'letter-choice-' + k, text: label });
-      onTap(b, () => { const r = ctx.send({ t: 'letter', id: l.id, choice: k }); if (r && r.ok) ctx.closeSheet(); });
+      onTap(b, () => { const r = ctx.send({ t: 'letter', id: l.id, choice: k }); if (r && r.ok) { ctx.closeSheet(); if (captive(l)) ctx.toast($t('letters.captive.' + k)); } });   // t-keys: letters.captive.0 letters.captive.1 letters.captive.2
       acts.append(b);
     });
     el.append(acts);
     if (l.deflt !== null && l.deflt !== undefined && l.choices[l.deflt]) el.append(h('p.ec-note', { text: $t('letters.ifYouDoNot', { v1: hoursLeft(s, l.until), v2: l.choices[l.deflt] }) }));
+    if (captive(l)) l.choices.forEach((label, k) => el.append(h('p.ec-note', null, h('b', { text: label + ': ' }), $t('letters.captive.' + k))));   // what each answer brings
     requestNote(el, ctx, l);   // T.5: a guest's request: where they stay (the Guests tab)
     petitionNote(el, ctx, l);  // C3.7: a petition: heard this season, and the Council
     termsNote(el, ctx, l);     // C6.7: a terms letter: the war score, their aim, what each answer does
@@ -227,7 +235,7 @@ export function openLetters(ctx, letters) {
       el.append(b);
     }
     const list = letters.list();
-    el.append(h('h3.ec-sub', { text: list.length ? $t('letters.thisSession') : $t('letters.noLettersYet') }));
+    el.append(list.length ? h('h3.ec-sub', { text: $t('letters.thisSession') }) : h('p.ec-note', { text: $t('letters.noLettersYet') }));
     if (!list.length) el.append(h('p.ec-note', { text: $t('letters.raidsTradersVisitorsAnd') }));
     for (const rec of list) {
       const b = h('button.ec-row' + (rec.read ? '' : '.unread'), { type: 'button', 'data-act': 'letter-read' }, h('span', { html: icon(KIND_ICON[rec.kind] || 'book') }),

@@ -32,7 +32,7 @@
 //   and funeral -> laid_to_rest (+2).
 
 import { TICKS_PER_HOUR, TICKS_PER_DAY } from '../core/time.js';
-import { idx, tx, ty } from '../core/grid.js';
+import { idx, tx, ty, tz } from '../core/grid.js';
 import { BUS } from '../core/bus.js';
 import { registerSubMigration } from '../core/state.js';
 import { structDef, hasFlag } from '../core/content.js';
@@ -64,7 +64,7 @@ export function onColonistKilled(s, victim) {
   putKey(restRec(s, rec), [victim.id, s.tick]);
   if (!victim.hp.turned) {
     const i = colTile(victim);
-    spawnItem(s, 'corpse', null, 0, 1, tx(i), ty(i), { name: victim.name, maker: victim.id });
+    spawnItem(s, 'corpse', null, 0, 1, tx(i), ty(i), { name: victim.name, maker: victim.id, z: tz(i) });   // where they fell: with no level it lay in the rock at the bottom, and nobody was ever buried
     putKey(rec.corpses, [victim.id, 0]);
   }
   for (const c of s.col) {
@@ -162,6 +162,12 @@ const isGrave = (b) => !!b && b.st === 'done' && hasFlag(structDef(b.def), 'grav
 const capOf = (b) => { const d = structDef(b.def); return (d && d.cap) || 1; };
 export const graveNames = (s, bId) => { const e = getKey(peopleRec(s).graves, bId); return e ? e[1] : []; };
 const graveFree = (s, b) => isGrave(b) && graveNames(s, b.id).length < capOf(b);
+/** For the screens: 2 a grave with room stands, 1 one is planned or being built, 0 none. */
+export function graveReady(s) {
+  let r = 0;
+  for (const b of s.bld) if (graveFree(s, b)) return 2; else if (b && b.st !== 'done' && hasFlag(structDef(b.def), 'grave')) r = 1;
+  return r;
+}
 /** The nearest grave with room the colonist can reach: { b, stand } or null. */
 function graveFor(s, col) {
   let best = null, bd = Infinity;

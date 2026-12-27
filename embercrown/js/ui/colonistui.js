@@ -132,7 +132,7 @@ function healthTab(el, ctx, c) {
   el.append(h('h3.ec-sub', { text: $t('colonistui.body') }), body, lost && !hp.dead ? h('p.ec-note', { text: $t('colonistui.lostNote') }) : '');
   const wounds = hp.wounds || [];
   const cmb2 = woundsSection(el, c);   // v0.9 CMB: wounds by body part in plain words (COMBAT2 only)
-  if (!cmb2) el.append(h('h3.ec-sub', { text: wounds.length ? $t('colonistui.wounds') : $t('colonistui.noWounds') }));
+  if (!cmb2) el.append(wounds.length ? h('h3.ec-sub', { text: $t('colonistui.wounds') }) : h('p.ec-note', { text: $t('colonistui.noWounds') }));
   if (!cmb2) for (const w of wounds) {
     const inf = (w.infected | 0) > 0;
     const tended = inf ? $t('colonistui.infected', { v1: Math.round((w.infected | 0) / FIX) || w.infected }) : w.tended > 0 ? 'tended' : w.bleed > 0 ? 'bleeding' : 'untended';
@@ -197,6 +197,7 @@ export function jobText(c, s = null) {   // s (v0.8 W3-SHIP): the state, for a s
   const mj = mixJobText(c);
   if (mj) return mj;   // v0.10.3 AUI: bringing a potion, loading an engine, or unable to act
   if (j.type === 'seekNeed') return NEED_TEXT[j.k];
+  if ((j.type === 'sleep' || j.type === 'bedrest') && j.toils && j.toils[j.i] && j.toils[j.i].t === 'goto') return $t('colonistui.goingToBed');   // still on their feet
   if (j.type === 'bail') return $t('w10.bail.job');   // v0.9.8: a Drain mark's bucket carrier
   return JOB_TEXT[c.job.type] || c.job.type.charAt(0).toUpperCase() + c.job.type.slice(1);
 }

@@ -52,6 +52,7 @@ import { causeWords } from '../game/colony/chronicle.js';
 import { TICKS_PER_HOUR } from '../game/core/time.js';
 import { inStockpile } from '../game/work/items.js';
 import { footprint } from '../game/world/power.js';
+import { graveReady } from '../game/people/death.js';
 import { moodPeek } from './moodui.js';   // v0.8 NOB: the strange mood line and card
 import { engravePeek } from './engraveui.js';   // v0.8 ENG: the engraving's words
 /** v0.9.1: the engraving's words, clamped to two lines (one in short landscape); a tap shows them all (and the full text). */
@@ -92,7 +93,9 @@ const GATE_WORD = [$t('peek.closed'), $t('peek.heldOpen'), $t('peek.locked')];
 const MAT = (m) => (m ? (def('material', m) || { name: m }).name : '');
 const ITEM = (k) => (def('item', k) || { name: k }).name;
 import { remaining, needFilter } from '../game/work/construct.js';
-import { frameWhy, billWhy, needName } from './why.js';
+import { frameWhy, billWhy, needName, cutOff } from './why.js';
+/** The zone whose Delete was tapped once: a second tap takes it away (its settings go with it, and nothing brings them back). */
+let delAsked = -1;
 const QUALITY = [$t('peek.awful'), $t('peek.plain'), $t('peek.fine'), $t('peek.superior'), $t('peek.masterwork'), $t('peek.legendary'), $t('peek.legendary')];
 
 /** "Granite wall", "Wooden door", "Mason's bench": the material leads only for walls, doors and floors. */
@@ -121,6 +124,7 @@ function drowned(s, b) {
 export function buildingStatus(s, b) {
   if (b.st === 'bp' || b.st === 'frame') {
     if (drowned(s, b)) return $t('peek.drowned');
+    if (cutOff(s, b)) return $t('peek.cutOff');
     const need = b.need || {};
     // v0.9.6: what is left by need key (got is kept by kind: 'ingot:iron' counts the ingots delivered, construct.js gotFor)
     const open = Object.keys(need).sort().filter((k) => remaining(b, k) > 0);
@@ -230,7 +234,7 @@ function peekBody(ctx, sel) {
       return { head, acts: [] };
     }
     const mood = Math.round(c.mood / FIX);
-    const job = c.hp.dead || !c.role[0] ? peekJob(c) : `${roleName(c.role[0])} · ${peekJob(c)}`;   // the role stands on the job line: the name keeps its whole row
+    const job = c.hp.dead || c.drafted || !c.role[0] ? peekJob(c) : `${roleName(c.role[0])} · ${peekJob(c)}`;   // the role stands on the job line: the name keeps its whole row
     const body = personBody(ctx, c);   // v0.10.3 AUI: asleep, frozen, turned into a hare; Throw and Drink
     const mp = moodPeek(ctx, c.id);   // v0.8 NOB (NOBLES2): the mood line replaces the job line, its card the third action
     const head = h('div.ec-peek-head', null, ctx.portrait(c),
@@ -336,6 +340,14 @@ function peekBody(ctx, sel) {
   if (sel.kind === 'item') {
     const it = s.items[sel.id];
     if (!it) return null;
+    if (it.k === 'corpse' && it.name) {   // one of ours: who lies here, and the grave they wait for
+      const head = h('div.ec-peek-head', null, h('span.ec-peek-ic', { html: icon('skull') }), h('div.ec-peek-txt', null,
+        h('div.ec-peek-name', null, h('b', { text: $t('peek.bodyOf', { name: it.name }) })), h('div.ec-peek-sub', { text: $t('peek.body.' + graveReady(s)) })));   // t-keys: peek.body.0 peek.body.1 peek.body.2
+      return { head, acts: [
+        [$t('peek.buildGrave'), () => ctx.startTool({ kind: 'place', def: 'grave' }), 'build-grave'],
+        [$t('peek.locate'), () => ctx.centerOn((it.x + 0.5) * 32, (it.y + 0.5) * 32), 'locate'],
+      ] };
+    }
     const mix = mixItemName(it.k, it.m), ith = (mix && mixThumb(it.k, it.m, 32)) || itemThumb(def('item', it.k), 36, it.m);   // v0.10.3 AUI
     const head = h('div.ec-peek-head', null, ith ? h('span.ec-peek-ic.ec-peek-art', null, ith) : h('span.ec-peek-ic', { html: icon(it.k === 'wood' ? 'wood' : it.k === 'stone' || it.k === 'block' ? 'stone' : 'crate') }),
       h('div.ec-peek-txt', null, h('div.ec-peek-name' + (mix ? '.ec-alch-name' : ''), null, h('b', { text: mix ? `${mix} x${it.n}` : `${it.m && def('material', it.m) && MAT(it.m).toLowerCase() !== ITEM(it.k).toLowerCase() ? MAT(it.m) + ' ' : ''}${ITEM(it.k).toLowerCase()} x${it.n}`.replace(/^./, (x) => x.toUpperCase()) })),
@@ -354,7 +366,7 @@ function peekBody(ctx, sel) {
     return { head, acts: [
       [z.type === 'grow' ? $t('peek.crop') : z.type === 'pen' ? $t('peek.animals') : z.type === 'home' ? $t('peek.details') : $t('peek.preset'), () => openSubjectSheet(ctx, sel), 'preset'],
       [$t('peek.expand'), () => ctx.startTool({ kind: 'zone', op: 'expand', zoneId: z.id }), 'expand'],
-      ['Delete', () => { ctx.send({ t: 'zone', op: 'delete', zoneId: z.id }, $t('peek.deleted', { name: z.name })); ctx.closePeek(); }, 'delete-zone'],
+      ['Delete', () => { if (delAsked !== z.id) { delAsked = z.id; ctx.toast($t('peek.deleteAsk', { name: z.name })); return; } delAsked = -1; ctx.send({ t: 'zone', op: 'delete', zoneId: z.id }, $t('peek.deleted', { name: z.name })); ctx.closePeek(); }, 'delete-zone'],
     ] };
   }
   // tile

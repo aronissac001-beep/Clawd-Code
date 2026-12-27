@@ -685,7 +685,9 @@ export function ruleState(s, rule, desk = null) {
   const yes = q.when.map((c, k) => values[k] !== null && !!c.not !== metAt(s, c, values[k], !!e[4 + k]));
   const met = !bad && (q.when.length < 2 ? yes[0] : q.join === 'or' ? yes[0] || yes[1] : yes[0] && yes[1]);
   const on = !!(f && q.on && e[1] && e[6]);
-  return { on, met, why: b ? whyNot(s, b, q, e, on, met, bad, !!f) : reason('unbuilt'), value: values[0], values, since: f ? e[2] : -1 };
+  // held: on only because a rule lets go a little past its mark (the dead band), so a machine does not flicker
+  const held = on && !!met && q.when.some((c, k) => yes[k] && !c.not && !metAt(s, c, values[k], false));
+  return { on, met, held, why: b ? whyNot(s, b, q, e, on, met, bad, !!f) : reason('unbuilt'), value: values[0], values, since: f ? e[2] : -1 };
 }
 const srcGone = (s, c) => { const of = SOURCES[kindOf(c.src)].of; return of === 'bld' ? !srcBld(s, c.src) : of === 'room' ? !srcRoom(s, c.src) : false; };
 function whyNot(s, b, q, e, on, met, bad, kept) {

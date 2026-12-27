@@ -4,6 +4,7 @@
 // The art (colours, glyphs, icons, layer ramps) is D's js/engine/art/atlas.js; this file never writes state.
 //
 //   const at = createAtlas(realm)          bake (about 20 ms on an A15 at 64 x 64): at.canvas, at.ppr, at.size, at.ms
+//   keptAtlas(realm) / warmAtlas(realm)    the hold's own world, baked once a session: warmAtlas does it in small steps ahead of time
 //   setLayer(at, id)                       'atlas' | 'elev' | 'temp' | 'rain' | 'drain' | 'ember' | 'hollow' | 'wild'
 //                                          | 'peoples' | 'rock': bakes the one layer canvas (< 30 ms), returns ms
 //   drawAtlas(g, at, view, opt)            view { ox, oy, scale, w, h, dpr }: the map's top-left on screen (CSS px),
@@ -90,12 +91,13 @@ function landColour(realm, def) {
   };
 }
 
-/** Paint the map of one layer into a u32 pixel buffer (W x W). glyphs: draw the biome glyphs. */
-function paint(realm, G, px, def, glyphs) {
+/** Paint the map of one layer into a u32 pixel buffer (W x W), a few ms per step. glyphs: draw the biome glyphs. */
+function* paint(realm, G, px, def, glyphs) {
   const { n, ppr, W, f, shade, g0, g1, gt, sea } = G, e = f.elev, flow = f.flow;
   const land = landColour(realm, def), kind = new Uint8Array(W * W); // 0 land, 1 sea, 2 lake
   const water = [u32(PAL.deep), u32(PAL.water), u32(PAL.shallow)], foam = u32(PAL.mist), seed = realm.seed | 0;
   for (let y = 0; y < W; y++) {
+    if (!(y & 31)) yield;
     const ya = g0[y], yb = g1[y], ty = gt[y];
     for (let x = 0; x < W; x++) {
       // the ragged warp: +-2 px, hashed per 2 x 2 px cell
@@ -119,6 +121,7 @@ function paint(realm, G, px, def, glyphs) {
       }
     }
   }
+  yield;
   // coasts: a foam line on water next to land, a dithered shallow pixel one further out
   for (let y = 1; y < W - 1; y++) for (let x = 1; x < W - 1; x++) {
     const o = y * W + x;
@@ -127,6 +130,7 @@ function paint(realm, G, px, def, glyphs) {
     if (nb) { px[o] = dith(x, y, 10) ? foam : water[2]; continue; }
     if (kind[o] === 1 && (kind[o - 2 >= 0 ? o - 2 : o] === 0 || kind[o + 2] === 0 || kind[o - 2 * W] === 0 || kind[o + 2 * W] === 0) && dith(x, y, 8)) px[o] = water[2];
   }
+  yield;
   // glyphs (8 x 8), by the biome's density, on land regions that are not lakes
   if (glyphs) {
     const G8 = {};
@@ -207,22 +211,40 @@ function paint(realm, G, px, def, glyphs) {
   }
 }
 
-function bakeCanvas(realm, G, def, glyphs) {
+function* bakeSteps(realm, G, def, glyphs) {
   const c = canvasOf(G.W, G.W), g = c.getContext('2d');
   const img = g.createImageData(G.W, G.W), px = new Uint32Array(img.data.buffer);
-  paint(realm, G, px, def, glyphs);
+  yield* paint(realm, G, px, def, glyphs);
+  yield;
   g.putImageData(img, 0, 0);
   return c;
 }
 
+const finish = (steps) => { let r = steps.next(); while (!r.done) r = steps.next(); return r.value; };
+const bakeCanvas = (realm, G, def, glyphs) => finish(bakeSteps(realm, G, def, glyphs));
+
 /** Bake the atlas of a realm (fields only; history tables are read per frame for the site icons). */
-export function createAtlas(realm) {
+export const createAtlas = (realm) => finish(atlasSteps(realm));
+function* atlasSteps(realm) {
   const t0 = now(), G = geometry(realm);
-  const canvas = bakeCanvas(realm, G, ATLAS_LAYERS[0], true);
+  const canvas = yield* bakeSteps(realm, G, ATLAS_LAYERS[0], true);
   const at = { realm, n: G.n, ppr: G.ppr, size: G.W, canvas, G, layer: 'atlas', layerCanvas: null, ms: { bake: 0, layer: 0 } };
   at.ms.bake = +(now() - t0).toFixed(2);
   return at;
 }
+
+// The hold's own world is one atlas for the whole session: its fields never change, so it is baked once, before it is asked for.
+let kept = null;   // { realm, steps, at }
+/** One step (a few ms) of the kept atlas; true while more is left to do. */
+export function warmAtlas(realm) {
+  if (!kept || kept.realm !== realm) { if (kept && kept.at) releaseAtlas(kept.at); kept = { realm, steps: atlasSteps(realm), at: null }; }
+  if (kept.at) return false;
+  const r = kept.steps.next();
+  if (r.done) kept.at = r.value;
+  return !r.done;
+}
+/** The kept atlas, finished if it is not, showing the plain map. */
+export function keptAtlas(realm) { while (warmAtlas(realm)); setLayer(kept.at, 'atlas'); return kept.at; }
 
 /** Switch the shown layer; bakes the one layer canvas (the previous one is released). Returns the bake ms. */
 export function setLayer(at, id) {

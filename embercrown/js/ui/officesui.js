@@ -13,6 +13,7 @@ import { h, onTap, clear } from './kit.js';
 import { def } from '../game/core/content.js';
 import { COMMANDS } from '../game/core/commands.js';
 import * as O from '../game/colony/offices.js';
+import { topSkills } from './peopleui.js';
 import { t } from './strings.js';
 import { nobles2On } from '../game/people/seizures.js';   // v0.8 NOB: the Demands list
 
@@ -67,7 +68,7 @@ function card(s, ctx, st, o, draw) {
   const el = h('div.ec-office', { 'data-office': o.id, style: CARD });
   const who = o.holder ? o.holder.name : o.open ? t('officesui.vacant') : t('officesui.notOpenYet');
   el.append(h('h3.ec-sub', { text: o.name, style: { margin: '0 0 2px' } }),
-    h('p.ec-bio-d', { text: o.by === 'colonists' ? `${who}${o.score !== null ? ` (held in regard ${o.score})` : ''}` : who, style: { color: o.holder ? 'var(--brass-hi)' : undefined, margin: '0 0 4px' } }),
+    h('p.ec-bio-d', { text: who, style: { color: o.holder ? 'var(--brass-hi)' : undefined, margin: '0 0 4px' } }),
     h('p.ec-bio-d', { text: o.verb }));
   if (!o.open && !o.holder) el.append(h('p.ec-note', { text: o.openText }));
   if (o.holder || o.by !== 'player') {
@@ -137,7 +138,7 @@ function pickerView(el, s, ctx, st, draw) {
   for (const c of s.col) {
     if (c.hp.dead || O.canAppoint(s, id, c.id)) continue;
     const other = O.officeOf(s, c.id);
-    const sub = c === cur ? t('officesui.theNow', { name }) : other ? t('officesui.nowTheThisMoves', { v1: O.officeName(s, other) }) : null;
+    const sub = [c === cur ? t('officesui.theNow', { name }) : other ? t('officesui.nowTheThisMoves', { v1: O.officeName(s, other) }) : null, topSkills(c)].filter(Boolean).join(' \u00b7 ');
     const b = h('button.ec-ruler-row', { type: 'button', 'data-act': 'office-pick', 'data-col': String(c.id), style: { ...ROW, width: '100%', textAlign: 'left' } },
       h('span.ec-ruler-t', { text: c.name }), sub ? h('span.ec-bio-d', { text: sub, style: { display: 'block', margin: '0' } }) : null);
     onTap(b, () => { const r = send(ctx, { t: 'office', id, colId: c.id }, t('officesui.isThe', { v1: c.name.split(' ')[0], name })); if (!r || r.ok) st.pick = null; draw(); });

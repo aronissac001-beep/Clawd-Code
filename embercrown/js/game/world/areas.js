@@ -8,7 +8,8 @@
 //   joy, breaks), the fire emergency, dressing, fleeing and every player order (drafted colonists, a prioritised
 //   job) ignore areas. An idle colonist found outside its area walks back to the nearest reachable tile of it.
 //   Tame animals with an area (their own, else their pen's) wander inside it instead of their pen.
-//   "Everyone inside" (op 'inside') gives all colonists the Safe area and puts their old areas back when turned off.
+//   "Everyone inside" (op 'inside') gives all colonists the Safe area and puts their old areas back when turned off or
+//   when the raid is over. While nobody painted a Safe area it becomes every roofed room with a door (safeRooms).
 //
 // Saved state: s.colony.areas, plain JSON created by the first area2 command (absent = never used, so a hold that never
 // uses areas saves and hashes as before):
@@ -228,20 +229,35 @@ function apply(s, c) {
   }
   return { ok: false, reason: 'unknown area order' };
 }
+/** The tiles of every roofed room with a door, as an area's runs (the Safe area nobody painted). */
+function safeRooms(s) {
+  const room = s.rt.room, rooms = s.rt.rooms, bits = new Uint8Array(N);
+  if (room && rooms) for (let i = 0; i < N; i++) { const r = room[i] ? rooms[room[i]] : null; if (r && r.roofed && r.doors) bits[i] = 1; }
+  return encode(bits, 1);
+}
 /** Everyone inside: on gives every colonist the Safe area (old areas kept in rec.safe); off puts them back. */
 function inside(s, on) {
   const rec = ensure(s);
   if (on) {
     if (rec.safe) return { ok: true };
-    if (!areaCount(s, SAFE_ID)) return { ok: false, reason: 'paint the Safe area first' };
+    if (!areaCount(s, SAFE_ID)) {
+      const runs = safeRooms(s);
+      if (!runs.length) return { ok: false, reason: 'no room has a roof and a door yet' };
+      areaById(s, SAFE_ID).runs = runs; rec.ver++;
+    }
     rec.safe = {};
     for (const c of s.col) { if (c.hp && c.hp.dead) continue; rec.safe[String(c.id)] = c.area || 0; c.area = SAFE_ID; recheck(s, c); }
     return { ok: true, n: Object.keys(rec.safe).length };
   }
-  if (!rec.safe) return { ok: true };
+  letOut(s);
+  return { ok: true };
+}
+/** Everyone gets their own area back (the button, or the raid's end). */
+export function letOut(s) {
+  const rec = areasRec(s);
+  if (!rec || !rec.safe) return;
   for (const c of s.col) { const k = String(c.id); if (k in rec.safe) { c.area = rec.safe[k] && areaById(s, rec.safe[k]) ? rec.safe[k] : null; } }
   rec.safe = null;
-  return { ok: true };
 }
 /** Is "Everyone inside" on? */
 export const insideOn = (s) => !!(areasRec(s) && areasRec(s).safe);

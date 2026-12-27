@@ -137,6 +137,7 @@ export function createSheets(el, hooks = {}) {
     const sy = sy0 !== null ? sy0 : keep && oldBody ? oldBody.scrollTop : 0, sx = keep && oldStrip ? oldStrip.scrollLeft : 0;
     clear(el);
     el.setAttribute('aria-label', cur.title);
+    el.classList.toggle('main', !stack.length && !!cur.opts.tabs && typeof cur.opts.crumb === 'function');   // Hold, People, World: landscape puts their tabs in the head row
     el.append(headRow());
     if (cur.opts.head) el.append(cur.opts.head());
     const bodyEl = h('div.ec-sheet-body');

@@ -33,9 +33,8 @@
 // Follow follows a colonist across levels, the alert stack sits above the capsule and the map button moves to
 // the top right (portrait). Long-press Orders reopens the last Orders tool (Recent). A D = 1 colony is unchanged.
 import { colonistThumb } from './thumbs.js';   // v0.8.7: rail portraits
-import { militaryTap, militaryPicking } from './military.js';
 import { SHELL2_ON, openPeople, railMore } from './peopleui.js';
-import { openWorld } from './worldui.js';
+import { openWorld, warmWorld } from './worldui.js';
 import { h, clear, onTap, icon, Toaster } from './kit.js';
 import { RES_COLORS } from './icons.js';
 import { SIZES, isLandscape, measureWorld, plannedWorld, safeInsets, sheetCover, keepVisible, centreFor } from './layout.js';
@@ -52,6 +51,7 @@ const lvBadge = (z) => (z === zS
 import { dayOf, seasonOf, clockText, SEASONS, SEASON_NAMES, TPS } from '../game/core/time.js';
 import { step, BusyThrottle, livingCount } from '../game/core/sim.js';
 import { dispatch, on as onEvent } from '../game/core/events.js';
+import { causeWords } from '../game/colony/chronicle.js';
 import { noteSteam } from '../game/world/fluids.js';   // v0.9.7 W10-SHIP
 import { BUS } from '../game/core/bus.js';
 import { FIX } from '../game/core/schema.js';
@@ -77,12 +77,12 @@ import { createTool } from './toolbar.js';
 import { peekContent, contextItems } from './peek.js';
 import { openSubjectSheet, openColony, openMenu, createSheets, selectionPoint } from './sheet.js';
 import { mountGuide } from './guide.js';
-import { chipView, threatWatch, omenLetter, jumpToEdge, foeAt, draftAll, draftedIds, orderDrafted, firstOmen, imminentAdvice, endText } from './threatui.js';
+import { chipView, threatWatch, omenLetter, jumpToEdge, foeAt, draftAll, draftedIds, orderDrafted, firstOmen, imminentAdvice, endText, whenText, threatZ } from './threatui.js';
 import { goalChip } from './goalsui.js';   // v0.9 GOL (hold-wide goals)
 import { alertTracker } from './alerts.js';
 import { openIdle } from './why.js';   // v0.9.6: the idle alert's sheet
 import { cityLetters } from './characterui.js';
-import { mountLedger } from './ledger.js';
+import { mountLedger, stepsNow, runStep } from './ledger.js';
 import { mountIntros } from './intros.js';
 import { mountPrompts } from './cards.js';
 import { mountLetters, openDemand, openTrade, openLetters, openChoice, cutsSeal, openSealLetter } from './letters.js';
@@ -454,7 +454,7 @@ export function mountShell(root, api) {
   }
 
   // ---- alerts -----------------------------------------------------------------------------------------
-  const tracker = alertTracker(s, { get letters() { return letters; } });
+  const tracker = alertTracker(s, { get letters() { return letters; }, nextStep: () => (guide.ended() ? ctx.nextSteps(1)[0] || null : null) });
   let alertKey = null;
   /** Jump to an alert's subject (10.6): a colonist, a building, a tile or the threat. */
   /** The level of an alert's subject (4.3), or null (no subject, or a D = 1 map). */
@@ -465,11 +465,11 @@ export function mountShell(root, api) {
     if (t.building !== undefined && s.bld[t.building]) return s.bld[t.building].z | 0;
     if (t.animal !== undefined) { const x = s.anim.find((q) => q.id === t.animal); return x ? x.z | 0 : null; }
     if (t.tile) return t.tile.length > 2 ? t.tile[2] | 0 : t.z !== undefined ? t.z | 0 : zS;
-    if (t.threat) return zS;
+    if (t.threat) { const v = chipView(s); return v ? threatZ(v.view) : zS; }
     return null;
   }
   /** An alert in words: what, on which level, and what to do about it. */
-  const alertLine = (a) => { const z = alertZ(a); return `${a.text}${z !== null && !a.text.includes(levelWord(z)) ? ' · ' + levelWord(z) : ''}. ${a.why || ''}`.trim(); };
+  const alertLine = (a) => { const z = alertZ(a); return `${a.text.replace(/\.$/, '')}${z !== null && !a.text.includes(levelWord(z)) ? ' · ' + levelWord(z) : ''}. ${a.why || ''}`.trim(); };
   function alertGo(a) {
     const t = a.target || {};
     const az = alertZ(a);
@@ -480,13 +480,15 @@ export function mountShell(root, api) {
     else if (t.threat) { const v = chipView(s); if (v) { jumpToEdge(ctx, v.view); select({ kind: 'raid', id: v.view.id }); } }
     else if (t.animal !== undefined) { const a = s.anim.find((x) => x.id === t.animal); if (a) { centerOn(a.x, a.y); select({ kind: 'animal', id: a.id }); } }
     else if (t.zone !== undefined) { const z = s.zones.find((x) => x.id === t.zone); if (z) { for (let i = 0; i < s.L.zone.length; i++) if (s.L.zone[i] === z.id) { const p = i % PLANE; setZ((i / PLANE) | 0, 'alert'); centerOn(((p % W) + 0.5) * TILE, (((p / W) | 0) + 0.5) * TILE); break; } select({ kind: 'zone', id: z.id }); } }
+    else if (t.step) ctx.runStep(t.step);
     else if (t.tool) startTool(t.tool);   // STARVE: 'Food runs out in N days: paint a field' arms the Grow zone tool
     else if (t.open) openTarget(t);
     else if (t.tile) {
       // a tile subject (a fire, a rumbling roof, an unburied body): centre on it and show its card
       centerOn((t.tile[0] + 0.5) * TILE, (t.tile[1] + 0.5) * TILE);
       const i = t.tile[1] * W + t.tile[0] + (az !== null ? az * PLANE : 0);
-      select({ kind: 'tile', id: i, tile: i, x: t.tile[0], y: t.tile[1], z: az !== null ? az : undefined });
+      if (t.item !== undefined && s.items[t.item]) select({ kind: 'item', id: t.item, tile: i, x: t.tile[0], y: t.tile[1], z: az !== null ? az : undefined });
+      else select({ kind: 'tile', id: i, tile: i, x: t.tile[0], y: t.tile[1], z: az !== null ? az : undefined });
     }
   }
   /** Alert targets that open a sheet (10.6 "jump to its subject"). */
@@ -497,12 +499,29 @@ export function mountShell(root, api) {
     if (t.open === 'letter') { letters.openNewest(); return; }
     if (t.open === 'demand') { openDemand(ctx, letterHooks); return; }
     if (t.open === 'trade') { openTrade(ctx); return; }
+    if (t.open === 'justice') { openColony(ctx, 'Justice'); return; }
     if (t.open === 'work') { openColony(ctx, $t('shell.work')); return; }
     if (t.open === 'colony') { openColony(ctx, $t('shell.people')); return; }
     if (t.open === 'stock') { openColony(ctx, $t('shell.stock')); return; }
     if (t.open === 'build') { openPanel('build'); }
     if (t.open === 'idle') { openIdle(ctx); }
     if (t.open === 'research') { openColony(ctx, $t('hold.tab.research')); }   // v0.10 TREE
+  }
+  /** Every alert as a row that goes where its icon would: the rail shows three, the rest wait behind "+N". */
+  function openAlerts() {
+    ctx.openSheet($t('shell.needsYou'), (el) => {
+      const list = tracker.list();
+      if (!list.length) el.append(h('p.ec-note', { text: $t('shell.nothingNeedsYou') }));
+      for (const a of list) {
+        const az = alertZ(a), b = h('button.ec-row', { type: 'button', 'data-act': 'alert-row', 'data-alert': a.id || a.icon },
+          h('span', { html: icon(a.icon), 'aria-hidden': 'true', style: { flex: 'none', width: '24px', display: 'inline-flex', color: a.tone === 'bad' ? 'var(--bad-text, #ff8a7a)' : 'var(--brass-hi)' } }),
+          h('span', { style: { display: 'flex', flexDirection: 'column', gap: '2px', flex: '1 1 auto', minWidth: '0' } },
+            h('span.ec-row-n', { text: a.text + (az !== null && !a.text.includes(levelWord(az)) ? ' \u00b7 ' + levelWord(az) : '') }), a.why ? h('span.ec-row-help', { text: a.why }) : null),
+          a.target ? h('span', { html: icon('chev'), 'aria-hidden': 'true', style: { flex: 'none', display: 'inline-flex' } }) : null);
+        onTap(b, () => { closeSheet(); alertGo(a); });
+        el.append(b);
+      }
+    });
   }
   function renderAlerts(force = true) {
     const list = ruin.on ? [] : (api.demo && api.demo.alerts) || tracker.list();
@@ -511,7 +530,8 @@ export function mountShell(root, api) {
     alertKey = key;
     clear(alerts);
     // with levels the stack sits above the capsule: 3 (2 with the peek card, 2 in landscape) plus "+N" (4.1)
-    const vis = list.slice(0, deep ? (ui.landscape || ui.peek ? 2 : 3) : SIZES.alertsVisible);
+    const room = deep ? (ui.landscape || ui.peek ? 2 : 3) : SIZES.alertsVisible, vis = list.slice(0, room), next = list.find((a) => a.id === 'next');
+    if (next && !vis.includes(next) && vis[room - 1].tone !== 'bad') vis[room - 1] = next;   // the crown keeps its place unless something urgent needs it
     const vz = viewZ();
     for (const a of vis) {
       const az = alertZ(a);
@@ -527,7 +547,7 @@ export function mountShell(root, api) {
     }
     if (list.length > vis.length) {
       const more = h('button.ec-ibtn.ec-alert-more', { type: 'button', 'data-act': 'alerts', 'aria-label': $t('shell.moreAlerts', { n: list.length - vis.length }), text: `+${list.length - vis.length}` });
-      onTap(more, () => toast.show(list.slice(vis.length).map((a) => a.text).join('. ')));
+      onTap(more, openAlerts);
       alerts.append(more);
     }
   }
@@ -873,9 +893,8 @@ export function mountShell(root, api) {
     // a chip row wider than its slot fades at the edge (it scrolls); the fade goes once at the end
     const fade = () => chips.classList.toggle('more', chips.scrollWidth > chips.clientWidth + 1 && chips.scrollLeft + chips.clientWidth < chips.scrollWidth - 2);
     chips.addEventListener('scroll', fade, { passive: true });
-    // portrait: chips that do not fit show their icons only (their names stay in aria-label and the toasts), so Risky,
-    // Smooth and the pattern sit in view instead of behind Undo and Done (H-ui 8); still too wide: the fade
-    const tight = () => { if (ui.landscape) return; chips.classList.remove('tight', 'tighter'); toolbar.classList.remove('tighter'); if (chips.scrollWidth > chips.clientWidth + 1) chips.classList.add('tight'); if (chips.scrollWidth > chips.clientWidth + 1) { chips.classList.add('tighter'); toolbar.classList.add('tighter'); } fade(); };   // v0.9.8: a narrower step when icon chips still do not fit (four chips on Mine)
+    // portrait: chips that do not fit set the word under the icon; still too wide: closer together, then the fade
+    const tight = () => { if (ui.landscape) return; chips.classList.remove('tight', 'tighter'); toolbar.classList.remove('tighter'); if (chips.scrollWidth > chips.clientWidth + 1) chips.classList.add('tight'); if (chips.scrollWidth > chips.clientWidth + 1) { chips.classList.add('tighter'); toolbar.classList.add('tighter'); } fade(); };
     requestAnimationFrame(tight);
   }
   function showHint() { if (ui.tool) hint.textContent = ui.tool.hintText(); }
@@ -952,8 +971,6 @@ export function mountShell(root, api) {
       if (mech.tap(wpt)) { loop.poke(); return; }   // v0.10.1 MUI: a wire's up or down mark
       if (ui.tool) { ui.tool.tap(tileZ(wpt.x, wpt.y)); showHint(); renderBar(); loop.poke(); return; }
       if (levels && levels.rulerOpen) { levels.closeRuler(); return; }
-      // Z2.5: a squad's Station or Patrol pick takes the tapped tile on the level shown
-      if (!ui.sheet && militaryPicking() && militaryTap(ctx, tileZ(wpt.x, wpt.y))) { loop.poke(); return; }
       if (ui.panel) { closePanel(); return; }
       if (ui.sheet) { closeSheet(); return; }
       const prev = ui.sel;
@@ -1024,6 +1041,7 @@ export function mountShell(root, api) {
   // a fallen hold is saved once, by A's checkFall (its final state); the autosave never touches it, so the
   // older slot keeps the pre-fall copy that Recover from a device problem may need
   const autosave = setInterval(() => { if (!doc.hidden && !isFallen(s)) api.saveNow().catch(() => null); }, (SAVE.autosaveSec || 60) * 1000);
+  const warmT = setTimeout(() => warmWorld(s), 2500);   // the World map, baked in small steps before it is asked for
 
   // ---- the context handed to the menus, tools and sheets -----------------------------------------------
   const ctx = {
@@ -1057,6 +1075,9 @@ export function mountShell(root, api) {
     openDemand: () => openDemand(ctx, letterHooks),
     get letters() { return letters; },
     get overlays() { return ov; },
+    /** What the hold needs most, and doing one of them (ledger.js). */
+    nextSteps: (n) => stepsNow(s, n),
+    runStep: (step) => runStep(ctx, step),
   };
 
   // ---- the level controls (4.1-4.5; D > 1 only) ----------------------------------------------------------
@@ -1074,13 +1095,13 @@ export function mountShell(root, api) {
   // ---- the coach (10.9), the Dawn Ledger (10.10), alerts and threats (10.6): checked once a second ----
   const guide = mountGuide(root, ctx);
   const ledger = mountLedger(root, ctx, {
-    coachDone: () => guide.ended(), alerts: () => tracker.list(),
+    coachDone: () => guide.ended(), alerts: () => tracker.list(), busy: () => mapBusy('ledger'), playing: () => ui.speed > 0,
     // "Carry on" after a resume plays on at 1x (play-test: the resumed game otherwise stayed paused with no hint why)
     carryOn: () => { if (resumePaused && ui.speed === 0) { setSpeed(1); speed.render(); } resumePaused = false; },
   });
   const prompts = mountPrompts(root, ctx, api);
   // system intros (10.9): one card the first time each Stage 2 system matters, after the coach
-  const intros = mountIntros(root, ctx, { coachDone: () => guide.ended(), busy: () => !!(ui.sheet || ui.tool || ledger.open || ui.panel || (prompts.el && !prompts.el.hidden)) });
+  const intros = mountIntros(root, ctx, { coachDone: () => guide.ended(), busy: () => mapBusy('intros') });
   // letters (Stage 2): the auto-pause setting holds the game while a letter waits on screen (10.6)
   const letterHooks = {
     pause: () => {
@@ -1098,18 +1119,22 @@ export function mountShell(root, api) {
     zonesBusy: () => !!(ui.panel === 'zones' || ui.panel === 'mark' || (ui.tool && ui.tool.overlay === 'zones') || (ui.sel && ui.sel.kind === 'zone')),   // v0.9.7 UX
   });
   // v0.9.7 UX (UX2): the one-time hints (cold, smoke, a flood, a stuck bill) and long-press names of icon buttons
-  const explain = !ux2On() ? null : mountExplain(root, ctx, { busy: () => !!(ui.sheet || ui.tool || ledger.open || ui.panel || intros.open || (prompts.el && !prompts.el.hidden) || !guide.ended()) });   // v0.9.7: and not while the first days' coach runs
+  const explain = !ux2On() ? null : mountExplain(root, ctx, { busy: () => mapBusy('explain') || !guide.ended() });   // v0.9.7: and not while the first days' coach runs
   const labels = ux2On() ? mountLabels(root, (txt) => toast.show(txt)) : null;
   // v0.9.8 ORE: the deposit names on the map when zoomed in, and the one-time key card the first time ore is known
   const mech = mountMech(ctx);   // v0.10.1 MUI: the wires overlay
   const oreHook = oreLabels(s, viewZ);
   BUS.draw.overlay.push(oreHook);
-  const oreKey = !ux2On() ? null : mountOreKey(root, ctx, { busy: () => !!(ui.sheet || ui.tool || ledger.open || ui.panel || intros.open || (prompts.el && !prompts.el.hidden) || !guide.ended() || (explain && explain.current())) });
+  const oreKey = !ux2On() ? null : mountOreKey(root, ctx, { busy: () => mapBusy('ore') || !guide.ended() });
+  /** One card at a time over the map: card `me` waits while another is up, or something the player opened (a sheet, a panel, a tool, a picked thing). */
+  const mapBusy = (me) => !!(ui.sheet || ui.tool || ui.panel || ui.sel)
+    || [['ledger', ledger.open], ['prompts', prompts.open], ['intros', intros.open], ['explain', explain && explain.current()], ['ore', oreKey && oreKey.current()]].some(([k, up]) => up && k !== me);
   layout();
   const openLetterNow = (l) => openChoice(ctx, l, letterHooks);
   // downed: pause with the setting on (10.9 auto-pause rules); the C8 'downed' event
   const offSteam = onEvent('steam', (e) => { if (e && e.data) noteSteam(s, e.data.i | 0, e.tick | 0); });   // v0.9.7: steam where water meets magma, from the worker
   const offDowned = onEvent('downed', () => { const st = api.readSettings ? api.readSettings() : {}; if (st.autoPauseDowned && ui.speed > 0) { setSpeed(0); speed.render(); toast.show($t('shell.someoneIsDownPaused'), 'bad'); } });
+  const offDied = onEvent('died', (e) => { const c = e.data && e.data.kind !== 'foe' ? s.col.find((x) => x.id === e.data.id) : null; if (c) toast.show($t('shell.died', { name: c.name, cause: causeWords(e.data.cause) }), 'bad'); });
   const watch = threatWatch(s);
   let letterSpeed = null;
   function onThreat(ev) {
@@ -1124,15 +1149,17 @@ export function mountShell(root, api) {
       setSpeed(0); speed.render();
       audioCue('bell');
       omenLetter(ctx, v, { first: firstOmen(s), onClose: () => { if (letterSpeed !== null && ui.speed === 0) { setSpeed(letterSpeed); speed.render(); } letterSpeed = null; } });
+    } else if (ev.kind === 'sighted') {
+      toast.show($t('shell.sighted', { name: v.name, when: whenText(s, v) }), 'bad');
     } else if (ev.kind === 'imminent') {
       // Imminent drops the game to 1x, or pauses it with the setting on (9.4)
       const pause = !!(api.readSettings && api.readSettings().autoPauseImminent);
       if (pause && ui.speed > 0) { setSpeed(0); speed.render(); }
       else if (ui.speed > 1) { setSpeed(1); speed.render(); }
-      toast.show($t('shell.inHFromThe', { name: v.name, hours: v.hours, v1: v.edge ? v.edge.word : 'edge', v2: imminentAdvice(v) }), 'bad');
+      toast.show($t('shell.inHFromThe', { name: v.name, when: whenText(s, v), v2: imminentAdvice(v) }), 'bad');
     } else if (ev.kind === 'active') {
       if (ui.speed > 1) { setSpeed(1); speed.render(); }
-      toast.show($t('shell.isHereOnThe', { name: v.name, v1: v.onMap || '' }).replace(': on', ' on'), 'bad');
+      toast.show($t('shell.isHereOnThe', { name: v.name }), 'bad');
     } else if (ev.kind === 'end') {
       // another raid still on the map or about to come: say only that this one is over (no "undraft")
       const more = s.raids.some((r) => r.stage === 'active' || r.stage === 'imminent');
@@ -1213,6 +1240,8 @@ export function mountShell(root, api) {
   const onFallen = (e) => { const d = (e && e.detail) || {}; if (d.id === s.id && !ruin.on) enterRuin(true); };
   window.addEventListener('ec2:fallen', onFallen);
 
+  let backupDue = null;   // a backup card that waits for a free map
+  const showBackup = () => { if (backupDue && !mapBusy('prompts')) { prompts.showBackup(backupDue); backupDue = null; } };
   function uiSecond() {
     // the fall: A's checkFall saves the final state once and fires 'ec2:fallen' (idempotent)
     if (!ruin.on && isFallen(s)) { try { checkFall(); } catch (_) { /* Node */ } if (!ruin.on) enterRuin(true); }
@@ -1225,14 +1254,15 @@ export function mountShell(root, api) {
     ledger.check();
     try { cityLetters(s); } catch (_) { /* no city record */ }
     letters.check(!ui.sheet && !ui.tool && !ledger.open && !ui.panel);
-    if (!ui.sheet && !ui.tool && !ledger.open && !ui.panel) prompts.check();   // never over an open menu
+    if (prompts.open || !mapBusy('prompts')) prompts.check();
+    showBackup();
     intros.check();
     if (explain) explain.check();   // v0.9.7 UX
     if (oreKey) oreKey.check();   // v0.9.8 ORE
     renderThreat();
   }
   const guideT = setInterval(uiSecond, 1000);
-  const onBackup = (e) => { const d = (e && e.detail) || {}; if (!d.id || d.id === s.id) prompts.showBackup(d); };
+  const onBackup = (e) => { const d = (e && e.detail) || {}; if (!d.id || d.id === s.id) { backupDue = d; showBackup(); } };
   window.addEventListener('ec2:backup', onBackup);
   // storage alerts (slots.js STORAGE_ALERTS: full, limited, a save missing): the player text as a toast, once a minute per kind
   const storageSeen = {};
@@ -1284,8 +1314,8 @@ export function mountShell(root, api) {
     /** Screen point (page px) of the centre of tile (x, y). */
     tileToScreen: (x, y) => { const rc = canvas.getBoundingClientRect(), p = cam.worldToScreen((x + 0.5) * TILE, (y + 0.5) * TILE); return { x: rc.left + p.x, y: rc.top + p.y }; },
     destroy() {
-      loop.stop(); if (railRO) railRO.disconnect(); clearInterval(autosave); clearInterval(guideT); guide.destroy(); clearTimeout(stockT); r.dispose(); input.reset();
-      letters.destroy(); if (ov) ov.destroy(); if (explain) explain.destroy(); if (labels) labels.destroy(); if (oreKey) oreKey.destroy(); mech.destroy(); { const k = BUS.draw.overlay.indexOf(oreHook); if (k >= 0) BUS.draw.overlay.splice(k, 1); } offDowned(); offSteam(); window.removeEventListener('ec2:settings', onSettings);
+      loop.stop(); if (railRO) railRO.disconnect(); clearInterval(autosave); clearTimeout(warmT); clearInterval(guideT); guide.destroy(); clearTimeout(stockT); r.dispose(); input.reset();
+      letters.destroy(); if (ov) ov.destroy(); if (explain) explain.destroy(); if (labels) labels.destroy(); if (oreKey) oreKey.destroy(); mech.destroy(); { const k = BUS.draw.overlay.indexOf(oreHook); if (k >= 0) BUS.draw.overlay.splice(k, 1); } offDowned(); offDied(); offSteam(); window.removeEventListener('ec2:settings', onSettings);
       amb.stop(); for (const ev of ['pointerdown', 'touchend', 'click']) window.removeEventListener(ev, unlockAudio, { capture: true }); document.removeEventListener('visibilitychange', onVis);
       if (levels) levels.destroy();
       { const k = BUS.draw.overlay.indexOf(orderHook); if (k >= 0) BUS.draw.overlay.splice(k, 1); }

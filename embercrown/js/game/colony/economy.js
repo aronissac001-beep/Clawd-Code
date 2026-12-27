@@ -291,8 +291,8 @@ export function econCmd(s, c) {
 /** Where coins land: below the first finished Treasury chest, else trade.js dropSpot. */
 export function vaultSpot(s) {
   for (const b of s.bld) if (b && b.st === 'done' && b.def === 'treasury') return [b.x, Math.min(s.h - 1, b.y + 1), b.z | 0];
-  const d = hooks.dropSpot ? hooks.dropSpot(s) : [0, 0];
-  return [d[0], d[1], 0];
+  const d = hooks.dropSpot ? hooks.dropSpot(s) : [0, 0, 0];
+  return [d[0], d[1], d[2] | 0];   // on the level of the trade post or the hold's centre: with level 0 the coins fell into the rock at the bottom
 }
 /** trade.js installTradeCommands: the command and the lookups (idempotent). */
 export function installEconomy(h) {
