@@ -135,7 +135,7 @@ export function openChoice(ctx, l, hooks = {}) {
     const acts = h('div.ec-choices');
     l.choices.forEach((label, k) => {
       const b = h('button.ec-act' + (k === 0 ? '.primary' : ''), { type: 'button', 'data-act': 'letter-choice-' + k, text: label });
-      onTap(b, () => { const r = ctx.send({ t: 'letter', id: l.id, choice: k }, `${label}.`); if (r && r.ok) ctx.closeSheet(); });
+      onTap(b, () => { const r = ctx.send({ t: 'letter', id: l.id, choice: k }); if (r && r.ok) ctx.closeSheet(); });
       acts.append(b);
     });
     el.append(acts);

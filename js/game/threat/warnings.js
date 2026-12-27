@@ -69,13 +69,13 @@ function fill(v, s, raid, plan, members) {
 }
 const blank = (id, inc, stage, arriveTick) => ({ id, inc, name: incidentName(inc), stage, arriveTick, hours: 0, chip: '', edge: null, size: null, types: null, route: null, comp: null, onMap: null, prey: null, why: null });
 
-/** Every warned or live threat, soonest first. */
+/** Every warned or live threat, soonest first. Migrants, traders and herds on the road are none (Hold > Threats lists them). */
 export function threatViews(s) {
   const out = [];
   for (const e of s.st.queue) {
     if (e.stage === 'queued') continue;
     const inc = incidentDef(e.inc);
-    if (!inc) continue;
+    if (!inc || inc.cat === 'visitor' || inc.cat === 'boon') continue;
     const raid = raidById(s, e.id);
     const plan = e.plan || null;
     const v = blank(e.id, e.inc, e.stage, e.arriveTick);

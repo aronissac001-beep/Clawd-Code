@@ -353,7 +353,8 @@ export function installEvents2() {
 // on the first st.v 2 hour. Sources of the other incidents (ladder, deep, wild, waves, ...) are the arrivals planner's.
 export const SIM = Object.freeze({
   hour: 7,            // the daily check (a game hour)
-  flameHeat: 60,      // a structure this hot (data `heat`), lit, is an open flame (not a Great fire: its stone ring holds its fire)
+  flameHeat: 60,      // a structure this hot (data `heat`), lit, is an open flame
+  held: Object.freeze(['hearth', 'brazier', 'hearthniche', 'hearthfire', 'stove']),   // but a fire in a bowl, a ring or a grate is not: these are made to warm the rooms people live in
   firePct: 35,        // v0.9.8: a day that could start a fire from an open flame does so only this often (a hash of seed and day)
   rivalOp: -20,       // a brawl: a colonist in a mood break and someone they think this little of
   whisperMood: 20,    // the Hollow's whisper: tainted land and someone this unhappy (mood 0..100)
@@ -386,7 +387,7 @@ function flameSpot(s) {
   for (const b of s.bld) {
     if (!b || b.st !== 'done') continue;
     const d = structDef(b.def);
-    if (!d || (d.heat | 0) < SIM.flameHeat || b.def === 'hearth' || hasFlag(d, 'noflame') || !isBurning(s, b)) continue;
+    if (!d || (d.heat | 0) < SIM.flameHeat || SIM.held.includes(b.def) || hasFlag(d, 'noflame') || !isBurning(s, b)) continue;
     const [w, h] = d.size || [1, 1], base = D > 1 ? (b.z | 0) * PLANE : 0;
     for (let y = b.y - 1; y <= b.y + h; y++) for (let x = b.x - 1; x <= b.x + w; x++) {
       if (x < 0 || y < 0 || x >= W || y >= H || (x >= b.x && x < b.x + w && y >= b.y && y < b.y + h)) continue;

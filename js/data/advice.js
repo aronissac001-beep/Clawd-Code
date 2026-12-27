@@ -8,6 +8,7 @@
 // Every Stage 2 rule carries stage: '2' (I's card may filter with availableIn(rule, STAGE)) and also
 // holds only while researchOn(s), so a Stage 1b build never shows it, whatever the card does.
 import { DATA as ITEMS } from './items.js';
+import { DATA as INCIDENTS } from './incidents.js';
 
 const DAY = 14400;                                      // ticks per game day (core/time.js)
 const FOOD_PER_DAY = 33;                                // need points a colonist eats a day (needs.js)
@@ -54,7 +55,8 @@ const tamed = (s) => (s.anim || []).filter((a) => a && a.tame).length;
 const hasCrop = (s, crop) => (s.zones || []).some((z) => z && z.type === 'grow' && z.crop === crop);
 /** The Stage 2 sim is running: K's research has granted the free Kindling techs (it is not installed in 1b). */
 const researchOn = (s) => { const t = s.colony && s.colony.techs; if (!t) return false; for (let i = 0; i < t.length; i++) if (t[i]) return true; return false; };
-const hordeComing = (s) => ((s.st && s.st.queue) || []).some((q) => q && q.stage !== 'queued') || (s.raids || []).some((r) => r && r.stage !== 'ended');
+const RAIDS = new Set(INCIDENTS.incident.filter((d) => d.pts).map((d) => d.id));   // not migrants or weather
+const hordeComing = (s) => ((s.st && s.st.queue) || []).some((q) => q && RAIDS.has(q.inc) && q.stage !== 'queued') || (s.raids || []).some((r) => r && r.stage !== 'ended');
 
 export const DATA = {
   advice: [

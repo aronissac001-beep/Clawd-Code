@@ -72,7 +72,7 @@ export const INTROS = Object.freeze([
   { id: 'mood82', urgent: true, title: $t('ship3.hint.moodTitle'), how: $t('ship3.hint.mood'),
     when: (s) => !!s.colony.ember && nobles2On(), go: { label: $t('ship3.hint.moodGo'), fn: (ctx) => openDemand(ctx) } },
   { id: 'fire', urgent: true, title: $t('intros.fire'),
-    how: 'Something is burning. Colonists in the home area drop their work to beat it out. Stone does not burn; keep braziers and forges away from wood.',
+    how: 'Something is burning. Colonists in the home area drop their work to beat it out. Stone does not burn; keep campfires and forges away from wood.',
     when: (s) => !!(s.colony.world && Array.isArray(s.colony.world.fire) && s.colony.world.fire.length), go: null },
   { id: 'break', urgent: true, title: $t('intros.aMentalBreak'),
     how: (s) => `${(firstCol(s, (c) => !!c.breakState) || { name: $t('intros.someone') }).name} has broken under the strain. Breaks pass; good meals, joy hours, fine rooms and light keep mood up. The Needs tab shows what weighs on them.`,

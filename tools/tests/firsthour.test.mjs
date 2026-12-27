@@ -11,6 +11,9 @@ import { TICKS_PER_DAY } from '../../js/game/core/time.js';
 import { tempAt } from '../../js/game/world/temperature.js';
 import { occRebuild } from '../../js/game/world/pass.js';
 import { NEED } from '../../js/game/people/needs.js';
+import { threatViews } from '../../js/game/threat/warnings.js';
+import { DATA as ADVICE } from '../../js/data/advice.js';
+import { SIM_RULES } from '../../js/game/threat/events2.js';
 import { FIX } from '../../js/game/core/schema.js';
 import { warmBed } from '../../js/ui/guide.js';
 import { quickPick, harshC } from '../../js/ui/embark.js';
@@ -109,6 +112,18 @@ test('in a frost the freezing go to the one room that stops the cold, though it 
   assert.equal(c.job.type, 'seekWarmth');
 });
 
+test('the brazier the coach puts in a wooden bedroom does not burn it down; a campfire in the same place may', () => {
+  const s = newHold('FIRST-SPARK');
+  const r = bedroom(s), put = (def) => addBuilding(s, def, r.x + 3, r.y + 3, 0, null, { st: 'done', z: r.z, fuel: 2 * TICKS_PER_DAY });
+  s.tick = 3 * TICKS_PER_DAY;
+  initRuntime(s);
+  const b = put('brazier');
+  assert.equal(SIM_RULES.fire.when(s), null);
+  removeBuilding(s, b);
+  put('campfire');
+  assert.notEqual(SIM_RULES.fire.when(s), null);
+});
+
 test('the coach asks for a fire inside the walls of a bedroom, planned or built, not in the open', () => {
   const s = newHold('FIRST-WARM');
   const r = bedroom(s, 'bp');
@@ -144,4 +159,12 @@ test('Quick start keeps its word: a mild valley by a river', () => {
     assert.ok(harshC(f.temp[i], f.amp[i]) <= 2, `${seed}: mean ${f.temp[i]} C, swing ${f.amp[i]}`);
     assert.ok(riverClass(realm, i) > 0 && biomeOf(realm, i).id === 'greenvale', seed);
   }
+});
+
+test('migrants on the road are no threat: no chip, no call to arms', () => {
+  const s = newHold('FIRST-GUESTS'), raiders = ADVICE.advice.find((a) => a.id === 'horde_braziers');
+  const on = (inc) => { s.st.queue.length = 0; s.st.queue.push({ id: 900, inc, warnTick: s.tick, arriveTick: s.tick + 6000, stage: 'imminent', plan: null, cast: {}, raid: null }); return [threatViews(s).length, !!raiders.when(s)]; };
+  assert.deepEqual(on('migrants'), [0, false]);
+  assert.deepEqual(on('herd_passing'), [0, false]);
+  assert.deepEqual(on('manhunters'), [1, true]);
 });
