@@ -969,6 +969,9 @@ body.land .ec-intro .ec-guide-t { grid-column: 1; grid-row: 2; }
 body.land .ec-intro .ec-guide-how { grid-column: 1; grid-row: 3; }
 body.land .ec-intro .ec-intro-row { grid-column: 2; grid-row: 2 / span 2; flex-direction: column; flex-wrap: nowrap; margin-right: 6px; }
 body.land .ec-intro .ec-intro-row .ec-guide-go { margin-top: 0; }
+body.land .ec-deck .ec-guide-how { grid-row: 2; }
+body.land .ec-deck .ec-intro-row { grid-row: 2; flex-direction: row; }
+.ec-deck .ec-guide-go { white-space: nowrap; }
 
 /* ---------- v0.4.1 UI restyle: one component language over the design tokens (see :root) ----------
    Tabs sit in a sunken tray (navigation), chips are pills (state and filters), actions are bevelled
@@ -1251,6 +1254,7 @@ body.land .ec-sheet-head { padding-top: 0; min-height: 52px; }
 body.land .ec-sheet-head > .ec-grab { display: none; }
 body.land.has-sheet .ec-top, body.land.has-sheet .ec-stockstrip { right: calc(var(--sheet-w-land) + var(--sa-r)); }
 body.land.has-sheet .ec-paused-frame { right: calc(var(--sheet-w-land) + var(--sa-r)); }
+body.land.has-ledger .ec-paused-tag { visibility: hidden; }   /* the ledger covers half of it, and says Carry on */
 body.land.has-sheet .ec-hint { left: calc(var(--sa-l) + (100% - var(--sa-l) - var(--sa-r) - var(--sheet-w-land)) / 2); }
 
 /* ---------- W1.4 (EMBERCROWN-WORLD.md 8.1, 8.4, 8.6, 8.7; 11 items 9, 10, 12, 26): compact build cards, the peek

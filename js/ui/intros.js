@@ -23,7 +23,7 @@
 import { fuelSpec } from '../game/world/fuel.js';   // v0.8 LIT
 import { h, onTap, icon, clear } from './kit.js';
 import { openDemand, openTrade } from './letters.js';
-import { openHelp } from './help.js';
+import { openHelp, helpButton } from './help.js';
 import { openWorld } from './worldui.js';
 import { SHELL2_ON } from './peopleui.js';
 import { COACH_END_TICK, migratedHold } from './guide.js';
@@ -388,7 +388,7 @@ export function mountIntros(root, ctx, opts) {
     const x = h('button.ec-ibtn.ec-guide-x', { type: 'button', 'data-act': 'deck-hide', 'aria-label': COACH_TEXT.close, html: icon('x') });
     onTap(x, () => hide());
     const go = h('button.ec-act.ec-guide-go', { type: 'button', 'data-act': 'deck-go', text: WHATSNEW_TEXT.read }), ok = h('button.ec-act.ec-guide-go', { type: 'button', 'data-act': 'deck-ok', text: WHATSNEW_TEXT.ok });
-    onTap(go, () => { hide(); openGuideAt('rule.new'); });
+    onTap(go, () => { hide(); helpButton(ctx, null); openGuideAt('rule.new'); });   // no panel has set the way into the Guide yet
     onTap(ok, () => hide());
     el.append(h('div.ec-guide-head', null, h('div.ec-guide-t', { text: WHATSNEW_TEXT.head }), x), h('div.ec-guide-how', { text: WHATSNEW_TEXT.how }), h('div.ec-intro-row', null, go, ok));
   }
