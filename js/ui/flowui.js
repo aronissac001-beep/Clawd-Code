@@ -832,7 +832,7 @@ export function startFlowSetup(ctx, id) {
 export function flowSetupCards(ctx, make) {
   return FLOW_SETUPS.map((su) => {
     const src = structDef(su.id === 'steam' ? 'boiler' : su.parts[0]), locked = flowSetupLocked(ctx.s, su);
-    const c = make(t('flow3.su.' + su.id), { thumb: src ? defThumb(src, 32) : null, ic: 'gear', cost: t('flow3.su.sub.' + su.id), locked, act: 'setup-' + su.id, text: t('flow3.su.text.' + su.id), toast: ctx.toast, onPick: () => startFlowSetup(ctx, su.id) });
+    const c = make(t('flow3.su.' + su.id), { thumb: src ? defThumb(src, 48) : null, ic: 'gear', cost: t('flow3.su.sub.' + su.id), locked, act: 'setup-' + su.id, text: t('flow3.su.text.' + su.id), toast: ctx.toast, onPick: () => startFlowSetup(ctx, su.id) });
     c.classList.add('ec-mech-card');
     shortWhy(c, locked);   // v0.10.3 SAFE
     return c;

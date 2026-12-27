@@ -455,7 +455,7 @@ export function createWorldMap(host, realm, opts = {}) {
   }
   for (const id of LAYER_IDS) {
     const b = onTap(h('button.ec-wmap-chip', { type: 'button', 'data-act': 'wm-layer-' + id, 'data-layer': id, 'aria-pressed': 'false',
-      style: { flex: 'none', minWidth: '44px', height: '44px', padding: '0 12px', borderRadius: 'var(--r-pill, 22px)', border: '1px solid var(--line-soft, rgba(201,151,62,0.32))', background: 'var(--surface-2, #261f23)', color: 'var(--dim, #d3c3a3)', fontSize: 'var(--fs-2, 15px)', fontWeight: '600', whiteSpace: 'nowrap' } },
+      style: { flex: 'none', minWidth: '44px', height: '44px', padding: '0 12px', fontSize: 'var(--fs-2, 15px)', fontWeight: '600', whiteSpace: 'nowrap' } },
     tx('worldmap.layer.' + id)), () => api.setLayer(id));
     chips[id] = b; chipRow.append(b);
   }
@@ -463,9 +463,7 @@ export function createWorldMap(host, realm, opts = {}) {
     for (const id of LAYER_IDS) {
       const on = id === at.layer, b = chips[id];
       b.setAttribute('aria-pressed', on ? 'true' : 'false');
-      b.style.background = on ? 'var(--sel, #4d3722)' : 'var(--surface-2, #261f23)';
-      b.style.color = on ? 'var(--text, #f6ead2)' : 'var(--dim, #d3c3a3)';
-      b.style.borderColor = on ? 'var(--brass-hi, #f0c86a)' : 'var(--line-soft, rgba(201,151,62,0.32))';
+      b.classList.toggle('on', on);   // its colours and frame: style.css
     }
   }
 

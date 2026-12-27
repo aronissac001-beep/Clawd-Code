@@ -17,13 +17,14 @@
 
 import * as SP from '../sprites.js';
 import { PAL, dith, rgbOf } from './palette.js';
+import { SWAP, plainKey, finish, KPAL } from './kindled.js';
 
 export const NPX = 2;
 const NATIVE = 0.5; // sprites.js scale: canvas px per world unit
 
 export class Px {
-  constructor(g, ox = 0, oy = 0) { this.g = g; this.ox = ox; this.oy = oy; this.fs = null; }
-  col(c) { if (c !== this.fs) { this.g.fillStyle = c; this.fs = c; } }
+  constructor(g, ox = 0, oy = 0) { this.g = g; this.ox = ox; this.oy = oy; this.fs = null; this.sw = g && g.ecKin ? SWAP : null; }   // sw: the Kindled colours of a baked sprite (kindled.js)
+  col(c) { if (c !== this.fs) { this.g.fillStyle = (this.sw && this.sw.get(c)) || c; this.fs = c; } }
   px(x, y, c) { this.col(c); this.g.fillRect((x | 0) + this.ox, (y | 0) + this.oy, 1, 1); }
   rect(x, y, w, h, c) { if (w <= 0 || h <= 0) return; this.col(c); this.g.fillRect((x | 0) + this.ox, (y | 0) + this.oy, w | 0, h | 0); }
   hl(x, y, w, c) { this.rect(x, y, w, 1, c); }
@@ -33,7 +34,15 @@ export class Px {
     if (level <= 0) return;
     if (level >= 16) { this.rect(x, y, w, h, c); return; }
     this.col(c);
+    if (this.sw) { this.tint(level / 20, () => this.g.fillRect((x | 0) + this.ox, (y | 0) + this.oy, w | 0, h | 0)); return; }
     for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) if (dith(i + this.ox, j + this.oy, level)) this.g.fillRect(i + this.ox, j + this.oy, 1, 1);
+  }
+  /** An even tint of strength k in place of a dither: full on what is painted, faint (under the outline's line) on bare ground. */
+  tint(k, fill) {
+    const g = this.g, a0 = g.globalAlpha, op = g.globalCompositeOperation;
+    g.globalAlpha = a0 * k; g.globalCompositeOperation = 'source-atop'; fill();
+    g.globalAlpha = a0 * Math.min(k, 0.3); g.globalCompositeOperation = 'destination-over'; fill();
+    g.globalAlpha = a0; g.globalCompositeOperation = op;
   }
   /** Bresenham line. */
   line(x0, y0, x1, y1, c) {
@@ -83,6 +92,7 @@ export class Px {
   shadow(cx, cy, rx, ry, level = 8) {
     const g = this.g;
     this.col(PAL.ink);
+    if (this.sw) { const a0 = g.globalAlpha; g.globalAlpha = a0 * 0.3; this.ellipse(cx, cy, rx + 0.5, ry + 0.4, PAL.ink); g.globalAlpha = a0; return; }
     for (let y = Math.floor(cy - ry); y <= Math.ceil(cy + ry); y++) {
       const v = (y + 0.5 - cy) / ry;
       if (v * v > 1) continue;
@@ -121,9 +131,11 @@ export function bake(key, w, h, ax, ay, draw, opt = null) {
   return SP.sprite(key, NATIVE, w * NPX, h * NPX, ax * NPX, ay * NPX, (g) => {
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.imageSmoothingEnabled = false;
+    const kin = !(opt && opt.plain) && !plainKey(key);
+    g.ecKin = kin;
     const p = new Px(g);
     draw(p);
-    if (!opt || opt.outline !== false) p.outline(opt && opt.ink ? opt.ink : PAL.ink, opt && opt.skip);
+    if (!opt || opt.outline !== false) { if (kin) finish(g, g.canvas.width, g.canvas.height, opt && opt.ink ? opt.ink : KPAL.ink, opt && opt.skip); else p.outline(opt && opt.ink ? opt.ink : PAL.ink, opt && opt.skip); }
     if (opt && opt.after) { p.fs = null; opt.after(p); }
   });
 }

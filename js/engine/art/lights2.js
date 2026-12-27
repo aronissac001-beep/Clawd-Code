@@ -6,17 +6,11 @@
 // Pure Canvas 2D rectangles (pixel art), no sprites to load.
 
 import { registerArt } from '../render/index.js';
+import { KIN, KPAL } from './kindled.js';
 import { lampOut } from './machines2.js';   // v0.10.1 MART
 
 const T = 32;
 const PX = 2;   // world units per art pixel (pixel.js NPX: every kit sprite's pixel)
-/** Palette: iron, wood, stone, glass, the flame and the crystal's glow. */
-const C = Object.freeze({
-  iron: '#3a3630', ironHi: '#6b645a', wood: '#6e4a2a', woodHi: '#93653a', stone: '#8a8478', stoneHi: '#b3ad9f', stoneLo: '#5e594f',
-  glass: 'rgba(214,236,240,0.55)', frame: '#2c2a27',
-  f0: '#fff3c4', f1: '#ffc94a', f2: '#f07a1c', f3: '#b23a12',
-  c0: '#e8fbff', c1: '#8fe3ff', c2: '#3aa8e8', c3: '#1d5d9c',
-});
 /** The lights' looks by art key. */
 const LOOK = Object.freeze({
   'lit2.wall_torch': { base: 'wood', flame: 'fire', size: 1 },
@@ -42,29 +36,28 @@ function rect(g, c, x, y, w, h) { g.fillStyle = c; g.fillRect(x, y, w, h); }
  * on the kit's 2-unit grid (it was drawn in 1-unit pixels, half the size of every other sprite's pixels).
  */
 function drawLocal(g, look, step, cold, done) {
-  // bracket
-  if (look.base === 'wood') { rect(g, C.iron, -2, -1, 4, 1); rect(g, C.wood, -1, -5, 2, 4); rect(g, C.woodHi, -1, -5, 1, 4); rect(g, C.iron, -2, -5, 4, 1); }
-  else if (look.base === 'stone') { rect(g, C.stoneLo, -2, -1, 4, 1); rect(g, C.stone, -2, -3, 4, 2); rect(g, C.stoneHi, -2, -3, 4, 1); }
-  else { rect(g, C.iron, 0, -1, 1, 1); rect(g, C.iron, 0, -2, 3, 1); }
-  if (!done) return;
+  const I = KIN.iron, W = KIN.wood, S = KIN.stone, K = KPAL;
   const lean = step === 3 ? 1 : step === 0 ? -1 : 0, tall = step >= 2 ? 1 : 0;
-  if (look.flame === 'fire') {
-    const y0 = look.base === 'wood' ? -5 : -3;
-    if (cold) { rect(g, '#3b3530', -1, y0 - 1, 2, 1); return; }
-    rect(g, C.f3, -2, y0 - 1, 4, 1);
-    rect(g, C.f2, -1 + (lean < 0 ? -1 : 0), y0 - 3 - tall, 3, 2 + tall);
-    rect(g, C.f1, -1 + (lean > 0 ? 1 : 0), y0 - 4 - tall, 2, 2);
-    rect(g, C.f0, 0 + (lean > 0 ? 1 : lean < 0 ? -1 : 0), y0 - 4 - tall, 1, 1);
-  } else if (look.flame === 'lantern') {
-    rect(g, C.ironHi, 2, -8, 2, 1);
-    rect(g, C.frame, 1, -7, 4, 1); rect(g, C.frame, 1, -3, 4, 1); rect(g, C.frame, 1, -7, 1, 5); rect(g, C.frame, 4, -7, 1, 5);
-    rect(g, C.glass, 2, -6, 2, 3);
-    if (!cold) { rect(g, C.f1, 2, -5 - (tall ? 1 : 0), 2, 2); rect(g, C.f0, 2 + (lean > 0 ? 1 : 0), -5, 1, 1); }
-  } else if (cold) { rect(g, C.c3, -2, -3, 4, 2); rect(g, C.c3, -1, -6, 2, 5); rect(g, C.frame, 0, -7, 1, 5); } else {
-    // the crystal: a faceted shard with a slow pulse in its core
-    rect(g, C.c3, -2, -3, 4, 2); rect(g, C.c2, -1, -6, 2, 5); rect(g, C.c1, 0, -7, 1, 5);
-    rect(g, step >= 2 ? C.c0 : C.c1, 0, -5 + (step === 3 ? -1 : 0), 1, 2);
+  if (look.flame === 'lantern') { // an iron arm, a lantern with a pale pane hung from it
+    rect(g, K.ink, -1, -9, 7, 3); rect(g, I[2], 0, -8, 5, 1); rect(g, K.ink, 1, -7, 6, 8); rect(g, I[3], 2, -6, 4, 1); rect(g, I[1], 2, -1, 4, 1); rect(g, I[1], 2, -5, 4, 4);
+    rect(g, cold || !done ? K.slate1 : K.gold, 3, -5, 2, 4); if (done && !cold) rect(g, K.flame, 3 + (lean > 0 ? 1 : 0), -4 - tall, 1, 2 + tall);
+    return;
   }
+  if (look.flame === 'crystal') {
+    rect(g, K.ink, -3, -4, 6, 5); rect(g, S[2], -2, -3, 4, 3); rect(g, S[3], -2, -3, 4, 1);
+    rect(g, K.ink, -2, -9, 4, 6); const c = KIN.blue; rect(g, c[cold ? 0 : 1], -1, -8, 2, 5); if (!cold && done) { rect(g, c[2], -1, -8, 1, 5); rect(g, step >= 2 ? '#ffffff' : c[3], -1, -6 - (step === 3 ? 1 : 0), 1, 2); }
+    return;
+  }
+  // a torch in an iron ring (or a stone cup): the stave, then the flame over it
+  const y0 = look.base === 'wood' ? -7 : -4;
+  if (look.base === 'wood') { rect(g, K.ink, -2, -7, 4, 9); rect(g, W[1], -1, -6, 2, 7); rect(g, W[3], -1, -6, 1, 7); rect(g, K.ink, -3, -4, 6, 3); rect(g, I[2], -2, -3, 4, 1); rect(g, K.ink, -3, -8, 6, 3); rect(g, I[1], -2, -7, 4, 2); rect(g, I[3], -2, -7, 4, 1); }
+  else { rect(g, K.ink, -4, -5, 8, 6); rect(g, S[1], -3, -4, 6, 4); rect(g, S[3], -3, -4, 6, 1); rect(g, S[2], -3, -3, 5, 1); }
+  if (!done) return;
+  if (cold) { rect(g, K.slate1, -2, y0 - 1, 4, 1); return; }
+  const l = lean, t = tall;
+  rect(g, K.ember1, -3, y0 - 4, 6, 4); rect(g, K.ember1, -2 + l, y0 - 7 - t, 3, 3 + t); rect(g, K.ember1, l, y0 - 9 - t, 1, 2);
+  rect(g, K.orange, -2, y0 - 4, 4, 4); rect(g, K.orange, -1 + l, y0 - 6 - t, 2, 2 + t);
+  rect(g, K.gold, -1, y0 - 4, 2, 4); rect(g, K.gold, l < 0 ? -1 : 0, y0 - 5 - t, 1, 2); rect(g, K.flame, -1, y0 - 2, 2, 2);
 }
 
 /** The renderer entry for one art key. */
@@ -104,14 +97,14 @@ export function paintWallLightThumb(g, key, size) {
   if (!look) return false;
   // css px per art px: a whole number of device px (the surface is scaled by the device pixel ratio), so it stays crisp
   const dpr = Math.max(1, (g.getTransform ? g.getTransform().a : 1) || 1);
-  const u = Math.max(1, Math.floor((size * 0.78 / 10) * dpr)) / dpr;
+  const u = Math.max(1, Math.floor((size * 0.78 / 15) * dpr)) / dpr;
   // the wall: three courses of blocks with dark joints, offset each course
-  rect(g, '#4a463f', 0, 0, size, size);
+  rect(g, KIN.stone[1], 0, 0, size, size);
   const bh = Math.round(size / 4), bw = bh * 2;
   for (let r = 0; r * bh < size; r++) {
     const y = r * bh, off = (r & 1) ? bw / 2 : 0;
-    rect(g, '#2e2b27', 0, y, size, 1);
-    for (let x = -off; x < size; x += bw) { rect(g, '#2e2b27', x, y, 1, bh); rect(g, '#5a554c', x + 1, y + 1, bw - 1, 1); }
+    rect(g, KIN.stone[0], 0, y, size, 1);
+    for (let x = -off; x < size; x += bw) { rect(g, KIN.stone[0], x, y, 1, bh); rect(g, KIN.stone[2], x + 1, y + 1, bw - 1, 1); }
   }
   // the glow the light throws on the wall
   const cx = Math.round(size / 2 / u) * u, cy = Math.round(size * 0.45);

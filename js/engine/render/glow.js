@@ -15,7 +15,7 @@
 //                       standing tile, levelview.js __open; alpha 0.15-0.25 by daylight, slanted by the sun hour in 3
 //                       steps; motes), lit windows (gold, emissive, at night, when a colonist is in the roofed room
 //                       behind), aurora (cold clear Deepcold nights, chance from latitude; one dithered teal and violet
-//                       pattern, `lighter`, low alpha, stronger over snow), ember glow (a baked 3-ring dithered bloom halo
+//                       pattern, `lighter`, low alpha, stronger over snow), ember glow (a baked smooth bloom halo
 //                       around magma edges and the lit Hearth, the warm band's slow pulse, rising sparks)
 //   auroraNight(seed, day, chance)   pure: does night `day` carry an aurora (chance 0-255)
 //   auroraChance(s)     0-255 from the embark latitude (north is likelier); 48 for a realm-less hold
@@ -59,6 +59,7 @@ export function auroraChance(s) {
 // ---- baked frames -----------------------------------------------------------------------------------------------
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 const on = (x, y, level) => BAYER[(y & 3) * 4 + (x & 3)] < level;   // level 0-16
+const FLAME_MAX = 48;   // flames that bloom in one frame
 let FR = null;
 function canvas(w, h, paint) {
   const c = document.createElement('canvas'); c.width = w; c.height = h;
@@ -104,15 +105,10 @@ function bakeFrames() {
       }
     }
   });
-  // bloom halo: 48 x 48, three dithered rings (orange, ember, deep ember), densest inside
-  const halo = canvas(48, 48, (px) => {
-    for (let y = 0; y < 48; y++) for (let x = 0; x < 48; x++) {
-      const d = Math.sqrt((x - 23.5) ** 2 + (y - 23.5) ** 2);
-      if (d <= 9) { if (on(x, y, 8)) px(x, y, PAL.orange); }
-      else if (d <= 16) { if (on(x, y, 5)) px(x, y, PAL.ember1); }
-      else if (d <= 23) { if (on(x, y, 2)) px(x, y, PAL.ember0); }
-    }
-  });
+  // bloom halo: 48 x 48, one smooth fall of warm light (no rings, no dither)
+  const halo = document.createElement('canvas'); halo.width = halo.height = 48;
+  const hg = halo.getContext('2d'), fall = hg && hg.createRadialGradient && hg.createRadialGradient(24, 24, 1, 24, 24, 24);
+  if (fall && fall.addColorStop) { for (const [k, c] of [[0, '255,182,96,0.85'], [0.25, '240,142,66,0.48'], [0.55, '190,92,46,0.17'], [1, '120,50,30,0']]) fall.addColorStop(k, `rgba(${c})`); hg.fillStyle = fall; hg.fillRect(0, 0, 48, 48); }
   const spark = canvas(1, 2, (px) => { px(0, 0, PAL.flame); px(0, 1, PAL.orange); });
   FR = { smoke, steam, breath, shaft, mote, win, aurora, halo, spark };
   return FR;
@@ -356,6 +352,15 @@ export class GlowLayer {
         for (let y = sy; y < view.y1; y += ph) for (let x = sx; x < view.x1; x += pw) { g.drawImage(F.aurora, x, y, pw, ph); n++; }
         st.aurora = n;
       }
+    }
+    // a soft bloom round every flame in view, under a roof or by night (rides on the light, never as large as its pool)
+    const fr = r && r.light ? r.light.pools : null, roof = vs.L ? vs.L.roof : null;
+    if (fr && !strategic && !battery) for (let k = 0, m = 0; k < fr.length && m < FLAME_MAX; k += 3) {
+      const x = fr[k], y = fr[k + 1], d = 56 + 12 * fr[k + 2];
+      if (x < x0 - T || x > x1 + T || y < y0 - T || y > y1 + T) continue;
+      const a = 0.35 * (roof && roof[((y / T) | 0) * W + ((x / T) | 0)] !== 0 ? 1 : A.night);
+      if (a < 0.02) continue;
+      g.globalAlpha = a; g.drawImage(F.halo, x - d / 2, y - d / 2, d, d); m++;
     }
     // ember glow: magma edge halos (the fluid layer's list) and the lit Hearth; the warm band pulses
     const fl = this.fluid, surf = rel >= 0;

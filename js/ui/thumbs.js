@@ -92,28 +92,81 @@ export function defThumb(d, size = 44, mat = null) {
   return null;
 }
 
+const PAINTED = new Map();   // art key -> the painted box of its baked sprite, on whole art px
+function paintedBox(key, c) {
+  let b = PAINTED.get(key);
+  if (b) return b;
+  const W = c.width, H = c.height;
+  let x0 = W, y0 = H, x1 = -1, y1 = -1;
+  try {
+    const px = readPixels(c, W, H);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (px[(y * W + x) * 4 + 3] > 120) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  } catch (_) { x1 = -1; }
+  if (x1 < 0) { x0 = 0; y0 = 0; x1 = W - 1; y1 = H - 1; }
+  x0 &= ~1; y0 &= ~1; x1 |= 1; y1 |= 1;
+  b = [x0, y0, Math.min(W, x1 + 1) - x0, Math.min(H, y1 + 1) - y0];
+  PAINTED.set(key, b);
+  return b;
+}
+
+/** A build card's picture (w x h pt): the def's art on whole device pixels, up to 3 pt to the art pixel, standing on the
+ *  lower edge, so that a stool stays smaller than a bench. Floors show as two tiles of themselves. Or null. */
+export function buildThumb(d, w = 96, hh = 54) {
+  try {
+    const key = keyOf(d);
+    if (!key) return null;
+    const meta = artMeta(key), m = meta.tint === 'mat' || meta.kind === 'floor' ? madeOf(d) : null;
+    if (meta.kind === 'ext') return defThumb(d, Math.min(w, hh));
+    const dpr = Math.min(3, Math.max(1, Math.round((typeof devicePixelRatio === 'number' && devicePixelRatio) || 1)));
+    const c = h('canvas.ec-thumb', { width: String(w * dpr), height: String(hh * dpr), 'aria-hidden': 'true' }), g = c.getContext('2d');
+    if (!g) return null;
+    c.style.width = w + 'px'; c.style.height = hh + 'px';
+    g.imageSmoothingEnabled = false;
+    if (meta.kind === 'floor' || meta.kind === 'ground') {
+      const k = Math.floor(dpr * 2.6), x0 = Math.floor((w * dpr - 2 * TILE * k) / 2), y0 = Math.floor((hh * dpr - TILE * k) / 2);
+      g.save(); g.translate(x0, y0); g.scale(k, k);
+      for (const tx of [0, 1]) drawArt(g, key, tx * TILE, 0, { tx, ty: 0, mat: m || undefined });
+      g.restore();
+      return c;
+    }
+    if (meta.kind !== 'struct' && meta.kind !== 'item') return null;
+    const sp = (meta.kind === 'struct' && mapSprite(d, key)) || kitSprite(key, 2, { mat: m });
+    if (!sp || !sp.c) return null;
+    // a sprite's w is in points of the world (2 to the art pixel), its canvas holds q pixels to that point
+    const [x0, y0, bw, bh] = paintedBox(key + '|' + (m || ''), sp.c), q = sp.c.width / sp.w, aw = bw / q / 2, ah = bh / q / 2;
+    const k = Math.max(1, Math.min(3 * dpr, Math.floor(Math.min((w * dpr) / aw, ((hh - 1) * dpr) / ah))));   // device px per art px
+    const dw = Math.round(aw * k), dh = Math.round(ah * k);
+    g.drawImage(sp.c, x0, y0, bw, bh, Math.round((w * dpr - dw) / 2), Math.round((hh - 1) * dpr) - dh, dw, dh);
+    return c;
+  } catch (_) { return null; }
+}
+
 /**
  * Show a 32 x 32 portrait canvas at size css px: the largest whole number of device px per art px that fits
- * (inset px for a ring), centred, cropped round. A small canvas of its own (4 KB), scaled by CSS, pixelated.
+ * (inset px for a ring), centred, cropped round, or square to crop [x, y, side] in art px for a framed face. A small canvas of its own (4 KB), scaled by CSS, pixelated.
  */
-function showPortrait(src, size, inset = 0) {
+function showPortrait(src, size, inset = 0, crop = null) {
   const dpr = Math.max(1, (typeof devicePixelRatio === 'number' && devicePixelRatio) || 1);
-  const m = Math.max(1, Math.floor(((size - inset * 2) * dpr) / PORTRAIT_PX));
-  const c = h('canvas.ec-thumb.ec-portrait-cv', { width: String(PORTRAIT_PX), height: String(PORTRAIT_PX), 'aria-hidden': 'true' });
-  const css = (m * PORTRAIT_PX) / dpr + 'px';
-  Object.assign(c.style, { width: css, height: css, imageRendering: 'pixelated', borderRadius: '50%', display: 'block' });
+  const [cx, cy, N] = crop || [0, 0, PORTRAIT_PX], m = Math.max(1, Math.floor(((size - inset * 2) * dpr) / N));
+  const c = h('canvas.ec-thumb.ec-portrait-cv', { width: String(N), height: String(N), 'aria-hidden': 'true' });
+  const css = (m * N) / dpr + 'px';
+  Object.assign(c.style, { width: css, height: css, imageRendering: 'pixelated', borderRadius: crop ? '0' : '50%', display: 'block' });
   const g = c.getContext('2d');
   if (!g) return null;
-  g.drawImage(src, 0, 0);
+  g.drawImage(src, -cx, -cy);
   return c;
 }
 
+/** The square of a portrait that a framed face shows: head and shoulders, so a face reads at 44 pt. */
+export const FACE = Object.freeze([4, 1, 24]);
+/** The square of a portrait that a person's page shows: the whole bust, 28 art px at 3 pt. */
+export const BUST = Object.freeze([2, 0, 28]);
 /** The colonist's portrait for a medallion (opt: { s } for the office tint, { inset } for a ring), else the pixel figure, or null. */
 export function colonistThumb(c, size = 56, opt = {}) {
   try {
     const office = opt.office ?? (opt.s ? officeOf(opt.s, c.id) : null);
     const cv = colonistPortrait(c, { office });
-    if (cv) return showPortrait(cv, size, opt.inset ?? 3);
+    if (cv) return showPortrait(cv, size, opt.inset ?? 3, opt.crop || null);
   } catch (_) { /* fall back to the figure */ }
   try { return fitSprite(colonistSprite(c, 0, false, 2), size, 0); } catch (_) { return null; }
 }

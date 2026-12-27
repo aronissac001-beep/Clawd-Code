@@ -11,7 +11,7 @@
 //   Log     the Chronicle lines that name the colonist, newest first
 //   Bio     ancestry, backstory, traits with their plain-language effects, attributes, age
 // Swipe the header for the next colonist.
-import { colonistThumb, itemThumb } from './thumbs.js';
+import { colonistThumb, BUST, itemThumb } from './thumbs.js';
 import { secHead, tiles, pill, irow, empty } from './widgets.js';
 import { qualityOf, itemValue, itemUse } from './iteminfo.js';
 import { h, onTap, icon } from './kit.js';
@@ -71,22 +71,37 @@ function thoughtsOf(c, n = 6) {
     return { id, d, val, left, stack };
   }).sort((a, b) => Math.abs(b.val) - Math.abs(a.val) || (a.id < b.id ? -1 : 1)).slice(0, n);
 }
-/** Needs (10.5): the mood card (a ring, its word, the top reasons), one bar per need active in this build, then the top 6 thoughts. */
+/** The strongest thoughts as two short lists, what lifts the mood beside what lowers it, each with its sum. */
+function plusMinus(th) {
+  const side = (good) => {
+    const all = th.filter((x) => (good ? x.val > 0 : x.val < 0)), sum = all.reduce((n, x) => n + x.val, 0);
+    return h('div.ec-pm.' + (good ? 'good' : 'bad'), { role: 'list' },
+      h('div.ec-pm-h', null, h('span', { html: icon(good ? 'up' : 'chevDown') }), h('span', { text: good ? $t('person.lifts') : $t('person.lowers') }), h('b', { text: (sum > 0 ? '+' : '') + sum })),
+      ...(all.length ? all.slice(0, 3).map((x) => h('div.ec-pm-r', { role: 'listitem' }, h('b', { text: (x.val > 0 ? '+' : '') + x.val }), h('span', { text: x.d.label || x.d.name || x.id }))) : [h('div.ec-pm-r.none', { text: $t('person.nothing') })]));
+  };
+  return h('div.ec-pms', null, side(true), side(false));
+}
+/** The three best skills as plates: the level large, the passion, the way to the next level. A tap opens Skills. */
+function topSkills(ctx, c) {
+  const best = SKILL_IDS.map((id, k) => ({ id, lvl: c.sk[k][0], xp: c.sk[k][1], pas: c.sk[k][2] })).sort((a, b) => b.lvl - a.lvl || b.pas - a.pas || b.xp - a.xp).slice(0, 3);
+  return h('div.ec-tops', { role: 'list' }, ...best.map((k) => {
+    const d = def('skill', k.id) || { name: k.id }, next = k.lvl >= MAX_LVL ? 0 : xpFor(k.lvl + 1);
+    const pct = k.lvl >= MAX_LVL ? 100 : Math.min(100, Math.round((Math.floor(k.xp / XP_FIX) * 100) / Math.max(1, next)));
+    const b = h('button.ec-top3', { type: 'button', role: 'listitem', 'data-act': 'top-' + k.id, 'aria-label': $t('colonistui.level', { name: d.name, lvl: k.lvl }) },
+      h('span.ec-top3-l', null, h('b', { text: String(k.lvl) }), flames(k.pas)), h('span.ec-top3-n', { text: d.name }), h('span.ec-skill-bar', { 'aria-hidden': 'true' }, h('i', { style: { width: pct + '%' } })));
+    onTap(b, () => ctx.sheets.setTab($t('colonistui.skills')));
+    return b;
+  }));
+}
+/** Needs (10.5): one clear bar per need active in this build, two to a row, the three best skills, then the thoughts as plus and minus.
+ *  The mood itself stands in the page's head (colonistHeader). */
 function needsTab(el, ctx, c) {
   const act = activeNeeds();
   const mood = Math.max(0, Math.min(100, Math.round(c.mood / FIX)));
   // with TALK2 the numbers are the Thoughts tab's own (each thought as this person feels it), and the whole list is there
   const talk = talk2On();
   const th = talk ? thoughtRows(ctx.s, c).rows.filter((r) => r.val).map((r) => ({ id: r.id, d: def('thought', r.id) || { label: r.id }, val: r.val })) : thoughtsOf(c);
-  const col = mood < 25 ? 'var(--bad)' : mood < 45 ? 'var(--warn)' : 'var(--good)';
-  const reasons = th.slice(0, 3).map((x) => pill(`${x.d.label || x.d.name || x.id} ${x.val > 0 ? '+' : ''}${x.val}`, x.val < 0 ? 'bad' : 'good'));
-  el.append(h('div.ec-mood-card', { role: 'group', 'aria-label': $t('colonistui.mood2', { mood }) },
-    h('span.ec-mood-big', { style: { '--mp': String(mood), '--mc': col } }, h('span', { text: String(mood) })),
-    h('span.ec-mood-word', { text: moodWord(mood, c.breakState) }),
-    reasons.length ? h('span.ec-reasons', null, ...reasons) : h('span.ec-irow-s', { text: $t('colonistui.noStrongThoughtsRight') })));
-  if (talk) el.append(irow({ act: 'needs-thoughts', ic: 'book', title: $t('mx.allThoughts'), right: (c.thoughts || []).length, fn: () => ctx.sheets.setTab(TAB_THOUGHTS) }));
-  el.append(secHead('food', $t('mx.needs'), { help: $t('mx.needsHelp') }));
-  const list = h('div.ec-needs', { role: 'list' });
+  const list = h('div.ec-needs.ec-needs2', { role: 'list' });
   const own = (extraNeeds(c) || []).filter((id) => xneedOf(c, id) !== null);   // a people's own need: sky, damp or heat
   for (const id of [...act, ...own]) {
     const k = NEED_IDS.indexOf(id), x = own.includes(id);
@@ -95,14 +110,18 @@ function needsTab(el, ctx, c) {
     const d = def(x ? 'extraNeed' : 'need', id) || { name: id };
     const tone = v < 15 ? 'bad' : v < 35 ? 'warn' : 'good';
     const row = h('button.ec-need.' + tone, { type: 'button', role: 'listitem', 'data-act': 'need-' + id, 'aria-label': `${d.name} ${v}` },
-      h('span.ec-need-n', null, h('span.ec-meter-ic', { html: icon(NEED_IC[id] || 'info') }), h('span', { text: d.name })), h('span.ec-skill-bar', null, h('i', { style: { width: v + '%' } })), h('b.ec-skill-l', { text: String(v) }));
+      h('span.ec-need-n', null, h('span.ec-meter-ic', { html: icon(NEED_IC[id] || 'info') }), h('span', { text: d.name })), h('b.ec-skill-l', { text: String(v) }), h('span.ec-skill-bar', null, h('i', { style: { width: v + '%' } })));
     onTap(row, () => ctx.toast(`${d.name}: ${d.text || NEED_HINT[id] || ''}`.trim()));
     list.append(row);
   }
   if (!act.length) list.append(h('p.ec-note', { text: $t('colonistui.needsAreOffIn') }));
-  el.append(list);
-  if (talk) return;
-  el.append(secHead('book', $t('colonistui.mood', { mood, v1: c.breakState ? $t('colonistui.onABreak') : mood < 25 ? $t('colonistui.closeToABreak') : '' }), { count: th.length || null, help: $t('mx.thoughtsHelp') }));
+  el.append(list, secHead('crown', $t('person.best')), topSkills(ctx, c));
+  if (talk) {
+    el.append(secHead('book', $t('person.thoughts'), { help: $t('mx.needsHelp') }), plusMinus(th),
+      irow({ act: 'needs-thoughts', ic: 'book', title: $t('mx.allThoughts'), right: (c.thoughts || []).length, fn: () => ctx.sheets.setTab(TAB_THOUGHTS) }));
+    return;
+  }
+  el.append(secHead('book', $t('colonistui.mood', { mood, v1: c.breakState ? $t('colonistui.onABreak') : mood < 25 ? $t('colonistui.closeToABreak') : '' }), { count: th.length || null, help: $t('mx.thoughtsHelp') }), plusMinus(th));
   if (!th.length) el.append(empty('sun', $t('mx.noThoughts'), $t('colonistui.noStrongThoughtsRight')));
   for (const t of th) {
     const when = t.left < 0 ? $t('colonistui.whileItLasts') : $t('colonistui.hLeft', { v1: Math.max(1, Math.ceil(t.left / TICKS_PER_HOUR)) });
@@ -231,15 +250,18 @@ export function profession(c) {
 /** Header block of the colonist sheet. ctx: shell context; nav(dir) moves to the next colonist. */
 export function colonistHeader(ctx, c, nav) {
   const mood = Math.round(c.mood / FIX);
-  // the medallion: the colonist's own pixel figure in a brass ring (its colour the mood), the role ribbon under the name
-  const por = ctx.portrait(c, 48), fig = colonistThumb(c, 48, { s: ctx.s });   // v0.8.8: a smaller medallion (the compact header)
-  if (fig) { for (const x of por.querySelectorAll('.ec-thumb')) x.remove(); por.classList.add('has-fig'); por.append(fig); }   // v0.8.7: ctx.portrait brings a small bust; the medal's own replaces it
+  // the portrait stands large in the age's heavy frame, beside the name in the head row; under the name the trade, the
+  // age and people, what they do now, and the mood as a bar with its number and its word
+  const fig = colonistThumb(c, 84, { s: ctx.s, inset: 0, crop: BUST });
+  const tone = mood < 25 ? 'bad' : mood < 45 ? 'warn' : 'good';
   const head = h('div.ec-chead', { 'aria-label': $t('colonistui.swipeForTheNext', { name: c.name }) },
-    h('span.ec-medal', null, por),
+    h('span.ec-medal' + (c.drafted ? '.drafted' : ''), null, fig || ctx.portrait(c, 48)),
     h('div.ec-chead-t', null,
-      h('div.ec-chead-n', null, h('span.ec-ribbon', { text: profession(c) })),
+      h('b.ec-chead-role', { text: profession(c) }),
       h('div.ec-peek-sub', { text: `${c.age}, ${(def('ancestry', c.anc) || { name: '' }).name} · ${jobText(c, ctx.s)}` }),
-      h('div.ec-moodbar.big', { role: 'meter', 'aria-label': $t('colonistui.mood2', { mood }), 'aria-valuenow': String(mood), 'aria-valuemin': '0', 'aria-valuemax': '100' }, h('i', { style: { width: mood + '%' } }))));
+      h('div.ec-chead-mood.' + tone, null, h('span.ec-meter-ic', { html: icon('heart') }),
+        h('div.ec-moodbar.big', { role: 'meter', 'aria-label': $t('colonistui.mood2', { mood }), 'aria-valuenow': String(mood), 'aria-valuemin': '0', 'aria-valuemax': '100' }, h('i', { style: { width: mood + '%' } })),
+        h('b', { text: String(mood) }), h('span', { text: moodWord(mood, c.breakState) }))));
   // v0.8.8: the compact header: Draft, Follow and Locate are 44 pt icon buttons on the role chips' row (the header took
   // about half the sheet); each names itself (aria-label, and a toast on a long-press)
   const acts = h('div.ec-chead-acts');

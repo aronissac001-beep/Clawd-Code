@@ -450,7 +450,7 @@ export function setupCards(ctx, make) {
   const head = h('h3.ec-sub.ec-span', { text: t('mech2.su.head') });
   return [head, ...SETUPS.map((su) => {
     const [a, b] = su.parts(ctx.s), locked = setupLocked(ctx.s, su), src = structDef(su.src ? b : a) || structDef(b) || structDef(a);
-    const c = make(t('mech2.su.' + su.id), { thumb: src ? defThumb(src, 32) : null, ic: 'gear', cost: t('mech2.su.sub.' + su.id), locked, act: 'setup-' + su.id, text: t('mech2.su.text.' + su.id), toast: ctx.toast, onPick: () => startSetup(ctx, su.id) });
+    const c = make(t('mech2.su.' + su.id), { thumb: src ? defThumb(src, 48) : null, ic: 'gear', cost: t('mech2.su.sub.' + su.id), locked, act: 'setup-' + su.id, text: t('mech2.su.text.' + su.id), toast: ctx.toast, onPick: () => startSetup(ctx, su.id) });
     c.classList.add('ec-mech-card');
     shortWhy(c, locked);   // v0.10.3 SAFE
     return c;

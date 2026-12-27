@@ -110,7 +110,7 @@ test('light texture: light falls off across a 1-tile rock wall and never shows t
   for (let x = 4; x < 26; x++) {
     assert.equal(a(x * 2, 8 * 2), 0, 'lit tunnel is clear');
     assert.ok(a(x * 2, 9 * 2) <= 50, 'the wall face toward the lit tunnel (top half) is lit');
-    assert.ok(a(x * 2, 9 * 2 + 1) >= 75, 'the wall face toward the dark tunnel (bottom half) is dim');
+    assert.ok(a(x * 2, 9 * 2 + 1) >= DARK_ALPHA[0] * 0.37, 'the wall face toward the dark tunnel (bottom half) is dim');
     assert.equal(a(x * 2, 10 * 2 + 1), DARK_ALPHA[0], 'the dark tunnel stays dark');
   }
   // a change: the dark tunnel gets a light; only dirty tiles are rewritten (no full rebuild)

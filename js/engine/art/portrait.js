@@ -19,6 +19,7 @@
 //   peopleArtSamples(doc)        { figures } for the contact sheet: 10 peoples x 4 looks (sprites, poses, the
 //                                cold layer) and their portraits in 4 moods, plus age steps and injuries
 // Determinism: no Math.random; every varied choice is hashed from the colonist id or the figure id.
+import { folkPortrait } from './folk2.js';
 import { PAL, dith, rgbOf } from './palette.js';
 import { DATA as ANCESTRIES } from '../../data/ancestries.js';
 import { HAIR_STYLES, BEARDS, CLOTH_PALETTES } from './keys.js';
@@ -100,6 +101,8 @@ function bgRamp(spec) {
 
 /** Paint a portrait: the 32 x 32 grid { w, h, px } of palette colours (null = clear). */
 export function paintPortrait(spec) {
+  const kind = 'a';
+  if (kind) { const r = bgRamp(spec), g = new Grid(), beards = ['human', 'emberkin', 'wendrel'], bi = spec.look ? spec.look.beard | 0 : 0; g.px = folkPortrait(kind, { ...spec, beardy: spec.anc === 'deepforge' || (beards.includes(spec.anc) && bi > 1) || ['murrow', 'ostrel', 'corvane', 'rillkin'].includes(spec.anc) }, '', Math.max(0, ['generalist', 'miner', 'builder', 'crafter', 'hauler'].indexOf(spec.role)), [r[0], r[1]]); return g; }
   const a = spec.anc, rig = rigOf(a), parts = LEGACY_PARTS[a] || rig.parts || [], has = (k) => parts.includes(k);
   const L = spec.look || {}, v = L.hair | 0, child = spec.age === 0, elder = spec.age === 2;
   const skins = skinRamps(a), sk = skins[(L.skin | 0) % skins.length];

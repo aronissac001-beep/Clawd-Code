@@ -27,11 +27,11 @@
 import { TILE, W, H, D, PLANE, zS, TER, ROOF, getBit } from '../../game/core/grid.js';
 import { def, all, hasFlag } from '../../game/core/content.js';
 import { STONES, DEPOSITS } from '../../data/worldgen.js';
-import { PAL, RAMP, STONE_RAMP } from '../art/palette.js';
+import { PAL, KIN } from '../art/palette.js';
 import { seasonTile, seasonGround } from './weather.js';
 import { ATMOS } from './atmos.js';
 import { hash2 } from '../rng.js';
-import { snowEdge } from '../art/ground.js';
+import { snowEdge, unknownColour, unknownPattern, paintUnknown, paintFade, rockColour, floorColour, terrainColour } from '../art/ground.js';
 // ---- v0.9 SEA (seasons you can see and feel) ----
 import { seasons2On, packOf } from '../../game/world/weather.js';
 import { plantDef } from '../../game/world/defs.js';
@@ -44,22 +44,21 @@ const T = TILE;
 // Colours follow the data and the pixel palette (js/engine/art/palette.js): stones by the L.mat ids of
 // worldgen STONES, ore by the L.ore ids of worldgen DEPOSITS, floor looks by the order of the 'floor'
 // structure defs (the floor layer id is that order + 1, core/apply.js floorIdOf). Built lazily.
-const STONE_FALLBACK = PAL.stone1;
-const UNKNOWN_ROCK = PAL.night;
-const FLOOR_LOOK = { f_planks: RAMP.wood[2], f_flag: PAL.stone1, f_smooth: PAL.mist, f_brick: PAL.ember1, f_carpet: PAL.plum1 };
-const PLAIN = [];
-for (const [t, c] of [[TER.VOID, PAL.night], [TER.GRASS, PAL.moss2], [TER.MEADOW, PAL.moss3], [TER.DIRT, PAL.umber2], [TER.SAND, PAL.sand], [TER.RICH, PAL.umber1],
-  [TER.MARSH, PAL.moss1], [TER.SHALLOW, PAL.water], [TER.DEEP, PAL.deep], [TER.RUBBLE, PAL.stone0], [TER.MOSS, PAL.moss1], [TER.TILLED, PAL.umber1],
-  [TER.ICE, PAL.mist], [TER.LAVA, PAL.ember1]]) PLAIN[t] = c;
+const STONE_FALLBACK = KIN.rock.granite.top[1];
+const UNKNOWN_ROCK = KIN.rock.unknown.top[1];
+const FLOOR_LOOK = { f_planks: 'struct.f_planks', f_flag: 'struct.f_flag', f_smooth: 'floor.smooth', f_brick: 'struct.f_brick', f_carpet: 'struct.f_carpet', road: 'struct.road' };
+const PLAIN = [];   // surface terrain -> its flat colour (ground.js), filled with the tables
 let TAB = null;
 /** The data-driven tile tables (stone body and floor colours, floor ids by layer id). Rebuilt after resetTileTables(). */
 export function tileTables() {
   if (TAB) return TAB;
-  const stone = STONES.map((n) => { const r = n && STONE_RAMP[n]; return r ? r.r[n === 'slate' || n === 'basalt' || n === 'duskstone' ? 2 : 1] : STONE_FALLBACK; });
-  const floorOf = STONES.map((n) => { const r = n && STONE_RAMP[n]; return r ? r.r[n === 'slate' || n === 'basalt' || n === 'duskstone' ? 1 : 0] : PAL.stone0; });
+  for (let t = 0; t < 16; t++) PLAIN[t] = terrainColour(t);
+  // rock on the map keeps a little of its stone's lit face, so the minimap still tells one stone from another
+  const stone = STONES.map((n, k) => (n ? rockColour(k) : STONE_FALLBACK));
+  const floorOf = STONES.map((n) => (n ? floorColour('floor.mined', n) : KIN.earth[1]));
   let floors = [];
   try { floors = all('structure').filter((d) => hasFlag(d, 'floor')); } catch (_) { floors = []; }
-  const floor = [null, ...floors.map((d) => ({ id: d.id, c: FLOOR_LOOK[d.id] || PAL.stone1 }))];
+  const floor = [null, ...floors.map((d) => ({ id: d.id, c: floorColour(FLOOR_LOOK[d.id] || 'struct.f_flag') }))];
   TAB = { stone, floorOf, floor, ore: DEPOSITS };
   return TAB;
 }
@@ -81,6 +80,11 @@ export function setGroundArt(g) { GROUND = g || null; }
 const ART_INFO = { mat: 0, mask: 0, known: false, ore: 0, detail: true, id: null, rubble: false };
 
 const isRock = (t) => t === TER.ROCK;
+/** The open corners between two rock sides (NE 16, SE 32, SW 64, NW 128), so the lit edge of the rock turns every corner without a gap. */
+function cornersOf(ter, x, y, n, e, s, w) {
+  const open = (dx, dy) => { const u = x + dx, v = y + dy; return u >= 0 && v >= 0 && u < W && v < H && !isRock(ter[v * W + u]); };
+  return (!n && !e && open(1, -1) ? 16 : 0) | (!s && !e && open(1, 1) ? 32 : 0) | (!s && !w && open(-1, 1) ? 64 : 0) | (!n && !w && open(-1, -1) ? 128 : 0);
+}
 // neighbour offsets in snowEdge's bit order: N, E, S, W, NE, SE, SW, NW
 const NB_DX = [0, 1, 0, -1, 1, 1, -1, -1], NB_DY = [-1, 0, 1, 0, -1, 1, 1, -1];
 // The season the chunks paint (0 Thaw .. 3 Deepcold; Stage 2 season palettes): TerrainLayer.setSeason
@@ -159,13 +163,13 @@ export function tileColour(s, pal, i) {
   const f = L.floor[i] && TAB.floor[L.floor[i]];
   if (f) return f.c;
   if (t === TER.ROCK) return L.roof[i] === ROOF.OPEN || getBit(L.known, i) ? TAB.stone[L.mat[i]] || STONE_FALLBACK : UNKNOWN_ROCK;
-  if (t === TER.ROUGH) return TAB.floorOf[L.mat[i]] || PAL.stone0;
+  if (t === TER.ROUGH) return TAB.floorOf[L.mat[i]] || KIN.earth[1];
   // the season shows on the tile-colour texture too (minimap, placeholder): snow, autumn grass
   if (L.roof[i] === ROOF.OPEN && seasonGround(t)) {
     const lk = COVER < 0 ? SEASON : lookAt(snowAt(i % W, (i / W) | 0));
     if (lk === 3 || (lk === 2 && (t === TER.GRASS || t === TER.MEADOW))) return SEASON_FLAT[lk];
   }
-  return PLAIN[t] || PAL.night;
+  return PLAIN[t] || UNKNOWN_ROCK;
 }
 
 // ---- Levels (D > 1) ----
@@ -175,6 +179,12 @@ let LV = null;
 const isOpenAir = (t) => t === TER.AIR || t === TER.VOID;
 const isVert = (t) => t >= TER.STAIR_U && t <= TER.RAMP_TOP;
 const rockKnown = (L, i) => getBit(L.known, i) === 1 || L.roof[i] === ROOF.OPEN;
+/** Sides (N 1, E 2, S 4, W 8) and corners (NE 16, SE 32, SW 64, NW 128) of a known rock tile that meet rock nobody has seen. */
+function unseenBeside(L, x, y) {
+  const u = (dx, dy) => { const a = x + dx, b = y + dy, j = b * W + a; return a >= 0 && b >= 0 && a < W && b < H && L.terrain[j] === TER.ROCK && !L.floor[j] && !rockKnown(L, j); };
+  const n = u(0, -1), e = u(1, 0), s = u(0, 1), w = u(-1, 0);
+  return (n ? 1 : 0) | (e ? 2 : 0) | (s ? 4 : 0) | (w ? 8 : 0) | (!n && !e && u(1, -1) ? 16 : 0) | (!s && !e && u(1, 1) ? 32 : 0) | (!s && !w && u(-1, 1) ? 64 : 0) | (!n && !w && u(-1, -1) ? 128 : 0);
+}
 function levelCtx(views, z) {
   const rel = z - zS;
   const band = bandOfLevel(rel), bandBelow = bandOfLevel(rel - 1);
@@ -193,8 +203,8 @@ function tileColour3(s, pal, i) {
     LV = lv;
     return dimmed(c);
   }
-  if (t === TER.ROCK && !rockKnown(L, i)) return voidColour(LV.band, false);
-  if (isVert(t)) { tileTables(); return TAB.floorOf[L.mat[i]] || PAL.stone0; }
+  if (t === TER.ROCK && !rockKnown(L, i)) return unknownColour(LV.band);
+  if (isVert(t)) { tileTables(); return TAB.floorOf[L.mat[i]] || KIN.earth[1]; }
   const lv = LV; LV = null;
   const c = tileColour(s, pal, i);
   LV = lv;
@@ -220,7 +230,7 @@ function paintTile3(g, s, pal, x, y, detail) {
   if (isOpenAir(t) || t === TER.RAMP_TOP) {
     const b = lv.below;
     if (b && !isOpenAir(b.L.terrain[i])) {
-      if (b.L.terrain[i] === TER.ROCK && !rockKnown(b.L, i)) paintVoid(g, x, y, lv.bandBelow, false);
+      if (b.L.terrain[i] === TER.ROCK && !rockKnown(b.L, i)) paintUnknown(g, x, y, lv.bandBelow);
       else { LV = lv.belowCtx; paintTile3(g, b, pal, x, y, detail); LV = lv; }
       paintDim(g, x, y);
     } else paintVoid(g, x, y, b ? lv.bandBelow : lv.band, true);
@@ -229,15 +239,16 @@ function paintTile3(g, s, pal, x, y, detail) {
     paintLip(g, x, y, (so(x, y - 1) ? 1 : 0) | (so(x + 1, y) ? 2 : 0) | (so(x, y + 1) ? 4 : 0) | (so(x - 1, y) ? 8 : 0));
     return;
   }
-  if (t === TER.ROCK && !L.floor[i] && !rockKnown(L, i)) { paintVoid(g, x, y, lv.band, false); return; }
+  if (t === TER.ROCK && !L.floor[i] && !rockKnown(L, i)) { paintUnknown(g, x, y, lv.band); return; }
   LV = null;
   if (isVert(t)) {
     const rough = TILE_ART.get('rough');
     ART_INFO.mat = L.mat[i]; ART_INFO.rubble = false; ART_INFO.detail = detail;
-    if (!rough || !rough(g, x, y, ART_INFO)) { tileTables(); g.fillStyle = TAB.floorOf[L.mat[i]] || PAL.stone0; g.fillRect(x * T, y * T, T, T); }
+    if (!rough || !rough(g, x, y, ART_INFO)) { tileTables(); g.fillStyle = TAB.floorOf[L.mat[i]] || KIN.earth[1]; g.fillRect(x * T, y * T, T, T); }
     if (t === TER.RAMP) paintRamp(g, x, y, false); else paintStair(g, x, y, t);
   } else paintTerrain(g, s, pal, x, y, 1, 1, detail);
   LV = lv;
+  if (t === TER.ROCK && detail) { const m = unseenBeside(L, x, y); if (m) paintFade(g, x, y, m, lv.band, y < H - 1 && !isRock(L.terrain[i + W])); }
   // no ceiling on an underground level: a shaft or the sky above this floor
   if (lv.under && t !== TER.ROCK && lv.above) { const a = lv.above.L.terrain[i]; if (isOpenAir(a) || a === TER.RAMP_TOP) paintHatch(g, x, y); }
 }
@@ -266,7 +277,7 @@ export function paintTerrain(g, s, pal, x0, y0, w, h, detail = true) {
       if (rockArt) {
         const n = y > 0 && !isRock(L.terrain[i - W]), e = x < W - 1 && !isRock(L.terrain[i + 1]), so = y < H - 1 && !isRock(L.terrain[i + W]), wv = x > 0 && !isRock(L.terrain[i - 1]);
         const known = getBit(L.known, i) === 1 || L.roof[i] === ROOF.OPEN;
-        ART_INFO.mat = L.mat[i] || 3; ART_INFO.mask = (n ? 1 : 0) | (e ? 2 : 0) | (so ? 4 : 0) | (wv ? 8 : 0); ART_INFO.known = known;
+        ART_INFO.mat = L.mat[i] || 3; ART_INFO.mask = (n ? 1 : 0) | (e ? 2 : 0) | (so ? 4 : 0) | (wv ? 8 : 0) | cornersOf(L.terrain, x, y, n, e, so, wv); ART_INFO.known = known;
         ART_INFO.ore = getBit(L.known, i) ? L.ore[i] : 0; ART_INFO.detail = detail;
         done = rockArt(g, x, y, ART_INFO);
       }
@@ -281,8 +292,11 @@ export function paintTerrain(g, s, pal, x0, y0, w, h, detail = true) {
     if (!done) { g.fillStyle = tileColour(s, pal, i); g.fillRect(bx, by, T, T); }
     const fl = L.floor[i] ? TAB.floor[L.floor[i]] : null;
     if (fl) { ART_INFO.id = fl.id; ART_INFO.mat = L.mat[i]; ART_INFO.detail = detail; if (!floorArt || !floorArt(g, x, y, ART_INFO)) { g.fillStyle = fl.c; g.fillRect(bx, by, T, T); } }
-    // rock casts a short dithered shadow onto the open tile south of it (inside this tile)
-    if (!isRock(t) && y > 0 && isRock(L.terrain[i - W]) && GROUND) GROUND.shadowN(g, x, y);
+    // rock casts a soft shade onto the open tiles beside it (inside this tile)
+    if (!isRock(t) && GROUND) {
+      const sh = (y > 0 && isRock(L.terrain[i - W]) ? 1 : 0) | (x < W - 1 && isRock(L.terrain[i + 1]) ? 2 : 0) | (x > 0 && isRock(L.terrain[i - 1]) ? 8 : 0);
+      if (sh) GROUND.shadowN(g, x, y, sh);
+    }
     if (L.blight[i] && GROUND) GROUND.blight(g, x, y, L.blight[i]);
     // season palettes (Stage 2): Highsun dries the green, Ashfall drops leaves, Deepcold snows on open ground
     if ((SEASON || COVER > 0) && !fl && L.roof[i] === ROOF.OPEN) {
@@ -307,10 +321,10 @@ export function paintTerrain(g, s, pal, x0, y0, w, h, detail = true) {
   }
 }
 
-/** Water shimmer over the visible water tiles (drawn per frame, 2 frames; skipped in the strategic view). */
+/** The few glints that move over the visible water (drawn per frame, 8 steps; most tiles draw nothing; skipped in the strategic view). */
 function shimmer(g, s, view, time) {
   if (!GROUND || !GROUND.shimmer) return;
-  const L = s.L, frame = ((time * 1.6) | 0) & 1;
+  const L = s.L, frame = ((time * 2) | 0) & 7;
   const tx0 = Math.max(0, Math.floor(view.x0 / T)), tx1 = Math.min(W - 1, Math.floor(view.x1 / T));
   const ty0 = Math.max(0, Math.floor(view.y0 / T)), ty1 = Math.min(H - 1, Math.floor(view.y1 / T));
   for (let y = ty0; y <= ty1; y++) for (let x = tx0; x <= tx1; x++) {
@@ -694,7 +708,7 @@ export class TerrainLayer {
         g.drawImage(e.c, 0, 0, tw * T * B.tscale, th * T * B.tscale, cx * size, cy * size, tw * T, th * T);
       } else if (d3 && this.uniformOf(this.band, lz, cx, cy)) {
         const k = this.uniformOf(this.band, lz, cx, cy);
-        g.fillStyle = voidPattern(g, k === 2 ? bandOfLevel(lz - 1 - zS) : band, k === 2);
+        g.fillStyle = k === 2 ? voidPattern(g, bandOfLevel(lz - 1 - zS), true) : unknownPattern(g, band);
         g.fillRect(cx * size, cy * size, tw * T, th * T);
         this.st.uniformRects++;
       } else {
@@ -778,7 +792,7 @@ export class TerrainLayer {
   drawPlaceholder(g, x0, y0, tw, th, band = null) {
     if (!this.ph || !this.ph.width) {
       // a level whose placeholder is not built yet (a second build this frame while scrubbing): its band tint
-      if (band) { g.fillStyle = voidColour(band, false); g.fillRect(x0 * T, y0 * T, tw * T, th * T); this.st.placeholderRects++; return; }
+      if (band) { g.fillStyle = unknownColour(band); g.fillRect(x0 * T, y0 * T, tw * T, th * T); this.st.placeholderRects++; return; }
       this.st.blankRects++; return;
     }
     const sm = g.imageSmoothingEnabled;

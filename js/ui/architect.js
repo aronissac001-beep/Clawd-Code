@@ -12,7 +12,7 @@ import { availableIn } from '../data/schema.js';
 import { costText } from '../game/tools/place.js';
 import { stampDefs } from '../game/tools/stamp.js';
 import { lockedWhy as researchLocked, hasTech } from '../game/colony/research.js';
-import { defThumb } from './thumbs.js';
+import { defThumb, buildThumb, itemThumb } from './thumbs.js';
 import { heroCard, pill } from './widgets.js';
 import { t, list, t as $t } from './strings.js';
 
@@ -144,6 +144,8 @@ export function buildPanel(el, ctx, state) {
   }
   el.append(strip, grid);
   show(state.tab || 'rooms', true);
+  // the open tab stands in view when the panel opens on it
+  if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => { const on = strip.querySelector('.on'); if (on && on.offsetLeft + on.offsetWidth > strip.clientWidth - 22) strip.scrollLeft = on.offsetLeft - (strip.clientWidth - on.offsetWidth) / 2; });
 }
 
 /**
@@ -185,18 +187,53 @@ export function card(label, ic, { sub = null, locked = null, act, onPick, toast,
   return b;
 }
 
+/** What stands in the hold now, by item and by item with its material: a Map 'block' -> n, 'ingot:iron' -> n. */
+function haveOf(s) {
+  const out = new Map(), add = (k, n) => out.set(k, (out.get(k) || 0) + n);
+  for (const it of s.items) if (it && !it.f) { add(it.k, it.n); if (it.m) add(`${it.k}:${it.m}`, it.n); }
+  return out;
+}
+let haveAt = { s: null, tick: -1, map: null };
+/** The cost as small pictures of the goods with their numbers (a number the hold cannot pay now is red), or null: say it in words. */
+function costChips(s, d) {
+  if (!d || d.kind === 'zone') return null;
+  const one = (k, n) => {
+    const [id, mat] = k.split(':'), it = def('item', id) || all('item').find((x) => x.cat === id) || null, key = it ? (mat ? `${it.id}:${mat}` : it.id) : k;
+    const pic = it ? itemThumb(it, 22, mat || null) : null, short = (haveAt.map.get(key) || 0) < n;
+    return h('span.ec-cost' + (short ? '.short' : ''), null, pic || h('span.ec-cost-ic', { html: icon((it && it.icon) || 'crate') }), h('b', { text: String(n) }));
+  };
+  if (haveAt.s !== s || haveAt.tick !== s.tick) haveAt = { s, tick: s.tick, map: haveOf(s) };
+  if (d.kind === 'furniture') {
+    // made at a bench: the one the hold has, else the first that can make it (the words, and the card held down, name them all)
+    const at = [...new Set(all('recipe').filter((r) => r.out.some((o) => o.k === (d.item || d.id))).map((r) => r.bench).flat())];
+    if (!at.length) return null;
+    const own = at.find((b) => s.bld.some((x) => x && x.def === b && x.st === 'done')), bd = structDef(own || at[0]);
+    return [h('span.ec-cost.made' + (own ? '' : '.short'), null, h('span.ec-cost-ic', { html: icon('hammer') }), h('b', { text: bd ? bd.name.replace(/'s bench$/, '') : at[0] }))];
+  }
+  const tile = d.size && d.size[0] * d.size[1] === 1 && (hasFlag(d, 'wall') || hasFlag(d, 'floor')) ? [h('span.ec-cost-per', { text: t('build.perTile') })] : [];
+  if (d.costByMat) return [...d.costByMat.flatMap((e, k) => [k ? h('span.ec-cost-per', { text: t('build.or') }) : null, one(e.cat, e.n)]).filter(Boolean), ...tile];
+  const ks = Object.keys(d.cost || {}).sort();
+  return ks.length ? [...ks.map((k) => one(k, d.cost[k])), ...tile] : null;
+}
+/** The card's picture for a def: large, on whole pixels, else the small one. */
+const cardArt = (d) => (d ? buildThumb(d, ...(document.body.classList.contains('land') ? [88, 45] : [96, 54])) || defThumb(d, 44) : null);
+
 /**
+ * A build card: the item's own pixel art large on top, its name, then what it costs as small pictures of the goods.
+ * (Before the look of the ages, 11 item 9:)
  * A compact build card (11 item 9): the item's pixel art in a small well, the name on one line (an ellipsis
  * past the width; the full name is the button's label), the cost line, a lock and its reason when locked.
- * Long-press: the description in a toast. o: { thumb, ic, cost, locked, badge, act, text, onPick, toast }.
+ * Long-press: the description in a toast. o: { thumb, ic, cost (words), chips (cost nodes in their place), room (a stamp:
+ * the picture stands in a walled room), locked, badge, act, text, onPick, toast }.
  */
 export function buildCard(label, o) {
-  const art = h('span.ec-bc-art', o.thumb ? null : { html: icon(o.ic || 'hammer') }, o.thumb || null);
+  const art = h('span.ec-bc-art' + (o.room ? '.room' : ''), o.thumb ? null : { html: icon(o.ic || 'hammer') }, o.thumb || null);
   if (o.locked) art.append(h('span.ec-bcard-lock', { html: icon('lock') }));
   const line = o.locked || [o.cost, o.badge].filter(Boolean).join(' \u00b7 ');
-  const b = h('button.ec-card.ec-bc' + (o.locked ? '.locked' : ''), { type: 'button', 'data-act': o.act, 'aria-disabled': o.locked ? 'true' : null,
+  const chips = !o.locked && o.chips && o.chips.length ? h('span.ec-costs', { 'aria-hidden': 'true' }, ...o.chips, o.badge ? h('span.ec-cost-per', { text: o.badge }) : null) : null;
+  const b = h('button.ec-card.ec-bc.ec-bt' + (o.locked ? '.locked' : ''), { type: 'button', 'data-act': o.act, 'aria-disabled': o.locked ? 'true' : null,
     'aria-label': `${label}. ${line}`, 'data-why': o.locked || null },
-  art, h('span.ec-bc-t', null, h('span.ec-card-n', { text: label }), h('span.' + (o.locked ? 'ec-card-why' : 'ec-card-sub'), { text: line || ' ' })));
+  art, h('span.ec-bc-t', null, h('span.ec-card-n', { text: label }), chips || h('span.' + (o.locked ? 'ec-card-why' : 'ec-card-sub'), { text: line || ' ' })));
   const say = o.info || (() => o.toast && o.toast([label, o.text].filter(Boolean).join(': ') + (line ? ` (${line})` : '')));
   onTap(b, () => (o.locked ? o.toast && o.toast(`${label}: ${o.locked}`) : o.onPick && o.onPick()), { longpress: say });
   return b;
@@ -204,13 +241,13 @@ export function buildCard(label, o) {
 
 function defCard(ctx, d, info = null) {
   if (d.id === 'bridge' && bridges2On()) return bridgeCard(ctx);   // v0.8 BRG: the Bridge card starts the bridge tool
-  return buildCard(d.name, { thumb: defThumb(d, 32), ic: defIcon(d), cost: emberBadge(d) ? `${emberBadge(d)} \u00b7 ${costText(d)}` : costText(d), locked: lockedWhy(ctx.s, d), badge: tierBadge(d), act: 'build-' + d.id, text: d.text, toast: ctx.toast,
+  return buildCard(d.name, { thumb: cardArt(d), chips: costChips(ctx.s, d), ic: defIcon(d), cost: emberBadge(d) ? `${emberBadge(d)} \u00b7 ${costText(d)}` : costText(d), locked: lockedWhy(ctx.s, d), badge: tierBadge(d), act: 'build-' + d.id, text: d.text, toast: ctx.toast,
     info: info ? () => info(d) : null, onPick: () => ctx.startTool({ kind: 'place', def: d.id }) });
 }
 // ---- v0.8 BRG (bridges over water): while BRIDGES2 is on the Bridge card drags a whole bridge (js/game/tools/bridgetool.js) ----
 function bridgeCard(ctx) {
   const d = structDef('bridge_wood');
-  return buildCard(t('brg2.title'), { thumb: d ? defThumb(d, 32) : null, ic: 'floor', cost: t('brg2.cardCost'), act: 'build-bridge', text: t('brg2.cardText'), toast: ctx.toast,
+  return buildCard(t('brg2.title'), { thumb: cardArt(d), ic: 'floor', cost: t('brg2.cardCost'), act: 'build-bridge', text: t('brg2.cardText'), toast: ctx.toast,
     onPick: () => ctx.startTool({ kind: 'bridge' }) });
 }
 /** The card held down (v0.7.0 menus): its art, what it does, cost, work, size, beauty and why it is locked, with Place and Close. */
@@ -245,7 +282,7 @@ function roomCards(grid, ctx) {
     for (const f of sd.furnish || []) { const fd = def('structure', f.def); if (fd && fd.kind !== 'zone' && (locked = lockedWhy(ctx.s, fd))) break; }
     // v0.8.7: a stamp with no furniture of its own shows the piece it is for (a bench, a shelf, a door), not an icon
     const main = (sd.furnish || []).map((f) => def('structure', f.def)).find((fd) => fd && fd.kind !== 'zone') || def('structure', STAMP_THUMB[sd.id]);
-    const mk = () => buildCard(sd.name, { thumb: main ? defThumb(main, 32) : null, ic: STAMP_ICON[sd.id] || 'rooms', cost: STAMP_TEXT[sd.id] || t('build.stamp'), locked, act: 'stamp-' + sd.id,
+    const mk = () => buildCard(sd.name, { room: true, thumb: main ? buildThumb(main, 92, 44) || defThumb(main, 40) : null, ic: STAMP_ICON[sd.id] || 'rooms', cost: STAMP_TEXT[sd.id] || t('build.stamp'), locked, act: 'stamp-' + sd.id,
       text: STAMP_TEXT[sd.id], toast: ctx.toast, onPick: () => ctx.startTool({ kind: 'stamp', stamp: sd.id }) });
     if (locked) shut.push(mk); else grid.append(mk());
   }
@@ -254,7 +291,7 @@ function roomCards(grid, ctx) {
     // what stands in it, the biggest piece first: its picture and names tell one copy from another
     const own = [...new Set(tm.cells.map((c) => c[2]))].map((id) => def('structure', id)).filter((d) => d && !hasFlag(d, 'wall') && !hasFlag(d, 'door')).sort((a, b) => b.size[0] * b.size[1] - a.size[0] * a.size[1] || (b.work || 0) - (a.work || 0));
     const size = t('build.copied', { w: tm.w, h: tm.h });
-    grid.append(buildCard(tm.name, { thumb: own.length ? defThumb(own[0], 32) : null, ic: 'copy', cost: own.length ? `${own.slice(0, 2).map((d) => d.name).join(', ')} \u00b7 ${size}` : size, act: 'paste-' + tm.id, toast: ctx.toast, onPick: () => ctx.startTool({ kind: 'paste', templateId: tm.id }) }));
+    grid.append(buildCard(tm.name, { room: true, thumb: own.length ? buildThumb(own[0], 92, 44) || defThumb(own[0], 40) : null, ic: 'copy', cost: own.length ? `${own.slice(0, 2).map((d) => d.name).join(', ')} \u00b7 ${size}` : size, act: 'paste-' + tm.id, toast: ctx.toast, onPick: () => ctx.startTool({ kind: 'paste', templateId: tm.id }) }));
   }
   if (!tms.length) grid.append(h('p.ec-note.ec-span.ec-bc-note', { text: t('build.copyHint') }));
   return shut;

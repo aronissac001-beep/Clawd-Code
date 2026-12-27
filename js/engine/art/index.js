@@ -31,6 +31,7 @@ import { trackMask, LINE } from '../../game/work/carts.js';
 import * as SP from '../sprites.js';
 import { fireCold } from '../render/kit.js';
 import { PAL, RAMP, rampOf } from './palette.js';
+import { kinRampOf } from './kindled.js';   // the Kindled look
 import { bake, Px, NPX, pixelRim, peek } from './pixel.js';
 import { TRACK_PARTS } from './vertical.js';
 import { MACH_PARTS, MACH_TOP, installMachines2 } from './machines2.js';   // v0.10.1 MART (machines at work)
@@ -43,7 +44,7 @@ import { WARE_PARTS, WARE_TOP } from './items2.js';
 import { WATER_PARTS, WATER_TOP } from './water.js';   // WATER track: the mist fountains
 import { ART, KIT_PARTS, artMeta, tintOf, familyOf, STONE_IDS, STONE_LOOK, ORE_LOOK } from './keys.js';
 import { PARTS, TOP, WH, WHP, FLAME_AT as FLAME_AT1, flame, flameSprite, bucketOf, weatherOf } from './kit.js';
-import { PARTS2, TOP2, FLAME_AT2, SMOKE_AT2, SWAY_KEYS, swayFrame, TURN_KEYS, turnFrame } from './kit2.js';
+import { PARTS2, TOP2, KEY_TOP, FLAME_AT2, SMOKE_AT2, SWAY_KEYS, swayFrame, TURN_KEYS, turnFrame } from './kit2.js';
 import { PEOPLE_PARTS, colonistSprite, downedSprite, drawColonist, toolOfJob, carryOf, selectRing, restFrame, FRAME, CW, CH, CAX, CAY } from './people.js';
 import { treeArt, stumpArt, logArt, tuftArt, speciesOf } from './trees.js';
 import { foeSprite, animalSprite, treeSprite, bushSprite, cropSprite, stageOf } from './beings.js';
@@ -57,7 +58,7 @@ export { markSprite, zoneSprite, ghostSprite, pipSprite, stripeSprite, previewSp
 
 const T = TILE;
 const FLAME_AT = { ...FLAME_AT1, ...FLAME_AT2 };
-const topOf = (base) => TOP[base] ?? TOP2[base] ?? WARE_TOP[base] ?? WATER_TOP[base] ?? MACH_TOP[base] ?? FLOW3_TOP[base] ?? MODERN_TOP[base] ?? 8;
+const topOf = (base, key) => KEY_TOP[key] ?? TOP[base] ?? TOP2[base] ?? WARE_TOP[base] ?? WATER_TOP[base] ?? MACH_TOP[base] ?? FLOW3_TOP[base] ?? MODERN_TOP[base] ?? 8;
 const M = 2; // sprite margin (px) around the footprint (outlines, shadows)
 /** Terrain painters for render/terrain.js (installed by useArtKit; not tile-art hooks). */
 export const GROUND_ART = Object.freeze({ surface: paintSurfaceTile, shadowN: paintShadowN, blight: paintBlight, shimmer: paintShimmer, colour: terrainColour });
@@ -105,6 +106,7 @@ function famFor(meta, mat) {
 /** The palette ramp a key draws with for material mat. */
 function rampFor(meta, mat) {
   const fam = famFor(meta, mat);
+  if (meta.base !== 'wallblock') return kinRampOf(meta.tint === 'mat' || (meta.tint === 'wood' && mat) || (meta.tint === 'stone' && mat && familyOf(mat, 'stone') !== 'wood') ? mat : null, fam);
   // a stone piece stays stone when the first thing carried to it was wood (a mason's bench, a quarry)
   if (meta.tint === 'mat' || (meta.tint === 'wood' && mat) || (meta.tint === 'stone' && mat && familyOf(mat, 'stone') !== 'wood')) return rampOf(mat, fam);
   return fam === 'stone' ? RAMP.granite : fam === 'metal' ? RAMP.iron : RAMP.wood;
@@ -136,7 +138,7 @@ export function kitSprite(key, scale, o = {}) {
   const sk = spriteKey(key, o.mat, vn), hit = peek(sk);
   if (hit) return hit;
   const [fw, fh] = meta.kind === 'item' ? [1, 1] : footOf(key, rot);
-  const Wd = fw * 16, Hd = fh * 16, top = topOf(meta.base);
+  const Wd = fw * 16, Hd = fh * 16, top = topOf(meta.base, key);
   const wall = meta.base === 'wallblock';
   const skip = wall ? (x, y) => ((mask & 2) && x >= M + Wd) || ((mask & 8) && x < M) || ((mask & 1) && y < M + top - WHP) || ((mask & 4) && y >= M + top + Hd) : null;
   const sp = bake(sk, Wd + M * 2, Hd + top + M * 2, M, M + top, (p) => {
@@ -146,7 +148,7 @@ export function kitSprite(key, scale, o = {}) {
     po.fam = famFor(meta, o.mat); po.r = rampFor(meta, o.mat); po.tint = resolveTint(meta, o.mat); po.key = key;
     ALL_PARTS[meta.base](q, po);
     for (const pp of meta.props) if (pp !== 'flame') { q.fs = null; ALL_PARTS[pp](q, po); }
-  }, wall ? { skip, after: (p) => { if (!(mask & 4)) { p.dither(M, M + top + Hd + 1, Wd, 1, PAL.ink, 8); } } } : null);
+  }, wall ? { plain: true, skip, after: (p) => { if (!(mask & 4)) { p.dither(M, M + top + Hd + 1, Wd, 1, PAL.ink, 8); } } } : null);
   sp.k = sk;
   return sp;
 }
@@ -190,7 +192,7 @@ function doorOpen(s, b) {
 /** Bed blanket colour (by building id) and the stone joint pattern of walls (by tile). */
 // W7.3: walls also carry a weathering level 0-3 (kit.js weatherOf, by tile only) in bits 1-2
 const WEATHERED = new Set(['wall', 'mortarwall', 'panel_wall', 'palisade', 'rwall', 'embrasure', 'window']);
-const variantOf = (b) => (b.def === 'bed' ? b.id & 3 : ((b.x * 7 + b.y * 3) & 1) | (WEATHERED.has(b.def) ? weatherOf(b) << 1 : 0));
+const variantOf = (b) => (b.def === 'bed' ? b.id & 3 : b.def === 'shelf' ? (b.x + b.y * 2) & 3 : ((b.x * 7 + b.y * 3) & 1) | (WEATHERED.has(b.def) ? weatherOf(b) << 1 : 0));
 
 /** Pixel scaffold over a frame being built (w tiles wide): poles, a cross brace and a plank. */
 export function scaffoldSprite(w = 1) {

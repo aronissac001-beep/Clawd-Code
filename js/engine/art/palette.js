@@ -144,6 +144,52 @@ export function rgbOf(hex) {
 /** 'rgba(...)' of a palette colour at alpha a (cached by the caller where it matters). */
 export function rgba(hex, a) { const [r, g, b] = rgbOf(hex); return `rgba(${r},${g},${b},${a})`; }
 
+// ---- Kindled (the ground, rock, wall, water and leaf ramps; ground.js, trees.js, terrain.js, light.js) -------------------
+// Shade leans violet, light leans yellow. Order of brightness: rock tops darkest, then floors, then the lit faces of walls;
+// furniture, goods and people (their own modules) stand above them. Ground ramps run [shade, body, light, mark].
+const F4 = (...a) => Object.freeze(a);
+export const KIN = Object.freeze({
+  // solid rock seen from above: [low, top, high] and the face toward the viewer [joint, shade, body, light], rim = its lit edge
+  rock: Object.freeze({
+    sandstone: Object.freeze({ top: F4('#4e3431', '#67483e', '#6c4b42'), face: F4('#291c24', '#754a37', '#996644', '#c28d58'), rim: '#cfa371' }),
+    limestone: Object.freeze({ top: F4('#40383e', '#5d5458', '#62585d'), face: F4('#26212a', '#625652', '#8b7d71', '#c4bdb8'), rim: '#d3c8b6' }),
+    granite: Object.freeze({ top: F4('#35334b', '#423941', '#463d47'), face: F4('#201b2a', '#4d495d', '#615555', '#908179'), rim: '#918c9b' }),
+    slate: Object.freeze({ top: F4('#33334c', '#4a4a65', '#4e4d6a'), face: F4('#1d1a2a', '#46455e', '#64647f', '#9091a6'), rim: '#898aa0' }),
+    basalt: Object.freeze({ top: F4('#242336', '#35344c', '#393851'), face: F4('#191625', '#312e46', '#474662', '#6b6a87'), rim: '#666684' }),
+    marble: Object.freeze({ top: F4('#626277', '#828091', '#868496'), face: F4('#2e2937', '#9190a1', '#bdbbc3', '#e9e0d2'), rim: '#dfd6cb' }),
+    duskstone: Object.freeze({ top: F4('#31213f', '#523358', '#56365d'), face: F4('#23182f', '#493057', '#744876', '#a682d4'), rim: '#9e7cd0' }),
+    unknown: Object.freeze({ top: F4('#171321', '#201d2e', '#221e31'), face: F4('#16131d', '#221f30', '#2e2c40', '#43425a'), rim: '#333046' }),
+  }),
+  // floors: planks are [seam, dark board, board, light board, edge light]; slabs [joint, dark slab, slab, light slab, edge light]
+  plank: F4('#4a2e29', '#774e37', '#84583e', '#8e6144', '#a3754e'),
+  slab: F4('#3f3e56', '#534951', '#695f64', '#766b6f', '#818098'),
+  brickfloor: F4('#3d2623', '#76352a', '#873c2b', '#9d4331', '#946245'),
+  // mined floor: soft earth [shade, body, light, pebble], tinted by the stone it was cut from (ground.js)
+  earth: F4('#46383b', '#574744', '#65544e', '#847065'),
+  grass: F4('#446139', '#4f6f3d', '#5a7b42', '#7e9c4d'),
+  meadow: F4('#5e7f43', '#73934b', '#81a054', '#a2b866'),
+  moss: F4('#273c2c', '#375135', '#436039', '#5b7940'),
+  marsh: F4('#283e2c', '#375136', '#425e39', '#839b50'),
+  dirt: F4('#52372f', '#6d4a38', '#7e5840', '#ae8458'),
+  rich: F4('#372625', '#4d342e', '#5d3f34', '#8b6246'),
+  sand: F4('#ba8d5b', '#d3ae78', '#ddb885', '#eac79e'),
+  tilled: F4('#352423', '#4f352e', '#6b4938', '#8d6445'),
+  ice: F4('#949fb4', '#bcc5d2', '#d0dee6', '#edece2'),
+  shallow: F4('#285b78', '#2d6582', '#397691', '#b2cdd1'),
+  deep: F4('#1a3653', '#1e3e5c', '#254a6b', '#4f8ea7'),
+  // earth edge dark, light, foam, water shade
+  bank: F4('#452e2b', '#98704d', '#bcd1d3', '#193451'),
+  // crowns by season: [gap between clumps, shade, body, light]
+  leaf: F4('#22382b', '#365534', '#567a3d', '#89a84e'),
+  leafSpring: F4('#2c5040', '#467a45', '#6c9e4b', '#a4c45f'),
+  leafAutumn: F4('#5a2c2c', '#93452f', '#c26c35', '#e6a24a'),
+  leafGold: F4('#66412c', '#a26a32', '#cf9540', '#efc566'),
+  conifer: F4('#172128', '#254547', '#33604d', '#597d45'),
+  yew: F4('#182f36', '#22453f', '#305c47', '#4d7d50'),
+  // the soft shadow at the foot of a wall
+  shade: '#140c24',
+});
+
 // ---- The colour grade (W5.3; EMBERCROWN-WORLD.md 6.5) ----------------------------------------------------
 // The open-sky colour of the darkness texture (render/light.js) through the day. A look is
 // { id, rgb, amb, floor }: rgb the darkness colour over open sky (a palette colour mixed toward ink, so

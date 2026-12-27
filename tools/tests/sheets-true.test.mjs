@@ -100,7 +100,8 @@ test('the Needs tab gives each thought the number the Thoughts tab gives it', as
     c.thoughts = set.slice(0, 6).map((d) => [d.id, 9999, 1]);   // rooms: what a person makes of one is their own (mood.js thoughtValueFor)
     const el = new El('div'), rows = thoughtRows(s, c).rows;
     colonistTab(el, ctxOf(s), c, 'Needs');
-    for (const p of all(el, 'ec-pill')) { const m = /^(.*) ([+-]\d+)$/.exec(p.textContent); if (!m) continue; seen++; assert.ok(rows.some((r) => r.val === +m[2] && def('thought', r.id).label === m[1]), `${c.name}: ${p.textContent}`); }
+    // the look of the ages: the strongest thoughts stand as rows, the number first ("+10" "A wedding in the hold")
+    for (const p of all(el, 'ec-pm-r')) { const m = /^([+-]\d+)(.*)$/.exec(p.textContent); if (!m) continue; seen++; assert.ok(rows.some((r) => r.val === +m[1] && def('thought', r.id).label === m[2]), `${c.name}: ${p.textContent}`); }
   }
   assert.ok(seen > 0);
 });

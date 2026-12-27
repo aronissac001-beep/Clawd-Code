@@ -33,9 +33,13 @@
 import { PAL, RAMP } from './palette.js';
 import { bake, Px, peek } from './pixel.js';
 import { HAIR_STYLES, BEARDS, CLOTH_PALETTES } from './keys.js';
+import { drawFolk } from './folk2.js';
 import { DATA as ANCESTRIES } from '../../data/ancestries.js';
 
 const P = PAL;
+/** A plain soft shadow under the feet, behind the figure (no checker). */
+function soft(p, r) { const g = p.g; g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'destination-over'; g.fillStyle = 'rgba(20,12,30,0.38)'; g.fillRect(12 - r, 20, r * 2, 1); g.fillRect(12 - r + 1, 21, r * 2 - 2, 1); g.restore(); }
+/** The kind of figure under trial (pictures only): 'a', 'b' or 'c'. */
 export const CW = 48, CH = 48, CAX = 24, CAY = 40; // world units (px x 2)
 const BW = 24, BH = 24, AX = 12, AY = 20;
 
@@ -143,13 +147,16 @@ export function colonistSprite(c, frame = 0, flip = false, scale = 2, tool = '',
     return bake(key, BW, BH, AX, AY, (p) => {
       lying(p, flip, (q) => drawColonist(q, anc, look, 0, '', prof, role, 0, { cold, shut: true }));
       blanket(p, look, flip);
-    }, { after: (p) => p.shadow(12, 20, 7, 1.2, 7) });
+    }, { after: (p) => soft(p, 8) });
   }
+  let head = null;
   const out = bake(key, BW, BH, AX, AY, (p) => {
     if (flip) { p.g.translate(BW, 0); p.g.scale(-1, 1); }
-    drawColonist(p, anc, look, frame, tool, prof, role, carry, { cold });
+    const h = drawColonist(p, anc, look, frame, tool, prof, role, carry, { cold });
+    if (h) head = { x: flip ? BW - h.x - h.w : h.x, y: h.y, w: h.w };
     if (flip) p.g.setTransform(1, 0, 0, 1, 0, 0);
-  }, { after: (p) => p.shadow(12, 21, 4.5, 1.2, 7) });
+  }, { after: (p) => soft(p, 5) });
+  if (head) out.head = head;
   out.ty = bodyRow(anc, frame);   // wound marks sit on the body (art/combat2.js)
   return out;
 }
@@ -188,6 +195,7 @@ function geom(a, rig) {
  * carry: bundle index (frames 5-7). o: { cold, shut } (the cold layer; eyes shut for the sleep pose).
  */
 export function drawColonist(p, anc, look, frame, tool = '', prof = '', role = 0, carry = 0, o = null) {
+  return drawFolk(p, 'a', anc, look, frame, tool, prof, role, carry, o);
   const a = ANC_IDS.includes(anc) ? anc : 'human';
   const rig = rigOf(a), parts = rig.parts, has = (k) => !LEGACY.includes(a) && parts.includes(k);
   const L = look || {};
@@ -471,7 +479,7 @@ export function downedSprite(c, flip = false) {
     p.g.translate(-1, 29); p.g.rotate(-Math.PI / 2);
     drawColonist(q, anc, look, 0, '', '', role, 0);
     p.g.restore();
-  }, { after: (p) => p.shadow(12, 20, 7, 1.2, 7) });
+  }, { after: (p) => soft(p, 8) });
 }
 
 /** The pixel selection ring under a colonist (an elliptical dashed ring, 20 x 8 px; gold, or red for drafted). */

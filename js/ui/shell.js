@@ -32,7 +32,7 @@
 // tools send their rectangles with its z, the rail and the alerts carry level badges and jump to the level,
 // Follow follows a colonist across levels, the alert stack sits above the capsule and the map button moves to
 // the top right (portrait). Long-press Orders reopens the last Orders tool (Recent). A D = 1 colony is unchanged.
-import { colonistThumb } from './thumbs.js';   // v0.8.7: rail portraits
+import { colonistThumb, FACE } from './thumbs.js';   // v0.8.7: rail portraits
 import { SHELL2_ON, openPeople, railMore } from './peopleui.js';
 import { openWorld, warmWorld } from './worldui.js';
 import { h, clear, onTap, icon, Toaster } from './kit.js';
@@ -48,7 +48,8 @@ import { levelText } from '../game/tools/levels.js';
 const lvBadge = (z) => (z === zS
   ? h('span.ec-lvbadge.surf', { html: icon('up'), 'aria-hidden': 'true' })
   : h('span.ec-lvbadge', { text: levelText(z), 'aria-hidden': 'true' }));
-import { dayOf, seasonOf, clockText, SEASONS, SEASON_NAMES, TPS } from '../game/core/time.js';
+import { dayOf, seasonOf, hourOf, minuteOf, clockText, SEASONS, SEASON_NAMES, TPS } from '../game/core/time.js';
+import { dayDial, foodGauge, foodStep, syncEra, eraNow } from './era.js';
 import { step, BusyThrottle, livingCount } from '../game/core/sim.js';
 import { dispatch, on as onEvent } from '../game/core/events.js';
 import { causeWords } from '../game/colony/chronicle.js';
@@ -190,11 +191,14 @@ export function mountShell(root, api) {
 
   // ---- DOM -----------------------------------------------------------------------------------------
   const menuBtn = h('button.ec-ibtn.ec-menu', { type: 'button', 'data-act': 'menu', 'aria-label': $t('shell.menu'), html: icon('menu') });
-  const clock = h('div.ec-clock', { role: 'timer', 'aria-label': $t('shell.dateAndTime') });
+  const dial = dayDial(), gauge = foodGauge();   // the two instruments of the top row (js/ui/era.js)
+  const clockT = h('div.ec-clock-t');
+  const clock = h('div.ec-clock', { role: 'timer', 'aria-label': $t('shell.dateAndTime') }, dial.node, clockT);
   const threat = h('button.ec-chip.ec-threat', { type: 'button', 'data-act': 'threat', hidden: true });
   const stock = h('button.ec-chip.ec-stock', { type: 'button', 'data-act': 'stock', 'aria-label': $t('shell.stock') });
   const rail = h('div.ec-rail', { role: 'list', 'aria-label': $t('shell.colonists') });
-  const top = h('header.ec-top', null, menuBtn, clock, h('div.ec-top-flex', null, threat), stock);
+  const topFlex = h('div.ec-top-flex', null, threat);
+  const top = h('header.ec-top', null, menuBtn, clock, topFlex, stock);
   const strip = h('div.ec-stockstrip', { hidden: true, role: 'status' });
   const alerts = h('div.ec-alerts', { 'aria-label': $t('shell.alerts') });
   const mapBtn = h('button.ec-ibtn.ec-mapbtn', { type: 'button', 'data-act': 'map', 'aria-label': $t('shell.map'), html: icon('map') });
@@ -280,8 +284,10 @@ export function mountShell(root, api) {
       if (ui.stroke && loupe.visible) drawLoupe();
       const m = Math.floor(s.tick / 10);
       // the stock chip follows hauling (not only commands): refreshed with the clock, each game minute
-      if (m !== lastMinute || dirtyChrome) { lastMinute = m; renderClock(); if (!dirtyChrome) { renderStock(); renderThreat(); if (SHELL2_ON) renderRail(); } }
+      const chromed = m !== lastMinute || dirtyChrome;
+      if (chromed) { lastMinute = m; renderClock(); if (!dirtyChrome) { renderStock(); renderThreat(); if (SHELL2_ON) renderRail(); } }
       if (dirtyChrome) { dirtyChrome = false; renderRail(); renderStock(); renderThreat(); renderAlerts(); if (SHELL2_ON) renderRail(); }
+      if (chromed) fitTop();
       if (ui.map) drawMini();
       if (levels) levels.frame();
       if (ov) ov.frame();
@@ -320,7 +326,9 @@ export function mountShell(root, api) {
     body.classList.toggle('land', ui.landscape);
     body.classList.toggle('narrow', ui.narrow);
     if (ui.landscape) top.insertBefore(rail, stock.nextSibling); else root.insertBefore(rail, strip);
-    if (ov) ov.layout(ui.landscape);   // W5.8: the sky chip and the overlay button follow the rail
+    if (ov) ov.layout(ui.landscape);   // W5.8: the overlay button follows the rail; the sky chip stands in the top row
+    // upright the map button stands beside the overlay button at the end of the rail's row, so the right side is the map's
+    if (ov && ov.box && !ui.landscape) ov.box.prepend(mapBtn); else if (mapBtn.parentElement !== root) root.insertBefore(mapBtn, mini);
     const rc = canvas.getBoundingClientRect();
     const dpr = Math.min(r.cfg.dprCap || 2, devicePixelRatio || 1);
     r.resize(rc.width, rc.height, dpr); cam.resize(rc.width, rc.height, dpr);
@@ -329,16 +337,33 @@ export function mountShell(root, api) {
     dirtyChrome = true; loop.poke();
   }
   window.addEventListener('resize', layout);
+  window.__ecEraSync = () => { dirtyChrome = true; loop.poke(); };   // pictures and tests: after window.__ecEra changed
   if (window.visualViewport) visualViewport.addEventListener('resize', layout);
 
   // ---- top bar ----------------------------------------------------------------------------------------
+  let topKey = '';
+  /** The top row in one line at every width: when it is too long the food loses its arrow, then the season becomes its
+   *  glyph, then the weather loses its name. Measured only when a word in it changed. */
+  const FIT = ['t1', 't2', 't3', 't4', 't5'];   // what a full row gives up, in this order: the chevron, the season's name, the weather's name, its hours, the dial (style.css)
+  function fitTop() {
+    const key = `${innerWidth}|${top.textContent.replace(/\d/g, '0')}|${threat.hidden ? 0 : 1}|${document.documentElement.dataset.ecText || ''}|${eraNow() === 4 ? 1 : 0}`;
+    if (key === topKey) return;
+    topKey = key;
+    top.classList.remove(...FIT);
+    if (!ui.landscape) for (const c of FIT) { if (stock.getBoundingClientRect().right <= innerWidth - 6) break; top.classList.add(c); }
+  }
+  /** The one line said when the hold enters a new age (js/game/colony/era.js). */
+  const newAgeText = (age) => $t('era.new', { name: [$t('era.timber'), $t('era.forge'), $t('era.crown'), $t('era.steam'), $t('era.electric')][age - 1] });
+  let lastClock = '';
   function renderClock() {
     const d = dayOf(s.tick) + 1, se = seasonOf(s.tick);
-    // with the threat chip up, a portrait bar up to 440 pt shows the season as its glyph too (X 2.7:
-    // "D17 Highsun 06:00", the chip and the food chip overlapped at 390)
-    const glyph = ui.narrow || (!threat.hidden && !ui.landscape && innerWidth < 440);
-    const season = glyph ? `<span class="ec-season" aria-label="${SEASON_NAMES[se]}">${icon(SEASONS[se])}</span>` : `<span class="ec-season-name">${SEASON_NAMES[se]}</span>`;
-    clock.innerHTML = `<span>${$t('shell.day', { d })}</span>${season}<span>${clockText(s.tick)}</span>`;
+    // the season's name and its glyph both stand here: css shows the glyph when fitTop() finds the row too long
+    const season = `<span class="ec-season" aria-hidden="true">${icon(SEASONS[se])}</span><span class="ec-season-name">${SEASON_NAMES[se]}</span>`;
+    const html = `<span class="ec-clock-d"><span>${$t('shell.day', { d })}</span>${season}</span><b class="ec-clock-h">${clockText(s.tick)}</b>`;
+    if (html !== lastClock) { lastClock = html; clockT.innerHTML = html; }
+    const age = syncEra(s);   // what the hold knows sets the look of the screen; a new age is told once, without a pause
+    if (age.up && !ruin.on) toast.show(newAgeText(age.up), 'age');
+    dial.set(Math.floor(hourOf(s.tick) * 2 + minuteOf(s.tick) / 30) / 2);
   }
   let lastThreat = '';
   /** The threat chip (10.1): absent until an omen; icon + hours, "here" once on the map. */
@@ -369,8 +394,10 @@ export function mountShell(root, api) {
     // the lead resource as a glyph and its value; food running short turns the chip amber, then red
     const days = rows[0][0] === 'food' && /d$/.test(rows[0][2]) ? parseInt(rows[0][2], 10) : NaN;
     const tone = days < 1 ? 'bad' : days < 3 ? 'warn' : '';
+    const food = rows[0][0] === 'food';
+    if (food) gauge.set(days === 0 ? (foodDays(s) > 0 ? 1 : 0) : foodStep(days));
     const chip = `<span class="ec-chip-g" style="--res:${RES_COLORS[rows[0][0]] || 'var(--brass-hi)'}">${icon(rows[0][0])}</span><span class="ec-chip-t"><span class="ec-chip-k">${rows[0][1].toLowerCase()} </span>${rows[0][2]}</span>${icon('chevDown', 'chevd')}`;
-    if (chip !== lastChip) { lastChip = chip; stock.innerHTML = chip; stock.className = 'ec-chip ec-stock' + (tone ? ' ' + tone : ''); stock.setAttribute('aria-label', $t('shell.stock2', { v1: rows[0][1], v2: rows[0][2] })); }
+    if (chip !== lastChip) { lastChip = chip; stock.innerHTML = chip; if (food) stock.firstChild.after(gauge.node); stock.className = 'ec-chip ec-stock' + (tone ? ' ' + tone : ''); stock.setAttribute('aria-label', $t('shell.stock2', { v1: rows[0][1], v2: rows[0][2] })); }
     if (ui.stockOpen) { const st = rows.map(([ic, n, v]) => `<div class="ec-stock-cell">${icon(ic)}<span>${n}</span><b>${v}</b></div>`).join(''); if (st !== lastStrip) { lastStrip = st; strip.innerHTML = st; } }
   }
   let stockT = 0;
@@ -393,10 +420,10 @@ export function mountShell(root, api) {
     const mood = Math.max(0, Math.min(100, (c.mood || 0) / FIX));
     const ring = mood < 25 ? '#e0644e' : mood < 45 ? '#e8b04a' : '#8fd16a';
     const look = c.look || {};
-    const p = h('span.ec-portrait', { style: { width: size + 'px', height: size + 'px', '--ring': ring, '--cloth': CLOTH[(look.cloth | 0) % CLOTH.length], '--skin': SKIN[(look.skin | 0) % SKIN.length], '--ink': (look.skin | 0) % SKIN.length >= 4 ? '#f6ead2' : '#1a0f08' } },
+    const p = h('span.ec-portrait', { style: { width: size + 'px', height: size + 'px', '--ring': ring, '--mood': String(Math.round(mood)), '--cloth': CLOTH[(look.cloth | 0) % CLOTH.length], '--skin': SKIN[(look.skin | 0) % SKIN.length], '--ink': (look.skin | 0) % SKIN.length >= 4 ? '#f6ead2' : '#1a0f08' } },
       h('span.ec-portrait-i', { text: (c.name || '?').slice(0, 1) }));
     // v0.8.7: the colonist's own pixel bust inside the mood ring (the initial stays under it if there is no art)
-    const fig = colonistThumb(c, size, { s, inset: size >= 40 ? 4 : 0 });
+    const fig = colonistThumb(c, size, { s, inset: 2, crop: FACE });
     if (fig) { p.classList.add('has-fig'); p.append(fig); }
     if (c.drafted) p.classList.add('drafted');
     return p;
@@ -1114,7 +1141,7 @@ export function mountShell(root, api) {
   const letters = mountLetters(ctx, letterHooks);
   // W5.8 (EMBERCROWN-WORLD.md 8.4, 8.6): the sky chip, the overlay picker and legend, the air and storm letters
   ov = mountOverlays({
-    root, top, rail, ctx, setOverlay: (k, v) => r.setOverlay(k, v), poke: () => loop.poke(),
+    root, top, rail, skyAt: topFlex, ctx, setOverlay: (k, v) => r.setOverlay(k, v), poke: () => loop.poke(),
     roomsBusy: () => !!(ui.sel || ui.panel === 'build' || (ui.tool && (ui.tool.kind === 'stamp' || ui.tool.kind === 'paste' || ui.tool.kind === 'place'))),
     zonesBusy: () => !!(ui.panel === 'zones' || ui.panel === 'mark' || (ui.tool && ui.tool.overlay === 'zones') || (ui.sel && ui.sel.kind === 'zone')),   // v0.9.7 UX
   });
