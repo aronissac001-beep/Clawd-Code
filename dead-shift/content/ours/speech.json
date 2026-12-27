@@ -660,6 +660,11 @@
    "no power in {where}",
    "{where} is dark, power is out"
   ],
+  "letout": [
+   "AI, open the door of {where}. im stuck inside",
+   "AI let me out of {where} please, the door wont open for me",
+   "im locked in {where}. AI can you open the door"
+  ],
   "shut": [
    "{who} is hurt in {where} and i cant get in",
    "i have no access to {where}, can someone bring {who} out",

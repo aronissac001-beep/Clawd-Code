@@ -7,7 +7,7 @@ import { PROTOS, banned } from '../content.ts';
 import type { Goal, Mind } from './mind.ts';
 import type { Fact } from './memory.ts';
 import type { Event, SeenPerson } from './types.ts';
-import { active, busy, deptOf, fetch, find, free, go, goTo, has, hold, part, pause, pick, lying, makeRoom, reach, seeing, sit, stow, stowAll } from './tasks.ts';
+import { active, busy, deptOf, dist, fetch, find, free, go, goTo, has, hold, part, pause, pick, lying, makeRoom, reach, seeing, sit, stow, stowAll } from './tasks.ts';
 import type { Task } from './tasks.ts';
 import { postOf } from './jobs.ts';
 
@@ -156,10 +156,10 @@ export function nearestDoor(m: Mind, area: string) { const W = m.plan.w; for (co
 
 /** In cuffs: work at them when nobody is looking, otherwise sulk. */
 function captive(m: Mind, add: Add) {
-  const watched = m.here.some((p) => cop(jobOf(m, p.name)) && !p.down && near(m, p) < 6), f = m.mem.note('need', { what: 'cuffed', src: 'felt' }), guilty = sly(m);
+  const watched = m.here.some((p) => cop(jobOf(m, p.name)) && !p.down && near(m, p) < 6), f = m.mem.note('need', { what: 'cuffed', src: 'felt' }), guilty = sly(m), ride = guilty && m.area === 'evacShuttle'; // nothing left to lose by being seen at it
   if (m.f.gifts.some((g) => g.id === 'scram' && g.ready)) add({ id: 'scram', name: 'Be somewhere else', score: 130, why: 'it is that or a cell', cites: [f], kind: 'safety', urgent: true, run: (m) => part(m, 'Be elsewhere', (function* (): Task { m.body.act({ t: 'power', s: 'scram' }); yield 10; return true; })()), cool: 30 });
   if (m.f.free && (guilty || !watched) && m.f.hp < 4) add({ id: 'slip', name: 'Get out of these cuffs', score: watched ? 90 : 120, why: 'cuffed', cites: [f], kind: 'safety', urgent: true, run: (m) => (function* () { m.body.act({ t: 'free' }); yield 4; const far = m.r.pick(['maintC', 'hallS', 'bar', 'hallN'].filter((a) => m.plan.tiles.has(a))); return yield* goTo(m, far, true); })(), cool: 4 });
-  else if (!watched && (guilty || m.trait('loyalty') < 45)) add({ id: 'slip', name: 'Work the cuffs loose', score: 100, why: 'cuffed', cites: [f], kind: 'safety', urgent: true, run: (m) => (function* () { m.body.act({ t: 'resist' }); return yield* busy(m); })(), cool: 6 });
+  else if ((!watched || ride) && (guilty || m.trait('loyalty') < 45)) add({ id: 'slip', name: 'Work the cuffs loose', score: 100, why: 'cuffed', cites: [f], kind: 'safety', urgent: true, run: (m) => (function* () { m.body.act({ t: 'resist' }); return yield* busy(m); })(), cool: 6 });
   else add({ id: 'sulk', name: 'Wait it out', score: 80, why: 'cuffed', cites: [f], kind: 'rest', urgent: true, run: (m) => (function* () { if (m.quiet(25)) m.tell([guilty ? 'law.deny' : 'law.innocent'], {}); yield* pause(m, 8); return true; })(), cool: 1 });
 }
 
@@ -234,7 +234,14 @@ export function* murder(m: Mind, who: string, late: boolean, keep = false): Task
     m.look(); const p = seeing(m, who); if (!p) { if (++lost > 5) break; if (!(yield* find(m, who, 1.2, true))) yield 10; continue; } if (p.dead) break; if (m.f.hp >= 3 && !desperate) break; const d = near(m, p); if (d < 1.5 && !p.down) cast(m, 'grasp', p.x, p.y); if (gun && struck > 13 && !p.down) { yield* stow(m, false); } if (d > (gun ? 4 : 1.35)) { yield* go(m, p.x, p.y, gun ? 3 : 1.1, true); continue; }
     m.body.act({ t: 'hit', id: p.id, x: p.x + m.r.range(-0.15, 0.15), y: p.y + m.r.range(-0.15, 0.15) }); struck++; yield 10 + m.r.int(6); }
   m.body.act({ t: 'combat', on: false }); m.f = m.body.feel(); const h = active(m); if (h?.on && PROTOS[h.p]?.lit) { m.body.act({ t: 'use' }); yield 3; } if (gift(m, 'armblade')?.on) { m.body.act({ t: 'power', s: 'armblade' }); yield 3; } else yield* stow(m, false); m.bloodyAt = m.now; m.look(); if (keep) { const p = seeing(m, who); return !!p && (p.dead || p.out) || fail(); } { const p = seeing(m, who); if (p?.dead) yield* feast(m, p); } m.orders = m.body.orders(); const ok = !!m.orders?.goals.find((g) => g.who === who)?.done;
-  if (ok) m.count('murders'); m.tellLater('alibi'); const away = m.r.pick(['bar', 'library', 'dorms', 'hallS', 'cargoLobby'].filter((a) => a !== m.area && m.plan.tiles.has(a))); if (away) yield* goTo(m, away, true); return ok || fail();
+  if (ok) m.count('murders'); if (ok && !late) yield* hide(m, who); m.tellLater('alibi'); const away = m.r.pick(['bar', 'library', 'dorms', 'hallS', 'cargoLobby'].filter((a) => a !== m.area && m.plan.tiles.has(a))); if (away) yield* goTo(m, away, true); return ok || fail();
+}
+/** What is found gets mended: a body goes somewhere nobody walks, unless somebody is watching. */
+function* hide(m: Mind, who: string): Task {
+  m.look(); const p = seeing(m, who); if (!p?.dead || eyes(m, who).length || m.plan.maint(m.area) || m.f.hp >= 2) return false; const [x, y] = [m.f.x, m.f.y], far = (a: string) => { const [q, r] = m.plan.middle(a); return Math.hypot(q - x, r - y); };
+  const spots = [...m.plan.tiles.keys()].filter((a) => m.plan.maint(a) && m.way.enters(a) && !/^(rock|solar|pod)/.test(a) && far(a) < 32).sort((a, b) => far(a) - far(b)); if (!spots.length) return false;
+  yield* free(m); if (dist(m, p.x, p.y) > 1.4 && !(yield* go(m, p.x, p.y, 1.1, true))) return false; if (!m.body.act({ t: 'verb', id: p.id, v: 'pull' })) return false; yield 4;
+  for (const a of spots.slice(0, 2)) if (yield* goTo(m, a)) break; m.f = m.body.feel(); if (m.f.pulling) m.body.act({ t: 'verb', id: m.f.pulling, v: 'pull' }); yield 4; return true;
 }
 function* tidy(m: Mind): Task { m.bloodyAt = 0; const s = yield* hold(m, /^Soap/); if (s) { m.body.act({ t: 'tap', id: m.body.id }); yield* busy(m); yield* stow(m, false); } yield* goTo(m, m.r.pick(postOf(m.body.job))); return true; }
 function* rampage(m: Mind): Task { const b = yield* hold(m, /^SyndieMiniBomb/); if (b) { const crowd = m.mem.of('person', 30)[0]; if (crowd) yield* go(m, crowd.x, crowd.y, 5, true); m.tell(['die'], {}, { quick: true }); m.body.act({ t: 'use' }); for (let i = 0; i < 14; i++) { yield 10; m.f = m.body.feel(); if (!m.f.hands.some((h) => h?.id === b.id)) break; } return true; } const all = m.here.filter((p) => !p.dead && !p.down), t = all.find((p) => cop(jobOf(m, p.name))) ?? all[0]; if (!t) { yield* goTo(m, m.r.pick(['secHall', 'secOffice', 'evac', 'hallN'].filter((a) => a !== m.area && m.plan.tiles.has(a))), true); return true; } return yield* murder(m, t.name, true); }

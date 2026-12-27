@@ -34,6 +34,7 @@ export class Mind {
   route: [number, number][] = []; run = false; arrived = false; brave = false;
   goal: Goal | null = null; task: Task | null = null; private wake = 0; steps: string[] = []; log: Decision[] = []; lastGoals: [string, number][] = [];
   cool = new Map<string, number>(); own = new Map<number, Item & { in: number }>(); searched = false; missed = new Map<number, number>();
+  /** Since when they have been behind doors that do not open for them. */ shutIn = 0; triedDoor = 0;
   stress = 10; bored = 0; pride = 50; anger = 0; lonely = 0; rested = 0; appetite = 0; thirst = 0;
   /** Which part of the last plan went wrong. */
   fell = ''; toast = ''; toastAt = -99; saying: { text: string; ch: string; at: number; act: string; ph?: Phrase } | null = null; spoke = -99; heardAt: number[] = []; first: boolean;
