@@ -1,7 +1,7 @@
 // Alien artifacts. Each is a chain of nodes: do the right things to it together and one more node
 // opens, with an effect of its own and research points to extract. Shape, timing and points are SS14's.
 import { clearLine } from './actions.ts';
-import { blink, chill, hurl, spawnAnomaly, zap } from './anomaly.ts';
+import { MILD, blink, chill, hurl, spawnAnomaly, zap } from './anomaly.ts';
 import { explode, pulse as emp } from './blast.ts';
 import { PROTOS } from './content.ts';
 import { drop, hurtTile } from './combat.ts';
@@ -117,5 +117,5 @@ function effect(w: World, e: Ent, kind: string) {
 /** What the science wing has to work with on the first day: one anomaly in the lab and one artifact on the pad. */
 export function stockScience(w: World) {
   const pads = [...w.machines].map((i) => w.get(i)!).filter((e) => e?.p === 'MachineArtifactAnalyzer'); if (pads[0]) spawnArtifact(w, pads[0].x, pads[0].y);
-  const ape = [...w.machines].map((i) => w.get(i)!).filter((e) => e?.p === 'MachineAPE'); if (ape[0]) { const o = ape[1] ?? ape[0], x = Math.floor((ape[0].x + o.x) / 2), y = Math.floor((ape[0].y + o.y) / 2); for (const [dx, dy] of [[0, 0], [1, 0], [0, 1], [-1, 0], [0, -1]]) if (w.floorAt(x + dx, y + dy) && !w.blocked(x + dx, y + dy)) { spawnAnomaly(w, x + dx + 0.5, y + dy + 0.5); break; } }
+  const ape = [...w.machines].map((i) => w.get(i)!).filter((e) => e?.p === 'MachineAPE'); if (ape[0]) { const o = ape[1] ?? ape[0], x = Math.floor((ape[0].x + o.x) / 2), y = Math.floor((ape[0].y + o.y) / 2); for (const [dx, dy] of [[0, 0], [1, 0], [0, 1], [-1, 0], [0, -1]]) if (w.floorAt(x + dx, y + dy) && !w.blocked(x + dx, y + dy)) { spawnAnomaly(w, x + dx + 0.5, y + dy + 0.5, w.rng.pick(MILD)); break; } }
 }

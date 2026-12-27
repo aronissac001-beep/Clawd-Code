@@ -14,7 +14,7 @@ export interface Fixture { p: string; x: number; y: number; k: number; area: str
 export class Plan {
   map: StationMap; w: number; h: number;
   base: Uint8Array; // 0 no way through, 1 floor, 3 door
-  kind: Uint8Array; readers = new Map<number, string[][]>(); shutters = new Set<number>(); /** Doors that open without a card from inside. */ latches = new Set<number>();
+  kind: Uint8Array; readers = new Map<number, string[][]>(); shutters = new Set<number>(); /** Doors that open without a card from inside. */ latches = new Map<number, number>();
   fixtures: Fixture[] = []; private byP = new Map<string, Fixture[]>(); tiles = new Map<string, number[]>();
   /** Doors held open while the shuttle is in, and how often this has been redrawn. */ gates = new Set<number>(); moved = new Set<number>(); ver = 0;
   constructor(m: StationMap) { this.map = m; this.w = m.w; this.h = m.h; this.kind = this.base = new Uint8Array(0); this.redraw(false); }
@@ -26,7 +26,7 @@ export class Plan {
     this.base = Uint8Array.from(m.floor, (f, k) => (f && !this.kind[k] ? 1 : 0));
     for (const e of m.entities) {
       const d = PROTOS[e.p], from = e.y * m.w + e.x, k = from + (ship.get(from) ?? 0); if (!d || d.item) continue;
-      if (d.door) { this.base[k] = 3; if (d.door.firelock) this.shutters.add(k); else if (d.reader?.length) { this.readers.set(k, d.reader); const by = [k + 1, k - 1, k + this.w, k - this.w].map((q) => m.areas[m.area[q] - 1]?.id ?? ''); if (by.includes(rules.latch.out) && by.some((a) => rules.latch.inside.includes(a))) this.latches.add(k); } continue; }
+      if (d.door) { this.base[k] = 3; if (d.door.firelock) this.shutters.add(k); else if (d.reader?.length) { this.readers.set(k, d.reader); const by = [k + 1, k - 1, k + this.w, k - this.w].map((q) => m.areas[m.area[q] - 1]?.id ?? ''); rules.latch.forEach((l, i) => { if (by.some((a) => l.out.includes(a)) && by.some((a) => l.inside.includes(a))) this.latches.set(k, i); }); } continue; }
       if (isSolid(d) && !/Crate/.test(e.p)) this.base[k] = 0;
       const f = { p: e.p, x: (k % m.w) + 0.5, y: Math.floor(k / m.w) + 0.5, k, area: '' }; f.area = this.areaNear(k); this.fixtures.push(f); this.byP.set(e.p, [...(this.byP.get(e.p) ?? []), f]);
     }
@@ -80,7 +80,7 @@ export class Way {
   private over = new Map<number, { c: number; until: number }>();
   /** Has a way through locked doors, and means to use it. */ burgle = false;
   /** Locks they have broken themselves, which stay broken. */ broken = new Set<number>();
-  /** Standing where the way out opens without a card. */ inside = false;
+  /** Standing where the way out opens without a card. */ inside = -1;
   thin = new Set<number>(); // rooms with too little air to breathe, but enough to cross in a mask
   hot = new Set<number>(); // rooms known to be burning or airless: go round if there is another way
   hazard = new Map<number, number>(); // tile -> until when to keep away
@@ -94,7 +94,7 @@ export class Way {
   /** Is there a way into this room their card would open? */
   enters(area: string) { const W = this.plan.w, doors = new Set<number>(); for (const t of this.plan.tiles.get(area) ?? []) for (const k of [t, t + 1, t - 1, t + W, t - W]) if (this.plan.base[k] === 3 && !this.plan.shutters.has(k)) doors.add(k); return !doors.size || [...doors].some((k) => this.opens(k)); }
   private ver = 0;
-  opens(k: number) { if (this.ver !== this.plan.ver) { this.ver = this.plan.ver; this.mine.clear(); for (const c of this.plan.moved) this.over.delete(c); } if (this.plan.gates.has(k) || this.broken.has(k) || (this.inside && this.plan.latches.has(k))) return true; let ok = this.mine.get(k); if (ok === undefined) { const r = this.plan.readers.get(k); this.mine.set(k, (ok = !r || r.some((s) => s.every((a) => this.access.has(a))))); } return ok; }
+  opens(k: number) { if (this.ver !== this.plan.ver) { this.ver = this.plan.ver; this.mine.clear(); for (const c of this.plan.moved) this.over.delete(c); } if (this.plan.gates.has(k) || this.broken.has(k) || (this.inside >= 0 && this.plan.latches.get(k) === this.inside)) return true; let ok = this.mine.get(k); if (ok === undefined) { const r = this.plan.readers.get(k); this.mine.set(k, (ok = !r || r.some((s) => s.every((a) => this.access.has(a))))); } return ok; }
   cost(k: number, now: number): number {
     const o = this.over.get(k); if (o) { if (now < o.until) return o.c; this.over.delete(k); }
     const b = this.plan.base[k]; return b === 3 && !this.opens(k) ? (this.burgle ? 9 : 0) : b;

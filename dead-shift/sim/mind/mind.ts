@@ -108,7 +108,7 @@ export class Mind {
   private keys: string[];
   look(): Percepts {
     if (this.body.access !== this.keys) { this.keys = this.body.access; this.way.regrant(this.keys); }
-    const p = this.body.sense(), m = this.mem, [x, y] = [this.f.x, this.f.y]; this.lit = p.lit; const at = this.plan.areaAt(x, y) || this.area; this.way.inside = rules.latch.inside.includes(at) && !this.f.cuffed; if (at !== this.area && !/^hall|^maint/.test(this.area)) this.came = this.area; this.area = at;
+    const p = this.body.sense(), m = this.mem, [x, y] = [this.f.x, this.f.y]; this.lit = p.lit; const at = this.plan.areaAt(x, y) || this.area; this.way.inside = this.f.cuffed ? -1 : rules.latch.findIndex((l) => l.inside.includes(at)); if (at !== this.area && !/^hall|^maint/.test(this.area)) this.came = this.area; this.area = at;
     this.here = p.people; if (this.nature.has('faceblind')) for (const q of this.here) if (!q.job) q.name = 'Someone';
     for (const q of p.people) {
       const area = this.plan.areaAt(q.x, q.y); eye(this, q, area); const doing = q.dead ? 'dead' : q.out ? 'out cold' : q.down ? 'on the floor' : q.holds[0] ? `holding ${PROTOS[q.holds[0]]?.name ?? 'something'}` : q.seated ? 'sitting' : 'walking about';

@@ -70,3 +70,7 @@
 | News goes to PDAs and the crew learn from it, true or not | A newspaper nobody believes is not a weapon |
 | Tunes are three short pieces of ours | SS14 plays MIDI files from the player's device |
 | An action that fails inside never ends the shift, and a test throws thousands of random ones at it | A bot laying a floor tile that had just been taken from its hand stopped a whole shift in testing |
+| The anomaly lab opens with one of the milder kinds, two particle handcannons and a scanner | Fire and ice ones wrecked the wing before the scientists had finished reading them |
+| Engineering starts with more steel, rods and glass than it did | The crew ran out half way through a shift and stopped closing holes |
+| Medbay and surgery doors open from inside without a card, like the way out of the brig | Patients were healed and then locked in until the shuttle left |
+| Once the shuttle has been at the dock for a minute and a half, bots drop their chores and board | People wandered off it to sweep up and missed it |

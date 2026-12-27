@@ -603,6 +603,7 @@ export function describe(w: World, a: Ent, t: Ent): string {
   if (t.soln && t.def.food) { const f = volume(t.soln) / t.def.soln!.max; lines.push(!t.def.food.keep ? (f < 0.95 ? 'Some of it has been eaten.' : '') : f < 0.01 ? 'It is empty.' : `It is ${f > 0.95 ? 'full' : f > 0.6 ? 'more than half full' : f > 0.35 ? 'about half full' : 'nearly empty'}.`); }
   if (t.soln && (isCup(t) || t.def.needle || t.def.pill) && volume(t.soln) && known(a, w)) lines.push(`Goggles: ${listOf(t.soln).map((q) => `${q[3]}u ${q[1]}`).join(', ')}.`);
   if (t.p === 'Puddle') lines.push(`It looks ${/^#[6-9a-f].0?[0-3]/.test(tintOf(t.soln!)) && t.soln!.Blood ? 'like blood' : 'wet'}.`);
+  if (/^WeaponPistolCHIMP/.test(t.p)) lines.push(`Set to ${t.particle || 'Delta'} particles.`);
   if (t.broken) lines.push('It is broken.');
   if (t.powered === false && t.def.power) lines.push('It has no power.');
   if (t.loom?.open) lines.push('Its wiring panel is open.'); if (/Frame$|^AirlockAssembly$/.test(t.p)) lines.push(nextFor(w, t)); if (t.def.board) lines.push(`Goes in a ${t.def.board.screen ? 'computer' : 'machine'} frame.`);

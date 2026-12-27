@@ -1,7 +1,7 @@
 // Science and salvage: reading anomalies, coaxing artifacts, spending the points, and digging up what
 // the fabricators eat. Everything is done on the same screens a player reads.
 import { blocked, canMake, costOf, RECIPES, TECHS } from '../recipes.ts';
-import { duty } from './jobs.ts';
+import { duty, taken } from './jobs.ts';
 import type { Offer } from './jobs.ts';
 import { lately } from './freight.ts';
 import type { Mind } from './mind.ts';
@@ -14,11 +14,15 @@ const note = (m: Mind, what: string, s = '', v = 0) => m.mem.note('machine', { w
 const known = (m: Mind, what: string) => m.mem.has('machine', '', what, 0), age = (m: Mind, what: string) => { const f = known(m, what); return f ? m.now - f.t : 9999; };
 
 export function scientist(m: Mind, add: Offer) {
-  const boss = m.body.job === 'ResearchDirector', pts = known(m, 'points'), an = m.mem.all(ANOMALY)[0], read = an && known(m, `anomaly:${an.id}`), news = m.mem.of('event', 10).find((f) => f.what === 'anomaly' && !!f.area);
+  const boss = m.body.job === 'ResearchDirector', pts = known(m, 'points'), news = m.mem.of('event', 15).find((f) => f.what === 'anomaly' && !!f.area);
   if (age(m, 'points') > (boss ? 110 : 200)) add({ id: 'research', name: 'Spend the research points', score: boss ? 57 : 48, why: 'points are no use in the server', cites: [duty(m), pts], run: (m) => part(m, 'Spend the points', research(m)), cool: 90 });
-  if (an && (!read || m.now - read.t > 100)) add({ id: `scan:${an.id}`, name: 'Read the anomaly', score: 60 + (read?.s === 'growing' ? 10 : 0), why: read?.s === 'growing' ? 'it was growing the last time' : 'nobody knows what it is doing', cites: [duty(m), read], run: (m) => part(m, 'Read the anomaly', scan(m, an)), cool: 45 });
-  if (!an && news && m.can('hunt')) add({ id: 'hunt', name: `Look for the anomaly in ${m.where(news.area)}`, score: 58, why: 'it will not study itself', cites: [news], run: (m) => part(m, 'Look for the anomaly', (function* (): Task { const [x, y] = m.plan.middle(news.area); yield* go(m, x, y, 2); m.look(); m.mem.drop(news); return m.mem.all(ANOMALY).length > 0; })()), cool: 60 });
-  if (an && read && m.now - read.t < 90 && (read.s === 'growing' || read.v > 70 || (read.s === 'decaying' && read.v < 70)) && m.can('steer')) add({ id: 'steer', name: read.s === 'decaying' ? 'Keep the anomaly going' : 'Calm the anomaly', score: 72 + (read.v > 70 ? 10 : 0), why: read.s === 'decaying' ? 'it is fading, and so are our points' : `it is at ${read.v}% and rising`, cites: [read], run: (m) => part(m, 'Work the emitter', steer(m, an, read.s === 'decaying' ? 1 : 2)), cool: 20 });
+  // Every one they know of, the lab's and any that turned up where people live. Those come first: nothing out there is watching them.
+  for (const an of m.mem.all(ANOMALY).slice(0, 4)) {
+    const read = known(m, `anomaly:${an.id}`), loose = !m.plan.find(/^MachineAPE/).some((f) => Math.hypot(f.x - an.x, f.y - an.y) < 11), fresh = !!read && m.now - read.t < (loose ? 150 : 90), tame = loose ? read?.s !== 'decaying' : read?.s === 'growing' || (read?.v ?? 0) > 70, keep = !loose && read?.s === 'decaying' && read.v < 70;
+    if (!read || m.now - read.t > 100) add({ id: `scan:${an.id}`, name: 'Read the anomaly', score: 60 + (read?.s === 'growing' ? 14 : 0) + (loose ? 16 : 0) - (taken(m, 'anomaly', m.placeOf(an.x, an.y)) ? 14 : 0), why: loose ? 'it is loose where people live' : read?.s === 'growing' ? 'it was growing the last time' : 'nobody knows what it is doing', cites: [duty(m), read], run: (m) => part(m, 'Read the anomaly', scan(m, an, loose)), cool: 45 });
+    if (read && fresh && (tame || keep) && m.can(`steer:${an.id}`)) add({ id: `steer:${an.id}`, name: keep ? 'Keep the anomaly going' : loose ? 'Put an end to the anomaly' : 'Calm the anomaly', score: 74 + (read.v > 70 ? 14 : 0) + (loose ? 10 : 0), why: keep ? 'it is fading, and so are our points' : loose ? 'it has no business out here' : `it is at ${read.v}% and rising`, cites: [read], run: (m) => part(m, 'Work the emitter', steer(m, an, keep ? 1 : 2)), cool: 20 });
+  }
+  if (news && !m.mem.all(ANOMALY).some((q) => m.placeOf(q.x, q.y) === news.area) && m.can('hunt')) add({ id: 'hunt', name: `Look for the anomaly in ${m.where(news.area)}`, score: 76 - (taken(m, 'anomaly', news.area) ? 22 : 0), why: 'it will not study itself', cites: [news], run: (m) => part(m, 'Look for the anomaly', (function* (): Task { m.mem.note('claim', { who: m.body.name, what: 'anomaly', area: news.area, src: 'felt' }); const [x, y] = m.plan.middle(news.area); yield* go(m, x, y, 2); m.look(); if (m.area === news.area) m.mem.drop(news); return m.mem.all(ANOMALY).length > 0; })()), cool: 60 });
   if (m.mem.all(RELIC).length || age(m, 'relic') > 400) add({ id: 'relic', name: 'Work on the artifact', score: 47 + m.trait('curiosity') / 14, why: 'it hums if you do the right thing to it', cites: [duty(m)], run: (m) => part(m, 'Work on the artifact', relic(m)), cool: 40 });
   if (age(m, 'printed') > 260) add({ id: 'print', name: 'Print something useful', score: 44, why: 'the fabricator is bored', cites: [duty(m)], run: (m) => part(m, 'Print something', print(m)), cool: 200 });
 }
@@ -29,23 +33,24 @@ function* research(m: Mind): Task {
   note(m, 'points', sci.done.join(','), sci.pts); m.body.act({ t: 'close' }); if (n) { m.done.push({ act: 'research', t: m.now }); m.pride = Math.min(100, m.pride + 4); } return true;
 }
 /** Holds a scanner up to it, notes what it says, and hands the scan to an idle vessel. */
-function* scan(m: Mind, an: Known): Task {
+function* scan(m: Mind, an: Known, loose = false): Task {
+  m.mem.note('claim', { who: m.body.name, what: 'anomaly', area: m.placeOf(an.x, an.y), src: 'felt' });
   const tool = yield* fetch(m, /^AnomalyScanner/, 'an anomaly scanner'); if (!tool) return false; let q = m.mem.things.get(an.id) ?? an; if (!(yield* go(m, q.x, q.y, 1.3))) return false; m.look(); q = m.mem.things.get(an.id) ?? q; if (dist(m, q.x, q.y) > 1.6) { m.mem.lose(an.id); return false; }
   if (!(yield* hold(m, tool.id))) return false; if (!m.body.act({ t: 'tap', id: an.id })) return false; yield* busy(m); yield 4; const p = m.body.panel(); if (p?.kind !== 'anomaly') return false;
   // What the scanner will not say has to be guessed from what it does.
-  const mood = p.mood || (p.pts > 45 ? 'growing' : 'stable'); note(m, `anomaly:${an.id}`, mood, p.sev < 0 ? Math.min(90, p.pts) : p.sev); note(m, 'parts', (p.parts as string[]).join(',')); m.body.act({ t: 'close' });
+  const mood = p.mood || (p.pts > 45 ? 'growing' : 'stable'); note(m, `anomaly:${an.id}`, mood, p.sev < 0 ? Math.min(90, p.pts) : p.sev); note(m, `parts:${an.id}`, (p.parts as string[]).join(',')); m.body.act({ t: 'close' });
   if (p.boom) { m.tell(['sci.boom'], { where: m.where(m.area) }, { ch: 'Common', quick: true }); return true; } if (mood === 'growing' && m.quiet(90)) m.tell(['sci.growing'], {}, { ch: m.dept });
-  if (!p.linked) for (const f of m.plan.find(/^MachineAnomalyVessel/).slice(0, 3)) { const id = yield* reach(m, /^MachineAnomalyVessel/, f); if (!id || !(yield* hold(m, tool.id))) break; if (m.body.act({ t: 'tap', id })) { m.tell(['sci.vessel'], {}, { ch: m.dept }); m.done.push({ act: 'vessel', t: m.now }); break; } yield 6; }
+  if (!p.linked && !loose) for (const f of m.plan.find(/^MachineAnomalyVessel/).slice(0, 3)) { const id = yield* reach(m, /^MachineAnomalyVessel/, f); if (!id || !(yield* hold(m, tool.id))) break; if (m.body.act({ t: 'tap', id })) { m.tell(['sci.vessel'], {}, { ch: m.dept }); m.done.push({ act: 'vessel', t: m.now }); break; } yield 6; }
   yield* stowAll(m); return true;
 }
 /** Points the emitter at it with the particle that does what is wanted, and stops before it does too much. */
 function* steer(m: Mind, an: Known, which: number): Task {
-  const parts = known(m, 'parts')?.s?.split(',') ?? []; if (parts.length < 4) return false; const slip = m.trait('competence') < 28 && m.dice(0.15), part = parts[slip ? 0 : which], q = m.mem.things.get(an.id) ?? an;
+  const parts = known(m, `parts:${an.id}`)?.s?.split(',') ?? []; if (parts.length < 4) return false; const slip = m.trait('competence') < 28 && m.dice(0.15), part = parts[slip ? 0 : which], q = m.mem.things.get(an.id) ?? an;
   const near = m.plan.find(/^MachineAPE/).filter((f) => Math.hypot(f.x - q.x, f.y - q.y) < 11)[0]; if (!near) { // out of the emitter's reach: the handheld one, if there is one
-    const gun = has(m, /^WeaponPistolCHIMP/) || lying(m, /^WeaponPistolCHIMP/).length ? yield* fetch(m, /^WeaponPistolCHIMP/, 'the handcannon') : null; if (!gun) { m.rest('steer', 200); return false; } if (!(yield* go(m, q.x, q.y, 4)) || !(yield* hold(m, gun.id))) return false;
-    for (let i = 0; i < 4; i++) { if (m.body.examine(gun.id).includes(part)) break; m.body.act({ t: 'use' }); yield 10; } for (let i = 0; i < 4; i++) { m.look(); const c = m.mem.things.get(an.id) ?? q; m.body.act({ t: 'hit', id: an.id, x: c.x, y: c.y }); yield 16; } yield* stowAll(m); const f = known(m, `anomaly:${an.id}`); if (f) m.mem.drop(f); return true; }
+    const gun = yield* fetch(m, /^WeaponPistolCHIMP/, 'the handcannon'); if (!gun) { m.rest(`steer:${an.id}`, 120); return false; } if (!(yield* go(m, q.x, q.y, 4)) || !(yield* hold(m, gun.id))) return false;
+    for (let i = 0; i < 4; i++) { if (m.body.examine(gun.id).includes(`Set to ${part}`)) break; m.body.act({ t: 'use' }); yield 10; } for (let i = 0; i < 5; i++) { m.look(); const c = m.mem.things.get(an.id) ?? q; m.body.act({ t: 'hit', id: an.id, x: c.x, y: c.y }); yield 16; } if (/battery is flat/.test(m.toast ?? '')) { m.missed.set(gun.id, m.now); m.f = m.body.feel(); m.body.act({ t: 'move', id: gun.id, to: { k: 'floor', x: m.f.x, y: m.f.y } }); yield 4; } yield* stowAll(m); m.done.push({ act: 'steer', t: m.now }); const f = known(m, `anomaly:${an.id}`); if (f) m.mem.drop(f); return true; }
   yield* free(m); const id = yield* reach(m, /^MachineAPE/, near); if (!id) return false; m.body.act({ t: 'tap', id }); yield 10; const p = m.body.panel(); if (p?.kind !== 'ape' || !p.power) return false; if (p.on) { m.body.act({ t: 'set', id, do: 'fire', v: 1 }); yield 6; }
-  if (!p.target) { m.rest('steer', 120); m.body.act({ t: 'close' }); return false; } m.body.act({ t: 'set', id, do: part, v: 1 }); yield 8; m.body.act({ t: 'set', id, do: 'fire', v: 1 }); yield* pause(m, which === 2 ? 4 : 7); m.body.act({ t: 'set', id, do: 'fire', v: 1 }); yield 5; m.body.act({ t: 'close' });
+  if (!p.target) { m.rest(`steer:${an.id}`, 120); m.body.act({ t: 'close' }); return false; } m.body.act({ t: 'set', id, do: part, v: 1 }); yield 8; m.body.act({ t: 'set', id, do: 'fire', v: 1 }); yield* pause(m, which === 2 ? 2 : 6); m.body.act({ t: 'set', id, do: 'fire', v: 1 }); yield 5; m.body.act({ t: 'close' });
   const f = known(m, `anomaly:${an.id}`); if (f) m.mem.drop(f); m.done.push({ act: 'steer', t: m.now }); return true;
 }
 

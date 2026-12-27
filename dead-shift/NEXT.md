@@ -17,7 +17,9 @@ Hosting must stay free: keep the server inside a tenth of a processor and 512 MB
 3. Creatures: vermin, carp, whatever lives on salvage wrecks.
 
 ## Known weak spots in the round
-- Traitor success is being measured again after a hull repair fix.
+- Traitors finished every objective in 9 of 24 cases (37.5%) over bot-only shifts with seeds 41 to 52. The target is 30 to 55%.
+- In those twelve shifts 59 of about 290 crew died. Seeds 48, 50 and 51 lost 8, 9 and 13; most of the rest lost six or fewer. 12 anomalies went off and the crystal exploded twice.
+- On seed 48 ten people missed the shuttle, most of them because the dock lost its air while they waited.
 - `tests/e2e/run.mjs` fails now and then, at a different step each time. Cause not found; it may be the test or a lost tap.
 - Clowns are still slipped on a great deal.
 - Measure with `LOUD=1 node tests/round.ts 1 <seed> classic 140`; see every role on screen with `tests/e2e/stage.ts`; look for crashes with `node tests/fuzz.ts <seed> <steps>`.

@@ -11,6 +11,7 @@ import { PROTOS } from '../content.ts';
 import type { Goal, Mind } from './mind.ts';
 import type { Fact } from './memory.ts';
 import { T } from './types.ts';
+import { wallKindOf } from '../map.ts';
 import { away, active, beat, breathe, busy, deptOf, dist, fetch, find, free, go, goTo, has, hold, lying, mendTile, part, pause, pick, place, reach, seat, seeing, sit, stow, stowAll, fireproof, suitUp } from './tasks.ts';
 import type { Task } from './tasks.ts';
 
@@ -91,7 +92,7 @@ function engineer(m: Mind, add: Offer, atmos: boolean) {
   if (empty[0] && !m.mem.of('breach', 25).some((f) => m.damage(f.area).length || f.src !== 'saw')) { const f = empty[0]; add({ id: 'leakhunt', name: `Find the hole near ${m.where(f.area)}`, score: 68 + m.trait('bravery') / 6 - crowded(m, 'breach', f.area) - (m.f.hp >= 2 ? 30 : 0), why: 'the air is going somewhere', cites: [f], run: (m) => part(m, 'Find the hole', leakhunt(m, f.area)), cool: 20 }); }
   const lost = m.mem.of('noair', 30).filter((f) => f.area && !/^(crystal|solar)$/.test(f.area) && !m.damage(f.area).length && m.mem.has('machine', '', `air:${f.area}`)?.s !== 'thin' && m.plan.find(/^AirAlarm/).some((a) => m.placeOf(a.x, a.y) === f.area)); for (const f of lost.slice(0, 3)) add({ id: `air:${f.area}`, name: `See to the air in ${m.where(f.area)}`, score: (atmos ? 76 : 58) - dist(m, f.x || m.f.x, f.y || m.f.y) / 12, why: 'somebody could not breathe there', cites: [f], run: (m) => part(m, 'Put the air right', airfix(m, f.area)), cool: 45 });
   if (atmos && m.can('airround')) { const r = m.mem.of('machine', 1).filter((f) => /^air:/.test(f.what)); add({ id: 'airround', name: 'Check the air alarms', score: 46 - (r[0] && m.now - r[0].t < 120 ? 12 : 0), why: 'the air is their job', cites: [duty(m)], run: (m) => part(m, 'Air alarm rounds', airround(m)), cool: 60 }); }
-  if (!has(m, /^SheetSteel/) && m.can('stock')) add({ id: 'stock', name: 'Pick up materials', score: 38, why: 'they carry nothing to mend with', cites: [duty(m)], run: (m) => part(m, 'Pick up materials', stock(m, [/^SheetSteel/, /^PartRodMetal/, /^SheetGlass/])), cool: 400 });
+  if (!(has(m, /^SheetSteel/) && has(m, /^PartRodMetal/) && has(m, /^SheetGlass/)) && m.can('stock')) add({ id: 'stock', name: 'Pick up materials', score: 38, why: 'they carry nothing to mend with', cites: [duty(m)], run: (m) => part(m, 'Pick up materials', stock(m, [/^SheetSteel/, /^PartRodMetal/, /^SheetGlass/])), cool: 400 });
 }
 function* stock(m: Mind, list: RegExp[]): Task { let n = 0; for (const re of list) { if (has(m, re)) { n++; continue; } const i = yield* fetch(m, re, PROTOS[Object.keys(PROTOS).find((p) => re.test(p))!]?.name ?? 'supplies'); if (i) { n++; yield* stow(m); } } return n > 0; }
 /** Fuel, flow and switch: the whole start-up, or as much of it as is still needed. */
@@ -110,8 +111,11 @@ export function* engine(m: Mind): Task {
   const s = yield* reach(m, /^SMES/); if (s) { m.body.act({ t: 'tap', id: s }); yield 8; const q = m.body.panel(); if (q?.kind === 'smes') { m.mem.note('machine', { what: 'smes', s: q.in && q.out ? 'on' : 'off', src: 'saw', v: q.pct }); if (!q.in) m.body.act({ t: 'set', id: s, do: 'in' }); if (!q.out) m.body.act({ t: 'set', id: s, do: 'out' }); } m.body.act({ t: 'close' }); }
   return true;
 }
+/** What to bring: what the holes they have seen call for, or steel when they have only heard of one. The rest can wait until it is needed. */
+const needs = (m: Mind, area: string): RegExp[] => { const map = m.plan.map, out = new Set<RegExp>(); for (const k of m.damage(area)) { const t = m.mem.tiles.get(k); if (map.floor[k] && !t?.floor) out.add(RODS); else if (wallKindOf(map.walls[map.wall[k] - 1]) === 2) out.add(GLASS); else out.add(STEEL); } return out.size ? [...out] : [STEEL]; };
+const STEEL = /^SheetSteel/, RODS = /^PartRodMetal/, GLASS = /^SheetGlass/;
 function* breach(m: Mind, f: Fact): Task {
-  claim(m, 'breach', f.area); yield* stock(m, [/^SheetSteel/, /^PartRodMetal/, /^SheetGlass/]); const suited = yield* part(m, 'Suit up', suitUp(m)); if (!suited && m.trait('bravery') < 70 && !m.nature.has('hasty')) { m.tell(['order.scared'], {}, { ch: m.dept }); return false; }
+  claim(m, 'breach', f.area); yield* stock(m, needs(m, f.area)); const suited = yield* part(m, 'Suit up', suitUp(m)); if (!suited && m.trait('bravery') < 70 && !m.nature.has('hasty')) { m.tell(['order.scared'], {}, { ch: m.dept }); return false; }
   if (!m.f.alerts.includes('internals')) yield* breathe(m, true); if (m.air() < 1) return no(m, 'no air to breathe'); m.brave = true; try { const ok = yield* mendAll(m, f); if (ok) { m.tell(['fixed.breach'], { where: m.where(f.area) }, { ch: m.radio('Common'), quick: true }); m.pride += 10; for (const q of m.mem.of('noair', 1)) if (q.area === f.area) m.mem.drop(q); yield* airfix(m, f.area); } return ok; } finally { m.brave = false; }
 }
 function* mendAll(m: Mind, f: Fact): Task {

@@ -14,6 +14,8 @@ export const PARTICLES = ['Delta', 'Epsilon', 'Zeta', 'Sigma'] as const;
 /** What each particle does to it, in order: raises severity, upsets it, weakens it, does something odd. */
 export interface Anomaly { stab: number; sev: number; hp: number; parts: string[]; next: number; boom: number; vessel: Eid; hidden: number }
 const KINDS = ['AnomalyPyroclastic', 'AnomalyGravity', 'AnomalyElectricity', 'AnomalyBluespace', 'AnomalyIce', 'AnomalyRockIron'];
+/** The one waiting in the lab when the shift starts neither freezes nor cooks the room before anybody has found the scanner. */
+export const MILD = KINDS.filter((k) => !/Pyro|Ice/.test(k));
 const SLOW = /Rock/, clamp = (v: number) => Math.max(0, Math.min(1, v)), lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 export const CORE_LIFE = 600;
 
@@ -96,7 +98,7 @@ export function anomalyTick(w: World) {
     if (a.boom) { if (w.seconds >= a.boom) end(w, e, true); continue; } if (a.stab < 0.15) { a.hp -= 0.01; if (a.hp < 0) { end(w, e, false); continue; } }
     if (w.seconds >= a.next) { again(w, e); if (a.stab > 0.5) sever(w, e, (1 + (a.stab - 0.5) * 10) * 0.07); a.stab = clamp(a.stab + w.rng.range(-0.1, 0.15) * a.sev); w.sound('smoke', e.x, e.y, 1, 14); burst(w, e, false); }
     // What it does just by being there.
-    if (/Pyro/.test(e.p) && w.gas.open[k]) w.gas.temp[k] = Math.max(w.gas.temp[k], Math.min(420, w.gas.temp[k] + 25)); if (/Ice/.test(e.p)) chill(w, k, Math.max(200, w.gas.temp[k] - 25));
+    if (/Pyro/.test(e.p) && w.gas.open[k]) w.gas.temp[k] = Math.max(w.gas.temp[k], Math.min(420, w.gas.temp[k] + 25 * a.sev)); if (/Ice/.test(e.p)) chill(w, k, Math.max(200, w.gas.temp[k] - 25 * a.sev));
     if (/Electric/.test(e.p) && w.rng.chance(0.05 * a.stab)) for (const q of around(w, e, 7 * a.stab)) if (q.body && clearLine(w, e.x, e.y, q.x, q.y)) { w.sound('sparks', q.x, q.y, 0.8, 9); zap(w, q, 20 * a.sev, 8 * a.sev); }
     if (/Gravity/.test(e.p)) { for (const q of around(w, e, 4)) if (q.body) hurtBody(w, q, { Radiation: (3 * a.sev) / (1 + Math.hypot(q.x - e.x, q.y - e.y)) }); if (w.rng.chance(0.3)) { const x = e.x + w.rng.range(-1, 1) * lerp(0.1, 1, a.sev), y = e.y + w.rng.range(-1, 1) * lerp(0.1, 1, a.sev); if (!w.blocked(Math.floor(x), Math.floor(y)) && w.floor[w.at(Math.floor(x), Math.floor(y))]) w.moveTo(e, x, y); } }
   }

@@ -16,7 +16,12 @@ const HOT = /^(noair|breach|fire|heat)$/, SOCIAL = ['bar', 'hallN', 'hallS', 'li
 /** Rooms believed to be dangerous right now. */
 const bad = (m: Mind, a: string) => [...m.mem.facts.values()].some((f) => HOT.test(f.k) && f.area === a && m.mem.sure(f) > 30);
 
+/** The shuttle is at the dock. The last minute and a half, or once aboard, is no time for chores: get on, stay on, and keep breathing. */
 export function goals(m: Mind): Goal[] {
+  const all = wants(m), ship = m.mem.has('shuttle', '', '', 5), on = m.area === 'evacShuttle'; if (ship?.s !== 'docked' || m.body.kind === 'ai' || !(on || m.now - ship.t > 85)) return all;
+  return all.filter((g) => /^(aboard|evac|flee|tank|comply|escape|plot|avoid|fight)/.test(g.id) || (!on && /^(slip|bolt|run|carry|drag)/.test(g.id)));
+}
+function wants(m: Mind): Goal[] {
   const out: Goal[] = [], n = m.nature, t = n.trait, al = m.f.alerts, mem = m.mem;
   const add = (g: Omit<Goal, 'kind' | 'cites'> & { cites: (Fact | undefined)[]; kind?: string }) => {
     if (!m.can(g.id)) return; const kind = g.kind ?? 'duty', area = g.about ?? g.id.split(':')[1] ?? ''; let s = g.score;

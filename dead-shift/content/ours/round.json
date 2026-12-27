@@ -1,6 +1,10 @@
 {
  "comment": "Timers and choices of a round. Numbers from SS14's rules and settings; words are ours. Short Shift halves only what is under 'large'.",
- "latch": { "inside": ["secHall", "cellA", "cellB", "cellC"], "out": "secLobby" },
+ "latch": [
+  { "inside": ["secHall", "cellA", "cellB", "cellC"], "out": ["secLobby"] },
+  { "inside": ["medbay"], "out": ["medLobby", "hallN"] },
+  { "inside": ["surgery"], "out": ["medbay"] }
+ ],
  "large": {
   "traitorMin": 240,
   "traitorMax": 420,

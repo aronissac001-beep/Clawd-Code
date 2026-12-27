@@ -5,7 +5,7 @@ import { PROTOS, banned } from '../content.ts';
 import type { Goal, Mind } from './mind.ts';
 import type { Fact } from './memory.ts';
 import type { Event, SeenPerson } from './types.ts';
-import { active, busy, deptOf, find, free, go, goTo, has, hold, part, pause, pick, lying, makeRoom, reach, seeing, sit, stow, stowAll } from './tasks.ts';
+import { active, busy, deptOf, fetch, find, free, go, goTo, has, hold, part, pause, pick, lying, makeRoom, reach, seeing, sit, stow, stowAll } from './tasks.ts';
 import type { Task } from './tasks.ts';
 import { postOf } from './jobs.ts';
 
@@ -22,7 +22,7 @@ const no = (m: Mind, why: string) => { m.fell ||= why; return false; };
 export function aware(m: Mind, e: Event) {
   if (e.k === 'news' && /^crystal/.test(e.about)) { m.mem.note('machine', { what: 'crystal', s: e.about === 'crystalgo' ? 'going' : 'cracking', v: Number(/\d+/.exec(e.text)?.[0] ?? 0), src: 'heard', by: 'the speakers', sure: 100 }); if (e.about === 'crystalgo') m.mem.note('event', { what: 'the crystal coming apart', src: 'heard', by: 'the speakers' }); }
   else if (e.k === 'news' && e.about.startsWith('alert:')) { const s = e.about.slice(6); m.mem.note('machine', { what: 'alert', s, src: 'heard', by: 'the speakers', sure: 100 }); if (s === 'red') m.shock(14); else if (s === 'green') m.stress = Math.max(5, m.stress - 10); }
-  else if (e.k === 'news') { if (/^(called|docked|left|recalled)$/.test(e.about)) { const f = m.mem.note('shuttle', { what: 'shuttle', src: 'heard', by: 'the speakers', sure: 100 }); f.s = e.about; f.area = e.area || f.area; } else m.mem.note('event', { what: e.about, src: 'heard', by: 'the speakers' }); }
+  else if (e.k === 'news') { if (/^(called|docked|left|recalled)$/.test(e.about)) { const f = m.mem.note('shuttle', { what: 'shuttle', src: 'heard', by: 'the speakers', sure: 100 }); f.s = e.about; f.area = e.area || f.area; } else m.mem.note('event', { what: e.about, area: e.area, src: 'heard', by: 'the speakers' }); }
   else if (e.k === 'cell') { if (e.open) { m.way.broken.add(e.at); m.way.forget(e.at); } else m.way.broken.delete(e.at); }
   else if (e.k === 'orders') { m.orders = m.body.orders(); m.plotAt = m.now + m.r.range(20, 200); }
   else if (e.k === 'record') { const f = m.mem.note('wanted', { who: e.name, src: 'read', by: e.by }); f.s = e.status; f.what = e.why; if (/none|discharged|paroled|detained/.test(e.status)) m.cleared.set(e.name, m.now); }
@@ -67,7 +67,8 @@ function home(m: Mind, add: Add) {
 /** By the halls if they can; masked and through the bad air only when there is no other way and time is short. */
 function* board(m: Mind): Task {
   m.brave = false; if (yield* goTo(m, 'evacShuttle', true)) return true; if (sly(m) && (yield* slipOut(m)) && (yield* goTo(m, 'evacShuttle', true))) return true; const f = m.mem.has('shuttle', '', '', 1); if (!f || m.now - f.t < 45) { yield* pause(m, 3); return false; }
-  m.dress(); yield 20; m.brave = true; try { return yield* goTo(m, 'evacShuttle', true); } finally { m.brave = false; }
+  // No way through that is safe, so go through what is not, with air on and something to force the doors.
+  if (!has(m, /^(Crowbar|JawsOfLife)/)) yield* fetch(m, /^Crowbar/, 'a crowbar'); m.dress(); yield 20; m.brave = true; try { return yield* goTo(m, 'evacShuttle', true); } finally { m.brave = false; }
 }
 function* aboard(m: Mind): Task { if (m.f.alerts.some((a) => /breath|lowpress/.test(a)) && !m.f.alerts.includes('internals')) { m.dress(); yield 20; } if (!m.f.seat) yield* sit(m, /^evacShuttle$/); yield* pause(m, 25); return true; }
 

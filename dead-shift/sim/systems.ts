@@ -120,10 +120,10 @@ function across(w: World, d: Ent): Ent | undefined {
 }
 
 /** Cell doors open by themselves when the time is up. */
-/** The way out of the brig opens from inside without a card, or nobody would ever finish a sentence. */
+/** The ways out of the brig and medbay open from inside without a card, or nobody would ever finish a sentence, or get over being ill. */
 function latched(w: World, by: Ent, d: Ent) {
-  if (!by.body || by.body.cuffs) return false; const from = w.areaAt(by.x, by.y)?.id; if (!from || !LATCH.inside.includes(from)) return false;
-  const x = Math.floor(d.x), y = Math.floor(d.y); return DIRS.some(([a, b]) => w.areaAt(x + a, y + b)?.id === LATCH.out);
+  if (!by.body || by.body.cuffs) return false; const from = w.areaAt(by.x, by.y)?.id, ways = LATCH.filter((l) => !!from && l.inside.includes(from)); if (!ways.length) return false;
+  const x = Math.floor(d.x), y = Math.floor(d.y); return DIRS.some(([a, b]) => ways.some((l) => l.out.includes(w.areaAt(x + a, y + b)?.id ?? '')));
 }
 function cellTick(w: World) { for (const id of w.doors) { const d = w.get(id)!; if (!d.timer || w.seconds < d.timer.until) continue; d.timer = undefined; d.bolt = undefined; openDoor(w, d); d.bolt = 'open'; w.happenings.push({ k: 'cell', door: d.id, open: true }); w.sound('alert', d.x, d.y, 0.6, 9); w.touch(d); } }
 function doors(w: World) {
