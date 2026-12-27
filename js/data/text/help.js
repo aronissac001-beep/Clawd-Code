@@ -165,6 +165,11 @@ export const WHATSNEW_TEXT = Object.freeze({
     raid113: { title: 'Raids you can lead', how: 'The warning says who comes, when and on which level, with buttons to look and to attack. Make squads and pick their members by tapping, and post them where you want them.' },
     laws113: { title: 'Laws do what they say', how: 'Each law of the Council now has the effect its text names, and the sheet shows it in numbers before you propose it: work, mood, prices, settlers, goodwill.' },
     older113: { title: 'What older holds keep', how: 'Nothing you built is lost. Wooden floors now look like boards, the dead of a deep hold are buried at last, and with laws in force prices are a little better from the start.' },
+    // ---- v0.12.0: the new look and the ages, its own four-card set
+    look120: { title: 'A new look', how: 'Everything is drawn anew: ground, rock, walls, furniture, people, animals and menus, with softer light and calmer floors. Nothing has moved: every button is where it was.' },
+    ages120: { title: 'The screen follows your age', how: 'Timber, Forge, Crown, Steam, Electric: as your hold learns, its frames, colours, clock and food gauge change with it. Hold, Research shows your age and what brings the next.' },
+    lights120: { title: 'Pick the side of a wall light', how: 'Tap a wall, or the floor beside one. Where a light could hang on more than one side, each side lights up and you tap the one you want.' },
+    fixes120: { title: 'Frostbite heals, wheels need water', how: 'Limbs lost to frostbite come back with rest. New water wheels and watermills stand beside water, a fisher\'s hut near a shore, a quarry near rock. What you already built stays.' },
   }),
 });
 

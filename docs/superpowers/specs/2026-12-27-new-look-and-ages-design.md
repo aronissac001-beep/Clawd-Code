@@ -29,7 +29,8 @@ progress". They play on an iPhone, upright (390 x 664) and sideways (844 x 335).
   (Steam engines, or 4 of the era Works), Electric (Electricity). The highest that applies counts. The age changes the
   colours, frames, day dial and food gauge. A new age is told once, without a pause.
 - **It replaces the old look everywhere**, in one update, with no switch: map, people, furniture, menus, title screen.
-- Saves and rules stay as they are.
+- Saves and rules stay as they are. Later the same day the owner asked for three rule changes to go in with it: a wall
+  light asks which side when more than one fits; frostbitten limbs heal; what works by water stands beside water.
 
 ## Must not happen
 
