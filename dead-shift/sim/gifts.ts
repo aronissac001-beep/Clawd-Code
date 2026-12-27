@@ -1,6 +1,7 @@
 // What some people can do that nobody else can: spells, a suit full of tricks, a body that is not
 // really a person's. Every gift goes through `use`, which checks that they have it, that it is
 // ready and paid for, and that it can reach. Numbers are SS14's, in content/ours/visitors.json.
+import { implantTick, planted, trigger } from './implants.ts';
 import { isRite, rite } from './rites.ts';
 import { scheme } from './rogue.ts';
 import xeno from '../content/ours/xeno.json' with { type: 'json' };
@@ -30,7 +31,7 @@ export const GIFTS = data.gifts as unknown as Record<string, Def>;
 const N = data.ninja, L = data.ling;
 
 export function endow(w: World, e: Ent, kind: string, has: string[] = [], juice = 0, gain = 0): Gifts {
-  const g: Gifts = { kind, has: [...has], ready: {}, level: Object.fromEntries(has.map((h) => [h, 1])), on: {}, juice, most: juice, gain, own: 0, forms: [], stasis: 0 }; e.body!.gifts = g; w.gifted.add(e.id); return g;
+  const old = e.body!.gifts?.has.filter(planted) ?? []; has = [...has, ...old.filter((h) => !has.includes(h))]; const g: Gifts = { kind, has: [...has], ready: {}, level: Object.fromEntries(has.map((h) => [h, 1])), on: {}, juice, most: juice, gain, own: 0, forms: [], stasis: 0 }; e.body!.gifts = g; w.gifted.add(e.id); return g;
 }
 export function teach(e: Ent, id: string) { const g = e.body!.gifts!; if (!g.has.includes(id)) g.has.push(id); g.level[id] = (g.level[id] ?? 0) + 1; }
 const by = <T>(l: T | T[] | undefined, n: number): T => (Array.isArray(l) ? l[Math.min(l.length, Math.max(1, n)) - 1] : l) as T;
@@ -52,6 +53,7 @@ export function use(w: World, a: Ent, id: string, x = NaN, y = NaN): boolean {
   if ((g.ready[key] ?? 0) > w.tick) return no(`Not yet. ${Math.ceil((g.ready[key] - w.tick) / TICK_RATE)} seconds.`);
   if (g.kind === 'ninja' && !suited(w, a)) return no('That is the suit\'s doing, and you are not wearing it.');
   if (g.kind === 'ninja' && b.cuffs) return no('Your hands are cuffed.');
+  if (planted(key)) { if (b.cuffs && key === 'scramble') return no('Not with your hands cuffed.'); if (!trigger(w, a, g, key, no)) return false; g.ready[key] = w.ticks(by(D.cool, 1)); return true; }
   if (isRite(key)) { if (!rite(w, a, key, D, x, y, no)) return false; g.ready[key] = w.ticks(by(D.cool, 1)); return true; }
   if (g.kind === 'rogue') { if (!scheme(w, a, g, key, D, x, y, no)) return false; g.ready[key] = w.ticks(by(D.cool, 1)); w.log(a.id, `used ${D.name.toLowerCase()}`); return true; }
   if (D.robe && !robed(w, a)) return no('It does not work without the robe and the hat.');
@@ -167,6 +169,7 @@ export function uncover(w: World, e: Ent) { const b = e.body; if (!b?.cloak) ret
 export function hides(w: World, a: { x: number; y: number }, t: Ent): boolean { const b = t.body!; return !!(b.phase && b.phase > w.tick) || (!!b.cloak && Math.hypot(t.x - a.x, t.y - a.y) > 2.2); }
 
 export function giftTick(w: World) {
+  if (w.wired.size && w.tick % TICK_RATE === 5) implantTick(w);
   for (const [id, at] of w.fleeting) if (w.tick >= at) { w.fleeting.delete(id); const e = w.get(id); if (e) { w.remove(e); w.refreshSolid(e); } }
   for (const id of w.gifted) {
     const e = w.get(id), g = e?.body?.gifts; if (!e || !g) { w.gifted.delete(id); continue; } const b = e.body!, l = b.life;

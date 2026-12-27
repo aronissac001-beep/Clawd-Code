@@ -17,7 +17,7 @@ import type { MoveInput } from './move.ts';
 import { DIRS, dirOf } from './map.ts';
 import { DOOR } from './world.ts';
 import type { Ent, World } from './world.ts';
-import { IS_DEAD, carryOn, die, limp, live, stopDoing } from './life.ts';
+import { hurtBody, IS_DEAD, carryOn, die, limp, live, stopDoing } from './life.ts';
 import { firelocks, pipeTick, powerTick } from './power.ts';
 import { shotTick } from './combat.ts';
 import { PRECIOUS, fuseTick, goOff } from './blast.ts';
@@ -155,6 +155,7 @@ function thrown(w: World) {
     const door = w.doorAt(tx, ty);
     if (!w.inside(tx, ty) || w.wallAt(tx, ty) || (door && door.door!.state !== DOOR.open && door.door!.state !== DOOR.opening)) { land(w, e); continue; }
     w.moveTo(e, nx, ny);
+    if (e.def.thrown) { const hit = [...w.near(nx, ny, 0.55)].find((t) => t.body && t.id !== f.by && !t.body.inside && !t.body.eye && t.body.beast !== 'revenant' && t.body.beast !== 'blob' && t.body.life.state !== IS_DEAD && Math.hypot(t.x - nx, t.y - ny) < 0.5); if (hit) { const by = w.get(f.by ?? 0); hurtBody(w, hit, e.def.thrown, { by }); w.sound('slash', hit.x, hit.y, 0.8, 9); if (by) w.log(by.id, `hit ${hit.body!.name} with a thrown ${e.def.name}`); land(w, e); continue; } }
     if (--f.left <= 0) land(w, e);
   }
 }

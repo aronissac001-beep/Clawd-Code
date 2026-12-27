@@ -1,6 +1,6 @@
 // What to do next. Everything somebody could do is given a score from their needs, duty, orders,
 // friends, grudges and fears, weighed by who they are. Each points at the memories behind it.
-import { prune } from './growth.ts';
+import { prune, unplug } from './growth.ts';
 import { mate } from './sides.ts';
 import { chant, scour } from './rites.ts';
 import { barter, swag } from './pirates.ts';
@@ -54,7 +54,7 @@ function wants(m: Mind): Goal[] {
   const starving = al.includes('starving'), peckish = al.includes('peckish') || starving, parched = al.includes('parched'), thirsty = al.includes('thirsty') || parched;
   if (peckish || m.now > m.appetite) add({ id: 'eat', name: 'Get something to eat', score: starving ? 86 : peckish ? 64 : 47, why: starving ? 'starving' : 'hungry', cites: [need('hungry')], kind: 'eat', run: (m) => part(m, 'Eat', eat(m)), cool: 60 });
   if (thirsty || m.now > m.thirst) add({ id: 'drink', name: 'Get something to drink', score: parched ? 88 : thirsty ? 66 : 46, why: parched ? 'parched' : 'thirsty', cites: [need('thirsty')], kind: 'eat', run: (m) => part(m, 'Drink', drink(m)), cool: 60 });
-  sides(m, add as Offer); defuse(m, add as Offer); smash(m, add as Offer); chant(m, add as Offer); scour(m, add as Offer); prune(m, add as Offer); barter(m, add as Offer); shift(m, add); if (m.f.cuffed) return out; tank(m, add, need);
+  sides(m, add as Offer); defuse(m, add as Offer); smash(m, add as Offer); chant(m, add as Offer); scour(m, add as Offer); prune(m, add as Offer); unplug(m, add as Offer); barter(m, add as Offer); shift(m, add); if (m.f.cuffed) return out; tank(m, add, need);
   if (m.caretaker) { caretake(m, add, need); return out; }
   orders(m, add); duties(m, add); people(m, add, need); habits(m, add, need); return out;
 }

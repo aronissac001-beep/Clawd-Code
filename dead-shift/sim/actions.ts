@@ -1,5 +1,6 @@
 // What a person can do. Players and bots both come through here, and every rule
 // (reach, line of sight, hands, access) is checked here and nowhere else.
+import { settle } from './implants.ts';
 import { urge } from './growth.ts';
 import { exorcise, inCult, invoke, runeVerbs, scrub } from './rites.ts';
 import { canDrain, drain } from './pirates.ts';
@@ -314,7 +315,7 @@ function throwItem(w: World, a: Ent, x: number, y: number): boolean {
   face(a, { x, y });
   w.toFloor(t, a.x, a.y);
   const len = Math.hypot(dx, dy);
-  t.fly = { vx: (dx / len) * THROW_SPEED, vy: (dy / len) * THROW_SPEED, left: Math.max(1, Math.round((d / THROW_SPEED) * 20)) };
+  t.fly = { by: a.id, vx: (dx / len) * THROW_SPEED, vy: (dy / len) * THROW_SPEED, left: Math.max(1, Math.round((d / THROW_SPEED) * 20)) };
   w.moving.add(t.id);
   if (w.adrift(a.x, a.y)) { a.body!.driftX -= (dx / len) * 0.08; a.body!.driftY -= (dy / len) * 0.08; } // the only way home without a tether
   w.sound('throw', a.x, a.y, 0.6);
@@ -444,7 +445,7 @@ function moveItem(w: World, a: Ent, t: Ent, to: Place): boolean {
 /** Puts an implant in somebody. */
 function inject(w: World, a: Ent, t: Ent, it: Ent): boolean {
   if (t.body!.chassis || undead(t)) { w.tell(a.id, 'There is nothing in there for it to work on.'); return false; } if (t !== a) w.tell(t.id, `${w.nameOf(a)} is putting something under your skin!`, 'warn');
-  return begin(w, a, t === a ? 'Implanting' : `Implanting ${w.nameOf(t)}`, 5, () => { if (it.holder !== a.id || Math.hypot(a.x - t.x, a.y - t.y) > 1.7) return; const kind = it.def.implant!; w.remove(it); a.body!.invVer++; const said = kind === 'MindShieldImplant' ? shieldGoesIn(w, t) : ((t.body!.implants ??= {})[kind] = (t.body!.implants![kind] ?? 0) + 3, ''); w.tell(a.id, said || 'It is in.'); w.log(a.id, `implanted ${t.body!.name} (${kind})`); }, t.id);
+  return begin(w, a, t === a ? 'Implanting' : `Implanting ${w.nameOf(t)}`, 5, () => { if (it.holder !== a.id || Math.hypot(a.x - t.x, a.y - t.y) > 1.7) return; const kind = it.def.implant!; w.remove(it); a.body!.invVer++; const said = settle(w, t, kind); w.tell(a.id, t === a || kind === 'MindShieldImplant' ? said || 'It is in.' : 'It is in.'); w.log(a.id, `implanted ${t.body!.name} (${kind})`); }, t.id);
 }
 function useInHand(w: World, a: Ent, t: Ent): boolean {
   if (w.tick < a.body!.nextUse) return false;
@@ -459,9 +460,9 @@ function useInHand(w: World, a: Ent, t: Ent): boolean {
   if (t.p === 'NukeOpsDeclarationOfWar') { a.body!.ui = t.id; w.sound('page', a.x, a.y, 0.3, 4); return true; }
   if (t.def.flash) return flashAll(w, a, t);
   if (t.def.implant === 'MindShieldImplant') return inject(w, a, a, t);
-  if (t.def.implant) { return begin(w, a, 'Implanting', 5, () => { if (t.holder !== a.id) return; const m = (a.body!.implants ??= {}); m[t.def.implant!] = (m[t.def.implant!] ?? 0) + 3; w.remove(t); a.body!.invVer++; w.tell(a.id, t.def.implant === 'FreedomImplant' ? 'You feel a small, cold confidence. It will open three pairs of cuffs.' : 'Something small is in there now.'); }); }
+  if (t.def.implant) { return begin(w, a, 'Implanting', 5, () => { if (t.holder !== a.id) return; const kind = t.def.implant!; w.remove(t); a.body!.invVer++; w.tell(a.id, settle(w, a, kind)); }); }
   if (t.def.fuse?.stick) { const o = t.def.fuse.options!, i = o.indexOf(t.mode || o[0]); t.mode = o[(i + 1) % o.length]; w.tell(a.id, `Timer: ${t.mode} seconds. Use it on a wall, a door or a machine to plant it.`); w.sound('click', a.x, a.y, 0.3, 3); return true; }
-  if (t.def.fuse && (t.def.bomb?.total || t.def.emp)) { if (prime(w, t, a)) w.tell(a.id, `${t.def.fuse.sec} seconds. Throw it!`, 'warn'); return true; }
+  if (t.def.fuse && (t.def.bomb?.total || t.def.emp || t.def.comps?.includes('SmokeOnTrigger'))) { if (prime(w, t, a)) w.tell(a.id, `${t.def.fuse.sec} seconds. Throw it!`, 'warn'); return true; }
   if (t.def.forensic) { a.body!.ui = t.id; return true; }
   if (t.def.gun?.mags) { const m = w.get(t.items![0]); if (!m) { w.tell(a.id, 'There is no magazine in it.'); return false; } const f = freeHand(a); if (f != null) w.put(m, a, HANDS[f]); else w.toFloor(m, ...scatter(w, a.x, a.y)); w.sound('mag_out', a.x, a.y, 0.7); a.body!.invVer++; return true; }
   if (t.def.food && t.text == null && volume(t.soln)) return eat(w, a, a, t); // paper can be eaten, but reading it comes first

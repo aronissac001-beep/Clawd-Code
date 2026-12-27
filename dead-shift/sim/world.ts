@@ -67,7 +67,7 @@ export interface Ent {
   body?: Body; door?: DoorState; rift?: Rift; locker?: { open: boolean; locked: boolean; /** What goes in here comes out of another. */ warp?: boolean };
   /** Built into this body and not to be parted from it; a door the AI has put current through. */ fixed?: Eid; live?: boolean; items?: Eid[]; loom?: Loom; hidden?: Record<string, number>; parts?: Record<string, number>; reader?: string[][]; stock?: Record<string, number>; busyUntil?: number;
   on?: boolean; broken?: boolean; text?: string; count?: number; idName?: string; idJob?: string; access?: string[];
-  fly?: { vx: number; vy: number; left: number }; pulledBy?: Eid; color?: string; still?: boolean;
+  fly?: { vx: number; vy: number; left: number; by?: Eid }; pulledBy?: Eid; color?: string; still?: boolean;
   /** Damage taken so far, and how far along its next building step is. */
   hurt?: number; work?: number; /** Burning until then, and by whose hand. */ pyre?: [number, Eid];
   /** False when a machine that needs power has none. */
@@ -119,7 +119,7 @@ export class World {
   bodies = new Set<Eid>();
   /** Animals and worse, never counted among the crew; tears in space; and fire on its way somewhere. */
   beasts = new Set<Eid>(); rifts = new Set<Eid>(); flames: { x: number; y: number; vx: number; vy: number; at: number; left: number; by: Eid; ball?: boolean }[] = [];
-  jammers = new Set<Eid>(); /** Those with gifts, and things that will not be here long. */ gifted = new Set<Eid>(); fleeting = new Map<Eid, number>(); /** Fires with a door on. */ pyres = new Set<Eid>();
+  jammers = new Set<Eid>(); /** Power sinks; and those whose implants wait for them to die. */ sinks = new Set<Eid>(); wired = new Set<Eid>(); /** Those with gifts, and things that will not be here long. */ gifted = new Set<Eid>(); fleeting = new Map<Eid, number>(); /** Fires with a door on. */ pyres = new Set<Eid>();
   doors = new Set<Eid>();
   moving = new Set<Eid>(); // thrown or dragged things
   servers = new Set<Eid>();
@@ -278,7 +278,7 @@ export class World {
     const def = p === 'Human' ? HUMAN : PROTOS[p];
     if (!def) throw new Error(`unknown prototype ${p}`);
     const e: Ent = { id: this.nextId++, p, def, x, y, dir, holder: 0, slot: '', gx: 0, gy: 0, rot: 0 };
-    this.ents.set(e.id, e);
+    this.ents.set(e.id, e); if (p === 'PowerSink') this.sinks.add(e.id);
     if (def.door) { e.door = { state: def.door.firelock ? DOOR.open : DOOR.closed, until: 0, denyUntil: 0 }; this.doors.add(e.id); }
     if (def.locker) { if (def.locker.tray) e.still = true; e.locker = { open: false, locked: def.lock?.locked ?? false }; e.items = []; }
     if (def.storage) e.items = [];

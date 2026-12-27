@@ -454,6 +454,130 @@
    "cost": 12,
    "cat": "Explosives",
    "ops": 1
+  },
+  {
+   "id": "UplinkRadioJammer",
+   "item": "RadioJammer",
+   "name": "Radio Jammer",
+   "desc": "This device will disrupt any nearby outgoing radio communication as well as suit sensors when activated. Battery powered, so you might want to bring a spare.",
+   "cost": 3,
+   "cat": "Disruption"
+  },
+  {
+   "id": "UplinkSmokeGrenade",
+   "item": "SmokeGrenade",
+   "name": "Smoke Grenade",
+   "desc": "A grenade that releases a huge cloud of smoke, perfect for killing someone in the shadows or making a sneaky getaway.",
+   "cost": 1,
+   "cat": "Explosives"
+  },
+  {
+   "id": "UplinkScramImplanter",
+   "item": "ScramImplanter",
+   "name": "Scram Implanter",
+   "desc": "A 2-use implant which teleports you within a medium radius. Attempts to teleport you onto an unobstructed tile, but may sometimes fail to do so. Life insurance not included.",
+   "cost": 2,
+   "cat": "Implants"
+  },
+  {
+   "id": "UplinkEmpImplanter",
+   "item": "EmpImplanter",
+   "name": "EMP Implanter",
+   "desc": "Detonates a small EMP pulse on activation that drains nearby electronics of their power, can be used three times before the internal battery runs out. Very short range, use wisely!",
+   "cost": 2,
+   "cat": "Implants"
+  },
+  {
+   "id": "UplinkDnaScramblerImplant",
+   "item": "DnaScramblerImplanter",
+   "name": "DNA Scrambler Implanter",
+   "desc": "A single use implant that can be activated to modify your DNA and give you a completely new look.",
+   "cost": 3,
+   "cat": "Implants"
+  },
+  {
+   "id": "UplinkDeathAcidifierImplanter",
+   "item": "DeathAcidifierImplanter",
+   "name": "Death Acidifier Implant",
+   "desc": "Completely melts the user and their equipment on use or death.",
+   "cost": 4,
+   "cat": "Implants",
+   "ops": 1
+  },
+  {
+   "id": "UplinkPowerSink",
+   "item": "PowerSink",
+   "name": "Power Sink",
+   "desc": "Drains immense amounts of electricity from the grid, then explodes once it's saturated. Use wrench to connect it to wires.",
+   "cost": 8,
+   "cat": "Explosives"
+  },
+  {
+   "id": "UplinkThrowingKnivesKit",
+   "item": "ThrowingKnivesKit",
+   "name": "Throwing Knives Kit",
+   "desc": "A set of 8 Undersigned branded throwing knives, perfect for embedding into the body of your victims. Capable of ignoring armor entirely when thrown.",
+   "cost": 6,
+   "cat": "Weaponry"
+  },
+  {
+   "id": "UplinkMagazineShotgunSlug",
+   "item": "MagazineShotgunSlug",
+   "name": "Drum magazine (.50 slug)",
+   "desc": "Shotgun magazine with 8 shells filled with slugs. Compatible with the Bulldog.",
+   "cost": 2,
+   "cat": "Ammo"
+  },
+  {
+   "id": "UplinkCatEars",
+   "item": "ClothingHeadHatCatEars",
+   "name": "Cat Ears",
+   "desc": "UwU",
+   "cost": 26,
+   "cat": "Pointless"
+  },
+  {
+   "id": "UplinkOutlawGlasses",
+   "item": "ClothingEyesGlassesOutlawGlasses",
+   "name": "Outlaw Glasses",
+   "desc": "A must for every self-respecting undercover agent.",
+   "cost": 1,
+   "cat": "Pointless"
+  },
+  {
+   "id": "UplinkOperativeSuit",
+   "item": "ClothingUniformJumpsuitOperative",
+   "name": "Operative Jumpsuit",
+   "desc": "Tactical uniform worn by the Undersigned's nuclear operatives. No benefits other than looking cool.",
+   "cost": 0,
+   "cat": "Pointless",
+   "stock": 1
+  },
+  {
+   "id": "UplinkScarfSyndieGreen",
+   "item": "ClothingNeckScarfStripedSyndieGreen",
+   "name": "Striped Undersigned green scarf",
+   "desc": "A stylish striped Undersigned green scarf. The perfect winter accessory for those with a keen fashion sense, and those who are in the mood to steal something.",
+   "cost": 0,
+   "cat": "Pointless",
+   "stock": 1
+  },
+  {
+   "id": "UplinkGlovesNorthStar",
+   "item": "ClothingHandsGlovesNorthStar",
+   "name": "Gloves of the North Star",
+   "desc": "A pair of gloves that improve the damage and speed of your punches, allowing you to beat people to death in a flurry of blows.",
+   "cost": 8,
+   "cat": "Weaponry"
+  },
+  {
+   "id": "UplinkSyndicateStamp",
+   "item": "RubberStampSyndicate",
+   "name": "Undersigned Rubber Stamp",
+   "desc": "A rubber stamp for stamping important documents.",
+   "cost": 0,
+   "cat": "Pointless",
+   "stock": 1
   }
  ],
  "missing": [
@@ -466,7 +590,6 @@
   "Dehydrated Space Carp",
   "SyndiCat Teleporter",
   "Undersigned personal ai device",
-  "Drum magazine (.50 slug)",
   "Rifle magazine (.20 rifle)",
   "Ammunition box (.60 antimateriel)",
   "Ammo Bundle",
@@ -482,7 +605,6 @@
   "Travel Camera",
   "Smuggler's Satchel",
   "Singularity Grenade",
-  "Radio Jammer",
   "Weapon Cyborg Module",
   "Disposable Ballistic Turret",
   "Martyr Cyborg Module",
@@ -492,21 +614,15 @@
   "Basic Operative Bundle",
   "Singularity Beacon",
   "Camera bug",
-  "Smoke Grenade",
   "Grenade Penguin",
   "Exploding pen",
   "Undersigned Bomb",
   "Undersigned Bomb",
   "Shrapnel Grenade",
   "Incendiary Grenade",
-  "Power Sink",
   "Storage Implanter",
-  "Scram Implanter",
-  "DNA Scrambler Implanter",
-  "EMP Implanter",
   "Radio Implanter",
   "Macro Bomb Implanter",
-  "Death Acidifier Implant",
   "Uplink Implanter",
   "Box Of Deathrattle Implants",
   "Fake Mindshield",
@@ -532,21 +648,14 @@
   "Barber Scissors",
   "Undersigned Snack Box",
   "Cap Gun",
-  "Undersigned Rubber Stamp",
-  "Cat Ears",
-  "Outlaw Glasses",
   "Undersigned Pyjama Duffel Bag",
   "Clown Costume Duffel Bag",
   "Carp Suit Duffel Bag",
-  "Operative Jumpsuit",
   "Operative Jumpskirt",
-  "Striped Undersigned green scarf",
   "Undersigned Business Card",
   "Decoy Kit",
   "Contraband Lighter box",
   "Mini Energy Crossbow",
-  "Throwing Knives Kit",
-  "Gloves of the North Star",
   "Rigged Boxing Gloves",
   "Sniper Bundle",
   "Hushpup",

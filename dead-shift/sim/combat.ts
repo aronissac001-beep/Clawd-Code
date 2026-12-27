@@ -184,12 +184,12 @@ function wreck(w: World, e: Ent, by?: Ent) {
 /** Touching something live without insulated gloves. SS14 ElectrocutionSystem. */
 /** A bare hand on something live. True if it bit. */
 export function jolt(w: World, a: Ent, f: number, at: { x: number; y: number }): boolean {
-  if (w.get(a.body!.slots.gloves)?.def.insulated) return false; w.sound('sparks', at.x, at.y, 1, 12); w.tell(a.id, 'You feel a powerful shock!', 'warn'); w.log(a.id, 'was electrocuted'); hurtBody(w, a, { Shock: 7.5 * f }, {}); w.fall(a, 1.5 * f); return true;
+  const gl = w.get(a.body!.slots.gloves)?.def; if (gl?.insulated) return false; f *= gl?.conducts ?? 1; w.sound('sparks', at.x, at.y, 1, 12); w.tell(a.id, 'You feel a powerful shock!', 'warn'); w.log(a.id, 'was electrocuted'); hurtBody(w, a, { Shock: 7.5 * f }, {}); w.fall(a, 1.5 * f); return true;
 }
 export function shock(w: World, a: Ent, k: number, bit = 0): boolean {
   const live = [HV, MV, LV].filter((b) => (bit ? b === bit : true) && (w.under[k] & b) && w.live(k, b)); if (!live.length) return false;
-  if (w.get(a.body!.slots.gloves)?.def.insulated) return false;
-  const f = live.includes(HV) ? 3 : live.includes(MV) ? 2 : 1;
+  const gl = w.get(a.body!.slots.gloves)?.def; if (gl?.insulated) return false;
+  const f = (live.includes(HV) ? 3 : live.includes(MV) ? 2 : 1) * (gl?.conducts ?? 1);
   w.sound('sparks', a.x, a.y, 1, 12); w.tell(a.id, 'You feel a powerful shock!', 'warn'); w.log(a.id, 'was electrocuted');
   hurtBody(w, a, { Shock: 7.5 * f }, {}); w.fall(a, 1.5 * f); return true;
 }

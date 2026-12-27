@@ -115,3 +115,6 @@
 | Heretic's victims are given back alive in maintenance | Being chosen should cost a few minutes, not the round |
 | Two SS14 sounds (narsie_rises, voidblink) have no licence on record; ours are synthesised | Licence |
 | Growth (blob): own numbers; left to itself it spares the outer hull; heat x1.8; wins at 14% of the floor | It never copies tgstation code. Chewing to vacuum made the crew run instead of fight, and the round was over in minutes |
+| Thrown things now hurt whoever they hit, by SS14's `DamageOtherOnHit` | The importer had skipped it, so spears and knives were harmless in the air |
+| Power sink fills three times as fast as SS14's per watt | This station makes about 150 kW. At SS14's rate it would take half an hour; now it takes ten minutes |
+| Scrambled DNA changes the face, not the ID | The same as a stolen shape: the card is what gives you away |

@@ -22,3 +22,11 @@ export function prune(m: Mind, add: Offer) {
       if (d > (g ? 5 : 1.5) || (g && d > 1.6 && !clear(m, b.x, b.y))) { if (!(yield* go(m, b.x, b.y, g && clear(m, b.x, b.y) ? 4 : 1.3, true))) { m.missed.set(b.id, m.now + 40); if (++miss > 8) return hits > 0; yield 6; } continue; } m.body.act({ t: 'hit', id: b.id, x: b.x, y: b.y }); hits++; yield g ? 12 : 16 + m.r.int(5); } return true;
   })()), cool: 3 });
 }
+/** Something drinking the station dry: whoever knows about wires, or has been told where, breaks it. */
+export function unplug(m: Mind, add: Offer) {
+  if (m.body.kind || m.caretaker || m.f.cuffed) return; const seen = m.mem.all(/^PowerSink$/)[0], f = m.mem.has('event', '', 'sink', 8), hand = /Engineer|Atmos|Technical|Security|Warden|Captain/.test(m.body.job); if (!(seen && (hand || m.nature.trait.loyalty > 45)) && !(f?.area && hand)) return; const cite = f ?? m.mem.note('event', { what: 'something drinking power', area: m.area, src: 'saw' });
+  add({ id: 'unplug', name: 'Stop what is eating the power', about: 'nobody', score: 104, why: 'the lights are going', cites: [cite], kind: 'safety', urgent: true, run: (m) => part(m, 'Break it', (function* (): Task {
+    const find = () => m.mem.all(/^PowerSink$/)[0]; if (!find() && f?.area) { yield* goTo(m, f.area, true); m.look(); } let t = find(); if (!t) return false; if (!(yield* go(m, t.x, t.y, 1.4, true))) return false; if (!(yield* hold(m, BLADE))) yield* free(m);
+    for (let i = 0; i < 90; i++) { m.look(); m.f = m.body.feel(); t = find(); if (!t || m.f.hp >= 3) return true; const w = active(m); if (w && !w.on && PROTOS[w.p]?.lit) { m.body.act({ t: 'use' }); yield 4; } if (dist(m, t.x, t.y) > 1.6 && !(yield* go(m, t.x, t.y, 1.4, true))) return false; m.body.act({ t: 'hit', id: t.id, x: t.x, y: t.y }); yield 16; } return true;
+  })()), cool: 4 });
+}

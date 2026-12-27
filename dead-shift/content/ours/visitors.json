@@ -900,12 +900,8 @@
    "name": "Pulse",
    "at": "self",
    "cool": [
-    1
-   ],
-   "juice": 180,
-   "range": 6,
-   "drain": 100000,
-   "sec": 60
+    5
+   ]
   },
   "dash": {
    "name": "Dash",
@@ -1230,6 +1226,38 @@
    "at": "self",
    "cool": [
     60
+   ]
+  },
+  "scram": {
+   "name": "SCRAM",
+   "at": "self",
+   "cool": [
+    5
+   ],
+   "last": [
+    15,
+    50
+   ]
+  },
+  "scramble": {
+   "name": "New face",
+   "at": "self",
+   "cool": [
+    5
+   ]
+  },
+  "fuse": {
+   "name": "Go off",
+   "at": "self",
+   "cool": [
+    1
+   ]
+  },
+  "melt": {
+   "name": "Dissolve",
+   "at": "self",
+   "cool": [
+    1
    ]
   }
  },
@@ -1608,5 +1636,40 @@
   "haul": 3000,
   "drain": 25,
   "take": 0.75
+ },
+ "implants": {
+  "FreedomImplant": {
+   "n": 3,
+   "said": "You feel a small, cold confidence. It will open three pairs of cuffs."
+  },
+  "ScramImplant": {
+   "gift": "scram",
+   "n": 2,
+   "said": "Twice, it will put you somewhere else. It does not say where."
+  },
+  "EmpImplant": {
+   "gift": "pulse",
+   "n": 3,
+   "said": "Three pulses. Hold nothing with a battery you care about."
+  },
+  "DnaScramblerImplant": {
+   "gift": "scramble",
+   "n": 1,
+   "said": "Once, it will make you nobody anybody knows."
+  },
+  "MicroBombImplant": {
+   "gift": "fuse",
+   "n": 1,
+   "said": "If you die, so does everybody beside you."
+  },
+  "DeathAcidifierImplant": {
+   "gift": "melt",
+   "n": 1,
+   "said": "If you die, there will be nothing to find."
+  }
+ },
+ "sink": {
+  "scale": 3,
+  "say": "Something in {where} is swallowing the station's power, and it is nearly full. It will not end well. Drag it off the cable or break it."
  }
 }

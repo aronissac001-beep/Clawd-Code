@@ -870,7 +870,22 @@
   "UplinkClothingOuterHardsuitJuggernaut",
   "UplinkMicroBombImplanter",
   "UplinkEshield",
-  "UplinkGrenadierRig"
+  "UplinkGrenadierRig",
+  "UplinkRadioJammer",
+  "UplinkSmokeGrenade",
+  "UplinkScramImplanter",
+  "UplinkEmpImplanter",
+  "UplinkDnaScramblerImplant",
+  "UplinkDeathAcidifierImplanter",
+  "UplinkPowerSink",
+  "UplinkThrowingKnivesKit",
+  "UplinkMagazineShotgunSlug",
+  "UplinkCatEars",
+  "UplinkOutlawGlasses",
+  "UplinkOperativeSuit",
+  "UplinkScarfSyndieGreen",
+  "UplinkGlovesNorthStar",
+  "UplinkSyndicateStamp"
  ],
  "beasts": {
   "mouse": "MobMouse",

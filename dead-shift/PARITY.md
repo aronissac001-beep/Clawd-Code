@@ -62,7 +62,7 @@ What exists compared with Space Station 14. **Done** means finished for its scop
 | Shuttle and round flow | partial | `EmergencyShuttle` settings | Called, recalled, docked for 3 minutes, 1 to 3 minutes of flight, automatic at 120 minutes or 70% dead. One shuttle design. Ours calls itself; no authorising an early launch and no escape pods |
 | Classic and Short Shift | done | own rule | Short halves only the large timers |
 | Traitors | partial | `Traitor` rule, `Objectives` | Head count, delay, 20 telecrystals and objective weights imported. Orders to steal, kill, protect, help, escape and die. No sabotage or station-wide orders, no codeword-only contact |
-| Traitor shop | partial | `uplink_catalog` | 46 of 159 listings; `content/generated/uplink.json` names the rest. Bots do not buy the newest five |
+| Traitor shop | partial | `uplink_catalog` | 70 of 159 listings; `content/generated/uplink.json` names the rest. Bots buy only a dozen of them |
 | Evidence | partial | `Forensics` | Prints, fibres, blood on clothes and floors, scanner, pad. No DNA, camera footage or door logs |
 | Security | partial | `Cuffs`, `CriminalRecords` | Cuffs, searching, records, cell timers on the doors. No armoury sign-out or trials |
 | Accidents | partial | `events.yml` weights, delays and minimum crew | Meteors, gas leaks, solar flares, power faults, vent clogs, clerical errors, haywire machines, hallucinations. Ion storms, kudzu and anomalies too. No vermin or immovable rod |

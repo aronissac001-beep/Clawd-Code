@@ -994,6 +994,15 @@
  },
  {
   "licence": "CC-BY-SA-3.0",
+  "by": "Drawn by Ubaser.",
+  "files": [
+   "Clothing/Belt/emt.rsi",
+   "Clothing/Neck/Stoles/chaplain.rsi",
+   "Objects/Weapons/Melee/throwing_knife.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
   "by": "Taken from tgstation at commit https://github.com/tgstation/tgstation/commit/5a73e8f825ff279e82949b9329783a9e3070e2da. Equipped-EYES-arachnid and equipped-EYES-moth modified from equipped-EYES by HTMLSystem",
   "files": [
    "Clothing/Eyes/Glasses/glasses.rsi",
@@ -1035,6 +1044,15 @@
    "Clothing/Neck/Medals/engineermedal.rsi",
    "Clothing/Neck/Medals/sciencemedal.rsi",
    "Clothing/Neck/Medals/securitymedal.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
+  "by": "Sprited by MrGreen06#0618 (discord), resprited by SeamLesss (GitHub)",
+  "files": [
+   "Clothing/Neck/Scarfs/brown.rsi",
+   "Clothing/Neck/Scarfs/syndiegreen.rsi",
+   "Clothing/Neck/Scarfs/syndiered.rsi"
   ]
  },
  {
@@ -1234,14 +1252,6 @@
  },
  {
   "licence": "CC-BY-SA-3.0",
-  "by": "Drawn by Ubaser.",
-  "files": [
-   "Clothing/Belt/emt.rsi",
-   "Clothing/Neck/Stoles/chaplain.rsi"
-  ]
- },
- {
-  "licence": "CC-BY-SA-3.0",
   "by": "Drawn by Ubaser. Inhand sprites by SeamLesss (Github)",
   "files": [
    "Clothing/Hands/Gloves/hop.rsi",
@@ -1326,14 +1336,6 @@
   "files": [
    "Clothing/Head/Hardsuits/syndiecommander.rsi",
    "Clothing/Head/Hardsuits/syndieelite.rsi"
-  ]
- },
- {
-  "licence": "CC-BY-SA-3.0",
-  "by": "Sprited by MrGreen06#0618 (discord), resprited by SeamLesss (GitHub)",
-  "files": [
-   "Clothing/Neck/Scarfs/brown.rsi",
-   "Clothing/Neck/Scarfs/syndiered.rsi"
   ]
  },
  {
@@ -2738,6 +2740,13 @@
  },
  {
   "licence": "CC-BY-SA-3.0",
+  "by": "Taken from tgstation at commit https://github.com/tgstation/tgstation/commit/5a73e8f825ff279e82949b9329783a9e3070e2da and modified by лазік#7305. Equipped-EYES-arachnid and equipped-EYES-moth modified from equipped-EYES by HTMLSystem",
+  "files": [
+   "Clothing/Eyes/Glasses/outlawglasses.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
   "by": "Taken from tgstation at commit https://github.com/tgstation/tgstation/commit/5a73e8f825ff279e82949b9329783a9e3070e2da. Equipped-EYES-arachnid and equipped-EYES-moth motified from equipped-EYES, inhand-left and inhand-right modified from inhand-left and inhand-right from the glasses folder by HTMLSystem.",
   "files": [
    "Clothing/Eyes/Hud/beergoggles.rsi"
@@ -2825,6 +2834,13 @@
   "by": "modified sprite from Jackal298 based on the sprite from tgstation at commit https://github.com/tgstation/tgstation/commit/54ecdcc05bcaf335489938b1253a2a733ba12271 and paradise station https://github.com/ParadiseSS13/Paradise/blob/master/icons/obj/clothing/gloves.dmi. Inhand sprites by SeamLesss (Github)",
   "files": [
    "Clothing/Hands/Gloves/mercfingerless.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
+  "by": "Taken from tgstation at https://github.com/tgstation/tgstation/pull/37864/commits/efdef3f1f997d1c0575c36cd31a5db575d1df0ca#diff-a4eb7c89f7231f0aaf0c2f69d730dea56383019f2aa5c6a1d91a82c781b528e6. Modified by hercoyote23 (github) for SS14, inhand sprites by SeamLesss (Github), inhand-kangaroo sprite by brainfood (Github)",
+  "files": [
+   "Clothing/Hands/Gloves/northstar.rsi"
   ]
  },
  {
