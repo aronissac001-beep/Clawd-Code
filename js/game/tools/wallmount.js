@@ -156,7 +156,7 @@ export function wallMountTool(t, s, ctx, h) {
     const q = t.pending;
     if (!q) return [];
     const one = byWall(q);
-    return q.spots.map((p) => { const dir = one ? p.face : (p.face + 2) & 3; return { id: 'side-' + dir, icon: 'wind.' + dir * 2, label: (one ? h.S.side : h.S.wall)(h.S.sides[dir]), act: () => hang(p) }; });
+    return q.spots.map((p) => { const dir = one ? p.face : (p.face + 2) & 3; return { id: 'side-' + dir, ask: true, icon: 'wind.' + dir * 2, label: (one ? h.S.side : h.S.wall)(h.S.sides[dir]), act: () => hang(p) }; });
   };
   t.tap = (tile) => { t.ghost = null; take(tile); };
   t.strokeStart = (a) => { t.stroke = { single: true }; t.ghost = at(a); };

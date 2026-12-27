@@ -30,7 +30,7 @@ const notZone = (d) => d.kind !== 'zone' && d.kind !== 'designation';
 /** Build tabs (doc 10.3 order); each picks its defs. */
 export const BUILD_TABS = Object.freeze([
   { id: 'rooms', label: $t('architect.rooms'), icon: 'rooms', help: $t('architect.aWholeRoomIn') },
-  { id: 'structure', label: $t('architect.structure'), icon: 'wall', pick: (d) => d.cat === 'walls', help: 'Walls, doors, floors, roads and supports. Drag walls and floors; a roof needs support within 4 tiles.' },
+  { id: 'structure', label: $t('architect.structure'), icon: 'wall', pick: (d) => d.cat === 'walls', help: 'Walls, doors, floors and supports. A roof needs support within 4 tiles.' },
   { id: 'housing', label: $t('architect.housing'), icon: 'bed', pick: (d) => d.cat === 'housing' && !hasFlag(d, 'light'), help: $t('architect.bedsAndHutsA') },
   { id: 'storage', label: $t('architect.storage'), icon: 'crate', pick: (d) => d.cat === 'storage' && notZone(d), help: $t('architect.shelvesAndRacksHold') },
   { id: 'farm', label: $t('architect.farm'), icon: 'farm', pick: (d) => d.cat === 'farming' && notZone(d), help: $t('architect.fieldsFencesCoopsAnd') },

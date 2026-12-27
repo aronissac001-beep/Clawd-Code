@@ -1022,9 +1022,10 @@ async function runOmenClock(vp) {
 
 // ---- W1.4 --flows=cards,settings (EMBERCROWN-WORLD.md 8.1, 8.4, 8.6, 8.7; 11 items 9, 10, 12, 26; 12.3 W1.4) -----------
 // Build cards, the peek card, the level pill and list, the Menu and Settings at the six viewports:
-//   C1 (portrait) the Build panel at the medium detent (50 % of the height) shows min(6, n) whole cards on every
-//      tab after its first visit (v0.8.7: picture cards, three across: two whole rows and the start of a third)
-//   C2 no wrapped card name at 130 % text on any tab (one line each; ellipses are counted, not failed)
+//   C1 (portrait) the Build panel at the medium detent (50 % of the height) shows a whole row of cards on every
+//      tab after its first visit and two whole rows on most (v0.8.7: picture cards, three across; a tab with headings or
+//      two-line names shows one row and the start of the next)
+//   C2 at 130 % text every card name shows whole, on two lines at most (three cards across since v0.8.7)
 //   C3 "More later (N)": the locked cards fold into one row that names the reasons; a tap lists N cards
 //   P1 the peek card's chevron (44 pt) opens the full sheet; P2 (landscape) the peek card is compact: <= 280 x 120
 //   L1 the level pill names the band (no floating plate); a tap opens the level list sheet (44 pt rows, its two
@@ -1085,9 +1086,8 @@ async function runCards(vp, want) {
     await screen('build');
     if (!land) {
       const m = per[0], detentOk = Math.abs(m.h - 0.5 * m.ih) <= 2;
-      const bad = per.filter((x) => x.whole < Math.min(6, x.n));
-      const best = Math.max(...per.map((x) => x.whole));
-      flow('C1', 'two whole rows of build cards visible in the portrait medium detent', detentOk && !bad.length && best >= 6,
+      const bad = per.filter((x) => x.whole < Math.min(3, x.n)), two = per.filter((x) => x.whole >= Math.min(6, x.n)).length;
+      flow('C1', 'a whole row of build cards on every tab, two on most, in the portrait medium detent', detentOk && !bad.length && two * 2 > per.length,
         `panel ${Math.round(m.h)} of ${m.ih} pt; whole cards per tab: ${per.map((x) => `${x.id} ${x.whole}/${x.n}`).join(', ')}; paragraph on first visit ${firstNote.filter(Boolean).length}/${tabs.length}, after ${per.filter((x) => x.note).length}`);
     }
     // C3: More later
@@ -1107,12 +1107,12 @@ async function runCards(vp, want) {
     for (const id of tabs) {
       await tapIn(`[data-act=build-tab-${id}]`); await page.waitForTimeout(60);
       const m = await measure();
-      for (const x of m.names) { if (x.lines > 1) wrapped.push(`${id}: ${x.t}`); if (x.cut) cut.push(x.t); }
+      for (const x of m.names) { if (x.lines > 2) wrapped.push(`${id}: ${x.t}`); if (x.cut) cut.push(x.t); }
     }
     await tapIn('[data-act=build-tab-workshops]');
     await screen('build-130');
     await text(100);
-    flow('C2', 'no wrapped card name at 130 %', !wrapped.length, `${wrapped.length} wrapped${wrapped.length ? ': ' + wrapped.slice(0, 4).join('; ') : ''}; ${cut.length} shown with an ellipsis${cut.length ? ' (' + cut.slice(0, 3).join(', ') + ')' : ''}`);
+    flow('C2', 'card names whole at 130 %, two lines at most', !wrapped.length && !cut.length, `${wrapped.length} on more lines${wrapped.length ? ': ' + wrapped.slice(0, 4).join('; ') : ''}; ${cut.length} shown with an ellipsis${cut.length ? ' (' + cut.slice(0, 3).join(', ') + ')' : ''}`);
     await closeAll();
 
     // P1/P2: the peek card

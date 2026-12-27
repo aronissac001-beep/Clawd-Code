@@ -907,6 +907,7 @@ body.land .ec-lvrow { left: calc(var(--sa-l) + var(--lvw, 104px) + 16px); right:
 }
 .ec-lvchip.on { background: var(--sel); color: var(--text); border-color: var(--brass-hi); }
 .ec-lvchip.wide { padding: 0 12px; }
+.ec-lvchip.ask { color: var(--text); border-color: var(--brass); }   /* v0.12.0: an answer to choose (which side of the wall), every one ready to tap */
 /* door-side chips (v0.5.0.2): an arrow and a letter; red when that side cannot take a door */
 .ec-lvchip > span { display: inline-flex; vertical-align: middle; }
 .ec-lvchip[data-act^='lv-door-'] { min-width: 46px; padding: 0 6px; }
