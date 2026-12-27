@@ -196,6 +196,7 @@ export function jobText(c, s = null) {   // s (v0.8 W3-SHIP): the state, for a s
   const mj = mixJobText(c);
   if (mj) return mj;   // v0.10.3 AUI: bringing a potion, loading an engine, or unable to act
   if (j.type === 'seekNeed') return NEED_TEXT[j.k];
+  if ((j.type === 'sleep' || j.type === 'bedrest') && j.toils && j.toils[j.i] && j.toils[j.i].t === 'goto') return $t('colonistui.goingToBed');   // still on their feet
   if (j.type === 'bail') return $t('w10.bail.job');   // v0.9.8: a Drain mark's bucket carrier
   return JOB_TEXT[c.job.type] || c.job.type.charAt(0).toUpperCase() + c.job.type.slice(1);
 }

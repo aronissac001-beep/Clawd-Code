@@ -890,6 +890,7 @@ export const EN = Object.freeze({
   'colonistui.sleeping': 'Sleeping',
   'colonistui.feedingTheFire': 'Feeding the fire',
   'colonistui.carryingSomeoneToBed': 'Carrying someone to bed',
+  'colonistui.goingToBed': 'Going to bed',
   'colonistui.restingInBed': 'Resting in bed',
   'colonistui.sowing': 'Sowing',
   'colonistui.harvesting': 'Harvesting',

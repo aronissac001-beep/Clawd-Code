@@ -257,9 +257,9 @@ export const ALERT_RULES = Object.freeze([
       const idle = alive(s).filter((c) => isIdle(c) && view.idleSince.has(c.id) && s.tick - view.idleSince.get(c.id) >= IDLE_TICKS);
       if (!idle.length) return null;
       // v0.9.6: the reason names what the hold waits on (why.js), and the tap opens the Idle sheet
-      const waits = safe(() => holdWaits(s, 3), []) || [];
+      const waits = [...new Set((safe(() => holdWaits(s, 9), []) || []).map((w) => w.short))].slice(0, 3);   // three pieces that lack wood are one 'wood'
       return { text: idle.length === 1 ? $t('alerts.isIdle', { v1: first(idle[0]) }) : $t('alerts.colonistsAreIdle', { length: idle.length }),
-        why: waits.length ? $t('why.idleWhy', { list: waits.map((w) => w.short).join(', ') }) : $t('alerts.nothingTheirRolesAllow'), target: { open: 'idle' } };
+        why: waits.length ? $t('why.idleWhy', { list: waits.join(', ') }) : $t('alerts.nothingTheirRolesAllow'), target: { open: 'idle' } };
     },
   },
   {
