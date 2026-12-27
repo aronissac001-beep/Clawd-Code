@@ -32,7 +32,6 @@ import { TICKS_PER_HOUR, TICKS_PER_MIN, TICKS_PER_DAY } from '../game/core/time.
 import { TILE, W, PLANE, idx, inB, tileOfW } from '../game/core/grid.js';
 import { BASE, INGREDIENT, DELIVERY } from '../data/alchemy.js';
 import { hasTech } from '../game/colony/research.js';
-import { modernOn } from '../game/core/flags.js';   // v0.11.0 MUI
 import * as ART from '../engine/art/alchemy2.js';
 import * as MIX from '../game/colony/alchemy.js';
 import * as FIGHT from '../game/threat/alchfight.js';
@@ -57,7 +56,7 @@ const isMachineFx = (id) => MACHINE_FX.some((e) => e.id === id);
 export const WAYS = Object.freeze([['drink', 'potion'], ['throw', 'flask'], ['shot', 'coated'], ['siege', 'vessel'], ['machine', 'canister']].map(([id, delivery]) => Object.freeze({ id, delivery })));
 const wayOf = (id) => WAYS.find((w) => w.id === id) || WAYS[1];
 /** v0.11.0 MUI: may this row (a use, a base, an ingredient) be used yet? The second age waits for Chemistry. */
-const usable = (s, row) => !!row && (!row.age || row.age === 1 || (modernOn() && !!s && ask(R, 'usable', s, row) === true));
+const usable = (s, row) => !!row && (!row.age || row.age === 1 || (!!s && ask(R, 'usable', s, row) === true));
 export const chemOn = (s) => usable(s, DELIVERY.canister);
 const waysNow = (s) => WAYS.filter((w) => usable(s, DELIVERY[w.delivery]));
 const wayFor = (delivery) => (WAYS.find((w) => w.delivery === delivery) || WAYS[1]).id;
@@ -679,7 +678,7 @@ export function alchGuideArt(id) {
       ex && row ? sum([pic('base', ex.base, 48), plus('+'), artOf(row, 48), plus('='), mixPic(ex.key, 'throw', 48)], t('alch.g.sum', { name: ex.name })) : null,
       h('figure.ec-alch-fig', null, h('div.ec-alch-gfx', null, ...EFFECTS.map((e) => h('span', null, pic('fx', e.id, 24), h('span', { text: fxName(e.id) })))), h('figcaption', { text: t('alch.g.fx') })));
   }
-  if (id === 'rule.concoctions') return h('div.ec-alch-figs', null, h('figure.ec-alch-fig', null, h('div.ec-alch-gway', null, ...WAYS.filter((w) => w.id !== 'machine' || modernOn()).map((w) => h('span', null, pic('way', w.id, 48), h('b', { text: wayName(w.id) }), h('span', { text: t('alch.g.way.' + w.id) }))))));   // t-keys: alch.g.way.*
+  if (id === 'rule.concoctions') return h('div.ec-alch-figs', null, h('figure.ec-alch-fig', null, h('div.ec-alch-gway', null, ...WAYS.map((w) => h('span', null, pic('way', w.id, 48), h('b', { text: wayName(w.id) }), h('span', { text: t('alch.g.way.' + w.id) }))))));   // t-keys: alch.g.way.*
   return null;
 }
 const GUIDE_MIX = ['water+herbs'];

@@ -1,7 +1,6 @@
 // v0.11 COLD (docs/SYSTEMS-V10.md "How the modern age works"): the electric heater, the chiller, the grow lamp and the compressor,
 // measured in rooms. (climate.test.mjs is the W2.4 test of a region's climate.) Unless a test says otherwise the current and the
 // coolant are stand-ins (bindClimate); the last tests run the real dynamo wire and the real canister.
-import './modernurl.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { performance } from 'node:perf_hooks';
@@ -14,13 +13,12 @@ import { applyCommand } from '../../js/game/core/commands.js';
 import { addBuilding, removeBuilding } from '../../js/game/core/apply.js';
 import { TICKS_PER_HOUR as H, TICKS_PER_DAY as DAY } from '../../js/game/core/time.js';
 import { all, def } from '../../js/game/core/content.js';
-import { setModern } from '../../js/game/core/flags.js';
 import { grantTech } from '../../js/game/colony/research.js';
 import { spawn } from '../../js/game/work/items.js';
 import { rotPct } from '../../js/game/work/rot.js';
 import { workHooks } from '../../js/game/work/jobs.js';
 import { saveBlobSync, loadBlobSync } from '../../js/game/save/colonysave.js';
-import { roomTempInfo, tempRebuild, tempFresh, outdoorTemp } from '../../js/game/world/temperature.js';
+import { roomTempInfo, tempRebuild, tempFresh, outdoorTemp, CLIMATE_HOOK } from '../../js/game/world/temperature.js';
 import { plantCode, stoneId } from '../../js/game/world/defs.js';
 import { AIR3 } from '../../js/data/flow3.js';
 import * as P from '../../js/game/world/plants.js';
@@ -338,19 +336,11 @@ test('the same hold twice, saved and loaded: the same hash; every cache is what 
   assert.equal(stateHash(c), stateHash(a), 'and it goes on the same');
 });
 
-test('a hold with none of it has no record and no work; the flag off leaves every rule as it was', () => {
-  const run = (on) => {
-    setModern(on);
-    try {
-      const s = world('COLD-OFF'); s.tick = 3 * SEASON;
-      house(s, 5, 5, 10, 10, { '4,7': ['door'] }); put(s, 'hearth', 7, 6, 0); s.bld.find((b) => b && b.def === 'hearth').fuel = 5 * DAY;
-      initRuntime(s); person(s, 8, 8); stepSim(s, 2 * DAY);
-      return s;
-    } finally { setModern(true); }
-  };
-  const a = run(true), b = run(false);
-  assert.equal(a.colony.climate, undefined); assert.equal(stateHash(a), stateHash(b));
-  assert.deepEqual(Array.from(a.rt.roomTemp), Array.from(b.rt.roomTemp));
+test('a hold with none of it has no record and no work', () => {
+  const s = world('COLD-OFF'); s.tick = 3 * SEASON;
+  house(s, 5, 5, 10, 10, { '4,7': ['door'] }); put(s, 'hearth', 7, 6, 0); s.bld.find((b) => b && b.def === 'hearth').fuel = 5 * DAY;
+  initRuntime(s); person(s, 8, 8); stepSim(s, 2 * DAY);
+  assert.equal(s.colony.climate, undefined); assert.equal(CLIMATE_HOOK.on(s), false);
 });
 
 test('for real: a dynamo wire and a canister of coolant run a chiller', () => {

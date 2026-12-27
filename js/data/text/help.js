@@ -152,6 +152,10 @@ export const WHATSNEW_TEXT = Object.freeze({
     use103: { title: 'Drink it, throw it, shoot it', how: 'People, then Squads: choose the flasks and arrows a squad carries. They throw healing at their wounded and harm at foes, never beside a friend. Tap a stonethrower, then Load, for siege vessels. A blast lights nothing.' },
     try103: { title: 'Mix your own', how: 'Pick a base and one or two things from your stores. Two alike are stronger, many pairs make something new, opposites spoil. Try a mixture once and the recipe book keeps it. Settlers, books and beaten foes bring recipes.' },
     older103: { title: 'What older holds keep', how: 'The apothecary heals as before. If you know Alchemy, you know Mixtures, and your bench still makes acid and the rest. Also new: people walled in dig, wade or call for help, and beds come before end tables when wood is short.' },
+    current110: { title: 'Tap two things: the wire is laid', how: 'A hold that has run steam for long learns Electricity. Put a dynamo on a shaft, tap it, tap a machine, and it runs on current. Any shaft machine can take a motor. Too little current trips a breaker; one tap sets it again.' },
+    cold110: { title: 'Cold stores, fields underground', how: 'A chiller in the wall of a store keeps food for months. An electric heater warms a room with no smoke. Under a grow lamp crops grow in caves and all winter, and a compressor keeps deep rooms fresh. Look in Build, Machines, Modern.' },
+    desk110: { title: 'Rules, canisters and sparks', how: 'A control desk keeps rules: when this happens, do that. Pick a ready-made one. The Alchemist\'s bench fills canisters for machines, and a sprayer puts any mixture into a room: gas a corridor of raiders. An arc tower strikes foes by itself.' },
+    older110: { title: 'What older holds keep', how: 'Nothing you built needs current, and lights need none. Food kept at 0 to 4 C now lasts five times as long in every hold, ice houses too. A bill that keeps 2 of a thing counts every spare one, wherever it lies. No machine starts a fire.' },
   }),
 });
 

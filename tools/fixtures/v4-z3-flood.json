@@ -168,10 +168,10 @@
  },
  "ms": 218462,
  "rebaselined": {
-  "commit": "76fdc48",
+  "commit": "e833e38",
   "dirty": true,
-  "date": "2026-12-26",
-  "note": "v0.11.0: a 'keep N' bill counts every unused piece at hand (work/bills.js piecesOf), and the early-food letter is reworded (data/fish.js)",
+  "date": "2026-12-27",
+  "note": "v0.11.0: deeds count toward the modern technologies too (Grow lamps by harvests, Arc works by siege shots); food at 0 to 4 C keeps five times as long",
   "hour": {
    "tick": 565877,
    "hash": "cb8d979f478b2fc9",
@@ -262,7 +262,7 @@
   },
   "day2": {
    "tick": 594077,
-   "hash": "d7add617d5c6e341"
+   "hash": "9c4feb3d4f6272db"
   },
   "checks": {
    "reloadAtHourSameDayHash": true,

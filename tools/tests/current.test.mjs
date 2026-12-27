@@ -1,5 +1,4 @@
 // v0.11 ELEC (docs/SYSTEMS-V10.md "How the modern age works"): dynamos, wire, accumulators, the breaker and motors.
-import './modernurl.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { performance } from 'node:perf_hooks';
@@ -24,7 +23,7 @@ import { hoistPower } from '../../js/game/work/carts.js';
 import { stackShare, screwStack } from '../../js/game/world/fluids.js';
 import { passable } from '../../js/game/world/terrain.js';
 import { spawn } from '../../js/game/work/items.js';
-import { setModern, MODERN } from '../../js/game/core/flags.js';
+import { MODERN } from '../../js/game/core/flags.js';
 import { pumpPeriod, PUMP } from '../../js/game/world/pumps.js';
 import * as P from '../../js/game/world/power.js';
 import * as C from '../../js/game/world/current.js';
@@ -71,17 +70,17 @@ function plant(s, x, y, n = 1) {
 const wire = (s, a, b) => cmd(s, { t: 'wire', a: a.id, b: b.id });
 
 test('data: eight technologies, two buildings and the numbers', () => {
-  assert.equal(MODERN, MODERN === true, 'a plain flag');
+  assert.equal(MODERN, true);
   const T = all('tech').map((t) => t.id), at = T.indexOf('mixtures');
   assert.deepEqual(T.slice(at + 1, at + 9), ['electricity', 'motors', 'growlamps', 'compressedair', 'refrigeration', 'automatic', 'chemistry', 'arcworks'], 'the place is the saved bit');
-  const pre = { electricity: ['steam', 'brass'], motors: ['electricity'], growlamps: ['electricity', 'lenses'], compressedair: ['steam', 'pumpworks'], refrigeration: ['compressedair', 'alchemy'], automatic: ['electricity', 'linkage'], chemistry: ['alchemy', 'mixtures'], arcworks: ['motors', 'siegeengines'] };
+  const pre = { electricity: ['steam', 'brass', 'glassblowing'], motors: ['electricity'], growlamps: ['electricity', 'lenses'], compressedair: ['electricity', 'pumpworks'], refrigeration: ['compressedair', 'chemistry'], automatic: ['electricity', 'linkage'], chemistry: ['alchemy', 'mixtures', 'brass'], arcworks: ['motors', 'siegeengines'] };
   for (const [id, l] of Object.entries(pre)) { const t = def('tech', id); assert.deepEqual(t.pre, l, id); assert.equal(t.gate, 'MODERN'); assert.ok(t.learn.some((w) => w.by === 'do' && w.give === undefined), id); }
   for (const id of ['dynamo', 'accumulator']) { const d = def('structure', id); assert.equal(d.gate, 'MODERN'); assert.equal(d.tech, 'electricity'); assert.ok(ELECTRIC[id]); }
   assert.deepEqual(def('structure', 'dynamo').size, [2, 2]); assert.deepEqual(def('structure', 'accumulator').size, [1, 1]);
   assert.equal(POWER.dynamo.use, ELECTRIC.dynamo.shaft); assert.equal(ELECTRIC.dynamo.make, ELECTRIC.dynamo.shaft, 'it moves power, it makes none');
   assert.deepEqual(ORDERS, ['safety', 'food', 'work']);
   for (const r of Object.values(ELECTRIC)) if (r.use) assert.ok(ORDERS.includes(r.order));
-  const v = spawnSync(process.execPath, ['--import', fileURLToPath(new URL('./modernurl.mjs', import.meta.url)), fileURLToPath(new URL('../validate-data.mjs', import.meta.url))], { encoding: 'utf8' });
+  const v = spawnSync(process.execPath, [fileURLToPath(new URL('../validate-data.mjs', import.meta.url))], { encoding: 'utf8' });
   assert.equal(v.status, 0, v.stdout.slice(-600)); assert.match(v.stdout, /technology tree: 68 technologies, every one learned by doing alone/);
 });
 
@@ -405,15 +404,6 @@ test('a hold with nothing electric keeps no record, hashes as before, and costs 
   put(s, 'powersaw', 20, 20); put(s, 'pump', 24, 20); run(s, 1300);
   assert.equal(s.colony.current, undefined); assert.doesNotMatch(entitiesJSON(s), /"motor"/);
   assert.deepEqual(C.circuits(s), []); assert.deepEqual(C.wires(s), []); assert.equal(C.currentOf(s, 0), 0); assert.equal(C.circuitOf(s, 0), null); assert.equal(C.currentWhy(s, 0), null);
-  setModern(false);
-  try {
-    put(s, 'dynamo', 30, 30); assert.equal(s.colony.current, undefined, 'the flag off: nothing happens');
-    no(s, { t: 'motor', id: 0, on: true }, /Electricity/); no(s, { t: 'wire', a: 0, b: 1 }, /Electricity/);
-  } finally { setModern(null); setModern(true); }
-  // a page without the flag: no row is listed
-  const code = "const c = await import('./js/game/core/content.js'); const f = await import('./js/game/core/flags.js'); const T = c.all('tech').map((t) => t.id); console.log(JSON.stringify([f.MODERN, f.modernOn(), T.includes('electricity'), T.indexOf('mixtures'), T.length, c.all('structure').some((d) => d.gate === 'MODERN')]));";
-  const v = spawnSync(process.execPath, ['--input-type=module', '-e', code], { encoding: 'utf8', cwd: fileURLToPath(new URL('../..', import.meta.url)) }), o = JSON.parse(v.stdout);
-  if (!o[0]) assert.deepEqual(o, [false, false, false, 59, 60, false]); else assert.deepEqual(o.slice(2, 5), [true, 59, 68]);
 });
 
 test('words: every reason has a sentence, and nothing is left unfilled', () => {

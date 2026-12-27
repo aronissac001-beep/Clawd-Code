@@ -31,7 +31,8 @@ test('stage switch: the shipped UI plays Stage 2', () => {
 test('Architect: every Stage 2 buildable (not a zone, not the Hearth) is on exactly one Build tab; locks name the tech (F27: no tier locks)', () => {
   const s = fresh('UI2-1');
   // v0.8.6: bridge decks (BRIDGES2) are laid by the Bridge tool (the Structure tab's Bridge card), never one by one
-  const want = all('structure').filter((d) => availableIn(d, '2') && d.kind !== 'zone' && d.kind !== 'designation' && !(d.flags || []).includes('start') && !DECK_DEFS.has(d.id) && !flowHidden(d));   // v0.10.2: wrapping is put on from a pipe's card
+  const want = all('structure').filter((d) => availableIn(d, '2') && d.kind !== 'zone' && d.kind !== 'designation' && !(d.flags || []).includes('start') && !DECK_DEFS.has(d.id) && !flowHidden(d) && d.gate !== 'MODERN');   // v0.11: the modern nine show once electricity is well begun (modernui.test.mjs)
+  assert.equal(all('structure').filter((d) => d.gate === 'MODERN').some((d) => BUILD_TABS.some((t) => tabDefs(t.id).includes(d))), false, 'a young hold sees none of them');   // v0.10.2: wrapping is put on from a pipe's card
   const seen = new Map();
   for (const t of BUILD_TABS) for (const d of tabDefs(t.id)) seen.set(d.id, (seen.get(d.id) || 0) + 1);
   const missing = want.filter((d) => !seen.has(d.id)).map((d) => d.id);

@@ -17,7 +17,6 @@
 import { PAL as P } from '../art/palette.js';
 import { bake, peek } from '../art/pixel.js';
 import { TILE as T, W as GW, H as GH, PLANE, TER_OPAQUE } from '../../game/core/grid.js';
-import { modernOn } from '../../game/core/flags.js';
 import { on as onEvent } from '../../game/core/events.js';
 import { structDef, hasFlag } from '../../game/world/defs.js';
 import { CLIMATE } from '../../data/climate.js';
@@ -144,7 +143,7 @@ function drawArcs(g, view) {
 const seen = (v, x, y, m) => x > v.x0 - m && x < v.x1 + m && y > v.y0 - m && y < v.y1 + m;
 export function drawModernUnder(g, s, view, ctx) {
   FR.on = false; SHOWN.n = 0;
-  if (!s || !s.L || !s.rt || !modernOn()) { if (FROST.by.size) FROST.by.clear(); return 0; }
+  if (!s || !s.L || !s.rt) { if (FROST.by.size) FROST.by.clear(); return 0; }
   const st = FR.st, z = ctx.lvl > 0 ? ctx.lvl : 0;
   st.wires = st.lamps = st.frost = st.puffs = st.mist = st.glows = st.arcs = st.beads = 0;
   if (FR.s !== s) { FR.s = s; ARCS.length = 0; TOLD.clear(); listen(); }

@@ -2,7 +2,6 @@
 // Build group and the ready-made setups, wiring by two taps, the Power view, the machine cards, a motor, the canister, the control
 // desk's sentences, the bench's machine jobs, the tree's last column, the Guide. The real rules and commands; no page: a small
 // stand-in for the DOM. A blank hold with a hall.
-import './modernurl.mjs';
 import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -27,7 +26,6 @@ const { installSim } = await import('../../js/game/core/setup.js');
 const { createColony, initRuntime } = await import('../../js/game/core/state.js');
 const { applyCommand } = await import('../../js/game/core/commands.js');
 const { all, structDef } = await import('../../js/game/core/content.js');
-const { setModern } = await import('../../js/game/core/flags.js');
 const G0 = await import('../../js/game/core/grid.js');
 const { TER } = G0;
 const { grantTech } = await import('../../js/game/colony/research.js');
@@ -54,7 +52,6 @@ const TECHS = ['electricity', 'motors', 'growlamps', 'compressedair', 'refrigera
 before(() => { installSim({ stage: '2' }); });
 /** A flat hold with a walled hall (x 40 to 60, y 40 to 60) that has a door in the south, and what machines are made of. */
 function fresh(techs = TECHS) {
-  setModern(true);
   s = createColony('MODERNUI', { w: 96, d: 6, zS: 4 });
   ({ W, PLANE, zS, N } = G0);
   s.L.fluid = new Uint8Array(N);
@@ -111,7 +108,6 @@ test('the group: hidden until electricity is begun, then nine parts and four set
   }
   for (const su of U.MODERN_SETUPS) assert.ok(el.act('setup-' + su.id), su.id);
   press(el, 'build-dynamo'); assert.equal(c.ui.tool.def, 'dynamo');
-  setModern(false); assert.equal(U.modernShown(s), false); setModern(true);
 });
 
 test('two taps wire a machine; a third takes it away; the refusal says why; Undo', () => {
@@ -180,6 +176,7 @@ test('a motor: fitted and taken off with one tap, the shaft forgotten while it i
   assert.ok(p.body.act('modern-motor'), 'offered on its card');
   tapOn(p.body.act('modern-motor')); assert.ok(CUR.hasMotor(s, f));
   const q = mechPeek(c, f, [['Details', () => {}, 'details']]);
+  assert.match(q.body.textContent, /on no wire|no wire/i); assert.match(q.body.act('mech-fix').textContent, /Wire it/, 'a wire, not a wheel');
   assert.ok(q.body.act('modern-order-work')); const off = q.acts.find((x) => x[2] === 'modern-motor-off'); assert.ok(off);
   off[1](); assert.ok(!CUR.hasMotor(s, f));
   fresh(['electricity']); const g = put('bellowsfan', 48, 41); assert.ok(!mechPeek(shell(), g, []).body?.act('modern-motor'), 'not before Electric motors is known');
@@ -235,7 +232,7 @@ test('the setups: a plan in one tap, everything placed, nobody shut in', () => {
     assert.equal(U.modernSetupLocked(s, su), null, su.id);
     const tl = U.startModernSetup(c, su.id);
     assert.ok(tl.pending, `${su.id}: ${tl.why}`);
-    assert.match(tl.hintText(), /Needs .*\d/);
+    assert.match(tl.hintText(), /^(Everything is in stock|Still to make: |With a boiler|Your shaft).*Tap to move it\.$/);
     const before = s.bld.filter(Boolean).length; tl.done();
     const got = s.bld.filter(Boolean).slice(before).map((b) => b.def);
     for (const id of su.needs) assert.ok(got.includes(id), `${su.id} places ${id}: ${got}`);

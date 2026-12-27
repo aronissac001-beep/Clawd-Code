@@ -96,7 +96,6 @@ import { installSeeps } from './seeps.js';
 import { BIOME_FLORA, REGION_CAVE_FLORA, FLORA_CLEAR } from '../../data/plants.js';
 import { REALM_BIOMES } from '../../data/realm/biomes.js';
 import { holdCentre } from '../colony/centre.js';
-import { modernOn } from '../core/flags.js';   // v0.11 COLD
 
 /** W5.1 (EMBERCROWN-WORLD.md 6.2): growth a crop loses per day of frost (tile under its minTemp) in Thaw or Highsun. */
 export const FROST = Object.freeze({ perDay: 64 });
@@ -537,7 +536,7 @@ const lampLit = (s, i) => (LAMP_HOOK.at !== null ? Math.max(0, LAMP_HOOK.at(s, i
 const planterAt = (s, i) => { const b = s.rt.occ[i] >= 0 ? s.bld[s.rt.occ[i]] : null; return !!b && b.st === 'done' && b.def === 'planter'; };
 const lampAbove = (s, i) => { const b = s.rt.occ[i] >= 0 ? s.bld[s.rt.occ[i]] : null; return !!b && b.def === 'growlamp'; };
 /** May a grow zone take tile i because the hold has grow lamps: a mined floor of earth, a planter box, the tile under a lamp (core/apply.js)? */
-export const lampField = (s, i) => modernOn() && (planterAt(s, i) || ((s.rt.occ[i] < 0 || lampAbove(s, i)) && (caveLoam(s, i) || !!TER_FERTILE[s.L.terrain[i]]))) && s.bld.some((b) => b && b.def === 'growlamp');
+export const lampField = (s, i) => (planterAt(s, i) || ((s.rt.occ[i] < 0 || lampAbove(s, i)) && (caveLoam(s, i) || !!TER_FERTILE[s.L.terrain[i]]))) && s.bld.some((b) => b && b.def === 'growlamp');
 /** Water lies within irrigR tiles of voxel i (Chebyshev, same level): computed now (the daily pass caches it). */
 export function wetNear(s, i) {
   const r = FARM2.irrigR, z0 = i - (i % PLANE), p = i % PLANE, x = p % W, y = (p / W) | 0;

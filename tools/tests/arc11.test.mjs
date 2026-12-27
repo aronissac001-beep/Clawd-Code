@@ -1,5 +1,4 @@
 // v0.11 ARC (docs/SYSTEMS-V10.md, the modern age): the arc tower, and the loose ends of the last releases.
-import './modernurl.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { performance } from 'node:perf_hooks';
@@ -21,7 +20,6 @@ import { saveBlobSync, loadBlobSync } from '../../js/game/save/colonysave.js';
 import { storyteller, raidplan } from '../../js/game/threat/index.js';
 import { grantTech } from '../../js/game/colony/research.js';
 import { all, def } from '../../js/game/core/content.js';
-import { setModern, MODERN } from '../../js/game/core/flags.js';
 import { spawnAnimal } from '../../js/game/animals/spawn.js';
 import { heldMix } from '../../js/game/threat/mixstate.js';
 import { ELECTRIC } from '../../js/data/modern.js';
@@ -185,13 +183,6 @@ test('cost: 12 arc towers with 60 foes about', () => {
   assert.ok(ms / 300 < 0.2, `mean ${(ms / 300).toFixed(3)} ms`);
   // wall time: a busy machine may take the CPU away for some ms in a strike of 0.2-0.7 ms, hence 8 and not the 4 of the budget
   assert.ok(top < 8, `worst ${top.toFixed(2)} ms`);
-});
-
-test('with the flag off an arc tower does nothing', () => {
-  const was = MODERN;
-  const { s, at, b, foes } = arena('ARC8', ['reaver_club']);
-  put(foes[0], at[0] + 4, at[1]);
-  try { setModern(false); s.tick = Math.ceil(s.tick / 60) * 60 + (60 - (7 * b.id) % 60); A.arcSystem(s); assert.equal(hurt(foes[0]), 0); } finally { setModern(was); }
 });
 
 // ---- loose ends of the last releases ----------------------------------------------------------------------------------

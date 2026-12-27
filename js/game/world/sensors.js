@@ -429,26 +429,29 @@ export function onRemoved2(s, b) {
 }
 
 // ---- people shut behind a gate -------------------------------------------------------------------------------------------
-/** Barred gates and raised bridges with people behind them: [[gate, how many]] by id. */
+/** Barred gates and raised bridges with people behind them: [[gate, how many, their ids]] by gate id. */
 export function shutIn(s) {
   const bars = [];
   for (const e of worldRec(s).mech) if (e[1] === LOCKED && e.length === 2) { const b = bldById(s, e[0]); if (b && b.st === 'done' && M.isGate(b) && !runs(b) && !isFloodgate(b)) bars.push(b); }
   if (!bars.length) return [];
   const at = new Map();
-  for (const c of s.col) if (c && !(c.hp && c.hp.dead)) { const k = compOf(s, (c.z | 0) * PLANE + Math.floor(c.y / 32) * W + Math.floor(c.x / 32)); if (k) at.set(k, (at.get(k) | 0) + 1); }
+  for (const c of s.col) if (c && !(c.hp && c.hp.dead)) { const k = compOf(s, (c.z | 0) * PLANE + Math.floor(c.y / 32) * W + Math.floor(c.x / 32)), l = k ? at.get(k) : null; if (l) l.push(c.id); else if (k) at.set(k, [c.id]); }
   const [hx, hy, hz] = holdCentre(s);
   let home = compOf(s, hz * PLANE + hy * W + hx);
-  if (!home) for (const [k, n] of [...at].sort((p, q) => q[1] - p[1] || p[0] - q[0])) { home = k; void n; break; }
+  for (let q = 1; q <= 4 && !home; q++) for (let y = Math.max(0, hy - q); y <= Math.min(H - 1, hy + q) && !home; y++) for (let x = Math.max(0, hx - q); x <= Math.min(W - 1, hx + q) && !home; x++) home = compOf(s, hz * PLANE + y * W + x);   // something stands on the middle itself
+  if (!home) for (const [k] of [...at].sort((p, q) => q[1].length - p[1].length || p[0] - q[0])) { home = k; break; }
   const out = [];
   for (const b of bars) {
     const sides = new Set(), z = (b.z | 0) * PLANE;
     for (const i of footprint(s, b)) { const c = i - z, x = c % W, y = (c / W) | 0; if (x > 0) sides.add(compOf(s, i - 1)); if (x < W - 1) sides.add(compOf(s, i + 1)); if (y > 0) sides.add(compOf(s, i - W)); if (y < H - 1) sides.add(compOf(s, i + W)); }
-    let n = 0;
-    for (const k of sides) if (k && k !== home) n += at.get(k) | 0;
-    if (n) out.push([b, n]);
+    const who = [];
+    for (const k of sides) if (k && k !== home && at.has(k)) who.push(...at.get(k));
+    if (who.length) out.push([b, who.length, who.sort((p, q) => p - q)]);
   }
   return out;
 }
+/** The hold has been told who is behind gate b (a desk's own letter, world/control.js): the letter after some hours is not needed. */
+export function shutTold(s, b) { putKey(ensure2(s).sh, [b.id, s.tick, 1]); }
 function shutCheck(s) {
   const now = shutIn(s);
   if (!now.length) { if (worldRec(s).mech2 && rec2(s).sh.length) ensure2(s).sh = []; return; }

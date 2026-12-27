@@ -72,7 +72,7 @@ for (const f of fixtures) {
     const bits = s.colony.techs;
     const set = [];
     for (let i = 0; i < bits.length * 8; i++) if ((bits[i >> 3] >> (i & 7)) & 1) set.push(i);
-    const later = LATER[f] || [];
+    const later = f === 'v17-w15-modern.ecsave' ? all('tech').slice(OLD.length).map((q) => q.id) : LATER[f] || [];   // v0.11.0: the modern hold knows them all
     assert.deepEqual(set.filter((i) => i >= OLD.length).map((i) => (all('tech')[i] || {}).id), later, `bits ${set.join(',')}`);
     // decoding against the new list names the same techs as against the frozen old one
     for (const i of set) if (i < OLD.length) assert.equal(all('tech')[i].id, OLD[i]);

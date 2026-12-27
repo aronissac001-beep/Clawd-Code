@@ -148,13 +148,13 @@
  },
  "ms": 33664,
  "rebaselined": {
-  "commit": "e138278",
+  "commit": "e833e38",
   "dirty": true,
-  "date": "2026-12-26",
-  "note": "v0.10.3 ALCH2 and SAFE: an old hold that knows Alchemy knows Mixtures too (its knowledge record, and which document a trader brings); people step over sconces and rugs, and what the hold needs first is made first",
+  "date": "2026-12-27",
+  "note": "v0.11.0: deeds count toward the modern technologies too (Grow lamps by harvests, Arc works by siege shots); food at 0 to 4 C keeps five times as long",
   "hour": {
    "tick": 417133,
-   "hash": "325e5fad9eaa26bb",
+   "hash": "043b9c0bfa42757d",
    "moods": [
     {
      "id": 1,
@@ -238,7 +238,7 @@
   },
   "day": {
    "tick": 430933,
-   "hash": "d24b72a758d6a259"
+   "hash": "0e91986361cb9945"
   },
   "checks": {
    "reloadAtHourSameDayHash": true,

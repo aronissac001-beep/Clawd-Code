@@ -1,4 +1,4 @@
-// Current: dynamos, copper wire, accumulators, motors and the breaker (v0.11 ELEC; behind MODERN, js/game/core/flags.js;
+// Current: dynamos, copper wire, accumulators, motors and the breaker (v0.11 ELEC;
 // docs/SYSTEMS-V10.md "How the modern age works"). Numbers and words: js/data/modern.js.
 //
 // A DYNAMO is a consumer on a shaft (world/power.js): at a share of N percent it makes N percent of its current. While no machine
@@ -46,7 +46,6 @@
 import { W, H, PLANE, TER, TER_WATER, TER_OPAQUE } from '../core/grid.js';
 import { BUS, registerSystem, tickSystems } from '../core/bus.js';
 import { COMMANDS, registerApplier } from '../core/commands.js';
-import { modernOn } from '../core/flags.js';
 import { TICKS_PER_HOUR } from '../core/time.js';
 import { ELECTRIC, ORDERS, WIRE, MOTOR, CURRENT, ELEC_WORDS as WD } from '../../data/modern.js';
 import { structDef, hasFlag, itemDefOf } from './defs.js';
@@ -537,7 +536,7 @@ export function currentSystem(s) {
 }
 function onBuilt(s, b) {
   if (!done(b)) return;
-  if (rowOf(b)) { if (!modernOn()) return; const r = ensure(s); autoWire(s, b); changed(s, r); } else if (rec(s) && POWER_ROW(b.def)) rec(s).d = HARD;
+  if (rowOf(b)) { const r = ensure(s); autoWire(s, b); changed(s, r); } else if (rec(s) && POWER_ROW(b.def)) rec(s).d = HARD;
 }
 function onRemoved(s, b, destroyed) {
   const r = rec(s);
@@ -561,7 +560,7 @@ export function installCurrent({ knows: k = null, sameSpace = null } = {}) {
   if (!BUS.built.includes(onBuilt)) BUS.built.push(onBuilt);
   if (!BUS.removed.includes(onRemoved)) BUS.removed.push(onRemoved);
   if (!tickSystems().some((x) => x.slot === 'mechanisms' && x.name === 'current')) registerSystem('mechanisms', 'current', currentSystem, 23);
-  const cmd = (name, fn) => { if (COMMANDS[name]) registerApplier(name, (s, c) => { if (!modernOn()) return { ok: false, reason: WD.no.unknown }; const v = fn(s, c); return v.ok ? v : { ok: false, reason: v.text, why: v.why }; }); };
+  const cmd = (name, fn) => { if (COMMANDS[name]) registerApplier(name, (s, c) => { const v = fn(s, c); return v.ok ? v : { ok: false, reason: v.text, why: v.why }; }); };
   cmd('motor', (s, c) => setMotor(s, c.id, c.on));
   cmd('wire', (s, c) => { const v = lay(s, c.a, c.b, false); if (v.ok) { const r = rec(s); leave(r, c.a, false); leave(r, c.b, false); solve(s); } return v; });
   cmd('unwire', (s, c) => {

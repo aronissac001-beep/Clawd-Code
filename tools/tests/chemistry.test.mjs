@@ -3,7 +3,6 @@
 // every machine works or gives one plain sentence; nothing lights a fire but a burn mixture a person holds the button for; a hauler
 // loads and reloads a machine by himself; each load does its one job and the books of air and pipes still balance; a harmful mist waits
 // for our own people; a hold with no canister pays nothing; saves and determinism.
-import './modernurl.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';

@@ -1,5 +1,4 @@
 // v0.11 AUTO (docs/SYSTEMS-V10.md "How the modern age works", Automatic control): the control desk, "when this, do that".
-import './modernurl.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { performance } from 'node:perf_hooks';
@@ -7,7 +6,6 @@ import { readFileSync } from 'node:fs';
 import { installSim, foundColony } from '../../js/game/core/setup.js';
 import { createColony, initRuntime, stateHash, checkState } from '../../js/game/core/state.js';
 import { step, tick } from '../../js/game/core/sim.js';
-import { setModern } from '../../js/game/core/flags.js';
 import { idx, TER, N, PLANE, W } from '../../js/game/core/grid.js';
 import { newColonist, newFoe, newRaid } from '../../js/game/core/schema.js';
 import { applyCommand, validateCommand, COMMANDS, registerApplier, hasApplier } from '../../js/game/core/commands.js';
@@ -39,7 +37,6 @@ import { alertLevel, setAlert } from '../../js/game/people/draft.js';
 
 const Z = 3;
 installSim({ stage: '2' });
-setModern(true);
 
 /** 64 x 64 x 5, grass on level Z, all open. */
 function scene(seed = 'DESK') {
@@ -467,13 +464,11 @@ test('save and load: the same rules and the same hash, also half way in a real h
   assert.deepEqual(C.rulesOf(t, d.id).map((q) => C.ruleWords(t, q)), C.rulesOf(s, d.id).map((q) => C.ruleWords(s, q)));
 });
 
-test('nothing at all without a rule: no record, no change of the hash; with the flag off the command is refused', () => {
+test('nothing at all without a rule: no record, no change of the hash', () => {
   const s = scene('NONE'); put(s, 'gate', 40, 30); put(s, 'controldesk', 32, 32);
   for (let k = 0; k < 40; k++) { step(s); }
   assert.equal(s.colony.world.ctl, undefined);
   const h = stateHash(s); s.tick -= 0; C.controlSystem(s); C.sourcesFor(s, s.bld[1]); C.targetsFor(s, s.bld[1]); for (const p of PRESETS) C.presetFit(s, s.bld[1], p); assert.equal(stateHash(s), h, 'reads change nothing');
-  setModern(false);
-  try { assert.equal(rule(s, s.bld[1], { when: [when('night', 'is')], then: { dst: 'me', act: 'tell' } }).ok, false); } finally { setModern(true); }
   const src = readFileSync(new URL('../../js/game/world/control.js', import.meta.url), 'utf8');
   assert.doesNotMatch(src, /Math\.random|Date\b|performance\.|setTimeout/);
 });
@@ -498,4 +493,34 @@ test('the time it takes: twenty rules on three desks', { timeout: 120000 }, () =
   console.log(`# control desk: mean ${mean.toFixed(4)} ms a tick, worst tick ${top.toFixed(3)} ms`);
   assert.ok(mean < 0.05, `mean ${mean}`); assert.ok(top < 2, `spike ${top}`);
   const empty = scene('E'); const t = performance.now(); for (let k = 0; k < 200000; k++) C.controlSystem(empty); assert.ok((performance.now() - t) / 200000 < 0.002, 'nothing without a rule');
+});
+
+test('a gate barred against raiders: it waits for whoever walks in, then a letter names who is still out and one tap lets them in', () => {
+  const s = scene(), { d } = powered(s);
+  for (let x = 24; x <= 40; x++) { put(s, 'wall', x, 24); put(s, 'wall', x, 40); }
+  for (let y = 25; y < 40; y++) { put(s, 'wall', 24, y); if (y !== 32) put(s, 'wall', 40, y); }
+  const g = put(s, 'gate', 40, 32), ada = man(s, 44, 32), bo = man(s, 50, 50), cy = man(s, 30, 30), dan = man(s, 52, 50);
+  bo.name = 'Bo Stone'; cy.name = 'Cy Reed'; dan.name = 'Dan Ash'; dan.drafted = true;
+  const id = add(s, d, { when: [when('raid', 'is')], then: { dst: 'gates', act: 'lock' }, hold: 1 });
+  ada.path = { tiles: Uint32Array.from([43, 42, 41, 40, 39, 38].map((x) => idx(x, 32, Z))), i: 0 };
+  cy.path = { tiles: Uint32Array.from([39, 40, 41, 42].map((x) => idx(x, 32, Z))), i: 0 };   // on the way out: nobody waits for that
+  raid(s); run(s, 20);
+  assert.equal(mode(s, g), 0, 'she is walking in'); assert.equal(state(s, d, id).why.key, 'ctl.why.coming'); assert.match(state(s, d, id).why.text, /^Ada is on the way in through the iron-bound gate/);
+  const mid = JSON.stringify(s.colony.world.ctl);
+  ada.x = 38 * 32 + 16; ada.path = null; run(s, 20);
+  assert.equal(mode(s, g), 2, 'barred behind her');
+  const at = [[ada, 38, 32], [bo, 50, 50], [cy, 30, 30], [dan, 52, 50]], still = () => { const l = s.raids.map((q) => ({ ...q })); step(s); s.raids.splice(0, s.raids.length, ...l); for (const [c, x, y] of at) { c.x = x * 32 + 16; c.y = y * 32 + 16; c.path = null; } };
+  still(); run(s, 20);   // one whole tick: the map's parts are worked out again
+  const l = ((s.st && s.st.letters) || []).filter((x) => x.inc === 'deskshut');
+  assert.equal(l.length, 1); assert.match(l[0].text, /^Bo is outside, and the iron-bound gate is barred\. Open it for an hour\?$/, 'not Dan, whom the player sent out');
+  run(s, 700); assert.equal(s.st.letters.filter((x) => x.inc === 'deskshut').length, 1, 'once');
+  assert.equal(s.st.letters.filter((x) => x.inc === 'mechshut').length, 0);
+  const r = applyCommand(s, { t: 'letter', id: l[0].id, choice: 0 }); assert.ok(r.ok, r.reason);
+  assert.equal(mode(s, g), 0, 'at once'); assert.equal(state(s, d, id).why.key, 'ctl.why.letIn');
+  bo.x = 35 * 32 + 16; bo.y = 35 * 32 + 16; run(s, 590); assert.equal(mode(s, g), 0); run(s, 40); assert.equal(mode(s, g), 2, 'and barred again');
+  s.raids.length = 0; run(s, 40); assert.equal(mode(s, g), 0); assert.equal(s.colony.world.ctl.g, undefined, 'nothing is left of it');
+  // whoever never gets through does not hold it open for ever
+  bo.x = 44 * 32 + 16; bo.y = 32 * 32 + 16; bo.path = { tiles: Uint32Array.from([43, 42, 41, 40, 39].map((x) => idx(x, 32, Z))), i: 0 };
+  raid(s); run(s, 100); assert.equal(mode(s, g), 0); run(s, CTL.comeIn * 10); assert.equal(mode(s, g), 2);
+  assert.ok(mid.includes('"in"'));
 });

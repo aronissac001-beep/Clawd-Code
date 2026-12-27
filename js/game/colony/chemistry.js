@@ -1,4 +1,4 @@
-// Chemistry for machines: canisters and the sprayer (v0.11 CHEM; behind MODERN, js/game/core/flags.js; docs/SYSTEMS-V10.md
+// Chemistry for machines: canisters and the sprayer (v0.11 CHEM; docs/SYSTEMS-V10.md
 // "How the modern age works" and Alchemy, the second age). The mixtures themselves, what fits where (MACHINE) and every number
 // (CHEM) are js/data/alchemy.js; what a mixture is, js/game/colony/alchemy.js.
 //

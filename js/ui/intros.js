@@ -48,6 +48,7 @@
 // v0.10.1 adds a four-card set 'v0101' after that: wooden gates and levers, links you can see, sensors, what older holds keep.
 // v0.10.2 adds a four-card set 'v0102' after that: running water, air in rooms, steam, what older holds keep.
 // v0.10.3 adds a four-card set 'v0103' after that: the bench of mixtures, ways to use one, trying your own, what older holds keep.
+// v0.11.0 adds a four-card set 'v0110' after that: current and wire, cold and light, rules with canisters and arcs, what older holds keep.
 // Text: HINT_TEXT and WHATSNEW_TEXT of js/data/text/help.js. UI only: nothing here writes the save or the state.
 import { fuelSpec } from '../game/world/fuel.js';   // v0.8 LIT
 import { h, onTap, icon, clear } from './kit.js';
@@ -335,6 +336,10 @@ export const DECK = Object.freeze([
   { id: 'use103', set: 'v0103', when: () => true },
   { id: 'try103', set: 'v0103', when: () => true },
   { id: 'older103', set: 'v0103', when: () => true },
+  { id: 'current110', set: 'v0110', when: () => true },
+  { id: 'cold110', set: 'v0110', when: () => true },
+  { id: 'desk110', set: 'v0110', when: () => true },
+  { id: 'older110', set: 'v0110', when: () => true },
 ]);
 export const CITY_DECK = Object.freeze(DECK.filter((c) => c.set === 'city').map((c) => c.id));
 /** A hold played before the new shell: past the coach's days, or a Stage 2 hold given depth. */

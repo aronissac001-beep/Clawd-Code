@@ -28,8 +28,8 @@ const UNLOCKS = {
 const RECIPES = { cut_gears: 'linkage', make_siegebolts: 'siegeengines', make_emberiron: 'emberforge' };
 
 test('append-only: positions 0-49 unchanged, the Gearwork eight follow at 50-57 in 8.2 order', () => {
-  // v0.10.1 MECH2's row and v0.10.3 ALCH2's row follow them, in that order
-  assert.deepEqual(all('tech').map((t) => t.id).slice(N_OLD + 8), ['simplemachines', 'mixtures']);
+  // v0.10.1 MECH2's row, v0.10.3 ALCH2's row and v0.11 MODERN's eight follow them, in that order
+  assert.deepEqual(all('tech').map((t) => t.id).slice(N_OLD + 8), ['simplemachines', 'mixtures', 'electricity', 'motors', 'growlamps', 'compressedair', 'refrigeration', 'automatic', 'chemistry', 'arcworks']);
   const ids = all('tech').map((t) => t.id).slice(0, N_OLD + 8);
   assert.equal(ids.length, N_OLD + 8);
   assert.deepEqual(ids.slice(N_OLD), Object.keys(GEAR));

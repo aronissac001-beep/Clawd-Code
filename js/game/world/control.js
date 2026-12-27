@@ -19,7 +19,9 @@
 //   ASLEEP: under CTL.wake percent of its current a desk asks nothing; everything stays as it was, but its bells fall silent.
 //   GONE: a gauge or machine that is taken away leaves src 'gauge:-' or dst -1 and `gone` [def, x, y, z] behind, and the rule rests;
 //   the same thing built again on the same spot is taken up again. A desk destroyed and rebuilt has its rules back.
-//   SAFETY is mechanisms.js's: a gate waits for whoever stands in it, and people shut in are found and told of.
+//   SAFETY is mechanisms.js's: a gate waits for whoever stands in it, and people shut in are found and told of. A rule that bars a gate
+//   against danger also waits CTL.comeIn minutes for people walking in through it; then a letter at once names who is still outside and
+//   offers to open the gate for them, for CTL.letIn minutes.
 //
 // COMMAND  { t: 'rule', desk, id?, rule?, at? }   rule without id: add; id and rule: change; id and at: move to place at (0 the top);
 //          id alone (rule null): take it away. Answers { ok, id }.
@@ -40,7 +42,8 @@
 //   ruleHolds(s, b)           the rule that decides machine b now, { desk, rule, on } or null
 //
 // Saved, plain JSON, made with the first rule: s.colony.world.ctl { v, nx: next rule id, d: [[deskId, [rule]]], st: [[ruleId, on, since tick,
-//   told tick, met 0/1, met 0/1, fit 0/1]], h: [[bId * 2 (+ 1 its number), ruleId, on, put to, was]], lost: [[voxel, [rule]]] }.
+//   told tick, met 0/1, met 0/1, fit 0/1]], h: [[bId * 2 (+ 1 its number), ruleId, on, put to, was]], lost: [[voxel, [rule]]] } and, once a
+// gate was barred against danger, g: [[gate id, 'in' (people are walking in) | 'shut' | 'let' (opened for them), since tick, who]].
 // Everything else is worked out. No RNG. A hold without a rule does nothing here at all.
 
 import { W, H, PLANE } from '../core/grid.js';
@@ -52,19 +55,18 @@ import { CTL, SOURCES, CROWDS, WORDS, PRESETS, ruleShape } from '../../data/cont
 import { SENSOR, POWER } from '../../data/structures/utility.js';
 import { ELECTRIC } from '../../data/modern.js';
 import { worldRec, ensureWorld, getKey, putKey, dropKey } from './worldrec.js';
-import { structDef, itemDefOf, hasFlag, roomRoles } from './defs.js';
+import { structDef, itemDefOf, hasFlag, roomRoles, sizeOf } from './defs.js';
 import { roomById, roomInfo } from './rooms.js';
 import { roomTempOf } from './temperature.js';
 import { oldAirRoom } from './gas.js';
 import { netAt, isTank, isValve, isPipeRunner } from './pipes.js';
 import { isPump } from './pumps.js';
 import { skyOpen } from './weather.js';
-import { sendLetter } from '../threat/letters.js';
+import { sendLetter, onChoice } from '../threat/letters.js';
 import { holdCentre } from '../colony/centre.js';
 import * as M from './mechanisms.js';
 import * as CURRENT from './current.js';
 import * as CLIMATE from './climate.js';
-import { modernOn } from '../core/flags.js';
 
 export { PRESETS, CTL };
 
@@ -299,6 +301,75 @@ function put(s, b, num, val) {
   if (nowOf(s, b, num) === val) return;
   if (num) ask('climate', 'setAim', null, s, b, val); else M.setGate(s, b, val);
 }
+// ---- a gate barred against danger, and our own people ---------------------------------------------------------------------
+const gateOf = (r, id) => (r.g ? getKey(r.g, id) : null);
+const letGo = (r, id) => { if (r.g) { dropKey(r.g, id); if (!r.g.length) delete r.g; } };
+/** Who walks in through gate b now: the first tile of their way past it is nearer the hold's centre than the last before it. */
+function comingIn(s, b) {
+  const [hx, hy] = holdCentre(s), z = (b.z | 0) * PLANE, [w, h] = sizeOf(structDef(b.def), b.rot | 0), out = [];
+  const inIt = (i) => { const c = i - z, x = c % W, y = (c / W) | 0; return c >= 0 && c < PLANE && x >= b.x && x < b.x + w && y >= b.y && y < b.y + h; };
+  const away = (i) => { const c = i % PLANE; return Math.max(Math.abs((c % W) - hx), Math.abs(((c / W) | 0) - hy)); };
+  for (const c of s.col) {
+    const p = c && !(c.hp && c.hp.dead) ? c.path : null;
+    if (!p || p.i < 0) continue;
+    for (let k = p.i; k < p.tiles.length; k++) if (inIt(p.tiles[k])) {
+      let e = k; while (e < p.tiles.length - 1 && inIt(p.tiles[e])) e++;
+      if (away(p.tiles[e]) < away(k > p.i ? p.tiles[k - 1] : voxOfCol(c))) out.push(c.id);
+      break;
+    }
+  }
+  return out;
+}
+const voxOfCol = (c) => (c.z | 0) * PLANE + Math.floor(c.y / 32) * W + Math.floor(c.x / 32);
+/** May the rule bar gate b now? It waits a little for people on their way in, and while the player has it open for them. */
+function mayBar(s, r, b) {
+  const e = gateOf(r, b.id);
+  if (e && e[1] === 'let') { if (s.tick - e[2] < CTL.letIn * TICKS_PER_MIN) return false; e[1] = 'in'; e[2] = s.tick; }
+  if (!e || e[1] !== 'shut') {
+    const who = comingIn(s, b), from = e ? e[2] : s.tick;
+    if (who.length && s.tick - from < CTL.comeIn * TICKS_PER_MIN) { putKey(r.g || (r.g = []), [b.id, 'in', from, who]); return false; }
+    putKey(r.g || (r.g = []), [b.id, 'shut', s.tick, []]);
+  }
+  return true;
+}
+const whoWords = (s, ids) => {
+  const l = ids.map((id) => colName(s, id)), few = l.length > 3 ? [...l.slice(0, 2), fill(WORDS.letter.more, { n: l.length - 2 })] : l;
+  return few.length > 1 ? few.slice(0, -1).join(', ') + WORDS.letter.and + few[few.length - 1] : few[0] || '';
+};
+const colName = (s, id) => { const c = s.col.find((o) => o && o.id === id); return c ? String(c.name).split(' ')[0] : ''; };
+/** After the gates are barred: one letter that names who is still outside (soldiers the player sent out are not asked for). */
+function lookOut(s, r) {
+  const fresh = r.g.filter((e) => e[1] === 'shut' && s.tick - e[2] >= CTL.every && s.tick - e[2] < CTL.lookOut * TICKS_PER_MIN && !e[3].length);
+  if (!fresh.length) return;
+  const cut = M.shutIn(s).filter(([b]) => fresh.some((e) => e[0] === b.id));
+  let best = null;
+  for (const [b, , ids] of cut) {
+    const who = ids.filter((id) => { const c = s.col.find((o) => o && o.id === id); return c && !c.drafted; });
+    if (!who.length) continue;
+    const far1 = Math.min(...who.map((id) => { const c = s.col.find((o) => o && o.id === id); return Math.max(Math.abs((c.x >> 5) - b.x), Math.abs((c.y >> 5) - b.y)) + 4 * Math.abs((c.z | 0) - (b.z | 0)); }));
+    if (!best || far1 < best.far1) best = { b, who, far1 };
+  }
+  if (!best) return;
+  const { b, who } = best;
+  for (const [o] of cut) { gateOf(r, o.id)[3] = who; M.shutTold(s, o); }
+  sendLetter(s, 'choice', { inc: 'deskshut', title: WORDS.letter.out, text: fill(who.length === 1 ? WORDS.letter.outOne : WORDS.letter.outMany, { who: whoWords(s, who), gate: thing(s, b, true) }),
+    choices: [WORDS.letter.open, WORDS.letter.leave], deflt: 1, hours: 2, data: { k: 'deskshut', bld: b.id, x: b.x, y: b.y, z: b.z | 0 } });
+}
+/** The letter's answer: the gate stands open for them, and the rule has it again after that. */
+function letThemIn(s, l, choice) {
+  const r = rec(s), b = bldById(s, l.data.bld), e = r && b && b.st === 'done' ? gateOf(r, b.id) : null;
+  if (choice !== 0 || !e || e[1] !== 'shut') return;
+  e[1] = 'let'; e[2] = s.tick;
+  dropKey(r.h, b.id * 2);   // the rule takes it up again as if it were new
+  M.setGate(s, b, 0);
+}
+/** The desk's look at them: every CTL.every ticks while a gate is barred, waited for or let open. */
+function gatesTick(s, r) {
+  if (s.tick % CTL.every !== 0) return;
+  if (r.g.some((e) => e[1] !== 'shut')) settle(s);
+  lookOut(s, r);
+}
+
 /** Let every rule have its say: only what changed since the last time is touched. skip: a building that is going away. */
 function settle(s, skip = -1) {
   const r = rec(s); if (!r) return;
@@ -311,11 +382,14 @@ function settle(s, skip = -1) {
     const list = led.get(key), d = list ? decide(b, list, num) : null;
     if (d === KEEP) continue;
     const now = nowOf(s, b, num);
-    if (!d) { if (h) { if (now === h[3]) put(s, b, num, h[4]); dropKey(r.h, key); } continue; }
+    if (!d) { if (!num) letGo(r, b.id); if (h) { if (now === h[3]) put(s, b, num, h[4]); dropKey(r.h, key); } continue; }
     if (h && h[1] === d.x.q.id && h[2] === d.on && h[3] === d.val) continue;
+    const barred = !num && d.on === 1 && d.val === LOCKED && d.x.act === 'lock' && urgent(s, d.x.q);
+    if (barred) { if (!mayBar(s, r, b)) continue; } else if (!num) letGo(r, b.id);
     putKey(r.h, [key, d.x.q.id, d.on, d.val, h && now === h[3] ? h[4] : now]);
     put(s, b, num, d.val);
   }
+  if (r.g) for (const e of r.g.slice()) if (!led.has(e[0] * 2)) letGo(r, e[0]);
 }
 /** The rule that decides machine b now (mechWhy asks), or null. */
 export function ruleHolds(s, b) {
@@ -361,6 +435,7 @@ function act1(s, b, r, q, e, rose) {
 export function controlSystem(s) {
   const r = rec(s);
   if (!r || !r.d.length) return;
+  if (r.g) gatesTick(s, r);
   let turn = s.tick % TICKS_PER_HOUR === 0, bell = false;
   for (const e of r.d) {
     if ((s.tick + e[0]) % CTL.every !== 0) continue;
@@ -471,6 +546,7 @@ function onRemoved(s, b, destroyed) {
   for (const e of r.d) e[1].forEach(each);
   for (const e of r.lost) e[1].forEach(each);
   dropKey(r.h, b.id * 2); dropKey(r.h, b.id * 2 + 1);
+  letGo(r, b.id);
   for (const [id, rules] of r.d) { const o = bldById(s, id); for (const q of rules) { const x = getKey(r.st, q.id); if (x && x[6] && unfit(s, o, q, b.id)) { x[6] = 0; x[1] = 0; x[2] = s.tick; } } }
   settle(s, b.id);
   M.bellCheck(s);
@@ -624,7 +700,8 @@ function whyNot(s, b, q, e, on, met, bad, kept) {
     for (const m of o ? [o] : crowdOf(s, b, d)) {
       const key = m.id * 2 + (num ? 1 : 0), dec = decide(m, led.get(key) || NONE, num);
       if (dec && dec.x && dec.x.q.id !== q.id && dec.val !== (num ? t.v : modeOf(m, t.act, true))) return reason('beaten', { name: nameOf(m), rule: ruleWords(s, dec.x.q) }, 'up');
-      const w = num ? null : getKey(worldRec(s).mech, m.id), h = getKey(rec(s).h, key);
+      const w = num ? null : getKey(worldRec(s).mech, m.id), h = getKey(rec(s).h, key), g = num ? null : gateOf(rec(s), m.id);
+      if (g && g[1] !== 'shut') return reason(g[1] === 'in' ? 'coming' : 'letIn', { name: nameOf(m), who: whoWords(s, g[3]) });
       if (w && w.length === 3) return reason('waits', { name: nameOf(m) });
       if (o && h && h[1] === q.id && nowOf(s, m, num) !== h[3]) return reason('hand', { name: nameOf(m) });
     }
@@ -767,6 +844,7 @@ export function installControl() {
   if (!tickSystems().some((x) => x.slot === 'mechanisms' && x.name === 'control')) registerSystem('mechanisms', 'control', controlSystem, 13);
   if (!BUS.built.includes(onBuilt)) BUS.built.push(onBuilt);
   if (!BUS.removed.includes(onRemoved)) BUS.removed.push(onRemoved);
-  if (COMMANDS.rule) registerApplier('rule', (s, c) => (modernOn() ? setRule(s, c.desk, c) : no('desk')));
+  onChoice('deskshut', letThemIn);
+  if (COMMANDS.rule) registerApplier('rule', (s, c) => setRule(s, c.desk, c));
 }
 export { ruleShape };

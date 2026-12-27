@@ -1,4 +1,4 @@
-// The arc tower (v0.11 ARC; docs/SYSTEMS-V10.md, the modern age): the one electric defence. Owner ARC. Behind MODERN.
+// The arc tower (v0.11 ARC; docs/SYSTEMS-V10.md, the modern age): the one electric defence. Owner ARC.
 //
 // A finished arc tower needs nobody. Every ARC.every ticks it looks for the nearest active foe in sight within ARC.range tiles
 // (a foe that can still act before one held fast; ties by foe id) and, when an accumulator on its wire has ELECTRIC.arctower.shot
@@ -19,7 +19,6 @@
 
 import { W, H, PLANE, TILE, TER_WATER, tileOfW } from '../core/grid.js';
 import { emit } from '../core/events.js';
-import { modernOn } from '../core/flags.js';
 import { SIDE } from '../world/pass.js';
 import { losClear } from '../systems/pathing.js';
 import { weatherKind, skyOpen } from '../world/weather.js';
@@ -115,6 +114,6 @@ export function strikeNow(s, b) {
 }
 /** Tick system (slot 'defence'). */
 export function arcSystem(s) {
-  if (!s.foes.length || !s.colony.current || !modernOn()) return;
+  if (!s.foes.length || !s.colony.current) return;
   for (const b of s.bld) if (b && b.def === 'arctower' && b.st === 'done' && (s.tick + 7 * b.id) % ARC.every === 0) strikeNow(s, b);
 }

@@ -395,7 +395,7 @@ const MODERN_SIM = { power: POWERS, current: CURRENT, climate: CLIMATES, control
 let SIM = MODERN_SIM;
 /** Tests: other sim modules in their place; with no argument the real ones again. */
 export function bindModern(sim = MODERN_SIM) { SIM = sim; SEEN.clear(); FIT.s = null; WIRES.s = null; }
-/** A sim read function's answer, or `none` when the module or the function is not there (the MODERN flag off, an older tree). */
+/** A sim read function's answer, or `none` when the module or the function is not there. */
 export function ask(mod, fn, none, ...a) { const M = SIM[mod]; if (!M || typeof M[fn] !== 'function') return none; try { const r = M[fn](...a); return r === undefined ? none : r; } catch (_) { return none; } }
 
 const maxHp = (b) => { const d = structDef(b.def); return (d && d.hp) || 100; };

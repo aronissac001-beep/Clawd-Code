@@ -2,7 +2,6 @@
 // js/engine/render/modernfx.js, js/engine/audio/machines.js). No browser: the canvas is a small raster stub that really holds
 // its pixels, so outlines can be compared, and it counts what is drawn to the screen. Rooms use the hold's own rules where the
 // state matters (current.js) and stand-ins with the documented reads where only the picture does.
-import './modernurl.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -46,7 +45,6 @@ const { grantTech } = await import('../../js/game/colony/research.js');
 const { newZone } = await import('../../js/game/core/schema.js');
 const { spawn } = await import('../../js/game/work/items.js');
 const { emit, dispatch } = await import('../../js/game/core/events.js');
-const { setModern } = await import('../../js/game/core/flags.js');
 const { ELECTRIC } = await import('../../js/data/modern.js');
 const P = await import('../../js/game/world/power.js');
 const C = await import('../../js/game/world/current.js');
@@ -172,12 +170,10 @@ test('what a machine shows comes from the hold: current, the jars, a motor, a wi
   h.hp = 1; assert.equal(M.stateOf(s, h).hurt, true);
 });
 
-test('off screen, or with the age switched off: nothing drawn; an unpowered hold is still and dark', () => {
+test('off screen: nothing drawn; an unpowered hold is still and dark', () => {
   const s = scene(); put(s, 'growlamp', 10, 10); put(s, 'heater', 12, 10); put(s, 'arctower', 14, 10);
   for (let k = 0; k < 5; k++) { const f = frame(s, { light: 0 }); assert.deepEqual([f.st.lamps, f.st.glows, f.st.arcs, f.st.mist], [0, 0, 0, 0]); }
   assert.equal(frame(s, { view: FAR }).n, 0);
-  setModern(false);
-  try { const n0 = COUNT.draw + COUNT.fill, ctx = { time: ++NOW.t, lvl: Z }; X.drawModernUnder(g, s, ALL, ctx); X.drawModernOver(g, s, ALL, ctx); X.drawModernDark(g, s, ALL, ctx, () => 0); X.drawCurrent(g, ALL); assert.equal(COUNT.draw + COUNT.fill, n0); } finally { setModern(true); }
 });
 
 test('one clock: turns and beads go with the sim, stand when it is paused and under Reduce motion', () => {

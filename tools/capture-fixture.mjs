@@ -138,6 +138,14 @@ async function capture({ at, seed, day, difficulty, storyteller, maxDays, meleeT
   const alw = at === 'alch' ? { cmd: await mod('js/game/core/commands.js'), construct: await mod('js/game/work/construct.js'), centre: await mod('js/game/colony/centre.js'), RS: await mod('js/game/colony/research.js'),
     MIX: await mod('js/game/colony/alchemy.js'), F: await mod('js/game/threat/alchfight.js'), items: await mod('js/game/work/items.js'), terr: await mod('js/game/world/terrain.js'), A: await mod('js/game/core/apply.js') } : null;
   let alch = null;
+  // v0.11.0 W15-SHIP: --at=modern (bot v4): at the end of day --day every technology is known and, by the place, motor, wire, load,
+  // rule and zone commands, finished parts stand by the hold: a boiler over a spring with a dynamo and an accumulator; a hall with
+  // a heater, a grow lamp over planter boxes, a loaded sprayer and a control desk with two ready-made rules; a cold room with a
+  // loaded chiller; a compressor, an arc tower and a saw on a motor; captured the first full hour in which all of them have current
+  const mdw = at === 'modern' ? { cmd: await mod('js/game/core/commands.js'), construct: await mod('js/game/work/construct.js'), centre: await mod('js/game/colony/centre.js'), RS: await mod('js/game/colony/research.js'), content: await mod('js/game/core/content.js'),
+    MIX: await mod('js/game/colony/alchemy.js'), CH: await mod('js/game/colony/chemistry.js'), C: await mod('js/game/world/current.js'), CT: await mod('js/game/world/control.js'), CL: await mod('js/game/world/climate.js'), PW: await mod('js/game/world/power.js'), items: await mod('js/game/work/items.js'),
+    terr: await mod('js/game/world/terrain.js'), pass: await mod('js/game/world/pass.js'), fl: await mod('js/game/world/fluids.js'), A: await mod('js/game/core/apply.js'), modern: await mod('js/data/modern.js') } : null;
+  let modn = null;
   const fluids = v4 ? await mod('js/game/world/fluids.js') : null;
   const runBot = v4 ? (await mod('tools/lib/bot4.mjs')).runBot4 : runBot2;
   const breachDay = arg('breach-day', null) === null ? null : +arg('breach-day', '0');
@@ -386,6 +394,52 @@ async function capture({ at, seed, day, difficulty, storyteller, maxDays, meleeT
       if (!c) return null;
       return { day, ...alch, book: M.bookOf(s).length, flasks: n, carrier: c.id };
     }
+    if (at === 'modern') {
+      const w = mdw;
+      if (modn === null) {
+        if (d < day) return null;
+        for (const x of w.content.all('tech')) if (!w.RS.hasTech(s, x.id)) w.RS.grantTech(s, x.id);
+        w.MIX.alchHour(s);
+        const h = w.centre.centrePlaza(s), z = h.z | 0, send = (c) => { const q = w.cmd.applyCommand(s, c); if (!q.ok) throw new Error(`--at=modern: ${JSON.stringify(c)}: ${q.reason}`); return q; };
+        const open = (x, y) => { const i = grid.idx(x, y, z); return x > 2 && y > 2 && x < grid.W - 3 && y < grid.H - 3 && w.terr.passable(s, i) && s.rt.occ[i] < 0 && !s.L.fluid[i] && !s.L.zone[i] && !w.A.checkPlace(s, 'wall', x, y, 0, z); };
+        const find = (what, W0, H0) => { for (let r = 2; r < 60; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+          if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
+          let ok = true; for (let v = -1; v <= H0 && ok; v++) for (let u = -1; u <= W0 && ok; u++) ok = open(h.x + dx + u, h.y + dy + v);
+          if (ok) return [h.x + dx, h.y + dy];
+        } throw new Error(`--at=modern: no room for ${what}`); };
+        const put = (def, x, y, rot = 0) => { const b = s.bld[send({ t: 'place', def, x, y, z, rot }).id]; w.construct.completeBuilding(s, b); return b; };
+        const room = (x, y, W0, H0, at2 = {}) => { for (let v = 0; v < H0; v++) for (let u = 0; u < W0; u++) if (!u || !v || u === W0 - 1 || v === H0 - 1) { const k = at2[`${u},${v}`]; put(k ? k[0] : 'wall', x + u, y + v, k ? k[1] || 0 : 0); } };
+        const free = []; for (let i = 0; i < s.L.zone.length && free.length < 6; i++) if (w.items.inStockpile(s, i) && s.rt.occ[i] < 0 && s.rt.itemAt[i] < 0) free.push([i % grid.W, ((i % grid.PLANE) / grid.W) | 0, (i / grid.PLANE) | 0]);
+        if (!free.length) { send({ t: 'zone', op: 'new', type: 'stockpile', rect: (([x, y]) => ({ x0: x, y0: y, x1: x + 4, y1: y, z }))(find('a stockpile', 5, 1)) }); for (let i = 0; i < s.L.zone.length && free.length < 5; i++) if (w.items.inStockpile(s, i) && s.rt.occ[i] < 0 && s.rt.itemAt[i] < 0) free.push([i % grid.W, ((i % grid.PLANE) / grid.W) | 0, (i / grid.PLANE) | 0]); }
+        [['ingot', 75, 'copper'], ['ingot', 75, 'copper'], ['brass', 40, null], ['gears', 10, null], ['ingot', 40, 'iron']].forEach(([k, n, m], j) => { const [x, y, z1] = free[j % free.length]; w.items.spawn(s, k, m, 1, n, x, y, { z: z1 }); });
+        s.rt.dirty.stock = true;
+        const p = find('the dynamo', 7, 2), under = grid.idx(p[0], p[1], z - 1);
+        w.terr.mineTile(s, under); w.pass.setFluid(s, under, w.pass.FL.SOURCE | 7); w.fl.activateAround(s, under);
+        const boiler = put('boiler', p[0], p[1]); put('gearbox', p[0] + 2, p[1]); const dyn = put('dynamo', p[0] + 3, p[1]), acc = put('accumulator', p[0] + 6, p[1]); w.PW.boilerFeed(s, boiler, 'wood', 48);
+        const q = find('the hall', 8, 7); room(q[0], q[1], 8, 7, { '3,6': ['door'] });
+        const b = { dynamo: dyn, accumulator: acc, heater: put('heater', q[0] + 1, q[1] + 1), sprayer: put('sprayer', q[0] + 6, q[1] + 1), growlamp: put('growlamp', q[0] + 3, q[1] + 3), controldesk: put('controldesk', q[0] + 6, q[1] + 5) };
+        for (const u of [2, 3, 4]) put('planter', q[0] + u, q[1] + 2);
+        const c = find('the cold room', 5, 5); room(c[0], c[1], 5, 5, { '2,4': ['door'], '2,0': ['chiller', 2] }); b.chiller = s.bld.find((x) => x && x.def === 'chiller');
+        const m = find('the machines', 9, 2); b.compressor = put('compressor', m[0], m[1]); b.arctower = put('arctower', m[0] + 3, m[1]); b.powersaw = put('powersaw', m[0] + 6, m[1]);
+        send({ t: 'motor', id: b.powersaw.id, on: true });
+        for (const x of Object.values(b)) { const g = w.C.circuitOf(s, x), g0 = w.C.circuitOf(s, dyn); if (x !== dyn && (!g || !g0 || g.id !== g0.id)) send({ t: 'wire', a: dyn.id, b: x.id }); }
+        const cool = w.MIX.mixKey('water', ['ingot.copper']), sleep = w.MIX.mixKey('spirit', ['dimroot']);
+        for (const [x, key] of [[b.chiller, cool], [b.sprayer, sleep]]) { w.MIX.learnMix(s, key); send({ t: 'load', id: x.id, key }); w.CH.stow(s, x, key); }
+        modn = { boiler: boiler.id, ids: Object.fromEntries(Object.entries(b).map(([k, x]) => [k, x.id])), hall: [q[0], q[1], z], cold: [c[0], c[1], z], rules: 0 };
+        return null;
+      }
+      if (s.tick % 600 !== 0) return null;
+      const at1 = (k) => s.bld[modn.ids[k]];
+      if (!modn.rules) {
+        const send = (c) => { const r = w.cmd.applyCommand(s, c); if (!r.ok) throw new Error(`--at=modern: ${JSON.stringify(c)}: ${r.reason}`); return r; };
+        for (const id of ['keeproom', 'gascorridor']) { const f = w.CT.presetFit(s, at1('controldesk'), id); if (!f.ok) throw new Error(`--at=modern: ${id}: ${f.why}`); send({ t: 'rule', desk: modn.ids.controldesk, rule: f.rule }); modn.rules++; }
+        const r = { x0: modn.hall[0] + 2, y0: modn.hall[1] + 2, x1: modn.hall[0] + 4, y1: modn.hall[1] + 2, z: modn.hall[2] }; send({ t: 'zone', op: 'new', type: 'grow', rect: r });
+        return null;
+      }
+      const cur = Object.fromEntries(Object.keys(modn.ids).filter((k) => k !== 'dynamo' && k !== 'accumulator').map((k) => [k, w.C.currentOf(s, at1(k))])), cc = w.C.circuitOf(s, at1('dynamo'));
+      if (!cc || !cc.make || !Object.values(cur).every((v) => v > 0) || !cc.stored || w.CL.climateWhy(s, at1('chiller'))) return null;
+      return { day, ...modn, current: cur, make: cc.make, use: cc.use, stored: cc.stored, cold: s.rt.roomTemp[s.rt.room[grid.idx(modn.cold[0] + 2, modn.cold[1] + 2, modn.cold[2])]], loads: { chiller: w.CH.loadOf(s, at1('chiller')).key, sprayer: w.CH.loadOf(s, at1('sprayer')).key } };
+    }
     if (at === 'pending') {
       for (const c of s.col) { if (!standing(c)) continue; const p = perks.pendingChoices(c); if (p.length) return { col: c.id, colName: c.name, choices: p, perks: c.perks.slice() }; }
       return null;
@@ -394,7 +448,7 @@ async function capture({ at, seed, day, difficulty, storyteller, maxDays, meleeT
   };
   const res = await runBot({
     seed, ticks: (at === 'day' || at === 'med' ? day : maxDays) * DAY + 1, storyteller, ...(difficulty !== null || !v4 ? { difficulty } : {}),
-    onTick: (s) => { const w = want(s); if (w) { snap = snapshot(s); info = { ...w, hash: stateHash(s), tick: s.tick }; throw STOP; } },
+    onTick: (s) => { let w = null; try { w = want(s); } catch (e) { console.error(e.message); throw e; } if (w) { snap = snapshot(s); info = { ...w, hash: stateHash(s), tick: s.tick }; throw STOP; } },
   });
   if (!snap) throw new Error(`capture --at=${at}: condition never held in ${at === 'day' || at === 'med' ? day : maxDays} days on seed ${seed} (${res.metrics.checks.filter((c) => !c.ok && !c.info).map((c) => c.name).join(', ')})`);
   const s = res.s;   // the bot stopped at the captured tick (the sentinel ends its loop)
@@ -425,6 +479,7 @@ const WHAT = {
   fish: (o) => `A real v0.9.0 save with fishing: colony bot v4, seed ${o.seed}, a 128 x 128 x 20 hold at the end of game day ${o.day} (ENGRAVE2, AREAS2 and FISH2 on), then the water nearest the hold centre on its level marked a fishing spot and the Safe area painted around the centre; captured the first tick a catch was landed.`,   // v0.9.0 W7-SHIP
   mech: (o) => `A real v0.10.1 save with machines at work: colony bot v4, seed ${o.seed}, a 128 x 128 x 20 hold at the end of game day ${o.day}, then Simple machines and Mechanisms known and, by the place, link and lever commands, two timber gates (a lever, a listening horn), a water gauge with a bell, and a treadwheel turning a hand pump through axles; captured the first tick somebody walks the wheel.`,
   alch: (o) => `A real v0.10.3 save with mixtures in use: colony bot v4, seed ${o.seed}, a 128 x 128 x 20 hold at the end of game day ${o.day}, then Mixtures and siegecraft known and, by the place, bill, squad, engineLoad and alert commands, an Alchemist's bench that made healing flasks and tried a new mixture, a stonethrower told to shoot exploding vessels and a mustered squad whose kit is the flask; captured the first tick the new one is in the book and somebody carries a flask.`,
+  modern: (o) => `A real v0.11.0 save with the modern age at work: colony bot v4, seed ${o.seed}, a 128 x 128 x 20 hold at the end of game day ${o.day}, then every technology known and, by the place, motor, wire, load, rule and zone commands, a boiler with a dynamo and an accumulator, a hall with a heater, a grow lamp over planter boxes, a loaded sprayer and a control desk with two rules, a cold room with a loaded chiller, a compressor, an arc tower and a saw on a motor; captured the first full hour in which all of them have current.`,
   flow: (o) => `A real v0.10.2 save with air, water and steam at work: colony bot v4, seed ${o.seed}, a 128 x 128 x 20 hold at the end of game day ${o.day}, then the pipe techs known and, by the place, pipe and link commands, a pump over a spring filling a tank and a campfire through wooden pipe, a boiler driving a steam engine and a saw with a relief valve, and a forge room in the rock whose smoke a fan draws out through a grille; captured the first tick all three are at work.`,   // v0.10.2 W13-SHIP
   pending: (o) => `A real Stage 2 save with an untaken perk choice: colony bot v2, seed ${o.seed}, difficulty ${o.difficulty || 'default'}, at the first tick a colonist reached a key-skill perk level (bot v2 never answers perk letters).`,
 };
@@ -450,7 +505,7 @@ async function main() {
     breachDay: arg('breach-day', null) === null ? null : +arg('breach-day', '0'), bot: arg('bot', 'v2'), fluidMin: +arg('fluid', '8'), forTicks: +arg('for', '30'),
   };
   if (!['v2', 'v4'].includes(o.bot)) { console.error(`capture-fixture: unknown --bot=${o.bot} (v2, v4)`); process.exit(2); }
-  if ((o.at === 'flood' || o.at === 'beast' || o.at === 'med' || o.at === 'trade' || o.at === 'mood' || o.at === 'ruin' || o.at === 'lamps' || o.at === 'fish' || o.at === 'mech' || o.at === 'flow' || o.at === 'alch') && o.bot !== 'v4') { console.error(`capture-fixture: --at=${o.at} needs --bot=v4`); process.exit(2); }
+  if ((o.at === 'flood' || o.at === 'beast' || o.at === 'med' || o.at === 'trade' || o.at === 'mood' || o.at === 'ruin' || o.at === 'lamps' || o.at === 'fish' || o.at === 'mech' || o.at === 'flow' || o.at === 'alch' || o.at === 'modern') && o.bot !== 'v4') { console.error(`capture-fixture: --at=${o.at} needs --bot=v4`); process.exit(2); }
   const days2 = o.bot === 'v4' || has('--days2');
   const t0 = Date.now();
   const { bytes, info, facts } = await capture(o);

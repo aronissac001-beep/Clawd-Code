@@ -1,4 +1,4 @@
-// Heat, cold, light and clean air from machines (v0.11 COLD; behind MODERN, js/game/core/flags.js; docs/SYSTEMS-V10.md "How the
+// Heat, cold, light and clean air from machines (v0.11 COLD; docs/SYSTEMS-V10.md "How the
 // modern age works"). Numbers and words: js/data/climate.js; the four rows: js/data/structures/utility.js.
 //
 // Each has one clear job. They run on current (world/current.js): at half their current they do half as much, and once a machine is at
@@ -28,13 +28,12 @@
 //   climateWhy(s, b)       null | { key: 'climate.why.<x>', args, fix, text }; current.js currentWhy speaks first
 //   compressorReach(s, b)  { x, y, z, r, on, miners, grilles: [bId], spots: [{ x, y, z, r }] } or null
 //   lampTiles(s, b)        the field tiles in a lamp's reach          lampAt(s, i)  -1 no lamp reaches voxel i, else its light 0-100
-//   sidesOf(s, b)          { front, back } voxels of a chiller (-1: off the map)
+//   sidesOf(s, b)          { front, back } voxels of a chiller (-1: off the map)     turnable(s, b)  a closed room on each side: it may cool either
 // COMMAND  aim { id, to?: C, turn?: true }      setAim(s, b, n) the same from the sim (the control desk)
 
 import { W, H, PLANE, DX4, DY4, TER_OPAQUE, tileOfW } from '../core/grid.js';
 import { BUS, registerSystem, tickSystems } from '../core/bus.js';
 import { COMMANDS, registerApplier } from '../core/commands.js';
-import { modernOn } from '../core/flags.js';
 import { TICKS_PER_HOUR } from '../core/time.js';
 import { CLIMATE as CL, CLIMATE_WORDS as WD } from '../../data/climate.js';
 import { HEAT2 } from '../../data/heat2.js';
@@ -61,7 +60,6 @@ const curOf = (s, b) => Math.max(0, Math.min(100, (X.current ? X.current(s, b) :
 const coolOf = (s, b) => Math.max(0, (X.coolant ? X.coolant(s, b) : COOL_CHEM.pct ? COOL_CHEM.pct(s, b, 'coolant') : 0) | 0);
 
 const rec = (s) => (s && s.colony && s.colony.climate) || null;
-const live = (s) => (modernOn() ? rec(s) : null);
 export const isClimate = (b) => !!b && DEFS.includes(b.def);
 const rowOf = (s, b) => { const r = rec(s); return r && b ? getKey(r.m, b.id) : null; };
 const bldOf = (s, b) => (b && typeof b === 'object' ? b : Number.isInteger(b) && b >= 0 && b < s.bld.length ? s.bld[b] : null);
@@ -85,7 +83,6 @@ export function setAim(s, b, n) {
   return { ok: true, aim: v };
 }
 function aimCmd(s, c) {
-  if (!modernOn()) return { ok: false, reason: 'aim: not yet' };
   const b = bldOf(s, c.id);
   if (!b || !isClimate(b)) return { ok: false, reason: 'aim: not a heater or a chiller' };
   if (c.turn) {
@@ -101,6 +98,12 @@ function aimCmd(s, c) {
 /** The voxel beside i on side d, or -1. */
 function side(i, d) { const x = i % W + DX4[d], y = (((i % PLANE) / W) | 0) + DY4[d]; return x < 0 || y < 0 || x >= W || y >= H ? -1 : i + DY4[d] * W + DX4[d]; }
 export function sidesOf(s, b) { const i = vox(b), k = (b.rot | 0) & 3; return { front: side(i, k), back: side(i, (k + 2) & 3) }; }
+export function turnable(s, b) {
+  const o = bldOf(s, b), r = s.rt.room;
+  if (!done(o) || o.def !== 'chiller' || !r) return false;
+  const { front, back } = sidesOf(s, o);
+  return front >= 0 && back >= 0 && r[front] > 0 && r[back] > 0 && r[front] !== r[back];
+}
 /** A wall, rock, a window or a door fills voxel j: no room to cool, and nowhere for heat to go. */
 function shut(s, j, occ) {
   if (j < 0 || TER_OPAQUE[s.L.terrain[j]]) return true;
@@ -127,7 +130,7 @@ const factsOf = (s) => {
   const T = s.rt && s.rt.roomTemp;
   if (!T) return null;
   let f = FACTS.get(T);
-  if (!f && live(s)) { const t = tempFresh(s); f = FACTS.get(t.roomTemp) || null; if (f) FACTS.set(T, f); }
+  if (!f && rec(s)) { const t = tempFresh(s); f = FACTS.get(t.roomTemp) || null; if (f) FACTS.set(T, f); }
   return f || null;
 };
 /**
@@ -193,7 +196,7 @@ function climateInfo(s, id, r) {
 }
 /** The temperature of the machine-cooled room voxel i lies in, or null: water pipes there keep the frost rules (pipes.js). */
 function chilledAt(s, i) {
-  const F = live(s) ? factsOf(s) : null, id = F && F.r.size ? s.rt.room[i] : 0, l = id ? F.r.get(id) : null;
+  const F = rec(s) ? factsOf(s) : null, id = F && F.r.size ? s.rt.room[i] : 0, l = id ? F.r.get(id) : null;
   return l && l.some((g) => g.def === 'chiller' && g.c < 0) ? s.rt.roomTemp[id] : null;
 }
 
@@ -201,7 +204,7 @@ function chilledAt(s, i) {
 const sameSpace = (s, i, j) => (s.rt.room ? s.rt.room[i] === s.rt.room[j] : true);
 /** The lamps whose reach touches the box on level z: [bId, x, y, voxel, light], or null when the hold has none. */
 function lampsNear(s, x0, y0, x1, y1, z) {
-  const r = live(s);
+  const r = rec(s);
   if (!r) return null;
   let out = null;
   for (const e of r.m) {
@@ -264,7 +267,7 @@ let RUN = { s: null, t: -1, l: null };
 function running(s) {
   if (RUN.s === s && RUN.t === s.tick) return RUN.l;
   const l = [];
-  for (const e of live(s) ? rec(s).m : []) { const b = s.bld[e[0]]; if (done(b) && b.def === 'compressor' && e[CUR] > 0) l.push([b, e[CUR], spotsOf(s, b)]); }
+  for (const e of rec(s) ? rec(s).m : []) { const b = s.bld[e[0]]; if (done(b) && b.def === 'compressor' && e[CUR] > 0) l.push([b, e[CUR], spotsOf(s, b)]); }
   RUN = { s, t: s.tick, l };
   return l;
 }
@@ -276,7 +279,7 @@ function spotsOf(s, b, m = mouths(s, b)) {
 const inSpot = (q, x, y, z) => q.z === z && Math.abs(q.x - x) <= q.r && Math.abs(q.y - y) <= q.r;
 /** How much faster col digs now, percent (0 with no compressor in reach). */
 function drillPct(s, col) {
-  if (!live(s)) return 0;
+  if (!rec(s)) return 0;
   const l = running(s);
   if (!l.length) return 0;
   const x = tileOfW(col.x), y = tileOfW(col.y), z = col.z | 0;
@@ -341,7 +344,7 @@ function lookAir(s, b, e) {
 }
 /** Slot 'mechanisms': heaters, chillers and lamps look round together, compressors each in its turn. Nothing in a hold with none. */
 export function climateSystem(s) {
-  const r = live(s);
+  const r = rec(s);
   if (!r) return;
   const all = s.tick % CL.every === 0;
   for (const e of r.m) {
@@ -412,7 +415,7 @@ export function climateWhy(s, b) {
 
 // ---- built and removed ----------------------------------------------------------------------------------------------------------
 function onBuilt(s, b) {
-  if (!done(b) || !DEFS.includes(b.def) || !modernOn()) return;
+  if (!done(b) || !DEFS.includes(b.def)) return;
   const r = s.colony.climate || (s.colony.climate = { v: CL.v, m: [] });
   if (!getKey(r.m, b.id)) putKey(r.m, [b.id, span(b) ? span(b).def : 0, 0, 0, WORKS, 0]);
   if (span(b)) s.rt.dirty.temperature = true;
@@ -426,9 +429,9 @@ function onRemoved(s, b) {
 }
 
 export function installClimate() {
-  Object.assign(CLIMATE_HOOK, { on: (s) => { const r = live(s); return !!r && r.m.some((e) => { const b = s.bld[e[0]]; return !!b && !!span(b); }); }, heat: climateHeat, info: climateInfo });
+  Object.assign(CLIMATE_HOOK, { on: (s) => { const r = rec(s); return !!r && r.m.some((e) => { const b = s.bld[e[0]]; return !!b && !!span(b); }); }, heat: climateHeat, info: climateInfo });
   Object.assign(LAMP_HOOK, { near: lampsNear, light: lightOf, at: lampAt });
-  Object.assign(AIR_HOOK, { pct: (s, b) => { const e = live(s) ? rowOf(s, b) : null; return e ? e[CUR] : 0; }, chilled: chilledAt });
+  Object.assign(AIR_HOOK, { pct: (s, b) => { const e = rec(s) ? rowOf(s, b) : null; return e ? e[CUR] : 0; }, chilled: chilledAt });
   DRILL_HOOK.pct = drillPct;
   for (const d of DEFS) bindNeed(d, needPct);
   if (!BUS.built.includes(onBuilt)) BUS.built.push(onBuilt);
@@ -436,6 +439,6 @@ export function installClimate() {
   if (!BUS.removed.includes(onRemoved)) BUS.removed.push(onRemoved);
   if (!tickSystems().some((x) => x.slot === 'mechanisms' && x.name === 'climate')) registerSystem('mechanisms', 'climate', climateSystem, 26);   // after the current's shares, before the pipes
   // the drill's hook is in before anyone digs, from the first tick after a load: a hold that goes on and one that is loaded dig alike
-  if (!tickSystems().some((x) => x.slot === 'spatial' && x.name === 'climate-drill')) registerSystem('spatial', 'climate-drill', (s) => { if (live(s)) ensureAtm2Hook(); }, 90);
+  if (!tickSystems().some((x) => x.slot === 'spatial' && x.name === 'climate-drill')) registerSystem('spatial', 'climate-drill', (s) => { if (rec(s)) ensureAtm2Hook(); }, 90);
   if (COMMANDS.aim) registerApplier('aim', aimCmd);
 }

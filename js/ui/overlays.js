@@ -53,7 +53,7 @@ import { DEPOSITS } from '../data/worldgen.js';
 import { wiresOffered, wiresSummary, wiresLegend, wiresDetails } from './mechui.js';
 // ---- v0.10.2 FUI ----
 import { pipesOffered, pipesSummary, pipesLegend, pipesDetails, fillAir, airSummary, airLegend, airDetails } from './flowui.js';
-import { powerOffered, powerSummary, powerLegend, powerDetails, modernOn } from './modernui.js';   // v0.11.0 MUI: the Power view, 'current'
+import { powerOffered, powerSummary, powerLegend, powerDetails } from './modernui.js';   // v0.11.0 MUI: the Power view, 'current'
 
 // ---- words (G's text rows, in strings-en.js form) -------------------------------------------------------------------------
 // t-keys: ov.* sky.* letter.* uiart.heatEven ux2.ov.* ux2.ex.*
@@ -86,7 +86,7 @@ export const overlaysFor = (s) => {
 /** UX2: the everyday overlays, in picker order ('zones' is the Areas view: zones and areas outlined). */
 export const UX2_MAIN = Object.freeze(['heat', 'water', 'air', 'light', 'rooms', 'zones', 'ores']);
 /** UX2: an overlay's picker and legend name. */
-export const ovName = (k) => (k === 'wires' ? t(modernOn() ? 'modern.ov.wires' : 'flow3.ov.wires') : k === 'pipes' ? t('flow3.ov.name') : k === 'current' ? t('modern.ov.name') : ux2On() && has('ux2.ov.name.' + k) ? t('ux2.ov.name.' + k) : t('ov.name.' + k));
+export const ovName = (k) => (k === 'wires' ? t('modern.ov.wires') : k === 'pipes' ? t('flow3.ov.name') : k === 'current' ? t('modern.ov.name') : ux2On() && has('ux2.ov.name.' + k) ? t('ux2.ov.name.' + k) : t('ov.name.' + k));
 /** UX2: the heat classes in degrees (the very cuts fillField uses). */
 export const heatRangeWord = (c) => t('ux2.ov.heat.' + c);
 /** C's tint table of a field: Reach uses its own row once C adds FIELD_RGBA.reach, else Beauty's four (red to gold). */

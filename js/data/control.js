@@ -12,6 +12,9 @@ export const CTL = Object.freeze({
   tellTicks: 14400,   // a rule writes at most once a day
   ringTicks: 7200,    // a bell writes at most twice a day (as MECH2_BAL.ringHours)
   sprayMin: 60,       // game minutes between two sprays while a rule stays true
+  // a rule that bars a gate against danger: how long it waits for people walking in through it, how long after it looks for whoever is
+  // still out, and how long the gate stands open when the player lets them in (all game minutes)
+  comeIn: 30, lookOut: 60, letIn: 60,
   stockItems: 60,     // items offered at most, those in stock first
 });
 
@@ -88,6 +91,8 @@ export const WORDS = Object.freeze({
     none: 'There is none in reach yet.',
     beaten: 'A rule further up has the {name} now: "{rule}"',
     waits: 'Someone stands in the {name}. It moves when they step out.',
+    coming: '{who} is on the way in through the {name}. It is barred behind them.',
+    letIn: 'The {name} is open for {who}. It is barred again within the hour.',
     cutOne: 'One of your people is cut off behind the {name}.', cutMany: '{n} of your people are cut off behind the {name}.',
     hand: 'Someone set the {name} by hand. The rule takes over when it next changes its mind.',
     holding: 'It changed a moment ago and waits a little before it changes again.',
@@ -98,7 +103,9 @@ export const WORDS = Object.freeze({
     desk: 'that is not a control desk', unbuilt: 'the desk is not built yet', full: 'a desk holds {n} rules', none: 'no such rule',
     src: 'the desk cannot read that', op: 'it cannot be compared like that', v: 'set {a} to {b}', dst: 'the desk cannot work that', act: 'it cannot do that', far: 'that is too far from the desk',
   }),
-  letter: Object.freeze({ tell: 'The control desk', ring: 'The bell rings', now: 'It reads {v} now.' }),
+  letter: Object.freeze({ tell: 'The control desk', ring: 'The bell rings', now: 'It reads {v} now.',
+    out: 'Still outside', outOne: '{who} is outside, and {gate} is barred. Open it for an hour?', outMany: '{who} are outside, and {gate} is barred. Open it for an hour?', and: ' and ', more: '{n} others',
+    open: 'Open it for an hour', leave: 'Keep it barred' }),
   held: 'The control desk holds it still: "{rule}"',
 });
 
@@ -111,7 +118,7 @@ export const PRESETS = Object.freeze([
   pre('keeproom', 'Keep the room at', 'Turns a heater, chiller or radiator on and off so its room stays right.', 'Needs a heater, a chiller or a radiator in a closed room.'),
   pre('fulltank', 'Keep the tank full', 'Runs the pump while the tank is low, and rests it when it is full.', 'Needs a tank and a pump or a valve that fills it.'),
   pre('clearsmoke', 'Clear the smoke', 'Runs the fan when the air in its room goes bad.', 'Needs a bellows fan in a closed room.'),
-  pre('raidgates', 'Shut the gates in a raid', 'Bars every gate while raiders are on your land. It waits for anyone standing in one.', 'Needs a gate or a raising bridge.'),
+  pre('raidgates', 'Shut the gates in a raid', 'Bars every gate while raiders are on your land. It waits for people on their way in, and names whoever is still outside.', 'Needs a gate or a raising bridge.'),
   pre('gascorridor', 'Gas the corridor', 'Sets off the sprayer when a foe is in its room and none of ours is.', 'Needs a sprayer in a closed room.'),
   pre('flood', 'Pump out the flood', 'Runs the pump when the water gauge beside it feels deep water.', 'Needs a pump and a water gauge near it.'),
   pre('nightlamps', 'Lamps by night', 'Lights every lamp at night and puts them out by day.', 'Needs a lamp.'),

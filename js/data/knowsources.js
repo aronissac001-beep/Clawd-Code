@@ -42,7 +42,7 @@ export const KSRC = Object.freeze({
 
 /** Skill -> technologies someone good at it may know, plain ones first. ('mixtures', v0.10.3: skipped while its gate is closed.
  *  Recipes for mixtures come the same ways: how often is js/data/alchemy.js ALCH, settlerPct, foePct and docPct.)
- *  v0.11 ELEC: the electric age stands last in each list and is skipped in the same way while MODERN is off. */
+ *  v0.11 ELEC: the electric age stands last in each list. */
 export const SKILL_TECHS = Object.freeze({
   mining: Object.freeze(['bloomery', 'supports', 'prospecting', 'smelting', 'blasting', 'cartways']),
   construction: Object.freeze(['roofing', 'masonry', 'supports', 'watchtowers', 'masonry2', 'aqueducts', 'fieldworks', 'hoists']),

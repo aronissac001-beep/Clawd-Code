@@ -265,7 +265,7 @@ export const ALCH_WORDS = F({
   flaskFirst: 'Nobody knows yet what it does. Try it once in a flask.',
   noTech: 'The hold must learn Mixtures first.', noKey: 'That is not a mixture.', noWay: 'There is no such use.',
   need: 'Needs {list}.', needOne: '{n} more {what}',
-  startTitle: 'The hold can mix', startText: 'An Alchemist\'s bench needs only wood and stone blocks. Say there what a mixture should do and how you will use it. The recipe book begins with {list}; everything else is learned by trying it once.',
+  startTitle: 'The hold can mix', startText: 'Build an Alchemist\'s bench. The recipe book begins with {list}.',
   newTitle: 'New mixture: {name}', newText: '{who} tried {ings} in {base}. {words} It is in the recipe book.',
   badTitle: 'It came to nothing', badText: '{who} tried {ings} in {base}. {words} The pots are kept, and nobody needs to try it again.',
   broughtTitle: 'A recipe: {name}', settlerText: '{who} knows how to make {name}, from {ings} in {base}. {words}',
@@ -281,7 +281,7 @@ export const ALCH_WORDS = F({
   fitNot: '{a} needs a mixture that {need}. This one {does}.', fitPeople: 'does something to people', or: ' or ',
   sprayTool: 'A sprayer needs a mixture that does something to people. This one {does}.', sprayBlast: 'It would blow the sprayer off the wall. Use it as a charge in the rock instead.',
   noMachine: 'Nothing can be loaded into that.',
-  start2Title: 'Chemistry for machines', start2Text: 'A mixture can go into a machine now, in a canister from the Alchemist\'s bench. Tap a boiler, tank, well, vent or chiller and choose what goes in: the recipe book has one for each.',
+  start2Title: 'Chemistry for machines', start2Text: 'The bench fills canisters now. Tap a boiler, tank, well, vent or chiller to load one.',
 });
 
 /** Words of the second age's machines (js/game/colony/chemistry.js). why: what a load does there, a sentence of its own. */

@@ -1,4 +1,4 @@
-// v0.11 MODERN: the numbers of the first electric age (owner ELEC; behind MODERN, js/game/core/flags.js; docs/SYSTEMS-V10.md
+// v0.11 MODERN: the numbers of the first electric age (owner ELEC; docs/SYSTEMS-V10.md
 // "How the modern age works"). Read by js/game/world/current.js and by whoever owns a machine that runs on current.
 // Plain data; integers. Current is counted as the shafts count power: a unit is what one unit of a turning shaft gives.
 

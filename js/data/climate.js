@@ -1,4 +1,4 @@
-// v0.11 COLD: heater, chiller, grow lamp and compressor (behind MODERN, js/game/core/flags.js; docs/SYSTEMS-V10.md "How the
+// v0.11 COLD: heater, chiller, grow lamp and compressor (docs/SYSTEMS-V10.md "How the
 // modern age works"). Read by js/game/world/climate.js. The rows of the four are in js/data/structures/utility.js, what they need
 // of the current in js/data/modern.js. Integers only; heat in the units of js/data/heat2.js (a brazier gives 60). Not a registry
 // kind (DATA_FILES reuse entry).

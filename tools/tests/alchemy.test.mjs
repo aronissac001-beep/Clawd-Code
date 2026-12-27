@@ -271,7 +271,7 @@ test('recipes come from settlers who know herbs or lore, from books and from bea
 
 test('a hold that knows Alchemy knows Mixtures; and it is learned by doing', () => {
   const s = hold('MIX9'); grantTech(s, 'alchemy'); A.alchHour(s); assert.ok(hasTech(s, 'mixtures')); assert.equal(A.bookOf(s).length, ALCH.start.length);
-  const t = all('tech'); assert.equal(t[t.length - 1].id, 'mixtures', 'its bit is the last'); assert.ok(t.find((x) => x.id === 'mixtures').learn.every((w) => w.by === 'do'));
+  const t = all('tech'); assert.equal(t.findIndex((x) => x.id === 'mixtures'), 59, 'its place is its saved bit'); assert.ok(t.find((x) => x.id === 'mixtures').learn.every((w) => w.by === 'do'));
   const s2 = hold('MIX9'); learn(s2, 'herbalism'); assert.ok(!hasTech(s2, 'mixtures'));
 });
 

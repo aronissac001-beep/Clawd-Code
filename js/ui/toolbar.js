@@ -381,7 +381,7 @@ export function createTool(spec, ctx) {
     const rotAt = (x, y) => { if (turn !== 'line' || t.turned) return t.rot; const r = shaftTurn(s, x, y, zv()); return r === null ? t.rot : r; };
     t.chips = () => {
       const out = [];
-      if (nextRot(d, 0) !== 0) out.push({ id: 'rotate', label: turn === 'side' ? $t('toolbar.pours', { side: $t('lit2.side.' + SIDES4[t.rot & 3]).toLowerCase() }) : turn === 'line' ? (t.rot & 1 ? $t('toolbar.shaftAcross') : $t('toolbar.shaftDown')) : $t('toolbar.rotate'), icon: 'rotate', on: false, act: () => { t.rot = nextRot(d, t.rot); t.turned = true; if (turn) ctx.refreshBar(); if (t.ghost) t.ghost = at(t.ghost.tile); ctx.redraw(); } });
+      if (nextRot(d, 0) !== 0) out.push({ id: 'rotate', label: turn === 'side' ? (t.def === 'chiller' ? $t('toolbar.cools', { side: $t('lit2.side.' + SIDES4[t.rot & 3]).toLowerCase() }) : $t('toolbar.pours', { side: $t('lit2.side.' + SIDES4[t.rot & 3]).toLowerCase() })) : turn === 'line' ? (t.rot & 1 ? $t('toolbar.shaftAcross') : $t('toolbar.shaftDown')) : $t('toolbar.rotate'), icon: 'rotate', on: false, act: () => { t.rot = nextRot(d, t.rot); t.turned = true; if (turn) ctx.refreshBar(); if (t.ghost) t.ghost = at(t.ghost.tile); ctx.redraw(); } });
       if (mats.length > 1) out.push({ id: 'mat', icon: 'wall', label: (mats.find((m) => m.id === t.mat) || mats[0]).name.replace('Any stone', $t('toolbar.stone')), on: false, act: () => { t.mat = mats[(mats.findIndex((m) => m.id === t.mat) + 1) % mats.length].id; ctx.refreshBar(); ctx.hint(); } });
       return out;
     };

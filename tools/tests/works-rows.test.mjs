@@ -101,7 +101,7 @@ for (const f of readdirSync(FIX).filter((x) => x.endsWith('.ecsave')).sort()) {
     forgetPristine();
     const s = await loadBlob(new Uint8Array(readFileSync(new URL(f, FIX))));
     const bits = s.colony.techs;
-    const knows = KNOWS[f] || [], later = knows.concat('simplemachines', ALSO[f] || []).map(techIndex);
+    const knows = f === 'v17-w15-modern.ecsave' ? Object.keys(WORKS) : KNOWS[f] || [], later = knows.concat('simplemachines', f === 'v17-w15-modern.ecsave' ? all('tech').slice(N_OLD).map((q) => q.id) : ALSO[f] || []).map(techIndex);
     for (let i = N_OLD; i < bits.length * 8; i++) if (!later.includes(i)) assert.equal((bits[i >> 3] >> (i & 7)) & 1, 0, `bit ${i}`);
     for (const id of Object.keys(WORKS)) assert.equal(hasTech(s, id), knows.includes(id), `${f}: ${id}`);
   });

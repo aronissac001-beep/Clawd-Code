@@ -11,7 +11,6 @@
 //   cards      the Help cards (help.js HELP_CARDS, in order) -> the rule article each one stands for
 // Later waves add rows in their own marked section at the end of `articles` (F1: "appear automatically").
 
-import { modernOn } from '../../game/core/flags.js';
 
 // ---- v0.10.0: how research works, and one article per source (numbers: js/data/research.js KNOW, js/data/knowsources.js KSRC) ----
 const KNOWLEDGE = [
@@ -84,7 +83,7 @@ const MODERN = [
     see: ['rule.alchemy', 'rule.concoctions', 'rule.climate', 'structure.sprayer', 'structure.alchemist'] },
 ];
 
-const ALWAYS = Object.freeze({
+export const GUIDE = Object.freeze({
   articles: Object.freeze([
     { id: 'rule.start', title: 'Your first days', kind: 'rule', aliases: ['start', 'begin', 'how to play', 'basics'],
       text: 'A small band arrives at the foot of the mountain with a few days of food. Nothing is built for them: the first jobs are yours to set.\n\nDig a way into the rock with Mark > Mine, build beds and a fire in the first hall, and set a bench making what you lack. Mark trees to chop and lay a stockpile so the haul has somewhere to go.\n\nTap any "?" in the game to come back to this Guide at the page that explains it.',
@@ -166,6 +165,7 @@ const ALWAYS = Object.freeze({
     ...MACHINES,   // v0.10.1 MUI
     ...FLOW,   // v0.10.2 FUI
     ...ALCHEMY,   // v0.10.3 AUI
+    ...MODERN,   // v0.11.0 MUI
     { id: 'rule.trade', title: 'Trade', kind: 'rule', aliases: ['trader', 'caravan', 'merchant', 'coins', 'goodwill', 'sell', 'buy'],
       text: 'Traders and caravans come from the world: from towns, from the realms of other peoples, and from passing pedlars. They stay a day or so.\n\nThe trade sheet buys and sells for coins, item by item. Every fair trade raises goodwill with their people, which lowers their prices. Some peoples will not take goods that go against their ways.',
       see: ['structure.tradepost', 'rule.world', 'rule.letters'] },
@@ -395,6 +395,3 @@ const ALWAYS = Object.freeze({
   cards: Object.freeze(['rule.hold', 'rule.roles', 'rule.digging', 'rule.rooms', 'rule.stockpiles', 'rule.bills', 'rule.farming', 'rule.seasons', 'rule.fire',
     'rule.health', 'rule.needs', 'rule.research', 'rule.animals', 'rule.trade', 'rule.threats', 'rule.raids', 'rule.ember_touched', 'rule.letters', 'rule.speed']),
 });
-// the modern age's pages show with its machines (flag MODERN)
-const WITH_MODERN = Object.freeze([...ALWAYS.articles, ...MODERN]);
-export const GUIDE = Object.freeze({ ...ALWAYS, get articles() { return modernOn() ? WITH_MODERN : ALWAYS.articles; } });

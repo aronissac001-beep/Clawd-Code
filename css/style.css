@@ -2303,6 +2303,7 @@ body.land.has-peek:not(.has-panel):has(.ec-peek.ec-mech-peek:not([hidden]) .ec-f
 .ec-mod .ec-alch-choice, .ec-mech .ec-mod-motor, .ec-mech .ec-mod-can { min-height: 50px; padding-top: 3px; padding-bottom: 3px; margin: 0; }
 .ec-mod-can b em { font-style: normal; color: var(--brass-hi); }
 .ec-mod-motor.dim { opacity: 0.72; }
+.ec-mod-turn { display: flex; align-items: center; gap: 8px; font-size: var(--fs-2); line-height: 1.25; } .ec-mod-turn p { margin: 0; flex: 1; min-width: 0; }
 .ec-mod-spray { flex: none; width: 100%; } .ec-mech-why > .ec-mod-spray { width: auto; padding: 0 10px; white-space: nowrap; }
 body.land .ec-peek.ec-mech-peek:has(.ec-mod-spray) { max-height: calc(100vh - var(--sa-t, 0px) - var(--top) - 10px); } body.land .ec-mod { gap: 4px; } body.land .ec-mod .ec-mech-why { padding-top: 3px; padding-bottom: 3px; }
 .ec-mod-look { width: 34px; height: 10px; flex: none; border-radius: 3px; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6); }

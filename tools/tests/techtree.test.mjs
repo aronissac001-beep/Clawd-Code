@@ -20,11 +20,11 @@ const bld = (id, st = 'done') => { const b = { id: s.bld.length, def: id, x: 60,
 
 test('every technology is drawn once, in its branch, under a technology it builds on', () => {
   const seen = [];
-  for (const br of T.BRANCHES) {
+  for (const br of T.branchesNow()) {
     const rows = T.branchTree(br), at = new Map(rows.map((r, i) => [r.id, i])), cells = new Set();
     for (const r of rows) {
       seen.push(r.id);
-      assert.equal(def('tech', r.id).branch, br);
+      if (br === 'modern') assert.equal(def('tech', r.id).gate, 'MODERN'); else assert.equal(def('tech', r.id).branch, br);   // v0.11: the modern age has a column of its own
       if (r.parent) { assert.ok(def('tech', r.id).pre.includes(r.parent), `${r.id} under ${r.parent}`); assert.ok(at.get(r.parent) < at.get(r.id)); assert.ok(rows[at.get(r.parent)].depth < r.depth); }
       const cell = r.depth + ',' + r.row;
       assert.ok(!cells.has(cell), `two technologies at ${br} ${cell}`);

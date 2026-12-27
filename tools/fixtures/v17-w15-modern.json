@@ -1,0 +1,168 @@
+{
+ "file": "v17-w15-modern.ecsave",
+ "what": "A real v0.11.0 save with the modern age at work: colony bot v4, seed 1, a 128 x 128 x 20 hold at the end of game day 30, then every technology known and, by the place, motor, wire, load, rule and zone commands, a boiler with a dynamo and an accumulator, a hall with a heater, a grow lamp over planter boxes, a loaded sprayer and a control desk with two rules, a cold room with a loaded chiller, a compressor, an arc tower and a saw on a motor; captured the first full hour in which all of them have current.",
+ "made": "node tools/capture-fixture.mjs --bot=v4 --at=modern --day=30 --max-days=34 --seed=1 --days2 --out=tools/fixtures/v17-w15-modern.ecsave --root=<worktree of e833e38>",
+ "commit": "e833e38",
+ "dirty": true,
+ "bytes": 69035,
+ "stateVersion": 6,
+ "formatVersion": 3,
+ "compression": "deflate-raw",
+ "seed": 1,
+ "tick": 436800,
+ "hashAtSave": "505c040ab7acc5ec",
+ "at": {
+  "day": 30,
+  "boiler": 157,
+  "ids": {
+   "dynamo": 159,
+   "accumulator": 160,
+   "heater": 187,
+   "sprayer": 188,
+   "growlamp": 189,
+   "controldesk": 190,
+   "chiller": 196,
+   "compressor": 210,
+   "arctower": 211,
+   "powersaw": 212
+  },
+  "hall": [
+   65,
+   41,
+   14
+  ],
+  "cold": 0,
+  "rules": 2,
+  "current": {
+   "heater": 100,
+   "sprayer": 100,
+   "growlamp": 100,
+   "controldesk": 100,
+   "chiller": 100,
+   "compressor": 100,
+   "arctower": 100,
+   "powersaw": 100
+  },
+  "make": 30,
+  "use": 15,
+  "stored": 12,
+  "loads": {
+   "chiller": "water+ingot.copper",
+   "sprayer": "spirit+dimroot"
+  },
+  "hash": "505c040ab7acc5ec",
+  "tick": 436800
+ },
+ "colonists": [
+  "Ewan Calder",
+  "Linnet Bramwell",
+  "Hester Thorne",
+  "Dagny Deepmantle",
+  "Hesse Pale-Glass",
+  "Szara Greytusk",
+  "Third Silence",
+  "Nyssa Thornwhisper",
+  "Wisse Cold-Light"
+ ],
+ "alive": 9,
+ "foes": 0,
+ "reavers": 0,
+ "items": 169,
+ "buildings": 215,
+ "raids": [
+  "hollow_horde:warned"
+ ],
+ "commands": 677,
+ "colony": {
+  "difficulty": "warden",
+  "storyteller": "steady"
+ },
+ "perks": {},
+ "bot": "v4",
+ "pristineEmbedded": true,
+ "fortress": {
+  "w": 128,
+  "d": 20,
+  "zS": 14
+ },
+ "fluidActive": 0,
+ "beasts": 0,
+ "continue": {
+  "what": "loaded from the blob by the capturing build in a fresh process, ticked with no commands",
+  "hour": {
+   "tick": 437400,
+   "hash": "b6ad1dd4a87b1a4a",
+   "moods": [
+    {
+     "id": 1,
+     "name": "Ewan Calder",
+     "mood": 6496,
+     "dead": false
+    },
+    {
+     "id": 2,
+     "name": "Linnet Bramwell",
+     "mood": 6070,
+     "dead": false
+    },
+    {
+     "id": 3,
+     "name": "Hester Thorne",
+     "mood": 5760,
+     "dead": false
+    },
+    {
+     "id": 6,
+     "name": "Dagny Deepmantle",
+     "mood": 5439,
+     "dead": false
+    },
+    {
+     "id": 7,
+     "name": "Hesse Pale-Glass",
+     "mood": 5491,
+     "dead": false
+    },
+    {
+     "id": 8,
+     "name": "Szara Greytusk",
+     "mood": 6115,
+     "dead": false
+    },
+    {
+     "id": 9,
+     "name": "Third Silence",
+     "mood": 4300,
+     "dead": false
+    },
+    {
+     "id": 10,
+     "name": "Nyssa Thornwhisper",
+     "mood": 4800,
+     "dead": false
+    },
+    {
+     "id": 11,
+     "name": "Wisse Cold-Light",
+     "mood": 5253,
+     "dead": false
+    }
+   ]
+  },
+  "day": {
+   "tick": 451200,
+   "hash": "fe616e6042e6940a"
+  },
+  "day2": {
+   "tick": 465600,
+   "hash": "24a2ac50b02132e2"
+  },
+  "checks": {
+   "reloadAtHourSameDayHash": true,
+   "stateValidAtDay": true,
+   "errs": [],
+   "reloadAtHourSameDay2Hash": true
+  }
+ },
+ "ms": 65003
+}

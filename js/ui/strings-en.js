@@ -2056,7 +2056,7 @@ export const EN = Object.freeze({
   'toolbar.dragARectangleFor': 'Drag a rectangle for the {v1} (at least 3 x 3).',
   'toolbar.dragARectangleAt': '{name}: drag a rectangle (at least 3 x 3)',
   'toolbar.rotate': 'Rotate',
-  'toolbar.pours': 'Pours {side}', 'toolbar.shaftAcross': 'Runs across', 'toolbar.shaftDown': 'Runs down',
+  'toolbar.pours': 'Pours {side}', 'toolbar.cools': 'Cools {side}', 'toolbar.shaftAcross': 'Runs across', 'toolbar.shaftDown': 'Runs down',
   'toolbar.dragALine': 'drag a line',
   'toolbar.dragAnArea': 'drag an area',
   'toolbar.tapOrDragTo': 'tap or drag to place',
@@ -3720,10 +3720,10 @@ export const EN = Object.freeze({
   'modern.su.sub.station': 'Dynamo, accumulator', 'modern.su.sub.cold': 'Food store, chiller', 'modern.su.sub.grow': 'Planters, lamp, heater', 'modern.su.sub.trap': 'Sprayer, desk, its rule',
   'modern.su.text.station': 'A dynamo on a shaft that has power to spare, or with a boiler of its own, and an accumulator beside it.', 'modern.su.text.cold': 'A small food store with a chiller in its wall. Food in it hardly spoils.',
   'modern.su.text.grow': 'A room with eight planters, a grow lamp over them and a heater. It feeds you in any season.', 'modern.su.text.trap': 'A sprayer by a door and a control desk with the rule that sets it off when a foe comes in and none of yours is there.',
-  'modern.su.place': 'Place', 'modern.su.see': 'Show me', 'modern.su.hint': 'Tap where it should stand', 'modern.su.ready': 'Needs {cost}.{note} Tap to move it.', 'modern.su.tap': '{why} Tap where you want it.',
+  'modern.su.place': 'Place', 'modern.su.see': 'Show me', 'modern.su.hint': 'Tap where it should stand', 'modern.su.ready': '{note} Tap to move it.', 'modern.su.all': 'Everything is in stock.', 'modern.su.short': 'Still to make: {list}.', 'modern.su.tap': '{why} Tap where you want it.',
   'modern.su.spare': 'Your shaft there has {n} power to spare.', 'modern.su.boiler': 'With a boiler of its own.',
   'modern.su.noShaft': 'No shaft here has power to spare. Build a water wheel or a steam engine first', 'modern.su.noRoom': 'There is no level ground for it there', 'modern.su.trapRoom': 'Tap inside a room', 'modern.su.noTrap': 'No room with a door to the outside was found', 'modern.su.noDesk': 'There is no place for a control desk near it',
-  'modern.su.done.station': 'Planned. Tap the dynamo, then a machine, to wire it. A boiler needs coal and water.', 'modern.su.done.cold': 'Planned. The chiller needs current and one canister of coolant.', 'modern.su.done.grow': 'Planned. The lamp and the heater need current.', 'modern.su.done.trap': 'Planned. The rule is added once the desk is built. Load the sprayer with a mixture.',
+  'modern.su.done.station': 'Planned. Tap the dynamo, then a machine, to wire it. A boiler needs coal and water.', 'modern.su.done.cold': 'Planned. The chiller needs current and one canister of coolant.', 'modern.su.done.grow': 'Planned. The lamp and the heater need current. Paint a grow zone over the planters once they stand.', 'modern.su.done.trap': 'Planned. The rule is added once the desk is built. Load the sprayer with a mixture.',
   // wiring
   'modern.wire.name': 'Wire', 'modern.wire.hintFirst': 'Tap a machine to wire', 'modern.wire.hintNext': 'From the {name}: tap another', 'modern.wire.card': 'Card: {name}', 'modern.wire.other': 'Start from another',
   'modern.wire.tapFirst': 'No machine there. The ones in gold can be wired.', 'modern.wire.tapNext': 'No machine there. Tap one of those in gold.', 'modern.wire.same': 'The wire starts here. Tap another machine.', 'modern.wire.no': 'It cannot be wired',
@@ -3745,7 +3745,7 @@ export const EN = Object.freeze({
   'modern.spray.ours': 'One of ours is in the room. Hold the button to spray anyway.',
   // what is wrong, in one button
   'modern.why.some': 'Something keeps it still.', 'modern.fix.wire': 'Wire it', 'modern.fix.breaker': 'Switch on', 'modern.fix.motor': 'Fit a motor', 'modern.fix.wheel': 'Add a wheel', 'modern.fix.axle': 'Add an axle', 'modern.fix.see': 'Show the {name}', 'modern.fix.dynamo': 'Add a dynamo', 'modern.fix.load': 'Load it', 'modern.fix.rule': 'See the rule', 'modern.fix.turn': 'Turn it', 'modern.fix.place': 'Add a {name}',
-  'modern.did.breaker': 'Switched on again.', 'modern.did.loadWait': 'It waits for a canister of {mix}.', 'modern.fix.field': 'Paint a field', 'modern.did.motor': 'The {name} runs on current now.', 'modern.did.motorOff': 'The motor is off the {name}. The parts are back in the stores.', 'modern.did.load': 'A hauler brings a canister of {mix}.', 'modern.did.unload': 'It will not be loaded again.', 'modern.did.spray': 'Sprayed.', 'modern.did.turn': 'Turned round.',
+  'modern.did.breaker': 'Switched on again.', 'modern.did.loadWait': 'It waits for a canister of {mix}.', 'modern.fix.field': 'Paint a field', 'modern.did.motor': 'The {name} runs on current now.', 'modern.did.motorOff': 'The motor is off the {name}. The parts are back in the stores.', 'modern.did.load': 'A hauler brings a canister of {mix}.', 'modern.did.unload': 'It will not be loaded again.', 'modern.did.spray': 'Sprayed.', 'modern.did.turn': 'Turned round.', 'modern.turn.sides': 'It cools the {side} side. Its heat goes into the room behind it.',
   // the canister
   'modern.can': 'Canister:', 'modern.can.none': 'None', 'modern.can.sub': 'Tap to choose a mixture', 'modern.can.left': '{n}% left', 'modern.can.leftKept': '{n}% left, kept loaded', 'modern.can.coming': 'On its way', 'modern.can.next': 'Next: {mix}', 'modern.can.sealed': 'Sealed for good', 'modern.can.sprays': { one: '1 spray left', other: '{n} sprays left' }, 'modern.can.spraysKept': { one: '1 spray left, kept loaded', other: '{n} sprays left, kept loaded' }, 'modern.why.can': 'The hold has no canister of {mix}.', 'modern.why.canBeing': 'The canister of {mix} is being made.', 'modern.can.waits': 'None in stock: make one', 'modern.can.being': 'Being made', 'modern.can.title': 'Load the {name}', 'modern.can.keep': 'Keep it loaded', 'modern.can.keepOn': 'A new one before it runs out', 'modern.can.keepOff': 'Only this one', 'modern.can.make': 'Make 2',
   // the control desk

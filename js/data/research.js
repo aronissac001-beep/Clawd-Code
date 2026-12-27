@@ -370,8 +370,9 @@ const TREE = {
     { by: 'do', ev: 'harvested', k: 'glowcap', any: ['glowcap', 'dimroot'], n: 30, text: 'Gather glowcap or dimroot from 30 plants.' },
     { by: 'do', ev: 'crafted', k: 'ale', any: ['ale', 'mead', 'wine'], n: 12, text: 'Brew 12 batches of ale, mead or wine.' },
   ] },
-  // ---- v0.11 ELEC: learned by going on with the work of what each builds on ----
-  electricity: { branch: 'air', pre: ['steam', 'brass'], learn: [
+  // ---- v0.11 ELEC: learned by going on with the work of what each builds on. A technology waits for what its machines cannot do
+  // without: an accumulator for glass, a sprayer for brass, a compressor for current, a chiller for the coolant of Chemistry ----
+  electricity: { branch: 'air', pre: ['steam', 'brass', 'glassblowing'], learn: [
     { by: 'do', ev: 'built', k: 'boiler', any: ['boiler', 'steamengine'], n: 6, text: 'Build 6 boilers or steam engines.' },
     { by: 'do', ev: 'crafted', k: 'brass', n: 45, text: 'Melt 45 loads of brass.' },
   ] },
@@ -383,11 +384,11 @@ const TREE = {
     { by: 'do', ev: 'crafted', k: 'lens', any: ['lens', 'vials', 'goblet', 'glassfigurine'], n: 50, text: 'Make 50 lenses, vials or goblets.' },
     { by: 'do', ev: 'harvested', n: 900, give: 600, text: 'Bring in 900 harvests.' },
   ] },
-  compressedair: { branch: 'air', pre: ['steam', 'pumpworks'], learn: [
+  compressedair: { branch: 'air', pre: ['electricity', 'pumpworks'], learn: [
     { by: 'do', ev: 'built', k: 'screwpump', any: ['screwpump', 'pump', 'bellowsfan'], n: 12, text: 'Build 12 pumps, screw pumps or bellows fans.' },
     { by: 'do', ev: 'built', k: 'pipe', n: 150, give: 600, text: 'Lay 150 pipes.' },
   ] },
-  refrigeration: { branch: 'water', pre: ['compressedair', 'alchemy'], learn: [
+  refrigeration: { branch: 'water', pre: ['compressedair', 'chemistry'], learn: [
     { by: 'do', ev: 'crafted', k: 'saltpetre', any: ['saltpetre', 'acid'], n: 30, text: 'Make 30 loads of saltpetre or acid.' },
     { by: 'do', ev: 'built', k: 'tank', any: ['tank', 'radiator'], n: 16, text: 'Build 16 tanks or radiators.' },
   ] },
@@ -395,7 +396,7 @@ const TREE = {
     { by: 'do', ev: 'built', k: 'repeater', any: ['repeater', 'counter', 'waterclock', 'rodline', 'watergauge', 'heatgauge', 'airgauge', 'pressuregauge', 'foehorn'], n: 24, text: 'Build 24 rod lines, repeaters, counters or gauges.' },
     { by: 'do', ev: 'crafted', k: 'gears', n: 60, text: 'Cut 60 sets of gears.' },
   ] },
-  chemistry: { branch: 'life', pre: ['alchemy', 'mixtures'], learn: [
+  chemistry: { branch: 'life', pre: ['alchemy', 'mixtures', 'brass'], learn: [
     { by: 'do', ev: 'crafted', k: 'flask', any: ['potion', 'flask', 'coated', 'vessel'], n: 40, text: 'Mix 40 batches of potions, flasks, coated shot or vessels.' },
     { by: 'do', ev: 'crafted', k: 'acid', any: ['acid', 'saltpetre', 'lye', 'potash'], n: 40, text: 'Make 40 loads of acid, saltpetre, lye or potash.' },
   ] },

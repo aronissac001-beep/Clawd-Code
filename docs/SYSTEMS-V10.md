@@ -8,8 +8,8 @@ Owner decisions, taken from their own answers. Stages ship one at a time, in thi
 | 2 | v0.10.1 (live) | Mechanisms: early levers and gates, tap to link, visible wires, sensors |
 | 3 | v0.10.2 (live) | Air, water and steam: one full simulation (pressure, several gases, pipes, tanks, valves) |
 | 4 | v0.10.3 (live) | Alchemy, first age: mixtures and the ways to deliver them |
-| 4b | v0.10.4 | Early building: no idle builders, beds first; Kilnfolk do not starve without coal; people keep ahead of a fire |
-| 5 | v0.11 | Later technology: the modern age, and chemistry for machines |
+| 4b | v0.10.4 (live) | Early building: no idle builders, beds first; Kilnfolk do not starve without coal; people keep ahead of a fire |
+| 5 | v0.11.0 (live) | Later technology: the modern age, and chemistry for machines |
 
 ## Standing rules
 - No roguelike picks, no win state, no husks or hordes. Lights need no fuel.
@@ -72,14 +72,17 @@ settlers who know it, and enemies who use it.
 
 | Technology | Needs | Opens |
 |---|---|---|
-| Electricity | Steam engines, Brass | Dynamo, copper wire, accumulator |
+| Electricity | Steam engines, Brass, Glassblowing | Dynamo, copper wire, accumulator |
 | Electric motors | Electricity | Any machine on a shaft can take a motor instead |
 | Grow lamps | Electricity, Lenses | Crops underground and in winter |
-| Compressed air | Steam engines, Pump stacks | Compressor: clean air for sealed rooms, faster mining near it |
-| Refrigeration | Compressed air, Alchemy | Chiller, heater, cold stores |
+| Compressed air | Electricity, Pump stacks | Compressor: clean air for sealed rooms, faster mining near it |
+| Refrigeration | Compressed air, Chemistry | Chiller, heater, cold stores |
 | Automatic control | Electricity, Linkage | Control desk |
-| Chemistry | Alchemy, Mixtures | Canisters and the sprayer |
+| Chemistry | Alchemy, Mixtures, Brass | Canisters and the sprayer |
 | Arc works | Electric motors, Siege engines | Arc tower |
+
+Each technology waits for whatever its machines cannot be made or run without: glass for the accumulator, brass for the
+sprayer, current for the compressor, coolant (Chemistry) for the chiller.
 
 **Current.** A dynamo on a shaft makes current. Tap two things and the wire is laid, through walls and between levels.
 An accumulator stores what is spare. When there is too little, the hold's own order decides who gets it: safety, food,
@@ -99,19 +102,3 @@ gates in a raid, gas the corridor.
 
 **Rules.** Lights still need no fuel and no current. No new way for a fire to start by accident. No upkeep chores: a
 canister helps for a season and its machine works without one, only worse (a chiller is the one thing that needs it).
-
-## Open points for the release of v0.11 (the release step works through these, then deletes this section)
-1. An arc tower switched off by a lever or a rule still strikes: `drawShot` in current.js must refuse when `stoppedNow`.
-2. Refrigeration can be known before Chemistry, and then no chiller can ever get coolant: Refrigeration also needs Chemistry.
-3. A chiller being placed says "Pours north": it needs its own words ("Cools north", or which side gets warm). A finished chiller
-   between two closed rooms can be turned by command only: offer it on the card.
-4. An arc tower with current but no accumulator says what is wrong and has no button (`arcWhy` in modernui.js `whyNow`).
-5. In landscape the sprayer's warning line is cut off until you scroll; in portrait the long "Needs ..." hint of the ready-made
-   setups covers the map button; "The hold can mix" and "Chemistry for machines" cover the map with about 11 lines: two or three
-   lines are enough, the rest belongs in the Guide.
-6. "Shut the gates in a raid" can leave our own people outside: wait a short while for those on their way in, name who is still
-   out, and offer one tap to open again, at once and not after two hours.
-7. "Keep N" bills now count every piece at hand, in every hold: check that a hold still makes what its people wear and fight with.
-8. Food at 0 to 4 C keeps five times as long as before in every hold, ice houses included: say so in What is new.
-9. Play one hold on, with the bot or by commands, that learns, builds and wires these machines by itself; nobody has seen that yet.
-10. Budgets were measured on a crowded machine: measure once with `chrt -r 5 node ...`, which gives a run the processor to itself.

@@ -26,7 +26,7 @@ import { lockedWhy } from './architect.js';
 import { defThumb } from './thumbs.js';
 import { openPeople } from './peopleui.js';
 import { isFlowDef, flowFam, flowPeek, flowFix, mountFlow, keepOut, clearOf, drawLeads, shortWhy } from './flowui.js';   // v0.10.2 FUI: pipes, steam and air
-import { isModernDef, modernPeek, modernRows, modernFix, mountModern } from './modernui.js';   // v0.11.0 MUI: current, heat, canisters and desks
+import { isModernDef, modernPeek, modernRows, modernFix, mountModern, whyNow } from './modernui.js';   // v0.11.0 MUI: current, heat, canisters and desks
 
 const T = TILE;
 const safe = (fn, d = null) => { try { return fn(); } catch (_) { return d; } };
@@ -134,6 +134,7 @@ function fixOf(ctx, b, id, args = {}) {
   }
 }
 export function whyOf(ctx, b) {
+  if (b.motor === 1) { const q = whyNow(ctx, b); if (q && q.key.startsWith('elec.')) return q; }   // v0.11.0: a machine on a motor waits for a wire or for current, not for a shaft
   const w = safe(() => mechWhy(ctx.s, b));
   if (!w) return null;
   let key = typeof w === 'string' ? w : w.key;

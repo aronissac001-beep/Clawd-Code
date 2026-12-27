@@ -2,7 +2,7 @@
 // same ways as the Pipes view (flowui.js), the machine cards (mechui.js) and the Alchemist's bench (alchui.js). UI only: it reads
 // js/game/world/{current,climate,control}.js and js/game/colony/chemistry.js and sends commands.
 //   THE BUILD MENU
-//   modernOn(), modernShown(s)      the flag; electricity is well begun (or something modern stands): the group 'Modern' shows
+//   modernShown(s)                  electricity is well begun (or something modern stands): the group 'Modern' shows
 //   isModernDef(d)                  one of the nine
 //   modernPage(ctx, make, info)     the group: the four ready-made setups, then the nine, each with what it is for
 //   MODERN_SETUPS, startModernSetup(ctx, id)      a plan at the best place, a tap moves it, Place puts it all down and wires it
@@ -24,7 +24,6 @@ import { t, has, list } from './strings.js';
 import { TILE, W, H, PLANE, TER, TER_FLOOR, TER_WATER, getBit } from '../game/core/grid.js';
 import { BUS } from '../game/core/bus.js';
 import { structDef, hasFlag, def, sizeOf } from '../game/core/content.js';
-import { modernOn as flagOn } from '../game/core/flags.js';
 import { ELECTRIC, MOTOR, ORDERS } from '../data/modern.js';
 import { CHEM as CHEM_N } from '../data/alchemy.js';
 import { footprint, netOf, isCarrier, accepts, POWER_ROW } from '../game/world/power.js';
@@ -88,15 +87,13 @@ const nameOf = (b) => { const d = b && structDef(b.def); return d ? d.name : '';
 
 /** The nine, in the order the menu shows them: what makes current, what keeps it, what uses it. */
 export const MODERN_DEFS = Object.freeze(['dynamo', 'accumulator', 'heater', 'chiller', 'growlamp', 'compressor', 'controldesk', 'sprayer', 'arctower']);
-export const MODERN_TECHS = Object.freeze(['electricity', 'motors', 'growlamps', 'compressedair', 'refrigeration', 'automatic', 'chemistry', 'arcworks']);
+export const MODERN_TECHS = Object.freeze(['electricity', 'motors', 'growlamps', 'compressedair', 'automatic', 'chemistry', 'refrigeration', 'arcworks']);
 export const isModernDef = (d) => !!d && MODERN_DEFS.includes(d.id);
 const isModernB = (b) => !!b && MODERN_DEFS.includes(b.def);
-/** The modern age is switched on in this build. */
-export const modernOn = () => flagOn() && !!structDef('dynamo');
 /** Electricity is this far along (of 1000) before the menu speaks of it. */
 export const BEGUN = 300;
 export function modernShown(s) {
-  if (!s || !modernOn()) return false;
+  if (!s) return false;
   if (MODERN_TECHS.some((id) => def('tech', id) && hasTech(s, id))) return true;
   if (((safe(() => know(s, 'electricity')) || {}).u | 0) >= BEGUN) return true;
   return s.bld.some(isModernB);
@@ -323,6 +320,7 @@ function circuitBar(ctx, b) {
 const s1 = (ctx, x) => ctx.s.bld[idOf(x)];
 const wireAct = (ctx, b) => [t('modern.b.wire'), () => startWire(ctx, { from: b.id }), 'modern-wire'];
 const LOADS = Object.freeze(['coolant', 'load', 'canister']);
+const SIDE_KEYS = Object.freeze(['north', 'east', 'south', 'west']);   // t-keys: lit2.side.north lit2.side.east lit2.side.south lit2.side.west
 /** The card of one of the nine: { sub, body, acts }, or null for anything else. acts: the card's own (Details stays last). */
 export function modernPeek(ctx, b, acts = []) {
   if (!isModernB(b) || b.st !== 'done') return null;
@@ -332,6 +330,7 @@ export function modernPeek(ctx, b, acts = []) {
   // a low screen: number and order on one line, and no row that only says what the line under it says
   const low2 = !!(ctx.isLand && ctx.isLand()), fixId = why && why.fix ? why.fix.id : '', empty = can && !loadOf(s, b) && !ask(M, 'wantOf', s, b);
   if (aim || order) body.append(h('div.ec-mod-two' + (aim && order && low2 ? '.one' : ''), null, aim, order));
+  if (ask(K, 'turnable', s, b) && fixId !== 'turn') body.append(h('div.ec-mod-turn', null, h('p', { text: t('modern.turn.sides', { side: t('lit2.side.' + SIDE_KEYS[b.rot & 3]).toLowerCase() }) }), btn('.fix', 'modern-turn', t('modern.fix.turn'), t('modern.fix.turn'), modernFix(ctx, b, 'turn').run)));
   if (can && !(low2 && empty && LOADS.includes(fixId))) body.append(can);
   if (b.def === 'compressor') { const n = reachOf(s, b); if (n) body.append(h('p.ec-air-say', { text: n })); }
   if (b.def === 'controldesk') out.push([t('modern.b.rules'), () => openDesk(ctx, b), 'modern-rules']);
@@ -345,11 +344,12 @@ export function modernPeek(ctx, b, acts = []) {
 }
 /** What an older machine's card gains once the hold has current or canisters: { rows, why, acts } or null. */
 export function modernRows(ctx, b) {
-  if (!b || b.st !== 'done' || isModernB(b) || !modernOn()) return null;
+  if (!b || b.st !== 'done' || isModernB(b)) return null;
   const s = ctx.s, m = motorOf(ctx, b), rows = [], acts = [];
   if (m && m.on) {
     const got = ask(C, 'currentOf', s, b);
-    rows.push(h('p.ec-air-say', { text: got === null || got >= 100 ? t('modern.motor.runs') : t('modern.motor.gets', { n: got }) }), orderRow(ctx, b));
+    if (!ask(C, 'currentWhy', s, b)) rows.push(h('p.ec-air-say', { text: got === null || got >= 100 ? t('modern.motor.runs') : t('modern.motor.gets', { n: got }) }));   // the line with the fix says it otherwise
+    rows.push(orderRow(ctx, b));
     acts.push(m.act);
   } else if (m) rows.push(m.row);
   const can = canisterRow(ctx, b);
@@ -448,10 +448,9 @@ const canTell = (s, b) => (b.st !== 'done' ? t('modern.wire.unbuilt') : !ELECTRI
 
 // ---- the Power view --------------------------------------------------------------------------------------------------------------------------------------------
 export const powerPicked = (ctx) => !!(ctx.overlays && ctx.overlays.current && ctx.overlays.current() === 'current');
-export const powerOffered = (s) => modernOn() && s.bld.some((b) => b && b.st === 'done' && (!!ELECTRIC[b.def] || b.motor));
+export const powerOffered = (s) => s.bld.some((b) => b && b.st === 'done' && (!!ELECTRIC[b.def] || b.motor));
 /** The view shows while it is picked, while a wire is laid or a modern machine is placed, and while one is selected. { on, focus: circuit id } */
 export function powerWanted(ctx) {
-  if (!modernOn()) return { on: false, focus: null };
   const u = ctx.ui || {}, tl = u.tool;
   if (tl) return { on: tl.kind === 'wire' || tl.kind === 'modernsetup' || (tl.kind === 'place' && isModernDef(structDef(tl.def))) || powerPicked(ctx), focus: null };
   if (u.sel && u.sel.kind === 'building' && !u.sheet) {
@@ -582,7 +581,6 @@ export function mountModern(ctx) {
   const s = ctx.s, zv = () => (ctx.deep && ctx.z ? ctx.z() : 0), cur = { z: -1, at: -1e9, look: 0, lay: null };
   const still = () => { const set = (ctx.r && ctx.r.settings) || {}; return !!(set.reduceMotion || set.batterySaver); };
   const hook = (g, st, view, time) => {
-    if (!modernOn()) return;
     if (clock() - cur.look > 1500) { cur.look = clock(); tryPending(ctx); if (introDue(s)) setTimeout(() => modernIntro(ctx), 0); }
     const w = powerWanted(ctx), z = zv();
     if (deskMark() && ctx.ui && ctx.ui.sheet) drawDeskMark(g, view, s, z);
@@ -629,6 +627,7 @@ const seen = (s, i) => !s.L.fog || getBit(s.L.fog, i) === 1;
 const bare = (s, x, y, z) => { if (!inMap(x, y)) return false; const i = vox(x, y, z), q = s.L.terrain[i]; return TER_FLOOR[q] === 1 && !TER_WATER[q] && !(s.rt.occ[i] >= 0) && seen(s, i); };
 /** Rock or a wall: a room may lean on it. */
 const solid = (s, x, y, z) => { if (!inMap(x, y)) return false; const i = vox(x, y, z), q = s.L.terrain[i]; if (q === TER.ROCK || q === TER.RUBBLE) return true; const b = s.rt.occ[i] >= 0 ? s.bld[s.rt.occ[i]] : null; return !!b && hasFlag(structDef(b.def), 'wall') && !hasFlag(structDef(b.def), 'door'); };
+const isDoor = (s, x, y, z) => { const b = inMap(x, y) && s.rt.occ[vox(x, y, z)] >= 0 ? s.bld[s.rt.occ[vox(x, y, z)]] : null; return !!b && hasFlag(structDef(b.def), 'door'); };
 /** Filling the rectangle cuts no passage: the ground round it stays in one piece, and there is some. */
 function keepsWay(s, x0, y0, x1, y1, z) {
   const ring = [];
@@ -636,6 +635,8 @@ function keepsWay(s, x0, y0, x1, y1, z) {
   for (let y = y0; y <= y1 + 1; y++) ring.push([x1 + 1, y]);
   for (let x = x1; x >= x0 - 1; x--) ring.push([x, y1 + 1]);
   for (let y = y1; y >= y0; y--) ring.push([x0 - 1, y]);
+  // a door that opens onto it would lead nowhere (a corner of the ring touches nothing)
+  if (ring.some(([x, y]) => (x >= x0 && x <= x1) !== (y >= y0 && y <= y1) && isDoor(s, x, y, z))) return false;
   const open = ring.map(([x, y]) => bare(s, x, y, z));
   let turns = 0;
   for (let k = 0; k < open.length; k++) if (open[k] !== open[(k + 1) % open.length]) turns++;
@@ -708,6 +709,8 @@ const SIDES = Object.freeze([['N', 0, -1], ['E', 1, 0], ['S', 0, 1], ['W', -1, 0
 const midOf = (q, k) => (k === 'N' ? [(q.x0 + q.x1) >> 1, q.y0] : k === 'S' ? [(q.x0 + q.x1) >> 1, q.y1] : k === 'E' ? [q.x1, (q.y0 + q.y1) >> 1] : [q.x0, (q.y0 + q.y1) >> 1]);
 /** The sides a door or a wall machine could stand in: bare itself, bare outside. */
 const openSides = (s, z, q) => SIDES.map(([k, dx, dy]) => ({ k, dx, dy, at: midOf(q, k) })).filter((o) => bare(s, ...o.at, z) && bare(s, o.at[0] + o.dx, o.at[1] + o.dy, z));
+/** The same test, but not inside a room that stands already (tried first: a room in a room is seldom what one wants). */
+const outOfRooms = (s, z, test) => (x0, y0) => (s.rt.room && s.rt.room[vox(x0 + 2, y0 + 2, z)] > 0 ? null : test(x0, y0));
 /** Cold store: a small food store with a chiller in its wall, the cold side in, the warm side out. */
 function planCold(s, z, tile) {
   const at = tile ? [tile.x, tile.y] : startAt(s, z), c = holdCentre(s);
@@ -721,7 +724,8 @@ function planCold(s, z, tile) {
     const st = { kind: 'foodstore', rect: q, furnish: true, door: { x: door.at[0], y: door.at[1] } }, sp = safe(() => stampPlan(s, st));
     return sp && sp.ok && !sp.walls.some((v) => v.st === 'blocked' && !(v.x === opp.at[0] && v.y === opp.at[1])) ? { ok: true, parts, stamp: st, sp, main: 0, note: null } : null;
   };
-  return (tile ? nearestRect(at[0], at[1], 6, 5, test(6, 5), 2) || nearestRect(at[0], at[1], 5, 6, test(5, 6), 2) : nearestRect(at[0], at[1], 6, 5, test(6, 5)) || nearestRect(at[0], at[1], 5, 6, test(5, 6))) || bad(t('modern.su.noRoom'));
+  const R = tile ? 2 : 36, both = (g) => nearestRect(at[0], at[1], 6, 5, g(test(6, 5)), R) || nearestRect(at[0], at[1], 5, 6, g(test(5, 6)), R);
+  return (!tile && both((q) => outOfRooms(s, z, q))) || both((q) => q) || bad(t('modern.su.noRoom'));
 }
 /** The turn of a wall machine whose cold side looks into the room (climate.js sidesOf: rot 0 cools north of it, a quarter a step). */
 const facing = (o) => (o.k === 'N' ? 2 : o.k === 'E' ? 3 : o.k === 'S' ? 0 : 1);
@@ -742,7 +746,8 @@ function planGrow(s, z, tile) {
     return sp && sp.ok && !sp.walls.some((v) => v.st === 'blocked') ? { ok: true, parts, stamp: st, sp, main: parts.length - 1, note: null } : null;
   };
   const R = tile ? 2 : 36;
-  return nearestRect(at[0], at[1], 6, 5, test(false), R) || nearestRect(at[0], at[1], 5, 6, test(true), R) || bad(t('modern.su.noRoom'));
+  const both = (g) => nearestRect(at[0], at[1], 6, 5, g(test(false)), R) || nearestRect(at[0], at[1], 5, 6, g(test(true)), R);
+  return (!tile && both((q) => outOfRooms(s, z, q))) || both((q) => q) || bad(t('modern.su.noRoom'));
 }
 /** Gas trap: a sprayer in the room foes come in by, a desk near by to set it off. */
 /** Where the sprayer stands: in the room behind the door, by a wall when it can, never where people come in. */
@@ -781,6 +786,12 @@ function planNeed(p) {
   for (const [k, n] of Object.entries((p.sp && p.sp.need) || {})) need[k] = (need[k] || 0) + n;
   return need;
 }
+/** What of `need` is not in the stores, three names at most: 'Still to make: brass, glass.' or null. */
+function lacking(s, need) {
+  const have = (key) => { const [k, m] = key.split(':'); return def('item', k) ? s.items.reduce((n, it) => (it && !it.f && it.k === k && (!m || it.m === m) ? n + it.n : n), 0) : Infinity; };
+  const l = Object.keys(need).filter((k) => need[k] > have(k)).sort().map((k) => low(needName(k)));
+  return l.length ? t('modern.su.short', { list: list(l, 3) }) : null;
+}
 /** A setup: its plan stands at the best place at once; a tap moves it; Place puts it all down. */
 export function startModernSetup(ctx, id) {
   const su = MODERN_SETUPS.find((x) => x.id === id), s = ctx.s;
@@ -809,7 +820,7 @@ export function startModernSetup(ctx, id) {
     canUndo: () => false, doUndo: () => {},
     tap: (tile) => look(tile),
     strokeStart: () => { tl.stroke = { pan: true }; }, strokeMove: () => {}, strokeEnd: () => { tl.stroke = null; }, label: () => '',
-    hintText: () => (tl.pending ? t('modern.su.ready', { cost: costWords(tl.pending.need), note: tl.pending.note ? ' ' + tl.pending.note : '' }) : tl.why ? t('modern.su.tap', { why: cap(tl.why) + (/[.!?]$/.test(tl.why) ? '' : '.') }) : t('modern.su.hint')),
+    hintText: () => (tl.pending ? t('modern.su.ready', { note: lacking(s, tl.pending.need) || tl.pending.note || t('modern.su.all') }) : tl.why ? t('modern.su.tap', { why: cap(tl.why) + (/[.!?]$/.test(tl.why) ? '' : '.') }) : t('modern.su.hint')),
     done: () => { const p = tl.pending; tl.pending = null; if (p) putAll(ctx, su, p); },
     draw: (g, view) => { if (tl.pending && tl.pending.z === (deep ? zv() : 0)) drawSetup(g, view, s, tl.pending); },
   });
@@ -891,7 +902,7 @@ const INTRO = 'ec2.modern.intro';
 const introSeen = () => { try { return !!localStorage.getItem(INTRO); } catch (_) { return true; } };
 const introDone = () => { try { localStorage.setItem(INTRO, '1'); } catch (_) { /* private mode */ } };
 /** The dynamo to speak of: the first that makes current, while nobody has read the intro on this device. */
-export const introDue = (s) => (modernOn() && !introSeen() ? s.bld.find((b) => b && b.def === 'dynamo' && b.st === 'done' && dynamoMake(s, b) > 0) || null : null);
+export const introDue = (s) => (!introSeen() ? s.bld.find((b) => b && b.def === 'dynamo' && b.st === 'done' && dynamoMake(s, b) > 0) || null : null);
 /** The first current: a short sheet, once. True when it opened. */
 export function modernIntro(ctx) {
   const u = ctx.ui || {};
