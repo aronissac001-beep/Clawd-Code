@@ -306,9 +306,11 @@ export const ALERT_RULES = Object.freeze([
     id: 'bed', icon: 'bed', tone: 'warn',
     test(s) {
       if (!stage2(s) || s.tick < TICKS_PER_DAY) return null;
-      const beds = s.bld.filter((b) => b && b.st === 'done' && /bed|cot|bunk|bedroll|infirmary/.test(b.def)).length;
+      const all = s.bld.filter((b) => b && /bed|cot|bunk|bedroll|infirmary/.test(b.def)), beds = all.filter((b) => b.st === 'done').length;
       const n = alive(s).length;
       if (beds >= n) return null;
+      const plan = all.length >= n ? all.find((b) => b.st !== 'done') : null;   // enough are planned: go to one, it says what it waits for
+      if (plan) return { text: $t('alerts.withoutABed', { v1: n - beds }), why: $t('alerts.bedsPlanned'), target: { building: plan.id } };
       return { text: $t('alerts.withoutABed', { v1: n - beds }), why: $t('alerts.sleepingOnTheFloor'), target: { open: 'build' } };
     },
   },

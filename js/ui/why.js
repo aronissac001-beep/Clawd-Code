@@ -12,7 +12,9 @@
 // Words why.* (js/ui/strings-en.js). t-keys: why.*
 import { def, all, structDef } from '../game/core/content.js';
 import { categoryOf, matFits } from '../game/work/items.js';
-import { needFilter, remaining, openNeeds } from '../game/work/construct.js';
+import { needFilter, remaining, openNeeds, footprint } from '../game/work/construct.js';
+import { colTile } from '../game/work/reserve.js';
+import { compOf, passable } from '../game/world/terrain.js';
 import { billWanted } from '../game/work/bills.js';
 import { t } from './strings.js';
 import { h } from './kit.js';
@@ -22,7 +24,7 @@ import { colonistThumb } from './thumbs.js';   // v0.9.9: the idle list shows fa
 import { foodFor } from '../game/people/needjobs.js';   // v0.9.9: food out of reach
 import { NEED, NEED_MAX, mineralEater } from '../game/people/needs.js';
 import { fluidAt, fluidWalk } from '../game/world/pass.js';
-import { idx, zS } from '../game/core/grid.js';
+import { W, idx, zS } from '../game/core/grid.js';
 import { levelText } from '../game/tools/levels.js';
 import { scholarsIdle, scholarLine } from './techtree.js';   // v0.10 TREE
 
@@ -118,6 +120,12 @@ export function frameWhy(s, b) {
     if (have < left) return { f, n: left, have, text: withOre(s, f, t('why.needsMore', { n: left, what: needName(f, left), have }) + ' ' + sourceOf(s, f)) };
   }
   return null;
+}
+/** Can nobody get to a planned piece (the way in is shut, or there is none yet)? The builders pass it by. */
+export function cutOff(s, b) {
+  const own = footprint(s, b), beside = own.flatMap((i) => [i, i + 1, i - 1, i + W, i - W]).filter((i) => passable(s, i, 0));
+  const comps = new Set(s.col.filter((c) => c.hp && !c.hp.dead).map((c) => compOf(s, colTile(c), 0)));
+  return comps.size > 0 && !beside.some((i) => comps.has(compOf(s, i, 0)));
 }
 const FOOD_CATS = new Set(['meals', 'rawfood', 'preserved']);
 /**

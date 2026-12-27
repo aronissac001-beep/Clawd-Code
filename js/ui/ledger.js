@@ -16,7 +16,7 @@ import { t } from './strings.js';
 import { W, PLANE, TILE } from '../game/core/grid.js';
 import { bedAt, camp, nearRock, nearTrees } from './guide.js';
 import { tierStep, runGo } from './techtree.js';
-import { frameWhy, onItsWay } from './why.js';
+import { frameWhy, onItsWay, cutOff } from './why.js';
 import { chipView } from './threatui.js';
 
 const ROW_ICON = { mined: 'pick', built: 'hammer', crafted: 'saw', hauled: 'crate', meals: 'food', raidsRepelled: 'shield', deaths: 'skull', kills: 'sword' };
@@ -67,11 +67,10 @@ export function nextSteps(s, dismissed = {}, n = 3) {
     try { ok = !!r.when(s); sc = ok ? +r.score(s) || 0 : 0; } catch (_) { ok = false; }
     if (ok) out.push({ id: r.id, text: r.text, score: sc, go: (typeof GO[r.id] === 'function' ? GO[r.id](s) : GO[r.id]) || r.go || null });
   }
-  for (const b of s.bld) {   // a planned thing that waits for what the hold lacks (wood has a step of its own)
-    const w = b ? frameWhy(s, b) : null;
-    if (!w || w.f.k === 'wood' || onItsWay(s, w.f) || dismissed.waits !== undefined && s.tick - dismissed.waits < 2 * TICKS_PER_DAY) continue;
-    out.push({ id: 'waits', text: t('ledger.waits', { what: def('structure', b.def).name, why: w.text }), score: 62, go: { building: b.id } });
-    break;
+  if (dismissed.waits === undefined || s.tick - dismissed.waits >= 2 * TICKS_PER_DAY) {   // a plan nobody can get to, or one that waits for what the hold lacks (wood has a step of its own)
+    const plans = s.bld.filter((b) => b && (b.st === 'bp' || b.st === 'frame')), cut = plans.find((b) => cutOff(s, b));
+    const b = cut || plans.find((p) => { const w = frameWhy(s, p); return w && w.f.k !== 'wood' && !onItsWay(s, w.f); });
+    if (b) out.push({ id: 'waits', text: t('ledger.waits', { what: def('structure', b.def).name, why: cut ? t('peek.cutOff') + '.' : frameWhy(s, b).text }), score: cut ? 73 : 62, go: { building: b.id } });
   }
   { let w = null; try { w = tierStep(s); } catch (_) { w = null; }   // one thing left for the next rank
     if (w) { out.push({ id: 'tier', text: w.text, score: 63, go: w }); const k = out.findIndex((x) => x.id === 'hearth_upgrade'); if (k >= 0) out.splice(k, 1); } }

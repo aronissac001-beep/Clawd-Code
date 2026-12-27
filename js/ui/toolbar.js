@@ -31,7 +31,7 @@ import { WORK_IDS } from '../game/core/schema.js';
 import { def, all, structDef, sizeOf } from '../game/core/content.js';
 import { rectOf, rectLabel, strokeCommand, undoCommand, RECT_TOOLS } from '../game/tools/rect.js';
 import { linePath, rectPath, lineLabel } from '../game/tools/line.js';
-import { ghost, placeShape, anchorFor, nextRot, turnOf, matChoices, floorChoices, costText, needsText, NEEDS_FLOOR } from '../game/tools/place.js';
+import { ghost, placeShape, anchorFor, nextRot, turnOf, matChoices, floorChoices, costText, needsText, NEEDS_FLOOR, BLOCKS_DOOR } from '../game/tools/place.js';
 import { stampPlan, stampCommand, stampLabel, snapDoor, benchDefs, doorSpotOk, sideOfDoor } from '../game/tools/stamp.js';
 import { carvePlan, carveCommand, carveLabel, CARVE_PATTERNS } from '../game/tools/carve.js';
 import { pastePlan, pasteCommand, pasteAnchor, templateById } from '../game/tools/copy.js';
@@ -409,6 +409,7 @@ export function createTool(spec, ctx) {
     const placeAt = (tile) => {
       const g0 = at(tile);
       if (deep && g0.why === NEEDS_FLOOR) { ctx.toast(NEEDS_FLOOR + '.', 'bad'); return null; }   // 4.4: never over open air
+      if (g0.why === BLOCKS_DOOR) { ctx.toast(BLOCKS_DOOR + '.', 'bad'); return null; }
       const cmd = { t: 'place', def: t.def, x: g0.x, y: g0.y, rot: g0.rot };
       if (deep) cmd.z = zv();
       if (t.mat) cmd.mat = t.mat;

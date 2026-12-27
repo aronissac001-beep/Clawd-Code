@@ -92,7 +92,7 @@ const GATE_WORD = [$t('peek.closed'), $t('peek.heldOpen'), $t('peek.locked')];
 const MAT = (m) => (m ? (def('material', m) || { name: m }).name : '');
 const ITEM = (k) => (def('item', k) || { name: k }).name;
 import { remaining, needFilter } from '../game/work/construct.js';
-import { frameWhy, billWhy, needName } from './why.js';
+import { frameWhy, billWhy, needName, cutOff } from './why.js';
 const QUALITY = [$t('peek.awful'), $t('peek.plain'), $t('peek.fine'), $t('peek.superior'), $t('peek.masterwork'), $t('peek.legendary'), $t('peek.legendary')];
 
 /** "Granite wall", "Wooden door", "Mason's bench": the material leads only for walls, doors and floors. */
@@ -121,6 +121,7 @@ function drowned(s, b) {
 export function buildingStatus(s, b) {
   if (b.st === 'bp' || b.st === 'frame') {
     if (drowned(s, b)) return $t('peek.drowned');
+    if (cutOff(s, b)) return $t('peek.cutOff');
     const need = b.need || {};
     // v0.9.6: what is left by need key (got is kept by kind: 'ingot:iron' counts the ingots delivered, construct.js gotFor)
     const open = Object.keys(need).sort().filter((k) => remaining(b, k) > 0);

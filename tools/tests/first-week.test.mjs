@@ -16,6 +16,9 @@ import { nextSteps } from '../../js/ui/ledger.js';
 import { alertTracker } from '../../js/ui/alerts.js';
 import { coachSteps, nearTrees } from '../../js/ui/guide.js';
 import { sayKnow } from '../../js/ui/letters.js';
+import { cutOff } from '../../js/ui/why.js';
+import { ghost, BLOCKS_DOOR } from '../../js/game/tools/place.js';
+import { addBuilding, checkPlace, atLevelOf } from '../../js/game/core/apply.js';
 import { KSRC_WORDS } from '../../js/data/knowsources.js';
 
 const advice = (id) => all('advice').find((r) => r.id === id);
@@ -96,4 +99,22 @@ test('a newcomer\'s letter says its numbers are research; the saved words stay a
   assert.equal(sayKnow('From the arms of the Ashfang the hold learned: Steel +148'), 'From the arms of the Ashfang the hold learned: Steel 15%');
   assert.equal(sayKnow('Goodwill +5: a fair trade.'), 'Goodwill +5: a fair trade.');
   assert.equal(KSRC_WORDS.settler, '{who} was {job} {where}: {techs}.');
+});
+
+test('a brazier may not shut the door of a bedroom, and a plan nobody can get to says so', () => {
+  const s = start(), z = s.zS, c = s.colony.centre;
+  let ox = -1, oy = -1;
+  for (let y = 5; y < 90 && ox < 0; y++) for (let x = 5; x < 90 && ox < 0; x++) if (Math.abs(x - c.x) + Math.abs(y - c.y) < 40 && [...Array(25)].every((_, k) => !checkPlace(s, 'wall', x + (k % 5), y + ((k / 5) | 0), 0, z))) { ox = x; oy = y; }
+  assert.ok(ox > 0);
+  for (let k = 0; k < 25; k++) { const x = k % 5, y = (k / 5) | 0; if (x === 0 || y === 0 || x === 4 || y === 4) atLevelOf(z, () => addBuilding(s, x === 0 && y === 2 ? 'door' : 'wall', ox + x, oy + y, 0, 'wood', { st: 'done' })); }
+  assert.equal(ghost(s, 'brazier', ox + 1, oy + 2, 0, z).why, BLOCKS_DOOR);
+  assert.equal(ghost(s, 'brazier', ox - 1, oy + 2, 0, z).why, BLOCKS_DOOR, 'the outer side too');
+  assert.ok(ghost(s, 'brazier', ox + 3, oy + 1, 0, z).ok && ghost(s, 'bed', ox + 1, oy + 2, 0, z).ok, 'a bed is stepped over');
+  const bed = atLevelOf(z, () => addBuilding(s, 'bed', ox + 2, oy + 1, 0, null));
+  tick(s);
+  assert.equal(cutOff(s, bed), false);
+  atLevelOf(z, () => addBuilding(s, 'brazier', ox + 1, oy + 2, 0, 'wood', { st: 'done' }));
+  tick(s);
+  assert.ok(cutOff(s, bed));
+  assert.match(nextSteps(s, {}, 99).find((x) => x.id === 'waits').text, /Nobody can get to it/);
 });

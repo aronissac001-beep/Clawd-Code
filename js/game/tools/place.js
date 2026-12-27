@@ -2,9 +2,10 @@
 // the finger when a Build card is picked. Read-only: the green/red footprint, the material chip's
 // choices and the cost line come from here; the `place` / `placeLine` commands (C3) do the work.
 // Rules come from A's appliers (core/apply.js checkPlace, needOf), so the ghost and the command agree.
-import { W, H, D, PLANE, TER, clamp } from '../core/grid.js';
+import { W, H, D, PLANE, TER, TER_FLOOR, clamp } from '../core/grid.js';
 import { def, all, structDef, sizeOf, tilesOf, hasFlag } from '../core/content.js';
 import { checkPlace, needOf } from '../core/apply.js';
+import { blocksWhenDone } from '../work/shutin.js';
 import { POWER } from '../../data/structures/utility.js';
 
 /** What a one-tile part's turn means: 'line' a shaft runs north-south or east-west, 'side' a pump pours to one side, null nothing. */
@@ -35,6 +36,16 @@ export function nextRot(d, rot) {
 
 /** Stage Z1 (4.4): the refusal of a ghost over open air on a level (built floors and stairs work over air). */
 export const NEEDS_FLOOR = 'Needs a floor: build one first, or pick a lower level';
+/** The refusal of a piece on the tile a door opens to: it would shut the room. */
+export const BLOCKS_DOOR = 'It would block the door. Leave the tile beside the door free';
+const BARRIER = ['wall', 'fence', 'window', 'door'];
+/** Would d, once built on `tiles` (voxels), close the way through a door, built or planned? Walls may: they are drawn to close. */
+function blocksDoor(s, d, x, y, rot, z, tiles) {
+  if (BARRIER.some((f) => hasFlag(d, f)) || !blocksWhenDone(s, { id: -1, def: d.id, x, y, z, rot, mat: null, st: 'bp' })) return false;
+  const at = (j) => { const b = s.bld[s.rt.occ[j]]; return b ? structDef(b.def) : null; };
+  const shut = (j) => { const o = at(j); return o ? BARRIER.some((f) => hasFlag(o, f)) : !TER_FLOOR[s.L.terrain[j]]; };
+  return tiles.some((i) => [[1, W], [-1, W], [W, 1], [-W, 1]].some(([to, side]) => { const o = at(i + to); return !!o && hasFlag(o, 'door') && shut(i + to + side) && shut(i + to - side); }));
+}
 const overAir = (d) => hasFlag(d, 'floor') || d.id === 'bfloor' || d.id === 'bstairs' || hasFlag(d, 'overair');
 /**
  * The ghost of `defId` at top-left (x, y): { ok, why, tiles: [i] }. With a level z on a map with levels, the
@@ -50,6 +61,7 @@ export function ghost(s, defId, x, y, rot = 0, z = null) {
     tiles = tiles.map((i) => i + zb);
     if (!overAir(d) && tiles.some((i) => s.L.terrain[i] === TER.AIR)) why = NEEDS_FLOOR;
   }
+  if (!why && blocksDoor(s, d, x, y, rot, z === null ? s.zS | 0 : z, tiles)) why = BLOCKS_DOOR;
   return { ok: !why, why: why || null, tiles };
 }
 
