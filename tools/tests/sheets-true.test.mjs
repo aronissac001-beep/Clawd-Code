@@ -47,6 +47,7 @@ const { colonistTab, colonistHeader, tabsFor } = await import('../../js/ui/colon
 const { roadsPane } = await import('../../js/ui/threatsheet.js');
 const { hospitalPane } = await import('../../js/ui/hospitalui.js');
 const { openHold } = await import('../../js/ui/holdui.js');
+const { openSubjectSheet } = await import('../../js/ui/sheet.js');
 const { pactRowsView } = await import('../../js/ui/pactsui.js');
 
 const ROOT = new URL('../../', import.meta.url);
@@ -161,4 +162,14 @@ test('the Hospital sheet draws for a hold with no doctor and no hospital', async
   const s = await city(), el = new El('div');
   hospitalPane(el, ctxOf(s));
   assert.match(el.textContent, /Doctors/);
+});
+
+test('the sheet of a building of strong stone: its condition is 100% at most, and its material is not its status', () => {
+  const s = fresh(), it = s.items[spawn(s, 'wood', null, 0, 1, W >> 1, H >> 1, { z: G.zS })], c = ctxOf(s);
+  const b = atLevelOf(it.z | 0, () => addBuilding(s, 'well', it.x, it.y, 0, 'granite', { st: 'done' }));
+  b.hp = 510; assert.ok(b.hp > def('structure', 'well').hp, 'built stronger than the plan');   // what a granite well has in play
+  openSubjectSheet(c, { kind: 'building', id: b.id }, 'Info');
+  const text = c.sheet.textContent;
+  assert.match(text, /Condition100%/);
+  assert.doesNotMatch(text, /Status/);
 });

@@ -1,6 +1,6 @@
 // Peek cards and long-press menus (owner I; doc 10.1 "Peek card", 10.2 long-press, 10.5).
 // The peek card (120 pt) is the default for any selection: a head line and three actions.
-//   Colonist: portrait, name, role chip, current job, mood bar; Draft, Role, Prioritise.
+//   Colonist: portrait, name, role and current job, mood bar; Draft, Role, Prioritise.
 //   Building: name, status or current bill; Bills (or Details), Upgrade, Copy (the room).
 //   Item: Forbid, Haul now, Locate.   Zone: Preset (or Crop, Animals), Expand, Delete.   Tile: what can be done there.
 //   Animal (Stage 2): Hunt, Tame, Details.   A burning tile: the fire and the Home area.   A room tile: its role and tier.
@@ -222,13 +222,13 @@ function peekBody(ctx, sel) {
       return { head, acts: [] };
     }
     const mood = Math.round(c.mood / FIX);
-    const chip = h('span.ec-rolechip', { text: roleName(c.role[0]) });
+    const job = c.hp.dead || !c.role[0] ? peekJob(c) : `${roleName(c.role[0])} · ${peekJob(c)}`;   // the role stands on the job line: the name keeps its whole row
     const body = personBody(ctx, c);   // v0.10.3 AUI: asleep, frozen, turned into a hare; Throw and Drink
     const mp = moodPeek(ctx, c.id);   // v0.8 NOB (NOBLES2): the mood line replaces the job line, its card the third action
     const head = h('div.ec-peek-head', null, ctx.portrait(c),
       h('div.ec-peek-txt', null,
-        h('div.ec-peek-name', null, h('b', { text: c.name }), chip),
-        h('div.ec-peek-sub' + (mp ? '.ec-mood-sub' : ''), { text: ctx.deep ? `${mp ? mp.line : peekJob(c)} · ${levelName(c.z | 0)}` : mp ? mp.line : peekJob(c) }),   // v0.8 W3-SHIP: built with the mood line (no DOM query)
+        h('div.ec-peek-name', null, h('b', { text: c.name })),
+        h('div.ec-peek-sub' + (mp ? '.ec-mood-sub' : ''), { text: ctx.deep ? `${mp ? mp.line : job} · ${levelName(c.z | 0)}` : mp ? mp.line : job }),   // v0.8 W3-SHIP: built with the mood line (no DOM query)
         h('div.ec-moodbar', { role: 'meter', 'aria-label': $t('peek.mood'), 'aria-valuenow': String(mood), 'aria-valuemin': '0', 'aria-valuemax': '100' }, h('i', { style: { width: mood + '%' } }))));
     // v0.10.3 SAFE: someone cut off from the hold: how long, and the one button that gets them out (work/escape.js)
     const cut = c.hp.dead ? null : shutInPeople(s).find((x) => x.id === c.id) || null;

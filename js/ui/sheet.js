@@ -367,8 +367,8 @@ function buildingInfo(el, ctx, b, d) {
   const chips = [pill(built ? (b.dcon ? tx('mx.st.down') : tx('mx.st.standing')) : b.st === 'frame' ? tx('mx.st.frame') : tx('mx.st.plan'), built ? (b.dcon ? 'warn' : 'good') : 'warn')];
   if (d.cat) chips.push(pill(tx('mx.cat', { cat: d.cat.charAt(0).toUpperCase() + d.cat.slice(1) }), 'brass'));
   if (ql) chips.push(pill(ql.name, ql.value >= 250 ? 'good' : ql.value < 100 ? 'bad' : ''));
-  el.append(heroCard({ art: defThumb(d, 60), ic: 'house', title: d.name, sub: `${tx('sheet.status')}: ${status}`, chips, text: d.text || null }));
-  const cond = b.hp !== undefined && d.hp ? Math.round((b.hp / d.hp) * 100) : null;
+  el.append(heroCard({ art: defThumb(d, 60), ic: 'house', title: d.name, sub: status === mat || status === tx('peek.built') ? null : status, chips, text: d.text || null }));
+  const cond = b.hp !== undefined && d.hp ? Math.min(100, Math.round((b.hp / d.hp) * 100)) : null;   // a strong stone stands over the plan's own strength
   el.append(tiles([
     mat ? { ic: 'stone', label: tx('sheet.material'), value: mat } : null,
     d.size ? { ic: 'region', label: tx('sheet.size'), value: `${d.size[0]} x ${d.size[1]}` } : null,

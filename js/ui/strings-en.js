@@ -1824,7 +1824,6 @@ export const EN = Object.freeze({
   'sheet.noneMakeAPen': 'None: make a pen',
   'sheet.health': 'Health',
   'sheet.ordersTameAFarm': 'Mark > Tame (a farm kind, a pen with room) or Mark > Hunt.',
-  'sheet.status': 'Status',
   'sheet.material': 'Material',
   'sheet.condition': 'Condition',
   'sheet.people': 'People',
