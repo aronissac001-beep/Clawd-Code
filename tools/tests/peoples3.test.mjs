@@ -156,3 +156,16 @@ test('art: distinct sprite keys, a full portrait for each people, unlike the oth
   for (const anc of OLD) sigs.set(anc, paintPortrait({ anc, look: sampleLooks(anc)[0], age: 1, mood: 2, scars: 0, eye: 0, band: 0, bg: 'role', role: 'miner', seed: 3 }).px.join(''));
   assert.equal(new Set(sigs.values()).size, 15, 'fifteen distinct faces');
 });
+
+test('art: every weapon of the game is held as a thing, every real piece of armour shows on a fighter (v0.12)', async () => {
+  const { DATA: ITEMS } = await import('../../js/data/items.js'), { weaponTool, wearOf } = await import('../../js/engine/art/people.js');
+  const blank = [];
+  for (const d of ITEMS.item) {
+    if (d.weapon && !weaponTool(d.id)) blank.push(d.id);
+    const slot = d.wear && d.wear.slot, legs = slot === 'feet' || d.id === 'gauntlets';   // greaves and gauntlets are too small to draw
+    if (!slot || legs || (d.wear.armour | 0) < 10) continue;
+    const w = wearOf({ gear: { slots: { [slot]: { k: d.id } } } }, true, 0);
+    if (!w.helm && !w.armour && !w.shield) blank.push(d.id);
+  }
+  assert.deepEqual(blank, [], 'nothing is worn or held without being seen');
+});

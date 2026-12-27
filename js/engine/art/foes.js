@@ -6,7 +6,7 @@
 //
 //   foeSprite(kind, frame, flip)   kind: a raider's id or an art name; frame 0 idle, 1-2 walk, 3 strike, 4 lying down
 //                                  (a person who fell and lives). 24 x 24 px (the great spider and the rift 32 x 32), anchor at the
-//                                  feet; the two legends come from beasts.js at their own size
+//                                  feet; .tall is its height over the feet; the two legends come from beasts.js at their own size
 //   foeDrawn(kind)                 true when a kind has its own sprite (an unknown kind draws the husk)
 
 import { bake, skey, peek, Px } from './pixel.js';
@@ -106,6 +106,8 @@ const BEASTS = {
 const LEGEND = { wyrm: { plan: 'winged', mat: 'ash', size: 3, legend: 'gloomwyrm' }, colossus: { plan: 'giant', mat: 'bone', size: 3, legend: 'colossus' } };
 const PAINT = (k) => HOLLOW[k] || BEASTS[k] || (DRESS[k] ? (p, f) => person(p, k, f) : null);
 export const foeDrawn = (kind) => { const k = Object.prototype.hasOwnProperty.call(FOE_ALIAS, kind) ? FOE_ALIAS[kind] : ''; return !!(k && (LEGEND[k] || PAINT(k))); };
+/** How far a foe without a dress reaches above its feet (art px): its health bar goes over it. */
+const TALL = { husk: 17, swift: 16, hound: 14, shade: 18, rift: 27, wolf: 15, boar: 13, spider: 11, great_spider: 18 };
 /** Foe kinds drawn on a 32 px canvas, and those that hang over the ground. */
 const BIG = new Set(['great_spider', 'rift']), ADRIFT = new Set(['shade', 'rift']);
 
@@ -123,5 +125,7 @@ export function foeSprite(kind, frame = 0, flip = false) {
     p.g.setTransform(1, 0, 0, 1, 0, 0);
   }, { after: (p) => { if (!ADRIFT.has(k)) p.shadow(ax, ay + 1, big ? 10 : f === 4 ? 8 : 5, 1.4, 8); } });
   if (at && DRESS[k]) { out.head = { x: flip ? w - at.x - at.w : at.x, y: at.y, w: at.w }; const G = folkBox(DRESS[k].who, f); out.ty = G.ty; out.body = { x: flip ? w - G.tx - G.tw : G.tx, w: G.tw }; }
+  out.eyes = DRESS[k] ? [DRESS[k].dress.eye || GREEN.eye] : HOLLOW[k] ? [GLOW] : ['#e8483c'];   // what shines in the dark (pixel.js pixelRim)
+  out.tall = at && DRESS[k] ? 24 - at.y : TALL[k] || 17;
   return out;
 }

@@ -37,7 +37,7 @@ export const TUNIC = Object.freeze({
 });
 export const ROLES = Object.freeze(['generalist', 'miner', 'builder', 'crafter', 'hauler', 'other']);
 const LEGS = ['#5a3a35', '#4a4a5e', '#4c5a3c', '#6d4b34', '#59405c', '#35566a'], FAR = ['#3f2a2b', '#353548', '#37422f', '#4e3629', '#402e45', '#273f50'];   // the near leg, the far one in a stride
-const AGED = ['#8f8c9c', '#cbc8cb'];
+const AGED = ['#8f8c9c', '#cbc8cb'], SNOW = ['#c6c1ca', '#fbf7ee'];   // grey with age; white for those who were silver all along
 const HAIR = [['#2b2233', '#4a3c4c'], ['#4a2f2c', '#74493a'], ['#7a4a30', '#a8703f'], ['#a8432f', '#dc6f3d'], ['#c99a4e', '#f0cc78'], AGED];
 const PLUME = [['#c94a3a', '#f48a4a'], ['#2f6fb0', '#6fb4e0'], ['#5f9a48', '#a6d060'], ['#8f4f94', '#d08ac0'], ['#d08a34', '#ffd060'], ['#44405a', '#7a7690']];
 const BOOT = '#3d2830', GOLD = '#f8c54e', WOOD = '#8f5d3e', PALE = '#c68f58', STEEL = ['#7a8298', '#b4bcc6', '#eef2ec'], IRON = ['#4c4d67', '#777d95', '#a9b0c0'], FUR = ['#5f3c36', '#8a5a48', '#e6d3ae'];
@@ -62,7 +62,7 @@ export function folkBox(who, frame = 0, small = 0) {
 
 export function drawFolk(p, who, look, frame, tool = '', prof = '', role = 0, carry = 0, o = null) {
   const O = o || {}, D = O.dress || null, G = folkBox(who, frame, O.small | 0), { F, hw, hh, tw, th, lh, sit, hx, hy, tx, ty } = G;
-  const L = look || {}, sk = F.skin[(L.skin | 0) % F.skin.length], hue = (L.hairC | 0) % 6, old = !!O.old, hair = old ? AGED : HAIR[hue], plume = old ? AGED : PLUME[hue], pf = String(prof || '').replace('look.', '');
+  const L = look || {}, sk = F.skin[(L.skin | 0) % F.skin.length], hue = (L.hairC | 0) % 6, old = !!O.old, hair = old ? (hue === 5 ? SNOW : AGED) : HAIR[hue], plume = old ? AGED : PLUME[hue], pf = String(prof || '').replace('look.', '');
   const tun = D && D.tun ? D.tun : pf === 'cleric' ? ['#b0a6b0', '#e4dcd4', '#fffaf0'] : TUNIC[ROLES[role] || 'generalist'], li = (L.cloth | 0) % 6, leg = D && D.leg ? D.leg : LEGS[li];
   const cold = !!O.cold, breath = frame === 8, eat = frame === 11, work = frame === 3 || frame === 4, carrying = frame >= 5 && frame <= 7;
   const stride = frame === 1 || frame === 6 ? 1 : frame === 2 || frame === 7 ? 2 : 0, pose = frame >= 12 ? frame : 0, dance = frame >> 1 === 8 ? frame - 15 : 0;
@@ -106,7 +106,7 @@ export function drawFolk(p, who, look, frame, tool = '', prof = '', role = 0, ca
   if (F.beards || long || F.mark === 'beard' || F.mark === 'leaf') cap(F.mark === 'beard' && hue === 0 && !old ? HAIR[3] : hair, long && st === 1 ? hh - 1 : 2);
   if (long) { if (st === 1) p.vl(hx - 1, hy + 1, hh, hair[0]); if (st === 2 && !cover) { p.rect(cx - 1, hy - 3, 3, 2, hair[0]); p.px(cx, hy - 3, hair[1]); } }
   if (F.mark === 'grey') { const c = ['#7f7a92', '#d3d0d4']; cap(c, hh - 1); p.vl(hx - 1, hy + 1, hh + 1, c[1]); }
-  if (old && !F.beards && !long && F.mark !== 'beard' && F.mark !== 'leaf' && F.mark !== 'grey') { p.hl(hx + 1, hy, hw - 2, '#dedbd8'); p.hl(hx, hy + 1, hw, '#b3b0b8'); }   // the crown of an old one goes grey
+  if (old && !F.beards && !long && F.mark !== 'beard' && F.mark !== 'leaf') { const c = F.mark === 'grey' ? SNOW : ['#b3b0b8', '#dedbd8']; p.hl(hx + 1, hy, hw - 2, c[1]); p.hl(hx, hy + 1, hw, c[0]); }   // the crown of an old one goes grey, a Greyborn's white
   if (F.mark === 'beard' || (F.beards && (L.beard | 0) > 1 && O.small !== 2)) {
     const dw = F.mark === 'beard', big = dw && O.small !== 2 ? 2 : 0, y = hy + hh - 2, hb = dw && hue === 0 && !old ? HAIR[3] : hair;
     p.rect(hx + 2, y, hw - 2, 2 + big, hb[1]); p.hl(hx + 3, y + 1 + big, hw - 4, hb[0]); if (dw) p.px(hx + (hw >> 1) + 1, y + 1 + big, GOLD);

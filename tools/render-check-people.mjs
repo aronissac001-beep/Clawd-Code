@@ -135,7 +135,7 @@ for (const [vi, vp] of vps.entries()) {
         used.add(v); top = Math.min(top, y); bot = Math.max(bot, y);
       }
       if (used.size > 28) { bad++; if (!first) first = `${anc}/${i}/${f}: ${used.size} colours`; }
-      if (f === 0 && !cold && !flip) (heights[anc] = heights[anc] || []).push(Math.round((bot - top + 1) * 24 / h) - 2); // art px, less the outline above and below
+      if (f === 0 && !cold && !flip) (heights[anc] = heights[anc] || []).push(Math.round((bot + 1) * 24 / h) - 1 - s.head.y); // art px from the feet to the top of the head, so without crest, spines, bun or cap
     }
     return { n, bad, first, errors: errors.slice(0, 4), heights, rig: Object.fromEntries(Pe.ANC_IDS.map((a) => [a, Pe.rigOf(a).h])) };
   });

@@ -28,7 +28,7 @@ export function paintBeast(p, b, f = 0) {
     const V = ['#33244a', '#563768', '#88598f'];
     R('#7b4d35', 13, 2, 0.75, 12.5); R(GOLD, 12.5, 1, 1.75, 1.75);
     box(4, 7, 8, 7.5, V); box(3, 10 + st * 0.25, 10, 4.5, V); R(V[0], 7.5, 8, 1, 6.5); R('#efe2c8', 4, 6.5, 8, 1.5);
-    box(5, 2, 6, 5, PALE); R(GOLD, 5, 1.5, 6, 1); for (const x of [5, 7.5, 10]) R('#ffe483', x, 0.5, 1, 1);
+    box(5, 2, 6, 5, PALE); R(GOLD, 5, 1.5, 6, 1); for (const x of [5, 7.5, 10]) R('#ffeaa8', x, 0.5, 1, 1);
     R(INK, 6.75, 4, 0.75, 1.25); R(INK, 9.25, 4, 0.75, 1.25); box(11, 8, 2.5, 1.5, V); R(PALE[1], 12.5, 8.25, 1.25, 1.25); return;
   }
   switch (b.plan) {
@@ -72,7 +72,7 @@ export function beastSprite(b, frame = 0, flip = false) {
     paintBeast(p, b, frame);
     if (flip) p.g.setTransform(1, 0, 0, 1, 0, 0);
   }, { after: (p) => p.shadow(W / 2, 4 + N - 2, N * 0.42, 2, 8) });
-  out.k = key;
+  out.k = key; out.eyes = [EYE, RED, '#a690f2'];   // what shines in the dark (pixel.js pixelRim)
   return out;
 }
 /** Draw beast b (js/game/threat/beasts/gen.js) with its middle at (x, y). */

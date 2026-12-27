@@ -63,6 +63,8 @@ const BLOB_R = 160, BLOB_MIN = 2;
 const ROLE_GLYPH = { miner: 1, builder: 2, crafter: 3, hauler: 4, generalist: 0 };
 
 /** The weapon kind a colonist fights with (fight.js weaponOf: gear.slots.weapon, an item kind or a stack). */
+/** The state itself: on a map with levels s is a view of one level (levelview.js), and a hold's beasts are found by the state. */
+const realState = (s) => (s.__lvl === undefined ? s : Object.getPrototypeOf(s));
 /** What someone wears now (people.js wearOf): armed for a fight when drafted; children and teens smaller (CHILD2 only). */
 const wearing = (e, armed) => wearOf(e, armed, child2On() ? youthOf(e) : 0);
 /** Out of doors in the cold season: the hooded cloak. */
@@ -501,10 +503,11 @@ export class EntityLayer {
     const K = ctx.kit;
     if (drawChanged(this, g, s, r, ctx, x, y, type)) return;   // v0.10.3 AART: someone who is a small animal for now
     // a great beast (Z3.3): its own part-based painter at its size, from its generated body
-    if (foe && e.st && e.st.gb) { const b = beastByKey(s, e.st.gb); if (b) {
+    if (foe && e.st && e.st.gb) { const b = beastByKey(realState(s), e.st.gb); if (b) {
       const at = drawBeast(g, b, x, y, ctx.time, { hit: e.hitT || 0, walk: m.walk, flip: m.face < 0, calm: !!ctx.reduceMotion }), tx = Math.floor(x / T), ty = Math.floor(y / T);
       this.lit.push(at.sp, at.dx, at.dy, tx >= 0 && ty >= 0 && tx < W && ty < H ? ty * W + tx : -1);   // seen in the dark as every foe is
       if (K && K.pixelRim) SP.pushEmissive(at.sp, K.pixelRim(at.sp, SP.rimIndex(e)), at.dx, at.dy, at.sp.w, at.sp.h, 1);
+      if (e.hp && e.hp.max > 0 && e.hp.hp < e.hp.max) this.bars.push(snap(x), at.dy - 2, Math.max(0, e.hp.hp / e.hp.max), 0);
       return;
     } }
     if (K && K.colonistSprite) { this.drawPixelMover(g, s, e, m, x, y, ctx, type, foe, K); return; }
@@ -564,7 +567,7 @@ export class EntityLayer {
       const sel = ctx.select;
       if (sel && sel.kind === 'colonist' && sel.id === e.id && K.selectRing) { const rg = K.selectRing(!!e.drafted); g.drawImage(rg.c, snap(x) - rg.ax, snap(y) - rg.ay, rg.w, rg.h); }
       // a hurt colonist's blood as a bar (downed: always)
-      if (e.hp && !e.hp.dead && (e.hp.down || e.hp.blood < 98 * FIX)) this.bars.push(snap(x), snap(y) - 34, Math.max(0, Math.min(1, e.hp.blood / (100 * FIX))), 1);
+      if (e.hp && !e.hp.dead && (e.hp.down || e.hp.blood < 98 * FIX)) this.bars.push(snap(x), snap(y) - (e.hp.down ? 26 : 34), Math.max(0, Math.min(1, e.hp.blood / (100 * FIX))), 1);
     } else if (foe) {
       // the strike pose on the foe's own blow cadence (fight.js: (tick + 7 id) % every == 0) while it is
       // on a colonist or breaking a building; render-side only, from saved fields
@@ -573,7 +576,7 @@ export class EntityLayer {
       const lies = !!(e.st && e.st.down);   // beaten and taken alive: on the ground, no longer a threat (no glow, no wound marks)
       frame = lies ? 4 : busy && ph < 5 ? 3 : m.walk ? WALK_CYCLE[step] : 0;
       sp = K.foeSprite(e.kind, frame, flip);
-      if (e.hp && e.hp.max > 0 && e.hp.hp < e.hp.max) this.bars.push(snap(x), snap(y) - 32, Math.max(0, e.hp.hp / e.hp.max), 0);
+      if (e.hp && e.hp.max > 0 && e.hp.hp < e.hp.max) this.bars.push(snap(x), snap(y) - (lies ? 26 : 2 * (sp.tall || 16) + 4), Math.max(0, e.hp.hp / e.hp.max), 0);   // over the head, never across the face
     } else {
       frame = m.walk ? WALK_CYCLE[step] : 0;
       sp = K.animalSprite(e.kind, frame, flip);

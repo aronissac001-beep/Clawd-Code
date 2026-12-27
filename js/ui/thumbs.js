@@ -158,7 +158,7 @@ function showPortrait(src, size, inset = 0, crop = null) {
 }
 
 /** The square of a portrait that a framed face shows: head and shoulders, so a face reads at 44 pt. */
-export const FACE = Object.freeze([4, 0, 24]);
+export const FACE = Object.freeze([4, 2, 24]);
 /** The square of a portrait that a person's page shows: the whole bust, 28 art px at 3 pt. */
 export const BUST = Object.freeze([2, 0, 28]);
 /** The colonist's portrait for a medallion (opt: { s } for the office tint, { inset } for a ring), else the pixel figure, or null. */

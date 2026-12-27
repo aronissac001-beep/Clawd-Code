@@ -22,7 +22,7 @@ import { PAL, RAMP } from './palette.js';
 const P = PAL;
 // palette of the sheet: one char per colour in the frame strings ('.' clear)
 const KEY = {
-  k: P.ink, n: P.night, s: P.slate1, m: P.slate2, M: P.mist, w: P.bone, F: P.frost,
+  S: 'rgba(24,19,32,0.26)', k: P.ink, n: P.night, s: P.slate1, m: P.slate2, M: P.mist, w: P.bone, F: P.frost,
   b: P.umber1, B: P.umber2, t: P.tan, y: P.sand, p: P.peach,
   r: P.ember1, o: P.orange, g: P.gold, f: P.flame,
   G: P.moss3, l: P.moss2, L: P.leaf, h: P.shallow, a: P.water, e: P.teal, v: P.violet, R: P.rose, q: P.plum0, Q: P.plum1, x: P.stone1,
@@ -36,10 +36,10 @@ const COLS = CHARS.map((c) => KEY[c]);
  */
 const DEFS = [
   // ---- day: a flock of small birds (3/4 view from above), shadow, a perching bird that pecks ---------------
-  ['BIRD_UP', ['m.......m', '.m.....m.', '..sm.ms..', '...sks...', '....k....'], 4, 3, false],
-  ['BIRD_DOWN', ['.........', '...sks...', '..sm.ms..', '.m..k..m.', 'm.......m'], 4, 1, false],
-  ['BIRD_GLIDE', ['.........', '.mms.smm.', 'm..sks..m', '....k....'], 4, 2, false],
-  ['SHADOW', ['.k.k.k.', 'k.k.k.k', '.k.k.k.'], 3, 1, false],
+  ['BIRD_UP', ['M.....M', '.MM.MM.', '..mMm..', '...m...'], 3, 2, false],
+  ['BIRD_DOWN', ['.......', '..mMm..', '.MMMMM.', 'M..m..M'], 3, 1, false],
+  ['BIRD_GLIDE', ['.......', '.MM.MM.', 'M.mMm.M', '...m...'], 3, 2, false],
+  ['SHADOW', ['..SSS..', 'SSSSSSS', '..SSS..'], 3, 1, false],
   ['PERCH', ['...BB..', '..BkBg.', '.BBBB..', 'BBBpB..', '.BBp...', '..g.g..'], 3, 5, true],
   ['PERCH_PECK', ['.......', '..BB...', '.BBBB..', 'BBBpBB.', '.BBpBkg', '..g.g..'], 3, 5, true],
   ['PERCH_FLY', ['B.....B', '.BB.BB.', '..BkBg.', '..BpB..', '...B...'], 3, 3, true],

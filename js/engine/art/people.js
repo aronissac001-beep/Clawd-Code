@@ -77,9 +77,12 @@ export function carryOf(c) {
 const roleOf = (c) => { const r = c && c.role ? (Array.isArray(c.role) ? c.role[0] : c.role) : 'generalist'; return r in ROLE_IX ? ROLE_IX[r] : r ? 5 : 0; };
 
 // ---- what someone wears and holds ------------------------------------------------------------------------
-const HELMS = { leathercap: HELM.cap, ironhelm: HELM.iron, steelhelm: HELM.steel, hood: HELM.hood, emberhood: HELM.emberhood, paddedcoif: HELM.coif };
-const PLATES = { mailshirt: ARMOUR.mail, brigandine: ARMOUR.brigandine, lamellar: ARMOUR.lamellar, emberward: ARMOUR.emberward, cloak: ARMOUR.cloak, furmantle: ARMOUR.fur, gambeson: ARMOUR.padded, jerkin: ARMOUR.brigandine };
-const SHIELDS = { woodshield: SHIELD.wood, ironshield: SHIELD.iron, towershield: SHIELD.tower };
+const HELMS = { leathercap: HELM.cap, ironhelm: HELM.iron, steelhelm: HELM.steel, hood: HELM.hood, emberhood: HELM.emberhood, paddedcoif: HELM.coif,
+  bonehelm: HELM.cap, greathelm: HELM.steel, mailcoif: HELM.coif };
+const PLATES = { mailshirt: ARMOUR.mail, brigandine: ARMOUR.brigandine, lamellar: ARMOUR.lamellar, emberward: ARMOUR.emberward, cloak: ARMOUR.cloak, furmantle: ARMOUR.fur, gambeson: ARMOUR.padded, jerkin: ARMOUR.brigandine,
+  studdedjerkin: ARMOUR.brigandine, breastplate: ARMOUR.lamellar, plateharness: ARMOUR.lamellar, scalecoat: ARMOUR.mail, furcoat: ARMOUR.fur };
+const SHIELDS = { woodshield: SHIELD.wood, ironshield: SHIELD.iron, towershield: SHIELD.tower,
+  buckler: SHIELD.iron, hideshield: SHIELD.wood, kiteshield: SHIELD.tower };
 const WEAPON = { spear: 'spear', barbedspear: 'spear', javelin: 'spear', pike: 'spear', halberd: 'polearm', glaive: 'polearm', quarterstaff: 'staff', shortsword: 'sword', sword: 'sword', crescentblade: 'sword',
   greatsword: 'greatsword', dagger: 'dagger', axe: 'axe', handaxe: 'axe', beardedaxe: 'axe', club: 'club', spikedclub: 'club', mace: 'mace', flail: 'mace', maul: 'maul', warhammer: 'maul', warpick: 'pick',
   shortbow: 'bow', longbow: 'bow', hornbow: 'bow', crossbow: 'crossbow', sling: 'sling' };
