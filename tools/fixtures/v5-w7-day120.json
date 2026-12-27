@@ -232,24 +232,24 @@
  },
  "ms": 850327,
  "rebaselined": {
-  "commit": "e833e38",
-  "dirty": true,
+  "commit": "31a6690",
+  "dirty": false,
   "date": "2026-12-27",
-  "note": "v0.11.0: deeds count toward the modern technologies too (Grow lamps by harvests, Arc works by siege shots); food at 0 to 4 C keeps five times as long",
+  "note": "v0.11.2: wild herds past the wild limit walk off the map every second morning (herds came for months and never left); peoples with a need of their own (Tarnfolk: water) go and meet it; an evening in the tavern is felt (+3)",
   "hour": {
    "tick": 1732200,
-   "hash": "dc75cc02e0c08db8",
+   "hash": "0bda300912983937",
    "moods": [
     {
      "id": 1,
      "name": "Isolde Coldwater",
-     "mood": 6575,
+     "mood": 6933,
      "dead": false
     },
     {
      "id": 2,
      "name": "Hester Dunmore",
-     "mood": 6845,
+     "mood": 6693,
      "dead": false
     },
     {
@@ -267,13 +267,13 @@
     {
      "id": 6,
      "name": "Hish Thin-Wick",
-     "mood": 8473,
+     "mood": 8625,
      "dead": false
     },
     {
      "id": 8,
      "name": "Isso Still-Flame",
-     "mood": 7514,
+     "mood": 7359,
      "dead": false
     },
     {
@@ -297,7 +297,7 @@
     {
      "id": 12,
      "name": "Pell Burrow-of-Pellsey",
-     "mood": 7545,
+     "mood": 7755,
      "dead": false
     },
     {
@@ -315,7 +315,7 @@
     {
      "id": 15,
      "name": "Ruul Neemur",
-     "mood": 6254,
+     "mood": 6660,
      "dead": false
     },
     {
@@ -327,7 +327,7 @@
     {
      "id": 19,
      "name": "Oonra Weelorn",
-     "mood": 5670,
+     "mood": 6083,
      "dead": false
     },
     {
@@ -345,13 +345,13 @@
     {
      "id": 22,
      "name": "Kesh of the Grey Mane",
-     "mood": 4915,
+     "mood": 5285,
      "dead": false
     },
     {
      "id": 23,
      "name": "Hal Calder",
-     "mood": 7087,
+     "mood": 7363,
      "dead": false
     },
     {
@@ -382,11 +382,11 @@
   },
   "day": {
    "tick": 1746000,
-   "hash": "18792e5bb616f441"
+   "hash": "2e619afee963a940"
   },
   "day2": {
    "tick": 1760400,
-   "hash": "da5bc107ba08a46d"
+   "hash": "c0613208ee270976"
   },
   "checks": {
    "reloadAtHourSameDayHash": true,

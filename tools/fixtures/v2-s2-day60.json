@@ -195,10 +195,10 @@
  },
  "ms": 112180,
  "rebaselined": {
-  "commit": "e833e38",
-  "dirty": true,
+  "commit": "31a6690",
+  "dirty": false,
   "date": "2026-12-27",
-  "note": "v0.11.0: deeds count toward the modern technologies too (Grow lamps by harvests, Arc works by siege shots); food at 0 to 4 C keeps five times as long",
+  "note": "v0.11.2: the goal A child of the hold counts children born, not lambs (a born animal no longer reaches it); nothing else in this hold moves",
   "hour": {
    "tick": 868200,
    "hash": "f31637279d860c65",
@@ -327,7 +327,7 @@
   },
   "day": {
    "tick": 882000,
-   "hash": "1ee0818af98d712c"
+   "hash": "a1a25212f9711b98"
   },
   "checks": {
    "reloadAtHourSameDayHash": true,
