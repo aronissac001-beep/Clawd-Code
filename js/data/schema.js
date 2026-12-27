@@ -111,6 +111,7 @@ export const DATA_FILES = Object.freeze([
   { path: 'deeds.js', owner: 'G' },
   { path: 'creeds.js', owner: 'G' },        // W6.0 registered (empty); rows and tenet thoughts W6.4a
   { path: 'festivals.js', owner: 'G' },     // W6.0 registered (empty); rows W6.4b
+  { path: 'visitors.js', owner: 'G' },      // births, a child's death, an evening in the tavern or the library: the thoughts (the tables are plain exports)
   { path: 'tavern.js', owner: 'G' },        // T.1: tavern thoughts and lines (gated 'TAVERN'); the tables are plain exports
   { path: 'city/circles.js', owner: 'G' },  // C3.1: circles, demands, rivalries; also registers laws.js LAW_DATA (lawCat, law)
   { path: 'city/citytypes.js', owner: 'G' },  // C5.1: city types and scale (EMBERCROWN-CITY.md 6)

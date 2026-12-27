@@ -33,7 +33,7 @@ import * as FM from '../../js/game/people/family.js';
 import { setChild2 } from '../../js/game/people/childhood.js';   // v0.9.3: the teen oracle pins the pre-CHILD2 rule
 import { centrePlaza } from '../../js/game/colony/centre.js';
 
-const REG = buildRegistry([...ENTRIES, { path: 'visitors.js', owner: 'G', mod: DV }]);
+const REG = buildRegistry(ENTRIES);
 const SEASON = DAYS_PER_SEASON * TICKS_PER_DAY;
 function colony(seed = 'F-Z28') {
   installSim({ stage: '2', reset: true });
