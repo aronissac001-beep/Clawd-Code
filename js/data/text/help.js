@@ -23,7 +23,7 @@ export const COACH_TEXT = Object.freeze({
     chop: { title: 'Chop some trees', how: ['Drag a box over eight trees or more: a bedroom takes all that wood.'] },
     stockpile: { title: 'Make a stockpile', how: ['Haulers bring what you gather to it. Put it near your camp.'] },
     bed: { title: 'Build a bedroom', how: ["First a carpenter's bench: it makes the beds.", 'Now one room for all. Tap where it goes, then Build.', 'A bed for each person: place the others in the same room.'] },
-    food: { title: 'Feed the hold', how: ['Build a campfire: cooks make meals there.', 'Now a field: drag a grow zone. Hearthroot is ripe in 6 days.'] },
+    food: { title: 'Feed the hold', how: ['Build a campfire, away from anything wooden. Cooks make meals there.', 'Now a field: drag a grow zone. Hearthroot is ripe in 6 days.'] },
     dig: { title: 'Dig into the rock', how: ['Mark some rock to mine: it gives stone.', 'Now stairs down: coal and iron lie below.'] },
     carve: { title: 'Carve into the mountain', how: ['Drag over rock: the pillars are planned for you.'] },
     defend: { title: 'Warm the bedroom', how: ['Put a brazier inside. One in the open warms only the ground beside it.'] },

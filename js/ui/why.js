@@ -87,6 +87,9 @@ export function sourceOf(s, f, depth = 0) {
   }
   return t('why.srcBuy');
 }
+/** Is f on its way: a bench for it planned, or one with a bill for it and what it takes (wood is chopped, not made)? */
+export const onItsWay = (s, f) => makers(f).some((r) => s.bld.some((b) => b && r.bench.includes(b.def)
+  && (b.st !== 'done' || (b.bills || []).some((bl) => !bl.paused && bl.recipe === r.id) && r.in.every((x) => x.k === 'wood' || haveOf(s, inFilter(x)) >= x.n))));
 /** "Waits for iron ore: 0 of 10 in the hold. Mine for it, or buy it from a caravan." */
 export function needReason(s, f, n, have = haveOf(s, f)) {
   return withOre(s, f, t('why.waits', { what: needName(f, n), have, n }) + ' ' + sourceOf(s, f));

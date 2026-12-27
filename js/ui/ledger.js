@@ -14,9 +14,10 @@ import { dayOf, TICKS_PER_DAY, TICKS_PER_HOUR } from '../game/core/time.js';
 import { dawnLedger, RESET_TICK } from '../game/colony/ledger.js';
 import { t } from './strings.js';
 import { W, PLANE, TILE } from '../game/core/grid.js';
-import { bedAt, nearRock, nearTrees } from './guide.js';
+import { bedAt, camp, nearRock, nearTrees } from './guide.js';
 import { tierStep, runGo } from './techtree.js';
-import { frameWhy, needName } from './why.js';
+import { frameWhy, onItsWay } from './why.js';
+import { chipView } from './threatui.js';
 
 const ROW_ICON = { mined: 'pick', built: 'hammer', crafted: 'saw', hauled: 'crate', meals: 'food', raidsRepelled: 'shield', deaths: 'skull', kills: 'sword' };
 /** Where each rule's Go button leads (a tool where one fits better than the data's panel). */
@@ -59,6 +60,7 @@ function saveDismissed(s, v) { try { localStorage.setItem(KEY(s), JSON.stringify
 export function nextSteps(s, dismissed = {}, n = 3) {
   const out = [];
   for (const r of all('advice')) {
+    if (r.id === 'horde_braziers' && !chipView(s)) continue;   // nobody has seen them yet
     const cd = (r.cooldownD === undefined ? 2 : r.cooldownD) * TICKS_PER_DAY;
     if (dismissed[r.id] !== undefined && s.tick - dismissed[r.id] < cd) continue;
     let ok = false, sc = 0;
@@ -67,8 +69,8 @@ export function nextSteps(s, dismissed = {}, n = 3) {
   }
   for (const b of s.bld) {   // a planned thing that waits for what the hold lacks (wood has a step of its own)
     const w = b ? frameWhy(s, b) : null;
-    if (!w || w.f.k === 'wood' || dismissed.waits !== undefined && s.tick - dismissed.waits < 2 * TICKS_PER_DAY) continue;
-    out.push({ id: 'waits', text: t('ledger.waits', { what: def('structure', b.def).name, need: needName(w.f, w.n) }), score: 62, go: { building: b.id } });
+    if (!w || w.f.k === 'wood' || onItsWay(s, w.f) || dismissed.waits !== undefined && s.tick - dismissed.waits < 2 * TICKS_PER_DAY) continue;
+    out.push({ id: 'waits', text: t('ledger.waits', { what: def('structure', b.def).name, why: w.text }), score: 62, go: { building: b.id } });
     break;
   }
   { let w = null; try { w = tierStep(s); } catch (_) { w = null; }   // one thing left for the next rank
@@ -79,8 +81,8 @@ export function nextSteps(s, dismissed = {}, n = 3) {
 
 /** Do a step: arm its tool (where it is best used), or go to what it is about. */
 export function runStep(ctx, step) {
-  const s = ctx.s, g = normGo(step.go);
-  if (g.at) { const i = g.at(s); if (i >= 0) { if (ctx.setLevel && (s.d || 1) > 1) ctx.setLevel((i / PLANE) | 0); ctx.centerOn((i % W + 0.5) * TILE, (((i % PLANE) / W | 0) + 0.5) * TILE); } }
+  const s = ctx.s, g = normGo(step.go), at = g.at || (g.tool ? camp : null);
+  if (at) { const i = at(s); if (i >= 0) { if (ctx.setLevel && (s.d || 1) > 1) ctx.setLevel((i / PLANE) | 0); ctx.centerOn((i % W + 0.5) * TILE, (((i % PLANE) / W | 0) + 0.5) * TILE); } }
   if (g.tool) ctx.startTool(g.tool);
   else if (g.fire) {
     // the finished fuelled fire lowest on fuel; with none, the chop tool (wood feeds them)

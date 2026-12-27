@@ -468,7 +468,7 @@ export function mountShell(root, api) {
     return null;
   }
   /** An alert in words: what, on which level, and what to do about it. */
-  const alertLine = (a) => { const z = alertZ(a); return `${a.text}${z !== null && !a.text.includes(levelWord(z)) ? ' · ' + levelWord(z) : ''}. ${a.why || ''}`.trim(); };
+  const alertLine = (a) => { const z = alertZ(a); return `${a.text.replace(/\.$/, '')}${z !== null && !a.text.includes(levelWord(z)) ? ' · ' + levelWord(z) : ''}. ${a.why || ''}`.trim(); };
   function alertGo(a) {
     const t = a.target || {};
     const az = alertZ(a);

@@ -41,8 +41,8 @@ const woodWanted = (s) => (s.bld || []).reduce((n, b) => n + (b && b.st !== 'don
 const plentyStone = (s) => stockOf(s, 'stone') + stockOf(s, 'block') >= 200;
 /** Still a small hold: before its second rank the next steps look after wood, stone and beds. */
 const early = (s) => tierI(s) < 1;
-/** The big fires go out within a day, or the hold has next to nothing to feed them. */
-const firesLow = (s) => hearthFuelDays(s) < 1 || (hearthFuelDays(s) < 99 && hearthStock(s) < 20);
+/** Next to nothing left to feed the big fires (with wood in the stores the haulers feed them in time). */
+const firesLow = (s) => hearthFuelDays(s) < 99 && hearthStock(s) < 20;
 const hasZone = (s, type) => (s.zones || []).some((z) => z && z.type === type);
 const NEED_JOY = 2, NEED_WARMTH = 3;                    // core NEED_IDS order (food, rest, joy, warmth, light)
 const count = (s, defId) => { let n = 0; for (const b of s.bld || []) if (b && b.def === defId) n++; return n; };
@@ -93,7 +93,7 @@ export const DATA = {
       score: () => 45, go: { panel: 'build' } },
     { id: 'ingots_forge', text: 'Ingots are ready: a forge makes tools and weapons.', when: (s) => stockOf(s, 'ingot') >= 12 && done(s, 'bloomery') && !planned(s, 'forge'),
       score: () => 40, go: { panel: 'build' } },
-    { id: 'horde_braziers', text: 'Raiders are on the way: build braziers on their side and draft your fighters.', when: hordeComing,
+    { id: 'horde_braziers', text: 'An attack is coming: light the ground on their side with braziers and draft your fighters.', when: hordeComing,
       score: () => 85, go: { panel: 'build' }, cooldownD: 1 },
     { id: 'downed', text: 'Someone is down: a Doctor carries them to a bed.', when: (s) => alive(s).some((c) => c.hp && c.hp.down),
       score: () => 99, go: { panel: 'work' }, cooldownD: 0 },

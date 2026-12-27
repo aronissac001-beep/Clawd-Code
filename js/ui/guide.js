@@ -21,6 +21,7 @@ import { DESIG, D, zS, PLANE, TER, W, H, TILE, TER_MINEABLE, TER_WALK10, inB, id
 import { def } from '../game/core/content.js';
 import { isTreeCode } from '../game/world/defs.js';
 import { reachable } from '../game/world/regions.js';
+import { isExplored } from '../game/world/fog.js';
 import { holdCentre } from '../game/colony/centre.js';
 import { vdigList, VD } from '../game/work/vdig.js';
 import { TICKS_PER_DAY, TICKS_PER_HOUR } from '../game/core/time.js';
@@ -99,22 +100,28 @@ const ownField = (s) => { const a = s.colony && s.colony.aid, sf = a ? a.field |
 const foodFirst = (s) => { if (s.tick < TICKS_PER_DAY || ownField(s)) return false; try { return foodDays(s) < 5; } catch (_) { return false; } };
 const pick = (s, steps, ok) => { const f = foodFirst(s) && steps.find((g) => (g.id === 'grow' || g.id === 'food') && ok(g)); return f || steps.find(ok); };
 /** The middle of the camp, as a voxel. */
-const camp = (s) => { const [x, y, z] = holdCentre(s); return idx(x, y, z); };
+export const camp = (s) => { const [x, y, z] = holdCentre(s); return idx(x, y, z); };
 /** Where people stand: what they can walk to from here is within reach. */
 const campAt = (s) => { const c = s.col.find((q) => !q.hp.dead), [x, y, z] = c ? [Math.floor(c.x / TILE), Math.floor(c.y / TILE), c.z | 0] : holdCentre(s); return idx(x, y, z); };
-/** The surface rock nearest the camp that someone can walk up to, as a voxel, or -1: what the coach shows to mine. */
+const seenAt = (s, i) => !s.L.fog || isExplored(s, i);
+/** The surface rock nearest the camp that someone can walk up to, as a voxel, or -1: what the coach shows to mine. Rock in sight comes before rock in the dark. */
 export function nearRock(s) {
-  const t = s.L.terrain, b = zS * PLANE, [cx, cy] = holdCentre(s), at = campAt(s), open = (x, y) => inB(x, y) && TER_WALK10[t[b + y * W + x]] > 0 && reachable(s, at, b + y * W + x);
+  const t = s.L.terrain, b = zS * PLANE, [cx, cy] = holdCentre(s), at = campAt(s);
+  let dark = -1;
+  const open = (x, y, seen) => { const i = b + y * W + x; return inB(x, y) && TER_WALK10[t[i]] > 0 && seenAt(s, i) === seen && reachable(s, at, i); };
+  const by = (x, y, seen) => open(x - 1, y, seen) || open(x + 1, y, seen) || open(x, y - 1, seen) || open(x, y + 1, seen);
   for (let r = 1; r < W; r++) for (let y = cy - r; y <= cy + r; y++) for (let x = cx - r; x <= cx + r; x += y === cy - r || y === cy + r ? 1 : 2 * r) {
-    if (inB(x, y) && TER_MINEABLE[t[b + y * W + x]] && (open(x - 1, y) || open(x + 1, y) || open(x, y - 1) || open(x, y + 1))) return b + y * W + x;
+    if (!inB(x, y) || !TER_MINEABLE[t[b + y * W + x]]) continue;
+    if (by(x, y, true)) return b + y * W + x;
+    if (dark < 0 && by(x, y, false)) dark = b + y * W + x;
   }
-  return -1;
+  return dark;
 }
 const GROVE = 8;   // trees a screenful should have
 /** The middle of the nearest trees worth a drag (GROVE of them within 4 tiles, else the thickest stand), as a voxel, or -1. */
 export function nearTrees(s) {
   const b = zS * PLANE, [cx, cy] = holdCentre(s), at = campAt(s), P = s.L.plant, list = [];
-  for (let i = 0; i < PLANE; i++) if (isTreeCode(P[b + i]) && !(s.L.desig[b + i] & DESIG.CHOP)) list.push([i, (i % W - cx) ** 2 + ((i / W | 0) - cy) ** 2]);
+  for (let i = 0; i < PLANE; i++) if (isTreeCode(P[b + i]) && seenAt(s, b + i) && !(s.L.desig[b + i] & DESIG.CHOP)) list.push([i, (i % W - cx) ** 2 + ((i / W | 0) - cy) ** 2]);
   list.sort((p, q) => p[1] - q[1]);
   let best = -1, most = 0;
   for (const [i] of list) {
@@ -157,7 +164,7 @@ export function coachSteps(deep = true) {
     ['stockpile', [P((s) => s.zones.some((z) => z.type === 'stockpile'), { kind: 'zone', op: 'new', preset: 'all' }, camp)]],
     ['bed', [P(built('carpenter'), { kind: 'place', def: 'carpenter' }, camp), P(built('bed'), { kind: 'stamp', stamp: 'bedroom' }, camp), P(bedForAll, { kind: 'place', def: 'bed' }, bedAt)]],
     ['food', [P(built('campfire'), { kind: 'place', def: 'campfire' }, camp), P(ownField, { kind: 'zone', op: 'new', type: 'grow' }, camp)]],
-    deep ? ['dig', [P((s) => countDesig(s, DESIG.MINE) > 0 || s.items.some((it) => it && it.k === 'stone'), { kind: 'rect', id: 'mine' }, nearRock), P((s) => vdigList(s).some((e) => e[1] === VD.STAIR) || stairDug(s), { kind: 'vert', id: 'stairs' })]]
+    deep ? ['dig', [P((s) => countDesig(s, DESIG.MINE) > 0 || s.items.some((it) => it && it.k === 'stone'), { kind: 'rect', id: 'mine' }, nearRock), P((s) => vdigList(s).some((e) => e[1] === VD.STAIR) || stairDug(s), { kind: 'vert', id: 'stairs' }, camp)]]
       : ['carve', [P((s) => s.colony.plans.some((p) => p.kind === 'carve') || countDesig(s, DESIG.MINE) >= 6, { kind: 'carve' })]],
     ['defend', [P(warmBed, { kind: 'place', def: 'brazier' }, bedAt)]],
   ];
@@ -301,7 +308,7 @@ export function mountGuide(root, ctx) {
     onTap(hide, () => { if (step) st.small = true; else st.off = true; save(s, st); render(); });
     const t = h('div.ec-guide-t', { style: { gridColumn: '1', gridRow: '1', margin: '0', fontSize: 'var(--fs-3)', lineHeight: '1.25' } },
       h('span.ec-guide-n', { text: step ? fill(COACH_TEXT.count, { n: GUIDE_STEPS.indexOf(step) + 1, total }) + ' ' : '' }), document.createTextNode(cur.title));
-    const how = h('div.ec-guide-how', { text: cur.how, style: { gridColumn: step ? '1' : '1 / -1', gridRow: '2', margin: '0', alignSelf: 'center' } });
+    const how = h('div.ec-guide-how', { text: cur.how, style: { gridColumn: step ? '1' : '1 / -1', gridRow: '2', margin: step ? '0' : '0 8px 0 0', alignSelf: 'center' } });
     el.append(t, hide, how);
     if (step) {
       const go = h('button.ec-act.ec-guide-go', { type: 'button', 'data-act': 'guide-go', text: COACH_TEXT.showMe, style: { gridColumn: '2', gridRow: '2', margin: '0 6px 0 0', padding: '0 14px', alignSelf: 'center' } });

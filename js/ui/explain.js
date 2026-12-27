@@ -117,7 +117,9 @@ export function oreNow(s) {
   return { tile: b ? (b.z | 0) * PLANE + b.y * W + b.x : -1, ore: n.name, z: n.plan.z, known: !!n.plan.known,
     title: t('ore.need.title', { name: oreTitle(n.name).toLowerCase() }), msg: (n.row && n.row.text ? n.row.title + ': ' : '') + n.plan.text };
 }
-const COND = { cold: coldNow, smoke: smokeNow, flood: floodNow, ore: oreNow, bill: billNow };
+/** The brazier hint is for a hold with no fire indoors, built or planned. */
+const coldFirst = (s) => (s.bld.some((b) => b && (b.def === 'brazier' || b.def === 'hearthfire')) ? null : coldNow(s));
+const COND = { cold: coldFirst, smoke: smokeNow, flood: floodNow, ore: oreNow, bill: billNow };
 
 /** The first unseen hint whose condition holds now (null when hints are off or none is due). */
 export function dueHint(s) {
