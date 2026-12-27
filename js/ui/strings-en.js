@@ -2001,7 +2001,7 @@ export const EN = Object.freeze({
   'toolbar.tame': 'Tame',
   'toolbar.tameTapAWild': 'Tame: tap a wild animal. It needs a pen with room',
   'toolbar.stairs': 'Stairs',
-  'toolbar.stairsTapATile': 'Stairs: tap a tile for a 1 x 1 stair (drag for up to 3 x 3), pick the depth, then Done',
+  'toolbar.stairsTapATile': 'Stairs: tap a tile (drag for up to 3 x 3), pick how deep, then Done',
   'toolbar.ramp': 'Ramp',
   'toolbar.rampDragOverRock': 'Ramp: drag over rock beside open floor. A ramp joins this level to the one above',
   'toolbar.channel': 'Channel',

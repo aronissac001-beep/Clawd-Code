@@ -73,7 +73,7 @@ export const VERT_TOOLS = Object.freeze({
   blast: { name: $t('toolbar.blast'), hint: $t('toolbar.blastHint') },
 });
 /** Depth chips of the Stairs tool: [levels below or above the view level, dir]. */
-export const STAIR_DEPTHS = Object.freeze([[1, 'down'], [2, 'down'], [3, 'down'], [5, 'down'], [10, 'down'], [1, 'up'], [2, 'up'], [3, 'up']]);
+export const STAIR_DEPTHS = Object.freeze([[1, 'down'], [2, 'down'], [3, 'down'], [5, 'down'], [10, 'down'], [1, 'up']]);
 export const LEVEL_COUNTS = Object.freeze([1, 2, 3, 5]);
 /** UI memory of the level tools (never saved): the Stairs depth is remembered across sessions (4.4). */
 export const LEVEL_MEM = { stairs: { n: 1, dir: 'down' } };
