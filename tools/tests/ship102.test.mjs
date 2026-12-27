@@ -208,7 +208,8 @@ test('(d) a sealed mine with firedamp: the hold is told hours before a flame cou
 });
 
 test('(f) twenty days of a hold with all of it: every unit of air, smoke, water and steam is accounted for, and nobody is hurt by it', () => {
-  const s = hold('SHIP102-f'), z = holdCentre(s)[2]; for (const id of ['mechanisms', 'waterworks', 'axles', 'steam', 'smithing', 'bloomery', 'sawmill']) grantTech(s, id); grantTech(s, 'cooking');
+  const s = hold('SHIP102-f'), z = holdCentre(s)[2]; s.st.v = 2;   // as in every real game: no night horde (three Husks came for this hold, and with its stokers dead a pipe burst)
+  for (const id of ['mechanisms', 'waterworks', 'axles', 'steam', 'smithing', 'bloomery', 'sawmill']) grantTech(s, id); grantTech(s, 'cooking');
   const r = forgeRoom(s), g = build(s, 'grille', r.x + 4, r.y + 2, r.z), f = build(s, 'bellowsfan', r.out.x, r.out.y, r.z); connect(s, g, f);
   const [x, y] = site(s, 16, 10, z, openFloor(s)); spring(s, x + 2, y + 2, z);
   const p = build(s, 'pump', x + 2, y + 2, z), t = build(s, 'tank', x + 7, y + 2, z), st = build(s, 'stove', x + 11, y + 2, z), b = build(s, 'boiler', x + 2, y + 6, z), e = build(s, 'steamengine', x + 9, y + 6, z), rad = build(s, 'radiator', x + 12, y + 8, z);
