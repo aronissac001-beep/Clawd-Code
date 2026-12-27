@@ -89,6 +89,8 @@ export function checkSw() {
   if (existsSync(join(ROOT, 'classic'))) problems.push('classic/ exists: the roguelite copy was removed in Stage 2.9 (EMBERCROWN-FORTRESS.md 1.1)');
   if (/classic/i.test(code(sw))) problems.push('sw.js still mentions the removed classic game');
   if (!/const VERSION\s*=\s*'embercrown-/.test(sw)) problems.push("sw.js VERSION must start with 'embercrown-' (old caches are deleted by that prefix)");
+  const v = (/const VERSION\s*=\s*'embercrown-hold-v([^']+)'/.exec(sw) || [])[1], own = (/GAME_VERSION = '([^']+)'/.exec(readFileSync(join(ROOT, 'js/engine/version.js'), 'utf8')) || [])[1];
+  if (v !== own) problems.push(`sw.js is version ${v}, js/engine/version.js says ${own}`);
   return { problems, listed: listed.size, shipped: shipped.length };
 }
 

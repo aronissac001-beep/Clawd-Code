@@ -99,6 +99,7 @@ import { setClimate2 } from './game/world/weather.js';
 import { MainHost, WorkerHost, workerSupported } from './game/core/simhost.js';
 import { WORKER } from './game/core/flags.js';
 import { quickSaveBytes } from './game/save/slots.js';
+import { watchVersions } from './engine/version.js';
 import { setRebuild } from './game/work/rebuild.js';   // v0.9.8
 
 export { onStorageAlert, readSettings, PERSIST_TEXT, MOVE_STEPS, MOVED_TEXT, promptOn, canTurnOffPrompt, colonyRoom, SETTINGS };
@@ -670,7 +671,7 @@ function boot() {
   watchSaveEvents();
   const framed = (() => { try { return window.self !== window.top; } catch (_) { return true; } })();
   if (!framed && !app.debug && 'serviceWorker' in navigator && location.protocol.startsWith('http')) {
-    window.addEventListener('load', () => { navigator.serviceWorker.register('./sw.js').catch(() => {}); });
+    window.addEventListener('load', () => { watchVersions().catch(() => {}); });
   }
 }
 

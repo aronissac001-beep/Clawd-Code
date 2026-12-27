@@ -13,6 +13,7 @@ import { openHelp } from './help.js';
 import { openGuide } from './encyclopedia.js';
 import { openLetters } from './letters.js';
 import { openSettings } from './settingsui.js';
+import { versionReady, loadVersion } from '../engine/version.js';
 
 let savedAt = 0;   // the wall-clock time of the last save made from this Menu (UI memory, never sim state)
 const clock = (ms) => { const d = new Date(ms); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
@@ -39,6 +40,10 @@ export function openMenu(ctx, api) {
       row(ctx, { ic: 'export', label: t('menu.backup'), desc: t('mx.menu.backupD'), act: 'menu-back-up', fn: () => backUpNow(ctx, api) }),
       row(ctx, { ic: 'castle', label: t('menu.holds'), desc: t('mx.menu.holdsD'), act: 'menu-holds', fn: () => { ctx.toast(t('menu.holdsToast')); ctx.quit({ view: 'holds' }); } }));
     const app = h('div.ec-menu-group', { role: 'group', 'aria-label': t('menu.app') },
+      versionReady() ? row(ctx, { ic: 'export', label: t('version.ready'), desc: t('version.menuD'), act: 'menu-version', fn: async () => {
+        try { await api.saveNow(); } catch (e) { ctx.toast(t('menu.saveFailed', { why: e && e.message ? e.message : String(e) }), 'bad'); return; }
+        loadVersion();
+      } }) : null,
       row(ctx, { ic: 'gear', label: t('menu.settings'), desc: t('mx.menu.settingsD'), act: 'menu-settings', fn: () => openSettings(ctx, api) }),
       row(ctx, { ic: 'book', label: t('guide.title'), desc: t('guide.menuD'), act: 'menu-guide', fn: () => openGuide(ctx, null) }),
       row(ctx, { ic: 'info', label: t('menu.help'), desc: t('mx.menu.helpD'), act: 'menu-help', fn: () => openHelp(ctx) }),
