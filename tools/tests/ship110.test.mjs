@@ -339,7 +339,7 @@ test('MODERN ships on, its switches are gone, and the Guide\'s links hold', () =
 });
 
 test('What is new: four cards each of v0.11.0 and v0.11.2', () => {
-  for (const [v, want] of [['v0110', ['current110', 'cold110', 'desk110', 'older110']], ['v0112', ['gear112', 'trade112', 'ore112', 'older112']]]) {
+  for (const [v, want] of [['v0110', ['current110', 'cold110', 'desk110', 'older110']], ['v0112', ['gear112', 'trade112', 'ore112', 'older112']], ['v0113', ['crown113', 'raid113', 'laws113', 'older113']]]) {
     const set = DECK.filter((c) => c.set === v).map((c) => c.id);
     assert.deepEqual(set, want);
     for (const id of set) { const x = WHATSNEW_TEXT.cards[id]; assert.ok(x && x.title && x.how.length > 60 && x.how.length <= 260, `${id}: ${x && x.how.length}`); }

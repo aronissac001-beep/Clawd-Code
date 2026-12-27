@@ -2156,8 +2156,9 @@ async function runCoach(vp) {
   const dragRect = async (r) => { await focusTiles(page, r, 0.8); await dragWorld(page, await tileScreen(page, r.x0, r.y0), await tileScreen(page, r.x1, r.y1)); };
   /** The gesture for the armed tool. */
   const gesture = async (t) => {
-    if (t === 'rect:chop') { await still(); const dx = vp.width / 2 - 70, dy = Math.min(130, vp.height / 2 - 80); await dragWorld(page, { x: vp.width / 2 - dx, y: vp.height / 2 - dy }, { x: vp.width / 2 + dx, y: vp.height / 2 + dy }); await endTool(); return; }   // the coach centred the trees
-    if (t === 'rect:mine') { await still(); await dragWorld(page, { x: vp.width / 2 - 60, y: vp.height / 2 - 40 }, { x: vp.width / 2 + 60, y: vp.height / 2 + 40 }); await endTool(); return; }   // the coach centred the rock
+    await still();
+    if (t === 'rect:chop') { const dx = vp.width / 2 - 70, dy = Math.min(130, vp.height / 2 - 80); await dragWorld(page, { x: vp.width / 2 - dx, y: vp.height / 2 - dy }, { x: vp.width / 2 + dx, y: vp.height / 2 + dy }); await endTool(); return; }   // the coach centred the trees
+    if (t === 'rect:mine') { await dragWorld(page, { x: vp.width / 2 - 60, y: vp.height / 2 - 40 }, { x: vp.width / 2 + 60, y: vp.height / 2 + 40 }); await endTool(); return; }   // the coach centred the rock
     if (t.startsWith('zone:')) { const r = await openRect(t === 'zone:grow' ? 4 : 5, 4); if (!r) return; spots.push(r); await dragRect(r); await endTool(); return; }
     if (t === 'stamp:bedroom') { const r = await openRect(5, 4); if (!r) return; spots.push(r); await dragRect(r); for (let w = 0; w < 8 && !(await confirmIfAsked(page)); w++) await page.waitForTimeout(200); await endTool(); return; }
     if (t === 'vert:stairs') { const r = await openRect(1, 1); if (!r) return; spots.push(r); await tapTile(r.x0, r.y0); await tap(page, '[data-act=done]'); await endTool(); return; }
