@@ -151,9 +151,8 @@ test('someone on a stool or at a shelf draws over it, someone behind it stays be
 });
 
 test('the bandage sits on the chest of short people too, not over their eyes (v0.11.4)', () => {
-  const rows = (ty) => { const out = [], g = { set fillStyle(v) { this.c = v; }, fillRect(x, y) { out.push(y); } }; drawMarks(g, { bandage: true }, 0, 0, { w: 48, h: 48, ty }, 0, 1, true); return Math.min(...out) / 2; };
-  assert.equal(rows(12), 11, 'a tall body as before');
-  assert.equal(rows(15), 14, 'a short body: three rows lower');
-  assert.equal(rows(undefined), 11, 'a sprite without its body row: as before');
-  assert.equal(bodyRow('human'), 12); assert.equal(bodyRow('murrow'), 15); assert.ok(bodyRow('quillet') >= 15);
+  const rows = (ty) => { const out = [], g = { set fillStyle(v) { this.c = v; }, fillRect(x, y) { out.push(y); } }; drawMarks(g, { bandage: true, body: true }, 0, 0, { w: 48, h: 48, ty }, 0, 1, true); return Math.min(...out) / 2; };
+  for (const id of ['human', 'murrow', 'quillet']) assert.equal(rows(bodyRow(id)), bodyRow(id) + 1, `${id}: on the row below the collar`);
+  assert.equal(rows(undefined), 14, 'a sprite without its body row: where a tall body has it');
+  assert.equal(bodyRow('human'), 13); assert.equal(bodyRow('murrow'), 16); assert.ok(bodyRow('quillet') >= 16);   // v0.12: the approved figure's body starts a row lower
 });

@@ -142,13 +142,14 @@ test('art: distinct sprite keys, a full portrait for each people, unlike the oth
   const keys = new Set();
   for (const anc of ANC_IDS) for (const look of sampleLooks(anc)) for (let f = 0; f < 12; f++) for (const flip of [false, true]) keys.add(colonistKey(anc, look, f, flip, '', '', 0, 0, false));
   assert.equal(keys.size, ANC_IDS.length * 4 * 12 * 2, 'every sprite key distinct');
-  const colours = new Set(Object.values(PAL)), sigs = new Map();
+  const sigs = new Map();
   for (const anc of NEW) {
     const looks = sampleLooks(anc);
     for (const look of looks) for (let mood = 0; mood < 4; mood++) for (const age of [0, 1, 2]) {
       const g = paintPortrait({ anc, look, age, mood, scars: 0, eye: 0, band: 0, bg: 'role', role: 'miner', seed: 3 });
       assert.equal(g.px.length, 32 * 32);
-      assert.ok(g.px.every((c) => c && colours.has(c)), `${anc} portrait: every pixel a palette colour`);
+      assert.ok(g.px.every((c) => /^#[0-9a-f]{6}$/.test(c || '')), `${anc} portrait: every pixel painted, in a solid colour`);
+      assert.ok(new Set(g.px).size <= 28, `${anc} portrait: plain, 28 colours at most (v0.12)`);
     }
     sigs.set(anc, paintPortrait({ anc, look: looks[0], age: 1, mood: 2, scars: 0, eye: 0, band: 0, bg: 'role', role: 'miner', seed: 3 }).px.join(''));
   }

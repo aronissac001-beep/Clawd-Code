@@ -25,7 +25,7 @@ import { plantDef } from '../../game/world/defs.js';
 import { seasonOf } from '../../game/core/time.js';
 import { PLANT_CODE } from '../../data/plants.js';
 import { buildWork } from '../../game/work/construct.js';
-import { foeStats, WEAPONS } from '../../game/threat/stats.js';
+import { foeStats } from '../../game/threat/stats.js';
 import { beastByKey } from '../../game/threat/beasts/gen.js';
 import { drawBeast } from '../art/beasts.js';
 import * as SP from '../sprites.js';
@@ -35,12 +35,15 @@ import { CritterLayer } from './critters.js';
 import { Groves } from './groves.js';
 import { swayFrame, idleFrame } from '../art/critters.js';
 import { caravanAt } from '../../game/work/tradedepot.js';   // v0.8 W3-SHIP: walking caravans (TRADE2)
-import { youthSprite } from '../art/children.js';   // v0.9 KID (children's lives)
-import { guestSprite } from '../art/guests.js';   // v0.9 VIS (visitors with stories)
+import { child2On } from '../../game/people/childhood.js';   // v0.9 KID (children's lives)
+import { guestSprite, guestPose } from '../art/guests.js';   // v0.9 VIS (visitors with stories)
 import { drawFurnTrim } from '../art/furniture2.js';   // v0.9 WSH (deeper workshops)
 import { marksOf, limpDip, drawMarks } from '../art/combat2.js';   // v0.9 CMB (better combat)
 import { drawChanged, drawAlchMarks } from './alchfx.js';   // v0.10.3 AART (mixtures in the world)
-import { sleeperSprite, restFrame, FRAME } from '../art/people.js';   // v0.11 ARC (sleepers in beds)
+import { sleeperSprite, restFrame, FRAME, wearOf, weaponOn, weaponTool, youthOf } from '../art/people.js';   // v0.11 ARC (sleepers in beds); what someone wears and holds
+import { wagonSprite } from '../art/animals.js';
+import { weaponOf } from '../../game/threat/fight.js';
+import { mixRec } from '../../game/threat/mixstate.js';
 
 const T = TILE;
 const TAU = Math.PI * 2;
@@ -60,7 +63,12 @@ const BLOB_R = 160, BLOB_MIN = 2;
 const ROLE_GLYPH = { miner: 1, builder: 2, crafter: 3, hauler: 4, generalist: 0 };
 
 /** The weapon kind a colonist fights with (fight.js weaponOf: gear.slots.weapon, an item kind or a stack). */
-function weaponKind(c) { const w = c.gear && c.gear.slots ? c.gear.slots.weapon : null; const k = w && typeof w === 'object' ? w.k : w; return k && WEAPONS[k] ? k : 'fists'; }
+/** What someone wears now (people.js wearOf): armed for a fight when drafted; children and teens smaller (CHILD2 only). */
+const wearing = (e, armed) => wearOf(e, armed, child2On() ? youthOf(e) : 0);
+/** Out of doors in the cold season: the hooded cloak. */
+const inTheCold = (s, x, y) => seasonOf(s.tick) === 3 && x >= 0 && y >= 0 && x < W && y < H && s.L.roof[y * W + x] === ROOF.OPEN;
+/** Has e thrown a flask this moment (js/game/threat/alchfight.js: a flight that began at their feet)? */
+function threw(s, e) { const r = mixRec(s); if (r && r.fl) for (const q of r.fl) if (q.how === 'throw' && s.tick - q.t0 < 9 && Math.abs(q.x0 - e.x) < 8 && Math.abs(q.y0 - e.y) < 8) return true; return false; }
 /** A live foe within d world units of e (render-side pose choice only). */
 function foeNear(s, e, d) { const d2 = d * d; for (const f of s.foes) { const dx = f.x - e.x, dy = f.y - e.y; if (dx * dx + dy * dy <= d2) return true; } return false; }
 /** The foe's target colonist within d world units. */
@@ -327,7 +335,7 @@ export class EntityLayer {
     if (long < 2 || !K || !K.colonistSprite || c.hp.down) { this.drawMover(g, s, r, ctx, 'villager', false); return; }
     let k = 0;
     if (wide > 1) for (const o of s.col) if (o.id < c.id && !o.hp.dead && (o.z | 0) === (c.z | 0) && this.bedUnder(s, o) === b) k++;
-    const sp = sleeperSprite(c, rot), off = (k % wide) * T, dx = b.x * T + (rot & 1 ? 0 : off) - sp.ax, dy = b.y * T + (rot & 1 ? off : 0) - sp.ay;
+    const sp = sleeperSprite(c, rot, wearing(c, false)), off = (k % wide) * T, dx = b.x * T + (rot & 1 ? 0 : off) - sp.ax, dy = b.y * T + (rot & 1 ? off : 0) - sp.ay;
     const sel = ctx.select;
     if (sel && sel.kind === 'colonist' && sel.id === c.id && K.selectRing) { const rg = K.selectRing(false); g.drawImage(rg.c, dx + (sp.w >> 1) - rg.ax, dy + (sp.h >> 1) - rg.ay, rg.w, rg.h); }
     this.lit.push(sp, dx, dy, Math.floor(c.y / T) * W + Math.floor(c.x / T));
@@ -473,28 +481,10 @@ export class EntityLayer {
     g.fillStyle = color; g.fillRect(x - 14, y - 1, 28 * Math.max(0, Math.min(1, p)), 3);
   }
 
-  /** v0.8 W3-SHIP: a trader's covered wagon and its draught ox (palette pixel shapes, 2-unit art pixels), facing its way. */
+  /** v0.8 W3-SHIP: a trader's covered wagon and its draught ox, facing its way. */
   drawWagon(g, s, r, ctx) {
-    const m = r.m, a = ctx.alpha;
-    const x = snap(lerp(m.px, m.x, a)), y = snap(lerp(m.py, m.y, a)), f = m.face < 0 ? -1 : 1;
-    const bob = m.walk ? ((m.anim | 0) & 1) * 2 : 0;
-    g.save();
-    g.translate(x, y);
-    g.scale(f, 1);
-    g.fillStyle = 'rgba(0,0,0,0.28)'; g.fillRect(-18, 8, 40, 4);                       // shadow
-    // the ox in front
-    g.fillStyle = PAL.umber1; g.fillRect(10, -2 - bob, 12, 8); g.fillRect(20, -6 - bob, 6, 6);
-    g.fillStyle = PAL.bone; g.fillRect(24, -8 - bob, 2, 2); g.fillRect(20, -8 - bob, 2, 2);
-    g.fillStyle = PAL.umber0; g.fillRect(10, 6, 2, 4); g.fillRect(18, 6, 2, 4);
-    g.fillStyle = PAL.umber2; g.fillRect(4, 2, 8, 2);                                   // the shaft
-    // the wagon: a bed, a canvas hood and two wheels
-    g.fillStyle = PAL.umber2; g.fillRect(-16, 0, 22, 6);
-    g.fillStyle = PAL.umber3; g.fillRect(-16, 0, 22, 2);
-    g.fillStyle = PAL.bone; g.fillRect(-14, -12, 18, 12);
-    g.fillStyle = PAL.sand; g.fillRect(-14, -12, 18, 2); g.fillRect(-8, -12, 2, 12); g.fillRect(-2, -12, 2, 12);
-    g.fillStyle = PAL.ink; g.fillRect(-14, 6, 6, 6); g.fillRect(-2, 6, 6, 6);
-    g.fillStyle = PAL.umber3; g.fillRect(-12, 8, 2, 2); g.fillRect(0, 8, 2, 2);
-    g.restore();
+    const m = r.m, a = ctx.alpha, sp = wagonSprite(m.walk ? 1 + ((m.anim | 0) & 1) : 0, m.face < 0);
+    g.drawImage(sp.c, snap(lerp(m.px, m.x, a)) - sp.ax, snap(lerp(m.py, m.y, a)) - sp.ay, sp.w, sp.h);
   }
 
   drawItem(g, it, ctx, z) {
@@ -511,7 +501,12 @@ export class EntityLayer {
     const K = ctx.kit;
     if (drawChanged(this, g, s, r, ctx, x, y, type)) return;   // v0.10.3 AART: someone who is a small animal for now
     // a great beast (Z3.3): its own part-based painter at its size, from its generated body
-    if (foe && e.st && e.st.gb) { const b = beastByKey(s, e.st.gb); if (b) { drawBeast(g, b, x, y, ctx.time, { hit: e.hitT || 0, flee: !!e.st.flee, calm: !!ctx.reduceMotion }); return; } }
+    if (foe && e.st && e.st.gb) { const b = beastByKey(s, e.st.gb); if (b) {
+      const at = drawBeast(g, b, x, y, ctx.time, { hit: e.hitT || 0, walk: m.walk, flip: m.face < 0, calm: !!ctx.reduceMotion }), tx = Math.floor(x / T), ty = Math.floor(y / T);
+      this.lit.push(at.sp, at.dx, at.dy, tx >= 0 && ty >= 0 && tx < W && ty < H ? ty * W + tx : -1);   // seen in the dark as every foe is
+      if (K && K.pixelRim) SP.pushEmissive(at.sp, K.pixelRim(at.sp, SP.rimIndex(e)), at.dx, at.dy, at.sp.w, at.sp.h, 1);
+      return;
+    } }
     if (K && K.colonistSprite) { this.drawPixelMover(g, s, e, m, x, y, ctx, type, foe, K); return; }
     let frame = m.walk ? ((m.anim / 2.4) | 0) % 2 ? 1 : 2 : 0;
     const opt = UNIT_OPT;
@@ -551,20 +546,19 @@ export class EntityLayer {
     let sp, frame = 0;
     if (type === 'villager') {
       const down = e.hp && (e.hp.down || e.hp.dead);
-      if (down && K.downedSprite) sp = K.downedSprite(e, flip);
+      if (down && K.downedSprite) sp = K.downedSprite(e, flip, wearing(e, false));
       else {
         const carry = K.carryOf ? K.carryOf(e) : 0, jt = e.job && e.job.type;
         let tool = jt && !m.walk && !carry && K.toolOfJob ? K.toolOfJob(jt) : '';
-        if (e.drafted) { // drafted (doc 9.5): the spear in hand, swung on the weapon's cadence when a foe is in reach
-          const wk = weaponKind(e);
-          tool = wk === 'spear' ? 'spear' : '';
+        if (e.drafted) { // drafted (doc 9.5): the weapon in hand, swung or shot on its own cadence when a foe is in reach
+          tool = weaponTool(weaponOn(e));
           frame = m.walk ? WALK_CYCLE[step] : 0;
-          if (!m.walk && tool) { const w = WEAPONS[wk] || WEAPONS.fists, ph = (s.tick + 7 * e.id) % w.every; if (foeNear(s, e, w.reach * 1.25)) frame = ph < 4 ? 4 : ph >= w.every - 6 ? 3 : 0; }
+          if (threw(s, e)) { tool = 'flask'; frame = 4; }
+          else if (!m.walk && tool) { const w = weaponOf(e), ph = (s.tick + 7 * e.id) % w.every; if (foeNear(s, e, w.reach * 1.25)) frame = ph < 4 ? 4 : ph >= w.every - (w.ranged ? 16 : 6) ? 3 : 0; }
         } else if (carry) frame = m.walk ? CARRY_CYCLE[step] : 5;
         else if (tool) frame = ((ctx.time * 3 + e.id * 0.37) | 0) % 2 ? 3 : 4;
-        else frame = m.walk ? WALK_CYCLE[step] : (K.restFrame ? K.restFrame(e, ctx.time) : 0);
-        sp = K.colonistSprite(e, frame, flip, ctx.scale, tool);
-        sp = youthSprite(sp, e);   // v0.9 KID: children and teens stand shorter (CHILD2 only)
+        else frame = m.walk ? WALK_CYCLE[step] : guestPose(e, s, ctx.time) || (K.restFrame ? K.restFrame(e, ctx.time) : 0);
+        sp = K.colonistSprite(e, frame, flip, ctx.scale, tool, '', inTheCold(s, Math.floor(x / T), Math.floor(y / T)), wearing(e, !!e.drafted));
         sp = guestSprite(sp, e, s);   // v0.9 VIS: a tavern guest carries their kind's prop (GUESTS2 only)
       }
       const sel = ctx.select;
@@ -576,7 +570,8 @@ export class EntityLayer {
       // on a colonist or breaking a building; render-side only, from saved fields
       const st = foeStats(e.kind), ph = (s.tick + 7 * e.id) % st.every;
       const busy = (e.st && e.st.bt !== null && e.st.bt !== undefined) || (e.target !== null && e.target !== undefined && colNear(s, e, st.reach * 1.25));
-      frame = busy && ph < 5 ? 3 : m.walk ? WALK_CYCLE[step] : 0;
+      const lies = !!(e.st && e.st.down);   // beaten and taken alive: on the ground, no longer a threat (no glow, no wound marks)
+      frame = lies ? 4 : busy && ph < 5 ? 3 : m.walk ? WALK_CYCLE[step] : 0;
       sp = K.foeSprite(e.kind, frame, flip);
       if (e.hp && e.hp.max > 0 && e.hp.hp < e.hp.max) this.bars.push(snap(x), snap(y) - 32, Math.max(0, e.hp.hp / e.hp.max), 0);
     } else {
@@ -585,7 +580,7 @@ export class EntityLayer {
       // W5.5 idle pose (7.2 item 8): a still animal grazes about a third of the time (render time, hashed by id)
       if (!m.walk && this.idleOn && !(e.st && e.st.mode === 'manhunt')) { const ph = ctx.time * 0.23 + e.id * 0.618; if (ph - Math.floor(ph) < 0.35) sp = idleFrame(sp, flip); }
     }
-    const cmb = (type === 'villager' || foe) && !(e.hp && e.hp.down) ? marksOf(e) : null;   // v0.9 CMB: wound marks (COMBAT2 only)
+    const cmb = (type === 'villager' || foe) && frame !== FRAME.sleep && !(e.hp && e.hp.down) && !(foe && frame === 4) ? marksOf(e) : null;   // v0.9 CMB: wound marks (COMBAT2 only)
     const dx = snap(x) - sp.ax, dy = snap(y) - sp.ay + limpDip(cmb, m.walk, ctx.time, e.id, sp);
     // colonists and foes are drawn again over the darkness at partial alpha (drawOverDark): a fight in
     // an unlit tunnel stays readable (the Hollow keep their glowing rim on top)
@@ -597,7 +592,7 @@ export class EntityLayer {
       const f = sp.flash || SP.flashOf(sp, sp.k || `mv:${type}:${e.kind}:${frame}:${flip ? 1 : 0}`, 0.5);
       g.globalAlpha = Math.min(1, e.hitT / 0.08) * 0.95; g.drawImage(f.c, dx, dy, sp.w, sp.h); g.globalAlpha = 1;
     }
-    if (foe && K.pixelRim) SP.pushEmissive(sp, K.pixelRim(sp, SP.rimIndex(e)), dx, dy, sp.w, sp.h, 1);
+    if (foe && frame !== 4 && K.pixelRim) SP.pushEmissive(sp, K.pixelRim(sp, SP.rimIndex(e)), dx, dy, sp.w, sp.h, 1);
   }
 
   /**

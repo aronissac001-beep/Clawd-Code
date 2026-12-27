@@ -21,7 +21,7 @@ import { foeById } from '../../js/game/threat/raiders.js';
 import * as GB from '../../js/game/threat/beasts/index.js';
 import { genBeast, holdBeasts, ATTACK } from '../../js/game/threat/beasts/gen.js';
 import { DATA } from '../../js/data/beasts.js';
-import { drawBeast } from '../../js/engine/art/beasts.js';
+import { drawBeast, paintBeast } from '../../js/engine/art/beasts.js';
 
 function fort(seed = 'Z33') {
   installSim({ stage: '2', reset: true, checks: false });
@@ -126,18 +126,21 @@ test('Z3.3 old saves load (s.st.gb defaults) and the scheduler is deterministic'
   assert.deepEqual([g.on, g.web, g.tro, Object.keys(g.b).length], [null, [], [], 0]);
 });
 
-test('Z3.3 render budget: a 3 x 3 beast paints in few fillRects and well under 0.1 ms', () => {
-  let n = 0;
-  const g = { fillStyle: '', fillRect: () => { n++; } };
-  const s = fort();
-  const big = holdBeasts(s).find((b) => b.legend === 'colossus');
-  assert.equal(big.size, 3);
-  const t0 = performance.now();
-  for (let k = 0; k < 1000; k++) drawBeast(g, big, 100, 100, k / 60);
-  const ms = (performance.now() - t0) / 1000;
-  assert.ok(n / 1000 <= 40, `${n / 1000} fillRects per beast`);
-  assert.ok(ms < 0.1, `${ms.toFixed(4)} ms per beast`);
-  for (const b of holdBeasts(s)) assert.ok(drawBeast(g, b, 0, 0, 0) > 4, b.plan);
+test('Z3.3 render budget: a beast is painted once and then costs one copied picture a frame, well under 0.1 ms', () => {
+  const had = globalThis.document, noop = () => {};
+  globalThis.document = { createElement: () => ({ width: 0, height: 0, getContext() { return new Proxy({}, { get: (t, k) => (k in t ? t[k] : k === 'getImageData' || k === 'createImageData' ? (...a) => { const [w, h] = a.slice(-2); return { width: w, height: h, data: new Uint8ClampedArray(w * h * 4) }; } : noop), set: (t, k, v) => { t[k] = v; return true; } }); } }) };
+  try {
+    let n = 0, fills = 0;
+    const g = { drawImage: () => { n++; }, fillRect: () => { fills++; } }, s = fort(), big = holdBeasts(s).find((b) => b.legend === 'colossus');
+    assert.equal(big.size, 3);
+    drawBeast(g, big, 100, 100, 0); drawBeast(g, big, 100, 100, 1); n = 0;
+    const t0 = performance.now();
+    for (let k = 0; k < 1000; k++) drawBeast(g, big, 100, 100, k / 60);
+    const ms = (performance.now() - t0) / 1000;
+    assert.equal(n, 1000, 'one picture a frame'); assert.equal(fills, 0, 'nothing painted again');
+    assert.ok(ms < 0.1, `${ms.toFixed(4)} ms per beast`);
+    for (const b of holdBeasts(s)) { let marks = 0; paintBeast({ rect: () => { marks++; } }, b, 0); assert.ok(marks > 12 && marks < 120, `${b.plan}: ${marks} marks`); }
+  } finally { if (had === undefined) delete globalThis.document; else globalThis.document = had; }
 });
 
 import { step } from '../../js/game/core/sim.js';
