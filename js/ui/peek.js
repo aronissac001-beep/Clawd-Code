@@ -41,7 +41,7 @@ import { tavPeek } from './tavernui.js';
 import { FISH_TOOL } from './fishui.js';   // v0.8 FSH
 import { fish2On } from '../game/work/fishing.js';
 import { linkActs, mechLine } from './linkui.js';
-import { mechPeek, isMachineDef } from './mechui.js';   // v0.10.1 MUI
+import { mechPeek } from './mechui.js';   // v0.10.1 MUI
 import { airPeek, pipePeek, pipeAct } from './flowui.js';   // v0.10.2 FUI
 import { stateBody, foeStates, personBody, engineAct, engineBody, mixItemName, mixThumb, mixBillStatus, mixJobText } from './alchui.js';   // v0.10.3 AUI: mixtures
 import { shutBy } from '../game/work/shutin.js';   // v0.10.3 SAFE: a piece that would shut someone in waits
@@ -85,7 +85,7 @@ export function roomWord(s, i) {
 }
 const burning = (s, i) => { const f = s.colony.world && s.colony.world.fire; return !!f && f.some((e) => e[0] === i); };
 /** Has it bills to set? A wheel someone walks or a boiler someone tends has none, only details. */
-const hasBills = (d) => !!d.workbench && !(d.workbench.workplace && isMachineDef(d));
+const hasBills = (d) => !!d.workbench && !d.workbench.workplace;
 const GATE_WORD = [$t('peek.closed'), $t('peek.heldOpen'), $t('peek.locked')];
 
 const MAT = (m) => (m ? (def('material', m) || { name: m }).name : '');
@@ -135,7 +135,7 @@ export function buildingStatus(s, b) {
   const d = structDef(b.def);
   if (d && d.workbench) {
     const bl = b.bills.find((x) => !x.paused);
-    if (!bl) return $t('peek.noBills');
+    if (!bl) return d.workbench.workplace ? $t('peek.built') : $t('peek.noBills');   // a study, a quarry: no bills there
     { const m = mixBillStatus(s, bl); if (m) return m; }   // v0.10.3 AUI: 'Flask of healing water: 2 batches, 4 in all'
     const w = b.st === 'done' ? billWhy(s, b, bl) : null;   // v0.9.6: a bill that cannot start says what it waits for
     const held = b.st === 'done' && !w ? billHeld(s, b, b.bills.indexOf(bl)) : null;   // v0.10.3 SAFE

@@ -1923,6 +1923,7 @@ body.has-sheet .ec-ux2-hint, body.has-panel .ec-ux2-hint, body.tooling .ec-ux2-h
 .ec-ore-use { margin: 0; font-size: var(--fs-1); }
 .ec-ore-marked { color: var(--brass-hi); }
 .ec-ore-acts { display: flex; flex-wrap: wrap; gap: 6px; }
+.ec-bill > .ec-ore-acts { margin: 0 0 8px; }
 .ec-ore-acts .ec-act { flex: 1 1 130px; min-height: 44px; height: auto; padding: 6px 10px; }
 .ec-ore-card .ec-ore-key { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); margin: 2px 0; }
 .ec-ore-card .ec-ore-cell { min-height: 44px; padding: 2px 4px; }

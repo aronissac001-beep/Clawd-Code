@@ -24,6 +24,7 @@ import { defThumb, itemThumb, colonistThumb } from './thumbs.js';
 import { itemSheet } from './iteminfo.js';
 import { panelArticle } from './guideindex.js';
 import { addonLines } from '../game/work/addons.js';
+import { scholarLine, runGo } from './techtree.js';
 import { keyBld } from '../game/work/jobs.js';
 import { all as allDefs } from '../game/core/content.js';
 import { farmUiOn, openAnimalSheet } from './animalsui.js';   // v0.8 W2-SHIP (glue): the animal sheet with its Role row
@@ -381,22 +382,28 @@ function buildingInfo(el, ctx, b, d) {
   let recs = [];
   try { recs = d.workbench ? benchRecipes(b) : []; } catch (_) { recs = []; }
   if (d.workbench) {
-    el.append(secHead('hammer', tx('mx.makes'), { count: recs.length, help: tx('mx.makesHelp') }));
-    if (!recs.length) el.append(empty('hammer', tx('mx.noRecipes'), tx('mx.noRecipesText')));
+    const shop = !d.workbench.workplace;   // a hut, a quarry, a study: work is done there, nothing is made from a list
+    if (shop) el.append(secHead('hammer', tx('mx.makes'), { count: recs.length, help: tx('mx.makesHelp') }));
+    if (shop && !recs.length) el.append(empty('hammer', tx('mx.noRecipes'), tx('mx.noRecipesText')));
     for (const r of recs.slice(0, 8)) {
       el.append(h('div.ec-flow', { role: 'listitem' }, h('span.ec-flow-n', { text: r.name }), ...stuffChips(r.in), h('span.ec-flow-arrow', { text: '>' , 'aria-label': tx('mx.makesArrow') }), ...stuffChips(r.out)));
     }
     if (recs.length > 8) el.append(h('p.ec-note', { text: tx('mx.moreRecipes', { n: recs.length - 8 }) }));
+    if (d.id === 'study') { const sl = scholarLine(s); if (sl) {
+      el.append(irow({ ic: 'book', title: sl.title, sub: sl.text }));
+      if (sl.label) { const go = h('button.ec-act.primary.ec-wide', { type: 'button', 'data-act': 'scholar-go', text: sl.label }); onTap(go, () => runGo(ctx, sl)); el.append(go); }
+    } }   // what there is to read, and who reads
     // who works here now
+    const skill = (def('worktype', d.workbench.workType || 'craft') || { name: d.workbench.workType || 'craft' }).name;
     const workers = s.col.filter((c) => c && c.job && c.job.target === keyBld(b.id) && !(c.hp && c.hp.dead));
     el.append(secHead('pop', tx('mx.workers'), { count: workers.length }));
-    if (!workers.length) el.append(irow({ ic: 'pop', title: tx('mx.nobodyHere'), sub: tx('mx.nobodyHereText', { skill: (def('worktype', d.workbench.workType || 'craft') || { name: d.workbench.workType || 'craft' }).name }), tone: 'dim' }));
+    if (!workers.length) el.append(irow({ ic: 'pop', title: tx('mx.nobodyHere'), sub: shop ? tx('mx.nobodyHereText', { skill }) : tx('mx.nobodyHerePlace', { skill }), tone: 'dim' }));
     for (const c of workers) el.append(irow({ art: colonistThumb(c, 36, { s }) || undefined, ic: 'pop', title: c.name, sub: tx('mx.workingHere') }));
     let ad = [];
     try { ad = addonLines(s, b); } catch (_) { ad = []; }
     if (ad.length) {
       el.append(secHead('plus', tx('mx.addons'), { count: `${ad.filter((a) => a[2]).length}/${ad.length}`, help: tx('mx.addonsHelp') }));
-      for (const [name, verb, open] of ad) el.append(irow({ ic: open ? 'check' : 'plus', title: name, sub: verb || null, chips: [pill(open ? tx('mx.addonOpen') : tx('mx.addonClosed'), open ? 'good' : '')], tone: open ? '' : 'dim' }));
+      for (const [name, verb, open] of ad) el.append(irow({ ic: open ? 'check' : 'plus', title: name, sub: verb && verb.toLowerCase() !== name.toLowerCase() ? verb : null, chips: [pill(open ? tx('mx.addonOpen') : tx('mx.addonClosed'), open ? 'good' : '')], tone: open ? '' : 'dim' }));
     }
   } else if (d.cost && Object.keys(d.cost).length) {
     el.append(secHead('crate', tx('mx.builtFrom')), h('div.ec-reasons', null, ...stuffChips(Object.entries(d.cost).map(([k, n]) => ({ k: k.split(':')[0], n })))));
