@@ -18,14 +18,6 @@ export const RENDER_DEFAULTS = Object.freeze({
   bakesPerFrame: 1,       // at most one full chunk bake per frame, nearest the camera first
   patchesPerFrame: 8,     // 3 x 3 tile patch redraws per frame (markDirty)
   releasePerFrame: 6,     // canvases of a released band freed per frame
-  // Light texture (12.4, spike S2): px per tile and bilinear smoothing.
-  lightPxPerTile: 2,
-  lightSmoothing: true,
-  // Pixel style: the light texture is 8 px per tile (one light px per 2 x 2 art px), posterised to 9
-  // bands with dithered edges and drawn with smoothing off. These win over lightPxPerTile and
-  // lightSmoothing (balance.js RENDER still holds the S2 spike values; see light.js).
-  pixelLight: true,
-  lightPixelPpt: 8,
   // Native px per tile of the art and the zoom steps (camera.js): at or above pixelZoomMin the zoom
   // snaps so one art pixel is a whole number of device pixels.
   artPx: 16,
@@ -48,8 +40,7 @@ let merged = null;
 /**
  * The live render config: RENDER_DEFAULTS overridden by the RENDER section of js/data/balance.js
  * (owner G). Pass the balance module namespace (or any object with RENDER, or BAL.RENDER). G's keys:
- * dprCap, chunksNear, chunksMid, chunksFar (band LRU sizes), stillFps, pausedFps, lightPxPerTile,
- * lightSmoothing (0/1); any RENDER_DEFAULTS key may also be given directly.
+ * dprCap, chunksNear, chunksMid, chunksFar (band LRU sizes), stillFps, pausedFps; any RENDER_DEFAULTS key may also be given directly.
  */
 export function renderConfig(balance) {
   if (merged && !balance) return merged;
@@ -60,7 +51,6 @@ export function renderConfig(balance) {
   const lru = [R.chunksNear, R.chunksMid, R.chunksFar];
   if (lru.some((v) => v > 0)) c.bands = Object.freeze(c.bands.map((b, k) => (lru[k] > 0 ? Object.freeze({ ...b, lru: lru[k] }) : b)));
   if (R.stillFps > 0 || R.pausedFps > 0) c.fps = Object.freeze({ ...c.fps, idle: R.stillFps || c.fps.idle, paused: R.pausedFps || c.fps.paused });
-  if (R.lightSmoothing !== undefined) c.lightSmoothing = !!R.lightSmoothing;
   if (R.dprCap > 0) c.dprCap = R.dprCap;
   merged = Object.freeze(c);
   return merged;

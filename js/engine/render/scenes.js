@@ -365,9 +365,7 @@ export function bootScene(name, params = new URLSearchParams(location.search)) {
   const sc = make(params);
   const ppt = +(params.get('ppt') || 0) || undefined;
   const cfg = {};
-  if (params.has('smooth')) cfg.lightSmoothing = params.get('smooth') !== '0';
   const r = new Renderer(canvas, { cfg });
-  if (params.has('smooth')) r.settings.lightSmoothing = cfg.lightSmoothing;
   r.setState(sc.s, { lightPxPerTile: ppt, sounds: false });
   if (sc.views) r.threat.source = () => sc.views;
   r.light.setAmbient(sc.ambient);
@@ -511,7 +509,7 @@ function checkS2(hook) {
   const mean = (a) => a.reduce((p, c) => p + c, 0) / a.length;
   const darkMax = Math.max(...dark), darkMin = Math.min(...dark);
   const res = {
-    ppt: r.light.ppt, smooth: r.settings.lightSmoothing, zoom: cam.zoom, lightFrom: scene.lightFrom, tilesChecked: xs.length,
+    ppt: r.light.ppt, zoom: cam.zoom, lightFrom: scene.lightFrom, tilesChecked: xs.length,
     tilePx: +(T * cam.zoom).toFixed(1),
     litTunnelMeanRGB: Math.round(mean(lit)), darkTunnelMeanRGB: Math.round(mean(dark)), darkTunnelMaxRGB: Math.round(darkMax), darkTunnelMinRGB: Math.round(darkMin),
     wallFaceLitRGB: Math.round(mean(wallTop)), wallFaceDarkRGB: Math.round(mean(wallBot)),

@@ -37,7 +37,7 @@ export function wallBlock(p, o) {
   const name = KIN.rock[o.mat] ? o.mat : 'granite', S = KIN.rock[name], r = o.r || RAMP.granite;
   const f = wood ? null : o.fam === 'metal' ? r : S.face, top = wood ? TIMBER.top : mix(S.top[1], f[1], 0.9), rim = wood ? TIMBER.edge : mix(f[2], f[3], 0.35);
   p.rect(0, cy, 16, ch, top);
-  if (wood) for (let y = cy + 3; y < cy + ch; y += 4) { p.hl(0, y, 16, TIMBER.joint2); p.hl(0, y + 1, 16, mix(top, TIMBER.edge, 0.14)); }   // boards laid along the top
+  if (wood) for (let y = cy + 3; y < cy + ch; y += 4) { p.hl(0, y, 16, TIMBER.joint2); if (y + 1 < cy + ch) p.hl(0, y + 1, 16, mix(top, TIMBER.edge, 0.14)); }   // boards laid along the top
   // log ends along a timber wall, courses on a stone one
   if (wood) for (let k = 0; k < 4; k++) { const x = 2 + k * 4; p.rect(x - 1, cy + 5, 2, 2, mix(top, TIMBER.cap, 0.62)); p.hl(x - 1, cy + 7, 2, TIMBER.joint2); }
   else { const j = mix(top, f[0], 0.4); for (let y = cy + 7, c = 0; y < cy + ch; y += 8, c++) { p.hl(0, y, 16, j); p.vl(c & 1 ? 13 : 5, y - 7, 7, j); } }

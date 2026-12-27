@@ -490,7 +490,7 @@ export class LightLayer {
   }
 
   /** Draw the visible part of the texture over the world (g in world transform). */
-  draw(g, view, smooth) {
+  draw(g, view) {
     if (!this.c) return;
     const ppt = this.ppt;
     const tx0 = Math.max(0, Math.floor(view.x0 / T) - 1), ty0 = Math.max(0, Math.floor(view.y0 / T) - 1);
@@ -517,9 +517,21 @@ export class LightLayer {
     this.st.drawn = bx1 >= 0 ? 1 : 0;
     if (bx1 < 0) return;
     const x0 = Math.max(0, bx0 - 1), y0 = Math.max(0, by0 - 1), x1 = Math.min(W, bx1 + 2), y1 = Math.min(H, by1 + 2);
+    // The small texture is smoothed once into a canvas of the world's own art pixels (fewer when seen from far), and that
+    // goes over the picture unsmoothed: a smooth stretch over the whole screen costs much more, and the art has no finer pixels.
+    const k = view.z >= 0.75 ? 16 : view.z >= 0.4 ? 8 : 4, w = (x1 - x0) * k, h = (y1 - y0) * k;
+    let S = this.soft;
+    if (!S || S.width < w || S.height < h) {
+      const c = S || (this.soft = document.createElement('canvas'));
+      c.width = Math.max(c === S ? c.width : 0, (w + 63) & ~63); c.height = Math.max(c === S ? c.height : 0, (h + 63) & ~63);
+      S = c; this.softG = c.getContext('2d');
+    }
+    const q = this.softG;
+    q.setTransform(1, 0, 0, 1, 0, 0); q.globalAlpha = 1; q.globalCompositeOperation = 'copy'; q.imageSmoothingEnabled = true;
+    q.drawImage(this.c, x0 * ppt, y0 * ppt, (x1 - x0) * ppt, (y1 - y0) * ppt, 0, 0, w, h);
     const sm = g.imageSmoothingEnabled;
-    g.imageSmoothingEnabled = true;   // always: the light is soft whatever the art's pixels do
-    g.drawImage(this.c, x0 * ppt, y0 * ppt, (x1 - x0) * ppt, (y1 - y0) * ppt, x0 * T, y0 * T, (x1 - x0) * T, (y1 - y0) * T);
+    g.imageSmoothingEnabled = false;
+    g.drawImage(S, 0, 0, w, h, x0 * T, y0 * T, (x1 - x0) * T, (y1 - y0) * T);
     g.imageSmoothingEnabled = sm;
   }
 

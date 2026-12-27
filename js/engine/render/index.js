@@ -177,7 +177,7 @@ export class Renderer {
     this.particles = new Particles();
     this.time = 0;
     this.w = 1; this.h = 1; this.dpr = 1;
-    this.settings = { reduceMotion: false, colorblind: false, batterySaver: false, lightSmoothing: this.cfg.pixelLight ? false : this.cfg.lightSmoothing };
+    this.settings = { reduceMotion: false, colorblind: false, batterySaver: false };
     // levels (D > 1): the view level, its views, the stillness clock of the idle pre-bake
     this.levels = new LevelViews(); this.d3 = false; this.viewZ = 0; this.levelT = -1e9;
     this.lights = new Map();   // D > 1: light textures of the view level and the pre-built z +- 1 (6.3)
@@ -415,7 +415,7 @@ export class Renderer {
     this.light.update(s);
     if (this.d3 && this.terrain.prebake && !this.terrain.scrubbing() && this.terrain.st.bakes === this.bakes0) this.preBuildLight(s);
     this.light.flicker(this.time, cam.x, cam.y, this.settings.reduceMotion);
-    this.light.draw(g, view, this.settings.lightSmoothing);
+    this.light.draw(g, view);
     g.imageSmoothingEnabled = !this.pixelPerfect;
     if (!lod.strategic) this.entities.drawOverDark(g, this.levelOf);
     if (!lod.strategic) drawAlchDark(g, view, ctx, this.levelOf);   // v0.10.3 AART: what glows
