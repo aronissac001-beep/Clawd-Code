@@ -65,7 +65,7 @@ const PIN_COL = Object.freeze({ home: { f: PAL.flame, w: PAL.ember1 }, liege: { 
 
 function prefersReduced() { try { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (_) { return false; } }
 
-/** The legend of a layer: { lo, hi, stops: [colour], cats: [{ c, label }] }. */
+/** The legend of a layer: { lo, hi, stops: [colour], what (a line that says what it is), cats: [{ c, label }] }. */
 function legendOf(def, realm) {
   const col = (name) => PAL[name] || name;
   if (def.kind === 'atlas') {
@@ -75,7 +75,7 @@ function legendOf(def, realm) {
   if (def.kind === 'seq') {
     const stops = def.stops.map(col);
     if (def.id === 'temp') return { lo: tx('worldmap.legend.deg', { n: def.range[0] }), hi: tx('worldmap.legend.deg', { n: def.range[1] }), stops };
-    return { lo: tx('worldmap.legend.' + def.id + '.lo'), hi: tx('worldmap.legend.' + def.id + '.hi'), stops };
+    return { lo: tx('worldmap.legend.' + def.id + '.lo'), hi: tx('worldmap.legend.' + def.id + '.hi'), stops, what: ['ember', 'hollow', 'wild'].includes(def.id) ? tx('worldmap.what.' + def.id) : null };
   }
   if (def.id === 'peoples') {
     const civs = (realm.tables && realm.tables.civs) || [];
@@ -440,10 +440,13 @@ export function createWorldMap(host, realm, opts = {}) {
       if (L.lo) legend.append(h('span.ec-wmap-lo', { style: { flex: 'none' } }, L.lo));
       legend.append(h('span.ec-wmap-strip', { style: { display: 'flex', flex: '1 1 auto', minWidth: '96px', maxWidth: '280px', height: '14px', boxShadow: '0 0 0 1px ' + PAL.ink } }, L.stops.map((c) => sw(c))));
       if (L.hi) legend.append(h('span.ec-wmap-hi', { style: { flex: 'none' } }, L.hi));
+      if (L.what) legend.append(h('span.ec-wmap-what', { style: { flex: '1 1 100%' } }, L.what));
     } else {
       if (L.lead) legend.append(h('span.ec-wmap-lo', { style: { flex: 'none', color: 'var(--text, #f6ead2)', fontWeight: '600' } }, L.lead));
       for (const c of L.cats) legend.append(h('span.ec-wmap-cat', { style: { display: 'inline-flex', alignItems: 'center', gap: '4px', flex: 'none' } }, sw(c.c, '14px'), c.label));
     }
+    legend.style.flexWrap = L.what ? 'wrap' : 'nowrap';
+    legend.style.whiteSpace = L.what ? 'normal' : 'nowrap';
     legend.dataset.layer = at.layer;
     legend.scrollLeft = 0;
     legend.classList.remove('open'); legMore.setAttribute('aria-expanded', 'false'); legMore.textContent = tx('worldmap.legend.more');

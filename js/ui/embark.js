@@ -227,6 +227,8 @@ const FIELDS = [['size', (v) => t('embark.size.' + v)], ['history', (v) => t('em
 /** C1.7 (CITY 2.1, 2.2): Settlement and World activity, the gv 2 fields, once the arrivals rules are on. */
 const FIELDS2 = [['settle', (v) => t('embark.v.' + v)], ['activity', (v) => t('embark.v.' + v)]];
 const ROWS = { ...PARAM_ROWS, ...PARAM_ROWS2 };
+/** The rows whose word needs a line of its own. */
+const WHAT = { wildness: 'worldmap.what.wild', hollowing: 'worldmap.what.hollow' };
 /** Open the Create world sheet. */
 export function openCreate(ctx) {
   const o = openOverlay(ctx, 'create');
@@ -260,6 +262,7 @@ export function openCreate(ctx) {
     }
     paint();
     body.append(line(label(t('embark.f.' + k)), seg));
+    if (WHAT[k]) body.append(h('p.ec-note', { text: t(WHAT[k]), style: { margin: '-4px 0 0 84px' } }));
   }
   const go = btn('.primary.ec-generate', 'cw-generate', t('embark.generate'), null, () => {
     const params = { seed: p.seed || randomSeedText(), name: (p.name || '').trim() };
