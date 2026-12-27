@@ -90,5 +90,6 @@ export function chronLine(entry) {
   if (id === 'chron_death' && (!args || !args.cause)) return `${(args && args.name) || 'Someone'} died.`;   // (lines saved before the cause was kept)
   const v = variants(id);
   const t = v.length ? v[0] : FALLBACK[id] || id;
-  return t.replace(/\{(\w+)\}/g, (m, k) => (args && args[k] !== undefined && args[k] !== null ? String(args[k]) : ''));
+  const val = (k) => (args && args[k] !== undefined && args[k] !== null ? String(args[k]) : '');
+  return t.replace(/\{(\w+)\}/g, (m, k) => (k === 'kind' ? val(k).replace(/_/g, ' ').toLowerCase() : val(k))).replace(/\b([Aa]) (?=[aeio])/g, '$1n ');
 }

@@ -222,7 +222,7 @@ test('pacts: an ally\'s scholar teaches once a year; a trade people sells a book
     assert.equal(us(s)[sch[2]] - u0[sch[2]], KSRC.pact);
     assert.equal(V.loreSeason(s, R).filter((x) => x[1] === 'scholar').length, 0, 'once a year');
     const l = s.st.letters.find((x) => x.data.k === 'lorems');
-    assert.match(l.text, /offers a book, On /); console.log('  ' + l.text);
+    assert.match(l.text, /a book for sale, On /); console.log('  ' + l.text);
     T.ensureTreasury(s); T.treasuryIn(s, 'test', 200); const c0 = T.colonyCoins(s);
     answer(s, l, 0);
     assert.equal(T.colonyCoins(s), c0 - 60); assert.ok(books(s).some((x) => x.name === l.data.book));

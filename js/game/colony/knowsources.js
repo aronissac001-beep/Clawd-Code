@@ -286,11 +286,13 @@ export function docTeaches(s, it) {
   const id = docOf(it);
   return !!id && teachable(s, id);
 }
-/** A new document's title: about the best of `list` (else the frontier), not one already on a shelf unread. null: all known. */
-export function newDoc(s, list, h, who = null) {
+/** A new document's title: about the best of `list` (else the frontier), not one already on a shelf unread or, if any other is left, in `seen` (titles). null: all known. */
+export function newDoc(s, list, h, who = null, seen = []) {
   const mx = mixesOn(s) && (h >>> 11) % 100 < ALCH.docPct ? bringRecipe(s, h >>> 2) : null;   // v0.10.3 MIX: some are recipes
   if (mx) return recipeTitle(mx);
-  const id = pickTechs(s, list, 1, { any: true, h, skip: covered(s) })[0];
+  const skip = covered(s);
+  for (const name of seen) { const id = docOf({ k: 'book', name }); if (id) skip.add(id); }
+  const id = pickTechs(s, list, 1, { any: true, h, skip })[0];
   return id ? docName(id, who) : null;
 }
 /** Put a document down (a 'book' named so). True when it lies there. */

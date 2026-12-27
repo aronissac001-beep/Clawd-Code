@@ -62,6 +62,12 @@ test('no two people in the hold go by the same name', () => {
   assert.equal(new Set(names).size, names.length);
 });
 
+test('a Chronicle line reads as a sentence whatever the kind is', () => {
+  const line = (id, a) => chronLine([0, 'x', id, a]);
+  assert.equal(line('chron_born', { kind: 'Goat' }), 'A goat was born in the pens.');
+  assert.equal(line('chron_tamed', { tamer: 'Hal', kind: 'ice_hare' }), 'Hal tamed an ice hare.');
+});
+
 test('a herd comes in on open ground, never in deep water or the air, and leaves the land again', () => {
   const s = hold('WEEKS-herd');
   while (s.tick < 10) tick(s);

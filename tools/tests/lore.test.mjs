@@ -98,6 +98,15 @@ test('a trade pact civ offers a book for its coins; an offer from before v0.10.0
   assert.ok(docs().includes('On Glassblowing'), docs().join());
 });
 
+test('a book turned down is not offered again: every season brings another title, or none', () => {
+  setPeoples2(true); P.setPactsGate(true);
+  const { s, R } = hold();
+  const civ = knowing(s, R)[0], titles = [];
+  climb(s, civ.id, 'trade');
+  for (let k = 0; k < 6; k++) { titles.push(...V.loreSeason(s, R).filter((x) => x[0] === civ.id).map((x) => x[2])); s.tick += 7 * 14400; }
+  assert.ok(titles.length > 1); assert.equal(new Set(titles).size, titles.length, titles.join(', '));
+});
+
 test('an embassy: +2 goodwill a season; at war the envoy goes home', () => {
   setPeoples2(true); P.setPactsGate(true);
   const { s, R } = hold();
