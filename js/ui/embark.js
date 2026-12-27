@@ -178,8 +178,7 @@ export function worldsView(ctx, mode = 'new') {
     for (const row of rows) {
       const holds = row.holds.filter((x) => nameOf(x[0]));
       const names = holds.map((x) => nameOf(x[0])).slice(0, 3).join(', ');
-      const when = row.year ? t('embark.year', { n: row.year }) : t('embark.unsettled');
-      const sub = [t('embark.size.' + sizeName(row.size)), when, holds.length ? t('embark.holds', { n: holds.length, names }) : t('embark.noHolds')].map((x, k) => (k < 2 ? x.replace(/ /g, '\u00a0') : x)).join('\u00a0· ');
+      const sub = [t('embark.size.' + sizeName(row.size)), row.year ? t('embark.year', { n: row.year }) : '', holds.length ? t('embark.holds', { n: holds.length, names }) : t('embark.noHolds')].map((x, k) => (k < 2 ? x.replace(/ /g, '\u00a0') : x)).filter(Boolean).join('\u00a0· ');
       const open = btn('', 'world-open', row.name, sub, () => openWorld(ctx, row), { dataset: { wid: String(row.wid) } });
       Object.assign(open.style, { flex: '1 1 auto', minWidth: '0', textAlign: 'left' });
       const del = btn('.ec-world-del', 'world-delete', t('embark.del'), null, null, { 'aria-label': t('embark.delAria', { name: row.name }) });
@@ -217,6 +216,7 @@ async function openWorld(ctx, row) {
     if (!bytes) { ctx.status.textContent = t('embark.missing'); return; }
     const realm = await decodeRecord(bytes);
     ctx.status.textContent = '';
+    if (!row.year && realm.years) { row.year = realm.years | 0; await writeWorld(row); }   // rows written before v0.11.3 had no year
     openMap(ctx, realm, row);
   } catch (e) { ctx.status.textContent = t('embark.missing'); }
 }
@@ -361,7 +361,7 @@ export function generate(ctx, rawParams, { then = 'map' } = {}) {
     try {
       const had = await readRealmBytes(realm.wid);
       if (!had) { run.stored = realm.wid; await writeRealm(realm); }
-      const row = (await readWorld(realm.wid)) || (await writeWorld({ wid: realm.wid, name: realm.params.name, size: realm.n, year: realm.year | 0, holds: [] }));
+      const row = (await readWorld(realm.wid)) || (await writeWorld({ wid: realm.wid, name: realm.params.name, size: realm.n, year: realm.years | 0, holds: [] }));
       if (run.cancelled) {   // Cancel came during the write: take the new record out again
         if (run.stored !== null) await deleteRealm(realm.wid, { force: false }).catch(() => null);
         return;
@@ -451,7 +451,7 @@ function found(ctx, realm, row, rx, ry, start, prep = null, size = 'standard') {
   raf(() => raf(async () => {
     try {
       const s0 = await ctx.api.newColony(opts);
-      if (s0 && s0.id) await noteHold(realm.wid, s0.id, rx, ry, { name: realm.params.name, size: realm.n, year: (row && row.year) | 0 }).catch(() => null);
+      if (s0 && s0.id) await noteHold(realm.wid, s0.id, rx, ry, { name: realm.params.name, size: realm.n, year: ((row && row.year) || realm.years) | 0 }).catch(() => null);
       closeOverlay();
       ctx.status.textContent = '';
       ctx.entered();

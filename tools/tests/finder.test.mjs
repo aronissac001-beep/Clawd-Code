@@ -3,6 +3,7 @@
 // field equals query.js travelDays; Settle blocks follow 3.2.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { buildRealm } from '../../js/game/realm/gen.js';
 import { regionOpts, regionFacts } from '../../js/game/realm/region.js';
 import { idx, isEmbarkable, isSea, riverClass, isLake, startFits, travelDays } from '../../js/game/realm/query.js';
@@ -177,4 +178,9 @@ test('card facts are built on regionFacts and regionOpts (20 regions)', () => {
   assert.ok(Object.keys(START_FIT).every((id) => F.FILTERS.find((r) => r.id === 'fit').opts.includes(id)));
   assert.equal(F.compass(5, 5, 5, 2), 'n'); assert.equal(F.compass(5, 5, 8, 8), 'se'); assert.equal(F.compass(5, 5, 9, 4), 'e');
   assert.ok(riverClass && isLake);
+});
+
+test('a world made by the Create sheet carries the year its history ended in', () => {
+  const src = readFileSync(new URL('../../js/ui/embark.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(src, /realm\.year\b/, 'the field is realm.years');
 });

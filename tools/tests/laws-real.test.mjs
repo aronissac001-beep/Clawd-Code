@@ -157,6 +157,6 @@ test('no hold moves by its founding laws but by what their rows say; every effec
   const opt = (l, id) => LAW_DATA.law.find((r) => r.id === l).options.find((o) => o.id === id);
   assert.match(effectWords(opt('trade', 'bans'), opt('trade', 'free')), /goodwill of other peoples -5/);
   assert.match(effectWords(opt('trade', 'tariffs'), opt('trade', 'free')), /goodwill of other peoples -10/);
-  assert.match(effectWords(opt('trade', 'tariffs'), opt('trade', 'free')), /prices -10 % your way/i);
-  assert.equal(effectWords(opt('trade', 'free'), opt('trade', 'free')), 'Prices +5 % your way');
+  assert.match(effectWords(opt('trade', 'tariffs'), opt('trade', 'free')), /prices 10 % worse for you/i);
+  assert.equal(effectWords(opt('trade', 'free'), opt('trade', 'free')), 'Prices 5 % better for you');
 });

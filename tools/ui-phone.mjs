@@ -2160,7 +2160,7 @@ async function runCoach(vp) {
     if (t === 'rect:chop') { const dx = vp.width / 2 - 70, dy = Math.min(130, vp.height / 2 - 80); await dragWorld(page, { x: vp.width / 2 - dx, y: vp.height / 2 - dy }, { x: vp.width / 2 + dx, y: vp.height / 2 + dy }); await endTool(); return; }   // the coach centred the trees
     if (t === 'rect:mine') { await dragWorld(page, { x: vp.width / 2 - 60, y: vp.height / 2 - 40 }, { x: vp.width / 2 + 60, y: vp.height / 2 + 40 }); await endTool(); return; }   // the coach centred the rock
     if (t.startsWith('zone:')) { const r = await openRect(t === 'zone:grow' ? 4 : 5, 4); if (!r) return; spots.push(r); await dragRect(r); await endTool(); return; }
-    if (t === 'stamp:bedroom') { const r = await openRect(5, 4); if (!r) return; spots.push(r); await dragRect(r); for (let w = 0; w < 8 && !(await confirmIfAsked(page)); w++) await page.waitForTimeout(200); await endTool(); return; }
+    if (t === 'stamp:bedroom') { const r = await openRect(5, 5); if (!r) return; spots.push(r); await dragRect(r); for (let w = 0; w < 8 && !(await confirmIfAsked(page)); w++) await page.waitForTimeout(200); await endTool(); return; }
     if (t === 'vert:stairs') { const r = await openRect(1, 1); if (!r) return; spots.push(r); await tapTile(r.x0, r.y0); await tap(page, '[data-act=done]'); await endTool(); return; }
     if (t.startsWith('place:')) {
       if (t === 'place:brazier') {   // inside the bedroom: the tile beside the bed
@@ -2213,8 +2213,9 @@ async function runCoach(vp) {
   await page.waitForTimeout(1500);
   const early = await ev(() => { const e = document.querySelector('.ec-intro.ec-needhint'); return !!(e && !e.hidden); });
   await ev(() => { for (const b of window.__ec.state.bld) if (b && b.fuel) b.fuel = 0; });
+  const noHelp = async () => { if (await ev(() => { const x = document.querySelector('[data-act=hint-fix]'); return !!(x && x.getClientRects().length); })) await tap(page, '[data-act=hint-fix]'); };   // cards come one at a time: close a help card in the way, as a player would
   let hint = null;
-  for (let w = 0; w < 30 && !hint; w++) { await page.waitForTimeout(250); hint = await ev(() => { const e = document.querySelector('.ec-intro.ec-needhint'); return e && !e.hidden ? { text: e.textContent, h: Math.round(e.getBoundingClientRect().height), go: !!e.querySelector('[data-act=hint-go]') } : null; }); }
+  for (let w = 0; w < 30 && !hint; w++) { await noHelp(); await page.waitForTimeout(250); hint = await ev(() => { const e = document.querySelector('.ec-intro.ec-needhint'); return e && !e.hidden ? { text: e.textContent, h: Math.round(e.getBoundingClientRect().height), go: !!e.querySelector('[data-act=hint-go]') } : null; }); }
   if (hint) await screen('hint');
   if (hint && hint.go) await tap(page, '[data-act=hint-go]');
   await page.waitForTimeout(200);
@@ -2229,11 +2230,14 @@ async function runCoach(vp) {
   flow('C4', 'the first night without a fire shows its hint once, with Show me', !early && hint && /fire and keep it fed/.test(hint.text) && hint.go && (sel === 'brazier' || sel === 'campfire' || sel === 'hearth' || toolNow === 'place:hearth') && rec.includes('night') && !again,
     hint ? `"${hint.text.slice(0, 60)}" (${hint.h} pt); Show me selected ${sel || 'nothing'}, tool ${toolNow || 'none'}; recorded ${rec.join(', ')}; shown again ${again}` : 'no hint by 21:00 on day 1');
   // C7: the city hints by need, each once (the state is set by hand: a petition, a sitting Moot, a held type)
+  const blocked = [];   // what was up when no hint came
   const cityHint = async (id, on, off) => {
     await ev(on);
     let got = null;
-    for (let w = 0; w < 120 && !got; w++) { await page.waitForTimeout(250); got = await ev(() => { const e = document.querySelector('.ec-intro.ec-needhint'); return e && !e.hidden ? e.textContent : null; }); }
+    for (let w = 0; w < 120 && !got; w++) { await noHelp(); await page.waitForTimeout(250); got = await ev(() => { const e = document.querySelector('.ec-intro.ec-needhint'); return e && !e.hidden ? e.textContent : null; }); }
     if (got && id) await screen('hint-' + id);
+    if (!got) await screen('nohint-' + id);
+    if (!got) blocked.push(id + ': ' + await ev(() => [...document.querySelectorAll('aside, .ec-sheet, .ec-peek, .ec-ledger, .ec-letter, .ec-fall, [role=dialog]')].filter((e) => !e.hidden && e.getClientRects().length).map((e) => `${e.className.slice(0, 40)} "${e.textContent.trim().slice(0, 40)}"`).join(' + ') + (() => { const sh = window.__ecUI.shell, u = sh.ctx.ui; return ` sheet ${!!u.sheet} tool ${u.tool ? u.tool.kind || 'yes' : 'none'} panel ${!!u.panel} sel ${u.sel ? u.sel.kind : 'none'} speed ${u.speed} hidden ${document.hidden}`; })()));
     if (got) await tap(page, '[data-act=hint-hide]');
     await ev(off);
     return got;
@@ -2253,7 +2257,7 @@ async function runCoach(vp) {
   for (let w = 0; w < 100 && !twice; w++) { await page.waitForTimeout(250); twice = await ev(() => { const e = document.querySelector('.ec-intro.ec-needhint'); return !!(e && !e.hidden); }); }
   await ev(petOff);
   flow('C7', 'the city hints by need, once each', h7.every(([id, t]) => t && hrec.includes(id)) && !twice,
-    `${h7.map(([id, t]) => `${id}: ${t ? `"${t.slice(0, 48)}"` : 'none'}`).join('; ')}; recorded ${hrec.join(', ')}; a second petition ${twice ? 'shows it again' : 'shows none'}`);
+    `${h7.map(([id, t]) => `${id}: ${t ? `"${t.slice(0, 48)}"` : 'none'}`).join('; ')}; recorded ${hrec.join(', ')}; a second petition ${twice ? 'shows it again' : 'shows none'}${blocked.length ? '; on screen then: ' + blocked.join(' | ') : ''}`);
   // C5: the "What is new" deck on an older hold, none on a new one
   const newDeck = await ev((id) => { try { return JSON.parse(localStorage.getItem('ec2.whatsnew.' + id)); } catch (_) { return null; } }, hid);
   // a fresh device holding only the fixture: import it, then Continue from the title

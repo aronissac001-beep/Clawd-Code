@@ -422,7 +422,7 @@ export function membersOf(s, cid) {
 export function circleName(s, c) {
   const row = rowOf(c);
   if (!row) return String(c && c.id);
-  const people = c.fam === 'kin' ? ((def('ancestry', c.sub) || {}).name || c.sub) : '';
+  const people = c.fam === 'kin' ? ((def('ancestry', c.sub) || {}).name || c.sub).replace(/man$/, 'mans') : '';   // the Humans; the other peoples' names are plural already
   return row.name.replace('{surname}', c.sub || '').replace('{people}', people).replace('{hold}', (s && s.name) || 'the hold');
 }
 

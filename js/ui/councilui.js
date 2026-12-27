@@ -278,7 +278,7 @@ export function effectWords(o, cur = null) {
   const to = (o && o.effects) || {}, from = (cur && cur.effects) || {}, once = (k) => k === 'goodwill' || k.endsWith('Standing');
   const keys = [...Object.keys(to), ...Object.keys(from).filter((k) => once(k) && !(k in to))];
   const sg = (n) => (n > 0 ? '+' : '-') + Math.abs(n);
-  return keys.map((k) => [k, (to[k] | 0) - (once(k) ? from[k] | 0 : 0)]).filter(([, n]) => n).map(([k, n]) => t('council.fx.' + k, { n: k === 'coinsSeason' || k === 'pactEase' ? n : sg(n) })).join(', ').replace(/^./, (x) => x.toUpperCase());   // t-keys: council.fx.sentence council.fx.crimePct council.fx.workPct council.fx.learnPct council.fx.moodAdd council.fx.restHours council.fx.qualityAdd council.fx.guildPower council.fx.coinsSeason council.fx.tradePct council.fx.migrantsPct council.fx.goodwill council.fx.pactEase council.fx.commonsStanding council.fx.watchStanding council.fx.templeStanding council.fx.kinStanding
+  return keys.map((k) => [k, (to[k] | 0) - (once(k) ? from[k] | 0 : 0)]).filter(([, n]) => n).map(([k, n]) => (k === 'tradePct' && n < 0 ? t('council.fx.tradeWorse', { n: -n }) : t('council.fx.' + k, { n: k === 'coinsSeason' || k === 'pactEase' || k === 'tradePct' ? n : sg(n) }))).join(', ').replace(/^./, (x) => x.toUpperCase());   // t-keys: council.fx.sentence council.fx.crimePct council.fx.workPct council.fx.learnPct council.fx.moodAdd council.fx.restHours council.fx.qualityAdd council.fx.guildPower council.fx.coinsSeason council.fx.tradePct council.fx.migrantsPct council.fx.goodwill council.fx.pactEase council.fx.commonsStanding council.fx.watchStanding council.fx.templeStanding council.fx.kinStanding
 }
 
 /** "Council / Propose" (9.6). */
