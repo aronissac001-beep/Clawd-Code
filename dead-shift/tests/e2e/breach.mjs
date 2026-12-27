@@ -9,7 +9,7 @@ let failed = 0;
 const until = async (fn, ms = 6000) => { const t = Date.now(); for (;;) { const v = await fn(); if (v || Date.now() - t > ms) return v; await sleep(80); } };
 
 async function breach(b, url, size, live) {
-  const tag = `${size.width}x${size.height}`, t0 = Date.now(), p = await Player.open(b, url, size, Number(process.env.SCALE ?? 1)); live.p = p; const snap = live.snap = (n) => p.page.screenshot({ path: `${shots}/${tag}-m2-${n}.png` });
+  const tag = `${size.width}x${size.height}`, t0 = Date.now(), room = (await (await fetch(url + '/api/rooms', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' })).json()).code, p = await Player.open(b, `${url}/?join=${room}`, size, Number(process.env.SCALE ?? 1)); live.p = p; const snap = live.snap = (n) => p.page.screenshot({ path: `${shots}/${tag}-m2-${n}.png` });
   const say = (ok, what, x = '') => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${tag} ${what}${ok ? '' : ` ${x}`} (${Math.round((Date.now() - t0) / 1000)} s)`); if (!ok) throw new Error(what); return ok; };
   p.page.setDefaultTimeout(5000); 
   const things = (re) => p.s((src) => { const { st } = window.deadshift, r = new RegExp(src); return [...st.things.values()].filter((t) => r.test(t.p)).map((t) => ({ id: t.id, p: t.p, x: t.x, y: t.y, d: Math.hypot(t.x - st.x, t.y - st.y) })).sort((a, b) => a.d - b.d); }, re.source);
@@ -25,7 +25,7 @@ async function breach(b, url, size, live) {
   const beside = async (t, near = 0.45) => { for (const [dx, dy] of [[0, 1], [0, -1], [1, 0], [-1, 0], [1, 1], [-1, 1], [1, -1], [-1, -1]]) { const x = Math.floor(t.x) + dx + 0.5, y = Math.floor(t.y) + dy + 0.5; if (!(await p.s(([x, y]) => window.deadshift.st.blocked(Math.floor(x), Math.floor(y)), [x, y])) && (await p.walk(x, y, near, 45000))) return true; } return false; };
   const slot = async (from, to) => { await p.drag(await p.mid(from), await p.mid(to)); await sleep(250); };
 
-  await p.tapText('Play alone'); await p.start('S', 'Station Engineer'); await sleep(300);
+  await p.start('S', 'Station Engineer'); await sleep(300);
   // Dress from the suit cabinet: suit and helmet, air tank, mask.
   const [cab] = await things(/^SuitStorageEngi/); say(cab && (await beside(cab)), 'walk to the suit cabinet'); await p.tapAt(cab.x, cab.y);
   say(await until(async () => (await things(/^ClothingOuterHardsuit/)).length), 'it opens with an engineer\'s ID');
@@ -44,7 +44,7 @@ async function breach(b, url, size, live) {
   // Lower the helmet: this has to hurt.
   await p.page.locator('#b-bag').tap(); await sleep(300); await p.page.touchscreen.tap(...(await p.mid('[data-drop="slot:outer"]'))); await sleep(200); await p.tapText('Lower helmet'); await sleep(200); await shut();
   say(await until(async () => !(await inv()).slots.head), 'helmet down');
-  const X = 45, Y = 57, W = 108, k = Y * W + X; say(await p.walk(X + 0.5, Y - 0.5, 0.25, 60000), 'walk to the evacuation lounge window', JSON.stringify(await p.pos()));
+  const X = 45, Y = 57, W = await p.s(() => window.deadshift.MAP.w), k = Y * W + X; say(await p.walk(X + 0.5, Y - 0.5, 0.25, 60000), 'walk to the evacuation lounge window', JSON.stringify(await p.pos()));
   await p.still(); const off = await p.s(() => { const { st, view } = window.deadshift, at = view.place(st.me); return Math.hypot(at[0] - st.x, at[1] - st.y); }); say(off < 0.05, 'you are drawn where you stand', off);
   await p.page.locator('#b-fight').tap(); say(await until(async () => (await me()).combat === 1), 'combat mode on'); let n = 0;
   while (/Window/.test(await wall(k)) && n < 45) { await p.tapAt(X + 0.5, Y + 0.4); n++; if (n === 9) await snap('2cracks'); await sleep(1000); }
