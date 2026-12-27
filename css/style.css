@@ -287,7 +287,7 @@ body.land .ec-tab.on::before { left: auto; right: 0; top: 25%; bottom: 25%; widt
 .ec-peek-sub { font-size: var(--fs-1); color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ec-moodbar { height: 5px; border-radius: 3px; background: rgba(255, 255, 255, 0.12); overflow: hidden; }
 .ec-moodbar i { display: block; height: 100%; background: linear-gradient(90deg, var(--bad), var(--warn) 40%, var(--good)); }
-.ec-peek-acts { display: flex; gap: 8px; flex: none; }
+.ec-peek-acts { display: flex; gap: 8px; flex: none; margin-top: auto; }
 .ec-act { flex: 1; height: 44px; border-radius: var(--r-md); background: var(--raised); border: 1px solid var(--line-soft); box-shadow: var(--bevel); font-size: var(--fs-2); font-weight: 600; color: var(--text); }
 
 /* panels (Build, Orders, Zones) and sheets */
@@ -1889,7 +1889,7 @@ body.land .ec-chipset .ec-tchip { width: auto; min-width: 56px; max-width: none;
 .ec-ux2-in-acts .ec-act { flex: 1 1 140px; min-height: 44px; height: auto; padding: 6px 10px; }
 .ec-ux2-suggest { background: linear-gradient(180deg, #a8742a, #7c531b); border-color: var(--brass-hi); }
 .ec-ux2-ovsheet p { font-size: var(--fs-2); margin: 0 0 var(--sp-2); }
-.ec-ux2-peekline { font-size: var(--fs-1); }
+.ec-peek-sub.ec-ux2-peekline { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.3; }
 .ec-ux2-hint { position: fixed; z-index: 13; top: calc(var(--sa-t) + var(--top) + var(--rail) + 8px); left: max(var(--sp-2), var(--sa-l)); right: max(var(--sp-2), var(--sa-r));
   display: flex; align-items: flex-start; gap: var(--sp-2); padding: 8px 2px 8px 12px; background: var(--panel); border: 1px solid var(--brass-hi); border-radius: var(--r-lg); box-shadow: var(--sh-2); color: var(--text); font-size: var(--fs-2); }
 body.land .ec-ux2-hint { top: calc(var(--sa-t) + var(--top) + 8px); left: calc(var(--sa-l) + 124px); right: calc(var(--sa-r) + var(--side) + 64px); max-width: 520px; }
@@ -2053,7 +2053,6 @@ body.land .ec-sheet:has(.ec-tt.land) { width: calc(100vw - 72px - var(--sa-l)); 
 .ec-mech-bar u { position: absolute; top: -3px; bottom: -3px; width: 3px; margin-left: -2px; background: var(--text); }
 body.land .ec-peek.ec-mech-peek { height: auto; width: 384px; max-height: calc(100vh - var(--sa-t, 0px) - var(--top) - 20px); }
 body.land .ec-mech { gap: 5px; }
-.ec-mech-peek .ec-peek-txt > :nth-child(n + 3) { display: none; }   /* the air line: on the full sheet */
 body:has(.ec-lvrow [data-act^="lv-src-"]) .ec-paused-tag { display: none; }   /* the list of levers stands there; the pause button shows it */
 .ec-mech-row { text-align: left; }
 .ec-mech-pic { width: 34px; flex: none; display: grid; place-items: center; }
@@ -2216,7 +2215,6 @@ body.land .ec-flow-ctl .ec-mech-seg .ec-mech-c { padding: 0 7px; }
 .ec-peek .ec-alch-states { margin: 0; flex: none; }
 .ec-peek .ec-alch-state { min-height: 28px; padding: 0 10px 0 4px; font-size: var(--fs-1); }
 .ec-alch-state.load { background: var(--well); border-color: var(--line-soft); }
-.ec-peek-txt > .ec-alch-name ~ :nth-child(n + 3) { display: none; }   /* the air line: on the full sheet; the name may take two lines */
 .ec-peek-name.ec-alch-name b { white-space: normal; line-height: 1.15; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .ec-alch-states { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
 .ec-alch-state { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 2px 10px 2px 6px; border-radius: var(--r-pill); background: var(--warn-bg); border: 1px solid rgba(232, 176, 74, 0.4); font-size: var(--fs-2); }

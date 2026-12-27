@@ -31,6 +31,8 @@ const { loadBlob } = await import('../../js/game/save/colonysave.js');
 const { applyCommand } = await import('../../js/game/core/commands.js');
 const G = await import('../../js/game/core/grid.js');   // zS is a live binding: read G.zS after founding
 const { idx, W, H } = G;
+const { tileCandidates } = await import('../../js/game/tools/pick.js');
+const { addBuilding, atLevelOf } = await import('../../js/game/core/apply.js');
 const { def, all: rowsOf } = await import('../../js/game/core/content.js');
 const { zoneById } = await import('../../js/game/core/state.js');
 const { spawn } = await import('../../js/game/work/items.js');
@@ -119,4 +121,17 @@ test('a finished building: Take down marks it, Keep clears the mark, and Upgrade
   assert.equal(b.dcon, true); assert.equal(act('takedown')[0], 'Keep');
   act('takedown')[1]();
   assert.equal(b.dcon, false, c.said.join(' ')); assert.equal(act('takedown')[0], 'Take down');
+});
+
+test('a tap on a wall with a torch picks the torch, and on a plan with a stack lying on it the plan', () => {
+  const s = fresh(), z = G.zS;
+  const it = s.items[spawn(s, 'wood', null, 0, 3, W >> 1, H >> 1, { z })], x = it.x, y = it.y, t = { x, y, z: it.z | 0, i: idx(x, y, it.z | 0) };
+  const kinds = () => tileCandidates(s, t).map((c) => c.kind + (c.kind === 'building' ? ' ' + s.bld[c.id].def : ''));
+  assert.deepEqual(kinds(), ['item', 'tile']);
+  const b = atLevelOf(t.z, () => addBuilding(s, 'stool', x, y, 0, 'wood', { st: 'bp' }));
+  assert.deepEqual(kinds(), ['building stool', 'item', 'tile']);
+  b.st = 'done';
+  assert.deepEqual(kinds(), ['item', 'building stool', 'tile']);
+  s.bld.push({ ...b, id: s.bld.length, def: 'wall_torch' });
+  assert.deepEqual(kinds(), ['building wall_torch', 'item', 'building stool', 'tile']);
 });

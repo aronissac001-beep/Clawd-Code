@@ -184,12 +184,12 @@ export function peekContent(ctx, sel) {
   const open = h('button.ec-peek-open', { type: 'button', 'data-act': 'peek-open', 'aria-label': t('peek.openFull') }, h('span.ec-peek-open-t', { text: t('peek.open') }), h('span', { html: icon('chev') }));
   onTap(open, () => openSubjectSheet(ctx, sel));
   c.head.append(open);
-  // v0.9.7 UX (UX2): the tile's temperature, air and water in one line under the name (tap and hold for the full card)
+  // v0.9.7 UX (UX2): the tile's temperature, air and water end the line under the name, which may take two (tap and hold for the full card)
   if (ux2On() && sel.kind !== 'colonist' && sel.kind !== 'animal') {
     const i = sel.tile !== undefined ? sel.tile : sel.kind === 'building' && s0(ctx).bld[sel.id] ? idx(s0(ctx).bld[sel.id].x, s0(ctx).bld[sel.id].y, s0(ctx).bld[sel.id].z | 0) : -1;
     const ln = i >= 0 ? peekLine(ctx.s, i) : '';
-    const txt = c.head.querySelector('.ec-peek-txt');
-    if (ln && txt) txt.append(h('div.ec-peek-sub.ec-ux2-peekline', { 'data-ux2': 'env', text: ln }));
+    const sub = ln && !c.body ? c.head.querySelector('.ec-peek-sub') : null;
+    if (sub) { sub.classList.add('ec-ux2-peekline'); if (!c.head.querySelector('.ec-alch-name')) sub.textContent += ' · ' + ln; }   // a mixture's own name may take two lines
   }
   return c;
 }
@@ -217,7 +217,7 @@ function peekBody(ctx, sel) {
       const head = h('div.ec-peek-head', null, ctx.portrait(c),
         h('div.ec-peek-txt', null, h('div.ec-peek-name', null, h('b', { text: c.name })),
           h('div.ec-peek-sub', { text: $t('peek.deadOf', { cause: causeWords(c.hp.cause) }) })));
-      return { head, acts: [[$t('peek.details'), () => openSubjectSheet(ctx, sel), 'details']] };
+      return { head, acts: [] };
     }
     const mood = Math.round(c.mood / FIX);
     const chip = h('span.ec-rolechip', { text: roleName(c.role[0]) });
@@ -289,7 +289,6 @@ function peekBody(ctx, sel) {
     const acts = [];
     if (b.st !== 'done') acts.push([$t('peek.cancel'), () => { ctx.send({ t: 'deconstruct', ids: [b.id] }, $t('peek.blueprintRemoved')); ctx.closePeek(); }, 'cancel-bp']);
     if (hasBills(d)) acts.push([$t('peek.bills'), () => openSubjectSheet(ctx, sel, $t('peek.bills')), 'bills']);
-    else acts.push([$t('peek.details'), () => openSubjectSheet(ctx, sel), 'details']);
     if (b.st === 'done') {
       const up = upgradeAct(ctx, b, d);
       if (up) acts.push([...up, 'upgrade']);
@@ -301,8 +300,8 @@ function peekBody(ctx, sel) {
     const la = linkActs(ctx, b);
     // v0.10.1 MUI: a machine reads as one sentence with its controls, says what is wrong and has the one fix
     { let m2 = null; try { m2 = mechPeek(ctx, b, [...la, ...acts]); } catch (_) { m2 = null; } if (m2) { if (m2.sub) head.querySelector('.ec-peek-sub').textContent = m2.sub; return { head, body: m2.body, acts: m2.acts }; } }
-    { const ea = engineAct(ctx, b); if (ea) return { head, body: engineBody(ctx, b), acts: [acts[0], ea, acts[2]].filter(Boolean) }; }   // v0.10.3 AUI: a siege engine's Load, where Upgrade stood
-    if (la.length) return { head, acts: [...la, acts.find((a) => a[2] === 'details' || a[2] === 'bills')].filter(Boolean).slice(0, 3) };
+    { const ea = engineAct(ctx, b); if (ea) return { head, body: engineBody(ctx, b), acts: [ea, ...acts].slice(0, 3) }; }   // v0.10.3 AUI: a siege engine's Load first
+    if (la.length) return { head, acts: [...la, ...acts].slice(0, 3) };
     return { head, acts: acts.slice(0, 3) };
   }
   if (sel.kind === 'animal') {
@@ -318,11 +317,10 @@ function peekBody(ctx, sel) {
       if (!pick) { ctx.toast($t('peek.nobodyDoesAnimalWork')); return; }
       ctx.send({ t: 'prioritise', colId: pick.id, target: { id: a.id, kind: 'anim' }, work }, $t('peek.willIt', { v1: pick.name.split(' ')[0], verb }));
     };
-    if (a.tame) return { head, acts: [[$t('peek.details'), () => openSubjectSheet(ctx, sel), 'details'], [$t('peek.locate'), () => ctx.centerOn(a.x, a.y), 'locate'], [$t('peek.close'), () => ctx.closePeek(), 'close-peek']] };
+    if (a.tame) return { head, acts: [[$t('peek.locate'), () => ctx.centerOn(a.x, a.y), 'locate'], [$t('peek.close'), () => ctx.closePeek(), 'close-peek']] };
     return { head, acts: [
       [$t('peek.hunt'), () => order('animals', 'hunt'), 'hunt'],
       [$t('peek.tame2'), () => order('animals', 'tame'), 'tame', hunting],
-      [$t('peek.details'), () => openSubjectSheet(ctx, sel), 'details'],
     ] };
   }
   if (sel.kind === 'item') {

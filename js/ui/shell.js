@@ -689,7 +689,7 @@ export function mountShell(root, api) {
     clear(peek);
     peek.dataset.kind = sel.kind;
     const grab = h('div.ec-grab', { 'aria-hidden': 'true' }, h('i'));
-    const row = h('div.ec-peek-acts');
+    const row = h('div.ec-peek-acts', { hidden: !c.acts.length });
     for (const [label, fn, act, disabled] of c.acts) {
       // an unavailable action looks dimmed but still answers a tap with why (its fn says so)
       const b = h('button.ec-act' + (disabled ? '.dim' : ''), { type: 'button', 'data-act': act || 'peek-act', text: label });
