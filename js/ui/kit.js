@@ -132,7 +132,12 @@ if (typeof window !== 'undefined' && window.addEventListener) window.addEventLis
  * for room (news 20 s, then it is dropped). The answer to a tap goes ahead of news and shows at once.
  */
 export class Toaster {
-  constructor(root) { this.root = root; this.q = []; this.cur = null; this.t = 0; }
+  constructor(root) {
+    this.root = root; this.q = []; this.cur = null; this.t = 0;
+    // a card opened or a panel closed: look at once, not at the next beat
+    this.watch = new MutationObserver(() => { if (this.cur) { clearTimeout(this.t); this.look(); } });
+    this.watch.observe(root.parentElement, { subtree: true, attributeFilter: ['hidden'] });
+  }
   show(text, tone = '') {
     if (!text || (this.cur && this.cur.text === text) || this.q.some((x) => x.text === text)) return;
     const now = performance.now(), m = { text, tone, reply: tone === 'bad' || now - lastTap < TOAST.reply, at: now };
@@ -178,5 +183,6 @@ export class Toaster {
     }
     this.t = setTimeout(() => this.look(), TOAST.look);
   }
-  clear() { this.q.length = 0; this.next(); }
+  /** The shell is going away. */
+  clear() { this.watch.disconnect(); this.q.length = 0; this.next(); }
 }

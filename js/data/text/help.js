@@ -22,7 +22,7 @@ export const COACH_TEXT = Object.freeze({
   steps: Object.freeze({
     chop: { title: 'Chop some trees', how: 'Wood builds walls, doors and beds, and feeds your fires.' },
     stockpile: { title: 'Make a stockpile', how: 'Haulers bring what you gather to it. Put it near your camp.' },
-    bed: { title: 'Build a bedroom', how: "First a carpenter's bench, which makes the bed, then the room. One for each person." },
+    bed: { title: 'Build a bedroom', how: "A carpenter's bench first: it makes the bed. Then a room for each person." },
     food: { title: 'Feed the hold', how: 'Cooks make meals at a campfire; grow zones sow hearthroot.' },
     dig: { title: 'Dig into the rock', how: 'Mark some rock to mine: it gives stone. Then stairs down, to coal and iron.' },
     carve: { title: 'Carve into the mountain', how: 'Drag over rock: the pillars are planned for you.' },

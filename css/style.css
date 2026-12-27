@@ -112,7 +112,7 @@ body.ec-game #title, body.ec-game #screens { display: none; }
   .ec-title-actions { grid-column: 2; grid-row: 1 / span 2; }
   .ec-title-status { grid-column: 2; margin: 0; min-height: 0; }
   .ec-title-name { font-size: calc(34px * var(--ts)); }
-  .ec-title .ec-title-settings { max-height: max(120px, calc(100svh - 180px)); }
+  .ec-title .ec-title-settings { max-height: max(120px, calc(100svh - 150px)); }
   .ec-title-bg { height: 100%; opacity: 0.5; }
   .ec-title-lights { display: none; }
 }
@@ -375,7 +375,7 @@ body.land .ec-bottom {
 body.land .ec-speed-host { order: 2; }
 body.land .ec-tabs, body.land .ec-toolbar { flex-direction: column; order: 1; }
 body.land .ec-tab { flex: 1 1 0; min-height: 44px; min-width: 0; width: 56px; }
-body.land .ec-toolbar { justify-content: flex-end; gap: 4px; padding-bottom: 4px; }
+body.land .ec-toolbar { justify-content: flex-end; gap: 4px; padding-bottom: 4px; min-height: 0; }
 body.land .ec-tchip, body.land .ec-tdone { min-width: 0; width: 56px; padding: 0; border-radius: 12px; font-size: var(--fs-1); }
 body.land .ec-toolbar .ec-ibtn { margin: 0 6px; }
 body.land .ec-peek, body.land .ec-panel, body.land .ec-sheet {
@@ -423,7 +423,11 @@ body.land .ec-card-why { grid-column: 1; }
 .ec-toolbar.tighter .ec-tdone { min-width: 60px; padding: 0 8px; }
 .ec-tdone { flex: none; }
 .ec-undo { flex: none; }
-body.land .ec-tchips { flex-direction: column; overflow-x: hidden; overflow-y: auto; touch-action: pan-y; flex: 1; justify-content: flex-end; width: 56px; }
+/* the chips hang above Undo and Done; on a very low screen they close up, and scroll before they push the speed button off it */
+body.land .ec-tchips { flex-direction: column; overflow-x: hidden; overflow-y: auto; touch-action: pan-y; flex: 1; justify-content: flex-start; width: 56px; min-height: 0; }
+body.land .ec-tchips > :first-child { margin-top: auto; }
+body.land .ec-tchips > * { flex: none; }
+@media (max-height: 350px) { body.land .ec-tchips { gap: 1px; } body.land .ec-toolbar { gap: 2px; padding-bottom: 0; } body.land .ec-speed-host, body.land .ec-speed { height: 50px; } }
 body.land .ec-tchip { width: 52px; min-width: 0; max-width: 52px; padding: 0 2px; }
 body.land .ec-tchip .ic + .ec-tchip-l { display: none; }
 

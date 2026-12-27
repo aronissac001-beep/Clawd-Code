@@ -39,7 +39,7 @@ import { shaftTurn } from '../game/world/power.js';
 import { planUnsupported } from '../game/world/support.js';
 import { availableIn } from '../data/schema.js';
 import { STAGE } from './stage.js';
-import { t as $t } from './strings.js';
+import { t as $t, has as hasText } from './strings.js';
 import { bridgeTool } from '../game/tools/bridgetool.js';   // v0.8 BRG
 import { isMountId, wallMountTool } from '../game/tools/wallmount.js';   // v0.8 LIT
 import { eng2Tool } from './engraveui.js';   // v0.8 ENG
@@ -82,7 +82,7 @@ const DOOR_KEY = 'embercrown.doorSide';
 export const DOOR_MEM = (() => { try { const v = JSON.parse(localStorage.getItem(DOOR_KEY) || '{}'); return v && typeof v === 'object' ? v : {}; } catch (_) { return {}; } })();
 const rememberDoor = (kind, side) => { DOOR_MEM[kind] = side; try { localStorage.setItem(DOOR_KEY, JSON.stringify(DOOR_MEM)); } catch (_) { /* private mode */ } };
 /** The door-side chips: Auto, then the four sides with compass arrows. */
-// t-keys: toolbar.doorAriaN toolbar.doorAriaE toolbar.doorAriaS toolbar.doorAriaW
+// t-keys: toolbar.over toolbar.over.* toolbar.doorAriaN toolbar.doorAriaE toolbar.doorAriaS toolbar.doorAriaW
 const DOOR_SIDES = [['auto', null], ['N', 'wind.0'], ['E', 'wind.2'], ['S', 'wind.4'], ['W', 'wind.6']];
 const VERT_CANCEL = ['stairs', 'ramp', 'channel', 'removestairs', 'blast'];
 export const presetName = (id) => { const p = def('zonePreset', id); return p ? p.name : $t('toolbar.all'); };
@@ -220,7 +220,7 @@ export function createTool(spec, ctx) {
       }
       return { rect: t.stroke.rect, ok: !(t.stroke.erase || t.mode === 'remove') };
     };
-    t.hintText = () => $t('toolbar.dragOverTheMap', { name: tool.name, v1: tool.cmd === 'designate' || tool.cmd === 'forbid' ? $t('toolbar.longPressThenDrag') : '' });
+    t.hintText = () => $t('toolbar.dragOverTheMap', { name: tool.name, what: $t(hasText('toolbar.over.' + t.id) ? 'toolbar.over.' + t.id : 'toolbar.over'), v1: tool.cmd === 'designate' || tool.cmd === 'forbid' ? $t('toolbar.longPressThenDrag') : '' });
     return t;
   }
 
