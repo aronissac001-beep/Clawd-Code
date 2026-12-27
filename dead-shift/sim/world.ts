@@ -5,7 +5,7 @@ import type { Ghost } from './revenant.ts';
 import type { Nuke } from './ops.ts';
 import type { Rift, Wits } from './beasts.ts';
 import type { Level, Story } from './office.ts';
-import { retract, startLaws, wake } from './silicon.ts';
+import { CHASSIS, STRANGE, retract, startLaws, wake } from './silicon.ts';
 import type { Law } from './silicon.ts';
 import { out } from './wires.ts';
 import type { Loom, Wire } from './wires.ts';
@@ -46,7 +46,7 @@ export interface Aim { a: number; id: Eid; x?: number; y?: number; go: boolean }
 export interface Body {
   /** Not on the crew list: somebody who came from outside. */ guest?: true; name: string; job: string; look: Look; hands: [Eid, Eid]; active: 0 | 1; slots: Record<string, Eid>;
   /** Made of metal: which kind, what is left in its battery, where the AI is looking, laws of its own, not yet chosen a kind, which camera they are watching. */
-  chassis?: string; /** Not a person at all: which creature, what is on its mind, somebody is playing it, when it died, running from something. */ beast?: string; wits?: Wits; played?: boolean; diedBeast?: number; fled?: number; power?: number; eye?: { x: number; y: number }; laws?: Law[]; fresh?: boolean; cam?: Eid;
+  chassis?: string; /** Out of a wreck, and looks it. */ worn?: boolean; /** Not a person at all: which creature, what is on its mind, somebody is playing it, when it died, running from something. */ beast?: string; wits?: Wits; played?: boolean; diedBeast?: number; fled?: number; power?: number; eye?: { x: number; y: number }; laws?: Law[]; fresh?: boolean; cam?: Eid;
   /** What only they can do; not to be seen from afar; out of the world until; the face they wear; cannot do harm; nothing but bones; already eaten. */
   gifts?: Gifts; cloak?: boolean; phase?: number; guise?: Form; mild?: boolean; bones?: boolean; eaten?: boolean; /** Cremated. */ ash?: boolean; ghost?: Ghost;
   downUntil: number; seat: Eid; inside: Eid; pulling: Eid; ui: Eid; wiring?: Eid; resistAt: number; standAt: number;
@@ -510,9 +510,9 @@ export class World {
   /** Whether a door, locker or panel gives way to somebody. */
   opens(e: Ent, t: Ent, reader = t.reader ?? t.def.reader): boolean { return !!t.emagged || (!!t.loom && out(this, t, 'access')) || this.allowed(e, reader); }
   allowed(e: Ent, reader: string[][] | undefined): boolean {
-    if (e.body?.chassis) return true;
+    if (e.body?.chassis && !CHASSIS[e.body.chassis]?.foe) return true;
     if (!reader?.length) return true;
-    const have = new Set(this.idsOf(e).flatMap((c) => c.access ?? []));
+    const have = new Set(e.body?.chassis ? STRANGE : this.idsOf(e).flatMap((c) => c.access ?? []));
     return reader.some((set) => set.every((t) => have.has(t)));
   }
 

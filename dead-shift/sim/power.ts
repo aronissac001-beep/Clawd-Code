@@ -1,5 +1,6 @@
 // Electricity and air pipes. Both are networks traced over what lies under the floor, so
 // cutting a cable, losing a machine or draining a battery has exactly the effect it should.
+import { RIG_DRAW, rigGets, rigs } from './xeno.ts';
 import { unplugged } from './wires.ts';
 import { HV, LV, MV, SUPPLY, WASTE } from './map.ts';
 import { CELL, CELL_MOLES, G, GASES, N2, O2, R, T20, mix, pour, pressureOf, total } from './gas.ts';
@@ -97,7 +98,7 @@ export function powerTick(w: World) {
   const share = (need: Map<number, number>, sources: Map<number, Ent[]>) => new Map([...sources].map(([n, l]) => [n, give(need, n, l)]));
   const mvFrac = share(needMv, group(g.subs, (e) => g.mv.id[at(w, e)]));
   for (const a of g.apcs) { const f = mvFrac.get(g.mv.id[at(w, a)]) ?? 0; a.mode = f > 0.98 ? 2 : f > 0 ? 1 : 0; a.charge = Math.min(a.def.battery!.max, (a.charge ?? 0) + wants(a) * f); }
-  for (const s of g.subs) add(needHv, g.hv.id[at(w, s)], wants(s));
+  for (const s of g.subs) add(needHv, g.hv.id[at(w, s)], wants(s)); const leech = rigs(w); for (const e of leech) { const n = g.hv.id[at(w, e)]; if (n) add(needHv, n, RIG_DRAW); }
   // Everything that makes power puts it on the cable it stands on: what is asked for there first, then into store.
   const made = new Map<number, number>(); sunTick(w, g.solars); for (const e of g.solars) add(made, g.hv.id[at(w, e)], e.work ?? 0);
   for (const e of g.others) { const n = g.hv.id[at(w, e)], p = isGen(e.p) ? genRun(w, e) : catchOf(w, e); e.work = p; add(made, n, p); const lit = p > 0 ? 1 : 0; if (!isGen(e.p) && e.level !== lit) { e.level = lit; w.touch(e); } }
@@ -105,6 +106,7 @@ export function powerTick(w: World) {
   const direct = new Map<number, number>(); for (const [n, need] of needHv) { const d = Math.min(need, made.get(n) ?? 0); if (d > 0) { made.set(n, made.get(n)! - d); needHv.set(n, need - d); direct.set(n, d / need); } }
   const hvFrac = share(needHv, group(g.smes, (e) => g.hv.id[at(w, e) - w.w]));
   for (const s of g.subs) { const n = g.hv.id[at(w, s)], d = direct.get(n) ?? 0; s.charge = Math.min(s.def.battery!.max, (s.charge ?? 0) + wants(s) * (d + (1 - d) * (hvFrac.get(n) ?? 0))); }
+  for (const e of leech) { const n = g.hv.id[at(w, e)], d = direct.get(n) ?? 0; rigGets(w, e, n ? d + (1 - d) * (hvFrac.get(n) ?? 0) : 0); }
   // The engine room side.
   const needIn = new Map<number, number>(); for (const s of g.smes) if (s.valve !== false) add(needIn, g.hv.id[at(w, s) + w.w], Math.min(s.def.battery!.max - (s.charge ?? 0), s.mode ?? 50000));
   for (const s of g.smes) { const n = g.hv.id[at(w, s) + w.w], need = needIn.get(n) ?? 0, f = need > 0 ? Math.min(1, (made.get(n) ?? 0) / need) : 0, got = s.valve === false ? 0 : Math.min(s.def.battery!.max - (s.charge ?? 0), s.mode ?? 50000) * f; s.charge = (s.charge ?? 0) + got; s.work = got; }

@@ -242,6 +242,11 @@
    "pick": 100,
    "hold": 120
   },
+  "refill": {
+   "soln": {
+    "Water": 5
+   }
+  },
   "tags": [
    "Mop",
    "MopAdv"
@@ -44036,6 +44041,9 @@
   "battery": {
    "max": 600,
    "start": 600
+  },
+  "refill": {
+   "charge": 2
   }
  },
  "ClothingHeadHelmetCosmonaut": {
@@ -44304,6 +44312,9 @@
   "battery": {
    "max": 600,
    "start": 600
+  },
+  "refill": {
+   "charge": 2
   }
  },
  "ClothingHeadHelmetHardsuitCybersun": {
@@ -44369,6 +44380,9 @@
   "battery": {
    "max": 600,
    "start": 600
+  },
+  "refill": {
+   "charge": 2
   }
  },
  "ClothingHeadHelmetHardsuitEngineering": {
@@ -44435,6 +44449,9 @@
   "battery": {
    "max": 600,
    "start": 600
+  },
+  "refill": {
+   "charge": 2
   }
  },
  "ClothingHeadHelmetHardsuitLuxury": {
@@ -44501,6 +44518,9 @@
   "battery": {
    "max": 600,
    "start": 600
+  },
+  "refill": {
+   "charge": 2
   }
  },
  "ClothingHeadHelmetHardsuitRd": {
@@ -44567,6 +44587,9 @@
   "battery": {
    "max": 600,
    "start": 600
+  },
+  "refill": {
+   "charge": 2
   }
  },
  "ClothingHeadHelmetHardsuitSalvage": {
@@ -44633,6 +44656,9 @@
   "battery": {
    "max": 600,
    "start": 600
+  },
+  "refill": {
+   "charge": 2
   }
  },
  "ClothingHeadHelmetHardsuitSanta": {
@@ -44754,6 +44780,9 @@
   "battery": {
    "max": 600,
    "start": 600
+  },
+  "refill": {
+   "charge": 2
   }
  },
  "ClothingHeadHelmetHardsuitSyndie": {
@@ -44819,6 +44848,9 @@
   "battery": {
    "max": 600,
    "start": 600
+  },
+  "refill": {
+   "charge": 2
   }
  },
  "ClothingHeadHelmetHardsuitSyndieCommander": {
@@ -44884,6 +44916,9 @@
   "battery": {
    "max": 600,
    "start": 600
+  },
+  "refill": {
+   "charge": 2
   }
  },
  "ClothingHeadHelmetHardsuitSyndieElite": {
@@ -44950,6 +44985,9 @@
   "battery": {
    "max": 600,
    "start": 600
+  },
+  "refill": {
+   "charge": 2
   }
  },
  "ClothingHeadHelmetHardsuitSyndieMedic": {
@@ -45015,6 +45053,9 @@
   "battery": {
    "max": 600,
    "start": 600
+  },
+  "refill": {
+   "charge": 2
   }
  },
  "ClothingHeadHelmetJanitorBombSuit": {
@@ -45288,6 +45329,9 @@
   "battery": {
    "max": 600,
    "start": 600
+  },
+  "refill": {
+   "charge": 2
   },
   "breath": true,
   "item": {
@@ -120969,6 +121013,48 @@
   ],
   "layers": []
  },
+ "KukriKnife": {
+  "id": "KukriKnife",
+  "name": "kukri knife",
+  "desc": "Professionals have standards. Be polite. Be efficient. Have a plan to kill everyone you meet.",
+  "sprite": [
+   {
+    "rsi": "Objects/Weapons/Melee/kukri_knife.rsi",
+    "state": "icon"
+   }
+  ],
+  "depth": "Items",
+  "melee": {
+   "damage": {
+    "Slash": 15
+   },
+   "rate": 1,
+   "sound": "/Audio/Weapons/bladeslice.ogg"
+  },
+  "item": {
+   "size": "Small",
+   "sprite": "Objects/Weapons/Melee/kukri_knife.rsi"
+  },
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Security",
+    "Cargo"
+   ],
+   "jobs": []
+  },
+  "tags": [
+   "CombatKnife",
+   "Knife"
+  ],
+  "layers": [],
+  "tool": [
+   "Slicing"
+  ],
+  "comps": [
+   "Utensil"
+  ]
+ },
  "Lamp": {
   "id": "Lamp",
   "name": "lamp",
@@ -130181,6 +130267,80 @@
    "n": 50
   }
  },
+ "MaterialXenoborgCrystal": {
+  "id": "MaterialXenoborgCrystal",
+  "name": "xenoborg crystal",
+  "desc": "A special crystal created from nuclear fusion. It's used to make xenoborgs.",
+  "sprite": [
+   {
+    "rsi": "Objects/Materials/xenoborg_crystal.rsi",
+    "state": "crystal-3",
+    "key": "base"
+   }
+  ],
+  "depth": "Items",
+  "item": {
+   "size": "Normal",
+   "sprite": "Objects/Materials/materials.rsi"
+  },
+  "stack": {
+   "type": "XenoborgCrystal",
+   "count": 10
+  },
+  "mats": {
+   "XenoborgCrystal": 100
+  },
+  "tags": [
+   "XenoborgCrystal"
+  ],
+  "grind": {},
+  "layers": [],
+  "hp": {
+   "n": 50
+  },
+  "contraband": {
+   "level": "HighlyIllegal",
+   "depts": [],
+   "jobs": []
+  }
+ },
+ "MaterialXenoborgCrystal1": {
+  "id": "MaterialXenoborgCrystal1",
+  "name": "xenoborg crystal",
+  "desc": "A special crystal created from nuclear fusion. It's used to make xenoborgs.",
+  "sprite": [
+   {
+    "rsi": "Objects/Materials/xenoborg_crystal.rsi",
+    "state": "crystal-3",
+    "key": "base"
+   }
+  ],
+  "depth": "Items",
+  "stack": {
+   "type": "XenoborgCrystal",
+   "count": 1
+  },
+  "item": {
+   "size": "Normal",
+   "sprite": "Objects/Materials/materials.rsi"
+  },
+  "mats": {
+   "XenoborgCrystal": 100
+  },
+  "tags": [
+   "XenoborgCrystal"
+  ],
+  "grind": {},
+  "layers": [],
+  "hp": {
+   "n": 50
+  },
+  "contraband": {
+   "level": "HighlyIllegal",
+   "depts": [],
+   "jobs": []
+  }
+ },
  "MeatwheatBushel": {
   "id": "MeatwheatBushel",
   "name": "meatwheat bushel",
@@ -132285,6 +132445,9 @@
   "tags": [
    "FootstepSound"
   ],
+  "refill": {
+   "charge": 50
+  },
   "battery": {
    "max": 1000,
    "start": 1000
@@ -133302,6 +133465,88 @@
   },
   "layers": []
  },
+ "MothershipCore": {
+  "id": "MothershipCore",
+  "name": "mothership core",
+  "desc": "A sentient machine that can produce Xenoborgs. Without this the Xenoborgs are doomed.",
+  "sprite": [
+   {
+    "rsi": "Mobs/Silicon/mothership_core.rsi",
+    "state": "core-idle",
+    "key": "LatheVisualLayers.IsRunning"
+   },
+   {
+    "rsi": "Mobs/Silicon/mothership_core.rsi",
+    "state": "core-load",
+    "key": "MaterialStorageVisualLayers.Inserting"
+   },
+   {
+    "rsi": "Mobs/Silicon/mothership_core.rsi",
+    "state": "core-e",
+    "glow": true,
+    "key": "BorgVisualLayers.Light"
+   }
+  ],
+  "depth": "Mobs",
+  "layers": [
+   "MachineLayer"
+  ],
+  "lathe": {
+   "st": [
+    "XenoborgMachines",
+    "EmptyXenoborgs",
+    "XenoborgUpgradeModules"
+   ],
+   "dy": [],
+   "time": 1,
+   "use": 1
+  },
+  "takes": {
+   "tags": [
+    "XenoborgCrystal",
+    "Sheet"
+   ]
+  },
+  "light": {
+   "radius": 4,
+   "energy": 1,
+   "color": "#0033ff",
+   "toggle": false,
+   "on": true
+  },
+  "hp": {
+   "n": 275,
+   "mod": "PlasteelMod",
+   "drops": [
+    {
+     "id": "MachineFrameDestroyed",
+     "min": 1,
+     "max": 1
+    }
+   ],
+   "sound": "MetalGlassBreak"
+  },
+  "weldable": {
+   "time": 30
+  },
+  "bomb": {
+   "type": "Default",
+   "total": 200,
+   "slope": 2,
+   "max": 100,
+   "vacuum": true
+  },
+  "panel": true,
+  "price": 800,
+  "tags": [
+   "SiliconEmotes",
+   "CanPilot",
+   "Structure"
+  ],
+  "access": [
+   "Xenoborg"
+  ]
+ },
  "Mousetrap": {
   "id": "Mousetrap",
   "name": "mousetrap",
@@ -134007,6 +134252,50 @@
   },
   "price": 30,
   "layers": []
+ },
+ "NocturineHypo": {
+  "id": "NocturineHypo",
+  "name": "nocturine hypo",
+  "desc": "A self-refilling injector for rapid administration of nocturine to victms.",
+  "sprite": [
+   {
+    "rsi": "Objects/Specific/Medical/hypospray.rsi",
+    "state": "borghypo",
+    "key": "SolutionContainerLayers.Base"
+   }
+  ],
+  "depth": "Items",
+  "soln": {
+   "max": 12,
+   "has": {
+    "Nocturine": 12
+   }
+  },
+  "refill": {
+   "soln": {
+    "Nocturine": 0.2
+   }
+  },
+  "item": {
+   "size": "Small",
+   "sprite": "Objects/Specific/Medical/hypospray.rsi"
+  },
+  "needle": {
+   "take": [
+    5
+   ],
+   "wait": 0,
+   "per": 0
+  },
+  "layers": [],
+  "contraband": {
+   "level": "HighlyIllegal",
+   "depts": [],
+   "jobs": []
+  },
+  "comps": [
+   "Injector"
+  ]
  },
  "NodeScanner": {
   "id": "NodeScanner",
@@ -148333,6 +148622,9 @@
    "max": 720,
    "start": 0
   },
+  "refill": {
+   "charge": 12
+  },
   "grind": {
    "juice": {
     "Uranium": 5
@@ -155855,6 +156147,11 @@
     "state": "sink_stem"
    }
   ],
+  "refill": {
+   "soln": {
+    "Water": 1
+   }
+  },
   "food": {
    "drink": true,
    "bite": 5,
@@ -163165,6 +163462,11 @@
    "keep": true,
    "trash": []
   },
+  "refill": {
+   "soln": {
+    "Water": 1
+   }
+  },
   "hp": {
    "n": 80,
    "mod": "SteelMod",
@@ -169630,6 +169932,9 @@
    "shot": "RedMediumLaser",
    "cost": 100
   },
+  "refill": {
+   "charge": 30
+  },
   "price": 63,
   "tags": [
    "Sidearm",
@@ -169691,6 +169996,9 @@
    "sound": "/Audio/Weapons/Guns/Gunshots/laser_cannon.ogg",
    "shot": "RedMediumLaser",
    "cost": 100
+  },
+  "refill": {
+   "charge": 40
   },
   "tags": [
    "HighRiskItem",
@@ -170116,6 +170424,9 @@
    "sound": "/Audio/Weapons/Guns/Gunshots/laser_cannon.ogg",
    "shot": "BulletLaserMagnum",
    "cost": 150
+  },
+  "refill": {
+   "charge": 48
   },
   "item": {
    "size": "Small",
@@ -170581,6 +170892,82 @@
    "depts": [],
    "jobs": []
   },
+  "comps": [
+   "BatteryAmmoProvider",
+   "Battery"
+  ]
+ },
+ "WeaponLaserGunXenoborg": {
+  "id": "WeaponLaserGunXenoborg",
+  "name": "xenoborg laser gun",
+  "desc": "An experimental high-energy laser pistol with a self-charging nuclear battery.",
+  "sprite": [
+   {
+    "rsi": "Objects/Weapons/Guns/Battery/xenoborg_laser_gun.rsi",
+    "state": "base",
+    "key": "GunVisualLayers.Base"
+   },
+   {
+    "rsi": "Objects/Weapons/Guns/Battery/xenoborg_laser_gun.rsi",
+    "state": "mag-unshaded-4",
+    "key": "GunVisualLayers.MagUnshaded"
+   }
+  ],
+  "depth": "Items",
+  "contraband": {
+   "level": "HighlyIllegal",
+   "depts": [
+    "Security"
+   ],
+   "jobs": []
+  },
+  "item": {
+   "size": "Normal",
+   "shape": [
+    [
+     0,
+     0,
+     1,
+     1
+    ]
+   ],
+   "sprite": "Objects/Weapons/Guns/Battery/xenoborg_laser_gun.rsi"
+  },
+  "clothing": {
+   "slots": [
+    "belt",
+    "suitstorage"
+   ],
+   "sprite": "Objects/Weapons/Guns/Battery/advancedlasergun.rsi",
+   "quickEquip": false
+  },
+  "gun": {
+   "rate": 2,
+   "mode": "SemiAuto",
+   "burst": 3,
+   "burstRate": 8,
+   "min": 0,
+   "max": 2,
+   "up": 0.5,
+   "down": 4,
+   "speed": 25,
+   "sound": "/Audio/Weapons/Guns/Gunshots/laser_cannon.ogg",
+   "shot": "XenoborgLaser",
+   "cost": 100
+  },
+  "refill": {
+   "charge": 30
+  },
+  "price": 63,
+  "tags": [
+   "Sidearm",
+   "LaserWeapon"
+  ],
+  "battery": {
+   "max": 1000,
+   "start": 1000
+  },
+  "layers": [],
   "comps": [
    "BatteryAmmoProvider",
    "Battery"
@@ -172931,6 +173318,11 @@
    "toggle": true,
    "on": false
   },
+  "refill": {
+   "soln": {
+    "Plasma": 1
+   }
+  },
   "toggle": {
    "on": "WelderOn",
    "off": "WelderOff",
@@ -173595,6 +173987,122 @@
    "Anchoring"
   ],
   "layers": []
+ },
+ "XenoborgAccessBreaker": {
+  "id": "XenoborgAccessBreaker",
+  "name": "xenoborg authentication disruptor",
+  "desc": "An access scrubbing device, engineered by xenoborgs for disrupting digital locks.",
+  "sprite": [
+   {
+    "rsi": "Objects/Tools/access_breaker.rsi",
+    "state": "xorg-icon"
+   }
+  ],
+  "depth": "Items",
+  "emag": {
+   "type": "Access",
+   "charges": 3,
+   "refill": 90
+  },
+  "contraband": {
+   "level": "HighlyIllegal",
+   "depts": [],
+   "jobs": []
+  },
+  "price": 2000,
+  "item": {
+   "size": "Small",
+   "sprite": "Objects/Tools/access_breaker.rsi"
+  },
+  "layers": []
+ },
+ "XenoborgExtractor": {
+  "id": "XenoborgExtractor",
+  "name": "xenoborg extractor",
+  "desc": "Drains electricity from the grid to produce xenoborg crystals via nuclear fusion.",
+  "sprite": [
+   {
+    "rsi": "Structures/Machines/xenoborg_extractor.rsi",
+    "state": "icon",
+    "key": "base"
+   },
+   {
+    "rsi": "Structures/Machines/xenoborg_extractor.rsi",
+    "state": "running",
+    "key": "running"
+   },
+   {
+    "rsi": "Structures/Machines/xenoborg_extractor.rsi",
+    "state": "light",
+    "glow": true,
+    "key": "light"
+   }
+  ],
+  "hp": {
+   "n": 175,
+   "mod": "SteelMod",
+   "sound": "MetalGlassBreak"
+  },
+  "bomb": {
+   "type": "Default",
+   "total": 10,
+   "slope": 5,
+   "max": 20,
+   "vacuum": false
+  },
+  "battery": {
+   "max": 900000,
+   "start": 0
+  },
+  "layers": [
+   "MachineLayer"
+  ],
+  "tags": [
+   "Structure"
+  ],
+  "contraband": {
+   "level": "HighlyIllegal",
+   "depts": [],
+   "jobs": []
+  }
+ },
+ "XenoborgLaser": {
+  "id": "XenoborgLaser",
+  "name": "blue amplified laser ray",
+  "desc": "",
+  "sprite": [],
+  "bullet": {
+   "damage": {
+    "Heat": 17
+   },
+   "beam": true
+  }
+ },
+ "XenoborgRadioJammer": {
+  "id": "XenoborgRadioJammer",
+  "name": "xenoborg radio jammer",
+  "desc": "This device will disrupt any nearby outgoing radio communication as well as suit sensors when activated.",
+  "sprite": [
+   {
+    "rsi": "Objects/Devices/jammer.rsi",
+    "state": "jammer"
+   }
+  ],
+  "depth": "Items",
+  "toggle": {
+   "tap": true
+  },
+  "price": 1500,
+  "item": {
+   "size": "Small",
+   "sprite": "Objects/Devices/jammer.rsi"
+  },
+  "layers": [],
+  "contraband": {
+   "level": "HighlyIllegal",
+   "depts": [],
+   "jobs": []
+  }
  },
  "XrayLaser": {
   "id": "XrayLaser",

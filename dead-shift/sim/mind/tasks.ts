@@ -26,7 +26,7 @@ export function* go(m: Mind, x: number, y: number, r = 1.3, run = false): Task {
     m.route = p; m.run = run; m.arrived = false; while (m.route.length) yield 3; if (m.arrived) continue;
     if (m.f.zombie && /locked|dead|danger/.test(m.why)) { const W = m.plan.w, k = m.blockedBy, id = yield* doorAt(m, (k % W) + 0.5, Math.floor(k / W) + 0.5); if (id) { m.body.act({ t: 'tap', id }); yield* busy(m); yield 10; m.way.forget(k); } continue; }
     if (m.why === 'locked' && m.way.burgle && m.f.gifts.some((g) => /^(gloves|knock)$/.test(g.id))) { const W = m.plan.w, k = m.blockedBy, id = m.f.gifts.some((g) => g.id === 'gloves') ? 'gloves' : 'knock'; for (let j = 0; j < 60; j++) { m.f = m.body.feel(); if (m.f.gifts.find((g) => g.id === id)?.ready) break; yield 5; } m.body.act({ t: 'power', s: id, x: (k % W) + 0.5, y: Math.floor(k / W) + 0.5 }); yield 12; m.way.forget(k); m.way.broken.add(k); continue; }
-    if (m.why === 'locked' && m.way.burgle) { const W = m.plan.w, k = m.blockedBy, [dx, dy] = [(k % W) + 0.5, Math.floor(k / W) + 0.5], c = (yield* hold(m, /^SyndicateJawsOfLife/)) ?? (yield* hold(m, /^AccessBreaker/)); if (c) { const id = yield* doorAt(m, dx, dy); if (id) { m.body.act({ t: 'tap', id }); yield* busy(m); yield 14; m.way.forget(k); m.way.broken.add(k); yield* stow(m, false); } } }
+    if (m.why === 'locked' && m.way.burgle) { const W = m.plan.w, k = m.blockedBy, [dx, dy] = [(k % W) + 0.5, Math.floor(k / W) + 0.5], c = (yield* hold(m, /^SyndicateJawsOfLife/)) ?? (yield* hold(m, /^(Xenoborg)?AccessBreaker/)); if (c) { const id = yield* doorAt(m, dx, dy); if (id) { m.body.act({ t: 'tap', id }); yield* busy(m); yield 14; m.way.forget(k); m.way.broken.add(k); yield* stow(m, false); } } }
     // Forcing a shutter lets the air out for everybody: only to get out of bad air, or dressed for it.
     if (m.why === 'dead' || (m.why === 'danger' && (m.f.alerts.some((a) => /lowpress|breath|swelter|fire/.test(a)) || (m.brave && (dressed(m) || m.mem.has('shuttle', '', '', 1)?.s === 'docked'))))) yield* force(m);
     yield 4;
@@ -46,7 +46,7 @@ const dressed = (m: Mind) => /Hardsuit|SuitEmergency|SuitSpaceNinja/.test(m.f.wo
 /** Doors are not in what they track, so they look at the one in front of them. */
 function* doorAt(m: Mind, x: number, y: number): Task<number> { yield 2; return m.body.door(x, y); }
 export function* goTo(m: Mind, area: string, run = false): Task {
-  if (area === 'raider' && m.orders?.side?.k !== 'raider') return false; area = m.plan.real(area); const t = m.plan.tiles.get(area); if (!t || (!m.brave && m.area !== area && m.mem.of('fire', 30).some((f) => f.area === area && m.now - f.t < 120))) return false; if (m.area === area && !run) return true;
+  if (area === 'raider' && !/^(raider|xeno)$/.test(m.orders?.side?.k ?? '')) return false; area = m.plan.real(area); const t = m.plan.tiles.get(area); if (!t || (!m.brave && m.area !== area && m.mem.of('fire', 30).some((f) => f.area === area && m.now - f.t < 120))) return false; if (m.area === area && !run) return true;
   for (let i = 0; i < 4; i++) { const k = m.r.pick(t); if (m.way.risky(k, m.now)) continue; if (yield* go(m, (k % m.plan.w) + 0.5, Math.floor(k / m.plan.w) + 0.5, 0.7, run)) return true; if (m.why === 'locked') return false; }
   return false;
 }

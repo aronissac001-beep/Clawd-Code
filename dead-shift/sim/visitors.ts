@@ -69,7 +69,7 @@ export function wizard(r: Round, first: boolean): boolean {
   cast(r, e, 'wizard', [{ k: 'chaos', hard: 0, text: 'Make sure nobody here forgets tonight.' }, live], data.wizard.points); r.moment(data.say.wizard, true); return true;
 }
 /** An outer door with space on the far side, and a place to stand before it. */
-function doorstep(r: Round): [number, number] | null {
+export function doorstep(r: Round): [number, number] | null {
   const w = r.w, l: [number, number][] = []; for (const id of w.doors) { const d = w.get(id)!; if (!/External/.test(d.p) || /Shuttle/.test(d.p) || d.bolt) continue; const x = Math.floor(d.x), y = Math.floor(d.y); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (!w.floorAt(x + a, y + b) && !w.wallAt(x + a, y + b)) l.push([x + a + 0.5, y + b + 0.5]); } return l.length ? r.rng.pick(l) : null;
 }
 export function ninja(r: Round, pull = false): boolean {

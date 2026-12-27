@@ -118,7 +118,7 @@ export function machinist(m: Mind, add: Offer) {
   for (const f of m.mem.of('scrap', 25).slice(0, 2)) if (f.who !== m.body.name) add({ id: `weld:${f.who}`, name: `Mend ${f.who}`, score: (f.s === 'out' ? 66 : 50) + (m.body.job === 'Scientist' ? 6 : 0), why: 'they are falling to bits', cites: [f], run: (m) => part(m, `Mend ${f.who}`, weld(m, f)), cool: 60 });
   if (m.body.job !== 'Scientist' || m.now < 240 || !m.can('borg') || !m.plan.find(/^ExosuitFabricator/).length) return; const n = m.crew.filter((c) => c.j === 'Borg').length; if (n < 4) add({ id: 'borg', name: 'Build a cyborg', score: 50 - n * 4 + m.trait('diligence') / 10, why: 'the station could use another pair of hands', cites: [cite(m)], run: (m) => part(m, 'Build a cyborg', build(m)), cool: 1500 });
 }
-function* weld(m: Mind, f: Fact): Task {
+export function* weld(m: Mind, f: Fact): Task {
   for (const [re, say] of [[/^Welder/, /no dents/], [/^Cable/, /wiring is sound/]] as const) {
     const t = yield* fetch(m, re, re.source === '^Welder' ? 'a welder' : 'cable'); if (!t) continue; if (!(yield* find(m, f.who, 1.2))) return false; const it = yield* hold(m, t.id); if (!it) continue; if (PROTOS[it.p]?.tool?.includes('Welding') && !it.on) { m.body.act({ t: 'use' }); yield 5; }
     for (let i = 0; i < 25; i++) { m.look(); const p = seeing(m, f.who); if (!p) break; if (Math.hypot(p.x - m.f.x, p.y - m.f.y) > 1.3 && !(yield* go(m, p.x, p.y, 1.2))) break; m.toast = ''; m.body.act({ t: 'tap', id: p.id }); yield* busy(m); yield 3; m.look(); if (say.test(m.toast) || (/empty|fuel|Light/.test(m.toast) && m.now - m.toastAt < 2)) break; }

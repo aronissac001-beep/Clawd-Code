@@ -1,6 +1,6 @@
 // One bot's mind: senses in, memory, needs, a choice of what to do, a plan to do it, and
 // reflexes that interrupt all of that. It can reach nothing but its Body (see types.ts).
-import { redSuit } from './sides.ts';
+import { hostile } from './sides.ts';
 import { PROTOS, isSolid } from '../content.ts';
 import rules from '../../content/ours/round.json' with { type: 'json' };
 import { wallKindOf } from '../map.ts';
@@ -116,7 +116,7 @@ export class Mind {
       if (q.zombie) { // whoever that was, it is not them any more
         if (this.f.zombie) continue; const a = this.plan.areaAt(q.x, q.y) || this.area, f = m.note('undead', { who: q.name, x: q.x, y: q.y, area: a, src: 'saw', s: q.dead ? 'dead' : q.out ? 'out' : 'up', v: q.id }); if (f.n === 1) this.shock(30); for (const k of ['dead', 'hurt', 'person', 'wanted']) { const o = m.has(k, q.name, '', 0); if (o) m.drop(o); } continue;
       }
-      const area = this.plan.areaAt(q.x, q.y); if (this.f.zombie) { m.met(q, area, 'warm'); continue; } if (redSuit(q) && this.orders?.side?.k !== 'raider') { m.met(q, area, 'armed'); if (!q.dead && !q.out) { const f = m.note('beast', { who: 'operative', what: 'operative', x: q.x, y: q.y, area, src: 'saw', s: 'up', v: q.id }); if (f.n === 1) this.shock(30); } continue; } eye(this, q, area); const doing = q.dead ? 'dead' : q.out ? 'out cold' : q.down ? 'on the floor' : q.holds[0] ? `holding ${PROTOS[q.holds[0]]?.name ?? 'something'}` : q.seated ? 'sitting' : 'walking about';
+      const area = this.plan.areaAt(q.x, q.y); if (this.f.zombie) { m.met(q, area, 'warm'); continue; } const bad = hostile(this, q); if (bad) { m.met(q, area, 'armed'); if (!q.dead && !q.out) { const f = m.note('beast', { who: bad, what: bad === 'cyborg' ? 'hostile cyborg' : bad, x: q.x, y: q.y, area, src: 'saw', s: 'up', v: q.id }); if (f.n === 1) this.shock(30); } continue; } eye(this, q, area); const doing = q.dead ? 'dead' : q.out ? 'out cold' : q.down ? 'on the floor' : q.holds[0] ? `holding ${PROTOS[q.holds[0]]?.name ?? 'something'}` : q.seated ? 'sitting' : 'walking about';
       if (q.name !== 'Someone' && q.name !== 'Unknown') m.met(q, area, doing);
       if (q.metal) { if (q.dead || q.out || q.dented) m.note('scrap', { who: q.name, x: q.x, y: q.y, area, src: 'saw', s: q.dead || q.out ? 'out' : 'dented' }); else { const s = m.has('scrap', q.name, '', 1); if (s) m.drop(s); } continue; }
       if (q.dead) { const f = m.note('dead', { who: q.name, x: q.x, y: q.y, area, src: 'saw', v: q.id }); if (f.n === 1) { this.shock(25); overBody(this, q); } const h = m.has('hurt', q.name); if (h) m.drop(h); }

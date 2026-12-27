@@ -49,7 +49,8 @@
   "Service",
   "Supply",
   "Syndicate",
-  "Binary"
+  "Binary",
+  "Xenoborg"
  ],
  "datasets": [
   "Adjectives",
@@ -754,6 +755,16 @@
    "Ectoplasm",
    "Armblade",
    "SatchelThief"
+  ],
+  "xenoborgs": [
+   "MothershipCore",
+   "XenoborgExtractor",
+   "MaterialXenoborgCrystal",
+   "KukriKnife",
+   "WeaponLaserGunXenoborg",
+   "NocturineHypo",
+   "XenoborgRadioJammer",
+   "XenoborgAccessBreaker"
   ]
  },
  "graphs": {

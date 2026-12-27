@@ -291,6 +291,15 @@
    "ai_unpowered",
    "ai_empty"
   ],
+  "Mobs/Silicon/Chassis/derelict.rsi": [
+   "derelict",
+   "derelict_e"
+  ],
+  "Mobs/Silicon/Chassis/synd_sec.rsi": [
+   "synd_sec",
+   "synd_sec_e",
+   "synd_sec_derelict"
+  ],
   "Mobs/Silicon/Chassis/robot.rsi": [
    "robot",
    "robot_e",
@@ -298,24 +307,28 @@
    "robot_l"
   ],
   "Mobs/Silicon/Chassis/engineer.rsi": [
+   "engineer_derelict",
    "engineer",
    "engineer_e",
    "engineer_e_r",
    "engineer_l"
   ],
   "Mobs/Silicon/Chassis/janitor.rsi": [
+   "janitor_derelict",
    "janitor",
    "janitor_e",
    "janitor_e_r",
    "janitor_l"
   ],
   "Mobs/Silicon/Chassis/medical.rsi": [
+   "medical_derelict",
    "medical",
    "medical_e",
    "medical_e_r",
    "medical_l"
   ],
   "Mobs/Silicon/Chassis/miner.rsi": [
+   "miner_derelict",
    "miner",
    "miner_e",
    "miner_e_r",

@@ -83,4 +83,4 @@ What exists compared with Space Station 14. **Done** means finished for its scop
 | Changeling | partial | `Changeling` rules and catalogue | Devour, shapes, regeneration, arm blade, five stings, camouflage, acid, recovery. No horror form, flesh clothing, voice mimicry, fake mindshield, last resort, night vision or flesh tomb. Added: extraction sting |
 | Paradox clone, skeleton, revenant | partial | `ParadoxCloneSpawn`, `ClosetSkeleton`, `RevenantSpawn` | The revenant has harvest, defile, overload and malfunction; no blight |
 | Bluespace locker, clerical errors, greytide virus | done | `events.yml` |  |
-| Xenoborgs, derelict cyborgs | missing |  | Milestone 6, next slice |
+| Xenoborgs, derelict cyborgs | partial | `XenoborgsRule`, `MothershipCore`, `XenoborgExtractor`, `DerelictCyborgSpawn` | Ship, core, four kinds, conversion, extractors, the 70% shuttle, six endings, derelicts with ion laws and assault cyborgs. Nobody plays the core, a body goes straight in without an empty shell, no camera computer, no module upgrades |

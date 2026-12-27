@@ -1,6 +1,7 @@
 // What some people can do that nobody else can: spells, a suit full of tricks, a body that is not
 // really a person's. Every gift goes through `use`, which checks that they have it, that it is
 // ready and paid for, and that it can reach. Numbers are SS14's, in content/ours/visitors.json.
+import xeno from '../content/ours/xeno.json' with { type: 'json' };
 import data from '../content/ours/visitors.json' with { type: 'json' };
 import type { Hurt } from './content.ts';
 import { clearLine } from './actions.ts';
@@ -167,7 +168,7 @@ export function giftTick(w: World) {
     if (b.phase && w.tick >= b.phase) { b.phase = 0; b.lookVer++; land(w, e); w.sound('ethereal', e.x, e.y, 0.8, 12); }
     if (g.stasis && w.tick >= g.stasis) rise(w, e, g);
     if (w.tick % TICK_RATE !== 9) continue; if (l.state === IS_DEAD) { if (g.on.armblade) sheathe(w, e, g); if (b.cloak) uncover(w, e); continue; }
-    const drain = g.on.cloak ? N.drain : g.on.camo ? by(GIFTS.camo.upkeep, g.level.camo ?? 1) + g.gain : 0; g.juice = Math.max(0, Math.min(g.most, g.juice + (g.kind === 'ninja' ? 0 : g.gain) - drain)); if (drain && !g.juice) { uncover(w, e); w.tell(id, 'You flicker back into view.', 'warn'); }
+    const drain = g.on.cloak ? (g.kind === 'xeno' ? xeno.cloak.drain + g.gain : N.drain) : g.on.camo ? by(GIFTS.camo.upkeep, g.level.camo ?? 1) + g.gain : 0; g.juice = Math.max(0, Math.min(g.most, g.juice + (g.kind === 'ninja' ? 0 : g.gain) - drain)); if (drain && !g.juice) { uncover(w, e); w.tell(id, 'You flicker back into view.', 'warn'); }
   }
 }
 /** Back in the world, and out of any wall. */

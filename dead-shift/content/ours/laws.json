@@ -74,7 +74,12 @@
   "janitor": { "name": "Janitorial", "does": "Mops, sprays and changes lights.", "as": "Janitor", "radio": "Service", "kit": ["MopItem", "SprayBottleSpaceCleaner", "SoapNT", "LightReplacerFilled", "TrashBag", "Crowbar"] },
   "miner": { "name": "Mining", "does": "Digs ore out of rocks. Needs no suit.", "as": "SalvageSpecialist", "radio": "Supply", "kit": ["MiningDrill", "OreBag", "Crowbar", "FlashlightLantern"] },
   "service": { "name": "Service", "does": "Pours, serves, tends plants and signs forms.", "as": "ServiceWorker", "radio": "Service", "kit": ["DrinkShaker", "Pen", "PlantBag", "Bucket", "KitchenKnife", "Crowbar"] },
-  "robot": { "name": "Plain", "does": "A bit of everything.", "as": "Borg", "kit": ["Crowbar", "Screwdriver", "Wrench", "FireExtinguisher", "FlashlightLantern"] }
+  "robot": { "name": "Plain", "does": "A bit of everything.", "as": "Borg", "kit": ["Crowbar", "Screwdriver", "Wrench", "FireExtinguisher", "FlashlightLantern"] },
+  "xenoborg_engi": { "name": "Engineer", "does": "Opens doors, builds extractors.", "as": "Xenoborg", "foe": "xeno", "crit": 125, "dead": 375, "buzz": 90, "kit": ["Crowbar", "Wrench", "Screwdriver", "Wirecutter", "WelderIndustrial", "Multitool", "CableHVStack10", "XenoborgAccessBreaker"] },
+  "xenoborg_heavy": { "name": "Heavy", "does": "Slow, tough, armed with a laser.", "as": "Xenoborg", "foe": "xeno", "crit": 250, "dead": 750, "buzz": 190, "speed": 0.49, "flies": 1, "kit": ["WeaponLaserGunXenoborg", "Crowbar", "WelderIndustrial", "XenoborgRadioJammer"] },
+  "xenoborg_scout": { "name": "Scout", "does": "Fast, with a blade.", "as": "Xenoborg", "foe": "xeno", "crit": 125, "dead": 375, "buzz": 90, "speed": 1.33, "flies": 1, "kit": ["KukriKnife", "Crowbar"] },
+  "xenoborg_stealth": { "name": "Stealth", "does": "Cloaks, and puts people to sleep.", "as": "Xenoborg", "foe": "xeno", "crit": 125, "dead": 375, "buzz": 90, "flies": 1, "kit": ["NocturineHypo", "Crowbar"] },
+  "synd_sec": { "name": "Assault", "does": "Made for one thing.", "as": "Assault", "foe": "assault", "flies": 1, "kit": ["WeaponSubMachineGunC20r", "EnergySword", "MagazinePistolSubMachineGun", "Emag", "AccessBreaker", "Crowbar", "Screwdriver"] }
  },
  "names": { "ai": ["Overhead", "Gantry", "Ledgerlight", "Night Desk", "Switchboard", "Caretaker Nine", "Old Reliable", "Pilot Light"], "borg": ["Trolley", "Bracket", "Gasket", "Rivet", "Spanner", "Pallet", "Dustpan", "Hinge", "Toggle", "Ratchet"] }
 }

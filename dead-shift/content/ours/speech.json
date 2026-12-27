@@ -579,6 +579,12 @@
    "stay out of {where}. {what}. big teeth",
    "can somebody deal with the {what} in {where}"
   ],
+  "hive": [
+   "hostile cyborgs in {where}!!",
+   "blue borgs in {where}, not ours! run",
+   "theres xenoborgs in {where}, they drag people off",
+   "stay out of {where}, hostile cyborgs"
+  ],
   "raid": [
    "operatives in {where}!!",
    "red suits in {where}! theyre shooting!",

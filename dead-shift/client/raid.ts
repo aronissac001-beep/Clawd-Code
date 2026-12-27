@@ -1,4 +1,7 @@
 // What the operatives and their bomb put on screen: the keypad, the helm, the declaration, and the pinpointer's needle.
+import { portrait } from './atlas.ts';
+import { personLayers } from './view.ts';
+import type { Person } from './state.ts';
 import { buzz, h } from './dom.ts';
 type Kid = Node | string | null | false | undefined | Kid[]; type Send = (m: object) => void;
 const mmss = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s) % 60).padStart(2, '0')}`;
@@ -18,7 +21,15 @@ export function raidPanel(u: any, frame: (t: string, ...b: Kid[]) => void, send:
   }
   if (u.kind === 'helm') {
     const say = u.at === 'going' ? `Closing on the ${u.to}. ${u.left} s.` : u.at === 'leaving' ? `Casting off in ${u.left} s.` : u.at === 'docked' ? `Tied up at the ${u.to}.` : u.hold ? `You gave them your word: ${mmss(u.hold)} left.` : 'Holding out of sight of the station.';
-    frame(u.n, h('p', { class: 'big' }, say), u.at === 'away' || u.at === 'docked' ? h('button', { class: `wide${u.at === 'away' ? ' warn' : ''}`, disabled: !!u.hold, onclick: set('go') }, u.at === 'away' ? 'Launch' : 'Cast off') : null, h('p', { class: 'hint' }, u.at === 'away' ? 'Make sure everybody has what they need. Buy it from the Role page of your PDA.' : 'Whoever is not aboard stays behind.')); return true;
+    frame(u.n, h('p', { class: 'big' }, say), u.at === 'away' || u.at === 'docked' ? h('button', { class: `wide${u.at === 'away' ? ' warn' : ''}`, disabled: !!u.hold, onclick: set('go') }, u.at === 'away' ? 'Launch' : 'Cast off') : null, h('p', { class: 'hint' }, u.at === 'away' ? u.hive ? 'The core needs bodies, and the station has them.' : 'Make sure everybody has what they need. Buy it from the Role page of your PDA.' : 'Whoever is not aboard stays behind.')); return true;
+  }
+  if (u.kind === 'core') {
+    if (u.no) { frame(u.n, h('p', { class: 'big' }, 'It does not answer to you.')); return true; }
+    frame(u.n, h('div', { class: 'store' }, h('span', {}, h('b', {}, String(u.c)), u.c === 1 ? ' crystal' : ' crystals'), h('span', {}, h('b', {}, String(u.s)), ' steel'), h('span', { class: u.hp < 50 ? 'bad' : '' }, h('b', {}, `${u.hp}%`), ' whole')),
+      h('h3', {}, 'The next body becomes'), h('div', { class: 'kinds' }, u.kinds.map(([k, n, what]: [string, string, string]) => h('button', { class: k === u.next ? 'on' : '', 'aria-pressed': k === u.next, onclick: set('kind', { s: k }) }, portrait(personLayers({ n: '', c: k } as Person)), h('b', {}, n), h('small', {}, what)))),
+      h('p', { class: 'hint' }, u.c < u.cost[0] ? 'No crystals left. Extractors make them out of the station\'s power.' : 'Drag a dead body here, hold the core and choose Put in.'),
+      h('button', { class: 'wide', disabled: u.s < u.cost[1], onclick: set('rig') }, `Print an extractor (${u.cost[1]} steel)`), u.c ? h('button', { class: 'link', onclick: set('take') }, 'Take a crystal out') : null,
+      h('h3', {}, 'Xenoborgs'), h('ul', { class: 'mates' }, u.l.map(([n, where, st, hp]: [string, string, number, number]) => h('li', {}, h('b', {}, n), ` ${st === 2 ? 'Scrap' : st ? 'Shut down' : `${hp}%`}, ${where}`)))); return true;
   }
   if (u.kind === 'war') {
     const box = h('input', { maxLength: 160, placeholder: u.text, 'aria-label': 'Declaration', value: war, oninput: () => { war = box.value; } });

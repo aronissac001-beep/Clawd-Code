@@ -2047,6 +2047,22 @@
    "name": "ichor",
    "color": "#f4692e"
   },
+  "Nocturine": {
+   "rate": 0.5,
+   "fx": [
+    {
+     "k": "speed",
+     "v": 0.65
+    },
+    {
+     "min": 8,
+     "k": "sleep",
+     "v": 9
+    }
+   ],
+   "name": "nocturine",
+   "color": "#128e80"
+  },
   "Stimulants": {
    "rate": 0.5,
    "fx": [
@@ -2123,22 +2139,6 @@
    ],
    "name": "hyperzine",
    "color": "#9A040E"
-  },
-  "Nocturine": {
-   "rate": 0.5,
-   "fx": [
-    {
-     "k": "speed",
-     "v": 0.65
-    },
-    {
-     "min": 8,
-     "k": "sleep",
-     "v": 9
-    }
-   ],
-   "name": "nocturine",
-   "color": "#128e80"
   },
   "Epinephrine": {
    "med": 1,

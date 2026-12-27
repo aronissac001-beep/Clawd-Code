@@ -68,7 +68,7 @@ function head(m: Mind, add: Offer, say: Say) {
 /** What the situation calls for, going by what they have seen and been told. */
 function wanted(m: Mind): { l: string; why: string; f?: Fact } {
   const at = fresh(m, 'attack', 420), dead = fresh(m, 'dead', 700), hurt = fresh(m, 'hurt', 300), hole = [...fresh(m, 'breach', 300), ...fresh(m, 'fire', 240)], c = m.mem.has('machine', '', 'crystal', 0);
-  const beast = m.mem.of('beast', 45).find((f) => f.s !== 'dead' && /dragon|operative/.test(f.who) && m.now - f.t < 300) ?? m.mem.has('event', '', 'war', 0); if (beast?.k === 'event' ) return { l: 'red', why: 'they have declared war', f: beast }; if (beast) return { l: 'red', why: `there is a ${beast.what} aboard`, f: beast };
+  const beast = m.mem.of('beast', 45).find((f) => f.s !== 'dead' && /dragon|operative|cyborg/.test(f.who) && m.now - f.t < 300) ?? m.mem.has('event', '', 'war', 0); if (beast?.k === 'event' ) return { l: 'red', why: 'they have declared war', f: beast }; if (beast) return { l: 'red', why: `there is a ${beast.what} aboard`, f: beast };
   if (at.length >= 2 && dead.length || dead.length >= 3 && at.length) return { l: 'red', why: 'people are being killed', f: at[0] };
   if (c && /cracking|going/.test(c.s) && m.now - c.t < 240) return { l: 'yellow', why: 'the crystal is coming apart', f: c }; if (new Set(hole.map((f) => f.area)).size >= 2) return { l: 'yellow', why: 'the station is coming apart', f: hole[0] };
   if (hurt.length + dead.length >= 5) return { l: 'violet', why: 'medical has more than it can carry', f: hurt[0] ?? dead[0] }; if (at.length >= 2 || dead.length && m.trait('paranoia') > 40) return { l: 'blue', why: 'something is going on', f: at[0] ?? dead[0] };

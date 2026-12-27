@@ -100,3 +100,9 @@
 | Security carries spare magazines on the office table, and bots reload, share them and use the charger | They had never reloaded at all, and lost to half a dozen slimes |
 | The clone keeps the first one's orders as well as their face | SS14's paradox clone copies objectives |
 | A bot thief looks in lockers, then on tables, then in pockets | Least noticed first |
+| The mothership core is a machine the xenoborgs work together, not a player | SS14 gives it to a player who can hardly move; on a phone that is a bad evening |
+| A body goes straight into the core for one crystal | SS14 prints an empty shell and then moves the brain. Same price, fewer steps |
+| Their stealth unit regains its cloak at half the rate it spends it | SS14 ties it to a module battery this game does not have; the number is mine |
+| Bots know xenoborgs by their make, the way they know operatives by their suits | It is what a player would see |
+| Xenoborg bots hunt as a pack, start with what is nearest and fall back when outnumbered two to one | One at a time they were shut down within three minutes |
+| Guns and vessels that refill themselves in SS14 now do so here | The advanced laser, the captain's laser and the energy magnum had been left without it |

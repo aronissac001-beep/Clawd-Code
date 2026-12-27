@@ -7,6 +7,7 @@ import miscJson from '../content/generated/misc.json' with { type: 'json' };
 import rolesJson from '../content/generated/roles.json' with { type: 'json' };
 import visitJson from '../content/ours/visitors.json' with { type: 'json' };
 import raidJson from '../content/ours/raid.json' with { type: 'json' };
+import xenoJson from '../content/ours/xeno.json' with { type: 'json' };
 import uplinkJson from '../content/generated/uplink.json' with { type: 'json' };
 import kitchenJson from '../content/generated/kitchen.json' with { type: 'json' };
 import ourThings from '../content/ours/things.json' with { type: 'json' };
@@ -50,6 +51,7 @@ export interface Proto {
   /** A single-use pen. */ inject?: boolean;
   /** A refillable needle: doses it can give, seconds it takes, and more for every unit past five. */ needle?: { take: number[]; wait: number; per: number };
   /** Shows what is dissolved in things, a pill, and how fast a plate heats. */ reads?: boolean; pill?: boolean; heater?: number; flashproof?: boolean;
+  /** What it makes for itself, a second. */ refill?: { charge?: number; soln?: Record<string, number> };
   soln?: { max: number; has: Record<string, number> }; food?: { drink: boolean; bite: number; delay: number; keep: boolean; trash: string[] };
   slice?: { id: string; n: number }[]; cook?: string; seed?: string; oven?: { cap: number }; mop?: { pick: number; hold: number }; grind?: { juice?: Record<string, number> };
   /** Not to be carried about: how serious, and whose departments and jobs may. */
@@ -75,6 +77,9 @@ export const JOB: Record<string, JobDef> = Object.fromEntries(JOBS.map((j) => [j
 /** People who are not on the crew list. They dress for the part, and nothing that lists jobs ever names them. */
 for (const [id, j] of Object.entries(raidJson.jobs)) { const own = rolesJson[id as keyof typeof rolesJson] as unknown as Gear, all = rolesJson.Operative as unknown as Gear; JOB[id] = { id, name: j.name, desc: j.desc, department: '', head: false, weight: 0, access: [], supervisors: '', base: { equipment: { ...all.equipment, ...own.equipment }, back: ['BoxSurvivalSyndicate', ...own.back], hands: own.hands }, gear: [] }; }
 for (const [id, j] of Object.entries(visitJson.jobs as Record<string, { name: string; equipment: Record<string, string> }>)) JOB[id] = { id, name: j.name, desc: '', department: '', head: false, weight: 0, access: [], supervisors: '', base: { equipment: j.equipment, back: [], hands: [] }, gear: [] };
+for (const [id, j] of Object.entries(xenoJson.jobs)) JOB[id] = { id, name: j.name, desc: '', department: '', head: false, weight: 0, access: [], supervisors: '', base: { equipment: {}, back: [], hands: [] }, gear: [] };
+/** It has a panel of its own (sim/xeno.ts), not a lathe's. */
+delete PROTOS.MothershipCore.lathe; delete (PROTOS.MothershipCore as { takes?: unknown }).takes;
 export const TILES = miscJson.tiles as unknown as Record<string, TileDef>;
 export const SIZES = miscJson.sizes as unknown as Record<string, { weight: number; shape: number[][] }>;
 export const CHANNELS = miscJson.channels as unknown as Record<string, ChannelDef>;

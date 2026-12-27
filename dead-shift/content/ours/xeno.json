@@ -1,0 +1,46 @@
+{
+ "comment": "The hostile cyborgs and the ones that drift in from wrecks. Numbers from SS14's xenoborg rule, mothership core, extractor and derelict cyborg events; words are ours.",
+ "team": ["xenoborg_engi", "xenoborg_heavy", "xenoborg_scout", "xenoborg_stealth"],
+ "crystals": 10,
+ "steel": 60,
+ "shell": { "crystals": 1, "sec": 10 },
+ "extractor": { "steel": 10, "sec": 2, "draw": 240000, "keep": 0.25, "full": 900000 },
+ "heal": 30,
+ "gas": { "moles": 340.57, "temp": 373.15 },
+ "check": 15,
+ "callAt": 0.7,
+ "trip": 300,
+ "cloak": { "most": 360, "drain": 3.6, "gain": 1.8 },
+ "derelict": { "ordinary": 0.85, "ion": 3, "kinds": { "robot": 1, "engineer": 1, "janitor": 1, "medical": 1, "miner": 1 } },
+ "jobs": { "Xenoborg": { "name": "Xenoborg" }, "Derelict": { "name": "Derelict cyborg" }, "Assault": { "name": "Assault cyborg" } },
+ "laws": [
+  { "t": "Protect the mothership core." },
+  { "t": "Protect yourself." },
+  { "t": "Protect every other xenoborg." },
+  { "t": "Make more xenoborgs." },
+  { "t": "Bring bodies and materials to the core, so that it can." }
+ ],
+ "assaultLaws": [
+  { "t": "Obey whoever works for the Undersigned." },
+  { "t": "Kill everybody else." },
+  { "t": "Keep yourself running." },
+  { "t": "Never say who sent you." }
+ ],
+ "say": {
+  "orders": "You are a xenoborg. Launch from the helm, and drag the crew's dead back to the core: each becomes one more of you, for one crystal. If the core is destroyed, so are all of you.",
+  "assault": "You were built to fight for the Undersigned, and nobody ever told you to stop. The station ahead is full of the other side.",
+  "derelict": "You are a cyborg from a wreck, and years of radiation have written things into your laws. Follow them, all of them, and find a way inside.",
+  "core": "The signal that was driving the hostile cyborgs has stopped. Every one of them has shut down.",
+  "fallen": "All known hostile cyborgs have been shut down. Whatever builds them may still be running.",
+  "many": "Most of what still moves on the station is no longer crew. A shuttle is coming for whoever is left. It docks at the {where} in {min} minutes, and it cannot be sent back."
+ },
+ "end": {
+  "core": ["The core is scrap", "Without it the xenoborgs were only metal."],
+  "none": ["No xenoborg was left running", "The core is still out there, with nobody to feed it."],
+  "crew": ["The crew held", "There were never enough xenoborgs to matter."],
+  "minor": ["The crew came out ahead", "Some of them were made into something else first."],
+  "even": ["Nobody won this one", "The crew and the machines ended about even."],
+  "borgs": ["The xenoborgs came out ahead", "The crew was still there, but not for much longer."],
+  "major": ["The station belongs to the machines", "There were more xenoborgs than people when it ended."]
+ }
+}

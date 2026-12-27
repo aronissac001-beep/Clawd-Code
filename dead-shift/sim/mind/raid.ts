@@ -11,7 +11,8 @@ import type { Task } from './tasks.ts';
 import { theft } from './shift.ts';
 import { BLADE, battle, foes, issue } from './sides.ts';
 
-const CLEAR = 5, BOAT = 'raider', DISK = /^NukeDisk$/, LONG = /^Weapon(SubMachineGunC20r|ShotgunBulldog|RifleEstoc)$/;
+export const BOAT = 'raider';
+const CLEAR = 5, DISK = /^NukeDisk$/, LONG = /^Weapon(SubMachineGunC20r|ShotgunBulldog|RifleEstoc)$/;
 /** What one of them has worked out so far. Nothing here came from anywhere but their own eyes. */
 interface Plot { code: string; read: number; bought: boolean; clues: { x: number; y: number; a: number; d: number; t: number }[]; armed: number; spot: [number, number] | null; tried: Map<number, number>; declared: boolean; from: number; /** When the disk was last known to be in the bomb, or with one of them. */ slotted: number; carried: number }
 const PLOTS = new WeakMap<Mind, Plot>();
@@ -59,7 +60,7 @@ function* unpack(m: Mind, bag: number): Task {
   m.f = m.body.feel(); const h = m.f.hands.findIndex((q) => q?.id === bag); if (h >= 0) { m.body.act({ t: 'hand', i: h as 0 | 1 }); yield 2; m.body.act({ t: 'drop' }); yield 2; } return true;
 }
 /** A turn about the boat, to see what is behind them. */
-function* mill(m: Mind): Task {
+export function* mill(m: Mind): Task {
   for (let i = 0; i < 12; i++) { const x = Math.floor(m.f.x) + m.r.int(9) - 3.5, y = Math.floor(m.f.y) + m.r.int(7) - 2.5; if (dist(m, x, y) > 1.5 && m.placeOf(x, y) === BOAT && (yield* go(m, x, y, 0.8))) break; } m.look(); return true;
 }
 /** The paper with the code on it: read it, remember it, and put it down for the next one. */
@@ -74,7 +75,7 @@ function* aboardWait(m: Mind): Task {
   if (age < 45 || (age < 150 && m.here.filter((q) => friend(m, q)).length < (m.orders?.side?.mates.length ?? 0))) { yield* pause(m, 4); return true; }
   return yield* helm(m, 'away');
 }
-function* helm(m: Mind, when: string): Task {
+export function* helm(m: Mind, when: string): Task {
   m.look(); const c = m.mem.all(/^ComputerShuttleSyndie$/)[0]; if (!c) return yield* mill(m); if (!(yield* go(m, c.x, c.y, 1.4))) return false; m.body.act({ t: 'tap', id: c.id }); yield 14; const s = m.body.panel(); if (s?.kind !== 'helm') return false;
   if (s.at !== when || s.hold) { m.body.act({ t: 'close' }); yield* pause(m, s.hold ? 15 : 3); return true; } const ok = m.body.act({ t: 'set', id: c.id, do: 'go' }); m.body.act({ t: 'close' }); yield* pause(m, 5); return ok;
 }
@@ -127,7 +128,7 @@ export function spot(m: Mind): [number, number] | null {
     for (let j = -CLEAR; j <= CLEAR && ok; j++) for (let i = -CLEAR; i <= CLEAR; i++) if (Math.hypot(i, j) <= CLEAR) { const q = (y + j) * W + x + i; if (x + i < 0 || x + i >= W || y + j < 0 || y + j >= P.h || (!M.floor[q] && !wall(q))) { ok = false; break; } }
     if (ok && [1, -1, W, -W].every((o) => P.base[k + o] === 1)) { best = [x + 0.5, y + 0.5]; top = d; } } } return best;
 }
-function* drag(m: Mind, b: Known, x: number, y: number, r: number): Task {
+export function* drag(m: Mind, b: Known, x: number, y: number, r: number): Task {
   for (let i = 0; i < 14; i++) {
     m.look(); if (foes(m).length) return false; m.f = m.body.feel(); const t = m.mem.things.get(b.id); if (!t) return false; if (Math.hypot(t.x - x, t.y - y) < r) { if (m.f.pulling) { m.body.act({ t: 'verb', id: b.id, v: 'pull' }); yield 3; } return true; }
     if (m.f.pulling !== b.id) { if (!(yield* go(m, t.x, t.y, 1.3)) || !(yield* free(m))) return false; m.body.act({ t: 'verb', id: b.id, v: 'pull' }); yield 4; m.f = m.body.feel(); if (m.f.pulling !== b.id) return false; m.way.forget(Math.floor(t.y) * m.plan.w + Math.floor(t.x)); }

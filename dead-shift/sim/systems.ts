@@ -2,7 +2,7 @@
 import { giftTick } from './gifts.ts';
 import { beastTick, kindOf, speeds, swallowed } from './beasts.ts';
 import { musicTick } from './office.ts';
-import { flat, siliconTick } from './silicon.ts';
+import { CHASSIS, flat, hovers, siliconTick } from './silicon.ts';
 import { jolt } from './combat.ts';
 import { crush, electric, out, wireTick } from './wires.ts';
 import { cargoTick } from './cargo.ts';
@@ -40,6 +40,7 @@ export function step(w: World) {
   shotTick(w);
   if (w.tick % TICK_RATE === 1) powerTick(w);
   if (w.tick % TICK_RATE === 13) { alight(w); benchTick(w); }
+  if (w.tick % (TICK_RATE * 2) === 27) refill(w, 2);
   if (w.tick % 5 === 3) kitchenTick(w);
   if (w.tick % TICK_RATE === 17) { growTick(w); puddleTick(w); }
   if (w.tick % (TICK_RATE / 2) === 3) vineTick(w);
@@ -203,8 +204,8 @@ export function speedFactor(w: World, e: Ent): number {
   const b = e.body!;
   if (b.eye) return b.life.state || flat(e) ? 0 : 1.6;
   if (b.beast) { const k = kindOf(e)!; return isDown(w, e) || b.inside || (!k.flies && w.adrift(e.x, e.y)) ? 0 : (k.big ? 1 : tangle(w, e)) * ((b.slowUntil ?? 0) > w.tick ? 0.5 : 1) * speeds(w, e, k); }
-  if (isDown(w, e) || b.seat || b.inside || w.adrift(e.x, e.y)) return 0;
-  return tangle(w, e) * ((b.slowUntil ?? 0) > w.tick ? 0.5 : 1) * (b.pulling ? PULL_FACTOR : 1) * (b.chassis ? (flat(e) ? 0.25 : 1) : limp(w, e));
+  if (isDown(w, e) || b.seat || b.inside || (!hovers(e) && w.adrift(e.x, e.y))) return 0;
+  return tangle(w, e) * ((b.slowUntil ?? 0) > w.tick ? 0.5 : 1) * (b.pulling ? PULL_FACTOR : 1) * (b.chassis ? (flat(e) ? 0.25 : CHASSIS[b.chassis]?.speed ?? 1) : limp(w, e));
 }
 
 /** One movement step. Runs only on the authority; the client predicts with the same `slide`. */
@@ -280,7 +281,7 @@ export function stand(w: World, e: Ent) { e.body!.seat = 0; e.body!.standAt = 0;
 function bodyTick(w: World, e: Ent) {
   const b = e.body!;
   live(w, e); carryOn(w, e);
-  if (!b.inside && !b.pulling && !e.pulledBy && !(b.beast && kindOf(e)!.flies) && w.adrift(e.x, e.y)) { // no footing and nothing to hold: you keep going
+  if (!b.inside && !b.pulling && !e.pulledBy && !(b.beast && kindOf(e)!.flies) && !hovers(e) && w.adrift(e.x, e.y)) { // no footing and nothing to hold: you keep going
     const m = { x: e.x, y: e.y }; if (slide(m, b.driftX, b.driftY, w.blocked)) { b.driftX *= -0.4; b.driftY *= -0.4; } w.moveTo(e, m.x, m.y);
   }
   if (b.slideUntil > w.tick) {
@@ -340,4 +341,10 @@ function struggle(w: World, e: Ent) {
   if (!b.resistAt) { b.resistAt = w.ticks(RESIST_SECONDS); w.tell(e.id, `It is locked. Forcing it open will take about ${RESIST_SECONDS / 60} minutes. Shouting may be quicker.`, 'warn'); }
   if (w.tick % (TICK_RATE * 2) === 0) w.sound('locker_bang', l.x, l.y, 0.8, 12);
   if (w.tick >= b.resistAt) { l.locker!.locked = false; openLocker(w, l); }
+}
+
+/** Guns with their own little reactor, and the few vessels that fill themselves. */
+function refill(w: World, sec: number) {
+  for (const e of w.ents.values()) { const f = e.def.refill; if (!f) continue; if (f.charge && e.def.battery && e.charge != null) e.charge = Math.min(e.def.battery.max, e.charge + f.charge * sec);
+    if (f.soln && e.def.soln && e.soln) for (const [k, n] of Object.entries(f.soln)) { let have = 0; for (const q of Object.values(e.soln)) have += q; const more = Math.min(n * sec, e.def.soln.max - have); if (more > 0) e.soln[k] = (e.soln[k] ?? 0) + more; } }
 }

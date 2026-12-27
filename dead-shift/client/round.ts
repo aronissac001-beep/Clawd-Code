@@ -20,6 +20,7 @@ export const SIDES: Record<string, { call: string; you: string; tag: string }> =
   headrev: { call: 'The revolution starts with you', you: 'You lead the revolution.', tag: 'Led the revolution' }, rev: { call: 'You see it now', you: 'You are with the revolution.', tag: 'Won over' },
 };
 SIDES.raider = { call: 'You work for the Undersigned', you: 'You are an operative.', tag: 'Came for the disk' };
+SIDES.xeno = { call: 'You are something else now', you: 'You are a xenoborg.', tag: 'Served the core' }; SIDES.stray = { call: 'You were made for war', you: 'You are an assault cyborg.', tag: 'Came out of a wreck' };
 SIDES.beast = { call: 'Something else entirely', you: 'You are not crew any more.', tag: '' };
 const mmss = (s: number) => `${Math.floor(Math.max(0, s) / 60)}:${String(Math.floor(Math.max(0, s)) % 60).padStart(2, '0')}`;
 interface Ware { id: string; item: string; name: string; desc: string; cost: number; cat: string }

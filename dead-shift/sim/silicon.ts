@@ -15,7 +15,7 @@ import { volume } from './food.ts';
 import type { Rng } from './rng.ts';
 
 export interface Law { t: string; k?: string; v?: string; /** Written by a storm or an emag. */ ion?: boolean }
-type Kind = { name: string; does: string; as: string; radio?: string; kit: string[] };
+type Kind = { name: string; does: string; as: string; radio?: string; kit: string[]; /** Built by somebody else, and for what: never on offer aboard. How much it takes, when it complains, how fast it goes, whether it needs a floor. */ foe?: string; crit?: number; dead?: number; buzz?: number; speed?: number; flies?: number };
 export const SETS = data.sets as Record<string, { name: string; board: string; laws: Law[] }>;
 export const CHASSIS = data.chassis as Record<string, Kind>;
 export const CELL = PROTOS.PowerCellMedium.battery!.max;
@@ -24,6 +24,11 @@ const DRAW = 0.6, CHARGE = 30, CORE_DRAW = CELL / 300; // SS14 watts for a cybor
 export const isAi = (e: Ent) => e.body?.chassis === 'ai';
 export const isBorg = (e: Ent) => !!e.body?.chassis && e.body.chassis !== 'ai';
 /** What a machine can be hurt by, and how much of it before it is scrap (SS14: 100 stops it, 300 finishes it). */
+/** How much stops this machine, and how much finishes it. */
+export const limits = (e: Ent): [number, number] => { const c = CHASSIS[e.body!.chassis!]; return [c?.crit ?? 100, c?.dead ?? SCRAP]; };
+/** What a machine from elsewhere can open: only the ship that brought it. */
+export const STRANGE = ['NuclearOperative', 'SyndicateAgent'];
+export const hovers = (e: Ent) => !!CHASSIS[e.body?.chassis ?? '']?.flies;
 export const METAL = new Set(['Blunt', 'Slash', 'Piercing', 'Heat', 'Shock']);
 export const SCRAP = 300;
 
@@ -65,8 +70,8 @@ export function hack(w: World, a: Ent, t: Ent): boolean {
 // ---- cyborgs -------------------------------------------------------------------------------------------
 export function wake(w: World, e: Ent) { const b = e.body!; b.chassis = b.job === 'StationAi' ? 'ai' : 'robot'; b.power = CELL; b.life.dmg = {}; if (b.chassis === 'ai') b.eye = { x: e.x, y: e.y }; else { b.fresh = true; dress(w, e, 'robot'); } }
 /** Chooses what kind of cyborg this is, once, and hands it the tools that come with it. */
-export function choose(w: World, e: Ent, kind: string): boolean {
-  const b = e.body!; if (!b.fresh || !CHASSIS[kind] || !isBorg(e)) return false; b.fresh = false; b.chassis = kind; const bag = w.get(b.slots.back); if (bag) { for (const h of b.hands) { const it = w.get(h); if (it?.fixed) w.remove(it); } w.remove(bag); } dress(w, e, kind); w.sound('machine_done', e.x, e.y, 0.6, 8); w.log(e.id, `became a ${CHASSIS[kind].name} cyborg`); return true;
+export function choose(w: World, e: Ent, kind: string, any = false): boolean {
+  const b = e.body!; if (!b.fresh || !CHASSIS[kind] || !isBorg(e) || (!any && CHASSIS[kind].foe)) return false; b.fresh = false; b.chassis = kind; const bag = w.get(b.slots.back); if (bag) { for (const h of b.hands) { const it = w.get(h); if (it?.fixed) w.remove(it); } w.remove(bag); } dress(w, e, kind); w.sound('machine_done', e.x, e.y, 0.6, 8); w.log(e.id, `became a ${CHASSIS[kind].name} cyborg`); return true;
 }
 function dress(w: World, e: Ent, kind: string) { const bag = w.create('ClothingBackpackDuffel', e.x, e.y); bag.fixed = e.id; bag.label = 'built in'; w.put(bag, e, 'back'); restock(w, e); void kind; e.body!.invVer++; e.body!.lookVer++; }
 /** Puts back whatever has been used up or worn out. */
@@ -84,9 +89,9 @@ export function retract(w: World, it: Ent): boolean {
 }
 /** A welder closes dents and cable replaces burnt wiring: ten points a second. Nobody can do their own back. */
 export function mend(w: World, a: Ent, t: Ent, it: Ent): boolean | null {
-  const l = t.body!.life, weld = it.def.tool?.includes('Welding'), wire = /^Cable/.test(it.p); if (!weld && !wire) return it.def.heal || it.def.defib || it.def.scanner === 'health' ? (w.tell(a.id, 'There is nobody in there to treat. A welder mends dents, cable mends burns.'), false) : null;
+  const l = t.body!.life, stop = limits(t)[0], weld = it.def.tool?.includes('Welding'), wire = /^Cable/.test(it.p); if (!weld && !wire) return it.def.heal || it.def.defib || it.def.scanner === 'health' ? (w.tell(a.id, 'There is nobody in there to treat. A welder mends dents, cable mends burns.'), false) : null;
   const what = weld ? ['Blunt', 'Slash', 'Piercing'] : ['Heat', 'Shock'], bad = what.filter((k) => (l.dmg[k] ?? 0) > 0); if (a === t) { w.tell(a.id, 'You cannot reach your own back.'); return false; } if (!bad.length) { w.tell(a.id, weld ? 'There are no dents to close.' : 'The wiring is sound.'); return false; } if (weld && !it.on) { w.tell(a.id, 'Light the welder first.'); return false; }
-  return begin(w, a, `Mending ${t.body!.name}`, 1, () => { let left = 10; const d: Record<string, number> = {}; for (const k of bad) { const n = Math.min(left, l.dmg[k]); d[k] = -n; left -= n; } if (wire && !take(w, a, it, 1)) return; heal(w, t, d); w.sound(weld ? 'weld' : 'rustle', t.x, t.y, 0.5, 8); if (l.state === 2 && wounds(t) < 100 && revive(w, t)) { w.happenings.push({ k: 'emote', who: t.id, name: t.body!.name, text: 'clicks, whirs and stands up.', x: t.x, y: t.y }); w.log(a.id, `got ${t.body!.name} running again`); } }, t.id);
+  return begin(w, a, `Mending ${t.body!.name}`, 1, () => { let left = 10; const d: Record<string, number> = {}; for (const k of bad) { const n = Math.min(left, l.dmg[k]); d[k] = -n; left -= n; } if (wire && !take(w, a, it, 1)) return; heal(w, t, d); w.sound(weld ? 'weld' : 'rustle', t.x, t.y, 0.5, 8); if (l.state === 2 && wounds(t) < stop && revive(w, t)) { w.happenings.push({ k: 'emote', who: t.id, name: t.body!.name, text: 'clicks, whirs and stands up.', x: t.x, y: t.y }); w.log(a.id, `got ${t.body!.name} running again`); } }, t.id);
 }
 export const flat = (e: Ent) => !!e.body?.chassis && (e.body.power ?? 0) <= 0;
 
@@ -97,7 +102,7 @@ export function siliconTick(w: World) {
     const b = e.body!, was = b.power ?? 0; if (b.life.state === 2) continue;
     if (b.chassis === 'ai') { const k = w.at(Math.floor(e.x), Math.floor(e.y)), a = w.map.area[k]; pads ??= pad(w); const on = [...w.machines].some((i) => { const q = w.get(i)!; return /light|^Computer|Server/i.test(q.p) && q.powered && w.map.area[w.at(Math.floor(q.x), Math.floor(q.y))] === a; }); b.power = Math.max(0, Math.min(CELL, was + (on ? CHARGE : -CORE_DRAW))); if (was > 0 && !b.power) w.tell(e.id, 'The core has run out of power. You cannot see or act until it is back.', 'warn'); else if (was >= CELL && b.power < CELL) w.tell(e.id, 'The core has lost power. The reserve lasts five minutes.', 'warn'); }
     else { pads ??= pad(w); const on = pads.some((p) => Math.hypot(p.x - e.x, p.y - e.y) < 1.4); if (on && was < CELL) w.sound('hum', e.x, e.y, 0.2, 5); b.power = Math.max(0, Math.min(CELL, was + (on ? CHARGE : -DRAW))); if (on) restock(w, e); if (was > 72 && b.power <= 72) w.tell(e.id, 'Battery at a tenth. Find a recharging station: robotics has them.', 'warn'); if (was > 0 && !b.power) { w.tell(e.id, 'Your battery is flat. Tools are off, and you can barely move.', 'warn'); w.log(e.id, 'ran flat'); } }
-    const al = b.life.alerts, set = (k: string, on: boolean) => { const i = al.indexOf(k); if (on && i < 0) al.push(k); else if (!on && i >= 0) al.splice(i, 1); }; if ((was > 0) !== (b.power! > 0)) b.lookVer++; set('flat', b.power <= 0); set('low', b.power > 0 && b.power < CELL * 0.2);
+    const al = b.life.alerts, set = (k: string, on: boolean) => { const i = al.indexOf(k); if (on && i < 0) al.push(k); else if (!on && i >= 0) al.splice(i, 1); }; if ((was > 0) !== (b.power! > 0)) b.lookVer++; const buzz = CHASSIS[b.chassis!]?.buzz; if (buzz && !b.life.state && wounds(e) >= buzz && w.tick % (TICK_RATE * 3) < TICK_RATE) w.sound('buzzer', e.x, e.y, 0.5, 9); set('flat', b.power <= 0); set('low', b.power > 0 && b.power < CELL * 0.2);
   }
 }
 const pad = (w: World) => [...w.machines].map((i) => w.get(i)!).filter((e) => /^BorgCharger$/.test(e.p) && e.powered !== false && !e.broken);

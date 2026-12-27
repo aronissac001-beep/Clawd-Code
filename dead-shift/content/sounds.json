@@ -454,5 +454,35 @@
  "armblade": [
   "Effects/Changeling/armblade1.ogg",
   "Effects/Changeling/armblade2.ogg"
- ]
+ ],
+ "spark": [
+  "own:spark"
+],
+ "machine_done": [
+  "own:up"
+],
+ "machine_start": [
+  "own:charge"
+],
+ "hum": [
+  "own:hum"
+],
+ "scream": [
+  "own:groan2"
+],
+ "snip": [
+  "own:snip"
+],
+ "pulse": [
+  "own:charge"
+],
+ "weld": [
+  "own:weld"
+],
+ "clunk": [
+  "own:clunk"
+],
+ "buzzer": [
+  "Machines/warning_buzzer_xenoborg.ogg"
+]
 }

@@ -14,8 +14,10 @@ import type { Eid, Ent, Look, World } from './world.ts';
 const B = data.bomb, W = data.war;
 const fill = (s: string, v: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k) => String(v[k] ?? ''));
 export interface Nuke { code: string; ok: boolean; armed: boolean; left: number; cool: number; fixed: boolean; wait: number }
+/** A boat that ties up: where it is, when that changes, and until when it is held back. */
+export interface Craft { boat: 'away' | 'going' | 'docked' | 'leaving'; due: number; hold: number }
 /** `boat` is where theirs is. `end` is how it finished, once that is settled. */
-export interface Raid { lone: boolean; boat: 'away' | 'going' | 'docked' | 'leaving'; due: number; war: number; hold: number; noShuttle: number; blast: { x: number; y: number; n: number; how: 'boom' | 'own' | 'space' } | null; end: '' | 'boom' | 'own' | 'space' | 'armed'; beaten: boolean }
+export interface Raid extends Craft { lone: boolean; war: number; noShuttle: number; blast: { x: number; y: number; n: number; how: 'boom' | 'own' | 'space' } | null; end: '' | 'boom' | 'own' | 'space' | 'armed'; beaten: boolean }
 
 const bombs = (w: World) => [...w.nukes].map((i) => w.get(i)!).filter(Boolean);
 export const diskOf = (w: World): Ent | undefined => { const e = w.get(w.disk); if (e) return e; for (const q of w.ents.values()) if (q.p === 'NukeDisk') { w.disk = q.id; return q; } return undefined; };
@@ -31,7 +33,7 @@ export const operatives = (r: Round) => [...r.teams.values()].filter((t) => t.k 
 // ---- who they are ------------------------------------------------------------------------------
 /** Brings the team, or one person on their own. False when the station has nowhere for their boat to go. */
 export function muster(r: Round, lone = false): boolean {
-  const w = r.w, m = w.map.raid; if (!m || r.raid) return false; const g = r.rng, n = w.crew().filter((e) => e.body!.life.state !== IS_DEAD).length;
+  const w = r.w, m = w.map.raid; if (!m || r.raid || r.hive) return false; const g = r.rng, n = w.crew().filter((e) => e.body!.life.state !== IS_DEAD).length;
   const jobs = lone ? ['Operative'] : ['OperativeLeader', 'OperativeMedic', ...Array(Math.max(1, Math.min(data.most, Math.floor(n / data.each)))).fill('Operative')], picks = lone ? [] : r.choose(jobs.length, 'nukeops');
   r.raid = { lone, boat: 'away', due: 0, war: 0, hold: 0, noShuttle: 0, blast: null, end: '', beaten: false };
   const own = bombs(w).find((e) => onBoat(w, e)), theirs = bombs(w).find((e) => !onBoat(w, e)), use = lone && theirs ? theirs : own; if (use === theirs && own) w.remove(own);
@@ -49,19 +51,19 @@ export const orders = (r: Round) => { const s = data.say; if (!r.raid?.lone) ret
 
 // ---- the boat ----------------------------------------------------------------------------------
 const doors = (w: World) => { const m = w.map.raid!, at = (k: number) => w.doorAt(k % w.w, Math.floor(k / w.w)); return [at(m.gate), at(m.ship + (w.raidIn ? m.off : 0))]; };
-function bolt(w: World, how: 'open' | 'shut') { for (const d of doors(w)) if (d) { if (how === 'shut') for (const e of w.doorway(d)) if (e.body || e.def.item) { const m = w.map.raid!, inn = d === doors(w)[0] ? m.in : m.ship + (w.raidIn ? m.off : 0) + [w.w, -w.w, 1, -1][m.d]; w.moveTo(e, (inn % w.w) + 0.5, Math.floor(inn / w.w) + 0.5); } d.bolt = how; d.welded = false; d.door!.state = how === 'open' ? DOOR.open : DOOR.closed; d.door!.until = 0; w.refreshSolid(d); w.touch(d); } }
-function boat(r: Round) {
-  const q = r.raid!, w = r.w, m = w.map.raid!; if (!q.due || r.now < q.due) return; q.due = 0; const x = (m.ship + m.off) % w.w, y = Math.floor((m.ship + m.off) / w.w);
-  if (q.boat === 'going') { haul(w, true, m); q.boat = 'docked'; bolt(w, 'open'); w.sound('ftl_end', x, y, 0.8, 14); r.moment('Their boat tied up at the ' + m.at + '.', true); }
-  else if (q.boat === 'leaving') { bolt(w, 'shut'); haul(w, false, m); q.boat = 'away'; w.sound('ftl_start', x, y, 0.8, 14); r.moment('The Undersigned cast off.'); }
+export function bolt(w: World, how: 'open' | 'shut') { for (const d of doors(w)) if (d) { if (how === 'shut') for (const e of w.doorway(d)) if (e.body || e.def.item) { const m = w.map.raid!, inn = d === doors(w)[0] ? m.in : m.ship + (w.raidIn ? m.off : 0) + [w.w, -w.w, 1, -1][m.d]; w.moveTo(e, (inn % w.w) + 0.5, Math.floor(inn / w.w) + 0.5); } d.bolt = how; d.welded = false; d.door!.state = how === 'open' ? DOOR.open : DOOR.closed; d.door!.until = 0; w.refreshSolid(d); w.touch(d); } }
+export function sail(r: Round, q: Craft, say = ['Their boat tied up at the ', 'The Undersigned cast off.']) {
+  const w = r.w, m = w.map.raid!; if (!q.due || r.now < q.due) return; q.due = 0; const x = (m.ship + m.off) % w.w, y = Math.floor((m.ship + m.off) / w.w);
+  if (q.boat === 'going') { haul(w, true, m); q.boat = 'docked'; bolt(w, 'open'); w.sound('ftl_end', x, y, 0.8, 14); r.moment(say[0] + m.at + '.', true); }
+  else if (q.boat === 'leaving') { bolt(w, 'shut'); haul(w, false, m); q.boat = 'away'; w.sound('ftl_start', x, y, 0.8, 14); r.moment(say[1]); }
 }
 export function helmPanel(w: World, e: Ent): object | null {
-  if (e.p !== 'ComputerShuttleSyndie') return null; const r = w.round, q = r?.raid; if (!r || !q) return { kind: 'helm', at: 'away', left: 0, hold: 0 };
-  return { kind: 'helm', at: q.boat, left: q.due ? Math.max(0, Math.ceil(q.due - r.now)) : 0, hold: Math.max(0, Math.ceil(q.hold - r.now)), to: w.map.raid?.at ?? '' };
+  if (e.p !== 'ComputerShuttleSyndie') return null; const r = w.round, q = r?.raid ?? r?.hive; if (!r || !q) return { kind: 'helm', at: 'away', left: 0, hold: 0 };
+  return { kind: 'helm', at: q.boat, left: q.due ? Math.max(0, Math.ceil(q.due - r.now)) : 0, hold: Math.max(0, Math.ceil(q.hold - r.now)), to: w.map.raid?.at ?? '', ...(r.hive && { hive: 1 }) };
 }
 export function helmRun(w: World, a: Ent, t: Ent, what: string): boolean | null {
-  if (t.p !== 'ComputerShuttleSyndie' || what !== 'go') return null; const r = w.round, q = r?.raid, no = (s: string) => { w.tell(a.id, s, 'warn'); w.sound('deny', t.x, t.y, 0.4); return false; }; if (!r || !q) return false;
-  if (r.teams.get(a.id)?.k !== 'raider') return no('It asks for a password.'); if (q.due) return no('Already under way.'); if (q.hold > r.now) return no(`You gave them your word. ${Math.ceil((q.hold - r.now) / 60)} more minutes.`);
+  if (t.p !== 'ComputerShuttleSyndie' || what !== 'go') return null; const r = w.round, q = r?.raid ?? r?.hive, no = (s: string) => { w.tell(a.id, s, 'warn'); w.sound('deny', t.x, t.y, 0.4); return false; }; if (!r || !q) return false;
+  if (r.teams.get(a.id)?.k !== (r.hive ? 'xeno' : 'raider')) return no('It asks for a password.'); if (q.due) return no('Already under way.'); if (q.hold > r.now) return no(`You gave them your word. ${Math.ceil((q.hold - r.now) / 60)} more minutes.`);
   if (q.boat === 'docked' || q.boat === 'away') { q.boat = q.boat === 'away' ? 'going' : 'leaving'; q.due = r.now + (q.boat === 'going' ? data.travel : 10); w.sound('ftl_start', t.x, t.y, 0.8, 10); w.log(a.id, q.boat === 'going' ? 'launched the boat' : 'cast off'); w.touch(t); return true; } return false;
 }
 
@@ -109,7 +111,7 @@ function disarm(w: World, t: Ent, a: Ent) {
 export function raidTick(r: Round) {
   const w = r.w, q = r.raid;
   for (const e of bombs(w)) { const n = e.nuke!; if (!n.armed) continue; n.left--; w.touch(e); if (n.left <= B.alarm) w.sound('nuke_alarm', e.x, e.y, 1, 40); else w.sound('beep', e.x, e.y, 0.5, 10); if (n.left <= 0) { n.armed = false; go(r, e); } }
-  if (q?.blast) return wave(r); if (!q) return; if (q.due) boat(r);
+  if (q?.blast) return wave(r); if (!q) return; if (q.due) sail(r, q);
   if (!q.beaten && !operatives(r).some((t) => alive(w, t.id)) && !bombs(w).some((e) => e.nuke!.armed)) {
     q.beaten = true; r.moment('The last of the operatives fell.', true);
     if (!q.lone) { q.noShuttle = 0; r.call('', '', { trip: data.trip, say: data.say.over, note: 'With the operatives dead, Head Office sent a shuttle.' }); }

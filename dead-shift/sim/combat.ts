@@ -1,4 +1,5 @@
 // Fighting: swings, shots and what they hit. SS14 rules; bots and players use the same calls.
+import { coreLost } from './xeno.ts';
 import { hammered, uncover } from './gifts.ts';
 import { kindOf, stung } from './beasts.ts';
 import { Z, bitten, undead } from './zombie.ts';
@@ -175,7 +176,7 @@ function wreck(w: World, e: Ent, by?: Ent) {
   for (const id of w.bodies) if (w.get(id)!.body!.inside === e.id) w.get(id)!.body!.inside = 0;
   for (const id of [...(e.items ?? [])]) { const c = w.get(id); if (c) w.toFloor(c, ...scatter(w, x, y)); }
   if (e.pulledBy) { const p = w.get(e.pulledBy); if (p) p.body!.pulling = 0; }
-  const k = at(e, w), door = !!e.door; w.remove(e); if (door) w.gas.setOpen(k, !w.wallAt(k % w.w, Math.floor(k / w.w)));
+  const k = at(e, w), door = !!e.door; w.remove(e); coreLost(w, e, by); if (door) w.gas.setOpen(k, !w.wallAt(k % w.w, Math.floor(k / w.w)));
   for (const s of e.def.hp?.drops ?? []) drop(w, s.id, s.min + w.rng.int(s.max - s.min + 1), x, y);
 }
 

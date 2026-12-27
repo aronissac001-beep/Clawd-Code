@@ -4454,7 +4454,10 @@
    "SheetRGlassRaw",
    "SheetPGlass1",
    "SheetRPGlass1"
-  ]
+  ],
+  "XenoborgMachines": [],
+  "EmptyXenoborgs": [],
+  "XenoborgUpgradeModules": []
  },
  "techs": [
   {
@@ -5369,6 +5372,11 @@
    "sheet": "MaterialDiamond1",
    "color": "#80ffff"
   },
+  "XenoborgCrystal": {
+   "name": "XenoborgCrystal",
+   "sheet": "MaterialXenoborgCrystal1",
+   "color": "#3d94ff"
+  },
   "Steel": {
    "name": "Steel",
    "sheet": "SheetSteel1"
@@ -5547,6 +5555,25 @@
   "ShuttleGunDusterCircuitboard",
   "ShuttleGunFriendshipCircuitboard",
   "ShuttleGunPerforatorCircuitboard",
-  "ShuttleGunSvalinnMachineGunCircuitboard"
+  "ShuttleGunSvalinnMachineGunCircuitboard",
+  "XenoborgExtractorRecipe",
+  "XenoborgEngiRecipe",
+  "XenoborgHeavyRecipe",
+  "XenoborgScoutRecipe",
+  "XenoborgStealthRecipe",
+  "XenoborgModuleDoorControlRecipe",
+  "XenoborgModuleDeflectorFieldRecipe",
+  "XenoborgModuleZapRecipe",
+  "XenoborgModuleOilGunRecipe",
+  "XenoborgModuleNaniteGunRecipe",
+  "XenoborgModuleHeavyLaserRecipe",
+  "XenoborgModuleGuidedMissileLauncherRecipe",
+  "XenoborgModuleRocketRecipe",
+  "XenoborgModuleBurstFireLaserRecipe",
+  "XenoborgModuleHeavyRadioactiveRecipe",
+  "XenoborgModuleEnergySwordRecipe",
+  "XenoborgModuleJumpRecipe",
+  "XenoborgModuleBioKinfeRecipe",
+  "XenoborgModuleSuperCloakDeviceRecipe"
  ]
 }

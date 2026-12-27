@@ -4,7 +4,7 @@ import visitors from '../content/ours/visitors.json' with { type: 'json' };
 import { uncover } from './gifts.ts';
 import { wisp } from './revenant.ts';
 import { called, felled, kindOf, noise, riled } from './beasts.ts';
-import { METAL, SCRAP } from './silicon.ts';
+import { METAL, hovers, limits } from './silicon.ts';
 import { KITCHEN, MODS } from './content.ts';
 import { Z, shamble, sicken } from './zombie.ts';
 import type { Hurt } from './content.ts';
@@ -84,8 +84,8 @@ export function tire(w: World, e: Ent, n: number) {
 function judge(w: World, e: Ent) {
   const l = e.body!.life, n = wounds(e);
   if (l.state === IS_DEAD) return;
-  const k = kindOf(e); if (n >= (k ? k.dead : e.body!.chassis ? SCRAP : DEAD)) return die(w, e);
-  const now = n >= (k ? k.crit : CRIT) ? IN_CRIT : ALIVE;
+  const k = kindOf(e); if (n >= (k ? k.dead : e.body!.chassis ? limits(e)[1] : DEAD)) return die(w, e);
+  const now = n >= (k ? k.crit : e.body!.chassis ? limits(e)[0] : CRIT) ? IN_CRIT : ALIVE;
   if (now === l.state) return;
   l.state = now;
   if (now) { w.fall(e, 0.1); w.sound('thud', e.x, e.y, 0.7); w.happenings.push({ k: 'emote', who: e.id, name: w.nameOf(e), text: 'collapses.', x: e.x, y: e.y }); w.log(e.id, 'fell into a critical state'); }
@@ -101,7 +101,7 @@ export function die(w: World, e: Ent) {
   w.log(e.id, `died (${Object.entries(l.dmg).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([k, v]) => `${k} ${Math.round(v)}`).join(', ')}${l.by ? `; last hurt by ${l.by}` : ''})`);
 }
 export function revive(w: World, e: Ent): boolean {
-  const l = e.body!.life; if (l.state !== IS_DEAD || e.body!.ash || e.body!.beast || wounds(e) >= (e.body!.chassis ? CRIT : DEAD)) return false;
+  const l = e.body!.life; if (l.state !== IS_DEAD || e.body!.ash || e.body!.beast || wounds(e) >= (e.body!.chassis ? limits(e)[0] : DEAD)) return false;
   l.state = wounds(e) >= CRIT ? IN_CRIT : ALIVE; l.breath = 5; l.burning = false; l.fire = 0; l.bleed = Math.min(l.bleed, 2); e.body!.lookVer++; w.log(e.id, 'was brought back'); return true;
 }
 
@@ -231,7 +231,7 @@ export function live(w: World, e: Ent) {
     pressure(w, e, p); warmth(w, e, k); flames(w, e, k);
     if (l.state === ALIVE && w.tick - l.hurtAt > 5 * TICK_RATE && wounds(e) > 0) heal(w, e, { Blunt: -0.05, Slash: -0.05, Piercing: -0.05, Heat: -0.07, Cold: -0.07, Shock: -0.07 });
     digest(w, e, l, (a, on) => flag(l, a, on));
-    flag(l, 'fire', l.burning); flag(l, 'breath', l.choking); flag(l, 'bleed', l.bleed > 0.5); flag(l, 'blood', l.blood < BLOOD * 0.9); flag(l, 'nogravity', w.adrift(e.x, e.y)); flag(l, 'internals', l.internals);
+    flag(l, 'fire', l.burning); flag(l, 'breath', l.choking); flag(l, 'bleed', l.bleed > 0.5); flag(l, 'blood', l.blood < BLOOD * 0.9); flag(l, 'nogravity', !hovers(e) && w.adrift(e.x, e.y)); flag(l, 'internals', l.internals);
   }
   if (b.bones) { l.bleed = 0; l.food = Math.max(l.food, 60); l.water = Math.max(l.water, 60); return; } if (t % (2 * TICK_RATE) === 0) breathe(w, e);
   if (t % (3 * TICK_RATE) === 0) {

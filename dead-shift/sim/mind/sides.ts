@@ -14,13 +14,17 @@ const BOSS = /^(Captain|HeadOfPersonnel|HeadOfSecurity|ChiefEngineer|ChiefMedica
 const near = (m: Mind, p: { x: number; y: number }) => Math.hypot(p.x - m.f.x, p.y - m.f.y);
 /** One of theirs, on whichever side that is. */
 export const mate = (m: Mind, who: string) => !!m.orders?.side?.mates.includes(who);
-export const BLADE = /^(EnergySword|EnergyDagger|FireAxe|CombatKnife|Machete|KitchenKnife|Butch|Spear|BaseBallBat|Crowbar|Toolbox|Welder|Wrench|FireExtinguisher|Stunbaton)/;
+export const BLADE = /^(EnergySword|EnergyDagger|FireAxe|CombatKnife|Kukri|Machete|KitchenKnife|Butch|Spear|BaseBallBat|Crowbar|Toolbox|Welder|Wrench|FireExtinguisher|Stunbaton)/;
 const GUN = (i: { p: string }) => !!PROTOS[i.p]?.gun && !/CHIMP|Taser/.test(i.p);
 /** What it takes to stop something the size of a shuttle, and the things that take it. */
 const LETHAL = /^Weapon(Rifle|Shotgun|LaserCarbine|LaserGun|Pistol|Revolver|SubMachine|Sniper|AdvancedLaser)/;
-export const BIG = /^(dragon|ratKing|bear|operative)$/;
+export const BIG = /^(dragon|ratKing|bear|operative|cyborg)$/;
 /** The blood-red suits everybody has heard about. */
 export const redSuit = (p: { wears: string[] }) => p.wears.some((q) => /Hardsuit(Syndie|Juggernaut|Cybersun)|HardsuitSyndieElite/.test(q));
+/** Whether somebody plainly came to do the crew harm, going by how they look: an operative's suit, or a make of machine nobody aboard uses. */
+export const hostile = (m: { body: { kind: string }; orders: Mind['orders'] }, p: { wears: string[]; alien?: string }): '' | 'operative' | 'cyborg' => (/^(xenoborg_|synd_sec)/.test(m.body.kind) || m.orders?.side?.k === 'raider' ? '' : p.alien ? 'cyborg' : redSuit(p) ? 'operative' : '');
+/** Everybody who is not one of them is the job. */
+const alien = (m: Mind) => /^(xenoborg_|synd_sec)/.test(m.body.kind);
 const raider = (m: Mind) => m.orders?.side?.k === 'raider';
 const heavy = (m: Mind) => has(m, LETHAL, LOADED) || (has(m, LETHAL, GUN) && !!spare(m));
 const LOADED = (i: { p: string; v: number }) => GUN(i) && i.v > 0;
@@ -100,11 +104,11 @@ function* hunt(m: Mind): Task {
 }
 
 // ---- everybody else -------------------------------------------------------------------------
-interface Foe { id: number; name: string; what?: string; x: number; y: number; out: boolean; dead: boolean; tough?: number; kind?: string }
+interface Foe { id: number; name: string; what?: string; x: number; y: number; out: boolean; down?: boolean; dead: boolean; tough?: number; kind?: string }
 /** Not large, but they come in numbers and a stick is slow work. */
 const PACK = /^(slime|spider)/i;
 /** Whatever is here and means them harm: the walking dead, and beasts, nearest first. */
-export const foes = (m: Mind): Foe[] => [...m.here.filter((p) => !p.dead && (p.zombie || (raider(m) ? !p.out && !p.cuffed && !mate(m, p.name) && !redSuit(p) && (near(m, p) < 4.5 || p.name === m.f.foe || GUARDED.test(p.job) || p.holds.some((h) => !!PROTOS[h]?.gun)) : !p.out && !p.cuffed && !mate(m, p.name) && redSuit(p)))).map((p) => (p.zombie || raider(m) ? p : { ...p, tough: 200, what: 'operative', kind: 'operative' })) as Foe[], ...m.beasts.filter((b) => b.wild && !b.dead)].sort((a, b) => near(m, a) - near(m, b));
+export const foes = (m: Mind): Foe[] => [...m.here.filter((p) => !p.dead && (p.zombie || (alien(m) ? !p.alien && !redSuit(p) && (!p.metal || p.name === m.f.foe) && !mate(m, p.name) : raider(m) ? !p.out && !p.cuffed && !mate(m, p.name) && !redSuit(p) && (near(m, p) < 4.5 || p.name === m.f.foe || GUARDED.test(p.job) || p.holds.some((h) => !!PROTOS[h]?.gun)) : !p.out && !p.cuffed && !mate(m, p.name) && !!hostile(m, p)))).map((p) => { const h = hostile(m, p); return p.zombie || !h ? p : { ...p, tough: 200, what: h === 'cyborg' ? 'hostile cyborg' : h, kind: h }; }) as Foe[], ...m.beasts.filter((b) => b.wild && !b.dead)].sort((a, b) => near(m, a) - near(m, b));
 /** A tear in space aboard: somebody has to go and break it while it can still be broken. */
 function tear(m: Mind, add: Offer, guard: boolean) {
   const f = m.mem.has('event', '', 'rift', 0); if (!guard || !f || !f.area || m.body.kind || m.f.hp >= 2 || m.f.cuffed || m.now - f.t > 170) return; const t = m.nature.trait, keen = (guard ? 60 : 0) + t.bravery * 0.5 + (armed(m) ? 24 : 0); if (keen < 62) return;
@@ -118,8 +122,8 @@ function living(m: Mind, add: Offer) {
   const close = foes(m), t = m.nature.trait, guard = GUARDED.test(m.body.job) || m.body.job === 'SalvageSpecialist';
   if (close.length && !m.body.kind) {
     const p = close[0], f = m.mem.has(p.tough ? 'beast' : 'undead', p.tough ? p.kind : p.name, '', 1), friends = m.here.filter((q) => !q.zombie && !q.down && !q.dead).length, nerve = t.bravery * 0.5 + (armed(m) ? 24 : -10) + (guard ? 34 : 0) + Math.min(5, friends) * (p.tough ? 9 : 5) - close.length * 13 - m.f.hp * 17 - (m.caretaker ? 200 : 0) + (p.out ? 30 : 0) + (p.tough ? 18 - Math.min(60, p.tough / 8) : 0) + (p.tough && near(m, p) < 1.6 ? 8 : 0) + ((p.tough ?? 0) >= 300 ? (heavy(m) ? 34 : guard ? -14 : -45) : 0);
-    if (nerve > 34 && !m.f.cuffed) add({ id: 'dead:fight', name: p.tough ? `Fight the ${p.what}` : `Put ${p.name} down`, about: 'nobody', score: 118, why: p.kind === 'operative' ? 'they came to kill everybody' : p.tough ? 'it bites' : 'the dead are walking', cites: [f], kind: 'safety', urgent: true, run: (m) => part(m, 'Put them down', battle(m)), cool: 1 });
-    else if (near(m, p) < 8) add({ id: 'dead:run', name: p.tough ? `Get away from the ${p.what}` : 'Get away from the dead', about: 'nobody', score: 119, why: p.kind === 'operative' ? 'they came to kill everybody' : p.tough ? 'it bites' : 'the dead are walking', cites: [f], kind: 'safety', urgent: true, run: (m) => part(m, 'Run for it', escape(m)), cool: 1 }); return;
+    if (nerve > 34 && !m.f.cuffed) add({ id: 'dead:fight', name: p.tough ? `Fight the ${p.what}` : `Put ${p.name} down`, about: 'nobody', score: 118, why: /^(operative|cyborg)$/.test(p.kind ?? '') ? 'they came to kill everybody' : p.tough ? 'it bites' : 'the dead are walking', cites: [f], kind: 'safety', urgent: true, run: (m) => part(m, 'Put them down', battle(m)), cool: 1 });
+    else if (near(m, p) < 8) add({ id: 'dead:run', name: p.tough ? `Get away from the ${p.what}` : 'Get away from the dead', about: 'nobody', score: 119, why: /^(operative|cyborg)$/.test(p.kind ?? '') ? 'they came to kill everybody' : p.tough ? 'it bites' : 'the dead are walking', cites: [f], kind: 'safety', urgent: true, run: (m) => part(m, 'Run for it', escape(m)), cool: 1 }); return;
   }
   tear(m, add, guard || heavy(m)); const war = m.mem.has('event', '', 'war', 0); if (war && guard && !heavy(m) && !m.body.kind && !m.f.cuffed) add({ id: 'beast:gun', name: 'Get a real gun', about: 'nobody', score: 99, why: 'they are coming', cites: [war], urgent: true, run: (m) => part(m, 'Get a real gun', issue(m)), cool: 25 });
   const known = [...m.mem.of('undead', 45), ...m.mem.of('beast', 45)].filter((f) => f.s !== 'dead' && m.now - f.t < (f.k === 'beast' ? (guard && PACK.test(f.who) ? 500 : 120) : 240))[0], dead = known?.k === 'undead', why = dead ? 'the dead are walking' : 'something is loose'; if (!known || m.caretaker || m.f.cuffed) return; if (m.body.kind) return;

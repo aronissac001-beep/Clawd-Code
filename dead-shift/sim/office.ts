@@ -2,6 +2,7 @@
 // Numbers for the Bible and the news desk are SS14's (BibleComponent, NewsWriterComponent, SharedNewsSystem).
 import data from '../content/ours/office.json' with { type: 'json' };
 import { ACCESS, JOB, JOBS } from './content.ts';
+import { CHASSIS } from './silicon.ts';
 import { clean } from './actions.ts';
 import { heal, hurtBody } from './life.ts';
 import { TICK_RATE } from './move.ts';
@@ -16,7 +17,7 @@ function cardIn(w: World, me: Ent): Ent | undefined {
   const l = [me.body!.hands[me.body!.active], ...me.body!.hands]; for (const id of l) { const t = w.get(id); if (!t) continue; if (t.def.idCard) return t; const c = t.def.pda && t.items?.map((i) => w.get(i)!).find((i) => i.def.idCard); if (c) return c; } return undefined;
 }
 /** What the operator's own worn card opens. Nobody can give away more than they have. */
-const mine = (w: World, me: Ent) => new Set(me.body!.chassis ? ACCESS.map((a) => a[0]) : w.wornId(me)?.access ?? []);
+const mine = (w: World, me: Ent) => new Set(me.body!.chassis && !CHASSIS[me.body!.chassis]?.foe ? ACCESS.map((a) => a[0]) : w.wornId(me)?.access ?? []);
 const HIRES = JOBS.filter((j) => !/^(StationAi|Borg)$/.test(j.id));
 
 export function officePanel(w: World, e: Ent, me: Ent): Record<string, any> | null {

@@ -76,6 +76,8 @@ const translators: Record<string, Translate> = {
   // ---- power
   ApcPowerReceiver: (c, p) => { if (c.needsPower !== false) p.power = { load: c.powerLoad ?? 5 }; },
   Battery: (c, p) => { p.battery = { max: c.maxCharge ?? 0, start: c.startingCharge ?? 0 }; },
+  BatterySelfRecharger: (c, p) => { p.refill = { ...p.refill, charge: Number(c.autoRechargeRate ?? 0) }; },
+  SolutionRegeneration: (c, p) => { const l = (c.generated?.reagents ?? []) as Raw[], s = Number(c.duration ?? 1); if (l.length) p.refill = { ...p.refill, soln: Object.fromEntries(l.map((r) => [r.ReagentId, Number(r.Quantity) / s])) }; },
   PredictedBattery: (c, p) => { p.battery = { max: c.maxCharge ?? 0, start: c.startingCharge ?? 0 }; },
   PowerNetworkBattery: (c, p) => { p.cell = { out: c.maxSupply ?? 0, in: c.maxChargeRate ?? 0 }; },
   PowerSupplier: (c, p) => { p.supply = c.supplyRate ?? 0; },

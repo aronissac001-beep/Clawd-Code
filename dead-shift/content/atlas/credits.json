@@ -5710,6 +5710,13 @@
  },
  {
   "licence": "CC-BY-SA-3.0",
+  "by": "sprite made by Jackal298",
+  "files": [
+   "Objects/Weapons/Melee/kukri_knife.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
   "by": "Taken from tgstation at https://github.com/tgstation/tgstation/commit/e1142f20f5e4661cb6845cfcf2dd69f864d67432, christmaslamp by Alekshhh (Github)",
   "files": [
    "Objects/Misc/Lights/lamp.rsi"
@@ -5878,6 +5885,13 @@
  },
  {
   "licence": "CC-BY-SA-3.0",
+  "by": "made by samuka-C (github)",
+  "files": [
+   "Objects/Materials/xenoborg_crystal.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
   "by": "Taken from https://github.com/vgstation-coders/vgstation13/commit/1dbcf389b0ec6b2c51b002df5fef8dd1519f8068 and https://github.com/tgstation/tgstation/commit/ead6d8d59753ef033efdfad17f337df268038ff3 and modified by slarticodefast, inhands by mubururu_ (github), Growth stages, harvest, dead, and produce sprites created by Chaoticaa (GitHub), inhands modified by Prole0 (GitHub)",
   "files": [
    "Objects/Specific/Hydroponics/meatwheat.rsi"
@@ -6042,6 +6056,13 @@
   "by": "Created by TheShuEd (Github) | Small tweaks to fill states, makeshift and inhands by ScarKy0 (Github)",
   "files": [
    "Objects/Specific/Kitchen/mortar_and_pestle.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
+  "by": "Created by Samuka",
+  "files": [
+   "Mobs/Silicon/mothership_core.rsi"
   ]
  },
  {
@@ -7173,6 +7194,13 @@
  },
  {
   "licence": "CC-BY-SA-4.0",
+  "by": "kento_da_neko (discord)",
+  "files": [
+   "Objects/Weapons/Guns/Battery/xenoborg_laser_gun.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-4.0",
   "by": "Made by Alekshhh (Github) for ss14",
   "files": [
    "Objects/Weapons/Guns/Launchers/pirate_cannon.rsi"
@@ -7418,6 +7446,13 @@
  },
  {
   "licence": "CC-BY-SA-3.0",
+  "by": "Made by Samuka-C (github)",
+  "files": [
+   "Structures/Machines/xenoborg_extractor.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
   "by": "https://github.com/vgstation-coders/vgstation13 at 8d9c91e19cb52713c7f7f1804c2b6f7203f8d331, daw-base/display from /tg/staiton at commit https://github.com/tgstation/tgstation/commit/ebcf2ab180037d400a7e8ac7a2ba011a0f03edf3, harp.png, timpani.png and contrabass.png by Hyenh, tuba.png by EmoGarbage404, drum.png by matriotic (Discord)",
   "files": [
    "Objects/Fun/Instruments/structureinstruments.rsi"
@@ -7540,6 +7575,13 @@
   "by": "Taken from vgstation at https://github.com/vgstation-coders/vgstation13/blob/e2923df112df8aa025846d0764697bad6506586a/icons/mob/AI.dmi - modified by chromiumboy, base modified by monotheonist.",
   "files": [
    "Mobs/Silicon/station_ai.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
+  "by": "Taken from tgstation at https://github.com/tgstation/tgstation/commit/faf6db214927874c19b8fa8585d26b5d40de1acc, Derelict Assault Borg sprites by _miket on Discord",
+  "files": [
+   "Mobs/Silicon/Chassis/synd_sec.rsi"
   ]
  },
  {

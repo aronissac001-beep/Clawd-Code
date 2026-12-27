@@ -568,5 +568,11 @@
   "license": "CC-BY-SA-3.0",
   "by": "Made by Carrionamita using sounds taken from TG Station and freesound.org cc0",
   "source": "https://github.com/tgstation/tgstation/commit/9863748c999a0e38e514d7cf9d328add520dde07"
+ },
+ {
+  "file": "Audio/Machines/warning_buzzer_xenoborg.ogg",
+  "license": "CC-BY-SA-3.0",
+  "by": "Made by Toast (Discord)",
+  "source": "https://github.com/space-wizards/space-station-14/pull/36935"
  }
 ]

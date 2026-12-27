@@ -280,6 +280,22 @@
   ]
  },
  {
+  "id": "xenoborgs",
+  "title": "Hostile cyborgs",
+  "about": [
+   "MothershipCore",
+   "XenoborgExtractor",
+   "XenoborgCrystal"
+  ],
+  "text": [
+   "A cyborg with blue lights that nobody aboard built is not one of ours. It does not talk, and it carries people off. Every body they drag to their ship comes back as one more of them.",
+   "Do not leave the dead lying about. Get them to medbay, or at least away from the outer corridors. Go in numbers: they prefer people who are alone.",
+   "They bleed the station's power through an extractor, usually on a cable near where their ship is tied up. Break it and they run out of what they build with. Stand back when it goes.",
+   "The core aboard their ship runs them all. If it is destroyed, every one of them stops at once. Expect an explosion.",
+   "A lone cyborg with odd laws may only be a derelict that drifted in. Ask it for its laws. Most mean well, in their way."
+  ]
+ },
+ {
   "id": "changelings",
   "title": "Changelings",
   "about": [

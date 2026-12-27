@@ -64,7 +64,7 @@ function worn(p: string, slot: string, place: string): Layer[] {
 export function personLayers(e: Person): Layer[] {
   if (e.bt) { const k = KINDS[e.bt]; if (!k) return []; return (e.d === 2 && k.deadPics.length ? k.deadPics : k.pics).map(([key, glow]) => ({ key, glow: !!glow, ...(e.tc && !glow && { color: e.tc }) })); }
   if (e.c === 'ai') return [{ key: 'Mobs/Silicon/station_ai.rsi#base' }, { key: `Mobs/Silicon/station_ai.rsi#${e.d === 1 ? 'ai_dead' : e.d ? 'ai_unpowered' : 'ai'}`, glow: !e.d }];
-  if (e.c) { const k = `Mobs/Silicon/Chassis/${e.c}.rsi#${e.c}`; return [{ key: k }, ...(e.d ? [] : [{ key: `${k}_e`, glow: true }])]; }
+  if (e.c) { const k = `Mobs/Silicon/Chassis/${e.c}.rsi#${e.c}`, worn = e.wn ? (e.c === 'robot' ? 'Mobs/Silicon/Chassis/derelict.rsi#derelict' : `${k}_derelict`) : ''; return [{ key: worn || k }, ...(e.d ? [] : [{ key: e.c === 'robot' && worn ? `${worn}_e` : `${k}_e`, glow: true }])]; }
   const l = e.l, sex = l.body, out: Layer[] = [];
   if (e.bn) { for (const p of ['torso_m', 'head_m', 'r_arm', 'l_arm', 'r_leg', 'l_leg', 'l_foot', 'r_foot', 'l_hand', 'r_hand']) out.push({ key: `Mobs/Species/Skeleton/parts.rsi#${strip(`Mobs/Species/Skeleton/parts.rsi#${p}`) ? p : p.replace('_m', '')}` }); }
   else for (const p of [`torso_${sex}`, `head_${sex}`, 'r_arm', 'l_arm', 'r_leg', 'l_leg', 'l_foot', 'r_foot', 'l_hand', 'r_hand']) out.push({ key: `${PARTS}#${p}`, color: l.skin });
@@ -280,10 +280,11 @@ export class View {
     let any = false;
     const layer = (l: SpriteLayer) => {
       const k = l.key ?? '';
+      if (k === 'MaterialStorageVisualLayers.Inserting') return;
       if (/Weld|Bolted|Emergency|Pipe\b|MaintenancePanel/.test(k)) return;
       let state = l.state, id: string | undefined;
       if (/DoorVisualLayers.Base$/.test(k)) id = 'door'; else if (/DoorVisualLayers.BaseUnlit$/.test(k)) id = 'doorlight';
-      else if (/StorageVisualLayers.Door/.test(k)) id = 'lid'; else if (/StorageVisualLayers.Base/.test(k) && d.locker?.baseOpen) id = 'case'; else if (/LockVisualLayers/.test(k)) id = 'lock'; else if (k === 'Cooking') id = 'glow';
+      else if (/StorageVisualLayers.Door/.test(k)) id = 'lid'; else if (/StorageVisualLayers.Base/.test(k) && d.locker?.baseOpen) id = 'case'; else if (/LockVisualLayers/.test(k)) id = 'lock'; else if (k === 'Cooking' || k === 'running') id = 'glow';
       else if (/PoweredLightLayers.Glow/.test(k)) id = 'glow'; else if (/PoweredLightLayers.Base/.test(k)) id = 'tube';
       else if (k === 'airAlarmState') id = 'alarm'; else if (l.glow) id = 'screen';
       if (d.id === 'GasVentPump' && state === 'vent_off') state = 'vent_out';

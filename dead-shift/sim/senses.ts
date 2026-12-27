@@ -1,10 +1,11 @@
 // The only bridge between a bot's mind and the station. It reports what a person standing there
 // would perceive, and passes on what the mind wants to do through the same `act` players use.
+import { maker } from './xeno.ts';
 import { roundsIn } from './combat.ts';
 import { needle } from './ops.ts';
 import { kindOf, wild } from './beasts.ts';
 import { mayTurn } from './zombie.ts';
-import { CELL, CHASSIS, lawsOf } from './silicon.ts';
+import { CELL, CHASSIS, STRANGE, lawsOf, limits } from './silicon.ts';
 import { poke } from './artifact.ts';
 import { ACCESS, PROTOS } from './content.ts';
 import { act, canReach, channelsFor, describe, offerTo, takeOffer, verbsFor } from './actions.ts';
@@ -37,7 +38,7 @@ export class Senses implements Body {
   get job() { const b = this.me.body!; return CHASSIS[b.chassis ?? '']?.as ?? b.job; }
   /** What their cards open. The same list comes back until it changes. */
   private keys: string[] = []; private keysAt = -1;
-  get access() { const e = this.me, b = e.body!; if (b.invVer !== this.keysAt) { this.keysAt = b.invVer; const l = this.kind ? ACCESS.map((q) => q[0]) : [...new Set(this.w.idsOf(e).flatMap((c) => c.access ?? []))]; if (l.join() !== this.keys.join()) this.keys = l; } return this.keys; }
+  get access() { const e = this.me, b = e.body!; if (b.invVer !== this.keysAt) { this.keysAt = b.invVer; const l = this.kind ? (CHASSIS[this.kind]?.foe ? STRANGE : ACCESS.map((q) => q[0])) : [...new Set(this.w.idsOf(e).flatMap((c) => c.access ?? []))]; if (l.join() !== this.keys.join()) this.keys = l; } return this.keys; }
   /** Tests wrap a body here to write down everything that passes through it. */
   static record: ((b: Body) => Body) | null = null;
   private get recorder() { return Senses.record; }
@@ -94,10 +95,10 @@ export class Senses implements Body {
     return out;
   }
   private person(e: Ent, b = e.body!): SeenPerson {
-    const w = this.w, l = b.life; return { id: e.id, name: w.nameOf(e), job: w.wornId(e)?.idJob ?? '', x: e.x, y: e.y, down: isDown(w, e), out: l.state === 1, dead: l.state === 2, fire: l.burning, bleeding: l.bleed > 0.5, cuffed: !!b.cuffs, bloody: !!b.bloody?.length, wears: Object.values(b.slots).map((i) => w.get(i)?.p ?? '').filter((p) => PROTOS[p]?.contraband), holds: b.hands.map((h) => w.get(h)?.p ?? '').filter(Boolean), seated: !!b.seat, metal: !!b.chassis, dented: !!b.chassis && wounds(e) >= 30, zombie: !!l.zombie, shades: Object.values(b.slots).some((i) => w.get(i)?.def.flashproof) };
+    const w = this.w, l = b.life; return { id: e.id, name: w.nameOf(e), job: w.wornId(e)?.idJob ?? '', x: e.x, y: e.y, down: isDown(w, e), out: l.state === 1, dead: l.state === 2, fire: l.burning, bleeding: l.bleed > 0.5, cuffed: !!b.cuffs, bloody: !!b.bloody?.length, wears: Object.values(b.slots).map((i) => w.get(i)?.p ?? '').filter((p) => PROTOS[p]?.contraband), holds: b.hands.map((h) => w.get(h)?.p ?? '').filter(Boolean), seated: !!b.seat, metal: !!b.chassis, ...(b.chassis && maker(e) && { alien: maker(e) }), dented: !!b.chassis && wounds(e) >= 30, zombie: !!l.zombie, shades: Object.values(b.slots).some((i) => w.get(i)?.def.flashproof) };
   }
   feel(): Feel {
-    const w = this.w, me = this.me, b = me.body!, l = b.life, n = wounds(me) * (b.chassis ? 0.6 : 1), worn: Record<string, Item> = {}, o = offerTo(w, this.id);
+    const w = this.w, me = this.me, b = me.body!, l = b.life, n = wounds(me) * (maker(me) ? 80 / limits(me)[0] : b.chassis ? 0.6 : 1), worn: Record<string, Item> = {}, o = offerTo(w, this.id);
     for (const [s, id] of Object.entries(b.slots)) { const t = w.get(id); if (t) worn[s] = item(w, t); }
     return {
       x: this.at.x, y: this.at.y, hp: l.state === 2 ? 9 : n >= 100 ? 5 : Math.min(4, Math.ceil(n / 25)), tired: l.stam >= 100 || l.stunned ? 3 : l.stam >= 60 ? 2 : l.stam >= 25 ? 1 : 0, state: l.state, down: isDown(w, me), alerts: l.alerts.filter((a) => a !== 'internals').concat(l.internals || b.chassis ? ['internals'] : [], !b.inside && !b.chassis && w.gas.open[w.at(Math.floor(me.x), Math.floor(me.y))] && w.gas.temp[w.at(Math.floor(me.x), Math.floor(me.y))] > 335 && shield(w, me) > 0.3 ? ['swelter'] : []), foe: w.tick - b.hitAt < 160 && !w.get(l.byId ?? 0)?.body?.beast ? l.foe : '', busy: !!b.doing,

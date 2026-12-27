@@ -1,5 +1,6 @@
 // What to do next. Everything somebody could do is given a score from their needs, duty, orders,
 // friends, grudges and fears, weighed by who they are. Each points at the memories behind it.
+import { alien, swarm } from './xeno.ts';
 import { instinct, lodger } from './visitors.ts';
 import { defuse, raid } from './raid.ts';
 import { horde, sides } from './sides.ts';
@@ -38,6 +39,7 @@ function wants(m: Mind): Goal[] {
   };
   const need = (what: string) => mem.note('need', { what, src: 'felt' });
   if (m.f.zombie) { horde(m, add as Offer); return out; }
+  if (alien(m)) { swarm(m, add as Offer); return out; }
   if (m.orders?.side?.k === 'raider') { raid(m, add as Offer); return out; }
   instinct(m); if (/^(Wizard|Ninja|Skeleton|Stranger)$/.test(m.body.job)) { danger(m, add, need); if (m.f.hp >= 2 || al.includes('bleed')) heal(m, add, need); shift(m, add); lodger(m, add as Offer); return out; }
   if (m.body.kind === 'ai') { overhead(m, add as Offer); return out; }

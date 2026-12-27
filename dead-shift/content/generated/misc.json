@@ -594,6 +594,12 @@
    "key": "b",
    "color": "#5ed7aa",
    "longRange": true
+  },
+  "Xenoborg": {
+   "id": "Xenoborg",
+   "key": "x",
+   "color": "#2288ff",
+   "longRange": true
   }
  },
  "departments": {
