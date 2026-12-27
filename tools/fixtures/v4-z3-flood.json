@@ -168,13 +168,13 @@
  },
  "ms": 218462,
  "rebaselined": {
-  "commit": "31a6690",
+  "commit": "3e8d414",
   "dirty": false,
   "date": "2026-12-27",
-  "note": "v0.11.2: wild herds past the wild limit walk off the map every second morning (herds came for months and never left)",
+  "note": "v0.11.2: tools in the stores are lent to workers and heavy armour, roads, beds and talents act as their texts say; rain, heat and wind are felt; the freezing go to a room that stops the cold; wood without a material builds; any warm fire serves a Kilnfolk",
   "hour": {
    "tick": 565877,
-   "hash": "cb8d979f478b2fc9",
+   "hash": "0e8e044a26967140",
    "moods": [
     {
      "id": 1,
@@ -258,11 +258,11 @@
   },
   "day": {
    "tick": 579677,
-   "hash": "5648424a239bd5e4"
+   "hash": "00d8ebd515553cd3"
   },
   "day2": {
    "tick": 594077,
-   "hash": "fcd79c466cd66f10"
+   "hash": "e4d74bfdc1ffac4f"
   },
   "checks": {
    "reloadAtHourSameDayHash": true,

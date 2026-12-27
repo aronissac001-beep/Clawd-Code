@@ -148,24 +148,24 @@
  },
  "ms": 33664,
  "rebaselined": {
-  "commit": "31a6690",
+  "commit": "3e8d414",
   "dirty": false,
   "date": "2026-12-27",
-  "note": "v0.11.2: the goal A child of the hold counts children born, not lambs (a born animal no longer reaches it); nothing else in this hold moves",
+  "note": "v0.11.2: tools in the stores are lent to workers and heavy armour, roads, beds and talents act as their texts say; rain, heat and wind are felt; the freezing go to a room that stops the cold; wood without a material builds; any warm fire serves a Kilnfolk",
   "hour": {
    "tick": 417133,
-   "hash": "043b9c0bfa42757d",
+   "hash": "a3ba43f6f772724c",
    "moods": [
     {
      "id": 1,
      "name": "Isolde Dunmore",
-     "mood": 3753,
+     "mood": 3808,
      "dead": false
     },
     {
      "id": 2,
      "name": "Cade Thorne",
-     "mood": 4029,
+     "mood": 4151,
      "dead": false
     },
     {
@@ -177,31 +177,31 @@
     {
      "id": 4,
      "name": "Wenna Emberly",
-     "mood": 3696,
+     "mood": 3730,
      "dead": false
     },
     {
      "id": 5,
      "name": "Ruk Charmark",
-     "mood": 4163,
+     "mood": 4252,
      "dead": false
     },
     {
      "id": 6,
      "name": "Seren Briarleaf",
-     "mood": 5063,
+     "mood": 5155,
      "dead": false
     },
     {
      "id": 7,
      "name": "Thrain Hammerfall",
-     "mood": 3512,
+     "mood": 3644,
      "dead": false
     },
     {
      "id": 8,
      "name": "Tobin Coldwater",
-     "mood": 3477,
+     "mood": 3512,
      "dead": false
     },
     {
@@ -213,32 +213,32 @@
     {
      "id": 10,
      "name": "Muro Charmark",
-     "mood": 3908,
+     "mood": 3977,
      "dead": false
     },
     {
      "id": 11,
      "name": "Gisla Deepmantle",
-     "mood": 3371,
+     "mood": 3411,
      "dead": false
     },
     {
      "id": 12,
      "name": "Vekka Kilnheart",
-     "mood": 4532,
+     "mood": 4609,
      "dead": false
     },
     {
      "id": 13,
      "name": "Nyssa Dewmantle",
-     "mood": 4341,
+     "mood": 4406,
      "dead": false
     }
    ]
   },
   "day": {
    "tick": 430933,
-   "hash": "476748494f70c547"
+   "hash": "8c83dfff49dbbb85"
   },
   "checks": {
    "reloadAtHourSameDayHash": true,

@@ -224,18 +224,18 @@
  },
  "ms": 303493,
  "rebaselined": {
-  "commit": "31a6690",
+  "commit": "3e8d414",
   "dirty": false,
   "date": "2026-12-27",
-  "note": "v0.11.2: wild herds past the wild limit walk off the map every second morning (herds came for months and never left); peoples with a need of their own (Tarnfolk: water) go and meet it",
+  "note": "v0.11.2: tools in the stores are lent to workers and heavy armour, roads, beds and talents act as their texts say; rain, heat and wind are felt; the freezing go to a room that stops the cold; wood without a material builds; any warm fire serves a Kilnfolk",
   "hour": {
    "tick": 734529,
-   "hash": "597f4ac6bfeb1364",
+   "hash": "38484b6a6db67380",
    "moods": [
     {
      "id": 1,
      "name": "Merrow Wick",
-     "mood": 4593,
+     "mood": 4688,
      "dead": false
     },
     {
@@ -247,13 +247,13 @@
     {
      "id": 3,
      "name": "Tamsin Briggs",
-     "mood": 5993,
+     "mood": 6042,
      "dead": false
     },
     {
      "id": 5,
      "name": "Hobb Burrow-of-Pellsey",
-     "mood": 4793,
+     "mood": 4901,
      "dead": false
     },
     {
@@ -271,7 +271,7 @@
     {
      "id": 8,
      "name": "Kesh of the Seven Horns",
-     "mood": 5096,
+     "mood": 5121,
      "dead": false
     },
     {
@@ -283,37 +283,37 @@
     {
      "id": 10,
      "name": "Oska of the High Fold",
-     "mood": 5393,
+     "mood": 5462,
      "dead": false
     },
     {
      "id": 11,
      "name": "Tuff Under-Slate",
-     "mood": 4092,
+     "mood": 4188,
      "dead": false
     },
     {
      "id": 12,
      "name": "Zhanna Charmark",
-     "mood": 3796,
+     "mood": 3857,
      "dead": false
     },
     {
      "id": 13,
      "name": "Darro of the High Fold",
-     "mood": 5293,
+     "mood": 5540,
      "dead": false
     },
     {
      "id": 14,
      "name": "Brokk Anvilborn",
-     "mood": 4546,
+     "mood": 4581,
      "dead": false
     },
     {
      "id": 15,
      "name": "Hester Rushden",
-     "mood": 6393,
+     "mood": 6520,
      "dead": false
     },
     {
@@ -325,7 +325,7 @@
     {
      "id": 18,
      "name": "Scoria In-Basalt",
-     "mood": 3068,
+     "mood": 3088,
      "dead": false
     },
     {
@@ -337,30 +337,30 @@
     {
      "id": 20,
      "name": "Faelan Willowmere",
-     "mood": 5093,
+     "mood": 5127,
      "dead": false
     },
     {
      "id": 21,
      "name": "Sixth Ashes",
-     "mood": 4897,
+     "mood": 4931,
      "dead": false
     },
     {
      "id": 22,
      "name": "Oonra Yuulas",
-     "mood": 4947,
+     "mood": 5070,
      "dead": false
     }
    ]
   },
   "day": {
    "tick": 748329,
-   "hash": "fa19fe243c1cda3e"
+   "hash": "c4a523879fe0ad39"
   },
   "day2": {
    "tick": 762729,
-   "hash": "7200931330e2f261"
+   "hash": "2255f9a6ca4c34a0"
   },
   "checks": {
    "reloadAtHourSameDayHash": true,

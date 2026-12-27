@@ -195,13 +195,13 @@
  },
  "ms": 112180,
  "rebaselined": {
-  "commit": "31a6690",
+  "commit": "3e8d414",
   "dirty": false,
   "date": "2026-12-27",
-  "note": "v0.11.2: the goal A child of the hold counts children born, not lambs (a born animal no longer reaches it); nothing else in this hold moves",
+  "note": "v0.11.2: tools in the stores are lent to workers and heavy armour, roads, beds and talents act as their texts say; rain, heat and wind are felt; the freezing go to a room that stops the cold; wood without a material builds; any warm fire serves a Kilnfolk",
   "hour": {
    "tick": 868200,
-   "hash": "f31637279d860c65",
+   "hash": "d7d1dfdb1c990e1d",
    "moods": [
     {
      "id": 1,
@@ -296,7 +296,7 @@
     {
      "id": 16,
      "name": "Durra Emberdelve",
-     "mood": 5030,
+     "mood": 5086,
      "dead": false
     },
     {
@@ -327,7 +327,7 @@
   },
   "day": {
    "tick": 882000,
-   "hash": "a1a25212f9711b98"
+   "hash": "1fd3202c9b3d7a8a"
   },
   "checks": {
    "reloadAtHourSameDayHash": true,
