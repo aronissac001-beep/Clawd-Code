@@ -68,9 +68,9 @@ function bakeMote(k, kind, asp, f) {
   const rows = MOTE[kind][f & 1], w = rows[0].length, h = rows.length;
   return bake(k, w + 2, h + 2, (w >> 1) + 1, (h >> 1) + 1, (p) => paintRows(p, rows, 1, 1, colOf(asp)), { outline: DARK_EDGE.has(kind) });
 }
-// What lies on the ground, by effect: a haze (dithered, so the ground shows through), pools, ice, or dust and chips.
+// What lies on the ground, by effect: a haze (even and thin, the ground shows through), pools, ice, or dust and chips.
 const GROUND = Object.freeze({ acid: 'pool', glow: 'pool', frost: 'ice', blast: 'dust', stoneskin: 'dust', fire: 'burn' });
-const HAZE_R = [9, 11, 13, 13, 15, 17];   // art px, odd: the anchor R + 1 is even, so the checkers of all sizes agree. The last three are for wide clouds
+const HAZE_R = [9, 11, 13, 13, 15, 17], HAZE_A = 0.42;   // art px; the last three are for wide clouds. How much of the ground a haze covers
 const ground = (asp, v) => held('ground', asp, v, (k) => bakeGround(k, asp, v));
 function bakeGround(k, asp, v) {
   const how = GROUND[asp] || 'haze', r = aspectArt(asp).r;
@@ -84,43 +84,43 @@ function bakeGround(k, asp, v) {
     for (const [x, h] of v === 0 ? [[6, 8], [10, 12], [14, 6]] : v === 1 ? [[7, 7], [12, 9]] : [[10, 6]]) { p.vl(x, 14 - h, h, P.frost); p.vl(x + 1, 15 - h, h - 1, P.shallow); p.px(x, 13 - h + 1, P.bone); p.vl(x - 1, 14 - (h >> 1), h >> 1, P.bone); }
   }, { after: (p) => { p.fs = null; } });
   if (how === 'dust') return bake(k, 24, 16, 12, 8, (p) => {
-    for (let y = 0; y < 16; y++) for (let x = 0; x < 24; x++) { const d = ((x - 11.5) / (11 - v)) ** 2 + ((y - 7.5) / (6.6 - v)) ** 2; if (d < 1 && ((x + y) & 1) === 0 && (d < 0.5 || (x & 1))) p.px(x, y, d < 0.35 ? P.stone1 : P.stone0); }
+    p.g.globalAlpha = 0.32; p.ellipse(11.5, 7.5, 11 - v, 6.6 - v, P.stone0); p.ellipse(11.5, 7, 7 - v, 4 - v * 0.6, P.stone1); p.g.globalAlpha = 1;
     for (const [x, y, w] of [[5, 6, 3], [13, 4, 2], [16, 9, 3], [9, 10, 2]].slice(0, 4 - v)) { p.rect(x, y, w, 2, P.stone1); p.hl(x, y, w, P.sand); p.hl(x, y + 2, w, P.ink); }
   }, { outline: false });
   if (how === 'burn') return bake(k, 20, 20, 10, 14, (p) => {   // scorched ground with small flames standing on it
-    for (let y = 10; y < 19; y++) for (let x = 1; x < 19; x++) if (((x - 9.5) / (9 - v)) ** 2 + ((y - 14.5) / (4.4 - v * 0.5)) ** 2 < 1 && ((x + y) & 1)) p.px(x, y, P.umber0);
-    for (const [x, h] of v === 0 ? [[5, 6], [10, 9], [14, 5]] : v === 1 ? [[7, 8], [12, 6]] : [[9, 6]]) { p.vl(x, 15 - h, h, r[1]); p.vl(x - 1, 17 - h, h - 2, r[0]); p.vl(x + 1, 16 - h + 1, h - 2, r[1]); p.vl(x, 17 - (h >> 1), h >> 1, r[2]); }
+    p.g.globalAlpha = 0.5; p.ellipse(9.5, 14.5, 9 - v, 4.4 - v * 0.5, P.umber0); p.g.globalAlpha = 1;
+    for (const [x, h] of v === 0 ? [[5, 6], [10, 9], [14, 5]] : v === 1 ? [[7, 8], [12, 6]] : [[9, 6]]) { p.vl(x, 15 - h, h, r[1]); p.vl(x - 1, 17 - h, h - 2, r[0]); p.vl(x + 1, 16 - h + 1, h - 2, r[1]); p.vl(x, 15 - (h >> 1), h >> 1, r[2]); }
   }, { outline: false });
-  const R = HAZE_R[v];                               // haze: half the pixels in the middle, a quarter at the rim, light at the top left
+  const R = HAZE_R[v];                               // haze: one lumpy puff, light at the top left; bodyOf makes the whole cloud thin
   return bake(k, R * 2 + 2, R * 2 + 2, R + 1, R + 1, (p) => {
     for (let y = -R; y <= R; y++) for (let x = -R; x <= R; x++) {
       const lump = 1 + 0.12 * Math.sin(Math.atan2(y, x) * (3 + v % 3) + v * 2), d = Math.sqrt(x * x + (y * 1.25) * (y * 1.25)) / (R * lump);
-      if (d >= 1 || ((x + y) & 1) !== 0 || (d > 0.72 && (x & 1))) continue;
-      p.px(x + R + 1, y + R + 1, x + y < -R * 0.7 ? r[2] : d > 0.72 && x + y > 0 ? r[0] : r[1]);
+      if (d < 1) p.px(x + R + 1, y + R + 1, d > 0.8 && x + y < -R * 0.7 ? r[2] : r[1]);
     }
   }, { outline: false });
 }
 const RING_R = [4, 7, 11, 15, 20, 26, 33, 41, 50];
-/** A ring on the ground, flattened, n of RING_R art px; asp its colour. Dithered as it widens, so it thins. */
+/** A ring on the ground, flattened, n of RING_R art px; asp its colour. It thins as it widens. */
 const ring = (asp, n) => held('ring', asp, n, (k) => bakeRing(k, asp, n));
 function bakeRing(k, asp, n) {
   const R = RING_R[n], r = aspectArt(asp).r, h = Math.ceil(R * 0.6);
   return bake(k, R * 2 + 4, h * 2 + 4, R + 2, h + 2, (p) => {
-    const w = n < 3 ? 2 : n < 6 ? 3 : 4;
+    const w = n < 3 ? 2 : n < 6 ? 3 : 4; p.g.globalAlpha = n > 5 ? 0.5 : 1;
     for (let y = -h - 1; y <= h + 1; y++) for (let x = -R - 1; x <= R + 1; x++) {
       const d = Math.sqrt(x * x + (y / 0.6) * (y / 0.6));
-      if (d > R || d < R - w || (n > 5 && ((x + y) & 1))) continue;
+      if (d > R || d < R - w) continue;
       p.px(x + R + 2, y + h + 2, d > R - w * 0.45 ? r[1] : r[2]);
     }
+    p.g.globalAlpha = 1;
   }, { outline: false });
 }
 function flash(asp) {
   return held('flash', asp, 0, (k) => bake(k, 34, 22, 17, 11, (p) => { p.ellipse(17, 11, 16, 9.6, aspectArt(asp).r[2]); p.ellipse(17, 11, 11, 6.6, P.bone); }, { outline: false }));
 }
 const HALO_R = 20;
-/** The light round something that glows: three flat steps (no gradient), added over the darkness. */
+/** The light round something that glows, in steps too small to see, added over the darkness. */
 function halo(asp) {
-  return held('halo', asp, 0, (k) => bake(k, HALO_R * 2, HALO_R * 2, HALO_R, HALO_R, (p) => { const c = aspectArt(asp).r[1]; p.g.globalAlpha = 0.1; for (const r of [19, 13, 7]) p.disc(HALO_R, HALO_R, r, c); p.g.globalAlpha = 1; }, { outline: false }));
+  return held('halo', asp, 0, (k) => bake(k, HALO_R * 2, HALO_R * 2, HALO_R, HALO_R, (p) => { const c = aspectArt(asp).r[1]; p.g.globalAlpha = 0.032; for (let r = 19; r > 0; r -= 2) p.disc(HALO_R, HALO_R, r, c); p.g.globalAlpha = 1; }, { outline: false }));
 }
 function shadow() { const k = 'afx:shadow'; return peek(k) || bake(k, 10, 5, 5, 2, (p) => p.shadow(5, 2, 4.5, 1.8, 9), { outline: false }); }
 
@@ -202,18 +202,20 @@ function gather(s, view) {
 function bodyOf(pts, L) {
   let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; const l = [];
   for (let o = 0; o < pts.length; o += 5) {
-    const asp = pts[o + 3] ? L.b : L.a, sp = ground(asp, pts[o + 2]), step = GROUND[asp] ? 2 : 4;   // a haze sits two art px at a time: its checker stays in step with its neighbours', so the ground always shows through
-    const x = Math.round(pts[o] / step) * step - sp.ax, y = Math.round(pts[o + 1] / step) * step - sp.ay;
-    l.push([sp, x, y]); x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x + sp.w); y1 = Math.max(y1, y + sp.h);
+    const asp = pts[o + 3] ? L.b : L.a, sp = ground(asp, pts[o + 2]), x = Math.round(pts[o] / 2) * 2 - sp.ax, y = Math.round(pts[o + 1] / 2) * 2 - sp.ay;
+    l.push([sp, x, y, !GROUND[asp]]); x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x + sp.w); y1 = Math.max(y1, y + sp.h);
   }
   const c = document.createElement('canvas'), w = x1 - x0, h = y1 - y0; c.width = Math.max(1, w / 2); c.height = Math.max(1, h / 2);
   const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
-  for (const [sp, x, y] of l) g.drawImage(sp.c, (x - x0) / 2, (y - y0) / 2, sp.w / 2, sp.h / 2);
+  const put = (thin) => { for (const [sp, x, y, h1] of l) if (h1 === thin) g.drawImage(sp.c, (x - x0) / 2, (y - y0) / 2, sp.w / 2, sp.h / 2); };
+  // the puffs join to one cloud, which is made thin as a whole (no darker spots where two lie over each other); then what lies under it
+  put(true); g.globalCompositeOperation = 'destination-in'; g.globalAlpha = HAZE_A; g.fillRect(0, 0, c.width, c.height);
+  g.globalCompositeOperation = 'destination-over'; g.globalAlpha = 1; put(false); g.globalCompositeOperation = 'source-over';
   return { c, x: x0, y: y0, w, h };
 }
 function cloudUnder(g, e, a) {
   const b = e.body, now = FR.ck.now, drift = !GROUND[e.look.a] && !FR.ck.still;
-  g.globalAlpha = a * (GROUND[e.look.a] ? 1 : 0.85);
+  g.globalAlpha = a;
   g.drawImage(b.c, b.x + (drift ? Math.round(Math.sin(now * 0.7 + e.x) * 1.4) * 2 : 0), b.y + (drift ? Math.round(Math.cos(now * 0.5 + e.y)) * 2 : 0), b.w, b.h);
   FR.st.clouds++;
 }
@@ -370,12 +372,13 @@ export function drawAlchOver(g, s, view, ctx) {
   return FR.st.motes;
 }
 const HALO = [];          // people who glow this frame: [x, y] x n
+const SHINES = Object.freeze({ glow: 1, fire: 1 });   // the patches that shine in the dark
 export function drawAlchDark(g, view, ctx, levelOf) {
   if (!on) return;
   const dim = (x, y) => { const tx = Math.floor(x / T), ty = Math.floor(y / T); return tx < 0 || ty < 0 || tx >= GW || ty >= GH ? -1 : levelOf(ty * GW + tx); };
   let lit = false;
   const glow = (x, y, asp) => { const v = dim(x, y); if (v < 0 || v > 2.4) return; if (!lit) { g.globalCompositeOperation = 'lighter'; lit = true; } const sp = halo(asp); put(g, sp, x, y); };
-  for (let k = 0; k < LIVE.length; k += 2) { const e = LIVE[k]; if (e.look.a === 'glow' || e.look.b === 'glow') { g.globalAlpha = LIVE[k + 1]; for (let o = 0, n = 0; o < e.pts.length && n < 4; o += 5) if ((e.pts[o + 3] ? e.look.b : e.look.a) === 'glow' && e.pts[o + 2] !== 2) { glow(e.pts[o], e.pts[o + 1], 'glow'); n++; } } }
+  for (let k = 0; k < LIVE.length; k += 2) { const e = LIVE[k]; if (SHINES[e.look.a] || SHINES[e.look.b]) { g.globalAlpha = LIVE[k + 1]; for (let o = 0, n = 0; o < e.pts.length && n < 4; o += 5) { const asp = e.pts[o + 3] ? e.look.b : e.look.a; if (SHINES[asp] && e.pts[o + 2] !== 2) { glow(e.pts[o], e.pts[o + 1] - (asp === 'fire' ? 8 : 0), asp); n++; } } } }
   g.globalAlpha = 1;
   for (let k = 0; k < HALO.length; k += 2) glow(HALO[k], HALO[k + 1], 'glow');
   if (lit) g.globalCompositeOperation = 'source-over';
