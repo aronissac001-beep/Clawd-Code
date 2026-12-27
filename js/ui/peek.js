@@ -93,6 +93,8 @@ const MAT = (m) => (m ? (def('material', m) || { name: m }).name : '');
 const ITEM = (k) => (def('item', k) || { name: k }).name;
 import { remaining, needFilter } from '../game/work/construct.js';
 import { frameWhy, billWhy, needName } from './why.js';
+/** The zone whose Delete was tapped once: a second tap takes it away (its settings go with it, and nothing brings them back). */
+let delAsked = -1;
 const QUALITY = [$t('peek.awful'), $t('peek.plain'), $t('peek.fine'), $t('peek.superior'), $t('peek.masterwork'), $t('peek.legendary'), $t('peek.legendary')];
 
 /** "Granite wall", "Wooden door", "Mason's bench": the material leads only for walls, doors and floors. */
@@ -354,7 +356,7 @@ function peekBody(ctx, sel) {
     return { head, acts: [
       [z.type === 'grow' ? $t('peek.crop') : z.type === 'pen' ? $t('peek.animals') : z.type === 'home' ? $t('peek.details') : $t('peek.preset'), () => openSubjectSheet(ctx, sel), 'preset'],
       [$t('peek.expand'), () => ctx.startTool({ kind: 'zone', op: 'expand', zoneId: z.id }), 'expand'],
-      ['Delete', () => { ctx.send({ t: 'zone', op: 'delete', zoneId: z.id }, $t('peek.deleted', { name: z.name })); ctx.closePeek(); }, 'delete-zone'],
+      ['Delete', () => { if (delAsked !== z.id) { delAsked = z.id; ctx.toast($t('peek.deleteAsk', { name: z.name })); return; } delAsked = -1; ctx.send({ t: 'zone', op: 'delete', zoneId: z.id }, $t('peek.deleted', { name: z.name })); ctx.closePeek(); }, 'delete-zone'],
     ] };
   }
   // tile

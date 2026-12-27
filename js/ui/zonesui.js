@@ -85,7 +85,7 @@ export function zonesPanel(el, ctx, state) {
   );
   el.append(grid);
 }
-const presetIcon = (id) => (id === 'store' ? 'food' : id === 'armoury' ? 'sword' : id === 'dump' ? 'trash' : id === 'raw' ? 'stone' : id === 'goods' ? 'hammer' : id === 'medicine' ? 'heart' : id === 'valuables' ? 'gold' : 'crate');
+export const presetIcon = (id) => (id === 'store' ? 'food' : id === 'armoury' ? 'sword' : id === 'dump' ? 'trash' : id === 'raw' ? 'stone' : id === 'goods' ? 'hammer' : id === 'medicine' ? 'heart' : id === 'valuables' ? 'gold' : 'crate');
 
 function tileCount(s, z) { let n = 0; for (let i = 0; i < s.L.zone.length; i++) if (s.L.zone[i] === z.id) n++; return n; }
 

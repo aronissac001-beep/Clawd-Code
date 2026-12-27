@@ -1607,6 +1607,7 @@ export const EN = Object.freeze({
   'peek.animals': 'Animals',
   'peek.preset': 'Preset',
   'peek.expand': 'Expand',
+  'peek.deleteAsk': 'Tap Delete again to take {name} away with its settings.',
   'peek.deleted': '{name} deleted.',
   'peek.markedForMining': 'marked for mining',
   'peek.markedToChop': 'marked to chop',

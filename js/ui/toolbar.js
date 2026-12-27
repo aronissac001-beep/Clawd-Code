@@ -45,6 +45,7 @@ import { isMountId, wallMountTool } from '../game/tools/wallmount.js';   // v0.8
 import { eng2Tool } from './engraveui.js';   // v0.8 ENG
 import { areaTool } from '../game/tools/areatool.js';   // v0.8 ZON
 import { fish2Tool } from './fishui.js';   // v0.8 FSH
+import { presetIcon } from './zonesui.js';
 import { drainTool } from './w10ui.js';   // v0.9.7 W10-SHIP: Orders > Drain
 /** v0.9.8 ORE: the Mine tool's Ore only chip (UI memory for the session). */
 let oreOnly = false;
@@ -451,18 +452,18 @@ export function createTool(spec, ctx) {
     // levels (4.4): "Add to zone: Main store" when a zone of this type already exists (on any level)
     const same = deep && t.op === 'new' ? s.zones.filter((z) => z.type === t.type) : [];
     t.chips = () => {
-      if (t.op === 'expand' && t.addTo) return [{ id: 'addto', icon: 'crate', label: $t('toolbar.addTo', { v1: t.addTo.name || 'zone' }), on: true, act: () => { t.op = 'new'; t.zoneId = null; t.addTo = null; t.name = names.new; ctx.refreshBar(); ctx.hint(); } }];
+      if (t.op === 'expand' && t.addTo) return [{ id: 'addto', icon: 'plus', label: $t('toolbar.addTo', { v1: t.addTo.name || 'zone' }), on: true, act: () => { t.op = 'new'; t.zoneId = null; t.addTo = null; t.name = names.new; ctx.refreshBar(); ctx.hint(); } }];
       if (t.op !== 'new') return [];
       if (same.length) {
         const z0 = same[same.length - 1];
-        const add = { id: 'addto', icon: 'crate', label: $t('toolbar.addTo', { v1: z0.name || 'zone' }), on: false, act: () => { t.op = 'expand'; t.zoneId = z0.id; t.addTo = z0; t.name = $t('toolbar.addTo', { v1: z0.name || 'zone' }); ctx.refreshBar(); ctx.hint(); } };
+        const add = { id: 'addto', icon: 'plus', label: $t('toolbar.addTo', { v1: z0.name || 'zone' }), on: false, act: () => { t.op = 'expand'; t.zoneId = z0.id; t.addTo = z0; t.name = $t('toolbar.addTo', { v1: z0.name || 'zone' }); ctx.refreshBar(); ctx.hint(); } };
         const base = grow || stock ? null : add;
         if (base) return [base];
       }
       if (grow && cropList.length > 1) return [{ id: 'crop', icon: 'farm', label: (def('plant', t.crop) || { name: $t('toolbar.crop') }).name, on: true, act: () => { t.crop = cropList[(cropList.findIndex((p) => p.id === t.crop) + 1) % cropList.length].id; ctx.refreshBar(); ctx.hint(); } }];
       if (!stock) return [];
-      const pre = [{ id: 'preset', icon: 'crate', label: presetName(t.preset), on: true, act: () => { const ps = presets(); t.preset = ps[(ps.findIndex((p) => p.id === t.preset) + 1) % ps.length].id; ctx.refreshBar(); ctx.hint(); } }];
-      if (same.length) { const z0 = same[same.length - 1]; pre.push({ id: 'addto', icon: 'crate', label: $t('toolbar.addTo', { v1: z0.name || 'zone' }), on: false, act: () => { t.op = 'expand'; t.zoneId = z0.id; t.addTo = z0; t.name = $t('toolbar.addTo', { v1: z0.name || 'zone' }); ctx.refreshBar(); ctx.hint(); } }); }
+      const pre = [{ id: 'preset', icon: presetIcon(t.preset), label: presetName(t.preset), on: true, act: () => { const ps = presets(); t.preset = ps[(ps.findIndex((p) => p.id === t.preset) + 1) % ps.length].id; ctx.refreshBar(); ctx.hint(); } }];
+      if (same.length) { const z0 = same[same.length - 1]; pre.push({ id: 'addto', icon: 'plus', label: $t('toolbar.addTo', { v1: z0.name || 'zone' }), on: false, act: () => { t.op = 'expand'; t.zoneId = z0.id; t.addTo = z0; t.name = $t('toolbar.addTo', { v1: z0.name || 'zone' }); ctx.refreshBar(); ctx.hint(); } }); }
       return pre;
     };
     const newCmd = (rect) => (stock || t.type === 'dump' ? { t: 'zone', op: 'new', type: t.type, rect: zr(rect), preset: t.preset } : { t: 'zone', op: 'new', type: t.type, rect: zr(rect) });
