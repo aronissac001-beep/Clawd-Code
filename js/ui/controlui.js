@@ -71,7 +71,7 @@ function reading(s, q, st) {
 function stateOf(s, b, q) {
   const st = safe(() => R.ruleState(s, q, b)) || { on: false, why: null }, why = st.why ? cap(st.why.text || '') : '';
   const stuck = st.why && !st.on && !/holding|off$/.test(st.why.key || '');
-  return { on: !!st.on, why: st.why || null, bad: !!stuck, text: stuck || (st.why && /\.off$/.test(st.why.key || '')) ? why : t(st.on ? 'modern.r.on' : 'modern.r.off') + reading(s, q, st) + (why ? ' ' + why : '') };
+  return { on: !!st.on, why: st.why || null, bad: !!stuck, text: stuck || (st.why && /\.off$/.test(st.why.key || '')) ? why : t(st.on ? 'modern.r.on' : 'modern.r.off') + reading(s, q, st) + (st.held ? ' ' + t('modern.r.held') : '') + (why ? ' ' + why : '') };
 }
 export const ruleLines = (s, b) => (safe(() => R.rulesOf(s, b)) || []).map((q) => ({ rule: q, words: words(s, q), other: safe(() => R.ruleElse(s, q)) || '', state: stateOf(s, b, q) }));
 export function deskLine(s, b) {

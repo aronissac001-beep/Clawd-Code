@@ -401,14 +401,14 @@ function drawWireable(g, view, s, z, from, valid, dim) {
   if (from && (from.z | 0) === z) { const [x, y, w, hh] = boxOf(from); g.strokeStyle = '#ffffff'; g.lineWidth = 3.5 * k; g.strokeRect(x - 2 * k, y - 2 * k, w + 4 * k, hh + 4 * k); }
   g.restore();
 }
-/** Wire: tap a machine, tap the next one: wired at once. Tapping one that is wired straight to the first takes that wire away. */
+/** Wire: tap a machine, tap the next one: wired at once. One that is wired straight to the first says so; a second tap takes that wire away. */
 export function startWire(ctx, o = {}) {
   const s = ctx.s;
   const tl = ctx.startTool({ kind: 'pick', id: 'haul' });
   if (!tl) return null;
   const deep = !!ctx.deep, zv = () => (deep && ctx.z ? ctx.z() : 0);
   let from = o.from === undefined || o.from === null ? null : o.from, memo = { at: -1e9, l: [] }, busy = false, last = '';
-  let tags = { at: -1e9, l: [] };
+  let tags = { at: -1e9, l: [] }, sure = { id: -1, at: -1e9 };   // the wired machine tapped last
   const undo = [], bOf = (id) => (id === null ? null : s.bld[id] || null);
   const refresh = () => { memo.at = -1e9; ctx.refreshBar(); ctx.hint(); ctx.redraw(); };
   const valid = () => {
@@ -423,6 +423,8 @@ export function startWire(ctx, o = {}) {
   };
   const lay = (b) => {
     const a = from, w = wireBetween(s, a, b.id);
+    if (w && (sure.id !== b.id || clock() - sure.at > 8000)) { sure = { id: b.id, at: clock() }; ctx.toast(t('modern.wire.again', { name: low(partName(s, b)) })); return; }
+    sure = { id: -1, at: -1e9 };
     if (w) { send({ t: 'unwire', a, b: b.id }, () => { undo.push({ t: 'wire', a, b: b.id }); last = t('modern.wire.cut', { name: low(partName(s, b)) }); ctx.toast(last); }); return; }
     const c = wireCheck(s, a, b.id);
     if (!c.ok) { ctx.toast(sentence(c, t('modern.wire.no')), 'bad'); return; }

@@ -112,7 +112,7 @@ test('the group: hidden until electricity is begun, then nine parts and four set
   press(el, 'build-dynamo'); assert.equal(c.ui.tool.def, 'dynamo');
 });
 
-test('two taps wire a machine; a third takes it away; the refusal says why; Undo', () => {
+test('two taps wire a machine; a third asks, a fourth takes it away; the refusal says why; Undo', () => {
   fresh(['electricity', 'automatic', 'motors']);
   const d = put('dynamo', 40, 40), a = put('accumulator', 60, 40), c = shell();
   U.startWire(c, { from: d.id });
@@ -122,7 +122,9 @@ test('two taps wire a machine; a third takes it away; the refusal says why; Undo
   assert.ok(CUR.wires(s).some((w) => (w.a === d.id && w.b === a.id) || (w.a === a.id && w.b === d.id)), 'wired at once');
   assert.match(toasts(c).at(-1), /Wired to the accumulator: \d+ copper/);
   tl.tap({ x: 60, y: 40 });
-  assert.equal(CUR.wires(s).length, 0, 'a tap on a wired one takes the wire away');
+  assert.equal(CUR.wires(s).length, 1, 'a tap on a wired one only says so'); assert.match(toasts(c).at(-1), /already.*Tap it again/);
+  tl.tap({ x: 60, y: 40 });
+  assert.equal(CUR.wires(s).length, 0, 'the second tap takes the wire away');
   tl.doUndo(); assert.equal(CUR.wires(s).length, 1, 'Undo lays it again');
   const far = put('accumulator', 90, 90); tl.tap({ x: far.x, y: far.y });
   assert.match(toasts(c).at(-1), /\.$/); assert.equal(CUR.wires(s).length, 1);
