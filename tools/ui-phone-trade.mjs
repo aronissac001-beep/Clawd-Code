@@ -161,6 +161,7 @@ async function runVp(browser, srv, which, vp) {
   await screen('haggle');
 
   // T4: bring goods to the depot
+  if (!wide) await tapSel(page, '[data-act=tab-yours]');
   await tapSel(page, '[data-act=trade-bring]');
   await page.waitForTimeout(400);
   const rows = await page.evaluate(() => document.querySelectorAll('.ec-sheet:not([hidden]) [data-act=bring-plus]').length);

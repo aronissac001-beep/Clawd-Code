@@ -66,8 +66,8 @@ test('every chronicle entry the sim writes has words, and "a" becomes "an" befor
   assert.ok(ids.size > 30, `${ids.size} ids found`);
   const bare = [...ids].filter((id) => chronLine([0, 'x', id, { name: 'Wren' }]).includes('chron_'));
   assert.deepEqual(bare, []);
-  assert.equal(chronLine([0, 'visitor', 'chron_visitor', { kind: 'adventurer', name: 'Pell', entry: 'by the vale road', hall: 'tavern' }]), 'An adventurer, Pell, came by the vale road to the tavern.');
-  assert.match(chronLine([0, 'visitor', 'chron_visitor', { kind: 'traveller', name: 'Rudd', entry: '', hall: 'temple' }]), /^A traveller, Rudd/);
+  assert.equal(chronLine([0, 'visitor', 'chron_visitor', { kind: 'Adventurer', name: 'Pell', entry: 'by the vale road', hall: 'tavern' }]), 'Pell the adventurer came by the vale road to the tavern.');
+  assert.equal(chronLine([0, 'animal', 'chron_tamed', { tamer: 'Rudd', kind: 'emberhound' }]), 'Rudd tamed an emberhound.');
 });
 
 test('Hold > Overview: goods, buildings and people add up to the wealth on its tile', async () => {

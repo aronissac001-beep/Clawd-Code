@@ -82,18 +82,6 @@ const FALLBACK = Object.freeze({
   // v0.9.0 W7-SHIP: fishing feats (work/fishing.js fishFeat)
   chron_fish_first: '{fisher} landed the first {fish} of the hold.',
   chron_fish_many: 'The fishers brought in their {n}th catch.',
-  // js/data/visitors.js is not in DATA_FILES, and these ids had no template at all: the page showed "chron_visitor"
-  chron_visitor: 'A {kind}, {name}, came {entry} to the {hall}.',
-  chron_visitor_left: '{name} the {kind} went on their way.',
-  chron_petition: '{name} the {kind} asked to stay, and stayed.',
-  chron_book: '{name} wrote {book} in the library.',
-  chron_birth: '{name} was born to {a} and {b}.',
-  chron_grown: '{name} came of age.',
-  chron_life_goal: '{name} reached a life goal: {goal}.',
-  chron_melancholy: '{name} fell into a deep grief for {dead}.',
-  chron_memorial: '{maker} made {item} in memory of {dead}.',
-  chron_grey_artifact: '{maker} made {item} while the grey was on them.',
-  chron_grey_rage: 'The grey took {name}, and they turned on the hold.',
 });
 /** One Chronicle entry as text: G's template when it exists, else the stand-in above. */
 export function chronLine(entry) {

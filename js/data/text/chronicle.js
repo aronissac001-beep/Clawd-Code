@@ -17,7 +17,7 @@ export const DATA = {
     { id: 'chron_memorial', text: '{maker} made {item} in memory of {dead}.', vars: ['maker', 'item', 'dead'] },
     { id: 'chron_grey_artifact', text: '{maker} made {item}, a grim thing no one asked for.', vars: ['maker', 'item'] },
     { id: 'chron_grey_rage', text: '{name} was stopped at a grim work, and raged.', vars: ['name'] },
-    { id: 'chron_visitor', text: '{name} the {kind} came {entry}.', vars: ['name', 'kind', 'entry'] },
+    { id: 'chron_visitor', text: '{name} the {kind} came {entry} to the {hall}.', vars: ['name', 'kind', 'entry', 'hall'] },
     { id: 'chron_visitor_left', text: '{name} the {kind} went on their way.', vars: ['name', 'kind'] },
     { id: 'chron_petition', text: '{name} the {kind} asked to stay, and stayed.', vars: ['name', 'kind'] },
     { id: 'chron_book', text: '{name} wrote {book} in the library.', vars: ['name', 'book'] },
