@@ -15,9 +15,12 @@
 //                      sprite canvas (a WeakMap, so a sprite dropped from the LRU drops its frame too)
 //   idleFrame(sp, flip) the idle pose of an animal sprite (7.2 item 8 "graze, sniff"): the head end (the
 //                      front 42 % of the box, above the legs) lowered 1 art px; cached the same way
+//   wadeFrame(sp, n)   someone standing in water n art px deep: the picture n lower, what is under water left out and
+//                      a pale line where the water meets them; same box as sp; cached the same way
 //   critterMemory()    bytes held by the sheet and the derived frames
 //   critterArtSamples(doc)  contact-sheet figures (every frame at 4x on night and on grass)
 import { PAL, RAMP } from './palette.js';
+import { readPixels } from '../sprites.js';
 
 const P = PAL;
 // palette of the sheet: one char per colour in the frame strings ('.' clear)
@@ -151,7 +154,8 @@ export function critterSheet() {
   return SHEET;
 }
 
-const SWAY = new WeakMap(), IDLE = new WeakMap();
+const SWAY = new WeakMap(), IDLE = new WeakMap(), WADE = new WeakMap();
+const WATERLINE = '#bcd1d3';   // the foam of the water's edge (ground.js bakeFoam)
 let derivedBytes = 0;
 /** A copy of sprite sp with a rectangle of its canvas moved by (dx, dy) canvas px (the derived frames). */
 function derive(sp, x0, y0, x1, y1, dx, dy) {
@@ -191,7 +195,33 @@ export function idleFrame(sp, flip) {
   }
   return e[k];
 }
-/** Bytes held by the sheet and the derived sway and idle frames. */
+/** The feet of a sprite: the last canvas row with two solid pixels side by side (the shadow under them is a checker), and what it spans. */
+function feetOf(c) {
+  const w = c.width, d = readPixels(c, w, c.height), solid = (x, y) => d[(y * w + x) * 4 + 3] > 200;
+  for (let y = c.height - 1; y >= 0; y--) for (let x = 0; x < w - 1; x++) if (solid(x, y) && solid(x + 1, y)) return y + 1;
+  return c.height;
+}
+/** Someone in water n art px deep (cached per sprite canvas). */
+export function wadeFrame(sp, n) {
+  if (!sp || !sp.c || !canDraw()) return sp;
+  let e = WADE.get(sp.c);
+  if (!e) { e = []; WADE.set(sp.c, e); }
+  if (!e[n]) {
+    const c0 = sp.c, cw = c0.width, ch = c0.height, px = Math.max(1, Math.round(cw / Math.max(1, sp.w / 2))), foot = feetOf(c0), keep = Math.max(px, foot - n * px);
+    const c = makeCanvas(cw, ch), g = c.getContext('2d');
+    g.imageSmoothingEnabled = false;
+    g.drawImage(c0, 0, 0, cw, keep, 0, n * px, cw, keep);
+    // the line of the water: as wide as the body where it goes in, a pixel more on each side
+    const d = readPixels(c, cw, ch), y = Math.min(ch, keep + n * px) - 1;
+    let a = cw, b = -1;
+    for (let x = 0; x < cw; x++) if (d[(y * cw + x) * 4 + 3] > 200) { if (x < a) a = x; b = x; }
+    if (b >= a) { g.fillStyle = WATERLINE; g.fillRect(a - px, y + 1 - px, b - a + 1 + 2 * px, px); }
+    derivedBytes += cw * ch * 4;
+    e[n] = { ...sp, c, k: sp.k && `${sp.k}:w${n}`, flash: undefined, rim: null };
+  }
+  return e[n];
+}
+/** Bytes held by the sheet and the derived sway, idle and wading frames. */
 export const critterMemory = () => bytes + derivedBytes;
 
 /** Contact-sheet figures: every frame at 4x on night and on grass. */

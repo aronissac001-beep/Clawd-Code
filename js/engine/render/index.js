@@ -31,7 +31,7 @@
 //   r.drawZStrip(canvas, opts)      the minimap's z-strip (4.5): one row per level, the view level lit, warm
 //                                   ticks for colonists and red for hostiles on each level
 //   r.settings.batterySaver         set by the UI from the setting: no idle pre-bake (6.3)
-// Layer order: terrain chunks (season palette) > entities (y-sorted) > BUS.draw.world > fire and smoke > particles > light texture >
+// Layer order: terrain chunks (season palette) > water of the fluid layer > entities and flames (y-sorted) > BUS.draw.world > smoke > particles > light texture >
 // Hollow rims > over-dark bars > rain, snow and weather cast > pips and raid blobs (strategic) > overlays > threat warnings (edge marker,
 // route preview) > BUS.draw.overlay > additive particles > screen feedback.
 // Render only: nothing here writes sim state; js/game/ never imports this folder (check-imports).
@@ -190,8 +190,8 @@ export class Renderer {
     if (!KIT && opts.kit !== false) loadKit();
     this.levelOf = (i) => (this.light.lv ? this.light.lv[i] : 3);
     // Per-frame context handed to the layers (reused; no per-frame allocation).
-    this.ctx = { state: null, kit: null, scale: 1, alpha: 0, time: 0, t64: 0, pal: null, her: DEFAULT_HER, carve: false, reduceMotion: false, chunkSize: 0, pixel: true, select: null, dpr: 1,
-      artFor, sizeOf, footOf, occlude: (x0, y0, x1, y1) => this.occlude(x0, y0, x1, y1) };
+    this.ctx = { state: null, kit: null, scale: 1, alpha: 0, time: 0, t64: 0, pal: null, her: DEFAULT_HER, reduceMotion: false, chunkSize: 0, pixel: true, select: null, dpr: 1,
+      weather: this.weather, fires: null, depth: this.entities, artFor, sizeOf, footOf };
   }
 
   resize(w, h, dpr) {
@@ -327,17 +327,6 @@ export class Renderer {
     return false;
   }
 
-  /** A sprite drawn over Hollow already queued for the night pass: their rims must not cut through it. */
-  occlude(x0, y0, x1, y1) {
-    const E = SP.EMIS, n = SP.emisLen();
-    for (let i = 0; i < n; i += SP.EMIS_N) {
-      if (E[i + 7]) continue;
-      const ex0 = E[i + 2], ey0 = E[i + 3], ex1 = ex0 + E[i + 4], ey1 = ey0 + E[i + 5];
-      const ox = Math.min(x1, ex1) - Math.max(x0, ex0), oy = Math.min(y1, ey1) - Math.max(y0, ey0);
-      if (ox > 0 && oy > 0 && ox * oy > 0.3 * E[i + 4] * E[i + 5]) E[i + 7] = 1;
-    }
-  }
-
   draw(s, cam, alpha = 1, dt = 0, ui = {}) {
     const t0 = performance.now();
     this.time += dt;
@@ -365,7 +354,6 @@ export class Renderer {
     // The atmosphere director (EMBERCROWN-WORLD.md 6.4): one update per frame from the colony (not the level view); W5.4-W5.7 read ctx.atmos.
     ATMOS.update(this.state || s, this.time, this.d3 ? this.viewZ - zS : 0, z, this.settings);
     ctx.atmos = ATMOS.out;
-    ctx.carve = sky < 2.9;
     this.particles.reduced = !!this.settings.reduceMotion;
     if (!lod.calm) this.particles.update(dt);
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -389,9 +377,14 @@ export class Renderer {
     this.terrain.setSeason(seasonOf(s.tick));
     this.bakes0 = this.terrain.st.bakes;
     this.terrain.draw(g, view, z, cam.x, cam.y);
-    this.weather.drawGround(g, s, view, ctx);   // W5.4 puddles, snow cover, footprints (under the entities)
+    if (this.terrain.filling) cam.moving = true;   // the ground in view is not all painted: full frame rate until it is, paused too
+    this.weather.update(s, this.time);
+    ctx.fires = this.weather.fire; ctx.lowDetail = lod.calm;
+    this.weather.drawGround(g, s, view, ctx);   // W5.4 puddles, snow cover, footprints, scorched tiles (under the entities)
     if (this.d3) this.levels.drawDress(g, s, view, ctx);   // W7.4 cavern props, under the entities
+    if (this.fluidLayer) this.fluidLayer.under(g, real, view, this.time);   // Z3.4: standing and running water, magma
     g.imageSmoothingEnabled = !this.pixelPerfect;
+    this.weather.drawDrops(g, this.time, 1);   // rings of the rain on the water
     ctx.chunkSize = cfg.bands[this.terrain.band].chunk * T;
     // 2. entities, y-sorted
     if (!lod.strategic) drawEngravings(g, real, view, ctx);   // v0.8 ENG: engraved and smoothed rock of the view level (under the entities)
@@ -404,9 +397,7 @@ export class Renderer {
     if (!lod.strategic) drawModernOver(g, real, view, ctx);   // v0.11.0 MART: warm breath, mist
     if (!lod.strategic) drawFlowFx(g);   // v0.10.2 FART: drips, jets and steam from what was just drawn
     for (const f of BUS.draw.world) f(g, real, view, this.time);
-    // Stage 2: fire and smoke on burning tiles (their light is the sim's, in the light texture)
-    ctx.lowDetail = lod.calm;
-    this.weather.update(s, this.time);
+    // Stage 2: the smoke of burning tiles (their light is the sim's, in the light texture; the flames stand among the entities)
     this.weather.drawFire(g, s, view, ctx);
     this.weather.fireFlames(this.entities.flames, s);
     if (!lod.calm) this.particles.draw(g, false, view);
@@ -420,7 +411,7 @@ export class Renderer {
     if (!lod.strategic) this.entities.drawOverDark(g, this.levelOf);
     if (!lod.strategic) drawAlchDark(g, view, ctx, this.levelOf);   // v0.10.3 AART: what glows
     if (!lod.strategic) drawModernDark(g, real, view, ctx, this.levelOf);   // v0.11.0 MART: lit coils, jars and bulbs, sparks and arcs
-    this.light.drawEmissive(g, view, sky);
+    this.light.drawEmissive(g, view, sky, this.entities);
     if (this.glow) this.glow.drawOver(g, real, s, view, ctx);
     this.weather.drawSky(g, s, view, ctx);
     if (!lod.strategic && this.weather.veil > 0) this.entities.drawOverVeil(g, this.weather.veil);

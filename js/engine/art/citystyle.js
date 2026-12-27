@@ -165,7 +165,7 @@ export const CITYSTYLE_PARTS = {
       else for (let xx = ox - 6; xx < ox + ow + 6; xx += 2) p.px(xx, -21, R.sandy[3]);
     } else if (s.arch === 'bough') {
       for (const x of [ox - 7, ox + ow + 1]) { p.box(x, -18, 6, Hh + 16, R.wood); p.vl(x + 2, -18, Hh + 16, R.wood[0]); }
-      p.ellipse(W / 2, -18, ow / 2 + 10, 10, t[1]); p.dither(ox - 8, -28, ow + 16, 10, t[2], 6); p.ellipse(W / 2, -12, ow / 2 + 1, 6, P.night);
+      p.ellipse(W / 2, -18, ow / 2 + 10, 10, t[1]); p.ditherIn(W / 2, -18, ow / 2 + 10, 10, -28, 10, t[2], 6); p.ellipse(W / 2, -12, ow / 2 + 1, 6, P.night);
     } else {
       for (const x of [ox - 9, ox + ow + 1]) { p.box(x, -22, 8, Hh + 20, b); for (let yy = -18; yy < Hh - 2; yy += 4) p.hl(x + 1, yy, 6, b[0]); }
       p.box(ox - 2, -20, ow + 4, 10, b); p.hl(ox - 2, -20, ow + 4, b[3] || b[2]);
@@ -205,14 +205,14 @@ export const CITYSTYLE_PARTS = {
   'cs.stall'(p, o) {
     const s = specOf(o), pp = peopleOf(o), W = o.W, Hh = o.H, t = s.trim;
     if (s.roof === 'turf') { // the Murrow tunnel stall: an earth mound with the counter set into its mouth
-      p.ellipse(W / 2, 0, W / 2, 14, R.earth[1]); p.ellipse(W / 2, -2, W / 2 - 1, 12, R.earth[2]); p.dither(0, -14, W, 6, P.moss2, 10); p.hl(4, -13, W - 8, P.moss3);
+      p.ellipse(W / 2, 0, W / 2, 14, R.earth[1]); p.ellipse(W / 2, -2, W / 2 - 1, 12, R.earth[2]); p.ditherIn(W / 2, 0, W / 2, 14, -14, 6, P.moss2, 10); p.hl(W / 2 - 4, -13, 8, P.moss3);
       p.ellipse(W / 2, 4, W / 2 - 6, 9, P.night); p.rect(6, 4, W - 12, Hh - 4, P.night);
     } else {
       for (const x of [2, W - 4]) p.rect(x, -10, 2, Hh + 8, t[1]);
       const rt = -16, rh = 8;
       switch (s.roof) {
         case 'stripe': for (let xx = 0; xx < W; xx += 4) p.rect(xx, rt, 4, rh, (xx >> 2) & 1 ? P.bone : s.cloth[1]); for (let xx = 0; xx < W; xx += 4) p.rect(xx + 1, rt + rh, 2, 2, (xx >> 2) & 1 ? P.bone : s.cloth[1]); break;
-        case 'leaf': p.ellipse(W / 2, rt + 4, W / 2 + 1, 6, R.grass[1]); p.dither(0, rt - 2, W, 8, R.grass[3], 6); for (let xx = 2; xx < W; xx += 5) p.px(xx, rt + 9, R.grass[2]); break;
+        case 'leaf': p.ellipse(W / 2, rt + 4, W / 2 + 1, 6, R.grass[1]); p.ditherIn(W / 2, rt + 4, W / 2 + 1, 6, rt - 2, 8, R.grass[3], 6); for (let xx = 2; xx < W; xx += 5) p.px(xx, rt + 9, R.grass[2]); break;
         case 'slab': p.box(-1, rt + 1, W + 2, 6, R.granite); for (let xx = 4; xx < W; xx += 8) p.vl(xx, rt + 2, 4, R.granite[0]); p.hl(1, rt + 3, W - 2, P.gold); break;
         case 'brass': p.box(-1, rt + 1, W + 2, 5, R.gold); for (let xx = 2; xx < W; xx += 4) p.px(xx, rt + 3, P.flame); p.rect(0, rt + 6, W, 2, R.cold[1]); break;
         case 'reed': for (let k = 0; k < rh; k++) p.hl(k - 1, rt + k, W + 2 - k * 0, R.sandy[k < 2 ? 3 : 2]); for (let xx = 0; xx < W; xx += 2) p.vl(xx, rt + 2, rh - 1, R.sandy[1]); p.hl(-1, rt + rh, W + 2, R.sandy[0]); break;

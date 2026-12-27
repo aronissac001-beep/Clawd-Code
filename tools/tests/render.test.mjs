@@ -149,7 +149,9 @@ test('terrain: mining queues a 3 x 3 patch (not a bake); unchanged tiles are ski
   T.setState(s, BIOMES.greenvale);
   const g = fakeCtx({});
   const view = { x0: 0, y0: 0, x1: 32 * 32, y1: 24 * 32, z: 1 };
-  for (let k = 0; k < 40; k++) T.draw(g, view, 1, 512, 384); // bake everything visible, 1 per frame
+  let filling = 0;
+  for (let k = 0; k < 40; k++) { T.draw(g, view, 1, 512, 384); if (T.filling) filling++; } // bake everything visible, 1 per frame
+  assert.equal(filling, T.st.bakes - 1, 'filling (the loop keeps its full rate) until the last chunk in view is painted, then no more');
   const bakes = T.st.bakes;
   assert.ok(bakes > 0 && T.held[0].size === bakes);
   T.markDirty(5, 5);                       // nothing baked changed: skipped

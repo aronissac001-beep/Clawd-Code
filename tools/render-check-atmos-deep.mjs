@@ -198,7 +198,7 @@ for (const [vi, vp] of vps.entries()) {
           for (let k = 0; k < n; k++) {
             t += 1 / 60; cx.time = t; r.time = t; r.frames++;
             A.update(s, t, 0, view.z, r.settings); cx.atmos = A.out;
-            r.fluidLayer.draw(g, s, view, 0, t); L.drawUnder(g, s, view, t); L.drawOver(g, s, cx.state, view, cx);
+            r.fluidLayer.draw(g, s, view, 0, t); r.fluidLayer.drawOver(g, s, view, 0, t); L.drawUnder(g, s, view, t); L.drawOver(g, s, cx.state, view, cx);
           }
         };
         for (let k = 0; k < 8; k++) window.__glowLoop(3000);

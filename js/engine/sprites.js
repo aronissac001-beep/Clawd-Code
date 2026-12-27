@@ -144,9 +144,10 @@ export function rimOf(sp, key, scale, ci = 0) {
 function hexRgb(h) { const n = parseInt(h.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
 
 /** Emissive draws queued this frame (render.js reads and clears it): flat records of
- *  [sprite canvas, rim sprite, dx, dy, w, h, k, occluded]. Art modules that draw Hollow
+ *  [sprite canvas, rim sprite, dx, dy, w, h, k, place]. Art modules that draw Hollow
  *  themselves (foeart.js) call markEmissive() with the sprite they just drew. A record is
- *  marked occluded when a tree or building drawn later covers it (render.js occlude()). */
+ *  given its owner's place in the depth order + 1 by render/entities.js draw() (0: under everything), so what
+ *  stands in front of the owner stands in front of the glow too. */
 export const EMIS = [];
 export const EMIS_N = 8;
 // The live records are EMIS[0 .. emisLen()). The array keeps its capacity from frame to frame: clearing it with
