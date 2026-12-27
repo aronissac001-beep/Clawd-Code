@@ -47,6 +47,8 @@ export interface Proto {
   tank?: { volume: number; moles: Record<string, number>; out: number }; canister?: { volume: number; moles: Record<string, number>; max: number }; breath?: boolean;
   power?: { load: number }; battery?: { max: number; start: number }; cell?: { out: number; in: number }; supply?: number; cable?: number;
   gun?: { rate: number; mode: string; burst: number; burstRate: number; min: number; max: number; up: number; down: number; speed: number; sound?: string; mags?: string[]; mag?: string; shot?: string; cost?: number };
+  /** What holding it in both hands does: a steadier aim, a harder blow, or being able to fire it at all. */
+  grip?: { min?: number; max?: number; up?: number; down?: number; hurt?: Hurt; must?: boolean };
   ammo?: { cap: number; proto?: string; tags: string[] }; round?: string; bullet?: { damage: Hurt; stamina?: number; beam?: boolean }; spread?: { proto: string; n: number; angle: number };
   /** Liquids and nutrients inside, and what eating it is like. */
   /** A single-use pen. */ inject?: boolean;

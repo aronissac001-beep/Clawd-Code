@@ -49,7 +49,7 @@ export interface Body {
   /** What anybody can see is wrong with them. */ mark?: string; /** How much of a blow gets through, for whoever has braced themselves. */ shell?: number; chassis?: string; /** Out of a wreck, and looks it. */ worn?: boolean; /** Not a person at all: which creature, what is on its mind, somebody is playing it, when it died, running from something. */ beast?: string; wits?: Wits; played?: boolean; diedBeast?: number; fled?: number; power?: number; eye?: { x: number; y: number }; laws?: Law[]; fresh?: boolean; cam?: Eid;
   /** What only they can do; not to be seen from afar; out of the world until; the face they wear; cannot do harm; nothing but bones; already eaten. */
   gifts?: Gifts; cloak?: boolean; phase?: number; guise?: Form; mild?: boolean; bones?: boolean; eaten?: boolean; /** Cremated. */ ash?: boolean; ghost?: Ghost;
-  downUntil: number; seat: Eid; inside: Eid; pulling: Eid; ui: Eid; wiring?: Eid; resistAt: number; standAt: number;
+  downUntil: number; seat: Eid; inside: Eid; pulling: Eid; ui: Eid; wiring?: Eid; resistAt: number; standAt: number; /** Leaning on a crate: which, and since when. */ lean?: { id: Eid; at: number; last: number };
   slideX: number; slideY: number; slideUntil: number; stepped: number; lookVer: number; invVer: number; nextUse: number;
   /** Handcuffs in place, whose blood is on them, and what is under their skin. */
   cuffs?: string; slowUntil?: number; bloody?: string[]; implants?: Record<string, number>;
@@ -77,7 +77,7 @@ export interface Ent {
   /** What a cup, a meal or a puddle holds, in units. */
   soln?: Record<string, number>; crop?: Crop; core?: Core; /** The soil of a tray. */ bed?: Bed; /** Seeds, fruit and swabs: the plant they came from and its own numbers. */ gene?: Strain;
   /** Held open or shut by the shuttle, no longer asks for an ID, knocked out until, counting down. */
-  bolt?: 'open' | 'shut'; emagged?: boolean; dead?: number; fuse?: Fuse;
+  bolt?: 'open' | 'shut'; /** Hostile code is holding the bolts, and can be told to let go. */ jam?: boolean; /** A firelock right beside another door. */ sill?: boolean; emagged?: boolean; dead?: number; fuse?: Fuse;
   /** Evidence on it, who has opened it, and what a scanner last read. */
   marks?: Marks; uses?: [number, string][]; note?: { of: string; marks: Marks; log?: [number, string][] };
   /** A cell door's sentence. */ timer?: { until: number; who: string }; /** The bomb's insides. */ nuke?: Nuke;
@@ -224,6 +224,9 @@ export class World {
   trouble(d: Ent): boolean {
     const k = this.at(Math.floor(d.x), Math.floor(d.y)), g = this.gas; let lo = Infinity, hi = -Infinity, hot = false;
     for (const o of [1, -1, this.w, -this.w]) { const n = k + o; if (!g.open[n]) continue; const p = g.pressure(n); lo = Math.min(lo, p); hi = Math.max(hi, p); if (g.fire[n] || (g.temp[n] > 330 && p > 5)) hot = true; }
+    // One on the step of a doorway minds only lost air: there is a door there for the rest, and nobody should be shut in with a fire.
+    d.sill ??= [1, -1, this.w, -this.w].some((o) => { const n = this.doorAt((k + o) % this.w, Math.floor((k + o) / this.w)); return !!n && !n.def.door!.firelock; });
+    if (d.sill) return lo < 60;
     return hot || (hi > -Infinity && (hi - lo > 20 || lo < 60));
   }
   doorAt(tx: number, ty: number): Ent | undefined {

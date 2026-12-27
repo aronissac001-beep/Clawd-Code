@@ -30,5 +30,11 @@ await Promise.all([
     await p.s(() => { document.querySelector('#sheet .body').scrollTop = 40; }); await sleep(300); const was = await top(p); await press(p, '#sheet .chips button', 4); await sleep(300); check(Math.abs((await top(p)) - was) < 3, 'choosing an amount does not move the page');
   }),
   visit('Bartender', 'VendingMachineBooze', scrolls),
+  (async () => { // hurt over and over with a finger on a button: the tap still counts, and the button is brought up to date afterwards
+    const p = await Player.open(b, host.url, { width: 390, height: 844 }); await p.tapText('Play alone'); await p.start('M', 'Passenger');
+    const box = await p.s(() => { const { hud } = window.deadshift; hud.feel({ ...hud.mine, cuffs: true }); window.sent = 0; const old = hud.send; hud.send = (m) => { if (m.t === 'resist') window.sent++; else old.call(hud, m); }; const r = [...document.querySelectorAll('#quick button')].find((q) => /Struggle/.test(q.textContent)).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
+    await p.touch('touchStart', [box]); for (let i = 0; i < 6; i++) { await p.s((i) => { const { hud } = window.deadshift; hud.feel({ ...hud.mine, cuffs: true, hp: i % 4 }); }, i); await sleep(20); } await p.touch('touchEnd', []); await sleep(200);
+    check((await p.s(() => window.sent)) === 1, 'a tap counts while the buttons are changing', String(await p.s(() => window.sent))); await p.s(() => { const { hud } = window.deadshift; hud.feel({ ...hud.mine, cuffs: false, hp: 1 }); }); check(!(await p.s(() => /Struggle/.test(document.querySelector('#quick').textContent))), 'and they catch up afterwards'); await p.c.close();
+  })(),
 ]);
 await b.close(); host.stop(); process.exit(failed ? 1 : 0);

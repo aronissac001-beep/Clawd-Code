@@ -20,7 +20,7 @@ export function* go(m: Mind, x: number, y: number, r = 1.3, run = false): Task {
     m.f = m.body.feel(); if (m.f.busy) { yield 5; continue; }
     if (dist(m, x, y) <= r && m.way.clear(m.f.x, m.f.y, x, y)) return true;
     if (m.routed === m.t) yield 1; m.routed = m.t; // one route search a tick each, so a hard one never holds up the station
-    const p = m.way.path(m.f.x, m.f.y, x, y, r, m.now, m.brave); if (!p || (m.why === 'stuck' && !moved)) { const c = moved ? 0 : yield* shift(m); if (c) { moved = c; m.why = ''; continue; } if (!p) return false; }
+    const p = m.way.path(m.f.x, m.f.y, x, y, r, m.now, m.brave); if (!p || (m.why === 'stuck' && !moved)) { if (!p && (yield* shoulder(m))) continue; const c = moved ? 0 : yield* shift(m); if (c) { moved = c; m.why = ''; continue; } if (!p) return false; }
     if (m.f.seat && p.length) { m.body.act({ t: 'verb', id: m.f.seat, v: 'sit' }); yield 4; }
     if (!p.length) return true;
     m.route = p; m.run = run; m.arrived = false; while (m.route.length) yield 3; if (m.arrived) continue;
@@ -35,7 +35,14 @@ export function* go(m: Mind, x: number, y: number, r = 1.3, run = false): Task {
 }
 /** Whatever door they were just stopped by, with a crowbar if they have one and by hand if not. */
 function* force(m: Mind): Task<void> {
-  const W = m.plan.w, k = m.blockedBy; if (m.plan.base[k] !== 3) return; const c = yield* hold(m, /^(Crowbar|JawsOfLife)/); m.way.forget(k); const id = yield* doorAt(m, (k % W) + 0.5, Math.floor(k / W) + 0.5); if (id) { m.body.act(c ? { t: 'tap', id } : { t: 'verb', id, v: 'force' }); yield* busy(m, 420); yield 12; }
+  const W = m.plan.w, k = m.blockedBy; if (m.plan.base[k] !== 3 && !m.plan.shutters.has(k)) return; const c = yield* hold(m, /^(Crowbar|JawsOfLife)/); m.way.forget(k); const id = yield* doorAt(m, (k % W) + 0.5, Math.floor(k / W) + 0.5); if (id) { if (c || !m.body.act({ t: 'verb', id, v: 'force' })) m.body.act({ t: 'tap', id }); yield* busy(m, 420); yield 12; }
+}
+/** Hemmed in by a crate: lean on it until it moves. */
+function* shoulder(m: Mind): Task {
+  m.look(); const W = m.plan.w, x = Math.floor(m.f.x), y = Math.floor(m.f.y), c = m.mem.all(/Crate|Canister|(Water|Fuel)Tank/).find((t) => Math.abs(Math.floor(t.x) - x) + Math.abs(Math.floor(t.y) - y) === 1 && !(t.s & T.open)); if (!c || m.f.pulling) return false;
+  const ox = Math.floor(c.x) - x, oy = Math.floor(c.y) - y, k = (y + oy) * W + x + ox; if (m.way.cost(k + oy * W + ox, m.now) !== 1) return false; const lx = ox ? m.f.x : x + 0.5, ly = oy ? m.f.y : y + 0.5; m.route = [];
+  for (let i = 0; i < 24; i++) { m.f = m.body.feel(); const sx = ox || Math.max(-1, Math.min(1, (lx - m.f.x) * 4)), sy = oy || Math.max(-1, Math.min(1, (ly - m.f.y) * 4)); m.body.walk(Math.round(sx * 127), Math.round(sy * 127), false); yield 1; if ((ox ? Math.floor(m.f.x) - x : Math.floor(m.f.y) - y) !== 0) break; }
+  m.body.walk(0, 0, false); m.way.forget(k); m.look(); return !m.mem.all(/Crate|Canister|Tank/).some((t) => t.id === c.id && Math.floor(t.x) === x + ox && Math.floor(t.y) === y + oy);
 }
 /** A crate in the way: take hold of it, so there is room to get past, and let go on the other side. */
 function* shift(m: Mind): Task<number> {

@@ -3,7 +3,7 @@ import { afterEach, describe, expect, test } from 'vitest';
 import { MAP, Phone, meet, room, run } from './helpers.ts';
 import { Senses } from '../sim/senses.ts';
 import { Mind } from '../sim/mind/mind.ts';
-import { planOf } from '../sim/mind/plan.ts';
+import { Way, planOf } from '../sim/mind/plan.ts';
 import { goals } from '../sim/mind/goals.ts';
 import { QUIRKS, TRAITS } from '../sim/mind/nature.ts';
 import type { Trait } from '../sim/mind/nature.ts';
@@ -116,6 +116,17 @@ test('a medipen stabilises somebody unconscious, and two are one too many', () =
   hurtBody(w, b.me, { Asphyxiation: 60, Blunt: 45 }); expect(b.me.body!.life.state).toBe(1); const p = pen(); a.act({ t: 'tap', id: b.id }); run(r, 20 * 26); expect(b.me.body!.life.state).toBe(0); expect(wounds(b.me)).toBeLessThan(100); a.act({ t: 'tap', id: b.id }); run(r, 30); w.remove(p);
   hurtBody(w, b.me, { Blunt: 60 }); b.me.body!.life.chem.Epinephrine = 30; const before = b.me.body!.life.dmg.Poison ?? 0; run(r, 200); expect(b.me.body!.life.dmg.Poison ?? 0).toBeGreaterThan(before);
 });
+
+test('a miner remembers their tunnel while shuttles come and go, and forgets it when the rock does', () => {
+  const r = room({ seed: 5, crew: 0 }), plan = planOf(r.w.map), yard = plan.map.yard!, k = yard.cells[20], door = [...plan.readers.keys()][0], way = new Way(plan, []); way.opens(door);
+  way.tile({ k, wall: '', floor: 'FloorAsteroidSand' } as any); plan.redraw(false, true); way.opens(door); expect(way.cost(k, 0)).toBe(1); plan.redraw(false, false, false, true); way.opens(door); expect(way.cost(k, 0)).toBe(plan.base[k]); expect(plan.base[k]).toBe(0);
+});
+test('somebody walled in by rock digs their way out', () => {
+  const r = room({ seed: 9, threat: 'calm', solo: true }), w = r.w; new Phone(r, 'a').join('Ann Teller', 'Passenger'); run(r, 100); r.round.events!.next = 1e9; const m = r.crewMinds.find((q) => q.job === 'Scientist')!, e = w.get(m.id)!, x = 45, y = 26; w.moveTo(e, x + 0.5, y + 0.5);
+  for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) if ((dx || dy) && !w.wallAt(x + dx, y + dy) && w.floorAt(x + dx, y + dy)) w.setTile(w.at(x + dx, y + dy), { wall: 'AsteroidRock' });
+  run(r, 20 * 150); expect(Math.hypot(e.x - x, e.y - y)).toBeGreaterThan(2);
+});
+test('an open firelock is floor to somebody looking for a way', () => { const plan = planOf(MAP); expect(plan.shutters.size).toBeGreaterThan(90); for (const k of plan.shutters) expect(plan.base[k]).toBe(1); });
 
 // ---- the milestone ------------------------------------------------------------------
 test('milestone check: 24 bots run a 30-minute shift with working power, food and medical care', () => {

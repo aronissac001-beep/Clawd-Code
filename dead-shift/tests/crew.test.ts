@@ -2,7 +2,7 @@
 import { expect, it } from 'vitest';
 import { spawnAnomaly } from '../sim/anomaly.ts';
 import { DOOR } from '../sim/world.ts';
-import { Phone, room, run } from './helpers.ts';
+import { clearing, Phone, room, run } from './helpers.ts';
 
 /** A solo shift with somebody connected, or the station would sleep. */
 const shift = (seed: number) => { const r = room({ seed, solo: true }); new Phone(r, 'a').join('Ann Teller', 'Passenger'); run(r, 100); return r; };
@@ -21,3 +21,15 @@ it('scientists find an anomaly out in the station and put an end to it', () => {
   w.announce('Research desk', `An anomaly in ${at.name}.`, 'warn', 'anomaly', at.id); for (let i = 0; i < 24 && w.get(a.id); i++) run(r, 600);
   expect(w.get(a.id)).toBeUndefined(); expect(r.w.round!.moments.some((m) => /went off/.test(m.text))).toBe(false);
 }, 90_000);
+it('a doorstep firelock holds the air in, lets an engineer by, and gives way to bare hands in the end', () => {
+  const r = room({ seed: 5, crew: 0 }), w = r.w, p = new Phone(r, 'a').join('Ann Teller', 'Passenger'); run(r, 5);
+  const d = [...w.doors].map((i) => w.get(i)!).find((e) => { w.trouble(e); return e.def.door!.firelock && e.sill && w.areaAt(e.x, e.y)?.id === 'bar'; })!, k = w.at(Math.floor(d.x), Math.floor(d.y)); expect(d).toBeTruthy(); const hole = [1, -1, w.w, -w.w].map((o) => k + o).find((n) => w.map.area[n] === w.map.area[k] && w.gas.open[n])!;
+  const empty = () => { const wall = [...w.map.area.keys()].find((n) => w.map.area[n] === w.map.area[k] && n !== k && n !== hole)!; void wall; w.gas.fill(hole, {}); w.gas.wake(hole); };
+  for (let i = 0; i < 12; i++) { empty(); run(r, 1); } expect(w.trouble(d)).toBe(true); w.moveTo(p.me, (hole % w.w) + 0.5, Math.floor(hole / w.w) + 0.5); const keep = (n: number) => run(r, n, () => empty()); keep(20); expect(d.door!.state).toBe(DOOR.closed);
+  p.act({ t: 'tap', id: d.id }); keep(60); expect(d.door!.state).toBe(DOOR.closed); keep(20 * 14); expect(d.door!.state).not.toBe(DOOR.closed);
+});
+it('walking into a crate shoves it along, until there is something behind it', () => {
+  const r = room({ seed: 5, crew: 0 }), w = r.w, p = new Phone(r, 'a').join('Ann Teller', 'Passenger'); run(r, 5); const [x, y] = clearing(r), X = Math.floor(x), Y = Math.floor(y); let n = 0; while (!w.blocked(X + n + 1, Y) && !w.doorAt(X + n + 1, Y)) n++; expect(n).toBeGreaterThan(2);
+  const c = w.create('CrateGenericSteel', X + 1.5, Y + 0.5); w.refreshSolid(c); w.moveTo(p.me, X + 0.5, Y + 0.5); run(r, 12, () => p.push(127, 0)); expect(Math.floor(c.x)).toBe(X + 2 > X + n ? X + 1 : X + 2);
+  run(r, 20 * 12, () => p.push(127, 0)); expect(Math.floor(c.x)).toBe(X + n); expect(w.wallAt(X + n, Y)).toBeFalsy();
+});

@@ -121,3 +121,8 @@
 | Creatures count as a pack the crew stands up to, and the director waits for each event's earliest minute | SS14's own minimum of 20 minutes was being skipped, and bots ran from four snakes one at a time until everybody was dead |
 | Crew shut in a room their card does not open ask the AI for the door, then break a window | The escape implant can land a traitor in a locked department, where they used to stand until the shift ended |
 | Traitors hide bodies, die by their own bomb when ordered to die, and keep out of danger once done | Medics revived victims up to five times; bombs were thrown away. Behaviour only, no item numbers changed |
+| Two-handed things are gripped in both hands whenever the other hand is empty and pulling nothing | SS14 has a separate press for it. On a phone that is one more button for something nobody would leave off, and without it every rifle sprayed like a one-handed one |
+| The armoury was restocked from SS14's gun safes | Five real station maps hold a rifle, shotgun, submachine gun and carbine safe each; ours held four guns in all |
+| Bots hold the trigger against something enormous, at the gun's own rate | They fired one and a half shots a second whatever they held, slower than any player |
+| Security fetches long guns and goes together against a dragon, and questions wait until it is dealt with | One officer with a pistol each, one after another, was how every shift lost its guards |
+| A space dragon can eat through a wall in ten seconds | SS14's own number. A dragon outside a sealed hull had no way in |

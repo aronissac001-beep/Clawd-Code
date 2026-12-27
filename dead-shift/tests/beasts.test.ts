@@ -1,7 +1,8 @@
 import { expect, test } from 'vitest';
 import { Rng } from '../sim/rng.ts';
 import { Phone, clearing, meet, room, run } from './helpers.ts';
-import { KINDS, enlighten, pests, power, spawnBeast, vacant } from '../sim/beasts.ts';
+import { PROTOS } from '../sim/content.ts';
+import { KINDS, enlighten, outside, pests, power, spawnBeast, vacant } from '../sim/beasts.ts';
 import { begin } from '../sim/director.ts';
 import { hurtBody as hurt } from '../sim/life.ts';
 import { startEvent } from '../sim/events.ts';
@@ -37,3 +38,11 @@ test('the dead can come back as a creature, know only that, and are not told who
 });
 test('waking up gives a few animals a voice', () => { const { r, w } = three(); const n = enlighten(w, new Rng(5)); expect(n).toBeGreaterThan(0); expect(vacant(w).length).toBeGreaterThan(0); });
 test('the same seed gives the same creatures in the same places', () => { const go = () => { const { r, w } = three({ seed: 77 }); begin(r.round, 'ratKing'); startEvent(w, r.round, 'slimes'); run(r, 20 * 40); return JSON.stringify([...w.beasts].map((i) => { const e = w.get(i)!; return [e.body!.beast, e.x, e.y, e.body!.life.dmg]; })); }; expect(go()).toBe(go()); }, 40_000);
+
+test('what arrives from outside can reach the station, and a dragon shut out eats its way in', () => {
+  const { r, w } = three(), end = [...Array(w.h).keys()].find((y) => y > 2 && w.wallId(w.at(0, y)) && !PROTOS[w.wallId(w.at(0, y))!]) ?? w.h;
+  for (let i = 0; i < 60; i++) expect(outside(w, new Rng(i))[1]).toBeLessThan(end);
+  const area = w.map.areas.findIndex((a) => a.id === 'hallS') + 1; let k = 0; // a bit of wall with a corridor beside it
+  for (let q = w.w + 1; q < end * w.w && !k; q++) if (w.map.area[q] === area && !w.blocked(q % w.w, Math.floor(q / w.w)) && /^Wall/.test(w.wallId(q - w.w) ?? '')) k = q;
+  const d = spawnBeast(w, 'dragon', (k % w.w) + 0.5, Math.floor(k / w.w) + 0.5); d.body!.played = true; d.dir = 1; expect(power(w, d, 'devour')).toBe(true); run(r, 150); expect(w.wallId(k - w.w)).toBeTruthy(); run(r, 70); expect(w.wallId(k - w.w)).toBeFalsy();
+});

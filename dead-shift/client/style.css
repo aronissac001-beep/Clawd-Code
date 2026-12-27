@@ -51,6 +51,7 @@ canvas.ico{image-rendering:pixelated;width:32px;height:32px;display:block}
 #side{display:grid;gap:8px}#acts{display:flex;gap:6px}#acts .round{width:46px;height:46px}
 #hands{display:grid;grid-template-columns:74px 74px;gap:8px;position:relative}
 .hand{height:70px;border-radius:14px;background:#1a2322e6;box-shadow:inset 0 0 0 1px var(--edge);display:grid;place-items:center;color:#7f8b85;font-size:13px}
+.hand.both:not(:has(.item)){box-shadow:inset 0 0 0 2px #c9b47a;color:#e6d9b0;text-align:center}
 .hand.active{box-shadow:inset 0 0 0 3px var(--paper);background:#33413ee6}
 #held{grid-column:1/-1;text-align:center;font-size:.85em;line-height:1.15;min-height:1.15em;max-width:156px;text-shadow:0 1px 2px #000,0 0 5px #000;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-transform:capitalize}
 .item{position:relative;display:grid;place-items:center;touch-action:none;cursor:grab}.item.big canvas{width:64px;height:64px;pointer-events:none}.item em{position:absolute;right:0;bottom:-2px;font:600 13px/1 var(--font);background:var(--ink);border-radius:5px;padding:2px 4px;color:var(--paper)}

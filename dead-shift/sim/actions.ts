@@ -31,7 +31,7 @@ import { cuff, emag, loose, resist, scan, strip, touchMark, uncuff, wipe } from 
 import { prime } from './blast.ts';
 import { bless, plays, strike } from './office.ts';
 import { ALIVE, IN_CRIT, IS_DEAD, begin, die, heal, hurtBody, putOut, revive, roll, toggleInternals, wounds } from './life.ts';
-import { closeDoor, closeLocker, cremate, isDown, letGo, openLocker, scatter, stand, tryDoor } from './systems.ts';
+import { closeDoor, closeLocker, cremate, isDown, letGo, openLocker, scatter, stand, openDoor, tryDoor } from './systems.ts';
 
 export type Place = { k: 'hand'; i: 0 | 1 } | { k: 'slot'; s: string } | { k: 'store'; id: number } | { k: 'floor'; x: number; y: number };
 export type Intent =
@@ -162,7 +162,7 @@ export function tap(w: World, a: Ent, t: Ent): boolean {
     if (t.def.headset && held.def.keyChannels) { const l = held.def.keyChannels.filter((c) => Object.hasOwn(CHANNELS, c)), ch = l[0]; if (!ch) return false; t.keys = [...new Set([...(t.keys ?? []), ...l])]; w.remove(held); b.invVer++; w.sound('click', a.x, a.y, 0.4, 4); w.tell(a.id, `The headset can now hear ${ch === 'Syndicate' ? 'the other side' : ch === 'Binary' ? 'the machines talking among themselves' : l.join(', ')}.`); return true; }
   }
   if (held && !t.holder && (t.door || (!t.body && !t.def.item && !t.locker?.open))) { const did = workThing(w, a, held, t); if (did != null) return did; }
-  if (t.door) { if (t.door.state === DOOR.open) return closeDoor(w, t); if (forceable(w, t)) return force(w, a, t); tryDoor(w, t, a); return true; }
+  if (t.door) { if (t.door.state === DOOR.open) return closeDoor(w, t); if (t.def.door!.firelock && t.door.state === DOOR.closed && t.powered !== false && !t.welded && w.opens(a, t)) { openDoor(w, t); w.log(a.id, 'let a firelock up'); return true; } if (forceable(w, t)) return force(w, a, t); tryDoor(w, t, a); return true; }
   if (t.locker && held?.bounty) return stick(w, a, t, held);
   if (t.locker) return tapLocker(w, a, t, held);
   if (/^CryoPod/.test(t.p) && b.pulling) return intoPod(w, a, t);
@@ -657,10 +657,11 @@ export function describe(w: World, a: Ent, t: Ent): string {
   if (t.broken) lines.push('It is broken.');
   if (t.powered === false && t.def.power) lines.push('It has no power.');
   if (t.loom?.open) lines.push('Its wiring panel is open.'); if (/Frame$|^AirlockAssembly$/.test(t.p)) lines.push(nextFor(w, t)); if (t.def.board) lines.push(`Goes in a ${t.def.board.screen ? 'computer' : 'machine'} frame.`);
-  if (t.door) lines.push(t.door.state === DOOR.closed ? 'It is closed.' : ''); if (t.bolt === 'shut') lines.push('Its bolts are down.'); if (t.live) lines.push('The handle hums with current.'); if (drawn(w, t)) lines.push('Its display is a flat blue, and it does not answer the buttons at once.');
+  if (t.door) lines.push(t.door.state === DOOR.closed ? 'It is closed.' : ''); if (t.bolt === 'shut') lines.push('Its bolts are down.'); if (t.jam) lines.push('Its bolts are down, and holding it open.'); if (t.live) lines.push('The handle hums with current.'); if (drawn(w, t)) lines.push('Its display is a flat blue, and it does not answer the buttons at once.');
   if (t.welded) lines.push('It is welded shut.');
   if (t.hurt && t.def.hp) lines.push(t.hurt > t.def.hp.n * 0.6 ? 'It is nearly wrecked.' : t.hurt > t.def.hp.n * 0.25 ? 'It is badly damaged.' : 'It is scratched and dented.');
   if (t.def.melee) { const d = Object.entries(t.on && t.def.lit ? t.def.lit.damage : t.def.melee.damage).filter(([, v]) => v); if (d.length) lines.push(`Hits for ${d.map(([k, v]) => `${v} ${k.toLowerCase()}`).join(', ')}.`); }
+  if (t.def.grip) lines.push(t.def.grip.must ? 'It takes both hands to use.' : 'It works best in both hands: keep the other one empty.');
   if (t.def.item) lines.push(`Size: ${t.def.item.size.toLowerCase()}.`);
   if (t.idJob) lines.push(`Job: ${JOB[t.idJob]?.name ?? t.idJob}.`);
   if (t.locker) lines.push(t.locker.open ? 'It is open.' : t.locker.locked ? 'It is locked.' : 'It is closed.');

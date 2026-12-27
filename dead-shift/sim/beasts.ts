@@ -7,6 +7,7 @@ import { rolling } from './gifts.ts';
 import { ESSENCE, drift, haunt, spirit } from './revenant.ts';
 import table from '../content/generated/beasts.json' with { type: 'json' };
 import data from '../content/ours/beasts.json' with { type: 'json' };
+import { PROTOS } from './content.ts';
 import type { Hurt } from './content.ts';
 import { attack, drop } from './combat.ts';
 import { clearLine } from './actions.ts';
@@ -55,7 +56,9 @@ export function stock(w: World, g: Rng) {
 }
 /** Open space a few steps from the hull. */
 export function outside(w: World, g: Rng): [number, number] {
-  const l: number[] = []; for (let y = 2; y < w.h - 2; y++) for (let x = 2; x < w.w - 2; x++) { if (w.floorAt(x, y) || w.wallAt(x, y)) continue; let near = false, close = false; for (let b = -4; b <= 4 && !close; b++) for (let a = -4; a <= 4; a++) if (w.floorAt(x + a, y + b) || w.wallAt(x + a, y + b)) { near = true; if (Math.abs(a) < 2 && Math.abs(b) < 2) { close = true; break; } } if (near && !close) l.push(w.at(x, y)); } const k = l.length ? g.pick(l) : w.at(2, 2); return [(k % w.w) + 0.5, Math.floor(k / w.w) + 0.5];
+  // The strips below the station, where the shuttles wait, are not space anybody can cross.
+  let end = w.h; for (let y = 2; y < w.h; y++) { const id = w.wallId(w.at(0, y)); if (id && !PROTOS[id]) { end = y; break; } }
+  const l: number[] = []; for (let y = 2; y < end - 2; y++) for (let x = 2; x < w.w - 2; x++) { if (w.floorAt(x, y) || w.wallAt(x, y)) continue; let near = false, close = false; for (let b = -4; b <= 4 && !close; b++) for (let a = -4; a <= 4; a++) if (w.floorAt(x + a, y + b) || w.wallAt(x + a, y + b)) { near = true; if (Math.abs(a) < 2 && Math.abs(b) < 2) { close = true; break; } } if (near && !close) l.push(w.at(x, y)); } const k = l.length ? g.pick(l) : w.at(2, 2); return [(k % w.w) + 0.5, Math.floor(k / w.w) + 0.5];
 }
 export function floorIn(w: World, area: string, g: Rng): [number, number] | null {
   const n = w.map.areas.findIndex((a) => a.id === area) + 1, l: number[] = []; if (!n) return null; for (let k = 0; k < w.map.area.length; k++) if (w.map.area[k] === n && w.floor[k] && !w.blocked(k % w.w, Math.floor(k / w.w)) && !w.doorAt(k % w.w, Math.floor(k / w.w))) l.push(k); if (!l.length) return null; const k = g.pick(l); return [(k % w.w) + 0.5, Math.floor(k / w.w) + 0.5];
@@ -103,7 +106,7 @@ export function power(w: World, a: Ent, what: string, x = NaN, y = NaN): boolean
   if (b.beast === 'blob') return thought(w, a, what); if (b.beast === 'revenant') return haunt(w, a, what);
   if (b.beast === 'dragon') {
     if (what === 'breath') { if (w.tick < s.hot) return no('Your throat is still cooling.'); if (!Number.isFinite(x) || !Number.isFinite(y)) { x = a.x + [0, 0, 1, -1][a.dir]; y = a.y + [1, -1, 0, 0][a.dir]; } s.hot = w.ticks(D.breath); const d = Math.hypot(x - a.x, y - a.y) || 1; w.flames.push({ x: a.x, y: a.y, vx: ((x - a.x) / d) * 7, vy: ((y - a.y) / d) * 7, at: w.tick, left: w.ticks(1.6), by: a.id }); w.sound('dragon_fire', a.x, a.y, 1, 16); return true; }
-    if (what === 'devour') { const t = [...w.near(a.x, a.y, 1.8)].filter((q) => q.body && q !== a && !q.body.inside && !q.body.beast && q.body.life.state && Math.hypot(q.x - a.x, q.y - a.y) < 1.7).sort((p, q) => Math.hypot(p.x - a.x, p.y - a.y) - Math.hypot(q.x - a.x, q.y - a.y))[0]; return t ? devour(w, a, t) : no('There is nobody here who has stopped struggling.'); }
+    if (what === 'devour') { const t = [...w.near(a.x, a.y, 1.8)].filter((q) => q.body && q !== a && !q.body.inside && !q.body.beast && q.body.life.state && Math.hypot(q.x - a.x, q.y - a.y) < 1.7).sort((p, q) => Math.hypot(p.x - a.x, p.y - a.y) - Math.hypot(q.x - a.x, q.y - a.y))[0]; if (t) return devour(w, a, t); const k = wallBy(w, a); return k ? gnaw(w, a, k) : no('There is nobody here who has stopped struggling, and no wall within reach.'); }
     if (what === 'rift') { const why = noRift(w, a); if (why) return no(why); const e = w.create('CarpRift', Math.floor(a.x) + 0.5, Math.floor(a.y) + 0.5); e.still = true; e.on = true; e.rift = { by: a.id, t: 0, next: D.every, told: false, done: false }; w.rifts.add(e.id); s.rifts.push(e.id); s.opened++; s.wait = 0; w.sound('explosion', e.x, e.y, 0.8, 18); w.log(a.id, `opened a rift in ${w.areaAt(e.x, e.y)?.name ?? 'the station'}`); return true; }
   }
   return false;
@@ -111,6 +114,23 @@ export function power(w: World, a: Ent, what: string, x = NaN, y = NaN): boolean
 function noRift(w: World, a: Ent): string {
   const s = a.body!.wits!, x = Math.floor(a.x), y = Math.floor(a.y), last = w.get(s.rifts[s.rifts.length - 1]); if (s.weak > w.tick) return 'You are too weak to open another so soon.'; if (s.rifts.length >= D.rifts) return 'Three rifts is all you can hold open.'; if (last && !last.rift!.done) return 'Your last rift is not finished.'; if (!w.floorAt(x, y) || !w.areaAt(a.x, a.y)) return 'It needs a deck under it.';
   for (const id of w.rifts) { const r = w.get(id); if (r && Math.hypot(r.x - a.x, r.y - a.y) < D.apart) return 'Too close to another rift.'; } for (let dy = -D.clear; dy <= D.clear; dy++) for (let dx = -D.clear; dx <= D.clear; dx++) if (Math.hypot(dx, dy) <= D.clear && !w.floorAt(x + dx, y + dy) && !w.wallAt(x + dx, y + dy)) return 'Too close to open space.'; return '';
+}
+/** The wall in front of it, or failing that beside it. */
+function wallBy(w: World, a: Ent): number {
+  const x = Math.floor(a.x), y = Math.floor(a.y), face = [[0, 1], [0, -1], [1, 0], [-1, 0]]; for (const [dx, dy] of [face[a.dir], ...face]) { const X = x + dx, Y = y + dy; if (X > 0 && Y > 0 && X < w.w - 1 && Y < w.h - 1 && PROTOS[w.wallId(w.at(X, Y)) ?? '']) return w.at(X, Y); } return 0;
+}
+function gnaw(w: World, a: Ent, k: number): boolean {
+  w.sound('metal_hit', a.x, a.y, 1, 16); return begin(w, a, 'Eating through', D.gnaw, () => { if (!w.wallId(k)) return; w.setTile(k, { wall: null, grille: 0 }); w.sound('eat', a.x, a.y, 1, 14); w.log(a.id, 'ate through a wall'); }, 0, 'metal_hit');
+}
+/** Shut outside: the nearest bit of hull with a room behind it, and a mouthful of that. */
+function burrow(w: World, e: Ent, k: Kind): boolean {
+  const W = w.w, s = w.at(Math.floor(e.x), Math.floor(e.y)), from = new Map<number, number>([[s, s]]), q = [s];
+  for (let i = 0; i < q.length && i < 6000; i++) { const c = q[i]; for (const o of [1, -1, W, -W]) {
+    const n = c + o; if (from.has(n)) continue; const x = n % W, y = Math.floor(n / W); if (!w.inside(x, y)) continue; if (cross(w, e, k, x, y)) { from.set(n, c); q.push(n); continue; }
+    if (!w.wallId(n) || ![2, 3].some((j) => { const X = (c + o * j) % W, Y = Math.floor((c + o * j) / W); return w.inside(X, Y) && w.floorAt(X, Y) && w.areaAt(X, Y) && !w.wallId(w.at(X, Y)); })) continue;
+    if (c !== s || Math.hypot(e.x - (c % W) - 0.5, e.y - Math.floor(c / W) - 0.5) > 0.4) { const out: [number, number][] = []; for (let t = c; t !== s; t = from.get(t)!) out.push([(t % W) + 0.5, Math.floor(t / W) + 0.5]); s === c && out.push([(c % W) + 0.5, Math.floor(c / W) + 0.5]); e.body!.wits!.way = out.reverse(); return true; }
+    e.dir = o === W ? 0 : o === -W ? 1 : o === 1 ? 2 : 3; return gnaw(w, e, n);
+  } } return false;
 }
 function devour(w: World, a: Ent, t: Ent): boolean {
   return begin(w, a, 'Swallowing', D.devour, () => { if (!t.body!.life.state || t.body!.inside || Math.hypot(t.x - a.x, t.y - a.y) > 2) return; if (t.pulledBy) { const p = w.get(t.pulledBy); if (p?.body) p.body.pulling = 0; t.pulledBy = 0; } t.body!.seat = 0; t.body!.inside = a.id; w.sound('eat', a.x, a.y, 1, 12); w.happenings.push({ k: 'emote', who: a.id, name: a.body!.name, text: `swallows ${w.nameOf(t)} whole.`, x: a.x, y: a.y }); w.log(a.id, `ate ${t.body!.name}`); w.round?.moment(`${t.body!.name} was eaten by the dragon.`, true);
@@ -133,12 +153,15 @@ function cross(w: World, e: Ent, k: Kind, x: number, y: number): number {
   if (d && d.door!.state !== DOOR.open && d.door!.state !== DOOR.opening) { if (d.welded || d.bolt === 'shut') return 0; if (k.pry) return 5; return k.doors && d.powered !== false && !d.def.door!.firelock && w.opens(e, d) ? 2 : 0; }
   return w.blocked(x, y) ? 0 : w.gas.fire[w.at(x, y)] && !k.big ? 0 : 1;
 }
+type Heap = [number, number][];
+function push(o: Heap, v: [number, number]) { let i = o.length; o.push(v); while (i) { const p = (i - 1) >> 1; if (o[p][0] <= v[0]) break; o[i] = o[p]; i = p; } o[i] = v; }
+function pull(o: Heap): [number, number] { const top = o[0], v = o.pop()!; if (o.length) { let i = 0; for (;;) { let c = 2 * i + 1; if (c >= o.length) break; if (c + 1 < o.length && o[c + 1][0] < o[c][0]) c++; if (o[c][0] >= v[0]) break; o[i] = o[c]; i = c; } o[i] = v; } return top; }
 /** A short search over the station as it stands. Nothing here goes far enough to need more. */
 function route(w: World, e: Ent, k: Kind, gx: number, gy: number, near: number, budget = 700): [number, number][] | null {
   const W = w.w, s = w.at(Math.floor(e.x), Math.floor(e.y)), g = new Map<number, number>([[s, 0]]), from = new Map<number, number>(), open: [number, number][] = [[0, s]], h = (q: number) => Math.hypot((q % W) + 0.5 - gx, Math.floor(q / W) + 0.5 - gy);
   while (open.length && budget--) {
-    let bi = 0; for (let i = 1; i < open.length; i++) if (open[i][0] < open[bi][0]) bi = i; const [, c] = open[bi]; open[bi] = open[open.length - 1]; open.pop(); if (h(c) <= near) { const out: [number, number][] = []; for (let q = c; q !== s; q = from.get(q)!) out.push([(q % W) + 0.5, Math.floor(q / W) + 0.5]); return out.reverse(); }
-    const cx = c % W, cy = Math.floor(c / W); for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { if (!dx && !dy) continue; const q = c + dy * W + dx, v = cross(w, e, k, cx + dx, cy + dy); if (!v || (dx && dy && (v > 1 || cross(w, e, k, cx + dx, cy) !== 1 || cross(w, e, k, cx, cy + dy) !== 1))) continue; const n = g.get(c)! + v * (dx && dy ? 1.414 : 1); if (n >= (g.get(q) ?? Infinity)) continue; g.set(q, n); from.set(q, c); open.push([n + h(q), q]); }
+    const [f, c] = pull(open); if (f > g.get(c)! + h(c) + 1e-6) continue; if (h(c) <= near) { const out: [number, number][] = []; for (let q = c; q !== s; q = from.get(q)!) out.push([(q % W) + 0.5, Math.floor(q / W) + 0.5]); return out.reverse(); }
+    const cx = c % W, cy = Math.floor(c / W); for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { if (!dx && !dy) continue; const q = c + dy * W + dx, v = cross(w, e, k, cx + dx, cy + dy); if (!v || (dx && dy && (v > 1 || cross(w, e, k, cx + dx, cy) !== 1 || cross(w, e, k, cx, cy + dy) !== 1))) continue; const n = g.get(c)! + v * (dx && dy ? 1.414 : 1); if (n >= (g.get(q) ?? Infinity)) continue; g.set(q, n); from.set(q, c); push(open, [n + h(q), q]); }
   }
   return null;
 }
@@ -187,11 +210,11 @@ function wits(w: World, e: Ent, k: Kind) {
 }
 /** The dragon on its own: a roomy public place, a rift, and nobody near it. */
 function rove(w: World, e: Ent, k: Kind): boolean {
-  const s = e.body!.wits!, g = w.rng, last = w.get(s.rifts[s.rifts.length - 1]); if (s.way.length) return true;
+  const s = e.body!.wits!, g = w.rng, last = w.get(s.rifts[s.rifts.length - 1]); if (s.way.length || e.body!.doing) return true;
   if (last && (!last.rift!.done || s.rifts.length >= D.rifts)) { if (far(e, last) > 5) { const p = route(w, e, k, last.x, last.y, 2.5, 2500); if (p) s.way = p; return !!p; } if (g.chance(0.12)) roam(w, e, k, 4, last); return true; }
   if (!noRift(w, e) && g.chance(0.5)) { power(w, e, 'rift'); return true; } if (s.weak > w.tick) { if (g.chance(0.1)) roam(w, e, k, 5); return true; }
-  for (const a of g.shuffle(['bar', 'cargo', 'engBay', 'hallS', 'hallN', 'hallE', 'hallW', 'medLobby', 'sciHall', 'hydro', 'arrivals', 'lockers', 'evac']).slice(0, 3)) { const at = floorIn(w, a, g); if (!at || s.rifts.some((i) => { const r = w.get(i); return r && Math.hypot(r.x - at[0], r.y - at[1]) < D.apart; })) continue; const p = route(w, e, k, at[0], at[1], 1.2, 4000); if (p) { s.way = p; s.think = w.ticks(3); return true; } }
-  return false;
+  for (const a of g.shuffle(['bar', 'cargo', 'engBay', 'hallS', 'hallN', 'hallE', 'hallW', 'medLobby', 'sciHall', 'hydro', 'arrivals', 'lockers', 'evac']).slice(0, 3)) { const at = floorIn(w, a, g); if (!at || s.rifts.some((i) => { const r = w.get(i); return r && Math.hypot(r.x - at[0], r.y - at[1]) < D.apart; })) continue; const p = route(w, e, k, at[0], at[1], 1.2, w.areaAt(e.x, e.y) ? 4000 : 14000); if (p) { s.way = p; s.think = w.ticks(3); return true; } }
+  s.think = w.ticks(2); return !w.areaAt(e.x, e.y) && burrow(w, e, k);
 }
 /** The rat king on its own: eats, and raises rats while it can afford to. */
 function reign(w: World, e: Ent, k: Kind): boolean {

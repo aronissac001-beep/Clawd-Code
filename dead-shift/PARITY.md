@@ -41,7 +41,7 @@ What exists compared with Space Station 14. **Done** means finished for its scop
 | Power: engine, storage, substations, APCs, devices | partial | `Power` | Networks split and join. Antimatter engine, solar panels, portable generators and the crystal (its gas table, decay and output are ours). **Thermoelectric generator, singularity and Tesla are not built.** Solar panels and engines cannot be built by hand. Collectors need no plasma tanks |
 | Damage, critical state, death, stamina, blood | partial | `Damage`, `MobThresholds`, `Stamina`, `Bloodstream` | No rotting, no cloning. The dead can watch others or come back as new crew |
 | Medicine | partial | `Healing`, `HealthAnalyzer`, `Defibrillator`, `CryoPod` | Packs, gauze, blood, analyzer, defibrillator, drugs, cryo pods. No surgery |
-| Melee and guns | partial | `Weapons` | Rates and damage tested within 5% for 14 weapons. Explosives from the shop work. No wielding or disarming. Revolvers load one round at a time, no speed loaders |
+| Melee and guns | partial | `Weapons` | Rates and damage tested within 5% for 14 weapons. Explosives from the shop work. Long guns, axes, spears and hammers take both hands by themselves when the other is free, with SS14's aim and damage for one hand and two. No disarming. Revolvers load one round at a time, no speed loaders |
 | Building and repair | partial | `Recipes/Construction` | Girders, walls, reinforced walls, grilles, windows, tables, floors, lattice, cable, machines, computers and doors from boards. No pipes or furniture. Built doors are plain or glass |
 | Wire hacking | partial | `Wires` | Colours laid afresh each round for doors, vending machines, computers and machines. Some SS14 wires are left out |
 | Falling into space | partial | | You drift and need a wall or a push. No jetpacks |
@@ -64,7 +64,7 @@ What exists compared with Space Station 14. **Done** means finished for its scop
 | Traitors | partial | `Traitor` rule, `Objectives` | Head count, delay, 20 telecrystals and objective weights imported. Orders to steal, kill, protect, help, escape and die. No sabotage or station-wide orders, no codeword-only contact |
 | Traitor shop | partial | `uplink_catalog` | 70 of 159 listings; `content/generated/uplink.json` names the rest. Bots buy only a dozen of them |
 | Evidence | partial | `Forensics` | Prints, fibres, blood on clothes and floors, scanner, pad. No DNA, camera footage or door logs |
-| Security | partial | `Cuffs`, `CriminalRecords` | Cuffs, searching, records, cell timers on the doors. No armoury sign-out or trials |
+| Security | partial | `Cuffs`, `CriminalRecords` | Cuffs, searching, records, cell timers on the doors. The armoury holds what SS14's gun safes hold: two rifles, two shotguns, two submachine guns and three carbines. No sign-out or trials |
 | Accidents | partial | `events.yml` weights, delays and minimum crew | Meteors, gas leaks, solar flares, power faults, vent clogs, clerical errors, haywire machines, hallucinations. Ion storms, kudzu and anomalies too. Vermin and vent hordes too. No immovable rod |
 | Explosions | partial | `ExplosionSystem` | Damage by distance, holes in the deck, broken walls. Emagged doors stay open to anyone |
 | Morgue and crematorium | done | `Morgue`, `Crematorium` | The drawer light does not say whether anyone is still in there. The crew do not use either |

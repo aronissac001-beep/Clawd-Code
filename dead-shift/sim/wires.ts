@@ -57,13 +57,14 @@ export function wireRun(w: World, a: Ent, t: Ent, what: string): boolean | null 
   if (act === 'power' && live && jolt(w, a, 1, t)) return true;
   if (m[1] === 'cut') t.loom.cut.push(i); else if (m[1] === 'mend') t.loom.cut.splice(t.loom.cut.indexOf(i), 1); w.hacked.add(t.id);
   if (m[1] === 'pulse') { if (/^(power|timing|safety|access|contraband|panic|speech|listen)$/.test(act)) t.loom.till[act] = w.ticks(sec); }
-  if (act === 'bolt' && t.door) { if (m[1] === 'cut' ? live && !t.bolt : m[1] === 'pulse' && (live || !t.bolt)) bolt(w, t, m[1] === 'cut' || t.bolt !== 'shut'); }
+  if (act === 'bolt' && t.door) { if (m[1] === 'cut' ? live && !t.bolt : m[1] === 'pulse' && (live || !t.bolt)) bolt(w, t, m[1] === 'cut' || !t.bolt); }
   if (act === 'contraband') smuggle(w, t); if (act === 'eject' && m[1] === 'pulse') spit(w, t, false); if (act === 'panic' && m[1] !== 'mend') setAlarm(w, w.map.area[frontOf(w, t)], 2);
   if (act === 'power') w.rewire = true; w.touch(t); return true;
 }
 /** Bolts go up or down. A door whose bolt wire is cut cannot lift them. */
 /** Drops or raises the bolts. */
 export function bolt(w: World, t: Ent, down: boolean): boolean {
+  if (t.door && t.bolt === 'open' && t.jam && !down) { t.bolt = t.jam = undefined; t.door.until = w.ticks(1); w.sound('bolts_up', t.x, t.y, 0.7, 9); w.touch(t); return true; }
   if (!t.door || t.bolt === 'open' || (!down && t.loom && cutOf(w, t, 'bolt') > 0) || (t.bolt === 'shut') === down) return false; t.bolt = down ? 'shut' : undefined; w.sound(down ? 'bolts_down' : 'bolts_up', t.x, t.y, 0.7, 9); w.touch(t); return true;
 }
 function smuggle(w: World, t: Ent) { const more = t.def.vending?.banned; if (!more || !t.stock) return; t.hidden ??= { ...more }; const on = out(w, t, 'contraband'); for (const k of Object.keys(more)) if (on) { if (k in t.hidden) { t.stock[k] = t.hidden[k]; delete t.hidden[k]; } } else if (k in t.stock) { t.hidden[k] = t.stock[k]; delete t.stock[k]; } }

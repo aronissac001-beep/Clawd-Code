@@ -836,6 +836,11 @@
    "Airing {where}. Doors open, please.",
    "{where} is open to everybody now."
   ],
+  "ai.unjam": [
+   "Something is holding doors open. I am going round letting go of them.",
+   "Your doors are jammed open. Give me a minute with each.",
+   "I have found the bad code in the doors. Clearing it."
+  ],
   "ai.harm": [
    "Please stand by the doors.",
    "The doors are perfectly safe. Do touch them.",

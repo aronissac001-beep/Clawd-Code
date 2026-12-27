@@ -49,10 +49,12 @@ In development, `npm run dev` and a solo shift show a **Minds** button: what eac
 |---|---|
 | `npm test` | Simulation, rooms, reconnect, information leaks, determinism, cheating input |
 | `node tests/modes.ts <threat> [rounds] [seed] [crew]` | Whole bot-only rounds of one kind, one line of JSON each; `report <file>` turns them into a table |
+| `node tests/threat.ts <event> [seed] [rounds] [minutes]` | One danger alone against an ordinary bot crew: who falls, to what, and when it is dealt with. `V=1` prints what security was doing |
 | `node tests/fuzz.ts [seed] [steps]` | Random actions with random things in hand, looking for crashes |
 | `npm run e2e` | After a build. Two phones trade, one drops off for 17 s and returns; touch controls; at 360×640, 390×844 and 844×390. Screenshots go to `shots/` |
 | `npm run e2e:breach` | The milestone 2 playthrough at the three phone sizes, about two and a half minutes: suit up, smash a window, lose the air, get hurt, mend it, refill the room |
 | `node tools/bench-gas.ts` | Gas cost with the whole station on fire |
+| `node tests/e2e/menus.mjs` | Menus keep their scroll place, open folds and typed words while the station changes them, and a tap counts while buttons are being redrawn |
 | `node tests/e2e/slow.mjs` | Walking at 200 ms ping with 3% of packets resent |
 | `node tests/e2e/load.mjs <url> <players> <seconds> <shifts>` | How evenly a running server keeps up with many players |
 | `npm run check-map` | Rooms, doors, lights, power, air, cameras |

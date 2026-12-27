@@ -62,7 +62,7 @@ export class Hud {
     // A phone cancels the pointer once a scroll begins, so for touches only the finger leaving counts.
     const sheet = $('#sheet'), lift = () => { if (this.pressing) setTimeout(() => { this.pressing = false; }, 60); };
     sheet.addEventListener('pointerdown', (e) => { this.pressing = true; const f = document.activeElement as HTMLElement | null; if (f && f !== e.target && /INPUT|TEXTAREA/.test(f.tagName) && this.sheet !== 'chat' && sheet.contains(f)) f.blur(); });
-    addEventListener('pointerup', lift); addEventListener('pointercancel', (e) => { if (e.pointerType !== 'touch') lift(); }); addEventListener('touchend', lift); addEventListener('touchcancel', lift); addEventListener('pointerdown', (e) => { if (e.isPrimary && !sheet.contains(e.target as Node)) this.pressing = false; }, true);
+    this.grip(); addEventListener('pointerup', lift); addEventListener('pointercancel', (e) => { if (e.pointerType !== 'touch') lift(); }); addEventListener('touchend', lift); addEventListener('touchcancel', lift); addEventListener('pointerdown', (e) => { if (e.isPrimary && !sheet.contains(e.target as Node)) this.pressing = false; }, true);
     sheet.addEventListener('scroll', () => { this.rolled = performance.now(); }, { capture: true, passive: true }); sheet.addEventListener('input', (e) => { (e.target as HTMLElement).dataset.typed = '1'; });
   }
 
@@ -86,6 +86,12 @@ export class Hud {
     if (this.bar.length) this.cooling(tick);
     const el = $('#work'), j = this.job2; if (!j) { if (!el.hidden) el.hidden = true; return; }
     el.hidden = false; el.style.transform = `translate(${Math.round(x)}px,${Math.round(y)}px)`; (el.querySelector('b') as HTMLElement).style.width = `${Math.max(0, Math.min(100, ((tick - j.from) / (j.until - j.from)) * 100))}%`;
+  }
+  /** A finger is on one of the buttons beside the thumbs, and what they should become once it lifts. */
+  private thumb = false; private owed: (() => void) | null = null;
+  private grip() {
+    const off = () => { if (this.thumb) setTimeout(() => { this.thumb = false; const f = this.owed; this.owed = null; f?.(); }, 60); }; // after the tap itself has landed
+    for (const s of ['#quick', '#gifts']) $(s).addEventListener('pointerdown', () => { this.thumb = true; }); for (const e of ['pointerup', 'pointercancel']) addEventListener(e, off);
   }
   feel(m: any) {
     const was = this.mine; this.mine = m; this.gun = m.gun ?? null; this.job2 = m.doing ? { from: m.doing[1], until: m.doing[2] } : null; if (m.doing) $('#work span').textContent = m.doing[0];
@@ -118,11 +124,14 @@ export class Hud {
     $('#alerts').replaceChildren(...list.map(([k, t, bad]) => h('div', { class: bad ? 'bad' : '' }, k ? pic(k) : null, h('span', {}, t))));
     const v = $('#veil'); v.dataset.hp = String(m.dead === 2 ? 9 : m.dead ? 5 + Math.min(3, m.hp - 5) : m.hp); v.classList.toggle('thin', al.has('breath')); v.classList.toggle('white', al.has('dazed') && !m.dead);
     const q = (n: string, fn: () => void, hot = false) => h('button', { class: `pill${hot ? ' hot' : ''}`, onclick: () => { buzz(10); fn(); } }, n), low = al.has('breath') || al.has('toxin') || al.has('lowpressure') || al.has('lowpressure2');
+    const pads = () => { // the buttons beside the thumbs
     $('#quick').replaceChildren(...[(m.cuffs || m.shut) && !m.dead && q(m.cuffs ? 'Struggle free' : 'Break out', () => this.send({ t: 'resist' }), true), m.cuffs && m.free > 0 && !m.dead && q('Use implant', () => this.send({ t: 'free' }), true), al.has('fire') && !m.dead && q('Stop, drop, roll', () => this.send({ t: 'roll' }), true), m.air && !m.dead && q(m.air === 2 ? 'Tank off' : 'Use tank', () => this.send({ t: 'internals' }), m.air === 1 && low), m.make && !m.dead && q('Build', () => this.toggle('build'))].filter(Boolean) as Node[]);
     document.body.classList.toggle('machine', !!m.si); document.body.classList.toggle('core', m.si === 'ai'); document.body.classList.toggle('beast', !!m.bt); if (m.pin && !m.dead) $('#quick').append(needle(m.pin)); if (m.bt && !m.dead) $('#quick').append(...powers(m.bt, (s) => { buzz(10); this.send({ t: 'power', s }); })); document.body.classList.toggle('core', m.si === 'ai');
     if (m.si && m.dead !== 2) $('#quick').prepend(q('Laws', () => this.toggle('laws')), ...(m.si === 'ai' ? [q('Go to', () => this.toggle('watch')), q('Core', () => this.send({ t: 'eye' }))] : []));
-    if (!!was.fresh !== !!m.fresh) this.card('fresh', m.fresh ? h('div', {}, h('b', {}, 'What kind of cyborg are you?'), h('p', {}, 'Choose once. The tools are built in.'), h('div', { class: 'kinds' }, Object.entries(CHASSIS).filter(([k, c]) => k !== 'robot' && !c.foe).map(([k, c]) => h('button', { onclick: () => { buzz(12); this.send({ t: 'chassis', s: k }); } }, portrait(personLayers({ n: '', c: k } as Person)), h('b', {}, c.name), h('small', {}, c.does))))) : '');
     const g = m.gf as Gift | undefined; $('#gifts').replaceChildren(...(g && !m.dead ? this.gifts(g) : m.bt?.rv && !m.dead ? this.spirit(m.bt.rv) : [])); if (!g?.l.some((q) => q[0] === this.casting) && this.casting) this.cast('');
+    }; if (this.thumb) this.owed = pads; else pads();
+    if (!!was.fresh !== !!m.fresh) this.card('fresh', m.fresh ? h('div', {}, h('b', {}, 'What kind of cyborg are you?'), h('p', {}, 'Choose once. The tools are built in.'), h('div', { class: 'kinds' }, Object.entries(CHASSIS).filter(([k, c]) => k !== 'robot' && !c.foe).map(([k, c]) => h('button', { onclick: () => { buzz(12); this.send({ t: 'chassis', s: k }); } }, portrait(personLayers({ n: '', c: k } as Person)), h('b', {}, c.name), h('small', {}, c.does))))) : '');
+    const g = m.gf as Gift | undefined;
     if (was.dead !== m.dead || (m.dead && was.gf?.up !== g?.up)) this.mortal(m.dead);
   }
   /** The revenant: what it has to spend, and what it could learn. */
@@ -163,8 +172,8 @@ export class Hud {
   }
   private item(i: ItemView, big = false) { return h('div', { class: `item${big ? ' big' : ''}${this.picked?.id === i.id ? ' picked' : ''}${i.on ? ' lit' : ''}`, 'data-item': i.id, title: i.n }, icon(i.p), i.c ? h('em', {}, i.c) : null); }
   private drawHands() {
-    const { active, hands, pull } = this.inv;
-    $('#hands').replaceChildren(...[1, 0].map((i) => h('div', { class: `hand${active === i ? ' active' : ''}`, 'data-drop': `hand:${i}`, 'data-hand': i, role: 'button', tabIndex: 0, 'aria-label': `${i ? 'Left' : 'Right'} hand: ${hands[i]?.n ?? 'empty'}` }, hands[i] ? this.item(hands[i]!, true) : h('span', {}, i ? 'Left' : 'Right'))),
+    const { active, hands, pull } = this.inv, both = !pull && !!PROTOS[hands[active]?.p ?? '']?.grip;
+    $('#hands').replaceChildren(...[1, 0].map((i) => h('div', { class: `hand${active === i ? ' active' : both ? ' both' : ''}`, 'data-drop': `hand:${i}`, 'data-hand': i, role: 'button', tabIndex: 0, 'aria-label': `${i ? 'Left' : 'Right'} hand: ${hands[i]?.n ?? 'empty'}` }, hands[i] ? this.item(hands[i]!, true) : h('span', {}, both && active !== i ? 'Both hands' : i ? 'Left' : 'Right'))),
       h('div', { id: 'held', class: this.gun ? 'gun' : '' }, this.gun ? `${this.gun[0]} of ${this.gun[1]}` : pull ? `Pulling ${pull}` : hands[active]?.n ?? ''));
     const full = !!hands[active];
     for (const b of ['#b-use', '#b-throw']) $<HTMLButtonElement>(b).disabled = !full;

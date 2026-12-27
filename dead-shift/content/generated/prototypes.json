@@ -185,6 +185,11 @@
    }
   ],
   "depth": "Items",
+  "grip": {
+   "hurt": {
+    "Blunt": 15
+   }
+  },
   "hp": {
    "n": 20,
    "drops": [
@@ -257,6 +262,11 @@
    },
    "rate": 1,
    "sound": "MetalThud"
+  },
+  "grip": {
+   "hurt": {
+    "Blunt": 5
+   }
   },
   "mats": {
    "Plastic": 50
@@ -7472,6 +7482,12 @@
    },
    "rate": 1,
    "sound": "MetalThud"
+  },
+  "grip": {
+   "hurt": {
+    "Blunt": 5,
+    "Structural": 6
+   }
   },
   "item": {
    "size": "Normal",
@@ -20469,6 +20485,11 @@
    "Slicing",
    "Sawing"
   ],
+  "grip": {
+   "hurt": {
+    "Slash": 4
+   }
+  },
   "melee": {
    "damage": {
     "Slash": 2,
@@ -94976,6 +94997,12 @@
    "rate": 0.75,
    "sound": "MetalThud"
   },
+  "grip": {
+   "hurt": {
+    "Slash": 10,
+    "Structural": 15
+   }
+  },
   "item": {
    "size": "Ginormous",
    "shape": [
@@ -133725,6 +133752,12 @@
    }
   ],
   "depth": "Items",
+  "grip": {
+   "hurt": {
+    "Blunt": 20,
+    "Structural": 55
+   }
+  },
   "melee": {
    "damage": {
     "Blunt": 5,
@@ -134879,6 +134912,11 @@
    },
    "rate": 1,
    "sound": "MetalThud"
+  },
+  "grip": {
+   "hurt": {
+    "Blunt": 5
+   }
   },
   "item": {
    "size": "Large",
@@ -136141,6 +136179,11 @@
    "rate": 1
   },
   "stun": 5,
+  "grip": {
+   "hurt": {
+    "Blunt": 3
+   }
+  },
   "layers": []
  },
  "OffsetCaneWood": {
@@ -136165,6 +136208,11 @@
    "rate": 1
   },
   "stun": 5,
+  "grip": {
+   "hurt": {
+    "Blunt": 3
+   }
+  },
   "layers": []
  },
  "Ointment": {
@@ -142629,6 +142677,12 @@
    },
    "rate": 0.7,
    "sound": "/Audio/Weapons/smash.ogg"
+  },
+  "grip": {
+   "hurt": {
+    "Piercing": 10,
+    "Structural": 9
+   }
   },
   "item": {
    "size": "Normal",
@@ -157872,6 +157926,11 @@
    }
   ],
   "depth": "Items",
+  "grip": {
+   "hurt": {
+    "Blunt": 15
+   }
+  },
   "melee": {
    "damage": {
     "Blunt": 5
@@ -157995,6 +158054,12 @@
    },
    "rate": 1,
    "sound": "MetalThud"
+  },
+  "grip": {
+   "hurt": {
+    "Blunt": 10,
+    "Structural": 6
+   }
   },
   "item": {
    "size": "Large",
@@ -159534,6 +159599,11 @@
   "graph": {
    "id": "Spear",
    "node": "spear"
+  },
+  "grip": {
+   "hurt": {
+    "Piercing": 4
+   }
   },
   "hp": {
    "n": 20,
@@ -172622,6 +172692,12 @@
   },
   "price": 500,
   "layers": [],
+  "grip": {
+   "min": -20,
+   "max": -30,
+   "up": 0,
+   "down": 0
+  },
   "contraband": {
    "level": "Restricted",
    "depts": [
@@ -172687,6 +172763,12 @@
    "start": 1000
   },
   "layers": [],
+  "grip": {
+   "min": -20,
+   "max": -30,
+   "up": 0,
+   "down": 0
+  },
   "contraband": {
    "level": "Restricted",
    "depts": [
@@ -172752,6 +172834,12 @@
    "start": 1000
   },
   "layers": [],
+  "grip": {
+   "min": -20,
+   "max": -30,
+   "up": 0,
+   "down": 0
+  },
   "comps": [
    "BatteryAmmoProvider",
    "Battery"
@@ -172963,6 +173051,12 @@
   },
   "price": 500,
   "layers": [],
+  "grip": {
+   "min": -20,
+   "max": -30,
+   "up": 0,
+   "down": 0
+  },
   "comps": [
    "BallisticAmmoProvider"
   ]
@@ -173476,6 +173570,12 @@
    ],
    "sprite": "Objects/Weapons/Guns/Basic/kinetic_accelerator.rsi"
   },
+  "grip": {
+   "min": -43,
+   "max": -43,
+   "up": 0,
+   "down": 0
+  },
   "gun": {
    "rate": 0.5,
    "mode": "SemiAuto",
@@ -173555,6 +173655,12 @@
   },
   "price": 500,
   "layers": [],
+  "grip": {
+   "min": -20,
+   "max": -30,
+   "up": 0,
+   "down": 0
+  },
   "contraband": {
    "level": "Restricted",
    "depts": [],
@@ -173974,6 +174080,12 @@
   },
   "price": 500,
   "layers": [],
+  "grip": {
+   "min": -20,
+   "max": -16,
+   "up": 0,
+   "down": 0
+  },
   "contraband": {
    "level": "Restricted",
    "depts": [
@@ -174037,6 +174149,12 @@
   },
   "price": 500,
   "layers": [],
+  "grip": {
+   "min": -20,
+   "max": -30,
+   "up": 0,
+   "down": 0
+  },
   "contraband": {
    "level": "Syndicate",
    "depts": [],
@@ -174096,6 +174214,13 @@
   },
   "price": 100,
   "layers": [],
+  "grip": {
+   "min": -20,
+   "max": -30,
+   "up": 0,
+   "down": 0,
+   "must": true
+  },
   "comps": [
    "BallisticAmmoProvider"
   ]
@@ -174155,6 +174280,12 @@
   },
   "price": 500,
   "layers": [],
+  "grip": {
+   "min": -20,
+   "max": -18,
+   "up": 0,
+   "down": 0
+  },
   "contraband": {
    "level": "Restricted",
    "depts": [
@@ -174210,6 +174341,13 @@
   },
   "price": 5000,
   "layers": [],
+  "grip": {
+   "min": -20,
+   "max": -30,
+   "up": 0,
+   "down": 0,
+   "must": true
+  },
   "contraband": {
    "level": "Syndicate",
    "depts": [],
@@ -174273,6 +174411,13 @@
   },
   "price": 500,
   "layers": [],
+  "grip": {
+   "min": -20,
+   "max": -30,
+   "up": 0,
+   "down": 0,
+   "must": true
+  },
   "contraband": {
    "level": "Restricted",
    "depts": [
@@ -174339,6 +174484,13 @@
   },
   "price": 500,
   "layers": [],
+  "grip": {
+   "min": -20,
+   "max": -30,
+   "up": 0,
+   "down": 0,
+   "must": true
+  },
   "contraband": {
    "level": "Restricted",
    "depts": [
@@ -174403,6 +174555,13 @@
   },
   "price": 500,
   "layers": [],
+  "grip": {
+   "min": -20,
+   "max": -30,
+   "up": 0,
+   "down": 0,
+   "must": true
+  },
   "contraband": {
    "level": "Restricted",
    "depts": [
@@ -174542,6 +174701,13 @@
   },
   "price": 500,
   "layers": [],
+  "grip": {
+   "min": -20,
+   "max": -30,
+   "up": 0,
+   "down": 0,
+   "must": true
+  },
   "contraband": {
    "level": "Restricted",
    "depts": [
@@ -174608,6 +174774,13 @@
    "quickEquip": false
   },
   "layers": [],
+  "grip": {
+   "min": -20,
+   "max": -30,
+   "up": 0,
+   "down": 0,
+   "must": true
+  },
   "contraband": {
    "level": "Major",
    "depts": [],
@@ -174707,6 +174880,12 @@
    "sprite": "Objects/Weapons/Guns/SMGs/c20r.rsi",
    "quickEquip": false
   },
+  "grip": {
+   "min": -19,
+   "max": -12,
+   "up": 0,
+   "down": 0
+  },
   "gun": {
    "rate": 8,
    "mode": "FullAuto",
@@ -174767,6 +174946,12 @@
    ],
    "sprite": "Objects/Weapons/Guns/SMGs/drozd.rsi",
    "quickEquip": false
+  },
+  "grip": {
+   "min": -19,
+   "max": -14,
+   "up": 0,
+   "down": 0
   },
   "gun": {
    "rate": 6,
@@ -174939,6 +175124,12 @@
   },
   "price": 100,
   "layers": [],
+  "grip": {
+   "min": -20,
+   "max": -30,
+   "up": 0,
+   "down": 0
+  },
   "contraband": {
    "level": "Restricted",
    "depts": [
@@ -175192,6 +175383,12 @@
   },
   "price": 500,
   "layers": [],
+  "grip": {
+   "min": -20,
+   "max": -30,
+   "up": 0,
+   "down": 0
+  },
   "contraband": {
    "level": "Restricted",
    "depts": [
@@ -175695,6 +175892,11 @@
    "rate": 1
   },
   "stun": 5,
+  "grip": {
+   "hurt": {
+    "Blunt": 3
+   }
+  },
   "layers": []
  },
  "WhoopieCushion": {

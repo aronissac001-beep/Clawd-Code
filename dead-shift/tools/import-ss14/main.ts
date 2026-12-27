@@ -88,6 +88,10 @@ const translators: Record<string, Translate> = {
     const slot = e.components.ItemSlots?.slots?.gun_magazine, bat = e.components.BatteryAmmoProvider ?? e.components.ProjectileBatteryAmmoProvider ?? e.components.HitscanBatteryAmmoProvider;
     p.gun = { rate: c.fireRate ?? 8, mode: c.selectedMode ?? 'SemiAuto', burst: c.shotsPerBurst ?? 3, burstRate: c.burstFireRate ?? 8, min: c.minAngle ?? 0, max: c.maxAngle ?? 2, up: c.angleIncrease ?? 0.5, down: c.angleDecay ?? 4, speed: c.projectileSpeed ?? 25, sound: soundOf(c.soundGunshot), mags: slot?.whitelist?.tags, mag: slot?.startingItem ? need(slot.startingItem) : undefined, shot: bat ? need(bat.proto) : undefined, cost: bat?.fireCost };
   },
+  Wieldable: (_, p, e) => {
+    const k = e.components, b = k.GunWieldBonus, d = k.IncreaseDamageOnWield; if (!b && !d && !k.GunRequiresWield) return;
+    p.grip = { ...(b ? { min: Number(b.minAngle ?? -43), max: Number(b.maxAngle ?? -43), up: Number(b.angleIncrease ?? 0), down: Number(b.angleDecay ?? 0) } : {}), hurt: d ? hurt(d.damage) : undefined, must: k.GunRequiresWield ? true : undefined };
+  },
   RevolverAmmoProvider: (c, p) => { p.ammo = { cap: c.capacity ?? 6, proto: c.proto ? need(c.proto) : undefined, tags: c.whitelist?.tags ?? [] }; },
   BallisticAmmoProvider: (c, p) => { p.ammo = { cap: c.capacity ?? 30, proto: c.proto ? need(c.proto) : undefined, tags: c.whitelist?.tags ?? [] }; },
   CartridgeAmmo: (c, p) => { p.round = need(c.proto); },

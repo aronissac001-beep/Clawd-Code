@@ -1,6 +1,6 @@
 // Turns the room drawings in tools/maps into content/maps/*.json, and the room catalogue the editor offers.
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { PROTOS, TILES } from '../sim/content.ts';
+import { PROTOS, TILES, isSolid } from '../sim/content.ts';
 import { build } from '../sim/blueprint.ts';
 import type { Blueprint, BlueRoom } from '../sim/blueprint.ts';
 import { Rng } from '../sim/rng.ts';
@@ -36,10 +36,26 @@ export function read(d: Drawing, rng: Rng, problems: string[]): Blueprint {
     for (const [what, x, y] of r.put ?? []) place(what, x, y);
   });
   const each = <T>(l: [number, number, number, number][], f: (x: number, y: number, r: [number, number, number, number]) => T) => l.flatMap((r) => { const o: T[] = []; for (let y = r[1]; y <= r[3]; y++) for (let x = r[0]; x <= r[2]; x++) o.push(f(x + OX, y + OY, r)); return o; });
-  return {
+  const b: Blueprint = {
     v: 1, id: d.ID, name: d.NAME, w: W, h: H, area, things, rooms: d.ROOMS.map(bare), hullWindows: true,
     doors: d.DOORS.map(([id, x, y]) => [id, x + OX, y + OY]), windows: each(d.WINDOWS, (x, y) => [x, y] as [number, number]), locks: each(d.LOCKS, (x, y, r) => [x, y, r[0] === r[2] ? 2 : 0] as [number, number, number]),
   };
+  b.locks.push(...sills(b)); return b;
+}
+/** A firelock on the step of every doorway off a hall or a maintenance passage, as SS14's stations have: with a door stuck open, a hole on one side of it does not empty the other. */
+function sills(b: Blueprint): Blueprint['locks'] {
+  const solid = new Set(b.things.filter(([p]) => isSolid(PROTOS[p])).map(([, x, y]) => y * b.w + x)), taken = new Set(b.locks.map(([x, y]) => y * b.w + x)), out: Blueprint['locks'] = [];
+  const kind = (r: BlueRoom) => (/^hall/.test(r.id) ? 0 : r.maint ? 1 : 2);
+  for (const [id, x, y] of b.doors) {
+    if (/External|Shuttle/.test(id)) continue;
+    for (const [dx, dy] of [[1, 0], [0, 1]]) {
+      const ends = [[x + dx, y + dy], [x - dx, y - dy]].map(([ex, ey]) => ({ x: ex, y: ey, k: ey * b.w + ex, r: b.rooms[b.area[ey * b.w + ex] - 1] })); if (!ends[0].r || !ends[1].r || ends.some((e) => e.r.open || e.r.shuttle)) continue;
+      const [a, c] = ends.map((e) => kind(e.r)); if (a === 2 && c === 2 || a === 0 && c === 0) continue;
+      // Off a hall it sits inside the room, out of the way of people walking past; otherwise on the maintenance side.
+      const at = ends[a === 0 ? 1 : c === 0 ? 0 : a === 1 ? 0 : 1]; if (solid.has(at.k) || taken.has(at.k)) continue; taken.add(at.k); out.push([at.x, at.y, dx ? 2 : 0]);
+    }
+  }
+  return out;
 }
 const bare = (r: Room): BlueRoom => ({ id: r.id, name: r.name, dept: r.dept, floor: r.floor, ...(r.sign && { sign: r.sign }), ...(r.jobs && { jobs: r.jobs }), ...(r.light && { light: r.light }), ...(r.rwall && { rwall: true }), ...(r.shuttle && { shuttle: true }), ...(r.maint && { maint: true }), ...(r.open && { open: true }) });
 

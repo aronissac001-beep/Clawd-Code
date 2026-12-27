@@ -29,12 +29,14 @@ export function throughArmour(d: Hurt, set?: string): Hurt {
 }
 const at = (e: Ent, w: World) => w.at(Math.floor(e.x), Math.floor(e.y));
 
+/** Anything made for two hands is held in both whenever the other one is free. */
+export function gripOf(w: World, a: Ent) { const b = a.body!; return !b.hands[1 - b.active] && !b.pulling ? w.get(b.hands[b.active])?.def.grip : undefined; }
 export function swingOf(w: World, a: Ent): { damage: Hurt; rate: number; range: number; angle: number; stun: number; item?: Ent; sound: string } {
   const k = kindOf(a); if (k) return { damage: k.bite, rate: k.rate, range: k.big ? 2 : MELEE, angle: 60, stun: 0, sound: k.bite.Slash ? 'slash' : k.bite.Piercing ? 'bite' : 'punch' };
   if (undead(a)) return { damage: Z.bite, rate: 1, range: Z.range, angle: 60, stun: 0, sound: 'bite' };
   const it = w.get(a.body!.hands[a.body!.active]), m = it?.def.melee, live = it?.on && it.def.lit;
   if (!it) return { ...FIST, range: MELEE, angle: 60, stun: 0, sound: 'punch' };
-  const damage = live ? it.def.lit!.damage : m?.damage ?? { Blunt: 1 };
+  const more = gripOf(w, a)?.hurt; let damage = live ? it.def.lit!.damage : m?.damage ?? { Blunt: 1 }; if (more) { damage = { ...damage }; for (const [k, n] of Object.entries(more)) damage[k as keyof Hurt] = (damage[k as keyof Hurt] ?? 0) + n!; }
   return { damage: sum(damage) || live ? damage : { Blunt: 1 }, rate: m?.rate ?? 1, range: m?.range ?? MELEE, angle: m?.angle ?? 60, stun: live && it.def.stun ? it.def.stun : 0, item: it, sound: /slice/.test(m?.sound ?? '') || damage.Slash ? 'slash' : damage.Heat ? 'sear' : sum(damage) > 9 ? 'smash' : 'hit' };
 }
 const ready = (w: World, a: Ent, rate: number) => { const b = a.body!; if (w.tick < b.nextUse) return false; b.nextUse = w.tick + Math.max(1, Math.round(20 / rate)); return true; };
@@ -138,7 +140,7 @@ export function hurtTile(w: World, k: number, d: Hurt, by?: Ent, tool?: Ent): nu
   const id = w.wallId(k); if (!id) return 0; if (!PROTOS[id]) return 0; // the edge of the map
   const def = PROTOS[id], hp = def.hp, x = (k % w.w) + 0.5, y = Math.floor(k / w.w) + 0.5, glass = /Window/.test(id);
   if (/Grille/.test(id) && by?.body && !tool && shock(w, by, k)) return 0;
-  const n = sum(throughArmour(d, hp?.mod)); w.sound(glass ? 'glass_hit' : /Grille/.test(id) ? 'grille_hit' : 'metal_hit', x, y, 0.8, 11);
+  let n = sum(throughArmour(d, hp?.mod)); if (n < 1 && sum(d) > 0 && /^AsteroidRock/.test(id)) n = 1; /* loose rock can be scrabbled at, slowly, by somebody it has grown round */ w.sound(glass ? 'glass_hit' : /Grille/.test(id) ? 'grille_hit' : 'metal_hit', x, y, 0.8, 11);
   if (!hp || n <= 0) { if (by?.body) w.tell(by.id, 'It does not leave a mark.'); return 0; }
   const h = (w.tileHurt.get(k) ?? 0) + n; w.tileHurt.set(k, h); w.mark(k);
   if (h >= hp.n) breakTile(w, k, by);
@@ -200,6 +202,7 @@ export function roundsIn(w: World, g: Ent): number { if (g.def.gun?.cost) return
 export function shoot(w: World, a: Ent, ang: number, target = 0): boolean {
   const b = a.body!, g = w.get(b.hands[b.active]), gun = g?.def.gun; if (!g || !gun || b.inside || !Number.isFinite(ang) || w.tick < b.nextUse) return false;
   if (!b.seat) a.dir = dirOf(Math.cos(ang), Math.sin(ang), a.dir);
+  const grip = gripOf(w, a); if (g.def.grip?.must && !grip) { b.nextUse = w.ticks(0.5); w.tell(a.id, b.pulling ? 'It takes both hands. Let go of what you are pulling.' : 'It takes both hands. Empty the other one.'); return false; }
   if (roundsIn(w, g) <= 0) { b.nextUse = w.ticks(0.5); w.sound('empty', a.x, a.y, 0.6); w.tell(a.id, gun.cost ? 'The battery is flat.' : 'It is empty.'); return false; }
   const rate = gun.mode === 'Burst' ? gun.rate : gun.rate; b.nextUse = w.tick + Math.max(1, Math.round(20 / rate));
   let proto = gun.shot;
@@ -207,7 +210,7 @@ export function shoot(w: World, a: Ent, ang: number, target = 0): boolean {
   else { const box = gun.mags ? w.get(g.items![0])! : g; box.rounds!--; proto = PROTOS[box.def.ammo!.proto!]?.round; }
   b.invVer++;
   // Recoil opens the cone; holding fire closes it again.
-  const cone = Math.max(gun.min, Math.min(gun.max, b.recoil)); b.recoil = Math.min(gun.max, Math.max(gun.min, b.recoil) + gun.up);
+  const least = Math.max(0, gun.min + (grip?.min ?? 0)), most = Math.max(least, gun.max + (grip?.max ?? 0)), cone = Math.max(least, Math.min(most, b.recoil)); b.recoil = Math.min(most, Math.max(least, b.recoil) + Math.max(0, gun.up + (grip?.up ?? 0)));
   const spread = proto ? PROTOS[proto]?.spread : undefined, bullet = PROTOS[spread?.proto ?? proto ?? '']?.bullet; if (!bullet) return false;
   // A nudge towards whoever is nearly in line, the same for everyone.
   let best = 0.12, aim = ang; for (const t of w.near(a.x, a.y, 9)) if (t.body && t !== a && !t.body.inside && t.body.life.state === 0) { const [tx, ty] = seenAt(t, b.lag), d = turn(Math.atan2(ty - a.y, tx - a.x) - ang); if (Math.abs(d) < best && clearLine(w, a.x, a.y, t.x, t.y)) { best = Math.abs(d); aim = ang + d * 0.7; } }

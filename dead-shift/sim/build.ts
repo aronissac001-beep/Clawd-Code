@@ -136,11 +136,11 @@ function layFloor(w: World, a: Ent, it: Ent, k: number): boolean {
   w.setTile(k, { floor: rod ? 'Lattice' : f === 'Lattice' ? 'Plating' : 'FloorSteel' }); w.sound('deconstruct', (k % w.w) + 0.5, Math.floor(k / w.w) + 0.5, 0.5, 8); return true;
 }
 
-/** SS14: a door without power can be forced bare-handed, ten times slower than with a crowbar. */
-export const forceable = (w: World, t: Ent) => !!t.door && (!t.def.door!.firelock || !!w.trouble(t) || !!t.mode) && t.powered === false && t.door.state === DOOR.closed && !t.welded && !t.bolt;
+/** SS14: a door without power can be forced bare-handed, ten times slower than with a crowbar. A firelock on a doorstep gives way too, so that nobody is shut in an airless room for want of a tool. */
+export const forceable = (w: World, t: Ent) => !!t.door && (!t.def.door!.firelock || !!w.trouble(t) || !!t.mode) && (t.powered === false || !!t.sill) && t.door.state === DOOR.closed && !t.welded && !t.bolt;
 export function force(w: World, a: Ent, t: Ent): boolean {
   if (!forceable(w, t) || a.body!.cuffs) return false; w.tell(a.id, 'You get your fingers into the gap and pull. A crowbar would be quicker.');
-  return begin(w, a, 'Forcing it open', 15, () => { if (!forceable(w, t)) return; t.door!.state = DOOR.opening; t.door!.until = w.ticks(0.4); t.busyUntil = w.ticks(t.def.door!.firelock ? 5 : 0); w.refreshSolid(t); w.sound('metal_hit', t.x, t.y, 0.8, 12); w.log(a.id, `forced open the ${t.def.name} by hand`); }, t.id, 'crowbar', true);
+  return begin(w, a, 'Forcing it open', 15, () => { if (!forceable(w, t)) return; t.door!.state = DOOR.opening; t.door!.until = w.ticks(0.4); t.busyUntil = w.ticks(t.def.door!.firelock ? 5 : 0); w.refreshSolid(t); w.sound('metal_hit', t.x, t.y, 0.8, 12); w.log(a.id, `forced open the ${t.def.name} by hand`); }, t.id, 'crowbar', !t.sill);
 }
 
 /** Tools on doors, machines and furniture. Null when the tool has no business there. */

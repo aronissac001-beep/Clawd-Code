@@ -1,7 +1,7 @@
 // The parts of a shift that are not the job: news over the speakers, things that look wrong,
 // secret orders, the law, and going home. Suspicion comes only from what somebody saw or was told.
 import { cast, choices, errands, feast, gift } from './visitors.ts';
-import { mate } from './sides.ts';
+import { mate, menace } from './sides.ts';
 import { level } from './duties.ts';
 import { PROTOS, banned } from '../content.ts';
 import type { Goal, Mind } from './mind.ts';
@@ -97,6 +97,7 @@ function law(m: Mind, add: Add) {
   let worst = '', w: ReturnType<typeof heat> = { n: 0 }; const names = new Set([...m.mem.facts.values()].filter((f) => f.who && (WEIGHT[f.k] || f.k === 'contraband' || f.k === 'wanted')).map((f) => f.who));
   for (const n of names) { if (n === m.body.name || !real(n) || m.mem.has('dead', n) || m.now - (m.cleared.get(n) ?? -1e9) < 240 || cop(jobOf(m, n)) && !m.mem.has('attack', n)) continue; const mine = m.mem.of('claim', 40).some((c) => c.what === `case ${n}` && c.who !== m.body.name); const h = heat(m, n); if (mine && h.n < 90) h.n *= 0.5; if (h.n > w.n) { w = h; worst = n; } }
   if (!worst || w.n < (bully(m) ? 14 : 22) * (/red|blue/.test(level(m)) ? 0.75 : 1) || !w.top) return; const who = worst, top = w.top, n = w.n;
+  if (menace(m)) return; // questions keep; something eating people does not
   add({ id: `case:${who}`, name: `Question ${who}`, about: 'nobody', score: Math.min(92, 54 + n / 2.6), why: CRIME[top.k] ?? 'something is off', cites: [top], run: (m) => part(m, 'Look into it', investigate(m, who, top, n)), cool: 60 });
 }
 function* investigate(m: Mind, who: string, top: Fact, n: number): Task {

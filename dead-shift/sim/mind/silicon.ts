@@ -63,9 +63,17 @@ export function overhead(m: Mind, add: Offer) {
   }
   const fire = m.mem.of('fire', 40).find((f) => f.src === 'saw' && m.now - f.t < 20); if (fire && !law(m, 'hush')) { const box = m.plan.find(/^FireAlarm/).sort((a, b) => Math.hypot(a.x - fire.x, a.y - fire.y) - Math.hypot(b.x - fire.x, b.y - fire.y))[0]; if (box && Math.hypot(box.x - fire.x, box.y - fire.y) < 14) add({ id: `alarm:${fire.area}`, name: `Drop the fire shutters round ${m.where(fire.area)}`, score: 90, why: 'shutters keep the fire in', cites: [fire], kind: 'duty', run: (m) => part(m, 'Pull the alarm', press(m, /^FireAlarm/, box)), cool: 240 }); }
   const dark = m.mem.of('dark', 30).find((f) => !m.plan.maint(f.area) && f.area !== law(m, 'dark')?.v && m.can(`relight:${f.area}`)); if (dark) add({ id: `relight:${dark.area}`, name: `Check the breaker in ${m.where(dark.area)}`, score: 66, why: 'the lights are off', cites: [dark], kind: 'duty', run: (m) => part(m, 'Check the breaker', breaker(m, dark.area, true)), cool: 200 });
+  const code = m.mem.of('event', 1).find((f) => f.what === 'greytide'), stuck = `unjam:${Math.floor(code?.t ?? 0)}`; if (code && law(m, 'open') === undefined && m.can(stuck)) add({ id: 'unjam', name: 'Let go of the jammed doors', score: 82, why: 'something in the door code is holding them open', cites: [code], kind: 'duty', run: (m) => part(m, 'Go from door to door', unjam(m, stuck)), cool: 20 });
   add({ id: 'patrol', name: 'Go round the cameras', score: 40, why: 'somebody ought to be watching', cites: c, kind: 'duty', run: (m) => part(m, 'Watch', patrol(m)), cool: 1 }); void after; void visit;
 }
 function* peek(m: Mind, f: Fact): Task { const [x, y] = f.x ? [f.x, f.y] : m.plan.middle(f.area); look(m, x, y); yield 8; for (let i = 0; i < 5; i++) { m.look(); yield 14; } if (f.src !== 'saw' && /fire|breach/.test(f.k) && !m.mem.of(f.k, 1).some((q) => q.area === f.area && q.src === 'saw')) { if (m.lit && f.k === 'fire') m.mem.drop(f); } return true; }
+/** Goes round every doorway on the cameras and lifts the bolts that are holding doors open. */
+function* unjam(m: Mind, once: string): Task {
+  yield 60 + m.r.int(60); let n = 0; const W = m.plan.w;
+  for (const a of m.plan.map.areas) { const l = doorsOf(m, a.id); if (!l.length || !m.plan.tiles.has(a.id)) continue; look(m, ...m.plan.middle(a.id)); yield 10;
+    for (const k of l) { const id = doorId(m, k); if (id && !m.body.examine(id)) { look(m, (k % W) + 0.5, Math.floor(k / W) + 0.5); yield 6; } if (!id || !/holding it open/.test(m.body.examine(id))) continue; if (!n) m.tell(['ai.unjam'], {}, { ch: m.radio('Common') }); if (m.body.act({ t: 'verb', id, v: 'ai:bolt' })) n++; yield 6; } }
+  m.rest(once, 4000); return true;
+}
 function* patrol(m: Mind): Task {
   const rooms = m.plan.map.areas.filter((a) => !a.maint && !/Shuttle|^pod|yard/i.test(a.id) && m.plan.tiles.has(a.id)), last = m.cool, next = rooms.map((a) => ({ a, n: (last.get(`seen:${a.id}`) ?? -m.r.range(0, 200)) - (/^(hall|bar|engine|med|sec|smes)/.test(a.id) ? 60 : 0) })).sort((p, q) => p.n - q.n)[0]?.a; if (!next) return false;
   m.cool.set(`seen:${next.id}`, m.now); const [x, y] = m.plan.middle(next.id); look(m, x, y); yield 6; for (let i = 0; i < 4 + m.r.int(4); i++) { m.look(); yield 18; } return true;

@@ -229,11 +229,19 @@ export function walk(w: World, e: Ent, i: MoveInput) {
   const bump = slide(m, vx, vy, (b.phase ?? 0) > w.tick || b.beast === 'revenant' || b.beast === 'blob' ? (tx, ty) => !w.inside(tx, ty) : w.blocked);
   e.dir = dirOf(i.dx, i.dy, e.dir);
   w.moveTo(e, m.x, m.y);
-  if (bump) { const d = w.doorAt(bump[0], bump[1]); if (d) tryDoor(w, d, e); }
+  if (bump) { const d = w.doorAt(bump[0], bump[1]); if (d) tryDoor(w, d, e); else shove(w, e, bump[0], bump[1], i.dx, i.dy); }
   footsteps(w, e, Math.hypot(e.x - x0, e.y - y0), i.run);
   if (i.run) slip(w, e, vx, vy);
 }
 
+/** Walking into a crate or a canister moves it along, if there is room behind it. */
+function shove(w: World, e: Ent, tx: number, ty: number, dx: number, dy: number) {
+  const b = e.body!; let t: Ent | undefined; for (const i of w.on(tx, ty)) { const q = w.get(i)!; if (!q.holder && !q.body && !q.def.item && q.id !== b.pulling && /Crate|Canister|(Water|Fuel)Tank/.test(q.p)) { t = q; break; } } if (!t) return;
+  if (b.lean?.id !== t.id || w.tick - b.lean.last > 3) { b.lean = { id: t.id, at: w.tick, last: w.tick }; return; } b.lean.last = w.tick; if (w.tick - b.lean.at < TICK_RATE * 0.5) return;
+  const [ox, oy] = Math.abs(dx) > Math.abs(dy) ? [Math.sign(dx), 0] : [0, Math.sign(dy)], nx = tx + ox, ny = ty + oy; if (Math.floor(e.x) + ox !== tx || Math.floor(e.y) + oy !== ty) return;
+  if (w.blocked(nx, ny) || w.doorAt(nx, ny) || !w.floorAt(nx, ny) || [...w.on(nx, ny)].some((i) => w.get(i)!.body && !w.get(i)!.body!.inside)) return;
+  b.lean = undefined; w.moveTo(t, nx + 0.5, ny + 0.5); w.sound('thud', t.x, t.y, 0.25, 7); w.touch(t);
+}
 function footsteps(w: World, e: Ent, dist: number, run: boolean) {
   const b = e.body!;
   b.stepped += dist;

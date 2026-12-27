@@ -86,11 +86,11 @@ describe('power', () => {
 
 describe('fights take as long as in SS14', () => {
   // Blows or shots needed to put a bare target into crit, from SS14's damage and rate.
-  const table: [string, number, number][] = [['Crowbar', 8, 1], ['KitchenKnife', 10, 1], ['CombatKnife', 12, 1.5], ['ToolboxMechanicalFilled', 12, 1], ['EnergySword', 30, 1], ['Spear', 12, 1], ['', 5, 1]];
+  const table: [string, number, number][] = [['Crowbar', 8, 1], ['KitchenKnife', 10, 1], ['CombatKnife', 12, 1.5], ['ToolboxMechanicalFilled', 12, 1], ['EnergySword', 30, 1], ['Spear', 16, 1], ['', 5, 1]];
   for (const [p, dmg, rate] of table) test(`${p || 'fists'}: ${dmg} a hit, ${rate} a second`, () => {
     const w = world(), [x, y] = clearing(room()), a = person(w, x, y), b = person(w, x + 0.8, y);
     for (const s of Object.keys(b.body!.slots)) { const it = w.get(b.body!.slots[s]); if (it) w.remove(it); }
-    if (p) hold(w, a, p).on = p === 'EnergySword'; steps(w, 5); const s = swingOf(w, a); s.damage = { ...s.damage, Structural: 0 }; expect(sum(s.damage)).toBeCloseTo(p === 'Spear' ? sum(PROTOS.Spear.melee!.damage) : dmg, 5);
+    if (p) hold(w, a, p).on = p === 'EnergySword'; steps(w, 5); const s = swingOf(w, a); s.damage = { ...s.damage, Structural: 0 }; expect(sum(s.damage)).toBeCloseTo(dmg, 5);
     const t0 = w.tick; let landed = 0; while (b.body!.life.state === 0 && w.tick - t0 < 2000) { if (hit(w, a, b, b.x, b.y)) landed++; w.tick++; }
     const want = (Math.ceil(100 / sum(s.damage)) - 1) / s.rate; expect(landed).toBe(Math.ceil(100 / sum(s.damage)));
     expect(Math.abs((w.tick - t0) / 20 - want) / want).toBeLessThan(0.05 + 1 / (want * 20));
@@ -116,6 +116,13 @@ describe('fights take as long as in SS14', () => {
     const w = world(), e = person(w, ...clearing(room())), old = w.get(e.body!.slots.outer); if (old) w.remove(old);
     const vest = w.create('ClothingOuterArmorBasic', e.x, e.y); w.put(vest, e, 'outer'); const c = vest.def.armor!.Piercing;
     expect(hurtBody(w, e, { Piercing: 20 })).toBeCloseTo(20 * c, 5);
+  });
+  test('a long gun is steady in both hands, wild in one, and some will not fire at all', () => {
+    const w = world(), [x, y] = clearing(room()), a = person(w, x, y), wide = () => { let far = 0; a.body!.recoil = 0; for (let i = 0; i < 40; i++) { a.body!.nextUse = 0; w.shots = []; if (shoot(w, a, 0)) for (const s of w.shots) far = Math.max(far, Math.abs(Math.atan2(s.vy, s.vx))); a.body!.recoil = 0; w.get(g.items![0])!.rounds = 20; } return (far * 180) / Math.PI; };
+    const g = hold(w, a, 'WeaponRifleLecter'); expect(g.def.grip).toMatchObject({ min: -20, max: -18 }); const both = wide(), other = w.create('Crowbar', x, y); w.put(other, a, HANDS[1 - a.body!.active]); const one = wide();
+    expect(both).toBeLessThan(1); expect(one).toBeGreaterThan(5); expect(one).toBeLessThan(11);
+    const b = person(w, x, y + 1); hold(w, b, 'WeaponShotgunKammerer'); w.put(w.create('Crowbar', x, y), b, HANDS[1 - b.body!.active]); expect(shoot(w, b, 0)).toBe(false);
+    const c = person(w, x, y + 2); hold(w, c, 'FireAxe'); const two = swingOf(w, c).damage.Slash!; w.put(w.create('Crowbar', x, y), c, HANDS[1 - c.body!.active]); expect(two - (swingOf(w, c).damage.Slash ?? 0)).toBe(10);
   });
   test('a pistol fires until its magazine is empty, and shots break windows', () => {
     const w = world(), [x, y] = clearing(room()), a = person(w, x, y); const g = hold(w, a, 'WeaponPistolMk58'); let n = 0;

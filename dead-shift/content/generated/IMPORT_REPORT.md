@@ -161,7 +161,6 @@ These exist in the source data and have no behaviour in this build yet.
 | NodeContainer | 36 |
 | AtmosDevice | 36 |
 | LightBehaviour | 35 |
-| Wieldable | 35 |
 | BurnStateVisuals | 35 |
 | Flammable | 34 |
 | Smokable | 34 |

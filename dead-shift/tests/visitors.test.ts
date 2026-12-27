@@ -5,6 +5,8 @@ import { startEvent } from '../sim/events.ts';
 import { GIFTS, teach } from '../sim/gifts.ts';
 import { hurtBody } from '../sim/life.ts';
 import { spawnBeast } from '../sim/beasts.ts';
+import { onCamera } from '../sim/silicon.ts';
+import { bolt } from '../sim/wires.ts';
 import type { Room } from '../sim/room.ts';
 import { Phone, clearing, meet, room, run } from './helpers.ts';
 
@@ -57,7 +59,11 @@ test('the revenant is nowhere in what the living are sent, until it does somethi
 test('a locker that forgot where it was gives up what is put in it somewhere else', () => { const r = room({ seed: 5, crew: 24, threat: 'calm' }); run(r, 2); expect(startEvent(r.w, r.round, 'locker')).toBe(true); const l = [...r.w.ents.values()].find((e) => e.locker?.warp)!, [x, y] = [l.x, l.y]; l.locker!.open = true; r.w.toFloor(r.w.create('RubberStampApproved', x, y), x, y); const a = r.w.crew()[0]; r.w.moveTo(a, x + 0.9, y); act(r, a.id, { t: 'verb', id: l.id, v: 'locker' }); expect(l.locker!.warp).toBe(false); expect((l.items ?? []).length).toBe(0); expect([...r.w.ents.values()].filter((e) => e.locker?.warp).length).toBe(1); });
 test('paperwork changes what jobs are open, and the virus opens the doors of a department', () => {
   const r = room({ seed: 5, crew: 24, threat: 'calm' }); run(r, 2); const was = JSON.stringify(r.w.map.slots); expect(startEvent(r.w, r.round, 'bureau')).toBe(true); expect(JSON.stringify(r.round.slots)).not.toBe(was); expect(JSON.stringify(r.w.map.slots)).toBe(was); const n = [...r.w.doors].filter((i) => r.w.get(i)!.bolt === 'open').length; expect(startEvent(r.w, r.round, 'greytide')).toBe(true); expect([...r.w.doors].filter((i) => r.w.get(i)!.bolt === 'open').length).toBeGreaterThan(n + 2);
+  const stuck = [...r.w.doors].map((i) => r.w.get(i)!).find((d) => d.jam)!; expect(bolt(r.w, stuck, true)).toBe(false); expect(bolt(r.w, stuck, false)).toBe(true); run(r, 20 * 12); expect(stuck.bolt).toBeUndefined(); expect(stuck.door!.state).toBe(0);
 });
+test('the machine in the ceiling goes round letting go of jammed doors', () => {
+  const r = room({ seed: 5, crew: 24, threat: 'calm', solo: true }), w = r.w; new Phone(r, 'a').join('Ada Quill', 'Botanist'); run(r, 60); r.round.events.next = r.round.events.rocks = 1e9; startEvent(w, r.round, 'greytide'); const jammed = () => [...w.doors].map((i) => w.get(i)!).filter((d) => d.jam), n = jammed().length; expect(n).toBeGreaterThan(2); run(r, 20 * 120); expect(jammed().length).toBeLessThan(n); expect(jammed().filter((d) => onCamera(w, d.x, d.y + 0.01))).toEqual([]);
+}, 60000);
 test('every trick on offer exists, and every forced round starts', () => { expect(Object.keys(GIFTS).length).toBeGreaterThan(20); for (const t of ['thief', 'ling', 'wizard', 'clone', 'skeleton', 'ninja', 'spaceLing', 'revenant']) { const r = room({ seed: 11, crew: 24, threat: t }); new Phone(r, 'a').join('Ada Quill', 'Janitor'); run(r, 20 * 90); expect(t === 'revenant' ? r.w.beasts.size : [...r.round.roles.values()].filter((o) => o.k).length, t).toBeGreaterThan(0); } });
 test('a morgue drawer slides out and takes a body in; the crematorium ends a changeling for good', () => {
   const { r, a, b, w } = pair('ling'), find = (p: string) => [...w.ents.values()].find((e) => e.p === p)!; hurtBody(w, a.me, { Blunt: 500 }); hurtBody(w, b.me, { Blunt: 500 }); run(r, 3);
