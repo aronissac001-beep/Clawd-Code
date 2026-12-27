@@ -89,7 +89,7 @@ export function mountLedger(root, ctx, opts) {
     el,
     get open() { return mode; },
     showDawn() { mode = 'small'; smallAt = s.tick; render(); },
-    showResume() { mode = 'full'; render(); },
+    showResume() { if (dawnLedger(s)) { mode = 'full'; render(); } },   // before the first dawn there is nothing to tell
     hide() { mode = null; el.hidden = true; document.body.classList.remove('has-ledger'); },
     /** Once a second: a new dawn roll of the counters (at 06:00, never the lazy first use of the record) shows the small card. */
     check() {
@@ -140,7 +140,7 @@ export function mountLedger(root, ctx, opts) {
     el.append(h('div.ec-ledger-head', null, h('h2.ec-ledger-t', { text: t('ledger.dawnLedgerDay2', { day }) }), x));
     const list = h('div.ec-ledger-rows');
     if (lines.length) for (const [ic, t] of lines) list.append(h('div.ec-ledger-row', null, h('span', { html: icon(ic) }), h('span', { text: t })));
-    else list.append(h('p.ec-note', { text: dawnLedger(s) ? t('ledger.aQuietDayNothing') : t('ledger.theFirstDawnHas') }));
+    else list.append(h('p.ec-note', { text: t('ledger.aQuietDayNothing') }));
     el.append(list);
     const al = opts.alerts ? opts.alerts() : [];
     if (al.length) {

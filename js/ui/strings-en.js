@@ -1225,7 +1225,6 @@ export const EN = Object.freeze({
   'ledger.close': 'Close',
   'ledger.dawnLedgerDay2': 'Dawn Ledger, day {day}',
   'ledger.aQuietDayNothing': 'A quiet day: nothing built, made or lost.',
-  'ledger.theFirstDawnHas': 'The first dawn has not come yet. The ledger counts each day from 06:00.',
   'ledger.openAlerts': 'Open alerts',
   'ledger.nextSteps': 'Next steps',
   'ledger.go': 'Go',

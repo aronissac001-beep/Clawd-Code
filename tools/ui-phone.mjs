@@ -906,7 +906,7 @@ async function runViewport(vp) {
     if (stage1b && back) {
       // 9: the Dawn Ledger on resume, paused: after Continue, and after a return from the background at 3x
       await page.waitForTimeout(300);
-      const a = await page.evaluate(() => { const sh = window.__ecUI.shell, l = document.querySelector('.ec-ledger'); return { ledger: !!l && !l.hidden && !l.classList.contains('small'), speed: sh.ui.speed }; });
+      const a = await page.evaluate(() => { const sh = window.__ecUI.shell, l = document.querySelector('.ec-ledger'); return { ledger: !!l && !l.hidden && !l.classList.contains('small'), speed: sh.ui.speed, dawn: !!(sh.ctx.s.colony.ledger && sh.ctx.s.colony.ledger.prev) }; });
       await screen('ledger');
       const b = await page.evaluate(async () => {
         const sh = window.__ecUI.shell;
@@ -916,7 +916,7 @@ async function runViewport(vp) {
         const l = document.querySelector('.ec-ledger');
         return { ledger: !!l && !l.hidden, speed: sh.ui.speed, text: l ? l.innerText.split('\n')[0] : '' };
       });
-      flow(9, 'the Dawn Ledger appears on resume and the game is paused', a.ledger && a.speed === 0 && b.ledger && b.speed === 0,
+      flow(9, 'the Dawn Ledger appears on resume (from the first dawn on) and the game is paused', a.ledger === a.dawn && a.speed === 0 && b.ledger === a.dawn && b.speed === 0,
         `after Continue: ledger ${a.ledger ? 'shown' : 'NOT shown'}, speed ${a.speed}; after visibilitychange at 3x: ledger ${b.ledger ? 'shown' : 'NOT shown'} ("${b.text}"), speed ${b.speed}`);
     }
     flow(5, 'reload > Continue restores the colony', okr, !cont ? 'no Continue button after reload' : back ? `saved tick ${saved.tick}, ${saved.bld} buildings; restored tick ${back.tick}, ${back.bld} buildings, same id ${back.id === saved.id}, same colonists ${back.col === saved.col}` : 'Continue did not enter the game');
