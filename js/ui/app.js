@@ -34,7 +34,7 @@ import { t } from './strings.js';
 import { foundColonyAsync } from './regioncard.js';
 import { HOLD_SIZE_ROWS } from '../data/worldgen.js';
 // ---- v0.8 WRK (the sim in a worker) ----
-import { startHost, stopHost, fallbackToMain } from '../main.js';
+import { startHost, stopHost, warmHost, fallbackToMain } from '../main.js';
 import { markWorldDirty } from '../engine/render/index.js';
 
 const IN_BROWSER = typeof window !== 'undefined' && typeof document !== 'undefined';
@@ -234,6 +234,7 @@ export function showTitle(view) {
   const root = document.getElementById('title') || document.getElementById('screens');
   root.hidden = false;
   ui.title = mountTitle(root, titleApi(), { view });
+  setTimeout(() => { if (ui.title && !ui.shell) warmHost(); }, 300);   // the title is painted first
   return ui.title;
 }
 

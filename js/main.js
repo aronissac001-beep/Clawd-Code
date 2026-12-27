@@ -96,7 +96,7 @@ import { backupDue, dawnIndex, seasonKey, PERSIST_TEXT, MOVE_STEPS, MOVED_TEXT, 
 import { randomSeedText } from './engine/rng.js';
 import { setClimate2 } from './game/world/weather.js';
 // ---- v0.8 WRK (the sim in a worker) ----
-import { MainHost, WorkerHost, workerSupported } from './game/core/simhost.js';
+import { MainHost, WorkerHost, workerSupported, warmWorker } from './game/core/simhost.js';
 import { WORKER } from './game/core/flags.js';
 import { quickSaveBytes } from './game/save/slots.js';
 import { watchVersions } from './engine/version.js';
@@ -572,13 +572,15 @@ export function wantWorker(search = IN_BROWSER ? location.search : '', debug = a
   if (w === '1') return true;
   return debug ? false : WORKER === true;
 }
+/** While the title shows: load the worker's code ahead of the hold that will open. */
+export function warmHost() { if (wantWorker()) warmWorker(); }
 /** Stop the open hold's worker (Quit, another hold). */
 export function stopHost() { const h = app.host; app.host = null; if (h) h.stop(); }
 /**
  * Start the sim host for hold s (js/ui/app.js enter): the worker when wanted and possible, else the main thread.
  * o: { stage, mark(i), onAck(acks), onFail(why) }. A city district and a ruin stay on the main thread (the city
  * record is written with the hold; a ruin never ticks). Resolves { mode, why }: why names the fallback (no module
- * workers, a worker error, no 'ready' within 3 s); the caller shows "Running on the main thread".
+ * workers, a worker error, no answer in time); the caller shows "Running on the main thread".
  */
 export async function startHost(s, o = {}) {
   stopHost();
