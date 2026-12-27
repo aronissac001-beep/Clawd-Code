@@ -384,7 +384,7 @@ export class Renderer {
     if (this.d3) this.levels.drawDress(g, s, view, ctx);   // W7.4 cavern props, under the entities
     if (this.fluidLayer) this.fluidLayer.under(g, real, view, this.time);   // Z3.4: standing and running water, magma
     g.imageSmoothingEnabled = !this.pixelPerfect;
-    this.weather.drawDrops(g, this.time, 1);   // rings of the rain on the water
+    if (this.weather.splashing(view, ctx)) this.weather.drawDrops(g, this.time, 1);   // rings of the rain on the water
     ctx.chunkSize = cfg.bands[this.terrain.band].chunk * T;
     // 2. entities, y-sorted
     if (!lod.strategic) drawEngravings(g, real, view, ctx);   // v0.8 ENG: engraved and smoothed rock of the view level (under the entities)

@@ -486,7 +486,7 @@ export class WeatherLayer {
     }
     // splashes on ground and ripple rings on water: off under Reduce motion, Battery saver and strategic zoom
     const SP = this.sp;
-    if (A.rain > 0.06 && !A.reduce && !A.battery && !A.strategic && view.z >= 0.5 && !ctx.lowDetail) {
+    if (this.splashing(view, ctx)) {
       const dt = this.lastShade > 0 && t > this.lastShade ? Math.min(0.1, t - this.lastShade) : 0;
       SP.acc += dt * A.rain * 45;
       const L = s.L, fl = L.fluid;
@@ -506,6 +506,12 @@ export class WeatherLayer {
     } else { if (SP.any) { SP.on.fill(0); SP.any = 0; } SP.acc = 0; }
     this.lastShade = t;
     g.imageSmoothingEnabled = sm;
+  }
+
+  /** Rain drops show on the ground and on water: not under Reduce motion, Battery saver or strategic zoom. */
+  splashing(view, ctx) {
+    const A = ctx.atmos || ATMOS.out;
+    return A.rain > 0.06 && !A.reduce && !A.battery && !A.strategic && view.z >= 0.5 && !ctx.lowDetail;
   }
 
   /** The splashes of the rain (water 0) or its rings on the water (1: before the entities, so a ring lies under whoever stands there). */
