@@ -239,13 +239,13 @@
  },
  "ms": 727316,
  "rebaselined": {
-  "commit": "3e8d414",
+  "commit": "2188583",
   "dirty": false,
   "date": "2026-12-27",
-  "note": "v0.11.2: tools in the stores are lent to workers and heavy armour, roads, beds and talents act as their texts say; rain, heat and wind are felt; the freezing go to a room that stops the cold; wood without a material builds; any warm fire serves a Kilnfolk",
+  "note": "v0.11.2: tools, armour, roads, folk and weather act as their texts say; the walking rule holds from the first tick of a page; any warm fire serves a Kilnfolk",
   "hour": {
    "tick": 1732200,
-   "hash": "78c4b652d50bca1c",
+   "hash": "afbcfa65b912c5b7",
    "moods": [
     {
      "id": 1,
