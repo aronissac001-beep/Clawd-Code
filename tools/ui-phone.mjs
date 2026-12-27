@@ -2159,7 +2159,11 @@ async function runCoach(vp) {
     await still();
     if (t === 'rect:chop') { const dx = vp.width / 2 - 70, dy = Math.min(130, vp.height / 2 - 80); await dragWorld(page, { x: vp.width / 2 - dx, y: vp.height / 2 - dy }, { x: vp.width / 2 + dx, y: vp.height / 2 + dy }); await endTool(); return; }   // the coach centred the trees
     if (t === 'rect:mine') { await dragWorld(page, { x: vp.width / 2 - 60, y: vp.height / 2 - 40 }, { x: vp.width / 2 + 60, y: vp.height / 2 + 40 }); await endTool(); return; }   // the coach centred the rock
-    if (t.startsWith('zone:')) { const r = await openRect(t === 'zone:grow' ? 4 : 5, 4); if (!r) return; spots.push(r); await dragRect(r); await endTool(); return; }
+    if (t.startsWith('zone:')) {
+      const r = await openRect(t === 'zone:grow' ? 4 : 5, 4); if (!r) { log.push(`${t}: no free ground found`); return; }
+      const count = () => ev(() => { const z = window.__ec.state.L.zone; let n = 0; for (let i = 0; i < z.length; i++) if (z[i]) n++; return n; });
+      const n0 = await count(); spots.push(r); await dragRect(r); await endTool(); if ((await count()) === n0) log.push(`${t} at ${r.x0},${r.y0}: nothing zoned`); return;
+    }
     if (t === 'stamp:bedroom') { const r = await openRect(5, 5); if (!r) return; spots.push(r); await dragRect(r); for (let w = 0; w < 8 && !(await confirmIfAsked(page)); w++) await page.waitForTimeout(200); await endTool(); return; }
     if (t === 'vert:stairs') { const r = await openRect(1, 1); if (!r) return; spots.push(r); await tapTile(r.x0, r.y0); await tap(page, '[data-act=done]'); await endTool(); return; }
     if (t.startsWith('place:')) {
@@ -2234,7 +2238,8 @@ async function runCoach(vp) {
   const cityHint = async (id, on, off) => {
     await ev(on);
     let got = null;
-    for (let w = 0; w < 120 && !got; w++) { await noHelp(); await page.waitForTimeout(250); got = await ev(() => { const e = document.querySelector('.ec-intro.ec-needhint'); return e && !e.hidden ? e.textContent : null; }); }
+    for (let w = 0; w < 120 && !got; w++) { await noHelp(); await ev(() => { const c = window.__ecUI.shell.ctx; if (c.ui.sheet) c.closeSheet(); });   // the help card may go by itself under the tap
+      await page.waitForTimeout(250); got = await ev(() => { const e = document.querySelector('.ec-intro.ec-needhint'); return e && !e.hidden ? e.textContent : null; }); }
     if (got && id) await screen('hint-' + id);
     if (!got) await screen('nohint-' + id);
     if (!got) blocked.push(id + ': ' + await ev(() => [...document.querySelectorAll('aside, .ec-sheet, .ec-peek, .ec-ledger, .ec-letter, .ec-fall, [role=dialog]')].filter((e) => !e.hidden && e.getClientRects().length).map((e) => `${e.className.slice(0, 40)} "${e.textContent.trim().slice(0, 40)}"`).join(' + ') + (() => { const sh = window.__ecUI.shell, u = sh.ctx.ui; return ` sheet ${!!u.sheet} tool ${u.tool ? u.tool.kind || 'yes' : 'none'} panel ${!!u.panel} sel ${u.sel ? u.sel.kind : 'none'} speed ${u.speed} hidden ${document.hidden}`; })()));
