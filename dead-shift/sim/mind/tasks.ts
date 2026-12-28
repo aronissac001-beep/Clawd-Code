@@ -3,6 +3,7 @@
 import { PROTOS, isTable } from '../content.ts';
 import { wallKindOf } from '../map.ts';
 import type { Mind } from './mind.ts';
+import { craft } from './craft.ts';
 import type { Known } from './memory.ts';
 import type { Item, SeenPerson } from './types.ts';
 import { T } from './types.ts';
@@ -126,7 +127,7 @@ function* fetching(m: Mind, re: RegExp, o: { ok?: Test; near?: (t: Known) => boo
   const open = (f: { p: string; k: number }) => { const r = PROTOS[f.p]?.reader; return !r?.length || r.some((s) => s.every((a) => m.body.access.includes(a))); };
   const src = m.plan.sources(re).filter((f) => open(f) && !m.missed.has(-f.k) && (!o.shops || o.shops.test(f.p)) && fair(m, f.x, f.y)).sort((a, b) => dist(m, a.x, a.y) - dist(m, b.x, b.y));
   for (const f of src.slice(0, 4)) { const i = yield* part(m, `Look in the ${PROTOS[f.p].name}`, search(m, f, re, o.ok)); if (i) return i; m.missed.set(-f.k, m.now); }
-  return null;
+  return o.shops ? null : yield* craft(m, re, o.ok);
 }
 const at = (t: { x: number; y: number }, f: { x: number; y: number }) => Math.abs(t.x - f.x) < 0.6 && Math.abs(t.y - f.y) < 0.6;
 function* search(m: Mind, f: { p: string; x: number; y: number }, re: RegExp, ok: Test = () => true): Task<Item | null> {

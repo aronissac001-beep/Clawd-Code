@@ -18,6 +18,8 @@ import { FEELS, born, ties } from './nature.ts';
 import type { Nature, Trait } from './nature.ts';
 import { Voice, SMALL } from './speech.ts';
 import type { Act } from './speech.ts';
+import { vacated } from './craft.ts';
+import type { BoardView } from './teams.ts';
 import { goals } from './goals.ts';
 import { listen, reads, openTalk, pipeUp } from './talk.ts';
 import { deed, react, thank } from './banter.ts';
@@ -52,6 +54,9 @@ export class Mind {
   orders: Orders | null = null; plotAt = 0; checked = -99; got: string[] = []; /** Where the loot is until it is time to go. */ stash: { item: string; x: number; y: number; area: string } | null = null; fails = new Map<string, number>(); bloodyAt = 0;
   /** People looked into and let go, bought off by, and the question they last put to somebody. */
   cleared = new Map<string, number>(); bought = new Set<string>(); asked: { who: string; t: number; area: string } | null = null; tally = new Map<string, number>(); halted: { by: string; t: number; run: boolean } | null = null; came = ''; alibi = '';
+  /** Busy making something, so that making its parts does not go on for ever; and what the station has learnt to make, as last read. */ crafting = 0; learnt: string[] = []; private boardAt = -9; private seenBoard: BoardView | null = null;
+  /** The department board, looked at every few seconds. */
+  board(): BoardView | null { if (this.now - this.boardAt > 4) { this.boardAt = this.now + (this.body.id % 7) / 7; this.seenBoard = this.body.board?.() ?? null; } return this.seenBoard; }
   done: { act: string; t: number }[] = []; talks = new Map<string, { n: number; t: number }>(); led = -99; private toldAt = new Map<string, number>(); offerAt = -1; order: Fact | null = null;
 
   constructor(body: Body, plan: Plan, seed: number, caretaker = false) {
@@ -141,7 +146,7 @@ export class Mind {
       if (t.p === 'Puddle') m.note('mess', { x: t.x, y: t.y, area: this.plan.areaAt(t.x, t.y), src: 'saw', s: t.s & T.slick ? 'slippery' : 'small', v: t.id });
     }
     for (const [a, v] of darkIn) if (a) { const f = m.of('dark', 1).find((q) => q.area === a); if (v === 1) { const [px, py] = this.plan.middle(a), n = m.note('dark', { area: a, x: px, y: py, src: 'saw' }); if (n.n === 1) this.shock(6); } else if (f) m.drop(f); }
-    for (const id of p.gone) { const t = m.things.get(id); if (t && PROTOS[t.p]?.item) vanished(this, t); if (t && !PROTOS[t.p]?.item) this.way.forget(Math.floor(t.y) * this.plan.w + Math.floor(t.x)); m.lose(id); }
+    for (const id of p.gone) { const t = m.things.get(id); if (t && PROTOS[t.p]?.item) vanished(this, t); if (t && !PROTOS[t.p]?.item) vacated(this, t); if (t && !PROTOS[t.p]?.item) this.way.forget(Math.floor(t.y) * this.plan.w + Math.floor(t.x)); m.lose(id); }
     for (const t of p.tiles) this.fabric(t);
     this.way.hot.clear(); this.way.thin.clear(); for (const q of ['fire', 'heat', 'noair', 'breach']) for (const f of this.mem.of(q, q === 'fire' ? 30 : 25)) if (f.area && this.now - f.t < (q === 'fire' || q === 'heat' ? 120 : 540)) ((q === 'breach' && /^(told|heard)$/.test(f.src) && this.now - f.t > 120) || (q === 'noair' && (f.s === 'thin' || (!this.plan.maint(f.area) && (this.now - f.t > 120 || (!f.s && f.src !== 'felt'))))) ? this.way.thin : this.way.hot).add(this.plan.map.areas.findIndex((a) => a.id === f.area) + 1);
     if (!ready(this)) for (const f of this.mem.of('beast', 40)) if (f.area && f.s !== 'dead' && /^(dragon|ratKing|bear)$/.test(f.who) && this.now - f.t < 150) this.way.hot.add(this.plan.map.areas.findIndex((a) => a.id === f.area) + 1);

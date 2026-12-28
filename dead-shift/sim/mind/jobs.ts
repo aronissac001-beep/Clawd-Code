@@ -8,6 +8,7 @@ import { customer, freight } from './freight.ts';
 import { garden, weeds } from './garden.ts';
 import { chemist, pillFor, pillGoal } from './crafts.ts';
 import { PROTOS } from '../content.ts';
+import { works } from './craft.ts';
 import type { Goal, Mind } from './mind.ts';
 import type { Fact } from './memory.ts';
 import { T } from './types.ts';
@@ -29,7 +30,7 @@ export function duties(m: Mind, add: Offer) {
   const j = m.body.job, d = deptOf(j); shared(m, add);
   if (d === 'Engineering') engineer(m, add, /Atmos/.test(j)); else if (/Medical|Paramedic/.test(j)) medic(m, add); else if (j === 'Chemist') chemist(m, add); else if (j === 'Chef') chef(m, add); else if (j === 'Bartender') bartender(m, add); else if (j === 'Botanist') botanist(m, add); else if (j === 'Janitor') janitor(m, add);
   else if (d === 'Security') security(m, add); else if (j === 'SalvageSpecialist') salvager(m, add); else if (d === 'Cargo') freight(m, add); else if (d === 'Science') scientist(m, add);
-  weeds(m, add); machinist(m, add); if (!m.body.kind) customer(m, add); callings(m, add);
+  weeds(m, add); machinist(m, add); if (!m.body.kind) customer(m, add); works(m, add); callings(m, add);
   post(m, add);
 }
 

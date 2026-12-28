@@ -5,7 +5,7 @@ import type { Offer } from './jobs.ts';
 import type { Mind } from './mind.ts';
 import { BOAT, drag, helm, mill } from './raid.ts';
 import { battle, foes } from './sides.ts';
-import { dist, go, goTo, has, lying, part, pause, pick, reach, busy, stow, treatSelf } from './tasks.ts';
+import { dist, go, goTo, lying, part, pause, pick, reach, busy, stow, treatSelf } from './tasks.ts';
 import type { Task } from './tasks.ts';
 
 /** Cupboards worth the trouble, whatever is in them. */
@@ -40,7 +40,6 @@ function* haul(m: Mind): Task {
   const c = m.mem.all(CHEST).filter((q) => Math.hypot(q.x - t.x, q.y - t.y) < 3).sort((a, b) => dist(m, a.x, a.y) - dist(m, b.x, b.y))[0]; if (!c) return false;
   const deck = (m.plan.tiles.get(BOAT) ?? []).filter((k) => m.plan.base[k] === 1); if (!deck.length) return false; const k = m.r.pick(deck); return yield* drag(m, c, (k % W) + 0.5, Math.floor(k / W) + 0.5, 1.8);
 }
-void has;
 
 // ---- those they asked -------------------------------------------------------------------------------
 /** Pay, or tell everybody that nobody is paying. It depends on who is asked. */

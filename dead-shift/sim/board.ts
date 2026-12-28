@@ -5,28 +5,23 @@ import rules from '../content/ours/board.json' with { type: 'json' };
 import { JOB, PROTOS } from './content.ts';
 import { Rng } from './rng.ts';
 import { TICK_RATE } from './move.ts';
+import { ASKS, SOUR, TEAMS, WARM, reOf, teamOf } from './mind/teams.ts';
+import type { Ask, BoardView, Tie } from './mind/teams.ts';
 import type { Ent, World } from './world.ts';
+export { ASKS, SOUR, TEAMS, WARM, reOf, teamOf };
+export type { Ask, BoardView, Tie };
 
 interface Def { id: string; text: string; re?: string; k?: string; n: number[]; help?: string; any?: boolean; item?: string }
 export interface Aim { id: string; text: string; n: number; k: string; re?: RegExp; any: boolean; item: string; help: string; have: number; paid: boolean; rooms: Set<number> }
-/** Something one department wants from another. */
-export interface Ask { no: number; id: string; name: string; from: string; to: string; by: string; at: number; taken: string; done: string }
 /** An errand of Head Office's, with a clock on it. */
 export interface Rush { id: string; text: string; n: number; have: number; until: number; dept: string; k: string; re?: RegExp; item?: RegExp; what: string; area: string; help: string; come: boolean }
-export interface Tie { a: string; b: string; n: number; why: string }
-/** The board as it reads on a PDA. */
-export interface BoardView { dept: string; aims: Record<string, [string, number, number, boolean][]>; own: [string, number, number, boolean] | null; ties: Tie[]; asks: Ask[]; rush: { text: string; have: number; n: number; until: number; dept: string; area: string; come: boolean; item: string; what: string } | null; help: string; ownHelp: string }
-export const TEAMS = ['Command', 'Security', 'Engineering', 'Medical', 'Science', 'Cargo', 'Service'];
-export const ASKS = rules.asks as { id: string; re: string; name: string; from: string[]; to: string[] }[];
-/** Under this it is a feud, over the other a friendship. */
-export const SOUR = -25, WARM = 25;
 const FEW = /^(dead|wanted|feuds|lit|record)$/; // things to have no more than so many of
-export const teamOf = (job: string) => (TEAMS.includes(JOB[job]?.department ?? '') ? JOB[job].department : '');
 const WORK = /^(built|mended|turned|laid|changed|treated|injected|defib|made|researched|extracted|scanned|approved|harvested|planted|mopped|started (making|the microwave)|pulled in|brought|published|cuffed)/;
+const one = (s: string, n: number) => (n === 1 ? s.replace(/\b1 (\w+ )?(\w+?)(ies|s)\b/, (_, a, b, e) => `1 ${a ?? ''}${b}${e === 'ies' ? 'y' : ''}`) : s);
 const key = (a: string, b: string) => (a < b ? `${a}|${b}` : `${b}|${a}`);
 
 export class Board {
-  aims = new Map<string, Aim[]>(); own = new Map<string, Aim>(); ties = new Map<string, Tie>(); asks: Ask[] = []; rush: Rush | null = null; /** How much everybody has got done, roughly. */ score = new Map<string, number>(); ver = 1;
+  aims = new Map<string, Aim[]>(); own = new Map<string, Aim>(); ties = new Map<string, Tie>(); asks: Ask[] = []; rush: Rush | null = null; words = new Map<string, number>(); /** How much everybody has got done, roughly. */ score = new Map<string, number>(); ver = 1;
   private rng: Rng; private scale: number; next = 1;
   constructor(seed: number, scale = 1) {
     this.rng = new Rng((seed ^ 0x6b0a2d) >>> 0); this.scale = scale; const r = this.rng;
@@ -34,7 +29,7 @@ export class Board {
     for (let i = 0; i < TEAMS.length; i++) for (let j = i + 1; j < TEAMS.length; j++) this.ties.set(key(TEAMS[i], TEAMS[j]), { a: TEAMS[i], b: TEAMS[j], n: r.int(21) - 10, why: '' });
     const used = new Set<string>(); for (const [l, n] of [[rules.past.feuds, -45], [rules.past.friends, 45]] as [string[][], number][]) { let k = 0; for (const [a, b, why] of r.shuffle([...l])) { const t = this.ties.get(key(a, b))!; if (used.has(key(a, b))) continue; used.add(key(a, b)); t.n = n + r.int(11) - 5; t.why = why; if (++k >= 2) break; } }
   }
-  private set(q: Def, scale: number): Aim { const [lo, hi] = q.n, v = lo + this.rng.int(hi - lo + 1), n = q.re || q.k === 'favours' || q.k === 'rooms' ? Math.max(1, Math.round(v * scale)) : hi > 999 ? Math.round(v / 500) * 500 : v; return { id: q.id, text: q.text.replace('{n}', String(n)), n, k: q.k ?? '', any: !!q.any, item: q.item ?? '', help: q.help ?? '', have: 0, paid: false, rooms: new Set(), ...(q.re && { re: new RegExp(q.re) }) }; }
+  private set(q: Def, scale: number): Aim { const [lo, hi] = q.n, v = lo + this.rng.int(hi - lo + 1), n = q.re || q.k === 'favours' || q.k === 'rooms' ? Math.max(1, Math.round(v * scale)) : hi > 999 ? Math.round(v / 500) * 500 : v; return { id: q.id, text: one(q.text.replace('{n}', String(n)), n), n, k: q.k ?? '', any: !!q.any, item: q.item ?? '', help: q.help ?? '', have: 0, paid: false, rooms: new Set(), ...(q.re && { re: new RegExp(q.re) }) }; }
   regard(a: string, b: string) { return a === b ? 60 : this.ties.get(key(a, b))?.n ?? 0; }
   shift(a: string, b: string, n: number, why: string) { const t = this.ties.get(key(a, b)); if (!t) return; t.n = Math.max(-100, Math.min(100, t.n + n)); t.why = why; this.ver++; }
   /** Their own small ambition, the first time anybody asks. */
@@ -82,15 +77,20 @@ export function weigh(w: World) { const b = w.board; for (const [d, l] of b.aims
 
 /** Puts a request up, or takes one on. Anybody may, for their own department. */
 export function post(w: World, a: Ent, id: string, to: string): string {
-  const b = w.board, from = teamOf(a.body!.job), q = ASKS.find((x) => x.id === id); if (!from || !q || !q.from.includes(to) || to === from) return 'No department can help with that.';
+  const b = w.board, from = teamOf(a.body!.job), re = reOf(id), u = ASKS.find((x) => x.id === id), q = { name: u?.name ?? (PROTOS[id.slice(2)]?.name ?? '').toLowerCase() }; if (!from || !re || !TEAMS.includes(to) || (u && !u.from.includes(to)) || (!u && PROTOS[id.slice(2)].contraband) || to === from) return 'No department can help with that.';
   if (b.asks.some((x) => !x.done && x.from === from && x.id === id)) return 'Your department has already asked for that.'; if (b.asks.filter((x) => !x.done && x.from === from).length >= 2) return 'Two requests at a time is plenty.'; if (b.asks.filter((x) => !x.done).length >= rules.most) return 'The board is full.';
   b.asks.push({ no: b.next++, id, name: q.name, from, to, by: a.body!.name, at: w.seconds, taken: '', done: '' }); b.ver++; w.log(a.id, `asked ${to} for ${q.name}`); w.radio(channelOf(to), `${from} would like ${q.name}, if there is any. Asked by ${a.body!.name}.`); w.happenings.push({ k: 'board', from, to, what: q.name, how: 'asked', by: a.body!.name }); return '';
+}
+/** A kind word to another department, or the other sort. Not every minute. */
+export function word(w: World, a: Ent, to: string, kind: boolean): string {
+  const b = w.board, from = teamOf(a.body!.job), k = `${from}>${to}`; if (!from || !TEAMS.includes(to) || to === from) return 'Which department?'; const left = (b.words.get(k) ?? -1e9) + rules.word - w.seconds; if (left > 0) return 'Your department has said its piece for now.'; b.words.set(k, w.seconds); const head = JOB[a.body!.job].head ? 2 : 1;
+  b.shift(from, to, (kind ? 7 : -7) * head, `${a.body!.name} of ${from} ${kind ? 'had a kind word for' : 'complained about'} ${to}`); w.radio(channelOf(to), `${a.body!.name} of ${from} ${kind ? 'sends their regards.' : 'has complained about you.'}`); w.log(a.id, `${kind ? 'thanked' : 'complained about'} ${to}`); w.happenings.push({ k: 'board', from, to, what: '', how: kind ? 'thank' : 'complain', by: a.body!.name }); return '';
 }
 export function accept(w: World, a: Ent, no: number): string { const q = w.board.asks.find((x) => x.no === no); if (!q || q.done) return 'That one is settled.'; if (teamOf(a.body!.job) !== q.to) return `${q.to} was asked, not you.`; if (q.taken && q.taken !== a.body!.name && w.crew().some((e) => e.body!.name === q.taken && !e.body!.life.state)) return `${q.taken} is on it.`; q.taken = a.body!.name; w.board.ver++; return ''; }
 /** Something changed hands, or was left in somebody's front room: does it settle a request? */
 export function delivered(w: World, a: Ent, it: Ent, to?: Ent): boolean {
   const b = w.board, ab = a.body; if (!ab || ab.guest) return false; const k = w.map.area[w.at(Math.floor(it.holder ? to!.x : it.x), Math.floor(it.holder ? to!.y : it.y))], room = k ? w.map.areas[k - 1].id : '', mine = teamOf(ab.job);
-  const q = b.asks.find((x) => !x.done && mine === x.to && new RegExp(ASKS.find((s) => s.id === x.id)!.re).test(it.p) && (to ? teamOf(to.body?.job ?? '') === x.from : new RegExp((rules.drop as Record<string, string>)[x.from]).test(room))); if (!q) return false;
+  const q = b.asks.find((x) => !x.done && mine === x.to && reOf(x.id)!.test(it.p) && (to ? teamOf(to.body?.job ?? '') === x.from : new RegExp((rules.drop as Record<string, string>)[x.from]).test(room))); if (!q) return false;
   q.done = ab.name; b.shift(q.from, q.to, 12, `${ab.name} of ${q.to} brought ${q.name}`); if (q.to in w.cargo.bank) w.cargo.bank[q.to] += rules.favour; b.favour(a, q.no); w.log(a.id, `brought ${q.from} ${q.name}`); w.tell(a.id, `${q.from} got what they asked for.`); w.radio(channelOf(q.from), `${ab.name} of ${q.to} brought ${q.name}.`); w.happenings.push({ k: 'board', from: q.from, to: q.to, what: q.name, how: 'done', by: ab.name }); return true;
 }
 /** Not on the screen while the shift lasts: it would say more than anybody has found out. */

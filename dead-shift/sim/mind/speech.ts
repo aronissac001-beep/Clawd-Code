@@ -4,10 +4,11 @@ import { patter } from './patter.ts';
 import type { Rng } from '../rng.ts';
 import tide from '../../content/ours/tide.json' with { type: 'json' };
 import data from '../../content/ours/speech.json' with { type: 'json' };
+import craft from '../../content/ours/craft.json' with { type: 'json' };
 import small from '../../content/ours/smalltalk.json' with { type: 'json' };
 
 interface Style { typo?: number; short?: boolean; proper?: boolean; swap?: [string, string][]; head?: string[]; headp?: number; tail?: string[]; tailp?: number; bang?: number; stutter?: number; trail?: number; caps?: number }
-const LINES = data.lines as Record<string, string[]>, STYLES = data.styles as unknown as Record<string, Style>;
+const LINES = { ...data.lines, ...craft.lines } as Record<string, string[]>, STYLES = data.styles as unknown as Record<string, Style>;
 export const SMALL = small as unknown as { idle: string[]; dept: Record<string, string[]>; radio: Record<string, string[]> };
 export const AREAS = data.areas as Record<string, string[]>;
 export const ITEMS = (data.items as [string, string, string][]).map(([re, p, name]) => ({ re: new RegExp(`\\b(${re})\\b`), p: new RegExp(p), name }));
@@ -19,7 +20,7 @@ export type Act =
   | 'follow' | 'come' | 'stop' | 'goto' | 'fix' | 'heal' | 'bring' | 'clean' | 'attackorder' | 'silly' | 'leave' | 'wait' | 'helpme' | 'work' | 'start'
   | 'alibi' | 'whereyou' | 'halt' | 'bribe' | 'blackmail' | 'charm' | 'callshuttle' | 'innocent' | 'tip'
   | 'missing' | 'confront' | 'borrow' | 'gripe' | 'backed' | 'protest' | 'demand' | 'strike' | 'strikeend'
-  | 'beast' | 'fire' | 'breach' | 'noair' | 'hurt' | 'dead' | 'attack' | 'dark' | 'cold' | 'shut' | 'engineon' | 'claim' | 'fixed' | 'clear' | 'hungry' | 'needs' | 'mail' | 'mess' | 'crystal' | 'invite' | 'comfort' | 'askcard' | 'plea' | 'huh' | 'never' | 'about' | 'afraid' | 'dream' | 'pals' | 'foes' | 'remember' | 'chat' | 'unknown';
+  | 'beast' | 'fire' | 'breach' | 'noair' | 'hurt' | 'dead' | 'attack' | 'dark' | 'cold' | 'shut' | 'engineon' | 'claim' | 'fixed' | 'clear' | 'hungry' | 'needs' | 'mail' | 'mess' | 'crystal' | 'invite' | 'wreck' | 'comfort' | 'askcard' | 'plea' | 'huh' | 'never' | 'about' | 'afraid' | 'dream' | 'pals' | 'foes' | 'remember' | 'chat' | 'unknown';
 export interface Meant { act: Act; text: string; who: string[]; area: string; item: string; what: string; named: boolean; question: boolean; urgent: boolean }
 
 const PRIZES = tide.covet.map((c) => ({ id: c.id, re: new RegExp(`\\b(${c.re})\\b`) }));
@@ -29,7 +30,7 @@ export const isOrder = (a: Act) => ORDER.includes(a);
 const CREATURE = /\b(dragon|rat king|king rat|carps?|shark\w*|spiders?|tarantula|slimes?|snakes?|adder|cobra|bear|kangaroo|burrower|operatives?|nuk(?:ie|e op)s?|red suits?|pirates?|cultists?|cult|heretics?|xenoborgs?|(?:hostile|enemy|blue) (?:cy)?borgs?)\b/;
 const kindIn = (s: string) => { const m = CREATURE.exec(s)?.[1] ?? ''; return /rat/.test(m) ? 'ratKing' : /shark/.test(m) ? 'shark' : /pirate/.test(m) ? 'pirate' : /cult/.test(m) ? 'cultist' : /heretic/.test(m) ? 'heretic' : /operat|nuk|red suit/.test(m) ? 'operative' : /borg/.test(m) ? 'cyborg' : m.replace(/s$/, ''); };
 const question = (s: string) => /\?|^(who|what|where|when|why|how|is|are|did|do|any)\b/.test(s);
-export const isNews = (a: Act) => /^(beast|fire|breach|noair|hurt|dead|attack|dark|cold|engineon|claim|fixed|clear|hungry|needs|shut|crystal|mail|mess|accuse|tip|alibi|invite|comfort|plea)$/.test(a);
+export const isNews = (a: Act) => /^(beast|fire|breach|noair|hurt|dead|attack|dark|cold|engineon|claim|fixed|clear|hungry|needs|shut|crystal|mail|mess|accuse|tip|alibi|invite|wreck|comfort|plea)$/.test(a);
 
 /** Works out what somebody meant. `crew` are the names on the crew list; `me` is the listener. */
 export function understand(raw: string, me: string, speaker: string, crew: string[]): Meant {
@@ -58,6 +59,7 @@ export function understand(raw: string, me: string, speaker: string, crew: strin
   const turn = patter(raw); if (turn) return mean(turn);
   // Asking everybody along, a kind word, a card to be changed, and a word on somebody's behalf.
   if (area && has(/\b(all welcome|everybody welcome|everyone welcome|come and (listen|watch|hear|talk)|come along)\b/)) return mean('invite');
+  if (area && has(/\bwrecked\b/) && !q) return mean('wreck');
   if (has(/\b(you did what you could|it will pass|breathe with me|nobody could have done more|you are not alone|(it will|itll) be (ok|okay|alright|all right)|take your time i|calm down)\b/)) return mean('comfort');
   if (has(/\blet me have your (card|pda|id)\b/)) return mean('askcard');
   if (other && has(/\bhas (sat|been held|been in there) long enough\b|\blet (him|her|them) out\b/)) return mean('plea');

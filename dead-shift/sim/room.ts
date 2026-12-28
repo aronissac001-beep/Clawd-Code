@@ -537,7 +537,7 @@ export class Room {
       else if (h.k === 'offer') { for (const s of live) if (w.get(s.body)!.body!.life.state === 2) this.send(s, { t: 'toast', text: h.kind === 'raider' ? 'You could be an operative. Tap Come back as.' : h.kind === 'derelict' ? 'You could be a cyborg from a wreck. Tap Come back as.' : KIND[h.kind] ? `You could be the ${KIND[h.kind].title.toLowerCase()}. Tap Come back as.` : `You could be the ${KINDS[h.kind].name}. Tap Come back as.` }); }
       else if (h.k === 'rose') this.rose(h.who, byBody.get(h.who));
       else if (h.k === 'glare') { for (const s of live) if (s.view.tile(Math.floor(h.x), Math.floor(h.y))) { if (!seen.has(s)) seen.set(s, []); seen.get(s)!.push(['f', Math.round(h.x * 10) / 10, Math.round(h.y * 10) / 10]); } }
-      else if (h.k === 'took' || h.k === 'board') continue;
+      else if (h.k === 'took' || h.k === 'board' || h.k === 'game') continue;
       else if (h.k === 'point') { for (const s of live) if (s.view.sees(w.get(h.who)!)) this.send(s, { t: 'point', x: h.x, y: h.y }); }
       else this.speech(h, live, byBody);
     }

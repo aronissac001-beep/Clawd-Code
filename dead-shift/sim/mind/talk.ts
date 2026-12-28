@@ -77,6 +77,7 @@ function learn(m: Mind, u: Meant, h: Heard, who: string, radio: boolean) {
     case 'invite': if (who && u.area) note('invite', { who, s: /q\w{0,2}z|prize|shouting out/i.test(u.text) ? 'quiz' : '' }); break;
     case 'comfort': if (!radio) { const calm = /Chaplain|Psychologist/.test(jobOf(m, who)); m.stress = Math.max(5, m.stress - (calm ? 16 : 5)); m.lonely = Math.max(0, m.lonely - 10); m.anger = Math.max(0, m.anger - 8); if (who) m.mem.feel(who, { like: calm ? 2 : 1 }); } break;
     case 'plea': if (subject && who && deptOf(m.body.job) === 'Security') note('plea', { who: subject, what: /for (.+)$/.exec(u.text)?.[1] ?? '' }); break;
+    case 'wreck': if (u.area && !m.mem.of('wreck', 20).some((f) => f.area === u.area)) note('wreck', { what: '' }); break;
     case 'needs': if (who) note('want', { who, what: u.what }); break;
     case 'hungry': if (who) note('want', { who, what: /thirst|drink|bar/.test(u.text) ? 'drink' : 'food' }); break;
     case 'mail': if (u.named || u.who.includes(m.body.name) || h.text.includes(m.body.name)) note('waiting', { who: m.body.name, what: u.what, area: u.area || 'cargoLobby' }); break;
@@ -131,7 +132,7 @@ function answer(m: Mind, u: Meant, h: Heard, who: string, ch: string) {
       const law = !!who && /Security|Warden|Detective|Captain/.test(jobOf(m, who)); if (u.act === 'halt') { if (!law) { say(['halt.no']); return; } if (!m.halted || m.now - m.halted.t > 40) { m.halted = { by: who, t: m.now, run: bolt(m) }; if (m.dice(0.7)) say(m.halted.run ? ['halt.no'] : ['halt.ok']); } return; }
       if (m.halted) m.halted.t = m.now; const hide = sly(m) && !!m.alibi, seen = [...m.mem.of('person', 10)].find((f) => f.who === who)?.area; say(hide || t.temper < 70 ? ['alibi'] : ['alibi.thin'], { where: m.where(hide ? m.alibi : m.came || seen || m.area) }); return; }
     case 'innocent': if (o) say(o.suspect > 45 ? ['doubted'] : o.like > 55 ? ['believed'] : ['ack'], { who: who.split(' ')[0] }); return;
-    case 'tip': case 'alibi': case 'invite': case 'needs': case 'plea': return;
+    case 'tip': case 'alibi': case 'invite': case 'wreck': case 'needs': case 'plea': return;
     case 'comfort': if (ch === 'local' && m.dice(0.6)) { like(1); say(cold ? ['ack'] : ['thanks']); } return;
     case 'askcard': if (!who) return; if (m.body.job === 'Passenger' && jobOf(m, who) === 'HeadOfPersonnel' && (u.named || h.near)) { const f = m.mem.note('ask', { who, what: 'card', src: 'told', area: m.area }); f.who = who; say(['order.yes']); } else say(['order.no']); return;
     case 'bribe': { if (!who) return; const open = t.greed - t.honesty * 0.8 + (o!.like - 50) * 0.4 > 10; if (open) { m.mem.note('deal', { who, what: 'hush', src: 'told', area: m.area }); say(['bribe.yes']); } else { m.mem.feel(who, { suspect: 16, trust: -14 }); if (/Security|Warden/.test(m.body.job)) m.mem.note('accuse', { who, what: 'bribery', src: 'felt', area: m.area, sure: 80 }); say(['bribe.no']); } return; }

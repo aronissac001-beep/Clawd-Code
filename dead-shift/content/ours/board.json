@@ -1,17 +1,17 @@
 {
  "comment": "What departments are after this shift, how they get on, and what they can ask one another for. 're' is matched against the shift's own record of deeds; a number in brackets in it is added up, otherwise each deed counts once. 'help' names the bots' goals that serve it.",
- "reward": 1500, "favour": 150, "patience": 540, "most": 8,
+ "reward": 1500, "favour": 150, "patience": 540, "word": 240, "most": 8,
  "aims": {
   "Engineering": [
-   { "id": "build", "text": "Build or rebuild {n} machines, computers or doors", "re": "^built an? (?!.*(cyborg|girder|wall|window|grille|frame))", "n": [1, 3], "help": "^(rebuild|favour)" },
-   { "id": "mend", "text": "Put {n} pieces of the station back together", "re": "^(mended an? |turned an? |laid cable)", "n": [4, 9], "help": "^(broken|breach|dark|rebuild|shutpanel)" },
+   { "id": "build", "text": "Build or rebuild {n} machines, computers or doors", "re": "^built an? (?!.*(cyborg|girder|wall|window|grille|frame))", "n": [2, 4], "help": "^(rebuild|favour)" },
+   { "id": "mend", "text": "Put {n} pieces of the station back together", "re": "^(mended an? |turned an? |laid cable)", "n": [8, 16], "help": "^(broken|breach|dark|rebuild|shutpanel)" },
    { "id": "power", "text": "Have every room lit when the shuttle leaves, but for {n}", "k": "lit", "n": [2, 5], "help": "^(engine|power|dark|solar)" },
-   { "id": "make", "text": "Make {n} things at a fabricator", "re": "^started making (\\d+)", "n": [4, 8], "help": "^(restock|favour|rebuild)" },
+   { "id": "make", "text": "Make {n} things at a fabricator", "re": "^started making (\\d+)", "n": [12, 22], "help": "^(restock|favour|rebuild)" },
    { "id": "fuel", "text": "Keep the engine running at the end of the shift", "k": "engine", "n": [1, 1], "help": "^(engine|power)" }
   ],
   "Medical": [
    { "id": "treat", "text": "Treat people {n} times", "re": "^(treated|injected|defibrillated) ", "n": [12, 26], "help": "^(treat|carry)" },
-   { "id": "pills", "text": "Make {n} pills", "re": "^made (\\d+) .* pills", "n": [20, 45], "help": "^(brew|chem|pill|stock)" },
+   { "id": "pills", "text": "Make {n} pills", "re": "^made (\\d+) .* pills", "n": [60, 110], "help": "^(brew|chem|pill|stock)" },
    { "id": "alive", "text": "Lose no more than {n} of the crew", "k": "dead", "n": [1, 4], "help": "^(treat|carry|rounds)" },
    { "id": "favours", "text": "Answer {n} requests from other departments", "k": "favours", "n": [2, 4], "help": "^favour" },
    { "id": "rooms", "text": "Look in on {n} rooms outside medical", "k": "rooms", "n": [14, 24], "help": "^(rounds|post)" }
@@ -20,14 +20,14 @@
    { "id": "patrol", "text": "Patrol {n} different rooms", "k": "rooms", "n": [22, 36], "help": "^(patrol|post|look)" },
    { "id": "clean", "text": "End the shift with nobody still wanted", "k": "wanted", "n": [0, 0], "help": "^(case|arrest|wanted)" },
    { "id": "safe", "text": "Lose no more than {n} of the crew", "k": "dead", "n": [1, 4], "help": "^(patrol|case|arrest|dead)" },
-   { "id": "favours", "text": "Answer {n} requests from other departments", "k": "favours", "n": [1, 3], "help": "^favour" },
-   { "id": "make", "text": "Make {n} things at the security fabricator", "re": "^started making (\\d+)", "n": [3, 6], "help": "^(restock|favour)" }
+   { "id": "favours", "text": "Answer {n} requests from other departments", "k": "favours", "n": [2, 4], "help": "^favour" },
+   { "id": "make", "text": "Make {n} things at the security fabricator", "re": "^started making (\\d+)", "n": [4, 8], "help": "^(restock|favour)" }
   ],
   "Science": [
    { "id": "learn", "text": "Research {n} technologies", "re": "^researched ", "n": [2, 5], "help": "^(research|learn|spend)" },
-   { "id": "anomaly", "text": "Scan or tune {n} anomalies", "re": "^(scanned an anomaly|tuned a vessel)", "n": [1, 3], "help": "^(anom|scan|vessel)" },
+   { "id": "anomaly", "text": "Scan or tune {n} anomalies", "re": "^(scanned an anomaly|tuned a vessel)", "n": [6, 12], "help": "^(anom|scan|vessel)" },
    { "id": "relic", "text": "Get {n} points out of the artifact", "re": "^extracted (\\d+) research points", "n": [1500, 6000], "help": "^relic" },
-   { "id": "print", "text": "Print {n} things worth having", "re": "^started making (\\d+)", "n": [4, 9], "help": "^(print|restock|favour|frame|borg)" },
+   { "id": "print", "text": "Print {n} things worth having", "re": "^started making (\\d+)", "n": [14, 26], "help": "^(print|restock|favour|frame|borg)" },
    { "id": "favours", "text": "Answer {n} requests from other departments", "k": "favours", "n": [2, 4], "help": "^favour" }
   ],
   "Cargo": [
@@ -38,10 +38,10 @@
    { "id": "favours", "text": "Answer {n} requests from other departments", "k": "favours", "n": [2, 5], "help": "^favour" }
   ],
   "Service": [
-   { "id": "cook", "text": "Cook {n} meals", "re": "^started the microwave \\(", "n": [6, 14], "help": "^(cook|serve|kitchen)" },
-   { "id": "grow", "text": "Bring in {n} harvests", "re": "^harvested ", "n": [4, 10], "help": "^(garden|harvest|plant|tend|water)" },
-   { "id": "mop", "text": "Mop up {n} messes", "re": "^mopped the floor", "n": [5, 12], "help": "^(mop|clean)" },
-   { "id": "lamps", "text": "Change {n} lights", "re": "^changed a light", "n": [1, 3], "help": "^lamps" },
+   { "id": "cook", "text": "Cook {n} meals", "re": "^started the microwave \\(", "n": [14, 26], "help": "^(cook|serve|kitchen)" },
+   { "id": "grow", "text": "Bring in {n} harvests", "re": "^harvested ", "n": [60, 110], "help": "^(garden|harvest|plant|tend|water)" },
+   { "id": "mop", "text": "Mop up {n} messes", "re": "^mopped the floor", "n": [16, 30], "help": "^(mop|clean)" },
+   { "id": "lamps", "text": "Change {n} lights", "re": "^changed a light", "n": [2, 5], "help": "^lamps" },
    { "id": "news", "text": "Get {n} stories into the news", "re": "^published ", "n": [1, 2], "help": "^(story|ask:)" },
    { "id": "favours", "text": "Answer {n} requests from other departments", "k": "favours", "n": [2, 4], "help": "^favour" }
   ],
@@ -56,12 +56,12 @@
   { "id": "tour", "text": "See {n} different rooms before going home", "k": "rooms", "n": [12, 22] },
   { "id": "bar", "text": "Finish {n} things to eat or drink", "re": "^finished an? ", "n": [2, 5] },
   { "id": "record", "text": "Go home with a clean record", "k": "record", "n": [0, 0] },
-  { "id": "talk", "text": "Say {n} things worth hearing", "re": "^\\[", "n": [15, 40] },
+  { "id": "talk", "text": "Say {n} things worth hearing", "re": "^\\[", "n": [45, 90] },
   { "id": "favour", "text": "Do another department {n} favours", "k": "favours", "n": [1, 2], "help": "^favour" },
   { "id": "mail", "text": "Open your own mail", "re": "^opened their mail", "n": [1, 1], "help": "^(getmail|mymail)" },
   { "id": "guitar", "text": "Take a guitar home", "k": "carry", "item": "AcousticGuitarInstrument", "n": [1, 1] },
   { "id": "soap", "text": "Take a bar of soap home", "k": "carry", "item": "SoapNT", "n": [1, 1] },
-  { "id": "make", "text": "Make {n} things with your own hands", "re": "^(built an? |started making (\\d+))", "n": [1, 2], "help": "^(restock|rebuild|favour)" }
+  { "id": "make", "text": "Make {n} things with your own hands", "re": "^(built an? |started making (\\d+))", "n": [2, 4], "help": "^(restock|rebuild|favour)" }
  ],
  "asks": [
   { "id": "steel", "re": "^SheetSteel", "name": "steel", "from": ["Cargo", "Engineering"], "to": ["Science", "Security"] },

@@ -47,6 +47,11 @@ for n in range(1, 5):
         top = 23 - n * 3; k = (top - 9) / 16; d.polygon(((12 + 2 * k, top), (20 - 2 * k, top), (18.4, 24), (13.6, 24)), '#ffffffd0')
     art(f'fill{n}')(fill)
 # The unstable crystal: asleep, running, bright, and cracking.
+@art('PlayingCards')
+def _(d):
+    d.polygon([(8, 11), (17, 8), (22, 21), (13, 24)], '#c23a3f', '#5c1a20'); d.polygon([(11, 12), (17, 10), (20, 19), (14, 21)], '#d9696c')
+    d.rectangle((12, 10, 22, 24), '#f2efe6', '#8d8778'); d.polygon([(17, 13), (20, 17), (17, 21), (14, 17)], '#c23a3f')
+
 def crystal(name, body, edge, core, cracks=False):
     def f(d):
         d.ellipse((6, 25, 25, 31), '#2c3236', INK); d.ellipse((9, 26, 22, 30), '#59636a')

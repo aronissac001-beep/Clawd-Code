@@ -10,6 +10,7 @@ import type { Law } from './silicon.ts';
 import { out } from './wires.ts';
 import type { Loom, Wire } from './wires.ts';
 import { newCargo } from './cargo.ts';
+import type { Table } from './table.ts';
 import { newBoard } from './board.ts';
 import type { Board } from './board.ts';
 import { newScience } from './lathe.ts';
@@ -67,7 +68,7 @@ export interface Ent {
   id: Eid; p: string; def: Proto; x: number; y: number; dir: number;
   holder: Eid; slot: string; gx: number; gy: number; rot: number;
   body?: Body; door?: DoorState; rift?: Rift; locker?: { open: boolean; locked: boolean; /** What goes in here comes out of another. */ warp?: boolean };
-  /** Built into this body and not to be parted from it; a door the AI has put current through. */ fixed?: Eid; live?: boolean; items?: Eid[]; loom?: Loom; hidden?: Record<string, number>; parts?: Record<string, number>; reader?: string[][]; stock?: Record<string, number>; busyUntil?: number;
+  /** Built into this body and not to be parted from it; a door the AI has put current through. */ fixed?: Eid; live?: boolean; items?: Eid[]; loom?: Loom; /** A game under way on it, and who the bank has lent chips to. */ game?: Table; lent?: string[]; hidden?: Record<string, number>; parts?: Record<string, number>; reader?: string[][]; stock?: Record<string, number>; busyUntil?: number;
   on?: boolean; broken?: boolean; text?: string; count?: number; idName?: string; idJob?: string; access?: string[];
   fly?: { vx: number; vy: number; left: number; by?: Eid }; pulledBy?: Eid; color?: string; still?: boolean;
   /** Damage taken so far, and how far along its next building step is. */
@@ -107,7 +108,7 @@ export type Happening =
   | { k: 'took'; who: Eid; from: Eid; item: string } | { k: 'cell'; door: Eid; open: boolean }
   | { k: 'record'; name: string; status: Status; was: Status; why: string; by: string }
   | { k: 'vision'; to: Eid } | { k: 'role'; to: Eid } | { k: 'end' } | { k: 'offer'; kind: string } | { k: 'draft'; from: Eid; to: Eid } | { k: 'rose'; who: Eid } | { k: 'glare'; x: number; y: number; who?: Eid; by?: Eid } | { k: 'laws'; to: Eid } | { k: 'born'; x: number; y: number; by: Eid }
-  | { k: 'log'; who: Eid; text: string } | /** Something between two departments. */ { k: 'board'; from: string; to: string; what: string; how: 'asked' | 'done' | 'missed'; by: string };
+  | { k: 'log'; who: Eid; text: string } | /** Something between two departments. */ { k: 'board'; from: string; to: string; what: string; how: 'asked' | 'done' | 'missed' | 'thank' | 'complain'; by: string } | /** A game won over a table. */ { k: 'game'; g: string; x: number; y: number; who: string; whom: string[] };
 
 export const HANDS = ['hand0', 'hand1'] as const;
 export const SLOTS = ['head', 'eyes', 'ears', 'mask', 'neck', 'jumpsuit', 'outer', 'gloves', 'shoes', 'back', 'belt', 'id', 'pocket1', 'pocket2', 'suitstorage'] as const;
@@ -155,7 +156,7 @@ export class World {
   readonly w: number;
   readonly h: number;
 
-  /** What the machines are told to do, and when that last changed. */ laws: Law[] = startLaws(); lawVer = 0; seed: number; looms = new Map<string, Wire[]>(); hacked = new Set<number>();
+  /** What the machines are told to do, and when that last changed. */ laws: Law[] = startLaws(); lawVer = 0; seed: number; looms = new Map<string, Wire[]>(); hacked = new Set<number>(); /** Boards and packs with somebody sitting at them. */ tables = new Set<number>();
   constructor(map: StationMap, seed: number) {
     // The shuttle moves, so this shift needs its own copy of the plans.
     if (map.dock || map.supply || map.raid) map = { ...map, floor: map.floor.slice(), wall: map.wall.slice(), area: map.area.slice() };

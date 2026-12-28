@@ -18,7 +18,8 @@ import { CHASSIS, aiDo, aiVerbs, assemble, choose, flat, hack, lawsOf, mend, mov
 import { nextFor } from './frame.ts';
 import { PARTICLES } from './anomaly.ts';
 import { C, CHANNELS, JOB, PROTOS, isTable } from './content.ts';
-import { accept, delivered, post } from './board.ts';
+import { GAMES } from './table.ts';
+import { accept, delivered, post, word } from './board.ts';
 import { DOOR, HANDS, SLOTS, fitsPocket } from './world.ts';
 import type { Ent, World } from './world.ts';
 import { dirOf } from './map.ts';
@@ -45,7 +46,7 @@ export type Intent =
   | { t: 'hit'; id?: number; x: number; y: number } | { t: 'swing'; a: number } | { t: 'aim'; a: number | null; go?: boolean; id?: number; x?: number; y?: number } | { t: 'combat'; on: boolean }
   | { t: 'build'; id: string; x: number; y: number } | { t: 'internals' } | { t: 'roll' } | { t: 'last'; text: string } | { t: 'set'; id: number; do: string; v?: number; s?: string }
   | { t: 'eye'; x?: number; y?: number; who?: string } | { t: 'chassis'; s: string } | { t: 'laws'; ch?: string }
-  | { t: 'resist' } | { t: 'free' } | /** The first to carry it stop holding it back. */ { t: 'turn' } | { t: 'strip'; id: number; slot: string } | /** Something for the department board: a request put up, or taken on. */ { t: 'board'; do: 'ask' | 'take'; s?: string; to?: string; no?: number } | { t: 'buy'; id: string };
+  | { t: 'resist' } | { t: 'free' } | /** The first to carry it stop holding it back. */ { t: 'turn' } | { t: 'strip'; id: number; slot: string } | /** Something for the department board: a request put up, or taken on. */ { t: 'board'; do: 'ask' | 'take' | 'thank' | 'complain'; s?: string; to?: string; no?: number } | { t: 'buy'; id: string };
 export interface Verb { v: string; name: string }
 
 export const REACH = C.interactRange;
@@ -95,7 +96,7 @@ export function act(w: World, a: Ent, it: Intent): boolean {
     w.log(a.id, 'gave up'); die(w, a); return true;
   }
   if (it.t === 'say') return b.life.asleep > w.tick ? false : b.life.mute > w.tick && it.ch !== 'emote' ? (w.tell(a.id, 'No sound comes out.', 'warn'), false) : say(w, a, it.ch, it.text);
-  if (it.t === 'board') { const no = b.guest || b.beast ? 'That is for the crew.' : it.do === 'take' ? accept(w, a, Number(it.no)) : post(w, a, String(it.s), String(it.to)); if (no) w.tell(a.id, no, 'warn'); return !no; }
+  if (it.t === 'board') { const no = b.guest || b.beast ? 'That is for the crew.' : it.do === 'take' ? accept(w, a, Number(it.no)) : it.do === 'thank' || it.do === 'complain' ? word(w, a, String(it.to), it.do === 'thank') : post(w, a, String(it.s), String(it.to)); if (no) w.tell(a.id, no, 'warn'); return !no; }
   if (it.t === 'close') { b.ui = 0; b.scan = 0; return true; }
   if (it.t === 'roll') return roll(w, a);
   if (it.t === 'internals') return toggleInternals(w, a);
@@ -167,6 +168,7 @@ export function tap(w: World, a: Ent, t: Ent): boolean {
   }
   if (held && !t.holder && (t.door || (!t.body && !t.def.item && !t.locker?.open))) { const did = workThing(w, a, held, t); if (did != null) return did; }
   if (t.door) { if (t.door.state === DOOR.open) return closeDoor(w, t); if (t.def.door!.firelock && t.door.state === DOOR.closed && t.powered !== false && !t.welded && w.opens(a, t)) { openDoor(w, t); w.log(a.id, 'let a firelock up'); return true; } if (forceable(w, t)) return force(w, a, t); tryDoor(w, t, a); return true; }
+  if (GAMES[t.p] && !t.holder) { b.ui = t.id; w.touch(t); return true; }
   if (t.locker && held?.bounty) return stick(w, a, t, held);
   if (t.locker) return tapLocker(w, a, t, held);
   if (/^CryoPod/.test(t.p) && b.pulling) return intoPod(w, a, t);
@@ -452,10 +454,15 @@ function inject(w: World, a: Ent, t: Ent, it: Ent): boolean {
   if (t.body!.chassis || undead(t)) { w.tell(a.id, 'There is nothing in there for it to work on.'); return false; } if (t !== a) w.tell(t.id, `${w.nameOf(a)} is putting something under your skin!`, 'warn');
   return begin(w, a, t === a ? 'Implanting' : `Implanting ${w.nameOf(t)}`, 5, () => { if (it.holder !== a.id || Math.hypot(a.x - t.x, a.y - t.y) > 1.7) return; const kind = it.def.implant!; w.remove(it); a.body!.invVer++; const said = settle(w, t, kind); w.tell(a.id, t === a || kind === 'MindShieldImplant' ? said || 'It is in.' : 'It is in.'); w.log(a.id, `implanted ${t.body!.name} (${kind})`); }, t.id);
 }
+function rollDie(w: World, a: Ent, t: Ent): boolean {
+  const n = t.p === 'PercentileDie' ? 100 : Number(/\d+/.exec(t.p)?.[0] ?? 0), one = () => 1 + w.rng.int(n || 6), got = t.p === 'DiceBag' ? `${one()}, ${one()} and ${one()}` : t.p === 'd2Dice' ? (one() === 1 ? 'heads' : 'tails') : String(one()); w.sound('drop', a.x, a.y, 0.4, 6);
+  for (const e of w.crew()) if (Math.hypot(e.x - a.x, e.y - a.y) < 6) w.tell(e.id, `${e === a ? 'You roll' : `${w.nameOf(a)} rolls`} ${got}${n > 2 ? ` on ${n === 100 ? 'the percentile dice' : `a d${n}`}` : ''}.`); return true;
+}
 function useInHand(w: World, a: Ent, t: Ent): boolean {
   if (w.tick < a.body!.nextUse) return false;
   a.body!.nextUse = w.ticks(0.4);
   if (/^WeaponPistolCHIMP/.test(t.p)) { const i = PARTICLES.indexOf((t.particle || 'Delta') as 'Delta'); t.particle = PARTICLES[(i + 1) % 4]; a.body!.invVer++; w.tell(a.id, `Now firing ${t.particle} particles.`); w.sound('click', a.x, a.y, 0.5, 4); return true; }
+  if (/^(d\d+Dice|PercentileDie|DiceBag)$/.test(t.p)) return rollDie(w, a, t);
   const how = t.def.toggle;
   if (t.p === 'BoxMouthSwab') { if (!t.rounds) { w.tell(a.id, 'It is empty.'); return false; } t.rounds--; handOver(w, a, w.create('DiseaseSwab', a.x, a.y)); a.body!.invVer++; w.sound('rustle', a.x, a.y, 0.4, 5); return true; }
   if (t.post) return openMail(w, a, t);

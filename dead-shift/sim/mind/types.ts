@@ -1,7 +1,7 @@
 // The only things a bot's mind knows about the outside: what its senses report and what its
 // body can do. Nothing in this folder may import the world. tests/mind.test.ts enforces that.
 import type { Intent } from '../actions.ts';
-import type { BoardView } from '../board.ts';
+import type { BoardView } from './teams.ts';
 export type { Intent };
 
 export interface Item { id: number; p: string; n: number; on: boolean; /** How full, in quarters. */ v: number; name: string }

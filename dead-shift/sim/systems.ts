@@ -5,6 +5,7 @@ import { musicTick } from './office.ts';
 import { CHASSIS, flat, hovers, siliconTick } from './silicon.ts';
 import { jolt } from './combat.ts';
 import { crush, electric, out, wireTick } from './wires.ts';
+import { tableTick } from './table.ts';
 import { cargoTick } from './cargo.ts';
 import { boardTick } from './board.ts';
 import { latheTick } from './lathe.ts';
@@ -45,7 +46,7 @@ export function step(w: World) {
   if (w.tick % 5 === 3) kitchenTick(w);
   if (w.tick % TICK_RATE === 17) { growTick(w); puddleTick(w); }
   if (w.tick % (TICK_RATE / 2) === 3) vineTick(w);
-  cargoTick(w); boardTick(w); wireTick(w); latheTick(w); magnetTick(w); siliconTick(w); anomalyTick(w); artifactTick(w);
+  cargoTick(w); boardTick(w); tableTick(w); wireTick(w); latheTick(w); magnetTick(w); siliconTick(w); anomalyTick(w); artifactTick(w);
   if (w.fuses.size) fuseTick(w);
   for (const id of w.bodies) bodyTick(w, w.get(id)!);
   for (const id of w.beasts) bodyTick(w, w.get(id)!);
@@ -160,7 +161,12 @@ function thrown(w: World) {
     if (--f.left <= 0) land(w, e);
   }
 }
-function land(w: World, e: Ent) { delete e.fly; w.moving.delete(e.id); if (e.def.impact) return goOff(w, e, e.fuse?.by ?? 0); w.sound('drop', e.x, e.y, 0.5, 7); }
+/** A dart that comes down on a dartboard. How well depends on how far off they stood. */
+function dart(w: World, e: Ent, by?: Ent): boolean {
+  const t = [...w.near(e.x, e.y, 1.1)].find((q) => q.p === 'TargetDarts'); if (!t || !by?.body) return false; const d = Math.hypot(by.x - t.x, by.y - t.y), miss = Math.abs(w.rng.range(-1, 1) + w.rng.range(-1, 1)) * (0.35 + d * 0.13), n = miss < 0.09 ? 50 : miss < 0.2 ? 25 : miss < 1.35 ? (1 + w.rng.int(20)) * (w.rng.chance(0.12) ? 3 : w.rng.chance(0.1) ? 2 : 1) : 0;
+  w.toFloor(e, t.x, t.y + 0.75); w.sound(n ? 'click' : 'drop', t.x, t.y, 0.7, 8); for (const q of w.crew()) if (Math.hypot(q.x - t.x, q.y - t.y) < 7) w.tell(q.id, `${q === by ? 'You throw' : `${w.nameOf(by)} throws`} ${n === 50 ? 'a bullseye, 50' : n ? String(n) : 'wide of the board'}.`); w.log(by.id, n === 50 ? 'threw a bullseye' : `scored ${n} at darts`); if (n === 50) w.round?.moment(`${by.body.name} threw a bullseye.`); w.happenings.push({ k: 'game', g: 'darts', x: t.x, y: t.y, who: by.body.name, whom: [String(n)] }); return true;
+}
+function land(w: World, e: Ent) { const by = w.get(e.fly?.by ?? 0); delete e.fly; w.moving.delete(e.id); if (/^Dart/.test(e.p) && dart(w, e, by)) return; if (e.def.impact) return goOff(w, e, e.fuse?.by ?? 0); w.sound('drop', e.x, e.y, 0.5, 7); }
 
 export function letGo(w: World, e: Ent) {
   const t = w.get(e.body!.pulling);
