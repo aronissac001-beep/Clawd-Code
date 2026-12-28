@@ -172,7 +172,7 @@ export class Voice {
     const held: string[] = []; for (const k of keep.filter(Boolean).sort((a, b) => b.length - a.length)) { const i = t.toLowerCase().indexOf(k.toLowerCase()); if (i >= 0) { held.push(t.slice(i, i + k.length)); t = `${t.slice(0, i)}\u0001${held.length - 1}\u0002${t.slice(i + k.length)}`; } }
     for (const [re, to] of s.swap ?? []) t = t.replace(new RegExp(re, 'g'), to);
     if (s.stutter && r.chance(s.stutter + stress * 0.2)) t = t.replace(/\b([bcdfghklmnpstw])(\w{2,})/, '$1-$1$2');
-    if (stress < 0.5 && t.split(' ').length > 3) { if (s.head && r.chance(s.headp ?? 0)) t = `${r.pick(s.head)}, ${t}`; if (s.tail && !/[?!]$/.test(t) && r.chance(s.tailp ?? 0)) t = `${t}, ${r.pick(s.tail)}`; }
+    if (stress < 0.5 && t.split(' ').length > 3) { if (s.head && r.chance(s.headp ?? 0)) t = `${r.pick(s.head)}, ${t}`; if (s.tail && !/[?!]$/.test(t) && r.chance(s.tailp ?? 0)) t = `${t.replace(/\.+$/, "")}, ${r.pick(s.tail)}`; }
     if (s.trail && t.split(' ').length > 4 && r.chance(s.trail)) t = `${t.split(' ').slice(0, -1).join(' ')}...`;
     if (s.bang && r.chance(s.bang)) t = t.replace(/\.?$/, '!').replace('?!', '?');
     const typo = (s.typo ?? 0) * (1 + stress * 2.5); if (typo) t = t.split(' ').map((w) => { if (w.length < 4 || w.includes('\u0001') || !r.chance(typo * 2)) return w; const i = 1 + r.int(w.length - 2); return r.chance(0.5) ? w.slice(0, i) + w[i + 1] + w[i] + w.slice(i + 2) : NEIGHBOUR[w[i]] ? w.slice(0, i) + NEIGHBOUR[w[i]] + w.slice(i + 1) : w.slice(0, i) + w.slice(i + 1); }).join(' ');

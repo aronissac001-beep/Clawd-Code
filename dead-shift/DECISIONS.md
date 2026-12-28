@@ -151,4 +151,7 @@
 | What each of them wants is now something they go and do, and what each is afraid of shows when it is near | Both were only ever talked about |
 | Fears are told only to people they like and trust, or by the very honest | Something to find out, not a menu entry |
 | Holding a finger on somebody offers Talk, with questions already addressed to them | Typing on a phone is slow, and nobody would guess what can be asked |
-| Unarmed crew keep clear of rooms where something enormous was last reported and shelter together at the far end; the brave carry on longer | They went on working next door to a dragon and were eaten one at a time. Behaviour only |
+| Unarmed crew keep clear of rooms where something enormous was last reported and shelter in the nearest closed room, off the halls and out of crowds; the brave carry on longer | They went on working next door to a dragon and were eaten one at a time. Behaviour only |
+| Once a rift is announced, everybody brave enough arms, meets next door and goes in together after about 40 seconds | Guards went in singly and died singly. SS14 announces the place, so everybody knows it. Behaviour only |
+| The station AI holds a department's doors open while a rift is in it | The crew could not follow a dragon into Cargo. It is what an AI player would do |
+| Bolts dropped on an open door hold it open | As in SS14 (`SharedDoorSystem.Bolts.cs`). Ours let the door close and locked it |
