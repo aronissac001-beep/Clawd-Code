@@ -1,7 +1,7 @@
 // What to do next. Everything somebody could do is given a score from their needs, duty, orders,
 // friends, grudges and fears, weighed by who they are. Each points at the memories behind it.
 import { prune, unplug } from './growth.ts';
-import { foes, lair, mate } from './sides.ts';
+import { foes, lair, mate, spent } from './sides.ts';
 import { chant, scour } from './rites.ts';
 import { barter, swag } from './pirates.ts';
 import { locked } from './locked.ts';
@@ -35,9 +35,9 @@ export function goals(m: Mind): Goal[] {
 function wants(m: Mind): Goal[] {
   const out: Goal[] = [], n = m.nature, t = n.trait, al = m.f.alerts, mem = m.mem;
   // Somebody with nothing left to do but get home lets others be brave, as the timid do anyway.
-  const guarding = /Security|Warden|Detective/.test(m.body.job), o = m.orders?.goals ?? [], careful = o.length > 1 && o.some((g) => g.k === 'escape') && o.every((g) => g.done || g.k === 'escape');
+  const guarding = /Security|Warden|Detective/.test(m.body.job), careful = spent(m);
   const add = (g: Omit<Goal, 'kind' | 'cites'> & { cites: (Fact | undefined)[]; kind?: string }) => {
-    if (!m.can(g.id)) return; const kind = g.kind ?? 'duty', area = g.about ?? g.id.split(':')[1] ?? ''; let s = g.score; if (careful && /^(breach|leakhunt|air|dark|fire|solar|rift|dead:hunt|growth$|case|carry|salvage|rock|mine|crystal|unplug)/.test(g.id)) s -= 50; const den = kind !== 'safety' && area && lair(m)?.area; if (den && !/^dead:/.test(g.id) && !guarding && (area === den || m.plan.next(den).includes(area))) s -= 45; // not that way
+    if (!m.can(g.id)) return; const kind = g.kind ?? 'duty', area = g.about ?? g.id.split(':')[1] ?? ''; let s = g.score; if (careful && /^(breach|leakhunt|air|dark|fire|solar|rift|dead:hunt|growth$|case|carry|salvage|rock|mine|crystal|unplug|look:)/.test(g.id)) s -= 50; const den = kind !== 'safety' && area && lair(m)?.area; if (den && !/^dead:/.test(g.id) && !guarding && (area === den || m.plan.next(den).includes(area))) s -= 45; // not that way
     if (!g.urgent) {
       const lv = level(m); if (lv === 'red' && (kind === 'social' || kind === 'look')) s -= 14; else if (kind === 'duty' && deptOf(m.body.job) === (lv === 'yellow' ? 'Engineering' : lv === 'violet' ? 'Medical' : '-') && g.id !== 'post') s += 6;
       s *= n.weight(kind); if (kind === 'duty') s *= /^(breach|fire|treat|engine)/.test(g.id) ? 0.88 + t.diligence / 400 : 0.72 + t.diligence / 180;

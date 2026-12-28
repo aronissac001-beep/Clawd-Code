@@ -155,3 +155,4 @@
 | Once a rift is announced, everybody brave enough arms, meets next door and goes in together after about 40 seconds | Guards went in singly and died singly. SS14 announces the place, so everybody knows it. Behaviour only |
 | The station AI holds a department's doors open while a rift is in it | The crew could not follow a dragon into Cargo. It is what an AI player would do |
 | Bolts dropped on an open door hold it open | As in SS14 (`SharedDoorSystem.Bolts.cs`). Ours let the door close and locked it |
+| Traitors whose orders are done, and anybody timid, keep out of the way behind a door while beasts are loose | 21 of 71 agents had done everything but get home, then were eaten at work. Timid crew do the same, so hiding gives nobody away |
