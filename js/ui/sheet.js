@@ -31,6 +31,7 @@ import { farmUiOn, openAnimalSheet } from './animalsui.js';   // v0.8 W2-SHIP (g
 import { wsh2BuildingSection, wsh2RoomSection } from './workshop2ui.js';   // v0.9 WSH (WORKSHOP2 only)
 import { remaining, needFilter } from '../game/work/construct.js';
 import { frameWhy, needName } from './why.js';   // v0.9.6: what a frame waits for
+import { roofRoomSection } from './roofui.js';   // v0.12.1
 import { w10BuildingSection, w10RoomSection } from './w10ui.js';   // v0.9.7 W10-SHIP: fire modes, pump flow, room heat and air
 
 // ---- the sheet engine ------------------------------------------------------------------------------------
@@ -336,8 +337,8 @@ export function roomTab(el, ctx, rid) {
   row(tx('sheet.beauty'), inf.beautyAvg.toFixed(1));
   row(tx('sheet.clean'), inf.stats.clean + '%');
   row(tx('sheet.light'), inf.stats.light + '%');
-  if (rec) row(tx('sheet.roof'), rec.roofed ? tx('sheet.roofed') : rec.under ? tx('sheet.underTheMountain') : tx('sheet.partlyOpen'));
   el.append(facts, h('p.ec-note', { text: tx('sheet.wealthBeautySpaceAnd', { v1: role.text ? role.text + ' ' : '' }) }));
+  roofRoomSection(el, ctx, rid);   // v0.12.1: what is over it, and taking it off
   wsh2RoomSection(el, ctx, rid);   // v0.9 WSH: the room's furniture by quality
   w10RoomSection(el, ctx, rid);    // v0.9.7: the room's temperature and air, and why
 }

@@ -26,6 +26,7 @@ import { roomWord, bldName } from './peek.js';
 import { zoneLabel, zoneWord } from './zonesui.js';
 import { HEAT2 } from '../data/heat2.js';
 import { FLU2 } from '../data/fluids2.js';
+import { roofLine } from './roofui.js';   // v0.12.1
 import { oreAtTile, oreUse, oreTitle, openMinerals } from './ores.js';   // v0.9.8 ORE
 
 const COMFORT = () => (HEAT2 && HEAT2.comfort) || 14;
@@ -90,6 +91,9 @@ export function inspectInfo(s, i) {
   // light
   const lt = s.rt.light ? s.rt.light[i] | 0 : 0;
   rows.push({ k: 'light', text: t('ux2.in.light', { word: t('ov.c.light.' + Math.min(4, lt + 1)) }) });
+  // v0.12.1: what is over it
+  const rf = safe(() => roofLine(s, i), '');
+  if (rf) rows.push({ k: 'roof', text: rf });
   // room and people
   const rw = safe(() => roomWord(s, i));
   rows.push({ k: 'room', text: rw || t('ux2.in.noRoom') });
@@ -123,7 +127,7 @@ export function runSuggest(ctx, id, i) {
   return null;
 }
 
-const ROW_IC = { rock: 'pick', here: 'search', temp: 'ov.heat', air: 'ov.air', water: 'ov.water', light: 'ov.light', room: 'ov.rooms', who: 'pop' };
+const ROW_IC = { rock: 'pick', here: 'search', temp: 'ov.heat', air: 'ov.air', water: 'ov.water', light: 'ov.light', roof: 'ov.roof', room: 'ov.rooms', who: 'pop' };
 
 /** The Inspect card: a medium sheet with the facts, one suggestion and the long-press menu's actions. */
 export function openInspect(ctx, i, items = []) {

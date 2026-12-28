@@ -40,7 +40,8 @@ import { markClaimsDirty } from './claims.js';
 import { installLight } from './light.js';
 import { installFog } from './fog.js';
 import { installPlants } from './plants.js';
-import { installRooms, bindRoof } from './rooms.js';
+import { installRooms, bindRoof, ROOM } from './rooms.js';
+import { roofLayers } from './roofs.js';
 import { installTemperature, baseTemp, TEMP as TEMP_ } from './temperature.js';
 import { installFuel, setFuelRules } from './fuel.js';
 import { setWorldStage, worldStage2, ensureWorld } from './worldrec.js';
@@ -116,6 +117,16 @@ const refreshSupport = (s, i) => supportPatch(s, i % W, (i / W) | 0);
 /** After a depth source changed: depth is recomputed whole (rare: roofs and terrain at the open edge). */
 const refreshDepth = (s) => { s.rt.depth = depthRebuild(s); };
 
+/** A support at i is gone: rock it held comes down (support.js), and a built roof with nothing left in reach goes with it. */
+function supportLost(s, i) {
+  checkCollapse(s, i);
+  const R = ROOM.roofReach, x = i % W, y = ((i % PLANE) / W) | 0, b = i - (i % PLANE), roof = s.L.roof, sup = s.rt.support;
+  for (let yy = Math.max(0, y - R); yy <= Math.min(H - 1, y + R); yy++) for (let xx = Math.max(0, x - R); xx <= Math.min(W - 1, x + R); xx++) {
+    const j = b + yy * W + xx;
+    if (roof[j] === ROOF.BUILT && sup[j] > R) setRoof(s, j, ROOF.OPEN);
+  }
+}
+
 // ---- Write API ----------------------------------------------------------------------------------
 /**
  * Mine a rock or rubble tile (3.4). It becomes rough floor (stone material kept, ore cleared),
@@ -169,7 +180,7 @@ function mineAs(s, i, ter, colId) {
   for (let k = 0; k < minedHooks.length; k++) minedHooks[k](s, i, colId, ore);
   if (worldStage2()) discoverAround(s, i);
   // a support is gone: roofed tiles around it that lost their last support cave in (risky mining, 3.4)
-  checkCollapse(s, i);
+  supportLost(s, i);
   return { mat, ore, rubble, depth };
 }
 
@@ -214,7 +225,7 @@ export function setTerrain(s, i, ter, mat = s.L.mat[i]) {
   invalidate(s, i, bits);
   if (D > 1 && i + PLANE < N) markRender(i + PLANE);
   if (writeHooks.length || solidHooks.length) hook(s, i, 'terrain', before, ter);
-  if (lost) checkCollapse(s, i);
+  if (lost) supportLost(s, i);
   if (ter === TER.AIR && before !== TER.AIR) fallFrom(s, i);
   return true;
 }
@@ -294,7 +305,7 @@ export function setOcc(s, b, on = true) {
   if (d && d.light) s.rt.dirty.light = true;
   if (d && (d.heat || b.def === 'icehouse')) s.rt.dirty.temperature = true;
   if (d && d.claim) markClaimsDirty(s);
-  for (const i of lost) checkCollapse(s, i);
+  for (const i of lost) supportLost(s, i);
 }
 /** Re-derive the tiles of a building after its state changed in place (st, def, lock). */
 export const refreshBuilding = (s, b) => setOcc(s, b, true);
@@ -361,6 +372,20 @@ export function removeStair(s, u) {
     setTerrain(s, v, ter);
   }
   return { mat, ore: 0, rubble: false, depth, plan };
+}
+/**
+ * Dig the rock over the room tile i away, up to the open sky (roofs.js roofLayers, the lowest first): each layer becomes
+ * open air. The plants on the hilltop go with it; things lying there fall into the room.
+ * @returns {Array<[number, { mat, ore, rubble, depth }]>} the rock voxels and what each gave ([] when there is nothing to dig)
+ */
+export function openRoof(s, i, colId = null) {
+  const out = [];
+  for (const j of roofLayers(s, i) || []) {
+    if (s.L.plant[j]) setPlant(s, j, 0, 0);
+    if (TER_MINEABLE[s.L.terrain[j]]) { const r = mineAs(s, j, TER.AIR, colId); if (r) out.push([j, r]); } else setTerrain(s, j, TER.AIR);
+  }
+  if (s.L.roof[i] === ROOF.BUILT) setRoof(s, i, ROOF.OPEN);
+  return out;
 }
 /** A built floor over open air (Construction; span rules are F20/E4). The voxel becomes rough floor with `floor`. */
 export function buildFloor(s, i, floor = 0, mat = s.L.mat[i]) {

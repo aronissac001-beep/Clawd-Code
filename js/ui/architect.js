@@ -310,6 +310,7 @@ export const ORDERS = Object.freeze([
   { id: 'carve', label: $t('architect.carveHall'), icon: 'carve', tool: { kind: 'carve' } },
   { id: 'chop', label: $t('architect.chop'), icon: 'axe', tool: { kind: 'rect', id: 'chop' } },
   { id: 'harvest', label: $t('architect.harvest'), icon: 'farm', tool: { kind: 'rect', id: 'harvest' }, stage: '2' },
+  { id: 'roof', label: $t('roof.tool'), icon: 'ov.roof', tool: { kind: 'roof' } },   // v0.12.1 (js/ui/roofui.js)
   { id: 'haul', label: $t('architect.haul'), icon: 'wood', tool: { kind: 'pick', id: 'haul' } },
   { id: 'hunt', label: $t('architect.hunt'), icon: 'sword', tool: { kind: 'pick', id: 'hunt' }, stage: '2' },
   { id: 'tame', label: $t('architect.tame'), icon: 'heart', tool: { kind: 'pick', id: 'tame' }, stage: '2' },
@@ -339,7 +340,7 @@ const ORDER_SUB = { stairs: $t('architect.tapAStairDown'), ramp: $t('architect.j
   hunt: $t('architect.tapAnAnimalMeat'), tame: $t('architect.tapAnAnimalInto'), smooth: $t('architect.smoothStoneWallsAnd'), cancel: $t('architect.clearMarksAndPlans'),
   deconstruct: $t('architect.takeStructuresDown'), forbid: $t('architect.keepItemsUntouched'),
   engrave: $t('eng2.sub.engrave'), prospect: $t('eng2.sub.prospect'),   // v0.8 ENG
-  drain: $t('w10.drain.sub') };   // v0.9.7
+  drain: $t('w10.drain.sub'), roof: $t('roof.sub') };   // v0.9.7
 const ORDER_LATER = { harvest: $t('architect.comesWithFarming'), hunt: $t('architect.comesWithAnimals'), tame: $t('architect.comesWithAnimals'), smooth: $t('architect.comesWithStoneworking') };
 export function ordersPanel(el, ctx) {
   const grid = h('div.ec-grid');

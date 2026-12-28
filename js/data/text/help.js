@@ -170,6 +170,7 @@ export const WHATSNEW_TEXT = Object.freeze({
     ages120: { title: 'The screen follows your age', how: 'Timber, Forge, Crown, Steam, Electric: as your hold learns, its frames, colours, clock and food gauge change with it. Hold, Overview says which age you are in and what brings the next.' },
     lights120: { title: 'Pick the side of a wall light', how: 'Tap a wall, or the floor beside one. Where a light could hang on more than one side, each side lights up and you tap the one you want.' },
     fixes120: { title: 'Frostbite heals, wheels need water', how: 'Limbs lost to frostbite come back with rest. New water wheels and watermills stand beside water, a fisher\'s hut near a shore, a quarry near rock. What you already built stays.' },
+    roofs121: { title: 'See roofs and take them off', how: 'The map views have a new one, Roofs. Mark, Remove roof opens rooms to the sky: a built roof comes off at once, and a miner digs out the rock over a room in a hill.' },
   }),
 });
 

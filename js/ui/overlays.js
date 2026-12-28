@@ -53,6 +53,7 @@ import { DEPOSITS } from '../data/worldgen.js';
 import { wiresOffered, wiresSummary, wiresLegend, wiresDetails } from './mechui.js';
 // ---- v0.10.2 FUI ----
 import { pipesOffered, pipesSummary, pipesLegend, pipesDetails, fillAir, airSummary, airLegend, airDetails } from './flowui.js';
+import { RK, roofKind, keptOpen } from '../game/world/roofs.js';   // v0.12.1: the Roofs view
 import { powerOffered, powerSummary, powerLegend, powerDetails } from './modernui.js';   // v0.11.0 MUI: the Power view, 'current'
 
 // ---- words (G's text rows, in strings-en.js form) -------------------------------------------------------------------------
@@ -65,7 +66,7 @@ const word = (key, v) => say(key, v);
 const ovIcon = (k) => icon(ICON_NAMES.includes('ov.' + k) ? 'ov.' + k : k === 'reach' ? 'ov.rooms' : k === 'power' ? 'wheel' : k === 'wires' ? 'mach.wire' : k === 'pipes' ? 'mach.pipe' : k === 'current' ? (ICON_NAMES.includes('mach.current') ? 'mach.current' : 'nova') : k === 'zones' ? 'zones' : k === 'ores' ? 'pick' : 'ov.' + k);
 
 // ---- the overlays ------------------------------------------------------------------------------------------------
-export const OVERLAYS = Object.freeze(['heat', 'air', 'light', 'water', 'rooms', 'beauty', 'danger', 'reach', 'power', 'ores']);
+export const OVERLAYS = Object.freeze(['heat', 'air', 'light', 'water', 'rooms', 'beauty', 'danger', 'reach', 'power', 'ores', 'roof']);
 /** C8.7: the hold has a drive to show (a finished axle or gearbox: no network can exist without one). */
 export const powerOn = (s) => { for (const b of (s && s.bld) || []) if (isCarrier(b)) return true; return false; };
 /** v0.10.2 FUI: what has moved into another row of the picker: Beauty is Rooms by quality, Power shows under Wires. */
@@ -84,7 +85,7 @@ export const overlaysFor = (s) => {
   return [...main, ...list.filter((k) => !main.includes(k))];
 };
 /** UX2: the everyday overlays, in picker order ('zones' is the Areas view: zones and areas outlined). */
-export const UX2_MAIN = Object.freeze(['heat', 'water', 'air', 'light', 'rooms', 'zones', 'ores']);
+export const UX2_MAIN = Object.freeze(['heat', 'water', 'air', 'light', 'rooms', 'roof', 'zones', 'ores']);
 /** UX2: an overlay's picker and legend name. */
 export const ovName = (k) => (k === 'wires' ? t('modern.ov.wires') : k === 'pipes' ? t('flow3.ov.name') : k === 'current' ? t('modern.ov.name') : ux2On() && has('ux2.ov.name.' + k) ? t('ux2.ov.name.' + k) : t('ov.name.' + k));
 /** UX2: the heat classes in degrees (the very cuts fillField uses). */
@@ -92,9 +93,9 @@ export const heatRangeWord = (c) => t('ux2.ov.heat.' + c);
 /** C's tint table of a field: Reach uses its own row once C adds FIELD_RGBA.reach, else Beauty's four (red to gold). */
 const paletteOf = (kind) => (FIELD_RGBA[kind] ? kind : kind === 'reach' ? 'beauty' : kind);
 /** Legend classes of each field (the air legend shows the base shade of each kind; heavy shades share its word). */
-const LEGEND = Object.freeze({ heat: [1, 2, 3, 4, 5], air: [1, 2, 4, 6], light: [1, 2, 3, 4], water: [1, 2, 3, 4], beauty: [1, 2, 3, 4], danger: [1, 2, 3], reach: [1, 2, 3, 4], power: [1, 2, 3, 4, 5], ores: [] });
+const LEGEND = Object.freeze({ heat: [1, 2, 3, 4, 5], air: [1, 2, 4, 6], light: [1, 2, 3, 4], water: [1, 2, 3, 4], beauty: [1, 2, 3, 4], danger: [1, 2, 3], reach: [1, 2, 3, 4], power: [1, 2, 3, 4, 5], ores: [], roof: [1, 2, 3, 4] });
 /** Seconds between re-fills (C's layer re-fills only when the tick moved, too). */
-const EVERY = Object.freeze({ heat: 0.5, air: 0.25, light: 0.25, water: 0.25, beauty: 1, danger: 0.5, reach: 1, power: 1, ores: 1 });
+const EVERY = Object.freeze({ heat: 0.5, air: 0.25, light: 0.25, water: 0.25, beauty: 1, danger: 0.5, reach: 1, power: 1, ores: 1, roof: 1 });
 const ROOM_ROLES = Object.freeze(['bedroom', 'dining', 'kitchen', 'workshop', 'storeroom', 'infirmary', 'temple', 'tavern', 'tomb']);
 // thresholds (heat in C; air and water from B's lines)
 const HEAT = Object.freeze([0, 10, 22, 33]);
@@ -185,6 +186,9 @@ export function fillField(kind, s, z, out) {
       if (v < st.lo) st.lo = v; if (v > st.hi) st.hi = v;
     } else if (kind === 'light') {
       c = (rt.light ? rt.light[i] : 0) + 1;
+    } else if (kind === 'roof') {
+      const k = roofKind(s, i);   // open ground keeps its look: only a room's tile, or one the player opened, reads as open
+      c = k === RK.BUILT ? 1 : k === RK.ROCK ? 2 : k > RK.ROCK ? 3 : k === RK.OPEN && ((rt.room && rt.room[i]) || keptOpen(s, i)) ? 4 : 0;
     } else if (kind === 'beauty') {
       const id = rt.room ? rt.room[i] : 0;
       if (!id) continue;
@@ -288,6 +292,7 @@ export function summaryLine(s, kind, z) {
     const zs = oreLevels(s);
     return t('ore.ov.none', { lv, where: zs.length ? t('ore.ov.elsewhere', { list: zs.slice(0, 5).map((x) => levelPhrase(x)).join(', ') }) : t('ore.ov.nowhere') });
   }
+  if (kind === 'roof') return n[1] + n[2] + n[3] + n[4] ? say('ov.sum.roof', { lv, b: n[1], r: n[2], x: n[3], o: n[4] }) : say('ov.sum.roof.none', { lv });
   if (kind === 'danger') return n[1] + n[2] + n[3] ? say('ov.sum.danger', { lv, d: n[3], x: n[2], r: n[1] }) : say('ov.sum.danger.none', { lv });
   return '';
 }
@@ -473,8 +478,8 @@ let last = null;
 export const overlaysDebug = () => last;
 
 // ---- v0.10.3 SAFE: the strip is one line once it has been read --------------------------------------------------------
-/** The overlays whose strip holds buttons (Rooms: by use or quality; Ores: the levels): one line only while a card is open. */
-const CONTROLS = Object.freeze(['rooms', 'ores']);
+/** The overlays whose strip holds buttons (Rooms: by use or quality; Ores: the levels; Roofs: the tool): one line only while a card is open. */
+const CONTROLS = Object.freeze(['rooms', 'ores', 'roof']);
 const READ_KEY = 'ec2.ov.read', READ_MS = 6000;
 let readMem = null;
 /** The overlays whose strip this player has read (localStorage; UI only, never in the save or the hash). */
@@ -589,6 +594,13 @@ export function mountOverlays(hooks) {
     if (!force && key === st.sumKey) return;
     st.sumKey = key;
     clear(legend);
+    legend.classList.toggle('tool', st.lent !== undefined);
+    if (st.lent !== undefined) {   // v0.12.1: under a tool, the colours alone
+      legend.classList.remove('fold');
+      legend.append(...legendOf(st.kind, s, z).map((e) => h('span.ec-ov-sw', null, h('i', { style: { background: e.css }, 'aria-hidden': 'true' }), h('span', { text: e.word }))));
+      legend.dataset.ov = st.kind; legend.hidden = false;
+      return;
+    }
     const row = h('div.ec-ov-lg-row', null, h('span.ec-ov-lg-t', { text: ovName(st.kind) }),
       legendOf(st.kind === 'rooms' && st.roomMode === 'quality' ? 'beauty' : st.kind, s, z).map((e) => h('span.ec-ov-sw', null, h('i', { style: { background: e.css }, 'aria-hidden': 'true' }), h('span', { text: e.word }))));
     const x = h('button.ec-ov-x', { type: 'button', 'data-act': 'ov-off', 'aria-label': say('ov.close'), html: icon('x') });
@@ -629,6 +641,11 @@ export function mountOverlays(hooks) {
         onTap(b, () => openMinerals(ctx));
         seg.append(b);
         extra.push(seg);
+      }
+      if (st.kind === 'roof' && ctx.startTool) {   // v0.12.1: from seeing them to taking them off
+        const b = h('button', { type: 'button', 'data-act': 'ov-roof-tool', text: t('roof.tool') });
+        onTap(b, () => ctx.startTool({ kind: 'roof' }));
+        extra.push(h('div.ec-ux2-seg.ec-ore-lv', null, b));
       }
       // v0.10.3 SAFE: back to one line
       const less = h('button.ec-ov-x.ec-ov-less', { type: 'button', 'data-act': 'ov-fold', 'aria-label': t('safe.ov.fold'), html: icon('chev') });
@@ -696,7 +713,15 @@ export function mountOverlays(hooks) {
       else if (box.parentElement !== hooks.root) hooks.root.insertBefore(box, pick);
       st.skyKey = ''; renderSky(); fitRail();
     },
-    set, current: () => st.kind, isOpen: () => st.open, closePick, openSky,
+    set, current: () => st.kind,
+    /** v0.12.1: a tool brings its own view with it, and what was on comes back when the tool closes (null). */
+    lend(kind) {
+      if (kind) { if (st.lent === undefined) st.lent = st.kind; set(kind); return; }
+      if (st.lent === undefined) return;
+      const back = st.lent; st.lent = undefined; set(back);
+    },
+    /** Read the map again now (a command changed it while the game stands still). */
+    refresh() { if (st.kind && fieldSpec(st.kind)) { hooks.setOverlay('field', fieldSpec(st.kind)); if (hooks.poke) hooks.poke(); setTimeout(() => renderLegend(), 120); } }, isOpen: () => st.open, closePick, openSky,
     /** The rooms outline the shell should show when nothing of its own needs it. */
     roomsOn: () => st.kind === 'rooms',
     /** UX2: the Areas view wants the zones outline. */
