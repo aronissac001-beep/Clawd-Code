@@ -71,7 +71,7 @@ const wounded = (s) => alive(s).some((c) => c.hp && Array.isArray(c.hp.wounds) &
 const wild = (s) => (s.anim || []).some((a) => a && !a.tame);
 const tamed = (s) => (s.anim || []).filter((a) => a && a.tame).length;
 const hasCrop = (s, crop) => (s.zones || []).some((z) => z && z.type === 'grow' && z.crop === crop);
-/** v0.12.2 (work/tidy.js): piles of rough stone lying in rooms, off every zone that names stone, and whether such a zone has a free place. */
+/** v0.12.2 (work/tidy.js): piles of rough stone lying in rooms, off every zone that names stone, and whether a zone idle people bring it to (a dump, or a stockpile for stone and blocks alone) has a free place. */
 const stoneZones = (s) => new Map((s.zones || []).filter((z) => z && (z.type === 'dump' || z.type === 'stockpile') && z.filter && z.filter.cats.includes('stone')).map((z) => [z.id, z.type === 'dump' ? 4 : 1]));
 function stoneIndoors(s) {
   const room = s.rt && s.rt.room, L = s.L && s.L.zone, w = s.w | 0, plane = w * (s.h | 0), Z = stoneZones(s);
@@ -80,8 +80,10 @@ function stoneIndoors(s) {
   for (const it of s.items || []) if (it && !it.f && it.k === 'stone') { const i = (it.z | 0) * plane + it.y * w + it.x; if (room[i] && !Z.has(L[i])) n++; }
   return n;
 }
+const stony = (c) => c === 'stone' || c === 'blocks';
 function stoneRoom(s) {
   const Z = stoneZones(s), L = s.L && s.L.zone, w = s.w | 0, plane = w * (s.h | 0);
+  for (const z of s.zones || []) if (Z.has(z.id) && z.type !== 'dump' && !z.filter.cats.every(stony)) Z.delete(z.id);
   if (!Z.size || !L) return false;
   let free = 0;
   for (let i = 0; i < L.length; i++) if (L[i] && Z.has(L[i])) free += Z.get(L[i]);

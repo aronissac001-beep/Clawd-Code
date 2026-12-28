@@ -13,7 +13,7 @@ import { attachPristine, buildPristine } from '../../js/game/save/pristine.js';
 import { saveBlobSync, loadBlobSync } from '../../js/game/save/colonysave.js';
 import { WORLD_KIND } from '../../js/game/save/codec.js';
 import { putAt, stacksOn, stackTile, countOn, checkItems } from '../../js/game/work/items.js';
-import { takesStone, HEAP } from '../../js/game/work/tidy.js';
+import { takesStone, stoneHome, HEAP } from '../../js/game/work/tidy.js';
 import { DATA as ADVICE } from '../../js/data/advice.js';
 
 const Z = 1, w = 40, v = (x, y, z = Z) => idx(x, y, z), R = (x0, y0, x1, y1, z = Z) => ({ x0, y0, x1, y1, z });
@@ -78,6 +78,23 @@ test('piles walled in nearby do not keep anyone from the ones further off', () =
   const z = zone(s, 'dump', 'dump', R(20, 5, 21, 6));
   run(s, 14400, () => units(s, (q) => q === z.id) === 10);
   assert.equal(units(s, (q) => q === z.id), 10);
+});
+
+test('a stockpile for everything is not filled up with stone, and stone lying in it stays', () => {
+  const s = scene('TIDY-h'); strew(s, 6);
+  const all = zone(s, 'stockpile', 'all', R(16, 5, 19, 8));
+  assert.equal(applyCommand(s, { t: 'zoneCfg', zoneId: all.id, patch: { filter: { cats: ['raw', 'food', 'stone', 'corpses'], mats: [], q: [0, 6] } } }).ok, true);
+  putAt(s, { k: 'stone', n: 10, m: 'granite', q: 2 }, v(17, 6));
+  assert.equal(takesStone(all), true); assert.equal(stoneHome(all), false);
+  run(s, 6000);
+  assert.equal(units(s, (q) => q === 0), 60, 'its places are for goods');
+  s.rt.room = s.rt.room && s.rt.room.length ? s.rt.room : new Uint16Array(s.L.terrain.length);
+  s.colony.techs = [1]; strew(s, 16, 'stone', 20);
+  for (const it of s.items) if (it) s.rt.room[stackTile(it)] = 1;
+  assert.equal(ADVICE.advice.find((a) => a.id === 'stone_clear').when(s), true, 'the next step still asks for a dump');
+  const dump = zone(s, 'dump', 'dump', R(24, 5, 27, 8));
+  run(s, 20000, () => units(s, (q) => q === dump.id) === 220);
+  assert.equal(units(s, (q) => q === dump.id), 220); assert.equal(units(s, (q) => q === all.id), 10, 'told to keep stone, it keeps it');
 });
 
 test('nobody told to leave hauling alone does it, and nobody goes out with enemies about', () => {
