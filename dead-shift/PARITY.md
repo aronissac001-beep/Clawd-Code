@@ -13,7 +13,7 @@ What exists compared with Space Station 14. **Done** means finished for its scop
 | Pulling | partial | `PullingSystem` | No grab stages |
 | Slipping | partial | `SlipperySystem` | Knocks down, no injury |
 | Vending machines | partial | `VendingMachine` inventories | Free. Wires reveal hidden stock, jam or make them spit. No refills |
-| Paper and pens | done | `Paper` | Plain text only, no formatting or stamps |
+| Paper and pens | done | `Paper` | Plain text only, no formatting. Three stamps |
 | Speech, whisper, radio, emotes | partial | chat ranges | Radio needs its telecoms server powered; the dead talk among themselves. No languages or accents |
 | Sight, darkness, hearing through walls | partial | own system | Sound path is ours |
 | Examine, radial menu, pointing | done | verbs | Only actions that exist |
@@ -37,7 +37,7 @@ What exists compared with Space Station 14. **Done** means finished for its scop
 | Body target picker | missing |  | SS14 at this commit has none; damage is to the whole body |
 | Gas: pressure, flow, venting, heat | done | `Content.Server/Atmos` | 2,500 L tiles, 101.325 kPa, 293.15 K. Oxygen, nitrogen, carbon dioxide, plasma, tritium, water vapour, ammonia and nitrous oxide only |
 | Fire | partial | plasma and tritium reactions | Burns gas and people. Furniture, walls and items do not burn |
-| Firelocks, fire alarms, air alarms, vents, scrubbers, canisters | partial | `Atmos/Piping` | Real supply and waste networks. Firelocks across halls and on doorsteps, opened with an engineering card, a crowbar or, slowly, by hand. Freezers run only at the crystal, on their tile and the ones beside it. Heaters, pumps, filters and mixers cannot be operated. Pipes cannot be built |
+| Firelocks, fire alarms, air alarms, vents, scrubbers, canisters | partial | `Atmos/Piping` | Real supply and waste networks. Firelocks across halls and on doorsteps, opened with an engineering card, a crowbar or, slowly, by hand. Freezers run only at the crystal, on their tile and the ones beside it. Space heaters and portable scrubbers work. Pumps, filters and mixers cannot be operated. Pipes cannot be built |
 | Breathing, tanks, pressure, temperature | done | `RespiratorSystem`, `BarotraumaSystem`, `TemperatureSystem` | |
 | Power: engine, storage, substations, APCs, devices | partial | `Power` | Networks split and join. Antimatter engine, solar panels, portable generators and the crystal (its gas table, decay and output are ours). **Thermoelectric generator, singularity and Tesla are not built.** Solar panels and engines cannot be built by hand. Collectors need no plasma tanks |
 | Damage, critical state, death, stamina, blood | partial | `Damage`, `MobThresholds`, `Stamina`, `Bloodstream` | No rotting, no cloning. The dead can watch others or come back as new crew |
@@ -59,6 +59,12 @@ What exists compared with Space Station 14. **Done** means finished for its scop
 | Cyborgs and robotics | partial | `Borgs` | Six kinds with built-in tools, battery, repair, emag, building one in SS14's order. No swapping of modules or cells, no brains from people. One positronic brain in stock |
 | Exosuits | missing |  | No mechs |
 | ID computer, alert levels, news | partial | `IdCardConsole`, `AlertLevel`, `MassMedia` | One held card at a time. A job change also changes the crew list. Alert levels change how the crew behave, not the shuttle's timing or the lights |
+| Small machines and hand tools | partial | `RCD`, `Holoprojector`, `HandTeleporter`, `Labeler`, `MagicMirror` | Rapid builder, holoprojectors, holofan, hand teleporter, door remotes, labeler, light replacer, geiger counter, T-ray, parcel wrap, flares, lighters and smokes, jukebox, mirror, heater, scrubber, emitter switch, monitors, intercoms, water cooler, cryo sleeper. Losing gravity only slows people down: nobody floats. No cloning, signallers, pAIs, cartridges, Fulton or spray painter |
+| Department objectives | done | None in SS14; built for this game | Two or three for each department and one for each person, new every shift, measured from the real station and paid in cash |
+| Relations between departments | done | None in SS14; built for this game | Requests, deliveries, thanks and complaints move a score that changes who helps whom |
+| Head Office | done | None in SS14; built for this game | 31 notices. Rushes are judged on the real station. The crew react to them |
+| Get-togethers | done | None in SS14; built for this game | 37 kinds, hosted and attended by the crew, always with things on the station |
+| Table games | done | SS14's tabletop, which has no rules | Chess, draughts, hold'em for real money, liar's dice and darts, all with rules and crew who play. Chess always promotes to a queen. Backgammon and parchís boards do nothing |
 | Bible, instruments, books | partial | `Bible`, `Instruments` | SS14's healing and miss chance; no familiar. Three tunes of our own; no MIDI |
 | Shuttle and round flow | partial | `EmergencyShuttle` settings | Called, recalled, docked for 3 minutes, 1 to 3 minutes of flight, automatic at 120 minutes or 70% dead. One shuttle design. Ours calls itself; no authorising an early launch and no escape pods |
 | Classic and Short Shift | done | own rule | Short halves only the large timers |

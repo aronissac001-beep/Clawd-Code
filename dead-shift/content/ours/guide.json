@@ -723,6 +723,54 @@
   ]
  },
  {
+  "id": "board",
+  "title": "Objectives and departments",
+  "about": [],
+  "text": [
+   "Open your PDA and pick Board. Your department has its own objectives, drawn afresh every shift, and you have one of your own. Finish one and the department account is paid.",
+   "Departments ask each other for things: a welder, bread, a jug. Take a request from the board and carry the thing over. Ask for something yourself and somebody may bring it.",
+   "Departments remember. A delivery or a kind word warms them to you. A complaint, or a request left to rot, cools them, and the crew will say so.",
+   "Head Office sends word now and then: inspections, quotas, gifts, surprises. A rush has a clock on it, and pays or fines the whole station."
+  ]
+ },
+ {
+  "id": "games",
+  "title": "Games and get-togethers",
+  "about": [
+   "ChessBoard",
+   "CheckerBoard",
+   "PlayingCards",
+   "DiceBag",
+   "TargetDarts"
+  ],
+  "text": [
+   "Tap a chessboard, draughts board, pack of cards or bag of dice and sit in. The crew play too, by the same rules, and they do not see your cards.",
+   "Poker is played with the money you carry, and what you win is real. With nothing in your pockets the bank lends you 100, once.",
+   "Put a board down on any table to start a game. Darts are thrown at the board on the wall: hold them, aim and throw.",
+   "Listen to the radio. Somebody may be throwing a party, an auction, a quiz, a cook-off or a wake. Walk in and join."
+  ]
+ },
+ {
+  "id": "gadgets",
+  "title": "Gadgets and small machines",
+  "about": [
+   "RCD",
+   "Holoprojector",
+   "HandTeleporter",
+   "HandLabeler",
+   "LightReplacer",
+   "DoorRemote",
+   "SpaceHeater",
+   "Jukebox"
+  ],
+  "text": [
+   "Tap most gadgets in your hand to choose what they do, then tap the place or thing to use them on.",
+   "The rapid builder makes walls, floors, windows and doors from its own supply. Refill it with a matter cartridge.",
+   "A holofan holds air in a doorway while you mend the hole behind it. A hand teleporter opens two ends of the same short-lived door.",
+   "Wall and floor machines open a screen when tapped: heaters, scrubbers, the jukebox, mirrors, intercoms, and the monitors for power, air and health."
+  ]
+ },
+ {
   "id": "eating",
   "title": "Eating and drinking",
   "about": [

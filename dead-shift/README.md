@@ -58,6 +58,7 @@ In development, `npm run dev` and a solo shift show a **Minds** button: what eac
 | `node tests/e2e/bar.mjs` | The bar along the bottom by touch, at four phone sizes: pockets, belt, bag, stow, dragging, and no control overlapping another |
 | `node tests/vents.ts <first seed> <how many>` | The same outbreak from the vents over many seeds, and how many it kills |
 | `node tests/dragon.ts <seed> <minutes> log` | A space dragon and an ordinary crew: do they hide, gather and break the rift? |
+| `node tests/e2e/desks.mjs [folder]` | Every small-machine screen and table game, both ways up |
 | `node tests/e2e/reply.mjs` | Complaining, being accused, and answering with one tap |
 | `node tests/e2e/talk.mjs` | Holding a finger on one of the crew, choosing Talk, and getting answers |
 | `node tests/e2e/slow.mjs` | Walking at 200 ms ping with 3% of packets resent |

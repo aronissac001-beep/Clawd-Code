@@ -169,3 +169,12 @@
 | Strikes | Medics, security and heads do not walk out, and rescue, fire and breaches are still dealt with. A head of staff may give in at once, give in later, or sit it out |
 | Answers in one tap | The Talk panel offers replies to what was just said, in gold. They are read off lines the player already received and are sent as ordinary speech |
 | Shut in | People ask for a door that leads out rather than further in, and the AI opens that one. Rock that closes off a room is dug through even when it is a few steps away |
+| Objectives every shift | Each department draws two or three aims and each person one, from `content/ours/board.json`, by the seed. They are measured from the state of the station, never from a script, and only pay money: they never decide who wins. One that would give away more than the crew know stays hidden until the end |
+| Relations between departments | One number for each pair, moved only by things that happened: a delivery, a request ignored, thanks, a complaint. It changes who helps first and what people say, never damage or access |
+| Head Office instead of the usual company | Notices come every 4 to 8 minutes from `content/ours/hq.json`. A notice never says or hints who anybody is |
+| Making things | The crew look for a thing first, then make it if a machine they may use has the recipe and the material, then ask the other department. Weapons are on a list they never print |
+| Get-togethers use real things | A host needs the real board, food, instrument or room, and goes on with their job if nobody comes. Emergencies end them |
+| Table games have real rules | The server deals and rolls. A phone is sent its own cards and dice and nobody else's. The crew see only what a player in that chair sees. Money is moved, never made, and a test plays hands at random to prove it |
+| No gravity | People walk at 65% speed and nothing floats. Drifting indoors would make a phone very hard to play |
+| Prisoners | They pace, sit and grumble until their time is up. Before this they stood still |
+| The "stuck" report | It called anybody who stood still for two minutes stuck, card players included. People at a get-together now have ten minutes |
