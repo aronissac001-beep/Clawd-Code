@@ -66,6 +66,11 @@ function hideaway(m: Mind, bx: number, by: number, bad: string): string {
     const past = walk > 6 && Math.hypot((x + m.f.x) / 2 - bx, (y + m.f.y) / 2 - by) < 9 ? 25 : 0, v = Math.min(24, off) * 1.6 - walk - past - Math.max(0, here - 3) * 8 + (a === m.area ? 6 : 0); if (v > top) { top = v; best = a; }
   } return best;
 }
+/** Where to lie up when the way to medbay, or medbay itself, has something in it. Nothing if it is clear as far as they know. */
+export function refuge(m: Mind): string {
+  const den = trail(m); if (!den || m.now - den.t > 200) return ''; const [bx, by] = m.plan.middle(den.area), [x, y] = m.plan.middle('medLobby'), off = Math.hypot(x - bx, y - by), dx = x - m.f.x, dy = y - m.f.y, l = dx * dx + dy * dy || 1, a = Math.max(0, Math.min(1, ((bx - m.f.x) * dx + (by - m.f.y) * dy) / l)), past = Math.hypot(m.f.x + dx * a - bx, m.f.y + dy * a - by);
+  return off < 14 || (a > 0.1 && past < 8) ? hideaway(m, bx, by, den.area) : '';
+}
 /** Everything they came to do is done, except getting home. */
 export const spent = (m: Mind) => { const o = m.orders?.goals ?? []; return o.length > 1 && o.some((g) => g.k === 'escape') && o.every((g) => g.done || g.k === 'escape'); };
 /** Out of the halls, behind a door, and quiet until there is better news. */

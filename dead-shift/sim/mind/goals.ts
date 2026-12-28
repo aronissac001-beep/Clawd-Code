@@ -1,7 +1,7 @@
 // What to do next. Everything somebody could do is given a score from their needs, duty, orders,
 // friends, grudges and fears, weighed by who they are. Each points at the memories behind it.
 import { prune, unplug } from './growth.ts';
-import { foes, lair, mate, spent } from './sides.ts';
+import { foes, lair, mate, refuge, spent } from './sides.ts';
 import { chant, scour } from './rites.ts';
 import { barter, swag } from './pirates.ts';
 import { locked } from './locked.ts';
@@ -108,7 +108,7 @@ function heal(m: Mind, add: Add, need: Need) {
   if (kit || doc) add({ id: 'selfheal', name: 'Patch themselves up', score: 72 + m.f.hp * 8, why: 'hurt, and has what it takes', cites: [f], kind: 'care', urgent: m.f.hp >= 3, run: (m) => part(m, 'Patch up', treatSelf(m)), cool: 30 });
   else add({ id: 'clinic', name: 'Go to medbay', score: (m.mem.has('shuttle', '', '', 1)?.s === 'docked' ? -30 : 0) + 42 + m.f.hp * 13 - (m.nature.fear === 'needles' ? 12 : 0), why: 'hurt', cites: [f], kind: 'care', urgent: m.f.hp >= 3, run: (m) => part(m, 'See a doctor', clinic(m)), cool: 90 });
 }
-function* clinic(m: Mind): Task { if (!(yield* goTo(m, 'medLobby', m.f.hp >= 3))) yield* goTo(m, 'medbay'); yield* sit(m, /^med/); if (m.quiet(4)) m.tell(['hurt.me'], { where: m.where() }, { ch: m.radio('Medical', 'Common'), facts: ['hurt'] }); /* so whoever is looking for them stops looking elsewhere */ const s = m.now; while (m.now - s < 110) { m.f = m.body.feel(); if (m.f.hp < 2) { return true; } yield 40; } return (yield* treatSelf(m)) || true; }
+function* clinic(m: Mind): Task { const hole = bad(m, 'medLobby') || bad(m, 'medbay') ? refuge(m) || m.area : refuge(m); /* the medics can come to them */ if (hole) { if (hole !== m.area && !(yield* goTo(m, hole, true))) return false; } else { if (!(yield* goTo(m, 'medLobby', m.f.hp >= 3))) yield* goTo(m, 'medbay'); yield* sit(m, /^med/); } if (m.quiet(4)) m.tell(['hurt.me'], { where: m.where() }, { ch: m.radio('Medical', 'Common'), facts: ['hurt'] }); /* so whoever is looking for them stops looking elsewhere */ const s = m.now; while (m.now - s < 110) { m.f = m.body.feel(); if (m.f.hp < 2) { return true; } m.look(); if (foes(m).length) return false; yield 40; } return (yield* treatSelf(m)) || true; }
 /** Standing in for somebody who dropped out: stay safe, stay quiet, give nothing away. */
 function caretake(m: Mind, add: Add, need: Need) { if (!SOCIAL.includes(m.area)) add({ id: 'safe', name: 'Wait somewhere safe', score: 30, why: 'standing in', cites: [need('unwell')], kind: 'rest', run: (m) => (function* () { for (const a of ['hallN', 'hallS', 'bar']) if (yield* goTo(m, a)) return true; return false; })(), cool: 60 }); else add({ id: 'wait', name: 'Sit this one out', score: 14, why: 'standing in', cites: [need('unwell')], kind: 'rest', run: (m) => (function* () { yield* sit(m, /./); return yield* pause(m, 30); })(), cool: 10 }); }
 
