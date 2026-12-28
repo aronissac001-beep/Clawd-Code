@@ -26,7 +26,7 @@
 // On a D = 1 map no command carries z, levels or dir, so the Stage 2.9 commands are byte-identical.
 import { TILE, W, H, PLANE, idx, TER_MINEABLE } from '../game/core/grid.js';
 import { CANCEL_KINDS } from '../game/core/commands.js';
-import { stackPlan, stackLabel, removable, removeMarksOn } from '../game/tools/levels.js';
+import { stackPlan, stackLabel, removable } from '../game/tools/levels.js';
 import { WORK_IDS } from '../game/core/schema.js';
 import { def, all, structDef, sizeOf } from '../game/core/content.js';
 import { rectOf, rectLabel, strokeCommand, undoCommand, RECT_TOOLS } from '../game/tools/rect.js';
@@ -622,13 +622,12 @@ export function createTool(spec, ctx) {
     t.preview = () => (t.stroke ? { rect: t.stroke.rect, ok: !(t.stroke.erase || t.mode === 'remove') } : null);
     t.hintText = () => V.hint + (chan && t.lv.n > 1 ? ` (${t.lv.n} levels)` : '');
     if (t.id === 'removestairs') {
-      // only the stairs and ramps this stroke can take light up (or, unmarking, the marked ones); the pending
-      // marks of the view level show while the tool is open (the piece, and the top that will open over it)
+      // only the stairs and ramps this stroke can take light up (or, unmarking, the marked ones); what is
+      // marked already stands on the map all the time (levelmarks.js)
       const unmark = () => !!(t.stroke && (t.stroke.erase || t.mode === 'remove'));
       const tiles = () => removable(s, t.stroke.rect, zv(), unmark());
       t.preview = () => (t.stroke ? { tiles: tiles(), ok: null } : null);
       t.label = () => { if (!t.stroke) return ''; const n = tiles().length; return n ? `${unmark() ? $t('toolbar.remove2') : ''}${rectLabel(t.stroke.rect)} · ${$t('toolbar.removeStairsCount', { n })}` : $t('toolbar.removeStairsNone'); };
-      t.draw = (g, view) => { for (const i of removeMarksOn(s, zv())) tileBox(g, view, i, 'rgba(242,150,70,0.34)', 'rgba(255,200,140,0.95)'); };
     }
     return t;
   }

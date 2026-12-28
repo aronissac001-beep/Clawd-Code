@@ -26,6 +26,13 @@ export function foodDays(s) {
   const n = alive(s).length;
   return n ? pts / (FOOD_PER_DAY * n) : 99;
 }
+/** The same count for the screens (v0.12.2): food in somebody's hands is still food, or the figure jumps at every meal carried. */
+export function foodDaysShown(s) {
+  let pts = 0;
+  const L = alive(s);
+  for (const c of L) { const b = c.job && c.job.carry; if (b && NUTR[b.k]) pts += NUTR[b.k] * b.n; }
+  return L.length ? foodDays(s) + pts / (FOOD_PER_DAY * L.length) : 99;
+}
 /** v0.6.2 (no Hearth): the hold's big fires (a Great fire, campfires): days of burn left in the lowest one, 99 with none. */
 const FIRES = Object.freeze(['hearth', 'campfire']);
 const hearthFuelDays = (s) => { let d = 99; for (const b of s.bld || []) if (b && b.st === 'done' && FIRES.includes(b.def)) d = Math.min(d, (b.fuel | 0) / DAY); return d; };
@@ -64,6 +71,25 @@ const wounded = (s) => alive(s).some((c) => c.hp && Array.isArray(c.hp.wounds) &
 const wild = (s) => (s.anim || []).some((a) => a && !a.tame);
 const tamed = (s) => (s.anim || []).filter((a) => a && a.tame).length;
 const hasCrop = (s, crop) => (s.zones || []).some((z) => z && z.type === 'grow' && z.crop === crop);
+/** v0.12.2 (work/tidy.js): piles of rough stone lying in rooms, off every zone that names stone, and whether a zone idle people bring it to (a dump, or a stockpile for stone and blocks alone) has a free place. */
+const stoneZones = (s) => new Map((s.zones || []).filter((z) => z && (z.type === 'dump' || z.type === 'stockpile') && z.filter && z.filter.cats.includes('stone')).map((z) => [z.id, z.type === 'dump' ? 4 : 1]));
+function stoneIndoors(s) {
+  const room = s.rt && s.rt.room, L = s.L && s.L.zone, w = s.w | 0, plane = w * (s.h | 0), Z = stoneZones(s);
+  if (!room || !L) return 0;
+  let n = 0;
+  for (const it of s.items || []) if (it && !it.f && it.k === 'stone') { const i = (it.z | 0) * plane + it.y * w + it.x; if (room[i] && !Z.has(L[i])) n++; }
+  return n;
+}
+const stony = (c) => c === 'stone' || c === 'blocks';
+function stoneRoom(s) {
+  const Z = stoneZones(s), L = s.L && s.L.zone, w = s.w | 0, plane = w * (s.h | 0);
+  for (const z of s.zones || []) if (Z.has(z.id) && z.type !== 'dump' && !z.filter.cats.every(stony)) Z.delete(z.id);
+  if (!Z.size || !L) return false;
+  let free = 0;
+  for (let i = 0; i < L.length; i++) if (L[i] && Z.has(L[i])) free += Z.get(L[i]);
+  for (const it of s.items || []) if (it && Z.has(L[(it.z | 0) * plane + it.y * w + it.x])) free--;
+  return free > 0;
+}
 /** The Stage 2 sim is running: K's research has granted the free Kindling techs (it is not installed in 1b). */
 const researchOn = (s) => { const t = s.colony && s.colony.techs; if (!t) return false; for (let i = 0; i < t.length; i++) if (t[i]) return true; return false; };
 const RAIDS = new Set(INCIDENTS.incident.filter((d) => d.pts).map((d) => d.id));   // not migrants or weather
@@ -135,6 +161,8 @@ export const DATA = {
       score: () => 40, go: { tool: 'place', def: 'tradepost' }, stage: '2' },
     { id: 'stockpile_more', text: 'Goods lie outside the stockpiles: mark a bigger one.', when: (s) => researchOn(s) && unstored(s) >= 30,
       score: (s) => 40 + Math.min(30, unstored(s) >> 2), go: { tool: 'zone' }, stage: '2' },
+    { id: 'stone_clear', text: 'Rough stone lies about in your rooms: mark a dump and idle people clear it away.', when: (s) => researchOn(s) && stoneIndoors(s) >= 12 && !stoneRoom(s),
+      score: (s) => 42 + Math.min(20, stoneIndoors(s) >> 3), go: { tool: 'zone' }, stage: '2' },
     { id: 'brewery', text: 'Grain is stocked: a brewery and casks turn it into ale.', when: (s) => researchOn(s) && tierI(s) >= 1 && stockOf(s, 'grain') >= 24 && !planned(s, 'brewery'),
       score: () => 38, go: { tool: 'place', def: 'brewery' }, stage: '2' },
     { id: 'sow_grain', text: 'Grain feeds the mill and the brewery: sow a field of it.', when: (s) => researchOn(s) && tierI(s) >= 1 && hasZone(s, 'grow') && !hasCrop(s, 'grain'),

@@ -26,7 +26,7 @@ import { holdCentre } from '../game/colony/centre.js';
 import { vdigList, VD } from '../game/work/vdig.js';
 import { TICKS_PER_DAY, TICKS_PER_HOUR } from '../game/core/time.js';
 import { t as $t } from './strings.js';
-import { foodDays } from '../data/advice.js';
+import { foodDaysShown as foodDays } from '../data/advice.js';
 
 const warned = (s) => s.st.queue.some((e) => e.stage !== 'queued') || s.raids.length > 0 || s.st.history.some((x) => x.cat === 'major');
 const close = (s) => s.st.queue.some((e) => e.stage === 'imminent') || s.raids.some((r) => r.stage === 'active' || r.stage === 'retreat') || s.st.history.some((x) => x.cat === 'major');

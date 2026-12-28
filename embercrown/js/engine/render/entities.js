@@ -47,6 +47,8 @@ import { weaponOf } from '../../game/threat/fight.js';
 import { mixRec } from '../../game/threat/mixstate.js';
 
 const T = TILE;
+/** Where the 2nd, 3rd and 4th pile on one tile lie, from the first (px): a heap, not one pile drawn four times. */
+const HEAP_AT = Object.freeze([[0, 0], [-5, -4], [5, -3], [0, -8]]);
 const TAU = Math.PI * 2;
 const lerp = (a, b, t) => a + (b - a) * t;
 /** Snap a world coordinate to whole art pixels (2 world units). */
@@ -117,6 +119,7 @@ export function overDark(lv) { const d = darkOf(lv); return d > 0.1 ? (d - 0.1) 
 
 export class EntityLayer {
   constructor(cfg) {
+    this.onTile = new Map();   // piles seen on each tile in one gather (drawPile)
     this.cfg = cfg;
     this.list = [];                      // draw records, reused
     this.pool = [];
@@ -229,11 +232,15 @@ export class EntityLayer {
       const r = this.rec(); r.k = 'fire'; r.e = q; r.i = i; r.y = (b ? b.y + ctx.footOf(b)[1] : y + 1) * T - 1;
     }
     const tick = s.tick;
+    this.onTile.clear();
     for (const it of s.items) {
       if (!it || off(it) || hid(it.x, it.y)) continue;
       const x = (it.x + 0.5) * T, y = (it.y + 0.5) * T;
       if (!inView(x, y, 16)) continue;
       const r = this.rec(); r.k = 'item'; r.e = it; r.y = y - 4;
+      // several piles thrown on one tile (a dump): each further one sits a little aside and on top
+      const ti = it.y * W + it.x, n = this.onTile.get(ti) || 0; this.onTile.set(ti, n + 1);
+      r.n = n && !(s.rt.occ && s.rt.occ[ti] >= 0) ? n : 0; r.y += r.n;
     }
     const strategic = view.z < this.cfg.strategicZoom;
     this.pips.length = 0;
@@ -299,7 +306,7 @@ export class EntityLayer {
         const e = r.e;
         if (r.k === 'bld') G.mark(e.x - 1, e.y - 3, e.x + r.w, e.y + r.h);
         else if (r.k === 'fire') G.mark(r.i % W, ((r.i / W) | 0) - 1, r.i % W, (r.i / W) | 0);
-        else if (r.k === 'item') G.mark(e.x, e.y - 1, e.x, e.y);
+        else if (r.k === 'item') G.mark(r.n ? e.x - 1 : e.x, e.y - 1, r.n ? e.x + 1 : e.x, e.y);
         else { const x = Math.floor(r.m.x / T), y = Math.floor(r.m.y / T); G.mark(x - 2, y - 3, x + 2, y + 2); }
       }
       // whoever stands under a crown makes it fade (underCanopy); a pip lies over the crowns as it is
@@ -341,7 +348,7 @@ export class EntityLayer {
       switch (r.k) {
         case 'plant': this.drawPlant(g, s, r, ctx); break;
         case 'bld': this.drawBuilding(g, s, r, ctx); break;
-        case 'item': this.drawItem(g, r.e, ctx, view.z); break;
+        case 'item': this.drawPile(g, r, ctx, view.z); break;
         case 'col': this.drawMover(g, s, r, ctx, 'villager', false); break;
         case 'anim': this.drawMover(g, s, r, ctx, 'hound', false); break;
         case 'foe': this.drawMover(g, s, r, ctx, 'husk', true); break;
@@ -396,7 +403,7 @@ export class EntityLayer {
     const B = this.box, e = r.e;
     if (r.k === 'plant' && !r.sp) { const px = (r.i % W) * T; B[0] = px - 2 * T; B[1] = r.y - 3 * T; B[2] = px + 3 * T; B[3] = r.y; }
     else if (r.k === 'bld') { if (e.st !== 'done') return false; B[0] = e.x * T - 6; B[1] = (e.y - 2) * T; B[2] = (e.x + r.w) * T + 6; B[3] = Math.max(r.y, (e.y + r.h) * T); }
-    else if (r.k === 'item') { B[0] = e.x * T; B[1] = e.y * T - 8; B[2] = (e.x + 1) * T; B[3] = (e.y + 1) * T; }
+    else if (r.k === 'item') { const o = r.n ? 6 : 0; B[0] = e.x * T - o; B[1] = e.y * T - 8 - o; B[2] = (e.x + 1) * T + o; B[3] = (e.y + 1) * T + o; }
     else if (r.sp) { B[0] = r.dx; B[1] = r.dy; B[2] = r.dx + r.sp.w; B[3] = r.dy + r.sp.h; }
     else return false;
     return true;
@@ -426,7 +433,7 @@ export class EntityLayer {
     const e = r.e, ctx = this.ctx, K = ctx.kit;
     if (r.k === 'plant' && !r.sp) this.drawPlant(q, this.s, r, ctx);
     else if (r.k === 'plant') { q.globalAlpha = r.dim; q.drawImage(r.sp.c, r.dx, r.dy, r.sp.w, r.sp.h); }
-    else if (r.k === 'item') this.drawItem(q, e, ctx, this.z);
+    else if (r.k === 'item') this.drawPile(q, r, ctx, this.z);
     else if (r.k !== 'bld') q.drawImage(r.sp.c, r.dx, r.dy, r.sp.w, r.sp.h);
     else {
       const art = ctx.artFor(e);
@@ -619,6 +626,13 @@ export class EntityLayer {
     const m = r.m, a = ctx.alpha, sp = wagonSprite(m.walk ? 1 + ((m.anim | 0) & 1) : 0, m.face < 0);
     r.sp = sp; r.dx = snap(lerp(m.px, m.x, a)) - sp.ax; r.dy = snap(lerp(m.py, m.y, a)) - sp.ay;
     g.drawImage(sp.c, r.dx, r.dy, sp.w, sp.h);
+  }
+
+  /** A pile at its place, or, thrown on others, a step aside and up. */
+  drawPile(g, r, ctx, z) {
+    if (!r.n) { this.drawItem(g, r.e, ctx, z); return; }
+    const [dx, dy] = HEAP_AT[r.n % HEAP_AT.length];
+    g.translate(dx, dy); this.drawItem(g, r.e, ctx, z); g.translate(-dx, -dy);
   }
 
   drawItem(g, it, ctx, z) {

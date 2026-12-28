@@ -23,6 +23,7 @@ import { lawEffect } from '../game/city/citymod.js';
 import { realmRec, liegeCiv, civGoodwill } from '../game/colony/factions.js';
 import { pendingLetters } from '../game/threat/letters.js';
 import { expeditionsOut } from '../game/colony/expeditions.js';
+import { canDeclareFree } from '../game/colony/vassals.js';
 import { civName } from '../data/text/realm.js';
 import { openSendSquad, expeditionPlace, reachSites } from './expeditionui.js';
 import { openChoice } from './letters.js';
@@ -38,7 +39,7 @@ export const PACTS_TEXT = g({
   tab: () => $t('pacts.tab'), intro: () => $t('pacts.intro'), none: () => $t('pacts.none'),
   offerTerms: () => $t('pacts.offerTerms'), sendSquad: () => $t('pacts.sendSquad'), free: () => $t('pacts.free'), freeNote: () => $t('pacts.freeNote'),
   termsHead: () => $t('pacts.termsHead'), termsWaiting: () => $t('pacts.termsWaiting'), termsLater: () => $t('pacts.termsLater'),
-  notYet: () => $t('pacts.notYet'), out: () => $t('pacts.out'), sent: () => $t('pacts.sent'), openPacts: () => $t('pacts.openPacts'),
+  notYet: () => $t('pacts.notYet'), out: () => $t('pacts.out'), sent: () => $t('pacts.sent'), takeVassal: () => $t('pacts.takeVassal'), openPacts: () => $t('pacts.openPacts'),
 }, {
   word: g({ war: () => $t('pacts.word.war'), truce: () => $t('pacts.word.truce'), peace: () => $t('pacts.word.peace'), trade: () => $t('pacts.word.trade'),
     defence: () => $t('pacts.word.defence'), alliance: () => $t('pacts.word.alliance'), tribute: () => $t('pacts.word.tribute'),
@@ -50,6 +51,8 @@ export const PACTS_TEXT = g({
   tribOut: (n) => $t('pacts.tribOut', { n }),
   truceTo: (y) => $t('pacts.truceTo', { y }),
   goal: (goal) => $t('pacts.goal', { goal }),
+  vassalDone: (name) => $t('pacts.vassalDone', { name }),
+  freeWhy: F({ scale: () => $t('pacts.freeWhy.scale'), watch: (c) => $t('pacts.freeWhy.watch', { watch: c.watch, raid: c.raid }), gov: () => $t('pacts.freeWhy.gov'), war: () => $t('pacts.freeWhy.war') }),
   goodwill: (n) => $t('pacts.goodwill', { n: signed(n) }),
   offers: g({ peace: () => $t('pacts.offers.peace'), tributeIn: () => $t('pacts.offers.tributeIn'), tributeOut: () => $t('pacts.offers.tributeOut') }),
   offerHelp: g({ peace: () => $t('pacts.offerHelp.peace'), tributeIn: () => $t('pacts.offerHelp.tributeIn'), tributeOut: () => $t('pacts.offerHelp.tributeOut') }),
@@ -170,7 +173,10 @@ function pactRow(ctx, r, showSite) {
     item.append(acts);
     if (open) { const tb = termsBox(ctx, r); item.append(tb); requestAnimationFrame(() => { try { tb.scrollIntoView({ block: 'nearest' }); } catch (_) { /* gone */ } }); }
   } else if (r.pact === 'liege') {
-    if (pactCmd()) { acts.append(btn(T.free, 'pact-free', () => { ctx.send({ t: 'pact', civ: r.civ, act: 'free' }, T.sent); again(ctx); }, { civ: r.civ })); item.append(acts); }
+    // v0.12.2: what still stands in the way is said here, not as a bare word after the tap
+    let chk = null; try { chk = canDeclareFree(s); } catch (_) { /* a screen test's bare state */ }
+    if (pactCmd()) { acts.append(btn(T.free, 'pact-free', () => { ctx.send({ t: 'pact', civ: r.civ, act: 'free' }, T.sent); again(ctx); }, { civ: r.civ, off: !!chk && !chk.ok })); item.append(acts); }
+    if (chk && !chk.ok && T.freeWhy[chk.why]) item.append(line(T.freeWhy[chk.why](chk), { 'data-row': 'pact-needs' }));
     item.append(line(T.freeNote));
   } else {
     const nx = nextRung(r.pact);
@@ -178,6 +184,8 @@ function pactRow(ctx, r, showSite) {
       const p = PDATA.pact.find((x) => x.id === nx), chk = canPact(s, r.civ, nx);
       acts.append(btn(T.propose(p.name), 'pact-propose', () => { ctx.send({ t: 'pact', civ: r.civ, act: 'propose', pact: nx }, T.sent); again(ctx); }, { civ: r.civ, off: !chk.ok }));
       item.append(acts);
+      // v0.12.2: a small neighbour who thinks well of us may be taken as a vassal (the rule had no button)
+      if (r.pact !== 'vassal' && canPact(s, r.civ, 'vassal').ok) acts.append(btn(T.takeVassal, 'pact-vassal', () => { ctx.send({ t: 'takeVassal', civ: r.civ }, T.vassalDone(r.name)); again(ctx); }, { civ: r.civ }));
       if (!chk.ok) item.append(line(T.notYet + (T.needs[chk.why] || needsWords(nx, lawEffect(s, 'pactEase'))), { 'data-row': 'pact-needs' }));
     }
   }

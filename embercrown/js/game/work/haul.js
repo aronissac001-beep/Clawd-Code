@@ -137,9 +137,9 @@ export function haulCandidate(s, col, id) {
 /** Top-ups of one haul (W0.5): radius in tiles on the stack's level, and the most extra stacks. */
 export const TOPUP = Object.freeze({ r: 5, stacks: 6 });
 
-/** The haul job for stack `it`, or null when no destination can take it. */
-export function haulJob(s, col, it) {
-  let dest = findDest(s, col, it);
+/** The haul job for stack `it`, or null when no destination can take it. (v0.12.2 tidy.js: the destination, and which alike piles may join, given.) */
+export function haulJob(s, col, it, given = null) {
+  let dest = given ? given.dest : findDest(s, col, it);
   if (!dest) return null;
   // Z2.4 the winch (2.3): a haul between the two ends' levels of a winch's shaft drops at the winch end on the
   // stack's level and the winch carries it; a stack already waiting there is left to the winch. A stack the winch
@@ -172,7 +172,7 @@ export function haulJob(s, col, it) {
     }
   }
   const room = dest.merge >= 0 ? stackLimit(it.k) - getItem(s, dest.merge).n : stackLimit(it.k);
-  const want = Math.min(room, capUnits(col, it.k));
+  const want = Math.min(room, given && given.whole ? stackLimit(it.k) : capUnits(col, it.k));
   const n = Math.min(want, freeCount(s, it.id, col.id));
   if (n <= 0) return null;
   const toils = [T.goto(idx(it.x, it.y, it.z | 0)), T.pickup(it.id, n)];
@@ -192,7 +192,7 @@ export function haulJob(s, col, it) {
         const o = stackAt(s, idx(x, y, z));
         if (!o || o.id === it.id || o.k !== it.k || o.m !== it.m || o.q !== it.q || o.f || o.name || it.name) continue;
         const oi = idx(o.x, o.y, o.z | 0);
-        if (oi === dest.i || !needsHaulQuick(s, o) || (r > WORK.topUpR && (isUnreachable(s, col, keyItem(o.id)) || !reachableFrom(s, col, oi)))) continue;
+        if (oi === dest.i || !(given ? given.more(o) : needsHaulQuick(s, o)) || (r > WORK.topUpR && (isUnreachable(s, col, keyItem(o.id)) || !reachableFrom(s, col, oi)))) continue;
         const n2 = Math.min(want - got, freeCount(s, o.id, col.id));
         if (n2 <= 0) continue;
         toils.push(T.goto(oi), T.pickup(o.id, n2));

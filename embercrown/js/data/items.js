@@ -257,7 +257,6 @@ export const DATA = {
     { id: 'coins', name: 'Coins' },
     { id: 'goods', name: 'Trade goods' },
     { id: 'corpses', name: 'Corpses' },
-    { id: 'chunks', name: 'Chunks' },
     // ---- Stage 2 (appended leaves) ----
     { id: 'fuel', name: 'Fuel', parent: 'raw' },
     { id: 'fibre', name: 'Fibre', parent: 'raw' },
@@ -273,7 +272,7 @@ export const DATA = {
     // ---- Raw (Stage 1a: wood, rough stone as stone piles, ore and coal) ----
     { id: 'wood', name: 'Wood', cat: 'wood', stack: 75, mass: 3, value: 12, mat: 'wood', tags: ['fuel'], fuel: 100, art: 'item.wood', text: 'Logs from felled trees. Walls, floors, doors and wooden furniture.' },
     { id: 'stone', name: 'Rough stone', cat: 'stone', stack: 10, mass: 12, value: 5, mat: 'stone', art: 'item.stone',
-      text: 'A stone pile from mining. Hauled only when a bill or a frame needs it; a mason cuts it into blocks.' },
+      text: 'Stone from mining. It lies where it fell until a job needs it, or idle people drag it to a dump. A mason cuts it into blocks.' },
     { id: 'ore', name: 'Ore', cat: 'ore', stack: 50, mass: 1, value: 15, mat: 'metal', art: 'item.ore', text: 'Copper, tin, iron, silver or gold ore. Smelted into ingots at a bloomery.' },
     { id: 'coal', name: 'Coal', cat: 'fuel', stack: 50, mass: 1, value: 10, tags: ['fuel'], fuel: 200, art: 'item.coal', text: 'Burns hot: bloomery and blast furnace fuel.' },
     // ---- Materials ----
@@ -575,12 +574,12 @@ export const DATA = {
   ],
   zonePreset: [
     { id: 'all', name: 'All', cats: ['raw', 'materials', 'food', 'medicine', 'apparel', 'weapons', 'armour', 'tools', 'furniture', 'art', 'gems', 'coins', 'goods'], pri: 1,
-      text: 'All but chunks and corpses.' },
-    { id: 'raw', name: 'Raw', cats: ['raw'], pri: 1, text: 'Wood, stone, ore.' },
+      text: 'All but rough stone and corpses.' },
+    { id: 'raw', name: 'Raw', cats: ['raw'], pri: 1, text: 'Wood, ore, clay, hides.' },
     { id: 'goods', name: 'Workshop goods', cats: ['materials', 'furniture', 'tools'], pri: 1, text: 'Blocks, ingots, furniture.' },
     { id: 'store', name: 'Food store', cats: ['food'], pri: 2, text: 'Food and drink, filled first.' },
     { id: 'armoury', name: 'Armoury', cats: ['weapons', 'armour', 'apparel'], pri: 1, text: 'Weapons, armour and clothes.' },
-    { id: 'dump', name: 'Dump', cats: ['chunks', 'corpses'], pri: 0, text: 'Chunks and corpses, out of the way.' },
+    { id: 'dump', name: 'Dump', cats: ['stone', 'corpses'], pri: 0, text: 'Rough stone and corpses, out of the way.' },
     // Stage 2
     { id: 'medicine', name: 'Medicine', cats: ['medicine', 'herbs'], pri: 2, text: 'Herbs, bandages, salves.' },
     { id: 'valuables', name: 'Valuables', cats: ['gems', 'coins', 'art', 'goods'], pri: 1, text: 'Gems, coins, art, trade goods.' },

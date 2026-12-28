@@ -25,7 +25,7 @@ import { floorDefOf } from '../game/core/apply.js';
 import { oreAtTile, oreTitle, oreUse } from './ores.js';   // v0.9.8 ORE
 import { jobText } from './colonistui.js';
 import { roleName, openRolePicker } from './rolesui.js';
-import { zoneLabel, presetOf } from './zonesui.js';
+import { zoneLabel, zoneFillText, presetOf } from './zonesui.js';
 import { defIcon } from './architect.js';
 import { billText } from './billsui.js';
 import { openSubjectSheet } from './sheet.js';
@@ -362,7 +362,7 @@ function peekBody(ctx, sel) {
     const z = s.zones.find((x) => x.id === sel.id);
     if (!z) return null;
     const head = h('div.ec-peek-head', null, h('span.ec-peek-ic', { html: icon(z.type === 'grow' ? 'farm' : z.type === 'pen' ? 'gate' : z.type === 'home' ? 'flame' : 'crate') }),
-      h('div.ec-peek-txt', null, h('div.ec-peek-name', null, h('b', { text: z.name })), h('div.ec-peek-sub', { text: zoneLabel(z) })));
+      h('div.ec-peek-txt', null, h('div.ec-peek-name', null, h('b', { text: z.name })), h('div.ec-peek-sub', { text: [zoneFillText(s, z), zoneLabel(z)].filter(Boolean).join(' · ') })));
     return { head, acts: [
       [z.type === 'grow' ? $t('peek.crop') : z.type === 'pen' ? $t('peek.animals') : z.type === 'home' ? $t('peek.details') : $t('peek.preset'), () => openSubjectSheet(ctx, sel), 'preset'],
       [$t('peek.expand'), () => ctx.startTool({ kind: 'zone', op: 'expand', zoneId: z.id }), 'expand'],

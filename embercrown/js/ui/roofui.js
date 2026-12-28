@@ -1,17 +1,16 @@
 // Roofs on the screens (v0.12.1). UI only: it reads js/game/world/roofs.js and sends the `roof` command (js/game/work/roofing.js).
 //   roofTool(tl, s, ctx, hk)       Mark > Remove roof: drag over rooms (chips: Take off / Put back, Whole room; undo). The Roofs
 //                                  view and its colours stand under it while it is open (tl.view; js/ui/overlays.js lend)
-//   roofMarks(s, getZ)             the draw hook of what is marked to be dug open, tool open or not
 //   roofRoomSection(el, ctx, rid)  the room card: what is over the room, and Take off / Put back for all of it
 //   roofLine(s, i)                 one line on what is over tile i (Inspect)
 import { h, onTap } from './kit.js';
 import { t } from './strings.js';
 import { secHead } from './widgets.js';
-import { TILE, W, H, PLANE } from '../game/core/grid.js';
+import { W, H, PLANE } from '../game/core/grid.js';
 import { rectOf, rectLabel } from '../game/tools/rect.js';
 import { roomTiles } from '../game/world/rooms.js';
 import { RK, RK_WHY, roofKind, roofLayers, keptOpen, openList } from '../game/world/roofs.js';
-import { vdigList, vdigAt, VD } from '../game/work/vdig.js';
+import { vdigAt, VD } from '../game/work/vdig.js';
 // t-keys: roof.why.way roof.why.level roof.why.building roof.why.water roof.why.deep roof.why.held roof.toCover roof.toOpen roof.hintBackRoom roof.hintBack roof.hintRoom roof.hint
 // t-keys: roof.act.off roof.act.dig roof.act.back roof.act.cancel roof.in.kept roof.in.open
 
@@ -78,28 +77,6 @@ export function roofTool(tl, s, ctx, hk) {
   tl.preview = () => (tl.stroke ? { rect: tl.stroke.rect, ok: hits() > 0 } : null);
   tl.hintText = () => t(tl.on ? (tl.room ? 'roof.hintBackRoom' : 'roof.hintBack') : tl.room ? 'roof.hintRoom' : 'roof.hint');
   return tl;
-}
-
-/** Draw hook: a dashed frame and an opening's sign on every tile marked to be dug open on the view level. */
-export function roofMarks(s, getZ) {
-  return (g, st, view) => {
-    const list = vdigList(s);
-    if (!list.length) return;
-    const b = getZ() * PLANE, T = TILE, px = 1 / view.z;
-    let on = false;
-    for (const [i, k] of list) {
-      if (k !== VD.OPENROOF || i < b || i >= b + PLANE) continue;
-      const x = ((i - b) % W) * T, y = (((i - b) / W) | 0) * T;
-      if (x > view.x1 || y > view.y1 || x + T < view.x0 || y + T < view.y0) continue;
-      if (!on) { g.save(); g.lineWidth = Math.max(1.5, 1.5 * px); on = true; }
-      g.fillStyle = 'rgba(30, 40, 70, 0.34)'; g.fillRect(x, y, T, T);
-      g.strokeStyle = 'rgba(150, 215, 255, 0.95)';
-      g.setLineDash([T * 0.2, T * 0.12]); g.strokeRect(x + T * 0.1, y + T * 0.1, T * 0.8, T * 0.8);
-      g.setLineDash([]); g.beginPath();
-      g.moveTo(x + T * 0.5, y + T * 0.74); g.lineTo(x + T * 0.5, y + T * 0.28); g.moveTo(x + T * 0.32, y + T * 0.46); g.lineTo(x + T * 0.5, y + T * 0.28); g.lineTo(x + T * 0.68, y + T * 0.46); g.stroke();
-    }
-    if (on) g.restore();
-  };
 }
 
 /** The room card: what is over the room, and the buttons for all of it. */

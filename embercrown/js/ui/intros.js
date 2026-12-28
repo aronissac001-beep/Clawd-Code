@@ -325,6 +325,7 @@ export const DECK = Object.freeze([
   { id: 'lights120', set: 'v0120', when: () => true },
   { id: 'fixes120', set: 'v0120', when: () => true },
   { id: 'roofs121', set: 'v0121', when: () => true },
+  { id: 'stone122', set: 'v0122', when: () => true }, { id: 'clear122', set: 'v0122', when: () => true },
 ]);
 /** A hold played before the new shell: past the coach's days, or a Stage 2 hold given depth. */
 export const olderHold = (s) => s.tick >= COACH_END_TICK || migratedHold(s);

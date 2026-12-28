@@ -498,6 +498,8 @@ body.land .ec-tchip-l { max-width: 100%; }
 .ec-facts { display: flex; flex-direction: column; gap: 2px; margin: 4px 0 8px; }
 .ec-fact { display: flex; justify-content: space-between; gap: 12px; min-height: 32px; align-items: center; font-size: var(--fs-2); color: var(--dim); border-bottom: 1px solid var(--line-faint); }
 .ec-fact b { color: var(--text); font-weight: 600; text-align: right; }
+.ec-fact.ec-fact-list { flex-direction: column; align-items: flex-start; gap: 2px; padding: 6px 0; }
+.ec-fact.ec-fact-list b { text-align: left; }
 
 /* portraits: a face over the clothes colour */
 .ec-portrait { background: radial-gradient(circle at 50% 38%, var(--skin, #e8c9a0) 0 30%, var(--cloth, #5a4a3a) 31%); }
@@ -650,12 +652,13 @@ body.has-prompt .ec-guide, body.has-prompt .ec-ledger { display: none; }
 .ec-chipset .ec-tchip { max-width: none; }
 /* the Advanced work grid (10.4): sticky 96 pt name column, 48 pt cells */
 .ec-wgrid { display: flex; flex-direction: column; gap: 2px; margin: 4px 0 8px; }
-.ec-wrow { display: grid; grid-template-columns: minmax(96px, 1fr) repeat(var(--cols), minmax(44px, 48px)); gap: 2px; align-items: center; }
+.ec-wrow { display: grid; grid-template-columns: minmax(96px, 1fr) repeat(var(--cols), minmax(44px, 58px)); gap: 2px; align-items: center; }
 .ec-whead { position: sticky; top: 0; z-index: 2; background: var(--surface); }
 .ec-wname { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: var(--fs-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ec-wname .ec-portrait-i { font-size: var(--fs-1); }
 .ec-wcustom { color: var(--brass-hi); font-style: normal; }
-.ec-wh { height: 44px; display: grid; place-items: center; color: var(--brass-hi); border-radius: 8px; }
+.ec-wh { height: 50px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: var(--brass-hi); border-radius: 8px; padding: 0; min-width: 0; }
+.ec-wh-n { font-size: var(--fs-1); line-height: 1; color: var(--text); }
 .ec-wcell { position: relative; height: 48px; border-radius: 8px; background: var(--panel-2); border: 1px solid var(--line-soft); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; }
 .ec-wcell b { font-size: var(--fs-4); font-variant-numeric: tabular-nums; min-height: 1.1em; font-weight: 500; }
 .ec-wcell.p1 b { font-weight: 800; color: var(--brass-hi); }
@@ -740,7 +743,7 @@ body.has-prompt .ec-guide, body.has-prompt .ec-ledger { display: none; }
 .ec-need { grid-template-columns: minmax(84px, 1fr) 2fr minmax(52px, auto); }
 .ec-need .ec-skill-l { white-space: nowrap; }
 /* landscape: the work grid fits the 320 pt panel (a narrower name column, 44 pt cells) */
-body.land .ec-wrow { grid-template-columns: 64px repeat(var(--cols), 44px); gap: 2px; }
+body.land .ec-wrow { grid-template-columns: 64px repeat(var(--cols), minmax(44px, 58px)); gap: 2px; }
 body.land .ec-wname .ec-portrait { display: none; }
 .ec-deed { grid-template-columns: 1fr auto minmax(44px, auto); }
 .ec-deed b { white-space: nowrap; }
