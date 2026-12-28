@@ -174,23 +174,24 @@ export function* treat(m: Mind, f: Fact): Task {
     return false;
   } let p = seeing(m, who); if (!p) { m.mem.drop(f); return false; } const id = p.id; if (!p.out && !p.dead) m.tell(['treat'], {}, { to: who });
   if (m.f.alerts.some((a) => /lowpress|breath/.test(a))) { yield* outOf(m, id); p = seeing(m, who); if (!p) return false; }
-  let did = 0, dmg: Record<string, number> = {}, bleed = 0, blood = 100, dead = p.dead, scanned = false;
-  for (let i = 0; i < (dead || p?.out ? 26 : 10); i++) {
+  let did = 0, dmg: Record<string, number> = {}, bleed = 0, blood = 100, dead = p.dead, scanned = false, chill = false; const most = dead || p.out ? 44 : 10; /* whoever they wake is still theirs to finish */
+  for (let i = 0; i < most; i++) {
     if (!(yield* find(m, who, 1.25))) break; const an = yield* hold(m, /HealthAnalyzer/);
-    if (an) { m.body.act({ t: 'tap', id }); yield* busy(m); yield 4; const s = m.body.panel(); if (s?.kind === 'scan') { scanned = true; dmg = Object.fromEntries(s.dmg); bleed = s.bleed; blood = s.blood; dead = s.state === 2; if (s.state === 2 && m.trait('competence') > 30 === false) dmg = {}; } m.body.act({ t: 'close' }); }
+    if (an) { m.body.act({ t: 'tap', id }); yield* busy(m); yield 4; const s = m.body.panel(); if (s?.kind === 'scan') { scanned = true; dmg = Object.fromEntries(s.dmg); bleed = s.bleed; blood = s.blood; chill = s.temp < 0; dead = s.state === 2; if (s.state === 2 && m.trait('competence') > 30 === false) dmg = {}; } m.body.act({ t: 'close' }); }
     if (!scanned) { const text = m.body.examine(id); dmg = {}; if (/bruis|broken/.test(text)) dmg.Blunt = 30; if (/cuts|wounds/.test(text)) dmg.Slash = 30; if (/burn/.test(text)) dmg.Heat = 30; bleed = /bleeding/.test(text) ? 2 : 0; blood = /pale/.test(text) ? 60 : 100; dead = /are dead/.test(text); }
     const brute = (dmg.Blunt ?? 0) + (dmg.Slash ?? 0) + (dmg.Piercing ?? 0), burn = (dmg.Heat ?? 0) + (dmg.Shock ?? 0) + (dmg.Cold ?? 0) + (dmg.Caustic ?? 0), total = Object.values(dmg).reduce((a, b) => a + b, 0);
     let want: RegExp | null = bleed > 0.6 ? /^Gauze$/ : burn > brute && burn >= 3 ? /^Ointment$/ : brute >= 3 ? /^Brutepack$/ : blood < 85 ? /^Bloodpack$/ : null;
     // An unsure pair of hands sometimes reaches for the wrong box.
     if (want && m.trait('competence') < 25 && m.dice(0.2)) want = m.r.pick([/^Ointment$/, /^Brutepack$/, /^Gauze$/]);
-    if (dead && (total < 185 || !want || i > 12)) { const d = yield* fetch(m, /^Defibrillator$/, 'a defibrillator'); if (!d || !(yield* find(m, who, 1.25))) return false; m.body.act({ t: 'tap', id }); yield* busy(m); yield 6; m.look(); p = seeing(m, who); if (p?.dead) { m.rest(`treat:${who}`, 90); return false; } dead = false; did++; continue; }
+    // Mended first: somebody woken a scratch short of dead only dies again.
+    if (dead && (total - Math.min(40, dmg.Asphyxiation ?? 0) < 112 || !want || (i > 26 && total < 185))) { const d = yield* fetch(m, /^Defibrillator$/, 'a defibrillator'); if (!d || !(yield* find(m, who, 1.25))) return false; m.body.act({ t: 'tap', id }); yield* busy(m); yield 6; m.look(); p = seeing(m, who); if (p?.dead) { m.rest(`treat:${who}`, 90); return false; } dead = false; did++; m.mem.note('hurt', { who, x: p?.x ?? m.f.x, y: p?.y ?? m.f.y, area: m.area, src: 'saw', v: id, s: 'out' }); continue; }
     // Out cold and not breathing: the pen from a survival box buys them half a minute.
     if (p?.out && !dead && (dmg.Asphyxiation ?? 0) > 22 && !m.missed.has(-id) && !/needle mark/.test(m.body.examine(id))) { const pen = yield* hold(m, /Medipen$/, (q) => q.v > 0); if (pen && (yield* find(m, who, 1.25))) { m.body.act({ t: 'tap', id }); yield* busy(m); m.missed.set(-id, m.now - 140); yield* stow(m); continue; } }
     // Awake and able to swallow: a pill works on while they dress the rest.
     if (!dead && !p?.out && total >= 14) { const w = yield* pillFor(m, who, dmg, id); if (w) did++; }
     if (!want) break; const it = yield* fetch(m, want, 'the right dressing'); if (!it || !(yield* find(m, who, 1.25))) { if (did) break; return false; } yield* hold(m, it.id); m.body.act({ t: 'tap', id }); yield* busy(m, 1200); did++; yield 3;
   }
-  yield* stowAll(m); for (const k of ['hurt', 'dead']) { const h = m.mem.has(k, who, '', 0); if (h && !dead) m.mem.drop(h); } if (did) { m.done.push({ act: 'treat', t: m.now }); m.pride = Math.min(100, m.pride + 6); m.mem.feel(who, { like: 3 }); m.tell(['treated'], {}, { to: who }); } return did > 0 || !dead;
+  yield* stowAll(m); for (const k of ['hurt', 'dead']) { const h = m.mem.has(k, who, '', 0); if (h && !dead && !chill) m.mem.drop(h); } if (chill && !dead) m.rest(`treat:${who}`, 40); /* frozen through: it goes on hurting them until they thaw, so look in again */ if (did) { m.done.push({ act: 'treat', t: m.now }); m.pride = Math.min(100, m.pride + 6); m.mem.feel(who, { like: 3 }); m.tell(['treated'], {}, { to: who }); } return did > 0 || !dead;
 }
 
 // ---- kitchen, bar and garden --------------------------------------------------------------

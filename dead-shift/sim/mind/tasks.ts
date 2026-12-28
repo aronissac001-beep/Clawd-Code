@@ -63,7 +63,7 @@ export function* away(m: Mind): Task {
     m.f = m.body.feel(); if (m.routed === m.t) yield 1; m.routed = m.t; const A = m.plan.map.area, ids = m.plan.map.areas, good = (k: number) => { const a = A[k]; return !!a && !m.way.hot.has(a) && !m.way.thin.has(a) && !ids[a - 1].maint && !/^(engine|crystal|solar|pod)/.test(ids[a - 1].id) && m.plan.base[k] === 1 && !m.way.risky(k, m.now); };
     const p = m.way.path(m.f.x, m.f.y, 0, 0, 0, m.now, false, good) ?? m.way.path(m.f.x, m.f.y, 0, 0, 0, m.now, true, good); /* through the flames, if there is no other way */ if (!p) { yield* pause(m, 5); return false; }
     m.route = p.concat(); m.run = true; m.arrived = !p.length; while (m.route.length) yield 3; if (!m.arrived) { if (/dead|danger/.test(m.why)) yield* force(m); yield 3; continue; }
-    yield 14; m.f = m.body.feel(); if (!m.f.alerts.some((a) => /breath|lowpress|toxin|swelter|cold/.test(a))) return true; m.look();
+    yield 14; m.f = m.body.feel(); if (!m.f.alerts.some((a) => /breath|lowpress|toxin|swelter|bitter/.test(a))) return true; m.look();
   }
   return false;
 }

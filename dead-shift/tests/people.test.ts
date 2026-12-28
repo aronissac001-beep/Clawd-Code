@@ -60,3 +60,9 @@ describe('the talk menu', () => {
     for (const t of TOPICS) { const s = `Bo, what do you think about ${t.name}?`, u = hear(s); expect(['opinion', 'question', 'unknown', 'chat'], s).toContain(u.act); expect(TOPICS.find((q) => q.find.test(s))?.id).toBe(t.id); }
   });
 });
+
+test('somebody chilled to the bone does not run out of a warm room, and does run out of a freezing one', () => {
+  const r = room({ seed: 9 }); run(r, 300); const m = r.crewMinds.find((q) => q.job === 'Chef')!, e = r.w.get(m.id)!, k = () => r.w.at(Math.floor(e.x), Math.floor(e.y));
+  e.body!.life.temp = 250; run(r, 60); expect(e.body!.life.alerts).toContain('cold'); expect(m.mind.f.alerts).not.toContain('bitter'); expect(m.mind.goal?.id).not.toBe('flee');
+  let fled = false; for (let i = 0; i < 60 && !fled; i++) { for (let y = -3; y <= 3; y++) for (let x = -3; x <= 3; x++) { const q = k() + y * r.w.w + x; if (r.w.gas.open[q]) r.w.gas.temp[q] = 120; } run(r, 1); fled = m.mind.goal?.id === 'flee'; } expect(fled).toBe(true);
+});
