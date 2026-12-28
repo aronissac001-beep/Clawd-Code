@@ -3851,7 +3851,7 @@ export const EN = Object.freeze({
   'roof.hint': 'Drag over rooms. A built roof comes off at once; a miner digs rock out.', 'roof.hintRoom': 'Tap a room to open all of it to the sky.',
   'roof.hintBack': 'Drag over what you opened to cover it again.', 'roof.hintBackRoom': 'Tap a room to cover it again.',
   'roof.toOpen': '{n} to open', 'roof.toCover': '{n} to cover', 'roof.nothing': 'nothing here', 'roof.noRoom': 'No room there: tap inside one.',
-  'roof.off': { one: 'Roof off {n} tile.', other: 'Roof off {n} tiles.' }, 'roof.back': { one: 'Put back: {n} tile.', other: 'Put back: {n} tiles.' },
+  'roof.off': { one: 'Roof off {n} tile.', other: 'Roof off {n} tiles.' }, 'roof.back': { one: '{n} tile covered.', other: '{n} tiles covered.' },
   'roof.dig': { one: '{n} tile marked: a miner digs the rock out.', other: '{n} tiles marked: miners dig the rock out.' },
   'roof.left': { one: '{n} tile stays: {why}.', other: '{n} tiles stay: {why}.' },
   'roof.why.level': 'another level lies above', 'roof.why.way': 'a ramp or stairs lie above, take those out first', 'roof.why.building': 'something is built above', 'roof.why.water': 'water would pour in', 'roof.why.deep': 'too much rock lies above',
@@ -3865,5 +3865,5 @@ export const EN = Object.freeze({
   'ov.name.roof': 'Roofs', 'ux2.ov.name.roof': 'Roofs', 'ov.c.roof.1': 'Built roof', 'ov.c.roof.2': 'Rock above', 'ov.c.roof.3': 'Cannot open', 'ov.c.roof.4': 'Open sky',
   'ov.sum.roof.none': 'No roofs and no rooms on {lv}.', 'ov.sum.roof': 'On {lv}: {b} tiles under a built roof, {r} under rock that can be opened, {x} that cannot, {o} open to the sky.',
   'ux2.ex.ov.roof': 'Walled rooms get a roof by themselves; rooms dug into a hill lie under its rock.',
-  'ux2.ex.ov.roof.more': 'An open room has daylight, crops grow in it and smoke gets out, but rain, snow and cold get in and food spoils sooner. Take a roof off with Mark, Remove roof. What you open stays open until you put it back.',
+  'ux2.ex.ov.roof.more': 'An open room has daylight, crops grow where it has soil and smoke gets out, but rain, snow and cold get in and food spoils sooner. Take a roof off with Mark, Remove roof. What you open stays open until you put it back.',
 });

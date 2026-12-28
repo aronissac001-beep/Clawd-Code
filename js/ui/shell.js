@@ -910,7 +910,7 @@ export function mountShell(root, api) {
     }
     const chips = h('div.ec-tchips');
     for (const c of t.chips()) {
-      const b = h('button.ec-tchip' + (c.on ? '.on' : ''), { type: 'button', 'data-act': 'chip-' + c.id, 'aria-label': c.label }, c.icon ? h('span', { html: icon(c.icon) }) : null, h('span.ec-tchip-l', { text: c.label }));
+      const b = h('button.ec-tchip' + (c.on ? '.on' : ''), { type: 'button', 'data-act': 'chip-' + c.id, 'aria-label': c.aria || c.label }, c.icon ? h('span', { html: icon(c.icon) }) : null, h('span.ec-tchip-l', { text: c.label }));
       onTap(b, () => { c.act(); showHint(); loop.poke(); });
       chips.append(b);
     }
