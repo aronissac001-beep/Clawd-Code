@@ -5,8 +5,8 @@ Milestones 1 to 6 are finished in emulated phones. None has been tried on a **ph
 Hosting must stay free: keep the server inside a tenth of a processor and 512 MB (`tests/e2e/load.mjs`).
 
 ## Milestone 7, "Polish and balance"
-1. **Still too many deaths.** Over 48 traitor shifts with 24 crew (seeds 101 to 124 and 201 to 224), about 10 died per shift, from 0 to 22. The build before the personalities had 9.4 on the same seeds; with equal numbers of dragons the difference is 0.4, give or take 2, so level. Vent animals and rats do most of it, and "Go to medbay" is still what the dead were most often doing.
-2. **Traitors finish every order in 34% of cases** on those 48 shifts (42 of 125; 31% before). The target is 30 to 55%, so it is near the floor, and one set of 24 shifts can read anywhere from 16% to 40%. Some of these seeds were looked at while tuning. Most who fail have done everything but get home alive.
+1. **Still too many deaths.** Over 48 traitor shifts with 24 crew (seeds 101 to 124 and 201 to 224), 11.4 died per shift, from 0 to 25, against 9.9 for 0.9.0 on the same seeds. Dragons came to 18 of those shifts instead of 9; with equal numbers of dragons the difference is -0.3, give or take 2.4, so level. Deaths at the hands of a named person went from 191 to 168, so brawls do not kill. Vent animals and rats are the biggest causes.
+2. **Traitors finish every order in 31% of cases** on those 48 shifts (37 of 118; 34% for 0.9.0). The target is 30 to 55%, so it is near the floor, and one set of 24 shifts can read anywhere from 16% to 40%. Some of these seeds were looked at while tuning. Most who fail have done everything but get home alive.
 3. **One-sided kinds of shift.** In 70 bot-only shifts nobody beat zombies or an outbreak (7 of 7 lost), operatives won all 6, the growth won 2 of 2 before it was weakened (now about 6 of 8). The cult and hostile cyborgs won none of 4, the lone operative none of 2.
 4. **200 shifts of each kind**, as the plan asks. Only 70 in all have been run: 28 kinds, two to six each, no crashes. Use `node tests/modes.ts <threat> <rounds>`.
 5. The heretic has never been seen to finish, and the thief seldom does.
@@ -27,6 +27,9 @@ Hosting must stay free: keep the server inside a tenth of a processor and 512 MB
 - One shift with 12 moving players and 24 bots used 6.4 s of processor in about 65 s on the build machine: right at the free limit of a tenth. It has not been measured again inside a container held to that limit.
 
 ## Known weak spots in the crew
+- Petty theft, strikes, brawls and quizzes (`sim/mind/tide.ts`) are new and uneven: a quiet shift may have five thefts and no brawl. Most complaints in a calm shift are about food. Only eight kinds of thing are missed when they go.
+- Security often cannot find a petty thief. They ask on the radio, and give up for a while if nobody answers.
+- The quiz has twelve questions.
 - Chemists do not make Leporazine (it needs plasma and a heater), so frozen patients thaw slowly and need watching.
 - Packs of snakes still kill about four or five people per outbreak.
 - Command staff still spend a good part of a quiet shift at their desks. Lending books and counselling failed about half the time because people walked off; people now stop when spoken to by name, and the rate has not been measured again.
