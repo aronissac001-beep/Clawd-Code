@@ -66,3 +66,16 @@ test('somebody chilled to the bone does not run out of a warm room, and does run
   e.body!.life.temp = 250; run(r, 60); expect(e.body!.life.alerts).toContain('cold'); expect(m.mind.f.alerts).not.toContain('bitter'); expect(m.mind.goal?.id).not.toBe('flee');
   let fled = false; for (let i = 0; i < 60 && !fled; i++) { for (let y = -3; y <= 3; y++) for (let x = -3; x <= 3; x++) { const q = k() + y * r.w.w + x; if (r.w.gas.open[q]) r.w.gas.temp[q] = 120; } run(r, 1); fled = m.mind.goal?.id === 'flee'; } expect(fled).toBe(true);
 });
+
+test('people stop for somebody who speaks to them, and do not stop for ever', () => {
+  const r = room({ seed: 21 }), a = new Phone(r, 'a').join('Ann Teller'); run(r, 400); let yes = 0, all = 0, longest = 0;
+  for (const b of r.crewMinds.filter((m) => !/Mime|StationAi|Borg/.test(m.job)).slice(0, 8)) {
+    const e = r.w.get(b.id)!; r.w.moveTo(a.me, e.x, e.y); run(r, 10); const n = a.all('chat').length; a.act({ t: 'say', ch: 'local', text: `${b.name.split(' ')[0]}, what are you afraid of?` }); run(r, 160); all++; if (a.all('chat').slice(n).some((l) => l.n === b.name && /local|emote/.test(l.ch))) yes++;
+  } expect(yes).toBeGreaterThanOrEqual(all - 2);
+  const b = r.crewMinds.find((m) => !/Mime|StationAi|Borg/.test(m.job))!; for (let i = 0; i < 30; i++) { const t = b.mind.now; b.mind.listen(i % 2 ? 'Ann Teller' : 'Bo Reed', 10); longest = Math.max(longest, (b.mind as any).heed.until - t); run(r, 100); } expect((b.mind as any).heed.spent).toBeLessThanOrEqual(45); expect(longest).toBeLessThanOrEqual(46);
+});
+
+test('told of a hole in the very room they stand in, they see there is none and trust the joker less', () => {
+  const r = room({ seed: 21 }); run(r, 400); const b = r.crewMinds.find((q) => q.job === 'Chef')!, by = r.crewMinds.find((q) => q.job !== 'Chef')!.name, m = b.mind, was = m.mem.of_(by).trust;
+  m.mem.note('breach', { area: m.area, src: 'told', by, sure: 60 }); run(r, 20 * 25); expect(m.mem.of('breach', 1).some((f) => f.by === by)).toBe(false); expect(m.mem.of_(by).trust).toBeLessThan(was);
+});

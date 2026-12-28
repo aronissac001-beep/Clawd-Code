@@ -95,6 +95,8 @@ function answer(m: Mind, u: Meant, h: Heard, who: string, ch: string) {
   const o = who ? m.mem.of_(who) : null, cold = !!o && (o.like < 32 || o.grudge > 40), warm = !!o && o.like > 66, busy = m.goal?.urgent || m.stress > 70; const say = (acts: string[], slots: Record<string, string> = {}, extra: string[] = [], facts: string[] = []) => m.tell(acts, slots, { ch, to: who, extra, facts });
   if (m.caretaker) { say(['caretaker']); return; }
   if (busy && !u.urgent && !/threat|insult|stop|leave/.test(u.act) && m.dice(0.6)) return;
+  // People stop to talk, unless they cannot stand whoever it is. A hello only slows them down.
+  if (ch === 'local' && u.named && who && !cold && !isOrder(u.act)) m.listen(who, /^(greet|bye|thanks|laugh|yes|no|chat)$/.test(u.act) ? 2 : 10);
   const like = (d: number, more: Record<string, number> = {}) => who && m.mem.feel(who, { like: d, ...more }), t = m.nature.trait;
   if (ch === 'local' && chew(m, u, who, say)) return;
   switch (u.act) {

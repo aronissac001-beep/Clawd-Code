@@ -141,7 +141,7 @@ export class Mind {
     for (const [a, v] of darkIn) if (a) { const f = m.of('dark', 1).find((q) => q.area === a); if (v === 1) { const [px, py] = this.plan.middle(a), n = m.note('dark', { area: a, x: px, y: py, src: 'saw' }); if (n.n === 1) this.shock(6); } else if (f) m.drop(f); }
     for (const id of p.gone) { const t = m.things.get(id); if (t && !PROTOS[t.p]?.item) this.way.forget(Math.floor(t.y) * this.plan.w + Math.floor(t.x)); m.lose(id); }
     for (const t of p.tiles) this.fabric(t);
-    this.way.hot.clear(); this.way.thin.clear(); for (const q of ['fire', 'heat', 'noair', 'breach']) for (const f of this.mem.of(q, q === 'fire' ? 30 : 25)) if (f.area && this.now - f.t < (q === 'fire' || q === 'heat' ? 120 : 540)) (q === 'noair' && (f.s === 'thin' || (!this.plan.maint(f.area) && (this.now - f.t > 120 || (!f.s && f.src !== 'felt')))) ? this.way.thin : this.way.hot).add(this.plan.map.areas.findIndex((a) => a.id === f.area) + 1);
+    this.way.hot.clear(); this.way.thin.clear(); for (const q of ['fire', 'heat', 'noair', 'breach']) for (const f of this.mem.of(q, q === 'fire' ? 30 : 25)) if (f.area && this.now - f.t < (q === 'fire' || q === 'heat' ? 120 : 540)) ((q === 'breach' && /^(told|heard)$/.test(f.src) && this.now - f.t > 120) || (q === 'noair' && (f.s === 'thin' || (!this.plan.maint(f.area) && (this.now - f.t > 120 || (!f.s && f.src !== 'felt'))))) ? this.way.thin : this.way.hot).add(this.plan.map.areas.findIndex((a) => a.id === f.area) + 1);
     if (!ready(this)) for (const f of this.mem.of('beast', 40)) if (f.area && f.s !== 'dead' && /^(dragon|ratKing|bear)$/.test(f.who) && this.now - f.t < 150) this.way.hot.add(this.plan.map.areas.findIndex((a) => a.id === f.area) + 1);
     if (p.fire.length) { for (const k of p.fire) for (const o of [0, 1, -1, this.plan.w, -this.plan.w]) this.way.hazard.set(k + o, this.now + 9); const k = p.fire[0], fx = (k % this.plan.w) + 0.5, fy = Math.floor(k / this.plan.w) + 0.5, f = m.note('fire', { x: fx, y: fy, area: this.placeOf(fx, fy), src: 'saw', v: p.fire.length }); if (f.n === 1) this.shock(25); }
     else { const f = m.of('fire', 1).find((q) => q.area === this.area && this.now - q.t > 6); if (f && Math.hypot(f.x - x, f.y - y) < 6 && this.lit) m.drop(f); }
@@ -183,7 +183,9 @@ export class Mind {
   private maskAt = -99; private calledAt = -999; private hitSeen = -99;
   private reflex(): boolean {
     const f = this.f, al = f.alerts;
-    if (al.includes('fire') && !f.down && !al.includes('swelter')) { this.mem.note('need', { what: 'on fire', src: 'felt' }); this.halt(); this.body.act({ t: 'roll' }); return true; }
+    // Out of the flames first: rolling about in a burning room, however good the suit, only lights them again.
+    const amid = [0, 1, -1, this.plan.w, -this.plan.w].some((o) => this.way.risky(Math.floor(f.y) * this.plan.w + Math.floor(f.x) + o, this.now));
+    if (al.includes('fire') && !f.down && !al.includes('swelter') && !amid) { this.mem.note('need', { what: 'on fire', src: 'felt' }); this.halt(); this.body.act({ t: 'roll' }); return true; }
     if (f.inside) { if (this.t % 40 < 10) this.body.walk(127, 0, false); return true; }
     // Air that burns to breathe, flames or none: keep out of there for a while.
     if (al.includes('swelter')) { const n = this.mem.note('heat', { area: this.area, x: f.x, y: f.y, src: 'felt' }); n.t = this.now; } else { const n = this.mem.of('heat', 1).find((q) => q.area === this.area && this.now - q.t > 3); if (n) this.mem.drop(n); }
@@ -193,6 +195,8 @@ export class Mind {
       if (!al.includes('internals') && this.now - this.maskAt > 12) { this.maskAt = this.now; this.dress(); }
       if (n.n > 1 && this.now - n.t > 1) n.t = this.now;
     } else if (al.includes('internals') && !this.brave && this.orders?.k !== 'ninja' && this.now - this.maskAt > 25 && !/^(breach|air|fire)/.test(this.goal?.id ?? '')) { this.maskAt = this.now; this.body.act({ t: 'internals' }); }
+    // Told of a hole right where they are, and breathing perfectly well: so much for that, and for whoever said so.
+    if (!air && !al.includes('internals') && !al.includes('bitter') && this.t % 40 < 10 && !/Engineer|Atmos/.test(this.body.job)) for (const q of this.mem.of('breach', 1)) if (q.area === this.area && /^(told|heard)$/.test(q.src) && this.now - q.t > 9) { this.mem.drop(q); if (q.by && q.by !== 'somebody') this.mem.feel(q.by, { trust: -7 }); }
     if (!air && !al.includes('internals') && this.t % 40 < 10) { const n = this.mem.of('noair', 1).find((q) => q.area === this.area && this.now - q.t > 8); if (n && !f.alerts.includes('bitter')) this.mem.drop(n); }
     if (f.foe && this.now - this.hitSeen > 3) {
       this.hitSeen = this.now; const w = this.mem.note('attack', { who: f.foe, what: this.body.name, x: f.x, y: f.y, area: this.area, src: 'felt' }); this.shock(w.n === 1 ? 25 : 8);
@@ -221,9 +225,17 @@ export class Mind {
   }
 
   // ---- walking ------------------------------------------------------------------------
+  /** Stopping to talk: with whom, until when, and how much of it there has been lately. */ private heed = { who: '', until: -99, spent: 0, since: -999, seen: -99 };
+  /** Somebody spoke to them face to face. They stop for it, within reason. */
+  listen(who: string, secs: number) { const h = this.heed; if (this.now - h.since > 180) { h.spent = 0; h.since = this.now; } h.who = who; h.seen = this.now; const add = Math.min(secs, 45 - h.spent); if (add <= 0) return; h.spent += add; h.until = Math.max(h.until, this.now + add); if (this.f && !this.f.state) this.look(); /* and look round to see who it is */ }
+  private stopped(): boolean {
+    const h = this.heed; if (this.now >= h.until) return false; const p = this.here.find((q) => q.name === h.who && !q.down && !q.dead), [x, y] = this.body.pos(), d = p ? Math.hypot(p.x - x, p.y - y) : 99; if (p) h.seen = this.now;
+    if ((p ? d > 6 : this.now - h.seen > 1.5) || this.run || this.brave || this.f.foe || this.f.hp > 2 || this.stress > 80 || this.goal?.urgent || /^(evac|flee|dead:)/.test(this.goal?.id ?? '')) { h.until = -99; return false; }
+    if (this.t % 10 === 0 && p && d > 0.3) { const k = 2 / d; this.body.walk(Math.round((p.x - x) * k), Math.round((p.y - y) * k), false); } /* turned towards them */ return true;
+  }
   private lx = 0; private ly = 0; private still = 0; blockedBy = 0; why = '';
   private walk() {
-    const [x, y] = this.body.pos(), [gx, gy] = this.route[0], dx = gx - x, dy = gy - y, d = Math.hypot(dx, dy); if (this.f.down) return;
+    const [x, y] = this.body.pos(), [gx, gy] = this.route[0], dx = gx - x, dy = gy - y, d = Math.hypot(dx, dy); if (this.f.down || this.stopped()) return;
     if (d < (this.route.length > 1 ? 0.3 : 0.14)) { this.route.shift(); if (!this.route.length) { this.arrived = true; this.wake = this.t; } return; }
     const k = 127 / Math.max(Math.abs(dx), Math.abs(dy)); this.body.walk(Math.round(dx * k), Math.round(dy * k), (this.run || this.route.length > 9) && d > 0.35);
     if (Math.hypot(x - this.lx, y - this.ly) > 0.06) { this.lx = x; this.ly = y; this.still = 0; return; }

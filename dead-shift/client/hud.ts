@@ -33,6 +33,12 @@ function powers(b: any, go: (s: string) => void): HTMLElement[] {
 interface Gift { l: [string, string, string, number, number][]; j?: number; m?: number; f?: string[]; up?: number; bare?: number }
 const AIMED: Record<string, string> = { spot: 'Tap where.', body: 'Tap somebody.', touch: 'Tap somebody next to you.' };
 const secs = (t: number) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
+/** The last finger put down, while it is still down. */
+let finger: number | null = null;
+if (typeof window !== 'undefined') {
+  addEventListener('pointerdown', (e) => { finger = e.pointerId; }, true);
+  for (const k of ['pointerup', 'pointercancel'] as const) addEventListener(k, (e) => { if (e.pointerId !== finger) return; finger = null; setTimeout(() => { if (finger === null) document.getElementById('radial')?.classList.remove('held'); }, 90); }, true);
+}
 export class Hud {
   root: HTMLElement; private send: Send; private st: State; private shift: Shift; now: () => number = () => 0;
   inv: Inv = { active: 0, hands: [null, null], slots: {}, ch: [], pull: null };
@@ -389,6 +395,7 @@ export class Hud {
     return h('p', { style: { color: c } }, m.ch !== 'local' && h('small', {}, channelName(m.ch)), h('b', {}, m.n), ` ${m.x}`);
   }
   /** Who they are talking to, and a few things to bring up, for as long as the panel is open. */
+  private inEarshot(name: string) { const [who] = [...this.st.things.values()].filter((t) => t.human && (t.extra as { n?: string }).n === name); return !!who && Math.hypot(who.x - this.st.x, who.y - this.st.y) < 10; }
   private partner = ''; private subjects: string[] = [];
   private talkTo(name: string) { const l = TOPICS.map((t) => t.name), i = Math.floor(Math.random() * l.length); this.partner = name; this.subjects = [0, 7, 13].map((d) => l[(i + d) % l.length]); this.channel = 'local'; if (this.sheet === 'chat') this.drawChat(true); else this.open('chat'); }
   private draft = '';
@@ -404,7 +411,7 @@ export class Hud {
     const to = this.partner.split(' ')[0], asks = to ? ['Hello', 'Tell me about yourself', 'What are you doing?', ...this.subjects.map((s) => `What do you think about ${s}?`), 'What are you afraid of?', 'What do you want?', 'Who are your friends?', 'Who do you not like?', 'Do you remember me?', 'How are you?', 'Follow me', 'Thanks'] : [];
     const phrases = to ? asks : ['Hello!', 'Thanks!', 'Yes', 'No', `Follow me, ${near}`, `I am in ${area}`, `Help, ${area}!`, ...(this.mine.foe ? [`${this.mine.foe} attacked me!`] : []), 'Where are you?', 'Open the door please', `Has anyone seen ${near}?`];
     this.frame(to ? `Talk to ${this.partner}` : 'Talk', h('div', { id: 'log' }, this.lines.slice(-60).map((m) => this.chatLine(m))),
-      h('div', { class: 'chips quick' }, phrases.map((p) => h('button', { onclick: () => { this.send({ t: 'say', ch: this.channel === 'emote' ? 'local' : this.channel, text: to ? `${to}, ${p[0].toLowerCase()}${p.slice(1)}` : p }); buzz(8); } }, p))), chips,
+      h('div', { class: 'chips quick' }, phrases.map((p) => h('button', { onclick: () => { if (to && /^(local|whisper|emote)$/.test(this.channel) && !this.inEarshot(this.partner)) this.toast(`${to} has walked off. They may not hear you.`); this.send({ t: 'say', ch: this.channel === 'emote' ? 'local' : this.channel, text: to ? `${to}, ${p[0].toLowerCase()}${p.slice(1)}` : p }); buzz(8); } }, p))), chips,
       h('form', { onsubmit: (e: Event) => { e.preventDefault(); go(); } }, input, h('button', { class: 'round', 'aria-label': 'Send' }, glyph('send'))));
     const l = $('#log'); l.scrollTop = l.scrollHeight;
     if (matchMedia('(pointer:fine)').matches) input.focus();
@@ -483,7 +490,7 @@ export class Hud {
   closeRadial() { $('#radial').hidden = true; }
   /** Choices around the finger. When several things share the spot, asks which one first. */
   radial(px: number, py: number, list: { id: number; p: string; n: string; v: { v: string; name: string }[] }[]) {
-    const r = $('#radial'); if (!list.length) return this.closeRadial();
+    const r = $('#radial'); if (!list.length) return this.closeRadial(); r.classList.toggle('held', finger !== null); /* it opened under that finger, which must lift before anything is chosen */
     const show = (t: (typeof list)[number]) => {
       const v = t.p === 'Human' && t.n !== 'Unknown' && t.v.some((q) => q.name === 'Pat') ? [{ v: 'talk', name: 'Talk' }, ...t.v] : t.v, n = v.length, big = Math.min(settings.text, 1.25), R = Math.max(80, (n * 66 * big) / (2 * Math.PI)) , pad = R + 36 * big;
       const cx = Math.max(pad, Math.min(innerWidth - pad, px)), cy = Math.max(pad + 40, Math.min(innerHeight - pad, py));
