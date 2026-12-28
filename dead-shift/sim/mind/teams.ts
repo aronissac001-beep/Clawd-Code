@@ -8,7 +8,7 @@ import { RECIPES } from '../recipes.ts';
 export interface Ask { no: number; id: string; name: string; from: string; to: string; by: string; at: number; taken: string; done: string }
 export interface Tie { a: string; b: string; n: number; why: string }
 /** The board as it reads on a PDA. */
-export interface BoardView { dept: string; aims: Record<string, [string, number, number, boolean][]>; own: [string, number, number, boolean] | null; ties: Tie[]; asks: Ask[]; rush: { text: string; have: number; n: number; until: number; dept: string; area: string; come: boolean; item: string; what: string } | null; help: string; ownHelp: string }
+export interface BoardView { dept: string; aims: Record<string, [string, number, number, boolean][]>; own: [string, number, number, boolean] | null; ties: Tie[]; asks: Ask[]; rush: { text: string; have: number; n: number; until: number; dept: string; area: string; come: boolean; item: string; what: string } | null; help: string; ownHelp: string; /** What they mean to take home. */ keep: string }
 export const TEAMS = ['Command', 'Security', 'Engineering', 'Medical', 'Science', 'Cargo', 'Service'];
 export const ASKS = rules.asks as { id: string; re: string; name: string; from: string[]; to: string[] }[];
 /** Under this it is a feud, over the other a friendship. */

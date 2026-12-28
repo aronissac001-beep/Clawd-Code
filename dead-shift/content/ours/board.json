@@ -3,15 +3,15 @@
  "reward": 1500, "favour": 150, "patience": 540, "word": 240, "most": 8,
  "aims": {
   "Engineering": [
-   { "id": "build", "text": "Build or rebuild {n} machines, computers or doors", "re": "^built an? (?!.*(cyborg|girder|wall|window|grille|frame))", "n": [2, 4], "help": "^(rebuild|favour)" },
-   { "id": "mend", "text": "Put {n} pieces of the station back together", "re": "^(mended an? |turned an? |laid cable)", "n": [8, 16], "help": "^(broken|breach|dark|rebuild|shutpanel)" },
+   { "id": "build", "text": "Build or rebuild {n} machines, computers or doors", "re": "^built an? (?!.*(cyborg|girder|wall|window|grille|frame))", "n": [1, 2], "help": "^(rebuild|favour)" },
+   { "id": "mend", "text": "Put {n} pieces of the station back together", "re": "^(mended an? |turned an? |laid cable)", "n": [4, 9], "help": "^(broken|breach|dark|rebuild|shutpanel)" },
    { "id": "power", "text": "Have every room lit when the shuttle leaves, but for {n}", "k": "lit", "n": [2, 5], "help": "^(engine|power|dark|solar)" },
-   { "id": "make", "text": "Make {n} things at a fabricator", "re": "^started making (\\d+)", "n": [12, 22], "help": "^(restock|favour|rebuild)" },
+   { "id": "make", "text": "Make {n} things at a fabricator", "re": "^started making (\\d+)", "n": [7, 14], "help": "^(restock|favour|rebuild)" },
    { "id": "fuel", "text": "Keep the engine running at the end of the shift", "k": "engine", "n": [1, 1], "help": "^(engine|power)" }
   ],
   "Medical": [
    { "id": "treat", "text": "Treat people {n} times", "re": "^(treated|injected|defibrillated) ", "n": [12, 26], "help": "^(treat|carry)" },
-   { "id": "pills", "text": "Make {n} pills", "re": "^made (\\d+) .* pills", "n": [60, 110], "help": "^(brew|chem|pill|stock)" },
+   { "id": "pills", "text": "Make {n} pills", "re": "^made (\\d+) .* pills", "n": [50, 90], "help": "^(brew|chem|pill|stock)" },
    { "id": "alive", "text": "Lose no more than {n} of the crew", "k": "dead", "n": [1, 4], "help": "^(treat|carry|rounds)" },
    { "id": "favours", "text": "Answer {n} requests from other departments", "k": "favours", "n": [2, 4], "help": "^favour" },
    { "id": "rooms", "text": "Look in on {n} rooms outside medical", "k": "rooms", "n": [14, 24], "help": "^(rounds|post)" }
@@ -21,13 +21,13 @@
    { "id": "clean", "text": "End the shift with nobody still wanted", "k": "wanted", "n": [0, 0], "help": "^(case|arrest|wanted)" },
    { "id": "safe", "text": "Lose no more than {n} of the crew", "k": "dead", "n": [1, 4], "help": "^(patrol|case|arrest)" },
    { "id": "favours", "text": "Answer {n} requests from other departments", "k": "favours", "n": [2, 4], "help": "^favour" },
-   { "id": "make", "text": "Make {n} things at the security fabricator", "re": "^started making (\\d+)", "n": [4, 8], "help": "^(restock|favour)" }
+   { "id": "make", "text": "Make {n} things at the security fabricator", "re": "^started making (\\d+)", "n": [2, 5], "help": "^(restock|favour)" }
   ],
   "Science": [
    { "id": "learn", "text": "Research {n} technologies", "re": "^researched ", "n": [2, 5], "help": "^(research|learn|spend)" },
    { "id": "anomaly", "text": "Scan or tune {n} anomalies", "re": "^(scanned an anomaly|tuned a vessel)", "n": [6, 12], "help": "^(anom|scan|vessel)" },
-   { "id": "relic", "text": "Get {n} points out of the artifact", "re": "^extracted (\\d+) research points", "n": [1500, 6000], "help": "^relic" },
-   { "id": "print", "text": "Print {n} things worth having", "re": "^started making (\\d+)", "n": [14, 26], "help": "^(print|restock|favour|frame|borg)" },
+   { "id": "relic", "text": "Get {n} points out of the artifact", "re": "^extracted (\\d+) research points", "n": [1000, 4000], "help": "^relic" },
+   { "id": "print", "text": "Print {n} things worth having", "re": "^started making (\\d+)", "n": [8, 20], "help": "^(print|restock|favour|frame|borg)" },
    { "id": "favours", "text": "Answer {n} requests from other departments", "k": "favours", "n": [2, 4], "help": "^favour" }
   ],
   "Cargo": [
@@ -38,7 +38,7 @@
    { "id": "favours", "text": "Answer {n} requests from other departments", "k": "favours", "n": [2, 5], "help": "^favour" }
   ],
   "Service": [
-   { "id": "cook", "text": "Cook {n} meals", "re": "^started the microwave \\(", "n": [14, 26], "help": "^(cook|serve|kitchen)" },
+   { "id": "cook", "text": "Cook {n} meals", "re": "^started the microwave \\(", "n": [5, 12], "help": "^(cook|serve|kitchen)" },
    { "id": "grow", "text": "Bring in {n} harvests", "re": "^harvested ", "n": [60, 110], "help": "^(garden|harvest|plant|tend|water)" },
    { "id": "mop", "text": "Mop up {n} messes", "re": "^mopped the floor", "n": [16, 30], "help": "^(mop|clean)" },
    { "id": "lamps", "text": "Change {n} lights", "re": "^changed a light", "n": [2, 5], "help": "^lamps" },
@@ -59,8 +59,10 @@
   { "id": "talk", "text": "Say {n} things worth hearing", "re": "^\\[", "n": [45, 90] },
   { "id": "favour", "text": "Do another department {n} favours", "k": "favours", "n": [1, 2], "help": "^favour" },
   { "id": "mail", "text": "Open your own mail", "re": "^opened their mail", "n": [1, 1], "help": "^(getmail|mymail)" },
-  { "id": "guitar", "text": "Take a guitar home", "k": "carry", "item": "AcousticGuitarInstrument", "n": [1, 1] },
-  { "id": "soap", "text": "Take a bar of soap home", "k": "carry", "item": "SoapNT", "n": [1, 1] },
+  { "id": "mug", "text": "Take the mug with the heart on it home", "k": "carry", "item": "DrinkMugHeart", "n": [1, 1], "help": "^keepsake" },
+  { "id": "sombrero", "text": "Go home with a sombrero", "k": "carry", "item": "ClothingHeadHatSombrero", "n": [1, 1], "help": "^keepsake" },
+  { "id": "flippo", "text": "Take a flippo lighter home", "k": "carry", "item": "FlippoLighter", "n": [1, 1], "help": "^keepsake" },
+  { "id": "propeller", "text": "Go home with a propeller hat", "k": "carry", "item": "ClothingHeadPropellerHat", "n": [1, 1], "help": "^keepsake" },
   { "id": "make", "text": "Make {n} things with your own hands", "re": "^(built an? |started making (\\d+))", "n": [2, 4], "help": "^(restock|rebuild|favour)" }
  ],
  "asks": [
