@@ -37,6 +37,7 @@ export class Mind {
   cool = new Map<string, number>(); own = new Map<number, Item & { in: number }>(); searched = false; missed = new Map<number, number>();
   /** Since when they have been behind doors that do not open for them. */ shutIn = 0; triedDoor = 0; /** Rock on every side, and no way round it. */ walledIn = false;
   /** Not backing off before this: the others are right beside them. */ bold = -1;
+  /** The biggest pack they have faced lately. */ swarm = { t: -999, n: 0 };
   /** Where something gave them the creeps, and when. */ creeps: { t: number; area: string } | null = null;
   stress = 10; bored = 0; pride = 50; anger = 0; lonely = 0; rested = 0; appetite = 0; thirst = 0;
   /** Which part of the last plan went wrong. */
