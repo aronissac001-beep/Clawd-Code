@@ -4,6 +4,7 @@ import { PROTOS, UNUSED } from '../sim/content.ts';
 import { RECIPES, TECHS } from '../sim/recipes.ts';
 import { act } from '../sim/actions.ts';
 import { panelOf } from '../sim/machines.ts';
+import { music } from '../sim/office.ts';
 import { room, run } from './helpers.ts';
 import type { Ent } from '../sim/world.ts';
 
@@ -40,6 +41,12 @@ describe('machines on the wall and floor', () => {
     tap(put('WaterCooler', 0, 1)); expect(w.get(a.body!.hands[a.body!.active]).p).toBe('DrinkWaterCup'); const c = put('CryogenicSleepUnit'); a.body!.nextUse = 0; w.remove(w.get(a.body!.hands[a.body!.active])); tap(c); sec(3); expect(a.body!.inside).toBe(c.id);
   });
   it('gravity can be stopped, and comes back', () => { const { w, a, put, set, tap, sec } = open(); const g = [...w.gravity].map((i: number) => w.get(i))[0] ?? put('GravityGeneratorMini'); w.moveTo(a, g.x, g.y + 1); w.allowed = () => true; tap(g); expect(set(g, 'gravity')).toBe(true); sec(2); expect(w.floaty).toBe(true); set(g, 'gravity'); sec(15); expect(w.floaty).toBe(false); });
+});
+describe('music', () => {
+  it('stops when the instrument or jukebox is destroyed, and nobody chokes on the silence', () => {
+    const { w, a, x, y, give, use, put } = open(); const g = give('AcousticGuitarInstrument'); use(); expect(music(w, x, y)).toBe(true);
+    const j = put('Jukebox'); j.powered = true; w.playing.add(j.id); w.remove(g); w.remove(j); expect([...w.playing]).toEqual([]); expect(music(w, x, y)).toBe(false); void a;
+  });
 });
 describe('things in the hand', () => {
   it('nothing useless is lying about, on sale or on a lathe', () => { const { w } = open(); expect([...w.ents.values()].filter((e: any) => UNUSED.test(e.p)).map((e: any) => `${e.p} ${w.get(e.holder)?.p ?? w.areaAt?.(e.x, e.y)?.id}`)).toEqual([]); expect(Object.values(RECIPES).filter((q) => UNUSED.test(q.p))).toEqual([]); for (const t of TECHS.values()) expect(t.gives.length, t.id).toBeGreaterThan(0); });

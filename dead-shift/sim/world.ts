@@ -357,7 +357,7 @@ export class World {
     for (const id of e.items ?? []) { const c = this.ents.get(id); if (c) { c.holder = 0; this.remove(c); } }
     if (e.body) for (const id of [...e.body.hands, ...Object.values(e.body.slots)]) { const c = this.ents.get(id); if (c) { c.holder = 0; this.remove(c); } }
     if (e.holder) this.detach(e);
-    this.ents.delete(e.id); this.bodies.delete(e.id); this.beasts.delete(e.id); this.rifts.delete(e.id); this.nukes.delete(e.id); this.doors.delete(e.id); this.moving.delete(e.id); this.fuses.delete(e.id); this.servers.delete(e.id); if (this.machines.delete(e.id)) this.rewire = true;
+    this.ents.delete(e.id); this.bodies.delete(e.id); this.beasts.delete(e.id); this.rifts.delete(e.id); this.nukes.delete(e.id); this.doors.delete(e.id); this.moving.delete(e.id); this.fuses.delete(e.id); this.playing.delete(e.id); this.servers.delete(e.id); if (this.machines.delete(e.id)) this.rewire = true;
     this.track(e);
   }
 
