@@ -13,6 +13,7 @@ import type { Task } from './tasks.ts';
 import { hand } from './goals.ts';
 import { duty } from './jobs.ts';
 import type { Offer } from './jobs.ts';
+import { menace, trail } from './sides.ts';
 import type { Mind } from './mind.ts';
 import type { Fact, Known } from './memory.ts';
 import type { Item } from './types.ts';
@@ -125,7 +126,7 @@ function moods(m: Mind, add: Offer, B: BoardView) {
   if (best && t.sociability + t.humour > 105) { const o = other(best), at = lobby(m, o), dept = D; if (at) add({ id: 'treats', about: 'nobody', name: `Take ${o} something nice`, score: 21 + t.sociability * 0.1 + m.bored * 0.1, why: best.why || 'they are good company', cites: [duty(m)], kind: 'social', run: (m) => part(m, 'Take them something', (function* (): Task { const f = yield* fetch(m, /^(Food(Snack|Donut|Cake.*Slice|Pie|BreadPlainSlice)|DrinkCan|DrinkColaCan|DrinkEnergy)/, 'something nice', { ok: (i) => i.v > 0 }); if (!f || !(yield* stow(m, false)) || !(yield* goTo(m, at)) || !(yield* hold(m, f.id))) return false; m.look(); m.tell(['dept.lunch'], { dept }, { quick: true }); m.body.act({ t: 'board', do: 'thank', to: o }); const who = m.here.find((p) => !p.down && !p.dead && !p.holds.some(Boolean)); if (who && (yield* hand(m, who.name, f.id))) return true; m.body.act({ t: 'drop' }); return true; })()), cool: 1000 }); }
 }
 
-export function works(m: Mind, add: Offer) { if (/^cell/.test(m.area)) return;
+export function works(m: Mind, add: Offer) { if (/^cell/.test(m.area) || trail(m) || menace(m)) return;
   if (m.body.kind || m.caretaker) return; const B = m.board(), t = m.nature.trait, j = m.body.job, eng = /Engineer|Technical/.test(j);
   if (eng && m.t % 60 === m.body.id % 60) gaps(m, m.area);
   const w = m.mem.of('wreck', 30).filter((f) => m.way.enters(f.area) && !m.mem.of('noair', 30).some((q) => q.area === f.area) && (eng || (deptOf(j) === m.plan.dept(f.area) && t.competence > 55)) && !m.mem.of('claim', 35).some((c) => c.what === 'rebuild' && c.who !== m.body.name && c.area === f.area && m.now - c.t < 150)).sort((a, b) => a.t - b.t)[0];

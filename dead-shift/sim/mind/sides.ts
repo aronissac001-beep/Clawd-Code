@@ -51,7 +51,7 @@ const keeper = (m: Mind) => GUARDED.test(m.body.job) || m.body.job === 'SalvageS
 /** Ready to walk into the room with something large in it. */
 export const ready = (m: Mind) => keeper(m) && heavy(m);
 /** The newest word of anything that has to be hunted, however sure the one who said it was. */
-const trail = (m: Mind, big = false) => m.mem.of('beast', 20).filter((f) => f.s !== 'dead' && f.area && (BIG.test(f.who) || (!big && PACK.test(f.who))) && m.now - f.t < 420).sort((a, b) => b.t - a.t)[0];
+export const trail = (m: Mind, big = false) => m.mem.of('beast', 20).filter((f) => f.s !== 'dead' && f.area && (BIG.test(f.who) || (!big && PACK.test(f.who))) && m.now - f.t < 420).sort((a, b) => b.t - a.t)[0];
 /** Something enormous is loose, as far as they have heard. */
 export const menace = (m: Mind) => { const f = trail(m, true); return !!f && m.now - f.t < 240; };
 /** Where something enormous was last heard of, while the word is fresh. */

@@ -15,12 +15,16 @@ Hosting must stay free: keep the server inside a tenth of a processor and 512 MB
 - Exosuits, thermoelectric generator, singularity and Tesla engines. Cyborg modules, cell swapping and brains from people.
 - 89 of 159 traitor listings (`content/generated/uplink.json`, `missing`). Bots buy only about a dozen.
 - Crew monitors have no map, and nobody can change another person's suit sensors.
-- Bots do not repair hacked doors, close wire panels, rebuild destroyed machines, brew the zombie cure or use the morgue.
+- Bots do not repair hacked doors, close wire panels, brew the zombie cure or use the morgue. They print things they lack, carry out other departments' requests and rebuild wrecked machines, but never build a new room or machine nobody asked for.
+- 83 lathe recipes and 8 technologies lead to things this game has no use for (`unused` in `content/ours/gadgets.json`): exosuits, cyborg modules, signallers, body bags, stretchers. They are taken off every shelf. To add one, build it and take its name off that list.
+- No gravity only slows people down.
+- Backgammon and parchís boards are ornaments.
 - The rest is in `PARITY.md`, row by row.
 
 ## Testing notes
 - Run `npm run build` before the browser tests: `npx vite build` alone leaves the multiplayer server as it was.
 - `tests/e2e/run.mjs` plays a live shift with two phones and fails about one time in four when several copies run at once (9 of 12 passed on this build and on the one before). The welcome-back note can be pushed off the screen by chatter.
+- `node tests/e2e/desks.mjs [folder]` opens every small-machine screen and table game with made-up contents, both ways up. Add a new panel there.
 - `node tests/vents.ts <first seed> <how many> [minutes after] [minute it starts] [log]` stages an outbreak, `node tests/dragon.ts <seed> <minutes> log` a dragon.
 - `LOUD=1 node tests/round.ts 1 <seed> classic 140` shows one shift; `tests/e2e/stage.ts` shows every role on screen; `node tests/fuzz.ts <seed> <steps>` looks for crashes.
 - `tests/e2e/fight.mjs` runs six simulated phones at once and can fail on a slow machine. Give it one size: `node tests/e2e/fight.mjs 390x844`.
@@ -30,6 +34,8 @@ Hosting must stay free: keep the server inside a tenth of a processor and 512 MB
 - Petty theft, strikes, brawls and quizzes (`sim/mind/tide.ts`) are new and uneven: a quiet shift may have five thefts and no brawl. Most complaints in a calm shift are about food. Only eight kinds of thing are missed when they go.
 - Security often cannot find a petty thief. They ask on the radio, and give up for a while if nobody answers.
 - The quiz has twelve questions.
+- Cook-offs and tastings are the weakest get-togethers: they often end early for want of food.
+- Objectives are measured, not tuned: nobody has checked over many shifts which ones are always met or never met.
 - Chemists do not make Leporazine (it needs plasma and a heater), so frozen patients thaw slowly and need watching.
 - Packs of snakes still kill about four or five people per outbreak.
 - Command staff still spend a good part of a quiet shift at their desks. Lending books and counselling failed about half the time because people walked off; people now stop when spoken to by name, and the rate has not been measured again.
@@ -39,7 +45,7 @@ Hosting must stay free: keep the server inside a tenth of a processor and 512 MB
 - Shutters block sight but the crew do not reason about who could have passed.
 
 ## Known limits carried over
-- Heaters, pumps, filters and mixers cannot be operated; pipes cannot be built. No grab stages or disarming.
+- Pumps, filters and mixers cannot be operated; pipes cannot be built. No grab stages or disarming.
 - There is no lobby timer. A solo shift is lost if the page is reloaded.
 - The PDA has no messages.
 - Some rooms have a single exit (`npm run check-map` lists them).

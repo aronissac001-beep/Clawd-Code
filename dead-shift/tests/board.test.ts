@@ -6,6 +6,7 @@ import { NOTICES, notice, deskTick } from '../sim/hq.ts';
 import { delivered, met, post, viewOf, word } from '../sim/board.ts';
 import { teamOf } from '../sim/mind/teams.ts';
 import { GIGS, LINES, gigHeard, gigIn } from '../sim/mind/gather.ts';
+import { goals as wants } from '../sim/mind/goals.ts';
 import { understand } from '../sim/mind/speech.ts';
 import { JOB, PROTOS } from '../sim/content.ts';
 
@@ -20,6 +21,12 @@ describe('objectives', () => {
   it('a request that is met warms the two departments, and a complaint cools them', () => {
     const { w } = live(); const by = (d: string) => w.crew().find((e: any) => teamOf(e.body.job) === d), a = by('Medical'), b = by('Cargo'); post(w, a, 'steel', 'Cargo'); const q = w.board.asks.at(-1); if (!q || q.from !== 'Medical') { post(w, a, 'p:Welder', 'Cargo'); } const ask = w.board.asks.at(-1)!; expect(ask.from).toBe('Medical');
     const tie = () => viewOf(w, a).ties.find((t) => [t.a, t.b].includes('Medical') && [t.a, t.b].includes('Cargo'))?.n ?? 0, was = tie(), e = w.create(ask.id === 'steel' ? 'SheetSteel10' : 'Welder', a.x, a.y); w.toFloor(e, a.x, a.y); b.x = a.x; b.y = a.y; delivered(w, b, e); if (ask.done) expect(tie()).toBeGreaterThan(was); const mid = tie(); word(w, a, 'Cargo', false); expect(tie()).toBeLessThanOrEqual(mid);
+  });
+});
+describe('objectives and danger', () => {
+  it('an objective never makes work matter more than staying alive', () => {
+    const r = live({ seed: 9 }), w = r.w; run(r, 200); const cop = r.crewMinds.find((q: any) => /SecurityOfficer|SecurityCadet|Warden/.test(q.job)).mind, board = cop.board.bind(cop); const best = (id: RegExp) => wants(cop).filter((g) => id.test(g.id)).reduce((n, g) => Math.max(n, g.score), 0); const plain = (() => { cop.board = () => null; return best(/^(post|patrol|look)/); })();
+    cop.board = () => ({ ...board(), help: '^', ownHelp: '^' }); const keen = best(/^(post|patrol|look)/); expect(keen).toBeGreaterThanOrEqual(plain); expect(keen).toBeLessThanOrEqual(Math.max(62, plain)); cop.board = board; void w;
   });
 });
 describe('Head Office', () => {

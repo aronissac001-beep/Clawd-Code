@@ -44,7 +44,7 @@ function wants(m: Mind): Goal[] {
     if (!g.urgent) {
       const lv = level(m); if (lv === 'red' && (kind === 'social' || kind === 'look')) s -= 14; else if (kind === 'duty' && deptOf(m.body.job) === (lv === 'yellow' ? 'Engineering' : lv === 'violet' ? 'Medical' : '-') && g.id !== 'post') s += 6;
       s *= n.weight(kind); if (kind === 'duty') s *= /^(breach|fire|treat|engine)/.test(g.id) ? 0.88 + t.diligence / 400 : 0.72 + t.diligence / 180;
-      if (help && help.test(g.id)) s += 7; if (own && own.test(g.id)) s += 5; if (area && n.shuns(area)) s *= 0.55; if (m.order && m.order.what && g.id.startsWith(ORDERED[m.order.what] ?? '\u0000') && (!m.order.area || !area || area === m.order.area || !/fix|goto/.test(m.order.what))) s += 26 + t.loyalty / 8;
+      if (kind !== 'safety' && s < 62) s = Math.min(62, s + (help?.test(g.id) ? 7 : 0) + (own?.test(g.id) ? 5 : 0)); /* a tip between ordinary jobs, never a reason to stand and be eaten */ if (area && n.shuns(area)) s *= 0.55; if (m.order && m.order.what && g.id.startsWith(ORDERED[m.order.what] ?? '\u0000') && (!m.order.area || !area || area === m.order.area || !/fix|goto/.test(m.order.what))) s += 26 + t.loyalty / 8;
       if ((n.fear === 'fire' && g.id.startsWith('fire')) || (n.fear === 'the void' && g.id.startsWith('breach')) || (n.fear === 'the dark' && g.id.startsWith('dark')) || (n.fear === 'the engine' && g.id === 'engine') || (n.fear === 'blood' && g.id.startsWith('treat'))) s -= 14;
     }
     if (s > 4) out.push({ ...g, kind, score: s, cites: g.cites.filter((f): f is Fact => !!f) });

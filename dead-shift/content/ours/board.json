@@ -19,7 +19,7 @@
   "Security": [
    { "id": "patrol", "text": "Patrol {n} different rooms", "k": "rooms", "n": [22, 36], "help": "^(patrol|post|look)" },
    { "id": "clean", "text": "End the shift with nobody still wanted", "k": "wanted", "n": [0, 0], "help": "^(case|arrest|wanted)" },
-   { "id": "safe", "text": "Lose no more than {n} of the crew", "k": "dead", "n": [1, 4], "help": "^(patrol|case|arrest|dead)" },
+   { "id": "safe", "text": "Lose no more than {n} of the crew", "k": "dead", "n": [1, 4], "help": "^(patrol|case|arrest)" },
    { "id": "favours", "text": "Answer {n} requests from other departments", "k": "favours", "n": [2, 4], "help": "^favour" },
    { "id": "make", "text": "Make {n} things at the security fabricator", "re": "^started making (\\d+)", "n": [4, 8], "help": "^(restock|favour)" }
   ],
