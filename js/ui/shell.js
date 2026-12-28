@@ -61,7 +61,7 @@ import { tileAt } from '../game/tools/rect.js';
 import { roomAt } from '../game/tools/copy.js';
 import { footprint } from '../game/world/pass.js';
 import { SAVE } from '../data/balance.js';
-import { foodDays } from '../data/advice.js';
+import { foodDaysShown as foodDays } from '../data/advice.js';
 import { def } from '../game/core/content.js';
 import { Renderer } from '../engine/render/index.js';
 import { installFluidRender } from '../engine/render/fluids.js';
@@ -99,7 +99,7 @@ import { mountMech } from './mechui.js';   // v0.10.1 MUI
 import { startPipe } from './flowui.js';   // v0.10.2 FUI
 import { openInspect } from './inspect.js';   // v0.9.7 UX (UX2): tap-and-hold Inspect
 import { ux2On, mountExplain, mountLabels } from './explain.js';   // v0.9.7 UX (UX2): hints and long-press labels
-import { roofMarks } from './roofui.js';   // v0.12.1
+import { levelMarks } from './levelmarks.js';   // v0.12.2
 import { oreLabels, oreLevels, mountOreKey } from './ores.js';   // v0.9.8 ORE: map labels, the key card, the level ticks
 import { t as $t } from './strings.js';
 import { announce } from './a11y.js';
@@ -385,9 +385,13 @@ export function mountShell(root, api) {
     threat.innerHTML = `${icon('horde')}<span class="ec-chip-t">${text}</span>`;
     threat.setAttribute('aria-label', label);
   }
+  let foodDay = -9;
   function stockRows() {
     if (api.demo && api.demo.stock) return api.demo.stock;
-    return stockRowsOf(s);
+    const rows = stockRowsOf(s);
+    // v0.12.2: near a whole day the figure would tip back and forth with every pot cooked: it moves once the day is clearly passed
+    if (rows[0][0] === 'food') { const d = foodDays(s); if (d < 3 || !(d > foodDay - 0.2 && d < foodDay + 1.2)) foodDay = Math.floor(d); rows[0][2] = `${Math.min(99, foodDay)}d`; }
+    return rows;
   }
   let lastChip = '', lastStrip = '';
   function renderStock() {
@@ -1159,8 +1163,8 @@ export function mountShell(root, api) {
   const mech = mountMech(ctx);   // v0.10.1 MUI: the wires overlay
   const oreHook = oreLabels(s, viewZ);
   BUS.draw.overlay.push(oreHook);
-  const roofHook = roofMarks(s, viewZ);   // v0.12.1: what is marked to be dug open
-  BUS.draw.overlay.push(roofHook);
+  const levelHook = levelMarks(s, viewZ);   // v0.12.2: the orders between the levels, their tool open or not
+  BUS.draw.overlay.push(levelHook);
   const oreKey = !ux2On() ? null : mountOreKey(root, ctx, { busy: () => mapBusy('ore') || !guide.ended() });
   /** One card at a time over the map: card `me` waits while another is up, or something the player opened (a sheet, a panel, a tool, a picked thing). */
   const mapBusy = (me) => !!(ui.sheet || ui.tool || ui.panel || ui.sel)
@@ -1351,7 +1355,7 @@ export function mountShell(root, api) {
     tileToScreen: (x, y) => { const rc = canvas.getBoundingClientRect(), p = cam.worldToScreen((x + 0.5) * TILE, (y + 0.5) * TILE); return { x: rc.left + p.x, y: rc.top + p.y }; },
     destroy() {
       loop.stop(); if (railRO) railRO.disconnect(); clearInterval(autosave); clearTimeout(warmT); clearInterval(guideT); guide.destroy(); clearTimeout(stockT); r.dispose(); input.reset();
-      letters.destroy(); if (ov) ov.destroy(); if (explain) explain.destroy(); if (labels) labels.destroy(); if (oreKey) oreKey.destroy(); mech.destroy(); for (const hk of [oreHook, roofHook]) { const k = BUS.draw.overlay.indexOf(hk); if (k >= 0) BUS.draw.overlay.splice(k, 1); } offDowned(); offDied(); offSteam(); window.removeEventListener('ec2:settings', onSettings);
+      letters.destroy(); if (ov) ov.destroy(); if (explain) explain.destroy(); if (labels) labels.destroy(); if (oreKey) oreKey.destroy(); mech.destroy(); for (const hk of [oreHook, levelHook]) { const k = BUS.draw.overlay.indexOf(hk); if (k >= 0) BUS.draw.overlay.splice(k, 1); } offDowned(); offDied(); offSteam(); window.removeEventListener('ec2:settings', onSettings);
       amb.stop(); for (const ev of ['pointerdown', 'touchend', 'click']) window.removeEventListener(ev, unlockAudio, { capture: true }); document.removeEventListener('visibilitychange', onVis);
       if (levels) levels.destroy();
       { const k = BUS.draw.overlay.indexOf(orderHook); if (k >= 0) BUS.draw.overlay.splice(k, 1); }

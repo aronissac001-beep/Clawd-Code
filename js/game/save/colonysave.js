@@ -275,6 +275,7 @@ function build(ent, layers, runtime, fmt) {
 function finish(s) {
   const rt = s._rt; delete s._rt;
   migrateHearth(s);   // v0.6.2: an old hold's Hearth becomes an ordinary Great fire and its middle the hold centre
+  for (const z of s.zones) if (z.filter && z.filter.cats && z.filter.cats.includes('chunks')) z.filter.cats = [...new Set(z.filter.cats.map((c) => (c === 'chunks' ? 'stone' : c)))];   // v0.12.2: no goods were ever 'chunks': a dump means rough stone
   initRuntime(s);
   for (const k of Object.keys(rt)) s.rt[k] = rt[k];
   return s;

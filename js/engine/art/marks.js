@@ -4,7 +4,8 @@
 // (kindled.js plainKey), so they take the new look's colours here (LK).
 //
 //   markSprite(kind)                      a 16 x 16 px tile sprite: a thin wash of the mark's colour, corner brackets and a thick glyph
-//                                         (mine | chop | harvest | smooth | engrave | prospect | risky | forbid | cancel)
+//                                         (mine | chop | harvest | smooth | engrave | prospect | risky | forbid | cancel, and the
+//                                         orders between the levels: stairs | ramp | channel | layfloor | takeout | blast | openroof)
 //   drawDesigMark(g, kind, tx, ty, k)     the mark at tile (tx, ty) (g in world units; k is ignored: pixel marks scale with the zoom)
 //   zoneSprite(type, edges, i)            a zone tile: an even wash and a pattern of its own (goods plain, crops furrows, dump stripes)
 //                                         plus a solid border on its open edges (N 1, E 2, S 4, W 8)
@@ -41,6 +42,14 @@ const GLYPH = {
   prospect: ['..XXXX....', '.XXXXXX...', 'XX....XX..', 'XX....XX..', 'XX....XX..', '.XXXXXX...', '..XXXXXX..', '......XXX.', '.......XX.'],
   risky: ['....X....', '...XXX...', '...XXX...', '..XX.XX..', '..XX.XX..', '.XXX.XXX.', '.XXXXXXX.', 'XXXX.XXXX', 'XXXXXXXXX'],
   forbid: ['..XXXXX..', '.XXXXXXX.', 'XXX...XXX', 'XX...XXXX', 'XX..XX.XX', 'XXXXX..XX', 'XXX...XXX', '.XXXXXXX.', '..XXXXX..'],
+  // v0.12.2: the orders between the levels (ui/levelmarks.js)
+  stairs: ['XXX......', 'XXX......', 'XXX......', 'XXXXXX...', 'XXXXXX...', 'XXXXXX...', 'XXXXXXXXX', 'XXXXXXXXX', 'XXXXXXXXX'],
+  ramp: ['........XX', '.......XXX', '......XXXX', '.....XXXXX', '....XXXXXX', '...XXXXXXX', '..XXXXXXXX', '.XXXXXXXXX', 'XXXXXXXXXX'],
+  channel: ['XX......XX', 'XX..XX..XX', 'XX..XX..XX', 'XX..XX..XX', 'XXXXXXXXXX', 'XX.XXXX.XX', 'XX..XX..XX', 'XX......XX', 'XXXXXXXXXX'],
+  layfloor: ['XXXXXXXXXX', 'XXXXXXXXXX', '..........', 'XXXX.XXXXX', 'XXXX.XXXXX', '..........', 'XXXXXXX.XX', 'XXXXXXX.XX'],
+  takeout: ['XX....XX', 'XXX..XXX', '.XXXXXX.', '..XXXX..', '..XXXX..', '.XXXXXX.', 'XXX..XXX', 'XX....XX'],
+  blast: ['X...XX...X', '.X..XX..X.', '..XXXXXX..', '..XXXXXX..', 'XXXXXXXXXX', 'XXXXXXXXXX', '..XXXXXX..', '..XXXXXX..', '.X..XX..X.', 'X...XX...X'],
+  openroof: ['....XX....', '...XXXX...', '..XXXXXX..', '.XXXXXXXX.', '....XX....', '....XX....', '....XX....', 'XXX.XX.XXX', 'XXX....XXX'],
   cancel: ['XX....XX', 'XXX..XXX', '.XXXXXX.', '..XXXX..', '..XXXX..', '.XXXXXX.', 'XXX..XXX', 'XX....XX'],
 };
 function glyph(p, rows, x, y, c) { for (let j = 0; j < rows.length; j++) for (let i = 0; i < rows[j].length; i++) if (rows[j][i] === 'X') p.px(x + i, y + j, c); }

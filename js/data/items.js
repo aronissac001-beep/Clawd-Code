@@ -257,7 +257,6 @@ export const DATA = {
     { id: 'coins', name: 'Coins' },
     { id: 'goods', name: 'Trade goods' },
     { id: 'corpses', name: 'Corpses' },
-    { id: 'chunks', name: 'Chunks' },
     // ---- Stage 2 (appended leaves) ----
     { id: 'fuel', name: 'Fuel', parent: 'raw' },
     { id: 'fibre', name: 'Fibre', parent: 'raw' },
@@ -575,12 +574,12 @@ export const DATA = {
   ],
   zonePreset: [
     { id: 'all', name: 'All', cats: ['raw', 'materials', 'food', 'medicine', 'apparel', 'weapons', 'armour', 'tools', 'furniture', 'art', 'gems', 'coins', 'goods'], pri: 1,
-      text: 'All but chunks and corpses.' },
-    { id: 'raw', name: 'Raw', cats: ['raw'], pri: 1, text: 'Wood, stone, ore.' },
+      text: 'All but rough stone and corpses.' },
+    { id: 'raw', name: 'Raw', cats: ['raw'], pri: 1, text: 'Wood, ore, clay, hides.' },
     { id: 'goods', name: 'Workshop goods', cats: ['materials', 'furniture', 'tools'], pri: 1, text: 'Blocks, ingots, furniture.' },
     { id: 'store', name: 'Food store', cats: ['food'], pri: 2, text: 'Food and drink, filled first.' },
     { id: 'armoury', name: 'Armoury', cats: ['weapons', 'armour', 'apparel'], pri: 1, text: 'Weapons, armour and clothes.' },
-    { id: 'dump', name: 'Dump', cats: ['chunks', 'corpses'], pri: 0, text: 'Chunks and corpses, out of the way.' },
+    { id: 'dump', name: 'Dump', cats: ['stone', 'corpses'], pri: 0, text: 'Rough stone and corpses, out of the way.' },
     // Stage 2
     { id: 'medicine', name: 'Medicine', cats: ['medicine', 'herbs'], pri: 2, text: 'Herbs, bandages, salves.' },
     { id: 'valuables', name: 'Valuables', cats: ['gems', 'coins', 'art', 'goods'], pri: 1, text: 'Gems, coins, art, trade goods.' },

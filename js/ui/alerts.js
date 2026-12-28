@@ -42,7 +42,7 @@ function movingFluid(s, ember) {
   }
   return first < 0 ? null : { i: first, n };
 }
-import { foodDays } from '../data/advice.js';
+import { foodDaysShown as foodDays } from '../data/advice.js';
 /** A grow zone the player painted (the starter field of people/forage.js, s.colony.aid.field, does not count). */
 const ownField = (s) => { const a = s.colony && s.colony.aid, sf = a ? a.field | 0 : 0; return (s.zones || []).some((z) => z && z.type === 'grow' && z.id !== sf); };
 import { fallClockHours, FALL_HOURS, isFallen } from '../game/colony/fall.js';

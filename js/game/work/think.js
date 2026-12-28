@@ -38,6 +38,7 @@ import { escapeJob, escapeWatch, escapeCalls } from './escape.js';
 import { stepOutTile, shutMemo } from './shutin.js';
 import { wantsMemo } from './needfirst.js';
 import { supplied } from './construct.js';
+import { tidyJob } from './tidy.js';   // v0.12.2
 import { postedIn } from './windex.js';
 
 /** Counters for the bench and tests (never read by the sim). */
@@ -197,6 +198,7 @@ export function think(s, col, bo = 0) {
     const i = stepOutTile(s, col, s.bld.filter((b) => !!b && b.st !== 'done'), supplied);
     if (i >= 0 && beginJob(s, col, makeJob('stepout', -1, [T.goto(i)]), [])) return true;
   }
+  { const r = tidyJob(s, col); if (r && startMade(s, col, r, 'tidy')) return true; }   // v0.12.2: nothing better to do: rough stone to the dump
   if (backoffOn(s)) {
     const i = bo === BACKOFF.length - 1 ? idleSpot(s, col) : -1, wait = { t: 'idlewait', n: waitOf(bo), bo }, stroll = i >= 0 ? makeJob('idle', -1, [T.goto(i), wait]) : null;
     beginJob(s, col, stroll && jobAllowed(s, col, stroll) ? stroll : makeJob('idle', -1, [wait]));

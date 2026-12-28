@@ -371,7 +371,8 @@ const mergeable = (a, b) => a.k === b.k && a.m === b.m && a.q === b.q && !a.f &&
  * Storage buildings off the stockpiles compete at their own priority (nearest first).
  * @returns {{ i: number, zoneId: number, merge: number } | null} i the tile, merge a stack id or -1
  */
-export function findDest(s, col, it) {
+export function findDest(s, col, it, only = null) {
+  if (only) { for (let p = PRI.CRITICAL; p >= 0; p--) { const r = destAt(s, col, it, p, only); if (r) return r; } return null; }   // v0.12.2 (tidy.js): these zones alone, wherever it lies
   const top = bestPri(s, it), cur = curPri(s, it);
   if (top < 0 || top <= cur) return null;
   // the best priority first; when nothing there can be reached from the stack (a strongbox in a
@@ -380,10 +381,10 @@ export function findDest(s, col, it) {
   for (let p = top; p > cur && p >= 0; p--) { const r = destAt(s, col, it, p); if (r) return r; }
   return null;
 }
-function destAt(s, col, it, best) {
+function destAt(s, col, it, best, only = null) {
   const from = idx(it.x, it.y, it.z | 0), comp = compOf(s, from, 0);
   const holder = col ? col.id : -1;
-  const usable = (z) => !!z && z.pri === best && zoneAccepts(z, it);
+  const usable = (z) => !!z && z.pri === best && zoneAccepts(z, it) && (!only || only(z));
   // a tile is reachable when it, or (for a blocking rack) one of its 8 neighbours, is in our component
   const reach = (ti) => {
     if (compOf(s, ti, 0) === comp) return true;
@@ -427,7 +428,7 @@ function destAt(s, col, it, best) {
     if (!out || d < od || (d === od && r.i < out.i)) { od = d; out = r; }
   };
   // storage buildings at this priority (merge into a partial stack first, else a free slot)
-  if (s.rt.idx.stores && s.rt.idx.stores.length) {
+  if (!only && s.rt.idx.stores && s.rt.idx.stores.length) {
     for (const [b, p] of storesFor(s, it)) {
       if (p !== best) continue;
       let r = null;

@@ -48,6 +48,7 @@ const GO = {
   grow_more: { tool: { kind: 'zone', op: 'new', type: 'grow' } },
   pen_animals: { tool: { kind: 'zone', op: 'new', type: 'pen' } },
   stockpile_more: { tool: { kind: 'zone', op: 'new', type: 'stockpile', preset: 'all' } },
+  stone_clear: { tool: { kind: 'zone', op: 'new', type: 'dump', preset: 'dump' } },
   sow_grain: { tool: { kind: 'zone', op: 'new', type: 'grow', crop: 'grain' } },
 };
 /** A data `go` (G's advice: { tool: 'place', def } or { tool: 'zone' }, { panel }) as a tool spec or a target. */

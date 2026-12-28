@@ -14,7 +14,7 @@ export const DATA = {
     { id: 'stockpile', name: 'Stockpile', cat: 'storage', kind: 'zone', size: [1, 1], band: 'camp', art: 'overlay.stockpile', stage: '1a',
       text: 'Filtered storage. Pick a preset; Customise opens the full filter.' },
     { id: 'dump', name: 'Dumping zone', cat: 'storage', kind: 'zone', size: [1, 1], band: 'camp', beauty: -2, art: 'overlay.dump', stage: '2',
-      text: 'Takes chunks, rubble and corpses.' },
+      text: 'Rough stone and corpses, four piles to a tile. Idle people clear stone to it.' },
     // ---- Stage 2 ----
     { id: 'shelf', name: 'Shelf', cat: 'storage', kind: 'furniture', size: [1, 1], band: 'camp', flags: ['storage'], store: { stacks: 3 }, art: 'crate', stage: '2',
       text: 'Holds 3 stacks on one tile. Stands inside a stockpile and takes its filter.' },

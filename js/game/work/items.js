@@ -98,10 +98,13 @@ export function storeCapOf(d) {
   return Math.max(1, Math.ceil(((d && d.store && d.store.stacks) | 0 || 1) / n));
 }
 /** How many stacks tile i can hold: 1 on open ground, storeCap on a storage building, 0 elsewhere. */
+/** Piles a tile of a dump holds (v0.12.2): thrown on one heap, not stacked for use. */
+export const HEAP = 4;
+const onDump = (s, id) => { const z = zoneById(s, id); return !!z && z.type === 'dump'; };
 export function capAt(s, i) {
   if (TER_PASSABLE[s.L.terrain[i]] !== 1) return 0;
   const o = s.rt.occ[i];
-  if (o < 0 || o === removingBld) return 1;
+  if (o < 0 || o === removingBld) return s.L.zone[i] && onDump(s, s.L.zone[i]) ? HEAP : 1;
   const b = storeBldAt(s, i);
   return b ? storeCapOf(structDef(b.def)) : 0;
 }

@@ -255,7 +255,7 @@ function convertOld(s) {
     r.bank = { day: today, lore: had, done, part };
     // the owner of an old hold is told once what the lore became
     const names = (ids) => ids.map((id) => def('tech', id).name).join(', '), WD = KSRC_WORDS.old;
-    sendLetter(s, 'minor', { title: WD.title, text: [WD.lore.replace('{n}', String(had)), done.length ? WD.done.replace('{x}', names(done)) : '', part.length ? WD.part.replace('{x}', names(part)) : '', WD.now].filter(Boolean).join(' ') });
+    sendLetter(s, 'minor', { title: WD.title, text: [WD.lore.replace('{n}', String(had).replace(/\B(?=(\d{3})+$)/g, ',')), done.length ? WD.done.replace('{x}', names(done)) : '', part.length ? WD.part.replace('{x}', names(part)) : '', WD.now].filter(Boolean).join(' ') });
   }
   c.lore = 0;
   if (c.research) { c.research.cur = null; c.research.pts = 0; }

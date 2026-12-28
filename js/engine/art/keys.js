@@ -228,7 +228,8 @@ add('overlay.stockpile', { kind: 'zone', base: 'zonetint', tint: PAL.gold, label
 add('overlay.growzone', { kind: 'zone', base: 'zonetint', tint: PAL.moss3, label: 'Growing zone', stage: '1b' });
 add('overlay.dump', { kind: 'zone', base: 'zonetint', tint: PAL.orange, label: 'Dump' });
 for (const [k, c] of [['mine', PAL.flame], ['chop', PAL.bone], ['harvest', PAL.gold], ['smooth', PAL.mist], ['engrave', PAL.violet],
-  ['prospect', PAL.teal], ['risky', PAL.orange], ['forbid', PAL.danger], ['cancel', PAL.bone]]) {
+  ['prospect', PAL.teal], ['risky', PAL.orange], ['forbid', PAL.danger], ['cancel', PAL.bone],
+  ['stairs', PAL.shallow], ['ramp', PAL.shallow], ['channel', PAL.shallow], ['layfloor', PAL.shallow], ['openroof', PAL.shallow], ['takeout', PAL.orange], ['blast', PAL.danger]]) {
   add(`mark.${k}`, { kind: 'mark', base: 'desig', props: [`glyph.${k}`], tint: c, label: k[0].toUpperCase() + k.slice(1) });
 }
 add('mark.blueprint', { kind: 'mark', base: 'ghost', tint: PAL.shallow, label: 'Blueprint' });

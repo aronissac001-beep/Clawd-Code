@@ -33,7 +33,7 @@ import { chronLine } from '../game/colony/chronicle.js';
 import { progress as deedProgress } from '../game/colony/deeds.js';
 import { weatherText } from '../game/world/weather.js';
 import { outdoorTemp } from '../game/world/temperature.js';
-import { foodDays } from '../data/advice.js';   // the HUD chip's count, so the two agree
+import { foodDaysShown as foodDays } from '../data/advice.js';   // the HUD chip's count, so the two agree
 import { fuelStockDays } from '../game/world/fuel.js';
 import { officesView } from '../game/colony/offices.js';
 import { hallsView, visitorsOf } from '../game/colony/visitors.js';

@@ -378,7 +378,7 @@ function keepExtra(f) {
   if (f.fr) o.fr = f.fr;
   return o;
 }
-const ALL_KEEP = ['raw', 'materials', 'food', 'medicine', 'apparel', 'weapons', 'armour', 'tools', 'furniture', 'art', 'gems', 'coins', 'goods', 'chunks', 'corpses'];
+const ALL_KEEP = ['raw', 'materials', 'food', 'medicine', 'apparel', 'weapons', 'armour', 'tools', 'furniture', 'art', 'gems', 'coins', 'goods', 'stone', 'corpses'];
 /** Quick presets (zon2): a filter each; the zone keeps its priority. */
 export const QUICK = Object.freeze([
   { id: 'food', icon: 'food', cats: ['food'] }, { id: 'stone', icon: 'stone', cats: ['stone', 'blocks'] }, { id: 'wood', icon: 'wood', cats: ['wood'] },
