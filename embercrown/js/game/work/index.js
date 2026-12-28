@@ -65,6 +65,7 @@ import { installTradeDepot } from './tradedepot.js';
 import { installBridges } from './bridges.js';
 // ---- v0.8 ZON (allowed areas) ----
 import { installAreas } from '../world/areas.js';
+import { installRoofing } from './roofing.js';
 // ---- v0.8 LIT (wall-mounted lights) ----
 import { installLights2 } from '../colony/verbs/lightnet.js';
 // ---- v0.8 ENG (Engrave and Prospect) ----
@@ -182,6 +183,7 @@ export function installWork({ think = true, stubMove = false, checks = false, gi
   installEngrave({ giver: givers !== false });    // the engrave command and giver, room beauty, the admire tick (quiet while ENGRAVE2 is off)
   installProspect({ giver: givers !== false });   // the prospect command, giver and mark index (quiet while ENGRAVE2 is off)
   installRebuild();   // v0.9.8: quiet until the hold turns the setting on
+  installRoofing();   // v0.12.1: the roof command
   // ---- v0.8 ZON (allowed areas) ----
   installAreas();   // area2 (refuses while AREAS2 is off)
   // ---- v0.8 FSH (fishing and the early-food advisor) ----

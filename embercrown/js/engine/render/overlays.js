@@ -46,6 +46,8 @@ export const FIELD_RGBA = Object.freeze({
   // C8.7 Power (EMBERCROWN-CITY.md 8.4): each drive part by its network's load: not linked, light, near full, overloaded,
   // no drive (I's js/ui/overlays.js fills the classes from B's world/power.js)
   power: [null, [170, 165, 150, 0.5], [120, 210, 110, 0.6], [240, 200, 80, 0.62], [240, 70, 50, 0.66], [110, 120, 190, 0.6]],
+  // v0.12.1 Roofs: a built roof, rock that can be dug open, what cannot be opened, a room's tile under the open sky
+  roof: [null, [240, 190, 80, 0.44], [126, 134, 226, 0.4], [150, 66, 78, 0.4], [130, 222, 255, 0.46]],
   // v0.9.8 Ores: each known deposit (class = its L.ore id) in its own body colour (palette.js ORE_KEY), lightly, so the
   // rock art's shapes still read through; class 15 dims the plain rock
   ores: oreRgba(),

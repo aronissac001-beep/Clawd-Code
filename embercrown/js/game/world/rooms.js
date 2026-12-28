@@ -33,6 +33,7 @@ import { isOpaque, WALK_DOOR, occRebuild, walkRebuild, footprint } from './pass.
 import { structDef, hasFlag, roomRoles, roomTiers, floorDefById, materialDef } from './defs.js';
 import { stackValue, buildingValue } from '../colony/wealth.js';
 import { cityMod } from '../city/citymod.js';
+import { openList, keptOpen } from './roofs.js';
 
 export const ROOM = Object.freeze({ maxTiles: 600, roofReach: 6 });
 
@@ -179,11 +180,11 @@ let setRoofFn = null;
 /** terrain.js hands its setRoof over (avoids an import cycle). */
 export function bindRoof(fn) { setRoofFn = fn; }
 
-/** Auto-roof the open-sky tiles of built rooms (within roofReach of a support). Returns tiles roofed. */
+/** Auto-roof the open-sky tiles of built rooms (within roofReach of a support), but not those the player opened (roofs.js). Returns tiles roofed. */
 function autoRoof(s, r) {
   if (!setRoofFn) return 0;
   let n = 0;
-  const sup = s.rt.support;
+  const sup = s.rt.support, opened = openList(s) !== null;
   const skyZ = D > 1 ? (s.rt.skyZ && s.rt.skyZ.length === PLANE ? s.rt.skyZ : skyZRebuild(s)) : null;
   for (let id = 1; id < r.rooms.length; id++) {
     const rec = r.rooms[id];
@@ -191,7 +192,7 @@ function autoRoof(s, r) {
     const b0 = (rec.z | 0) * PLANE;
     for (let y = rec.y0; y <= rec.y1; y++) for (let x = rec.x0; x <= rec.x1; x++) {
       const i = b0 + y * W + x;
-      if (r.room[i] === id && s.L.roof[i] === ROOF.OPEN && sup[i] <= ROOM.roofReach && (!skyZ || (rec.z | 0) >= skyZ[y * W + x])) { setRoofFn(s, i, ROOF.BUILT); n++; }
+      if (r.room[i] === id && s.L.roof[i] === ROOF.OPEN && sup[i] <= ROOM.roofReach && (!skyZ || (rec.z | 0) >= skyZ[y * W + x]) && !(opened && keptOpen(s, i))) { setRoofFn(s, i, ROOF.BUILT); n++; }
     }
   }
   return n;

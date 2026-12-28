@@ -99,6 +99,7 @@ import { mountMech } from './mechui.js';   // v0.10.1 MUI
 import { startPipe } from './flowui.js';   // v0.10.2 FUI
 import { openInspect } from './inspect.js';   // v0.9.7 UX (UX2): tap-and-hold Inspect
 import { ux2On, mountExplain, mountLabels } from './explain.js';   // v0.9.7 UX (UX2): hints and long-press labels
+import { roofMarks } from './roofui.js';   // v0.12.1
 import { oreLabels, oreLevels, mountOreKey } from './ores.js';   // v0.9.8 ORE: map labels, the key card, the level ticks
 import { t as $t } from './strings.js';
 import { announce } from './a11y.js';
@@ -868,6 +869,7 @@ export function mountShell(root, api) {
     drawHook = (g, st, view) => { if (ui.tool && ui.tool.draw) ui.tool.draw(g, view); };
     BUS.draw.overlay.push(drawHook);
     if (levels) levels.setGhost(GHOST_KIND(spec));
+    if (ui.tool.view && ov) ov.lend(ui.tool.view);   // v0.12.1: Remove roof shows the roofs
     syncChrome();
     return ui.tool;
   }
@@ -875,6 +877,7 @@ export function mountShell(root, api) {
     const t = ui.tool;
     if (t && commit && t.done) t.done();
     ui.tool = null; ui.stroke = null; loupe.hide();
+    if (ov) ov.lend(null);
     if (drawHook) { const k = BUS.draw.overlay.indexOf(drawHook); if (k >= 0) BUS.draw.overlay.splice(k, 1); drawHook = null; }
     body.classList.remove('tooling');
     if (levels) levels.setGhost(null);   // the ghost column stays 3 s after Done (4.4)
@@ -907,7 +910,7 @@ export function mountShell(root, api) {
     }
     const chips = h('div.ec-tchips');
     for (const c of t.chips()) {
-      const b = h('button.ec-tchip' + (c.on ? '.on' : ''), { type: 'button', 'data-act': 'chip-' + c.id, 'aria-label': c.label }, c.icon ? h('span', { html: icon(c.icon) }) : null, h('span.ec-tchip-l', { text: c.label }));
+      const b = h('button.ec-tchip' + (c.on ? '.on' : ''), { type: 'button', 'data-act': 'chip-' + c.id, 'aria-label': c.aria || c.label }, c.icon ? h('span', { html: icon(c.icon) }) : null, h('span.ec-tchip-l', { text: c.label }));
       onTap(b, () => { c.act(); showHint(); loop.poke(); });
       chips.append(b);
     }
@@ -1077,6 +1080,7 @@ export function mountShell(root, api) {
   const ctx = {
     s, r, cam, ui,
     send, toast: (t, tone) => toast.show(t, tone),
+    refreshView: () => { if (ov) ov.refresh(); },   // v0.12.1: the map view on show reads the map again
     openSheet, closeSheet, refreshSheet: () => renderSheet(true), back, sheetTab: () => sheets.tab(), sheets,
     openPanel, closePanel, reopenPanel: () => { if (ui.panel) { renderPanel(); syncChrome(); } },
     startTool, endTool, refreshBar: () => renderBar(), hint: () => showHint(), redraw: () => loop.poke(),
@@ -1155,6 +1159,8 @@ export function mountShell(root, api) {
   const mech = mountMech(ctx);   // v0.10.1 MUI: the wires overlay
   const oreHook = oreLabels(s, viewZ);
   BUS.draw.overlay.push(oreHook);
+  const roofHook = roofMarks(s, viewZ);   // v0.12.1: what is marked to be dug open
+  BUS.draw.overlay.push(roofHook);
   const oreKey = !ux2On() ? null : mountOreKey(root, ctx, { busy: () => mapBusy('ore') || !guide.ended() });
   /** One card at a time over the map: card `me` waits while another is up, or something the player opened (a sheet, a panel, a tool, a picked thing). */
   const mapBusy = (me) => !!(ui.sheet || ui.tool || ui.panel || ui.sel)
@@ -1345,7 +1351,7 @@ export function mountShell(root, api) {
     tileToScreen: (x, y) => { const rc = canvas.getBoundingClientRect(), p = cam.worldToScreen((x + 0.5) * TILE, (y + 0.5) * TILE); return { x: rc.left + p.x, y: rc.top + p.y }; },
     destroy() {
       loop.stop(); if (railRO) railRO.disconnect(); clearInterval(autosave); clearTimeout(warmT); clearInterval(guideT); guide.destroy(); clearTimeout(stockT); r.dispose(); input.reset();
-      letters.destroy(); if (ov) ov.destroy(); if (explain) explain.destroy(); if (labels) labels.destroy(); if (oreKey) oreKey.destroy(); mech.destroy(); { const k = BUS.draw.overlay.indexOf(oreHook); if (k >= 0) BUS.draw.overlay.splice(k, 1); } offDowned(); offDied(); offSteam(); window.removeEventListener('ec2:settings', onSettings);
+      letters.destroy(); if (ov) ov.destroy(); if (explain) explain.destroy(); if (labels) labels.destroy(); if (oreKey) oreKey.destroy(); mech.destroy(); for (const hk of [oreHook, roofHook]) { const k = BUS.draw.overlay.indexOf(hk); if (k >= 0) BUS.draw.overlay.splice(k, 1); } offDowned(); offDied(); offSteam(); window.removeEventListener('ec2:settings', onSettings);
       amb.stop(); for (const ev of ['pointerdown', 'touchend', 'click']) window.removeEventListener(ev, unlockAudio, { capture: true }); document.removeEventListener('visibilitychange', onVis);
       if (levels) levels.destroy();
       { const k = BUS.draw.overlay.indexOf(orderHook); if (k >= 0) BUS.draw.overlay.splice(k, 1); }

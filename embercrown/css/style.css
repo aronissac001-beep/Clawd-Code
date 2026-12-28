@@ -2827,3 +2827,10 @@ body.tooling:not(.land):is(.has-lvrow, :has(.ec-lv-ghost:not([hidden]))) .ec-pau
 :root[data-era] :is(button[data-act="map"], .ec-ov-btn, .ec-alert) { border-radius: 14px; }
 :root[data-era] :is(.ec-lv-btn, .ec-rail-more) { border-radius: 50%; }
 :root[data-era] :is(.ec-lv-chip, .ec-paused-tag.ec-paused-tag) { border-radius: 26px; }
+
+/* v0.12.1: a tool that brings a map view with it (Remove roof) keeps the view's colours and words over its bar */
+body.tooling .ec-ov-legend.tool:not([hidden]) { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 12px; padding: 6px 10px; pointer-events: none; }
+body.tooling:has(.ec-ov-legend.tool:not([hidden])) .ec-paused-tag { display: none; }   /* the colours stand there; the pause button shows it */
+body:not(.land).tooling .ec-ov-legend.tool { justify-content: flex-start; }   /* two by two, clear of the level buttons */
+body:not(.land).tooling .ec-ov-legend.tool .ec-ov-sw { flex: 0 0 calc(50% - 6px); }
+.ec-roof-acts { display: grid; gap: 8px; margin: 4px 0 8px; }

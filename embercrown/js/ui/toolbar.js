@@ -47,6 +47,7 @@ import { eng2Tool } from './engraveui.js';   // v0.8 ENG
 import { areaTool } from '../game/tools/areatool.js';   // v0.8 ZON
 import { fish2Tool } from './fishui.js';   // v0.8 FSH
 import { presetIcon } from './zonesui.js';
+import { roofTool } from './roofui.js';   // v0.12.1: Mark > Remove roof
 import { drainTool } from './w10ui.js';   // v0.9.7 W10-SHIP: Orders > Drain
 /** v0.9.8 ORE: the Mine tool's Ore only chip (UI memory for the session). */
 let oreOnly = false;
@@ -87,7 +88,7 @@ const rememberDoor = (kind, side) => { DOOR_MEM[kind] = side; try { localStorage
 /** The door-side chips: Auto, then the four sides with compass arrows. */
 // t-keys: toolbar.over toolbar.over.* toolbar.doorAriaN toolbar.doorAriaE toolbar.doorAriaS toolbar.doorAriaW
 const DOOR_SIDES = [['auto', null], ['N', 'wind.0'], ['E', 'wind.2'], ['S', 'wind.4'], ['W', 'wind.6']];
-const VERT_CANCEL = ['stairs', 'ramp', 'channel', 'removestairs', 'blast'];
+const VERT_CANCEL = ['stairs', 'ramp', 'channel', 'removestairs', 'blast', 'openroof'];
 export const presetName = (id) => { const p = def('zonePreset', id); return p ? p.name : $t('toolbar.all'); };
 
 /**
@@ -377,6 +378,9 @@ export function createTool(spec, ctx) {
 
   // ---- v0.9.7 W10-SHIP: Orders > Drain, drag over flooded tiles for the bucket line (js/ui/w10ui.js) ----
   if (t.kind === 'drain2') return drainTool(t, s, ctx, { deep, zv, sendOk });
+
+  // ---- v0.12.1: Mark > Remove roof, drag over rooms (js/ui/roofui.js) ----
+  if (t.kind === 'roof') return roofTool(t, s, ctx, { deep, zv, sendOk });
 
   // ---- v0.8 FSH: Zones > Fishing spot, drag over water (js/ui/fishui.js) ----
   if (t.kind === 'fish2') return fish2Tool(t, s, ctx, { deep, zv, sendOk });

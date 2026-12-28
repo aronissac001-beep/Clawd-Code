@@ -38,14 +38,20 @@
 // passes the same support rule as a Mine job (mineAllowed), in ascending voxel order, so a block under an unsupported
 // roof leaves its holding voxels standing. Deposits yield as mining does; plain rock shatters to nothing (no rng draw,
 // H29). Each blast tells the deep (know.js noteBlast, installed by setBlastNote: blasting x LOCAL.blastPer (20) in the 1.2 sum).
+//
+// Open roof (v0.12.1; the `roof` command, roofing.js): the mark sits on the floor of a room under rock. A miner stands on it or
+// beside it and digs the rock over it away, up to the open sky (roofs.js roofLayers; at the pace of a channel, every
+// layer), each voxel under the support rule of a Mine job. The tile is then kept open. Nobody is dropped: while someone
+// stands on the hilltop over it the job waits.
 
 import { W, H, PLANE, N, CLUSTERS, clusterOf, idx, tx, ty, tz, inB, ctrW, DX4, DY4, TER, TER_MINEABLE, TER_UP, TER_DOWN } from '../core/grid.js';
 import { TICKS_PER_MIN } from '../core/time.js';
 import {
   digStair, digRamp, channel, buildFloor, setTerrain, mineTile, canStair, canRamp, canChannel, removeStair, removeTarget, removeResult,
-  passable, compOf, regionDist,
+  passable, compOf, regionDist, openRoof,
 } from '../world/terrain.js';
 import { mineAllowed } from '../world/support.js';
+import { roofLayers, keepOpen } from '../world/roofs.js';
 import { T, END, makeJob, registerEffect, registerIdxPart, keyTile, keyId, keyItem } from './jobs.js';
 import { carried, freeCount } from './items.js';
 import { collect, standSpot, openTarget, sortedInsert, sortedRemove, reachableFrom, distTo } from './windex.js';
@@ -55,9 +61,9 @@ import { all as allDefs } from '../colony/defs.js';
 import { CHEM } from '../../data/alchemy.js';   // v0.11 CHEM
 
 /** Vertical designation kinds (the u8 in the saved list) and their command names. */
-export const VD = Object.freeze({ STAIR: 1, RAMP: 2, CHANNEL: 3, FLOOR: 4, BSTAIR: 5, REMOVE: 6, BLAST: 7 });
-export const VD_NAMES = Object.freeze({ stairs: VD.STAIR, ramp: VD.RAMP, channel: VD.CHANNEL, floor: VD.FLOOR, bstairs: VD.BSTAIR, removestairs: VD.REMOVE, blast: VD.BLAST });
-const DUG = new Set([VD.STAIR, VD.RAMP, VD.CHANNEL, VD.REMOVE, VD.BLAST]);
+export const VD = Object.freeze({ STAIR: 1, RAMP: 2, CHANNEL: 3, FLOOR: 4, BSTAIR: 5, REMOVE: 6, BLAST: 7, OPENROOF: 8 });
+export const VD_NAMES = Object.freeze({ stairs: VD.STAIR, ramp: VD.RAMP, channel: VD.CHANNEL, floor: VD.FLOOR, bstairs: VD.BSTAIR, removestairs: VD.REMOVE, blast: VD.BLAST, openroof: VD.OPENROOF });
+const DUG = new Set([VD.STAIR, VD.RAMP, VD.CHANNEL, VD.REMOVE, VD.BLAST, VD.OPENROOF]);
 /** Blast (C8.4): the tech, the item a blast spends, the minutes to set a charge. */
 export const BLAST = Object.freeze({ tech: 'blasting', item: 'blastcharge', min: 20 });
 /** The tech's research bit is set (colony/research.js hasTech's first test; read here, as research.js imports the work
@@ -68,7 +74,7 @@ function blastKnown(s) {
   return k >= 0 && !!b && k >> 3 < b.length && ((b[k >> 3] >> (k & 7)) & 1) === 1;
 }
 /** Work multipliers on the stone work of the voxel (2.3 table), percent (Remove: on the stone work of its material). */
-export const VD_WORK_PCT = Object.freeze({ [VD.STAIR]: 120, [VD.RAMP]: 120, [VD.CHANNEL]: 80, [VD.REMOVE]: 60 });
+export const VD_WORK_PCT = Object.freeze({ [VD.STAIR]: 120, [VD.RAMP]: 120, [VD.CHANNEL]: 80, [VD.REMOVE]: 60, [VD.OPENROOF]: 80 });
 /** Work of carving into an open floor (no rock to cut) and of a built floor or stair, game minutes. */
 export const VD_FLOOR_MIN = 6, VD_BUILD_MIN = 15;
 
@@ -159,6 +165,7 @@ export function vdigFits(s, i, kind) {
     case VD.BSTAIR: return t === TER.AIR || (canStair(s, i) && !TER_MINEABLE[t]);
     case VD.REMOVE: return removeTarget(s, i) === i;
     case VD.BLAST: return blastCells(s, i).some((j) => blastRock(s, j));
+    case VD.OPENROOF: return roofLayers(s, i) !== null;
     default: return false;
   }
 }
@@ -256,6 +263,11 @@ export function vdigTicks(s, i, kind) {
   if (kind === VD.FLOOR || kind === VD.BSTAIR) return VD_BUILD_MIN * TICKS_PER_MIN;
   if (kind === VD.BLAST) return BLAST.min * TICKS_PER_MIN;
   if (kind === VD.REMOVE) return Math.max(1, Math.floor(((mineTicksFn ? mineTicksFn(s, i) : VD_FLOOR_MIN * TICKS_PER_MIN) * VD_WORK_PCT[kind]) / 100));
+  if (kind === VD.OPENROOF) {
+    let sum = 0;
+    for (const j of roofLayers(s, i) || []) sum += TER_MINEABLE[s.L.terrain[j]] && mineTicksFn ? mineTicksFn(s, j) : VD_FLOOR_MIN * TICKS_PER_MIN;
+    return Math.max(1, Math.floor((sum * VD_WORK_PCT[kind]) / 100));
+  }
   let j = i;
   if (kind === VD.CHANNEL && i >= PLANE && TER_MINEABLE[s.L.terrain[i - PLANE]]) j = i - PLANE;   // the rock below is cut into a ramp
   const base = TER_MINEABLE[s.L.terrain[j]] && mineTicksFn ? mineTicksFn(s, j) : VD_FLOOR_MIN * TICKS_PER_MIN;
@@ -315,6 +327,12 @@ function removeTargetFor(s, col, i) {
   return { key: keyTile(i), i, kind: VD.REMOVE, stand: st.i, d: st.d };
 }
 
+/** Someone (a person, an animal, a foe) is on voxel v. */
+function someoneOn(s, v) {
+  for (const list of [s.col, s.anim, s.foes]) if (list) for (const c of list) if (c && !(c.hp && c.hp.dead) && colTile(c) === v) return true;
+  return false;
+}
+
 /** The blaster's spot: a walkable voxel on the ring two steps out from the block's middle (never inside it), nearest. */
 function blastStand(s, col, i) {
   const from = colTile(col), comp = compOf(s, from, 0);
@@ -366,8 +384,9 @@ function target(s, col, i, dug) {
   }
   if (kind === VD.CHANNEL && i + PLANE < N && vdigAt(s, i + PLANE) === VD.CHANNEL) return null;   // top first
   if (!openTarget(s, col, keyTile(i))) return null;
-  const st = standSpot(s, col, [i], { mode: standMode(kind) });
-  if (st.i < 0 || st.i === i) return null;
+  const from = kind === VD.OPENROOF;   // from the room itself: on the tile, else beside it
+  const st = standSpot(s, col, [i], from ? { onTarget: true } : { mode: standMode(kind) });
+  if (st.i < 0 || (st.i === i && !from)) return null;
   return { key: keyTile(i), i, kind, stand: st.i, d: st.d };
 }
 /** Dropped designations that can never be done (the voxel changed under them). */
@@ -376,7 +395,7 @@ function stale(s, i) {
   if (!kind || vdigFits(s, i, kind)) return false;
   if (kind === VD.CHANNEL && TER_MINEABLE[s.L.terrain[i]]) return false;
   if ((kind === VD.STAIR || kind === VD.BSTAIR) && isStairTer(s.L.terrain[i])) return true;
-  if (kind === VD.REMOVE) return true;
+  if (kind === VD.REMOVE || kind === VD.OPENROOF) return true;
   return kind !== VD.CHANNEL || s.L.terrain[i] === TER.AIR || s.L.terrain[i] === TER.RAMP_TOP;
 }
 
@@ -399,6 +418,7 @@ export const VDIG_GIVER = Object.freeze({
       return capUnits(col, it.k) >= 1;
     }
     if (r.kind === VD.REMOVE) return lostOf(removeResult(s, t.i)).every((v) => mineAllowed(s, v));   // no cave-in (safe mining rule)
+    if (r.kind === VD.OPENROOF) return roofLayers(s, t.i).every((v) => mineAllowed(s, v) && !someoneOn(s, v));
     return !TER_MINEABLE[s.L.terrain[r.kind === VD.CHANNEL && TER_MINEABLE[s.L.terrain[t.i - PLANE]] ? t.i - PLANE : t.i]] || mineAllowed(s, t.i);
   },
   make(s, col, t) {
@@ -475,6 +495,14 @@ registerEffect('vdig', (s, col, job) => {
     if (occ.some((e) => e[1] < 0)) return END.TARGET_GONE;              // someone cannot step off: try again later
     for (const [c, j] of occ) { c.x = ctrW(tx(j)); c.y = ctrW(ty(j)); c.path = null; }   // they step off first
     r = removeStair(s, i);
+  }
+  else if (kind === VD.OPENROOF) {
+    const up = roofLayers(s, i);
+    if (up.some((v) => !mineAllowed(s, v) || someoneOn(s, v))) return END.TARGET_GONE;   // the rock holds something up by now, or someone walks there: later
+    setVdig(s, i, 0);
+    for (const [v, got] of openRoof(s, i, col.id)) if (!got.rubble && yieldFn) yieldFn(s, col, got, v);
+    if (s.rt.room[i]) keepOpen(s, i);
+    return undefined;
   }
   if (!r) return undefined;
   setVdig(s, i, 0);

@@ -107,7 +107,7 @@ const pipePath = (v) => (Array.isArray(v) && v.length > 0 && v.length <= 200 && 
 const exactlyOne = (a, b) => (c) => ((c[a] !== undefined) !== (c[b] !== undefined) ? null : `needs ${a} or ${b}`);
 
 /** The vertical designation kinds (EMBERCROWN-FORTRESS.md 2.3, 4.4; E's vdig.js applies them): only on a map with levels. */
-export const VERT_DESIG_NAMES = Object.freeze(['stairs', 'ramp', 'channel', 'floor', 'bstairs', 'removestairs', 'blast']);
+export const VERT_DESIG_NAMES = Object.freeze(['stairs', 'ramp', 'channel', 'floor', 'bstairs', 'removestairs', 'blast', 'openroof']);
 export const DESIG_NAMES = Object.freeze([...Object.keys(DESIG_KINDS), ...VERT_DESIG_NAMES]);
 export const CANCEL_KINDS = Object.freeze([...DESIG_NAMES, 'bp', 'zone', 'bill']);
 export const ZONE_TYPES = Object.freeze(['stockpile', 'grow', 'pen', 'burial', 'home', 'area', 'dump']);
@@ -298,6 +298,10 @@ export const COMMANDS = Object.freeze({
   bridgePlan: { fields: { x0: int(0, 65535), y0: int(0, 65535), x1: int(0, 65535), y1: int(0, 65535), z: level, mat: oneOf(['wood', 'stone', 'metal']) },
     rule: (c) => (tileXY(c.x0, c.y0) && tileXY(c.x1, c.y1) ? null : 'off the map') },
   bridgeTake: { fields: { id: opt(int(1, 0x7fffffff)), bId: opt(nonNegId) }, rule: (c) => (c.id === undefined && c.bId === undefined ? 'needs a bridge or a deck' : null) },
+  // ---- v0.12.1 (roofs) ----
+  // Take the roof off an area (on: false: a built roof at once, rock by a miner from below) or put it back (on: true).
+  // tiles: these voxels instead of an area (a whole room, undo). Applier in work/roofing.js.
+  roof: { fields: { on: bool, rect: opt(rect), tiles: opt(ids) }, rule: exactlyOne('rect', 'tiles') },
   // ---- v0.8 ZON (allowed areas) ----
   // Allowed areas (AREAS2): new / rename / delete / clear an area, paint (on) or erase a rectangle of it on rect.z, assign
   // colonists (colIds), a tame animal or a pen group to area id (0 Anywhere), Everyone inside on / off. Applier in
