@@ -1,4 +1,5 @@
 // Everything on screen during a shift apart from the station itself.
+import { replies } from './replies.ts';
 import topicList from '../content/ours/topics.json' with { type: 'json' };
 import { needle, raidPanel } from './raid.ts';
 import { SIDES } from './round.ts';
@@ -376,7 +377,7 @@ export class Hud {
 
   // ---- talking ---------------------------------------------------------------------------
   chat(m: any, live = true) {
-    this.lines.push(m); if (this.lines.length > 120) this.lines.shift();
+    m.at = performance.now(); this.lines.push(m); if (this.lines.length > 120) this.lines.shift();
     // Voices too far off to make out stay in the log, not across the view.
     if (m.ch === 'announce' && live) this.shift.announce(m);
     const text = String(m.x ?? ''), lost = (text.match(/~/g)?.length ?? 0) > text.replace(/\s/g, '').length * 0.35;
@@ -385,7 +386,7 @@ export class Hud {
       setTimeout(() => { el.classList.add('old'); setTimeout(() => el.remove(), 700); }, 9000);
       if (this.sheet !== 'chat' && m.id !== this.st.me && m.ch !== 'system') { this.unread++; $('#b-chat').dataset.n = String(Math.min(99, this.unread)); }
     }
-    if (this.sheet === 'chat') { const l = $('#log'); if (l) { const end = l.scrollHeight - l.scrollTop - l.clientHeight < 60; l.append(this.chatLine(m)); if (end) l.scrollTop = l.scrollHeight; } }
+    if (this.sheet === 'chat') { const l = $('#log'); if (l) { const end = l.scrollHeight - l.scrollTop - l.clientHeight < 60; l.append(this.chatLine(m)); if (end) l.scrollTop = l.scrollHeight; } this.answers(); }
   }
   private chatLine(m: any) {
     const c = chColor(m.ch);
@@ -399,6 +400,12 @@ export class Hud {
   private partner = ''; private subjects: string[] = [];
   private talkTo(name: string) { const l = TOPICS.map((t) => t.name), i = Math.floor(Math.random() * l.length); this.partner = name; this.subjects = [0, 7, 13].map((d) => l[(i + d) % l.length]); this.channel = 'local'; if (this.sheet === 'chat') this.drawChat(true); else this.open('chat'); }
   private draft = '';
+  /** Replies to what was just said, ahead of the usual phrases. Left alone while they have not changed, so nothing moves under a thumb. */
+  private answers() {
+    const row = $('#sheet .quick'); if (!row) return; const name = (this.st.things.get(this.st.me)?.extra as { n?: string })?.n ?? '', l = replies(this.lines, { id: this.st.me, name }, areaAt(this.st.x, this.st.y)?.name ?? 'here', performance.now()).filter((r) => r.ch === 'local' || this.inv.ch.includes(r.ch));
+    const old = [...row.querySelectorAll('.reply')]; if (old.length === l.length && l.every((r, i) => old[i].textContent === r.text)) return; old.forEach((e) => e.remove());
+    row.prepend(...l.map((r) => h('button', { class: 'reply', onclick: () => { this.send({ t: 'say', ch: r.ch, text: r.text }); buzz(8); } }, r.text))); if (l.length) row.scrollLeft = 0;
+  }
   private drawChat(full: boolean) {
     const chans = ['local', 'whisper', ...this.inv.ch, 'emote']; if (!chans.includes(this.channel)) this.channel = 'local';
     const chips = h('div', { class: 'chips', role: 'tablist' }, chans.map((c) => h('button', { class: c === this.channel ? 'on' : '', style: { '--c': chColor(c) } as any, role: 'tab', 'aria-selected': c === this.channel, onclick: () => { this.channel = c; this.drawChat(false); $('#say').focus(); } }, channelName(c))));
@@ -409,11 +416,12 @@ export class Hud {
     const go = () => { const text = input.value.trim(); if (!text) return; this.send({ t: 'say', ch: this.channel, text }); input.value = this.draft = ''; buzz(8); };
     const area = areaAt(this.st.x, this.st.y)?.name ?? 'the station', near = this.nearest() || 'someone';
     const to = this.partner.split(' ')[0], asks = to ? ['Hello', 'Tell me about yourself', 'What are you doing?', ...this.subjects.map((s) => `What do you think about ${s}?`), 'What are you afraid of?', 'What do you want?', 'Who are your friends?', 'Who do you not like?', 'Do you remember me?', 'How are you?', 'Follow me', 'Thanks'] : [];
-    const phrases = to ? asks : ['Hello!', 'Thanks!', 'Yes', 'No', `Follow me, ${near}`, `I am in ${area}`, `Help, ${area}!`, ...(this.mine.foe ? [`${this.mine.foe} attacked me!`] : []), 'Where are you?', 'Open the door please', `Has anyone seen ${near}?`];
+    const phrases = to ? asks : ['Hello!', 'Thanks!', 'Yes', 'No', `Follow me, ${near}`, `I am in ${area}`, `Help, ${area}!`, ...(this.mine.foe ? [`${this.mine.foe} attacked me!`] : []), 'Where are you?', 'Open the door please', `Has anyone seen ${near}?`, 'I am fed up with this. Is anybody in charge?'];
+   
     this.frame(to ? `Talk to ${this.partner}` : 'Talk', h('div', { id: 'log' }, this.lines.slice(-60).map((m) => this.chatLine(m))),
       h('div', { class: 'chips quick' }, phrases.map((p) => h('button', { onclick: () => { if (to && /^(local|whisper|emote)$/.test(this.channel) && !this.inEarshot(this.partner)) this.toast(`${to} has walked off. They may not hear you.`); this.send({ t: 'say', ch: this.channel === 'emote' ? 'local' : this.channel, text: to ? `${to}, ${p[0].toLowerCase()}${p.slice(1)}` : p }); buzz(8); } }, p))), chips,
       h('form', { onsubmit: (e: Event) => { e.preventDefault(); go(); } }, input, h('button', { class: 'round', 'aria-label': 'Send' }, glyph('send'))));
-    const l = $('#log'); l.scrollTop = l.scrollHeight;
+    this.answers(); const l = $('#log'); l.scrollTop = l.scrollHeight;
     if (matchMedia('(pointer:fine)').matches) input.focus();
   }
 

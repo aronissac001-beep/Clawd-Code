@@ -28,7 +28,7 @@ canvas.ico{image-rendering:pixelated;width:32px;height:32px;display:block}
 .chips{display:flex;gap:6px;overflow-x:auto;touch-action:pan-x;scrollbar-width:none;padding:2px 0;flex:none}.chips::-webkit-scrollbar{display:none}
 .chips button{flex:none;min-height:44px;padding:0 14px;border-radius:7px;background:var(--steel);font-weight:600;color:var(--c,var(--paper))}
 .chips button.on{background:var(--c,var(--paper));color:var(--ink)}
-.quick button{font-weight:400;font-size:.92em}
+.quick button{font-weight:400;font-size:.92em}.quick .reply{box-shadow:inset 0 0 0 1.5px #e8b04a;color:#ffe3ad}
 
 /* ---- in a shift ---- */
 #hud{position:fixed;inset:0;pointer-events:none}

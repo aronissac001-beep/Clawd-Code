@@ -9,6 +9,7 @@ import type { Trait } from '../sim/mind/nature.ts';
 import { planOf } from '../sim/mind/plan.ts';
 import { Voice, understand } from '../sim/mind/speech.ts';
 import { COVET, tideTalk } from '../sim/mind/tide.ts';
+import { replies } from '../client/replies.ts';
 import type { Body, Feel, SeenPerson } from '../sim/mind/types.ts';
 
 const CREW = ['Ada Quill', 'Bo Reed', 'Mara Voss', 'Ursula Ibarra'], hear = (s: string) => understand(s, 'Bo Reed', 'Ursula Ibarra', CREW);
@@ -52,6 +53,7 @@ describe('fed up', () => {
   const dark = (m: Mind) => { const f = m.mem.note('dark', { what: 'dark', area: 'bar', src: 'saw' }); f.first = 100; return m; };
   test('people back a complaint they share more than one they do not', () => { const n = (own: boolean) => { let k = 0; for (let i = 0; i < 40; i++) { const m = someone('Chef', { loyalty: 60 }); if (own) dark(m); m.r = new (m.r.constructor as any)(i + 1); m.mem.note('gripe', { who: 'Mara Voss', what: 'dark', src: 'heard', by: 'Mara Voss' }); m.now += 4; m.mem.now += 4; tideTalk(m); k += +(said(m) === 'backed'); } return k; }; expect(n(true)).toBeGreaterThan(n(false) + 8); });
   test('two voices are enough to act on', () => { const m = dark(someone('Chef')); m.tide.cause = { k: 'dark', area: 'bar', t: 490, backers: new Set(), stage: 0 }; say(m, 'Mara Voss', 'Test is right, you know', 'Common'); say(m, 'Bo Reed', 'what Test said', 'Common'); expect(m.tide.cause!.backers.size).toBe(2); m.tide.cause!.t = 480; expect(goal(m, 'protest')?.id).toBe('protest'); });
+  test('a head of staff answers to their title', () => { const m = someone('Captain'); say(m, 'Mara Voss', 'Captain, we want the power back, or we stop work', 'Common'); expect(said(m)).toMatch(/^demand\./); const n = someone('ChiefEngineer'); say(n, 'Mara Voss', 'Captain, we want the power back, or we stop work', 'Common'); expect(said(n)).toBe(''); });
   test('one voice is not a movement', () => { const m = dark(someone('Chef')); m.tide.cause = { k: 'dark', area: 'bar', t: 480, backers: new Set(['Bo Reed']), stage: 0 }; expect(goal(m, 'protest')).toBeUndefined(); });
   test('a head of staff answers a demand, and numbers count', () => { const yes = (n: number) => { let k = 0; for (let i = 0; i < 60; i++) { const m = someone('ChiefEngineer', { temper: 75, sociability: 30 }); m.r = new (m.r.constructor as any)(i * 7 + 1); say(m, 'Mara Voss', `Test, there are ${n} of us here. we want the power back, or we stop work`, 'Common'); k += +(said(m) === 'demand.yes'); } return k; }; expect(yes(6)).toBeGreaterThan(yes(1) + 10); });
   test('on strike the everyday work stops, and the wounded are still seen to', () => { const m = someone('Chef'); m.tide.strike = m.now + 100; const l = goals(m); expect(l.some((g) => g.id === 'post')).toBe(false); expect(l.some((g) => g.id === 'picket')).toBe(true); });
@@ -71,4 +73,15 @@ describe('having it out', () => {
 describe('a quiz', () => {
   test('whoever says it first has the point, bot or not', () => { const m = someone('Bartender'); m.tide.quiz = { re: /\bointment\b/, by: '' }; say(m, 'Bo Reed', 'is it bandages'); expect(m.tide.quiz!.by).toBe(''); say(m, 'Mara Voss', 'ointment!'); say(m, 'Bo Reed', 'ointment'); expect(m.tide.quiz!.by).toBe('Mara Voss'); });
   test('an answer is not taken for an emergency', () => { const m = someone('Chef'); say(m, 'Bo Reed', 'question 1. what does a red firelock mean'); say(m, 'Mara Voss', 'no air in the Bar'); expect(m.mem.of('noair').length).toBe(0); m.now += 60; m.mem.now += 60; say(m, 'Mara Voss', 'no air in the Bar'); expect(m.mem.of('noair').length).toBe(1); });
+});
+
+describe('answering with one tap', () => {
+  const ask = (x: string, n = 'Mara Voss', id = 5) => replies([{ n, x, ch: 'Common', id, at: 0 }], { id: 1, name: 'Bo Reed' }, 'Kitchen', 5000).map((r) => r.text);
+  test('what a tap says is understood', () => {
+    const want: [string, string[]][] = [['i am fed up. a whole station and not one sandwich', ['backed']], ['tools down, everybody. we are on strike', ['strike', '']]]; for (const [x, acts] of want) { const l = ask(x); expect(l.length).toBeGreaterThan(0); for (const [i, a] of acts.entries()) if (a) expect(understand(l[i], 'Mara Voss', 'Bo Reed', [...CREW]).act, l[i]).toBe(a); }
+    expect(ask('Bo, did you take the welder from Kitchen?')).toHaveLength(2); expect(ask('Ada, did you take the welder from Kitchen?')).toHaveLength(0);
+    const own = (x: string) => ask(x, 'Bo Reed', 1); expect(hear(own('I am fed up with this. Is anybody in charge?')[0]).act).toBe('protest'); expect(hear(own('Enough is enough. Everybody who is fed up, Kitchen, now')[0]).act).toBe('demand'); expect(hear(own('we are on strike')[0]).act).toBe('strikeend');
+  });
+  test('a refusal and an admission are told apart', () => { for (const [i, act] of [[0, 'no'], [1, 'yes']] as const) { const m = someone('StationEngineer'); m.tide.query = { who: 'Bo Reed', k: 'confront', t: 500, said: '' }; say(m, 'Bo Reed', replies([{ n: 'Test Person', x: 'Bo, have you got our welder?', ch: 'local', id: 5, at: 0 }], { id: 1, name: 'Bo Reed' }, 'Kitchen', 5000)[i].text); expect(m.tide.query!.said).toBe(act); } });
+  test('old news needs no answer', () => { expect(replies([{ n: 'Mara Voss', x: 'i am fed up', ch: 'Common', id: 5, at: 0 }], { id: 1, name: 'Bo Reed' }, 'Kitchen', 60_000)).toEqual([]); });
 });

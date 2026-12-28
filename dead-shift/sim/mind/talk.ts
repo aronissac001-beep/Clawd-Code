@@ -25,7 +25,7 @@ const known = (n: string) => !!n && n !== 'Unknown' && n !== 'Someone';
 export function listen(m: Mind, h: Heard) {
   if (h.from === m.body.id) return; const radio = h.ch !== 'local' && h.ch !== 'whisper', who = known(h.name) ? h.name : '';
   if (m.nature.has('deaf') && !radio && !h.near && m.dice(0.5)) return;
-  const u = understand(h.text, m.body.name, who || 'someone', m.crew.map((c) => c.n)); if (justAnAnswer(m, h)) { quizzed(m, h, who); return; } if (isNews(u.act)) learn(m, u, h, who, radio); answered(m, h, who); quizzed(m, h, who); learnTide(m, u, who, radio);
+  const u = understand(h.text, m.body.name, who || 'someone', m.crew.map((c) => c.n)); if (u.act === 'demand' && new RegExp(`\\b${m.body.job.replace(/([a-z])([A-Z])/g, '$1 $2')}\\b`, 'i').test(h.text)) u.named = true; if (justAnAnswer(m, h)) { quizzed(m, h, who); return; } if (isNews(u.act)) learn(m, u, h, who, radio); answered(m, h, who); quizzed(m, h, who); learnTide(m, u, who, radio);
   if (h.text.split(' ').length > 2 && !radio) m.lonely = Math.max(0, m.lonely - 4);
   const o = who ? m.mem.of_(who) : null; if (o && u.named) o.asked = m.now;
   if (m.body.kind && machineHears(m, h, u, who)) return;

@@ -64,6 +64,7 @@
   "text": [
    "Local speech carries about ten steps, less through a shut door. A whisper only reaches the person beside you.",
    "Hold a finger on somebody and choose Talk for things to ask them.",
+   "The gold buttons in the Talk panel answer what you just heard: agree with a complaint, own up, or join a strike.",
    "Your headset adds a radio channel for everyone and usually one for your department. The radio needs the telecoms servers to be running, so be nice to them.",
    "People see the name on your face. If your face is covered they see the name on your ID. The radio only ever knows the ID."
   ]
@@ -511,7 +512,10 @@
    "Say a name to get someone's attention: \"Mara, where is the bar?\" Ask who, where or when. Ask for a drink, a hand, or a lift to medbay.",
    "Each of them has a character, opinions, something they want and something they are afraid of. Agree with them, patch them up or insult them, and they will bring it up later.",
    "They follow sensible orders from their boss and small favours from people they like. They will not hand you their ID or jump out of an airlock.",
-   "Report trouble on the radio with the place: \"breach in the kitchen\". Somebody whose job it is should come."
+   "Report trouble on the radio with the place: \"breach in the kitchen\". Somebody whose job it is should come.",
+   "Things go missing. Whoever they belong to asks the last stranger they saw in the room, who may or may not have done it. Give it back and they will drop it. Security take small things off people once with a warning, and the second time it is a cell.",
+   "People complain when something really is wrong. If two others agree, they call a meeting and make demands of a head of staff, and a refusal can end in a strike. You can start one, join one or end one.",
+   "Now and then somebody runs a quiz at the bar. The first right answer spoken aloud has the point, whoever says it."
   ]
  },
  {

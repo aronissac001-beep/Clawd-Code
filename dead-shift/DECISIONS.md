@@ -162,3 +162,10 @@
 | Stopping to talk | Somebody spoken to by name stops and turns, for at most 45 seconds in three minutes however many people are talking to them. Not in an emergency, and not for somebody they dislike. The same for players and crew, so it tells nobody who is a bot |
 | False alarms | Told of a hole in the room they are standing in, with good air, people drop it and trust the teller less. A second-hand hole stops blocking a route after two minutes |
 | Menus under a finger | A list opened by holding ignores the finger that opened it until that finger lifts. It used to choose whatever was under it |
+| What a normal shift is made of | People now want things that are not theirs, notice what is gone, blame whoever they last saw there, complain, back each other, strike, settle grudges with their fists and run quizzes. Rules in `sim/mind/tide.ts`, content in `content/ours/tide.json`. None of it is on a timer or a script: every step needs a real cause, and passes on as speech people heard |
+| Ordinary crew steal | Until now nearly every theft was a traitor's, so a thief was as good as unmasked. Several ordinary people a shift now help themselves to gloves, tools or a guitar, which tells nobody anything about secret orders |
+| Petty theft and the law | The first time, security take the item back and give a warning. After that it is a cell |
+| Brawls | Bare hands only, at most seven blows, and they stop when either is bleeding or badly hurt. Security treat it as assault. People hit with fists answer with fists |
+| Strikes | Medics, security and heads do not walk out, and rescue, fire and breaches are still dealt with. A head of staff may give in at once, give in later, or sit it out |
+| Answers in one tap | The Talk panel offers replies to what was just said, in gold. They are read off lines the player already received and are sent as ordinary speech |
+| Shut in | People ask for a door that leads out rather than further in, and the AI opens that one. Rock that closes off a room is dug through even when it is a few steps away |
