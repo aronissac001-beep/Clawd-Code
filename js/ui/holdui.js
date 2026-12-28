@@ -204,7 +204,7 @@ function creedsTab(el, ctx) {
     box.append(banner(r.id === 'hearth' ? 'flame' : 'book', cap1(r.name) + (r.liege ? ' ' + t('hold.creeds.liegeMark') : '')),
       h('p.ec-bio-d', { text: r.text }));
     const facts = h('div.ec-facts');
-    facts.append(h('div.ec-fact', null, h('span', { text: t('hold.creeds.faithful') }), h('b', { text: r.faithful.length ? r.faithful.join(', ') : t('hold.creeds.nobody') })),
+    facts.append(h('div.ec-fact' + (r.faithful.length > 1 ? '.ec-fact-list' : ''), null, h('span', { text: t('hold.creeds.faithful') }), h('b', { text: r.faithful.length ? r.faithful.join(', ') : t('hold.creeds.nobody') })),
       h('div.ec-fact', null, h('span', { text: t('hold.creeds.shrine') }), h('b', { text: r.shrine ? r.shrineName : t('hold.creeds.noShrine', { name: r.shrineName }) })),
       h('div.ec-fact', null, h('span', { text: t('hold.creeds.rite') }), h('b', { text: t('hold.creeds.riteOn', { name: r.rite.name, day: r.day }) })));
     for (const tn of r.tenets) facts.append(h('div.ec-fact', { title: tn.label }, h('span', { text: tn.text }), h('b', { text: t('hold.creeds.mood', { v: signed(tn.value) }) })));

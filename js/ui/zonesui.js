@@ -20,13 +20,13 @@ import { penBreeding, workingAnimals, openAnimalSheet } from './animalsui.js';
 import { meter } from './widgets.js';
 import { seasonOf } from '../game/core/time.js';
 import { FARM2 } from '../data/farm2.js';
-import { D, PLANE, zS, ROOF } from '../game/core/grid.js';
+import { D, N, PLANE, zS, ROOF, idx } from '../game/core/grid.js';
 import { coverAt } from '../game/world/vertical.js';
 // ---- v0.8 ZON (allowed areas and the full stockpile filter; AREAS2) ----
 import { areas2On, areaList, areaCount, insideOn, areasRec, AREA_MAX, SAFE_ID } from '../game/world/areas.js';
 import { AREA_TINT } from '../game/tools/areatool.js';
-import { catChain } from '../game/work/stockpiles.js';
-import { categoryOf } from '../game/work/items.js';
+import { catChain, isStorage } from '../game/work/stockpiles.js';
+import { categoryOf, capAt } from '../game/work/items.js';
 import { secHead } from './widgets.js';
 // ---- v0.8 FSH (fishing; FISH2): the Fishing spot card (js/ui/fishui.js) ----
 import { fishCard } from './fishui.js';
@@ -90,6 +90,19 @@ export const presetIcon = (id) => (id === 'store' ? 'food' : id === 'armoury' ? 
 function tileCount(s, z) { let n = 0; for (let i = 0; i < s.L.zone.length; i++) if (s.L.zone[i] === z.id) n++; return n; }
 
 /** The sheet of a zone: by type. ui: { custom } (kept between refreshes). */
+/** v0.12.2: how full a stockpile or a dump is, { used, room } in piles; null for other zones. */
+export function zoneFill(s, z) {
+  if (!isStorage(z)) return null;
+  let used = 0, room = 0;
+  for (let i = 0; i < N; i++) if (s.L.zone[i] === z.id) room += capAt(s, i);
+  for (const it of s.items) if (it && s.L.zone[idx(it.x, it.y, it.z | 0)] === z.id) used++;
+  return { used, room };
+}
+/** The same in words ('' for other zones). */
+export function zoneFillText(s, z) {
+  const f = zoneFill(s, z);
+  return !f || !f.room ? '' : f.used >= f.room ? t('zonesui.fillFull') : t('zonesui.fill', { n: f.used, m: f.room });
+}
 export function zoneSheet(el, ctx, z, ui = {}) {
   const s = ctx.s, tiles = tileCount(s, z);
   if (z.type === 'grow') return growSheet(el, ctx, z, tiles);

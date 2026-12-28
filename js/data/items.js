@@ -272,7 +272,7 @@ export const DATA = {
     // ---- Raw (Stage 1a: wood, rough stone as stone piles, ore and coal) ----
     { id: 'wood', name: 'Wood', cat: 'wood', stack: 75, mass: 3, value: 12, mat: 'wood', tags: ['fuel'], fuel: 100, art: 'item.wood', text: 'Logs from felled trees. Walls, floors, doors and wooden furniture.' },
     { id: 'stone', name: 'Rough stone', cat: 'stone', stack: 10, mass: 12, value: 5, mat: 'stone', art: 'item.stone',
-      text: 'A stone pile from mining. Hauled only when a bill or a frame needs it; a mason cuts it into blocks.' },
+      text: 'Stone from mining. It lies where it fell until a job needs it, or idle people drag it to a dump. A mason cuts it into blocks.' },
     { id: 'ore', name: 'Ore', cat: 'ore', stack: 50, mass: 1, value: 15, mat: 'metal', art: 'item.ore', text: 'Copper, tin, iron, silver or gold ore. Smelted into ingots at a bloomery.' },
     { id: 'coal', name: 'Coal', cat: 'fuel', stack: 50, mass: 1, value: 10, tags: ['fuel'], fuel: 200, art: 'item.coal', text: 'Burns hot: bloomery and blast furnace fuel.' },
     // ---- Materials ----

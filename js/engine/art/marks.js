@@ -262,4 +262,4 @@ export const MARK_PARTS = {
   moodring: () => {}, roleglyph: () => {}, foeglyph: () => {}, 'badge.draft': () => {}, count: () => {},
   raidblob: () => {},
 };
-for (const [, kind] of [...DESIG_MARKS, [0, 'cancel']]) MARK_PARTS[`glyph.${kind}`] = (p) => { const sp = markSprite(kind); p.g.drawImage(sp.c, p.ox, p.oy); };
+for (const kind of Object.keys(GLYPH)) MARK_PARTS[`glyph.${kind}`] = (p) => { const sp = markSprite(kind); p.g.drawImage(sp.c, p.ox, p.oy); };

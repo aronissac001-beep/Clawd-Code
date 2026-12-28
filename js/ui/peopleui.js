@@ -189,12 +189,14 @@ export function gridView(el, ctx, ui) {
     pg.append(b);
   });
   el.append(pg);
+  el.append(h('p.ec-note', { text: t('peopleui.gridKey') }));
   const works = PAGES[ui.page][1];
   const grid = h('div.ec-wgrid', { role: 'grid', style: { '--cols': String(works.length) } });
   const head = h('div.ec-wrow.ec-whead', { role: 'row' }, h('span.ec-wname', { text: '' }));
   for (const w of works) {
     const d = def('worktype', w) || { name: w };
-    const b = h('button.ec-wh', { type: 'button', role: 'columnheader', 'data-act': 'grid-head-' + w, 'aria-label': d.name, html: icon(WORK_ICON[w] || 'gear') });
+    const b = h('button.ec-wh' + (ui.sort === w ? '.on' : ''), { type: 'button', role: 'columnheader', 'data-act': 'grid-head-' + w, 'aria-label': d.name, 'aria-pressed': ui.sort === w ? 'true' : 'false', html: icon(WORK_ICON[w] || 'gear') });
+    b.append(h('span.ec-wh-n', { text: d.name }));   // v0.12.2: five pictures alone had to be guessed
     onTap(b, () => { ui.sort = ui.sort === w ? null : w; ctx.toast(`${d.name}${ui.sort ? t('peopleui.sortedBySkill') : ''}.`); ctx.refreshSheet(); });
     head.append(b);
   }
@@ -221,7 +223,7 @@ export function gridView(el, ctx, ui) {
     }
     return row;
   }, { est: 50, key: 'people-grid' });
-  el.append(h('p.ec-note', { text: 'Tap a cell: 1, 2, 3, 4, off. Long-press for the whole row or column. The bar is the skill; a flame is a passion. Any edit marks the colonist Custom.' }));
+  el.append(h('p.ec-note', { text: t('peopleui.gridHow') }));
 }
 function prioPicker(ctx, r, w, set) {
   ctx.openSheet(`${shortName(ctx.s, ctx.s.col.find((x) => x.id === r.colId))}: ${(def('worktype', w) || { name: w }).name}`, (el) => {
