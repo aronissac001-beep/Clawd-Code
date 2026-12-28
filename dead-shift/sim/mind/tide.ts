@@ -192,10 +192,11 @@ function* putBack(m: Mind, c: Covet): Task { const a = c.at.map((q) => m.plan.re
 function* brawl(m: Mind, who: string): Task {
   yield* stowAll(m); if (!(yield* find(m, who, 1.9))) return false; m.tell(['brawl.start'], {}, { to: who, quick: true }); yield* pause(m, 2.2); m.order = null; let n = 0, lost = 0;
   for (let i = 0; i < 40 && n < data.brawl.blows; i++) {
-    m.look(); m.f = m.body.feel(); const p = seeing(m, who); if (!p) { if (++lost > 3) break; yield 10; continue; } if (p.down || p.out || p.dead || p.bleeding || m.f.hp >= data.brawl.stop || (m.order as { what: string } | null)?.what === 'stop' || m.halted || active(m)) break;
-    if (near(m, p) > 1.25) { if (near(m, p) > 5 || !(yield* go(m, p.x, p.y, 1.1))) break; continue; } m.body.act({ t: 'hit', id: p.id, x: p.x, y: p.y }); if (!n++) m.count('brawls'); yield 16 + m.r.int(8);
+    m.look(); m.f = m.body.feel(); const p = seeing(m, who); if (!p) { if (++lost > 3 || (n ? false : !(yield* find(m, who, 1.3)))) break; yield 4; continue; } if (p.down || p.out || p.dead || p.bleeding || m.f.hp >= data.brawl.stop || (m.order as { what: string } | null)?.what === 'stop' || m.halted || active(m)) break;
+    if (near(m, p) > 1.25) { if (near(m, p) > 6 || (!(yield* go(m, p.x, p.y, 1.1)) && ++lost > 6)) break; continue; } m.body.act({ t: 'hit', id: p.id, x: p.x, y: p.y }); if (!n++) m.count('brawls'); yield 16 + m.r.int(8);
   }
-  m.anger = Math.max(0, m.anger - 50); m.stress = Math.max(5, m.stress - 10); m.mem.feel(who, { grudge: -60, like: 5 }); if (n) { yield* pause(m, 1.5); m.tell(['brawl.end'], {}, { to: who }); } return true;
+  if (!n) { m.mem.feel(who, { grudge: -6 }); return false; } /* they got away with it, this time */
+  m.anger = Math.max(0, m.anger - 50); m.stress = Math.max(5, m.stress - 10); m.mem.feel(who, { grudge: -60, like: 5 }); { yield* pause(m, 1.5); m.tell(['brawl.end'], {}, { to: who }); } return true;
 }
 /** Two people at it, bare hands. Some enjoy it and some put a stop to it. */
 export function ringside(m: Mind, by: string, to: string) {

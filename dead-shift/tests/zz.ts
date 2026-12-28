@@ -1,7 +1,0 @@
-import { room, run } from './helpers.ts';
-const seed=+process.argv[2]||5, min=+process.argv[3]||12; const r:any=room({seed,solo:true} as any); Object.defineProperty(r,'connected',{get:()=>1}); const w=r.w;
-const L:string[]=[]; const ut=new Map(); for(const m of r.crewMinds){ const o=m.mind.utter.bind(m.mind); m.mind.utter=(t:string,ch:string,act:string,...z:any[])=>{ if(/gig|invite|rebuild|wreck|make|favour|dept/.test(act)) L.push(`${Math.round(w.seconds)} ${m.name.split(' ')[0]}(${m.job}) [${ch}] ${t}`); return o(t,ch,act,...z); }; }
-const oa=w.log.bind(w); w.log=(id:number,t:string)=>{ if(/^(won|lost|sat down|scored|threw a bull|printed|made (?!\d)|built|rebuilt)/.test(t)) L.push(`${Math.round(w.seconds)}   . ${w.get(id)?.body?.name.split(' ')[0]}: ${t}`); oa(id,t); };
-let goals:Record<string,number>={}, big=0, t0=performance.now(); for(let s=0;s<min*60;s+=5){ const q=performance.now(); run(r,100); big=Math.max(big,(performance.now()-q)/100); for(const m of r.crewMinds) {const g=m.mind.goal?.id?.replace(/:.*/,''); if(g) goals[g]=(goals[g]??0)+1;} }
-console.log(L.slice(0,+process.argv[4]||90).join('\n')); console.log(Object.entries(goals).sort((a,b)=>b[1]-a[1]).slice(0,45).map(([k,v])=>k+':'+v).join(' '));
-console.log('ms/tick',((performance.now()-t0)/(min*1200)).toFixed(2),'worst',big.toFixed(2),'dead',w.crew().filter((e:any)=>e.body.life.state===2).length); setTimeout(()=>process.exit(0),200);

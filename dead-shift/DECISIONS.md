@@ -178,3 +178,5 @@
 | No gravity | People walk at 65% speed and nothing floats. Drifting indoors would make a phone very hard to play |
 | Prisoners | They pace, sit and grumble until their time is up. Before this they stood still |
 | The "stuck" report | It called anybody who stood still for two minutes stuck, card players included. People at a get-together now have ten minutes |
+- **Objectives are a tip between ordinary jobs.** They never lift a job above a score of 62, and parties, favours and crafting stop while beasts are loose. Before that, traitors fell to 24% and security died asking questions.
+- **Keepsakes are things every station stocks** (a heart mug, a sombrero, a flippo lighter, a propeller hat). The first list held a guitar and soap that three people could want and nobody could get.
