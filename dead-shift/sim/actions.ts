@@ -18,6 +18,7 @@ import { CHASSIS, aiDo, aiVerbs, assemble, choose, flat, hack, lawsOf, mend, mov
 import { nextFor } from './frame.ts';
 import { PARTICLES } from './anomaly.ts';
 import { C, CHANNELS, JOB, PROTOS, isTable } from './content.ts';
+import { accept, delivered, post } from './board.ts';
 import { DOOR, HANDS, SLOTS, fitsPocket } from './world.ts';
 import type { Ent, World } from './world.ts';
 import { dirOf } from './map.ts';
@@ -44,7 +45,7 @@ export type Intent =
   | { t: 'hit'; id?: number; x: number; y: number } | { t: 'swing'; a: number } | { t: 'aim'; a: number | null; go?: boolean; id?: number; x?: number; y?: number } | { t: 'combat'; on: boolean }
   | { t: 'build'; id: string; x: number; y: number } | { t: 'internals' } | { t: 'roll' } | { t: 'last'; text: string } | { t: 'set'; id: number; do: string; v?: number; s?: string }
   | { t: 'eye'; x?: number; y?: number; who?: string } | { t: 'chassis'; s: string } | { t: 'laws'; ch?: string }
-  | { t: 'resist' } | { t: 'free' } | /** The first to carry it stop holding it back. */ { t: 'turn' } | { t: 'strip'; id: number; slot: string } | { t: 'buy'; id: string };
+  | { t: 'resist' } | { t: 'free' } | /** The first to carry it stop holding it back. */ { t: 'turn' } | { t: 'strip'; id: number; slot: string } | /** Something for the department board: a request put up, or taken on. */ { t: 'board'; do: 'ask' | 'take'; s?: string; to?: string; no?: number } | { t: 'buy'; id: string };
 export interface Verb { v: string; name: string }
 
 export const REACH = C.interactRange;
@@ -94,6 +95,7 @@ export function act(w: World, a: Ent, it: Intent): boolean {
     w.log(a.id, 'gave up'); die(w, a); return true;
   }
   if (it.t === 'say') return b.life.asleep > w.tick ? false : b.life.mute > w.tick && it.ch !== 'emote' ? (w.tell(a.id, 'No sound comes out.', 'warn'), false) : say(w, a, it.ch, it.text);
+  if (it.t === 'board') { const no = b.guest || b.beast ? 'That is for the crew.' : it.do === 'take' ? accept(w, a, Number(it.no)) : post(w, a, String(it.s), String(it.to)); if (no) w.tell(a.id, no, 'warn'); return !no; }
   if (it.t === 'close') { b.ui = 0; b.scan = 0; return true; }
   if (it.t === 'roll') return roll(w, a);
   if (it.t === 'internals') return toggleInternals(w, a);
@@ -236,7 +238,7 @@ export function dropItem(w: World, a: Ent, t: Ent, x: number, y: number): boolea
   if (x === a.x && y === a.y) [x, y] = scatter(w, a.x, a.y + 0.15, 0.15);
   w.toFloor(t, x, y);
   if (slot) w.loseDependents(a, slot);
-  w.log(a.id, `put down the ${labelOf(t)}`);
+  w.log(a.id, `put down the ${labelOf(t)}`); delivered(w, a, t);
   w.sound('drop', x, y, 0.45, 7);
   return true;
 }
@@ -392,7 +394,7 @@ export function takeOffer(w: World, a: Ent, yes: boolean): boolean {
   if (hand == null) { w.tell(a.id, 'Your hands are full.'); return false; }
   w.put(o.item, a, HANDS[hand]);
   w.sound('pickup', a.x, a.y, 0.4, 6);
-  w.log(a.id, `took the ${labelOf(o.item)} from ${o.from.body!.name}`);
+  w.log(a.id, `took the ${labelOf(o.item)} from ${o.from.body!.name}`); delivered(w, o.from, o.item, a);
   return emote(w, a, `takes the ${o.item.def.name} from ${w.nameOf(o.from)}.`);
 }
 

@@ -6,6 +6,7 @@ import { CHASSIS, flat, hovers, siliconTick } from './silicon.ts';
 import { jolt } from './combat.ts';
 import { crush, electric, out, wireTick } from './wires.ts';
 import { cargoTick } from './cargo.ts';
+import { boardTick } from './board.ts';
 import { latheTick } from './lathe.ts';
 import { anomalyTick } from './anomaly.ts';
 import { artifactTick } from './artifact.ts';
@@ -44,7 +45,7 @@ export function step(w: World) {
   if (w.tick % 5 === 3) kitchenTick(w);
   if (w.tick % TICK_RATE === 17) { growTick(w); puddleTick(w); }
   if (w.tick % (TICK_RATE / 2) === 3) vineTick(w);
-  cargoTick(w); wireTick(w); latheTick(w); magnetTick(w); siliconTick(w); anomalyTick(w); artifactTick(w);
+  cargoTick(w); boardTick(w); wireTick(w); latheTick(w); magnetTick(w); siliconTick(w); anomalyTick(w); artifactTick(w);
   if (w.fuses.size) fuseTick(w);
   for (const id of w.bodies) bodyTick(w, w.get(id)!);
   for (const id of w.beasts) bodyTick(w, w.get(id)!);

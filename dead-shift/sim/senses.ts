@@ -9,6 +9,7 @@ import { mayTurn } from './zombie.ts';
 import { CELL, CHASSIS, STRANGE, lawsOf, limits } from './silicon.ts';
 import { poke } from './artifact.ts';
 import { ACCESS, PROTOS } from './content.ts';
+import { viewOf } from './board.ts';
 import { act, canReach, channelsFor, describe, offerTo, takeOffer, verbsFor } from './actions.ts';
 import { volume, slick } from './food.ts';
 import { total } from './gas.ts';
@@ -119,6 +120,7 @@ export class Senses implements Body {
   panel() { const w = this.w, me = this.me, e = w.get(me.body!.ui); return e && canReach(w, me, e) ? sheetOf(w, me, e) : null; }
   get short() { return this.w.round?.mode === 'short'; }
   answerOffer(yes: boolean) { return takeOffer(this.w, this.me, yes); }
+  board() { return this.me.body!.beast || this.me.body!.guest ? null : viewOf(this.w, this.me); }
   crew() { return this.w.crew().map((e) => e.body!).map((b) => ({ n: b.name, j: b.job })).sort((a, b) => a.n.localeCompare(b.n)); }
 }
 /** What the needle on an air tank says, in quarters. */

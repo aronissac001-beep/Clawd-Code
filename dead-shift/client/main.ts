@@ -68,6 +68,7 @@ function message(m: any) {
     case 'lobby': joinCode = m.code; if (!m.solo) history.replaceState(null, '', `?join=${m.code}`); jobs(m, () => { ask({ t: 'join', name: me.name, job: me.job, look: me.look, wish: wishOf(), skip: skipOf() }); }, () => leave()); break;
     case 'welcome': welcome(m); break;
     case 'news': shift.news = m.l; break;
+    case 'board': shift.board = m; hud?.boardChanged(); break;
     case 'ship': if (!!m.out !== !!shift.ship.out || !!m.sup !== !!shift.ship.sup || !!m.raid !== !!shift.ship.raid) haul(!!m.out, !!m.sup, !!m.raid); shift.ship = m; hud?.watching(m.watch); break;
     case 'role': shift.role = m.goals.length || m.side || m.k ? m : null; hud?.newRole(); break;
     case 'activated': hud?.hired(); break;

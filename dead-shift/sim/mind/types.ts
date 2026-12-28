@@ -1,6 +1,7 @@
 // The only things a bot's mind knows about the outside: what its senses report and what its
 // body can do. Nothing in this folder may import the world. tests/mind.test.ts enforces that.
 import type { Intent } from '../actions.ts';
+import type { BoardView } from '../board.ts';
 export type { Intent };
 
 export interface Item { id: number; p: string; n: number; on: boolean; /** How full, in quarters. */ v: number; name: string }
@@ -16,7 +17,7 @@ export interface SeenTile { k: number; floor: string; wall: string; under: numbe
 /** Something noticed as it happens. */
 export type Event = { k: 'hit'; who: string; id: number; by: string; how: string } | { k: 'emote'; who: string; id: number; text: string } | { k: 'noise'; s: string; x: number; y: number } | { k: 'told'; text: string }
   /** Heard over the speakers, read off the records, seen in passing, or whispered to them alone. */
-  | { k: 'news'; about: string; area: string; text: string } | { k: 'record'; name: string; status: string; why: string; by: string } | { k: 'took'; id: number; by: string; who: string; item: string } | { k: 'orders' } | { k: 'cell'; at: number; open: boolean };
+  | { k: 'news'; about: string; area: string; text: string } | { k: 'record'; name: string; status: string; why: string; by: string } | { k: 'took'; id: number; by: string; who: string; item: string } | { k: 'orders' } | { k: 'board'; from: string; to: string; what: string; how: string; by: string } | { k: 'cell'; at: number; open: boolean };
 
 /** One look around: only what is new or different since the last. */
 export interface Percepts { people: SeenPerson[]; beasts: SeenBeast[]; things: SeenThing[]; gone: number[]; tiles: SeenTile[]; fire: number[]; events: Event[]; lit: boolean }
@@ -53,6 +54,8 @@ export interface Body {
   answerOffer(yes: boolean): boolean;
   /** Is this a Short Shift? Printed on every noticeboard. */
   readonly short: boolean;
+  /** The department board on everyone's PDA. */
+  board?(): BoardView | null;
   /** Their own secret orders, if they have any. */
   orders(): Orders | null;
   /** The crew list on everyone's PDA. */

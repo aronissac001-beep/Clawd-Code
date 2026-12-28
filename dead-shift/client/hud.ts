@@ -1,4 +1,5 @@
 // Everything on screen during a shift apart from the station itself.
+import { drawBoard } from './board.ts';
 import { replies } from './replies.ts';
 import topicList from '../content/ours/topics.json' with { type: 'json' };
 import { needle, raidPanel } from './raid.ts';
@@ -270,6 +271,7 @@ export class Hud {
     this.card('come', h('div', {}, h('b', {}, 'Come back as'), h('p', {}, 'What you knew before is behind you.'), h('div', { class: 'kinds roles' }, l.map(([k, n, what, c]) => h('button', { onclick: () => { buzz(12); this.card('come'); this.ask({ t: 'take', k }); } }, k === 'borg' || k === 'xeno' || k === 'derelict' ? portrait(personLayers({ n: '', c: k === 'xeno' ? 'xenoborg_heavy' : 'robot', ...(k === 'derelict' && { wn: 1 }) } as Person)) : KIND[k] ? portrait(stranger(k)) : portrait(personLayers({ n: '', bt: k } as Person)), h('b', {}, n[0].toUpperCase() + n.slice(1), c > 1 ? h('i', {}, ` ×${c}`) : null), h('small', {}, what)))), h('button', { class: 'pill', onclick: () => this.card('come') }, 'Not now')));
   }
   watching(name = '') { for (const t of document.querySelectorAll<HTMLElement>('.take')) t.hidden = !this.shift.ship.free?.length; if (this.menuOf && document.querySelector('#come') && this.menuOf !== JSON.stringify(this.shift.ship.free ?? [])) this.come(); const e = document.querySelector('#watched'); if (e) e.textContent = name || 'Your body'; }
+  boardChanged() { if (this.sheet === 'pda' && this.tab === 'Board') this.refresh(); }
   newRole() { $('#b-pda').classList.toggle('secret', !!this.shift.role); if (this.sheet === 'pda' && this.tab === 'Job') this.refresh(); }
   /** The call comes: you are one of them. */
   hired() {
@@ -428,9 +430,10 @@ export class Hud {
   // ---- PDA, menu, guide ----------------------------------------------------------------------
   private tab = 'Map';
   private drawPda() {
-    const tabs = ['Job', 'Map', 'Crew', 'News', 'Notes', 'Guide'], body = h('div', { class: 'pda' });
+    const tabs = ['Job', 'Board', 'Map', 'Crew', 'News', 'Notes', 'Guide'], body = h('div', { class: 'pda' });
     const bar = h('div', { class: 'chips' }, tabs.map((t) => h('button', { class: t === this.tab ? 'on' : '', onclick: () => { this.tab = t; this.drawPda(); } }, t)));
     if (this.tab === 'Job') body.append(...(this.shift.drawRole(this.job, this.send, () => this.drawPda()).filter(Boolean) as Node[]));
+    if (this.tab === 'Board') body.append(...(drawBoard(this.shift.board, this.name, this.shift.now, (m) => this.send(m as never), () => this.drawPda()).filter(Boolean) as Node[]));
     if (this.tab === 'News') body.append(...(this.shift.drawNews() as Node[]));
     if (this.tab === 'Map') body.append(this.map());
     if (this.tab === 'Notes') body.append(h('textarea', { value: store(`notes.${this.code}`, ''), placeholder: 'Notes for yourself. Kept on this device.', 'aria-label': 'Notes', oninput: (e: Event) => keep(`notes.${this.code}`, (e.target as HTMLTextAreaElement).value) }));

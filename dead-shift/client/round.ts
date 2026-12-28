@@ -1,4 +1,6 @@
 // The shape of the shift on screen: the shuttle clock, announcements, a hidden job and its shop, handcuffs, records, and how it ended.
+import { boardEnd } from './board.ts';
+import type { BoardView } from '../sim/board.ts';
 import visitors from '../content/ours/visitors.json' with { type: 'json' };
 import { personLayers } from './view.ts';
 import type { Person } from './state.ts';
@@ -32,12 +34,13 @@ export const stranger = (k: string) => { const j = (visitors.jobs as unknown as 
 /** What this device has been told about the round. Nothing here is known to anybody else. */
 export class Shift {
   ship: { state: string; due: number; at: string; out: number; watch?: string; sup?: number; raid?: number; free?: [string, string, string, number][]; alert?: string } = { state: 'idle', due: 0, at: '', out: 0 };
-  role: Role | null = null; ended: any = null; private cat = ''; private who = ''; private why = ''; private asked = false; private said = '';
-  clear() { this.ship = { state: 'idle', due: 0, at: '', out: 0 }; this.role = null; this.ended = null; this.asked = false; document.querySelector('#end')?.remove(); }
+  board: BoardView | null = null; now = 0; role: Role | null = null; ended: any = null; private cat = ''; private who = ''; private why = ''; private asked = false; private said = '';
+  clear() { this.ship = { state: 'idle', due: 0, at: '', out: 0 }; this.role = null; this.board = null; this.ended = null; this.asked = false; document.querySelector('#end')?.remove(); }
 
   // ---- shuttle clock and announcements ----------------------------------------------------
   /** Kept up to date a few times a second. `now` is the shift's own clock. */
   clock(now: number) {
+    this.now = now;
     const el = document.querySelector<HTMLElement>('#ship'); if (!el) return; const lv = LEVELS[(this.ship.alert ?? 'green') as Level], al = document.querySelector<HTMLElement>('#alert'); if (al && al.dataset.v !== lv.name) { al.dataset.v = lv.name; al.textContent = lv.name === 'Green' ? '' : `Alert ${lv.name.toLowerCase()}`; al.style.color = lv.color; } const { state, due } = this.ship, left = Math.max(0, due - now);
     const text = state === 'called' ? `Shuttle in ${mmss(left)}` : state === 'docked' ? `Shuttle leaves in ${mmss(left)}` : state === 'flight' ? `Home in ${mmss(left)}` : '';
     if (el.textContent !== text) el.textContent = text; el.classList.toggle('hot', state === 'docked');
@@ -152,6 +155,7 @@ export class Shift {
       others.length ? h('h2', {}, T.length || S.length ? 'Also aboard' : 'Who else was here') : null,
       ...others.map((t) => h('article', { class: t.won && t.goals.length ? 'won' : '' }, h('header', {}, h('b', {}, t.name), h('span', {}, `${KIND[t.k].title}${t.bot ? ', stand-in' : ''}`), t.goals.length ? h('em', {}, t.won ? 'Won' : 'Failed') : null),
         h('ul', { class: 'goals' }, t.goals.map((g: any) => h('li', { class: g.done ? 'done' : 'not' }, g.text))), h('p', { class: 'hint' }, `${t.fate}.${t.bought.length ? ` Chose ${[...new Set(t.bought as string[])].join(', ')}.` : ''}`))),
+      ...boardEnd(m.board, m.you),
       m.moments.length ? h('h2', {}, 'What happened') : null, h('ol', { class: 'line' }, this.moments(m.moments).map((x: any) => h('li', { class: x.big ? 'big' : '' }, h('time', {}, mmss(x.t)), h('span', {}, x.text)))),
       m.facts.length ? h('h2', {}, 'For the record') : null, h('ul', { class: 'facts' }, m.facts.map((f: string) => h('li', {}, f))),
       h('h2', {}, 'The crew, in their own words'), h('ul', { class: 'words' }, m.crew.map((c: any) => h('li', {}, h('b', {}, c.name), h('span', {}, `${c.job}. ${c.fate}.`), c.line && h('q', {}, c.line)))),

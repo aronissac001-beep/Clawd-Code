@@ -37,6 +37,7 @@ import type { Delta } from './wire.ts';
 import { crewJobs } from './bots.ts';
 import { crewFor } from './station.ts';
 import { moored } from './ship.ts';
+import { teamOf, viewOf } from './board.ts';
 import { Round } from './round.ts';
 import type { Ending, Mode } from './round.ts';
 import { Senses } from './senses.ts';
@@ -60,7 +61,7 @@ class Session {
   lostAt = 0; stand: Senses | null = null; missed: string[] = []; chat: object[] = [];
   /** Would like to be a traitor; what they were last told of their orders and the shuttle; whom they watch once dead; done with the ending. */
   lawSent = ''; coverSent = '';
-  wish: 0 | 1 | 2 = 1; roleSent = ''; /** A new part to be told about. */ hail = false; shipSent = ''; newsSent = -1; watch = 0; ready = false;
+  wish: 0 | 1 | 2 = 1; roleSent = ''; /** A new part to be told about. */ hail = false; shipSent = ''; newsSent = -1; boardSent = ''; watch = 0; ready = false;
   bucket = 12; chatBucket = 4; muted = new Set<string>();
   constructor(token: string) { this.token = token; }
 }
@@ -212,7 +213,7 @@ export class Room {
   }
 
   private welcome(s: Session, back: object | null) {
-    s.sent.clear(); s.invVer = -1; s.uiDirty = true; s.uiSent = 0; s.offered = 0; s.crewVer = -1; s.newsSent = -1; s.roleSent = s.shipSent = s.lawSent = s.coverSent = ''; s.tiles.clear(); s.tileVer = -1; s.air.clear(); s.mine = '';
+    s.sent.clear(); s.invVer = -1; s.uiDirty = true; s.uiSent = 0; s.offered = 0; s.crewVer = -1; s.newsSent = -1; s.roleSent = s.boardSent = s.shipSent = s.lawSent = s.coverSent = ''; s.tiles.clear(); s.tileVer = -1; s.air.clear(); s.mine = '';
     const b = this.w.get(s.body)!;
     this.send(s, { t: 'welcome', id: s.body, code: this.opt.code, room: this.opt.name, tick: this.w.tick, job: b.body!.job, name: b.body!.name, host: this.host === s.token, solo: this.opt.solo, back, log: s.chat });
   }
@@ -356,6 +357,7 @@ export class Room {
     const b = me.body!;
     if (s.invVer !== b.invVer) { s.invVer = b.invVer; this.send(s, this.inventory(me)); }
     if (s.newsSent !== w.newsVer) { s.newsSent = w.newsVer; if (w.news.length) this.send(s, { t: 'news', l: w.news }); }
+    if (w.tick % 20 === 13 && !b.beast) { const l = JSON.stringify({ t: 'board', ...viewOf(w, me) }); if (l !== s.boardSent) { s.boardSent = l; s.conn!.send(l); } }
     if (s.crewVer !== this.crewVer + this.w.crewVer && w.tick % 10 === 0) { s.crewVer = this.crewVer + this.w.crewVer; this.send(s, { t: 'crew', list: this.crew(), open: this.opt.code }); }
     if (b.ui !== s.uiSent || (b.ui && (w.touched.has(b.ui) || s.uiDirty)) || (b.ui && w.tick % 5 === 0)) this.panel(s, me);
     if (w.tick % 4 === 0) {
@@ -535,7 +537,7 @@ export class Room {
       else if (h.k === 'offer') { for (const s of live) if (w.get(s.body)!.body!.life.state === 2) this.send(s, { t: 'toast', text: h.kind === 'raider' ? 'You could be an operative. Tap Come back as.' : h.kind === 'derelict' ? 'You could be a cyborg from a wreck. Tap Come back as.' : KIND[h.kind] ? `You could be the ${KIND[h.kind].title.toLowerCase()}. Tap Come back as.` : `You could be the ${KINDS[h.kind].name}. Tap Come back as.` }); }
       else if (h.k === 'rose') this.rose(h.who, byBody.get(h.who));
       else if (h.k === 'glare') { for (const s of live) if (s.view.tile(Math.floor(h.x), Math.floor(h.y))) { if (!seen.has(s)) seen.set(s, []); seen.get(s)!.push(['f', Math.round(h.x * 10) / 10, Math.round(h.y * 10) / 10]); } }
-      else if (h.k === 'took') continue;
+      else if (h.k === 'took' || h.k === 'board') continue;
       else if (h.k === 'point') { for (const s of live) if (s.view.sees(w.get(h.who)!)) this.send(s, { t: 'point', x: h.x, y: h.y }); }
       else this.speech(h, live, byBody);
     }
@@ -569,6 +571,7 @@ export class Room {
     if (h.k === 'tell') minds.find((m) => m.id === h.to)?.told(h.text);
     else if (h.k === 'sound' && /^(glass_break|smash|gunshot|shotgun|metal_break|wind)$/.test(h.s)) for (const m of minds) m.notice({ k: 'noise', s: h.s, x: h.x, y: h.y }, h.x, h.y, h.range);
     else if (h.k === 'announce') for (const m of minds) m.aware({ k: 'news', about: h.about, area: h.area, text: h.text });
+    else if (h.k === 'board') for (const m of minds) { const d = teamOf(w.get(m.id)!.body!.job); if (d === h.from || d === h.to) m.aware({ k: 'board', from: h.from, to: h.to, what: h.what, how: h.how, by: h.by }); }
     else if (h.k === 'news') { for (const m of minds) if (m.id !== h.who && !w.get(m.id)!.body!.life.state) for (const line of h.text.split(/[.\n]+/).filter((q) => q.trim()).slice(0, 6)) m.read({ from: h.who, name: h.name, text: line.trim(), ch: 'news', near: false }); }
     else if (h.k === 'glare') { if (h.who && h.by) { const v = w.get(h.who), a = w.get(h.by); if (v?.body && a?.body) for (const m of minds) if (m.id !== a.id && m.id !== v.id) m.notice({ k: 'hit', who: w.nameOf(v), id: v.id, by: w.nameOf(a), how: 'Flash' }, h.x, h.y, 9); } }
     else if (h.k === 'role') minds.find((m) => m.id === h.to)?.aware({ k: 'orders' });

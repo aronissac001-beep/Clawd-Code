@@ -10,6 +10,8 @@ import type { Law } from './silicon.ts';
 import { out } from './wires.ts';
 import type { Loom, Wire } from './wires.ts';
 import { newCargo } from './cargo.ts';
+import { newBoard } from './board.ts';
+import type { Board } from './board.ts';
 import { newScience } from './lathe.ts';
 import type { Science, Shop } from './lathe.ts';
 import type { Anomaly } from './anomaly.ts';
@@ -105,7 +107,7 @@ export type Happening =
   | { k: 'took'; who: Eid; from: Eid; item: string } | { k: 'cell'; door: Eid; open: boolean }
   | { k: 'record'; name: string; status: Status; was: Status; why: string; by: string }
   | { k: 'vision'; to: Eid } | { k: 'role'; to: Eid } | { k: 'end' } | { k: 'offer'; kind: string } | { k: 'draft'; from: Eid; to: Eid } | { k: 'rose'; who: Eid } | { k: 'glare'; x: number; y: number; who?: Eid; by?: Eid } | { k: 'laws'; to: Eid } | { k: 'born'; x: number; y: number; by: Eid }
-  | { k: 'log'; who: Eid; text: string };
+  | { k: 'log'; who: Eid; text: string } | /** Something between two departments. */ { k: 'board'; from: string; to: string; what: string; how: 'asked' | 'done' | 'missed'; by: string };
 
 export const HANDS = ['hand0', 'hand1'] as const;
 export const SLOTS = ['head', 'eyes', 'ears', 'mask', 'neck', 'jumpsuit', 'outer', 'gloves', 'shoes', 'back', 'belt', 'id', 'pocket1', 'pocket2', 'suitstorage'] as const;
@@ -145,7 +147,7 @@ export class World {
   /** Counts the shuttle's comings and goings, so routes are worked out afresh. */
   hauled = 0;
   machinesOn = new Set<Eid>(); crops = new Set<Eid>(); puddles = new Set<Eid>(); /** Kudzu, by the tile it covers. */ vines = new Map<number, Eid>(); cores = new Set<Eid>(); freezers = new Set<Eid>(); sun: Sun;
-  cargo: Cargo; sci: Science = newScience(); shops = new Set<Eid>(); pull: Pull; anomalies = new Set<Eid>(); artifacts = new Set<Eid>(); apes = new Set<Eid>(); /** Which shuttles are at the station. */ evacIn = false; supplyIn = false; raidIn = false; /** Every bomb there is, and the disk they want. */ nukes = new Set<Eid>(); disk: Eid = 0;
+  board: Board; cargo: Cargo; sci: Science = newScience(); shops = new Set<Eid>(); pull: Pull; anomalies = new Set<Eid>(); artifacts = new Set<Eid>(); apes = new Set<Eid>(); /** Which shuttles are at the station. */ evacIn = false; supplyIn = false; raidIn = false; /** Every bomb there is, and the disk they want. */ nukes = new Set<Eid>(); disk: Eid = 0;
   /** The alert level, what has been printed, and who is playing what. */ alert: Level = 'green'; news: Story[] = []; newsVer = 0; crewVer = 0; playing = new Set<Eid>();
   clouds = new Set<Eid>(); benches = new Set<Eid>(); canisters = new Set<Eid>(); alarms = new Set<Eid>();
   private buckets: (Set<Eid> | undefined)[];
@@ -157,7 +159,7 @@ export class World {
   constructor(map: StationMap, seed: number) {
     // The shuttle moves, so this shift needs its own copy of the plans.
     if (map.dock || map.supply || map.raid) map = { ...map, floor: map.floor.slice(), wall: map.wall.slice(), area: map.area.slice() };
-    this.map = map; this.seed = seed; this.rng = new Rng(seed); this.cargo = newCargo(this); this.pull = newPull(this); this.sun = newSun(this); this.w = map.w; this.h = map.h;
+    this.map = map; this.seed = seed; this.rng = new Rng(seed); this.board = newBoard(seed); this.cargo = newCargo(this); this.pull = newPull(this); this.sun = newSun(this); this.w = map.w; this.h = map.h;
     const n = map.w * map.h;
     this.solid = new Uint8Array(n); this.buckets = new Array(n);
     this.floor = Uint8Array.from(map.floor); this.wall = Uint8Array.from(map.wall); this.under = Uint8Array.from(map.under);
@@ -537,7 +539,7 @@ export class World {
   tell(to: Eid, text: string, tone?: 'info' | 'warn') { this.happenings.push({ k: 'tell', to, text, tone }); }
   /** Everybody with even a shoulder in a doorway, and whatever lies in it, so a door that must shut can clear it first. */
   doorway(d: Ent): Ent[] { return [...new Set([...[...this.bodies, ...this.beasts].map((i) => this.get(i)!).filter((b) => Math.abs(b.x - d.x) < 1 && Math.abs(b.y - d.y) < 1), ...[...this.on(Math.floor(d.x), Math.floor(d.y))].map((i) => this.get(i)!)])].filter((e) => e !== d); }
-  log(who: Eid, text: string) { this.happenings.push({ k: 'log', who, text }); }
+  log(who: Eid, text: string) { if (who) this.board.deed(this.ents.get(who), text); this.happenings.push({ k: 'log', who, text }); }
 }
 
 /** A bullet in flight. */

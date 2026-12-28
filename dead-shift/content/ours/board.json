@@ -1,0 +1,112 @@
+{
+ "comment": "What departments are after this shift, how they get on, and what they can ask one another for. 're' is matched against the shift's own record of deeds; a number in brackets in it is added up, otherwise each deed counts once. 'help' names the bots' goals that serve it.",
+ "reward": 1500, "favour": 150, "patience": 540, "most": 8,
+ "aims": {
+  "Engineering": [
+   { "id": "build", "text": "Build or rebuild {n} machines, computers or doors", "re": "^built an? (?!.*(cyborg|girder|wall|window|grille|frame))", "n": [1, 3], "help": "^(rebuild|favour)" },
+   { "id": "mend", "text": "Put {n} pieces of the station back together", "re": "^(mended an? |turned an? |laid cable)", "n": [4, 9], "help": "^(broken|breach|dark|rebuild|shutpanel)" },
+   { "id": "power", "text": "Have every room lit when the shuttle leaves, but for {n}", "k": "lit", "n": [2, 5], "help": "^(engine|power|dark|solar)" },
+   { "id": "make", "text": "Make {n} things at a fabricator", "re": "^started making (\\d+)", "n": [4, 8], "help": "^(restock|favour|rebuild)" },
+   { "id": "fuel", "text": "Keep the engine running at the end of the shift", "k": "engine", "n": [1, 1], "help": "^(engine|power)" }
+  ],
+  "Medical": [
+   { "id": "treat", "text": "Treat people {n} times", "re": "^(treated|injected|defibrillated) ", "n": [12, 26], "help": "^(treat|carry)" },
+   { "id": "pills", "text": "Make {n} pills", "re": "^made (\\d+) .* pills", "n": [20, 45], "help": "^(brew|chem|pill|stock)" },
+   { "id": "alive", "text": "Lose no more than {n} of the crew", "k": "dead", "n": [1, 4], "help": "^(treat|carry|rounds)" },
+   { "id": "favours", "text": "Answer {n} requests from other departments", "k": "favours", "n": [2, 4], "help": "^favour" },
+   { "id": "rooms", "text": "Look in on {n} rooms outside medical", "k": "rooms", "n": [14, 24], "help": "^(rounds|post)" }
+  ],
+  "Security": [
+   { "id": "patrol", "text": "Patrol {n} different rooms", "k": "rooms", "n": [22, 36], "help": "^(patrol|post|look)" },
+   { "id": "clean", "text": "End the shift with nobody still wanted", "k": "wanted", "n": [0, 0], "help": "^(case|arrest|wanted)" },
+   { "id": "safe", "text": "Lose no more than {n} of the crew", "k": "dead", "n": [1, 4], "help": "^(patrol|case|arrest|dead)" },
+   { "id": "favours", "text": "Answer {n} requests from other departments", "k": "favours", "n": [1, 3], "help": "^favour" },
+   { "id": "make", "text": "Make {n} things at the security fabricator", "re": "^started making (\\d+)", "n": [3, 6], "help": "^(restock|favour)" }
+  ],
+  "Science": [
+   { "id": "learn", "text": "Research {n} technologies", "re": "^researched ", "n": [2, 5], "help": "^(research|learn|spend)" },
+   { "id": "anomaly", "text": "Scan or tune {n} anomalies", "re": "^(scanned an anomaly|tuned a vessel)", "n": [1, 3], "help": "^(anom|scan|vessel)" },
+   { "id": "relic", "text": "Get {n} points out of the artifact", "re": "^extracted (\\d+) research points", "n": [1500, 6000], "help": "^relic" },
+   { "id": "print", "text": "Print {n} things worth having", "re": "^started making (\\d+)", "n": [4, 9], "help": "^(print|restock|favour|frame|borg)" },
+   { "id": "favours", "text": "Answer {n} requests from other departments", "k": "favours", "n": [2, 4], "help": "^favour" }
+  ],
+  "Cargo": [
+   { "id": "orders", "text": "Approve {n} orders", "re": "^approved ", "n": [4, 8], "help": "^cargodesk" },
+   { "id": "rich", "text": "Have {n} spesos in the cargo account at the end", "k": "bank", "n": [4000, 9000], "help": "^(cargodesk|bounty|sell|load|smelt|mine)" },
+   { "id": "mail", "text": "Get {n} letters and parcels to the people they are for", "re": "^opened their mail", "any": true, "n": [2, 6], "help": "^(mail|post:mail|deliver)" },
+   { "id": "rocks", "text": "Pull in {n} rocks or wrecks", "re": "^pulled in ", "n": [2, 4], "help": "^(magnet|mine)" },
+   { "id": "favours", "text": "Answer {n} requests from other departments", "k": "favours", "n": [2, 5], "help": "^favour" }
+  ],
+  "Service": [
+   { "id": "cook", "text": "Cook {n} meals", "re": "^started the microwave \\(", "n": [6, 14], "help": "^(cook|serve|kitchen)" },
+   { "id": "grow", "text": "Bring in {n} harvests", "re": "^harvested ", "n": [4, 10], "help": "^(garden|harvest|plant|tend|water)" },
+   { "id": "mop", "text": "Mop up {n} messes", "re": "^mopped the floor", "n": [5, 12], "help": "^(mop|clean)" },
+   { "id": "lamps", "text": "Change {n} lights", "re": "^changed a light", "n": [1, 3], "help": "^lamps" },
+   { "id": "news", "text": "Get {n} stories into the news", "re": "^published ", "n": [1, 2], "help": "^(story|ask:)" },
+   { "id": "favours", "text": "Answer {n} requests from other departments", "k": "favours", "n": [2, 4], "help": "^favour" }
+  ],
+  "Command": [
+   { "id": "others", "text": "Have {n} departments meet every objective", "k": "others", "n": [2, 3], "help": "^(favour|round|lead)" },
+   { "id": "peace", "text": "End with no two departments at each other's throats", "k": "feuds", "n": [0, 0], "help": "^(favour|visit)" },
+   { "id": "home", "text": "Bring {n} in every 10 of the crew home alive", "k": "home", "n": [5, 8], "help": "^(shuttle|evac)" },
+   { "id": "cards", "text": "Sort out {n} ID cards", "re": "\\(ID computer\\)$", "n": [1, 3], "help": "^(hire|desk)" }
+  ]
+ },
+ "own": [
+  { "id": "tour", "text": "See {n} different rooms before going home", "k": "rooms", "n": [12, 22] },
+  { "id": "bar", "text": "Finish {n} things to eat or drink", "re": "^finished an? ", "n": [2, 5] },
+  { "id": "record", "text": "Go home with a clean record", "k": "record", "n": [0, 0] },
+  { "id": "talk", "text": "Say {n} things worth hearing", "re": "^\\[", "n": [15, 40] },
+  { "id": "favour", "text": "Do another department {n} favours", "k": "favours", "n": [1, 2], "help": "^favour" },
+  { "id": "mail", "text": "Open your own mail", "re": "^opened their mail", "n": [1, 1], "help": "^(getmail|mymail)" },
+  { "id": "guitar", "text": "Take a guitar home", "k": "carry", "item": "AcousticGuitarInstrument", "n": [1, 1] },
+  { "id": "soap", "text": "Take a bar of soap home", "k": "carry", "item": "SoapNT", "n": [1, 1] },
+  { "id": "make", "text": "Make {n} things with your own hands", "re": "^(built an? |started making (\\d+))", "n": [1, 2], "help": "^(restock|rebuild|favour)" }
+ ],
+ "asks": [
+  { "id": "steel", "re": "^SheetSteel", "name": "steel", "from": ["Cargo", "Engineering"], "to": ["Science", "Security"] },
+  { "id": "glass", "re": "^SheetGlass", "name": "glass sheets", "from": ["Cargo", "Engineering"], "to": ["Science", "Medical", "Service"] },
+  { "id": "plastic", "re": "^SheetPlastic", "name": "plastic", "from": ["Cargo"], "to": ["Science", "Engineering"] },
+  { "id": "cable", "re": "^CableApc", "name": "cable", "from": ["Engineering", "Cargo"], "to": ["Science"] },
+  { "id": "welder", "re": "^Welder(?!Refill)", "name": "a welder", "from": ["Engineering", "Cargo"], "to": ["Science", "Service"] },
+  { "id": "multitool", "re": "^Multitool$", "name": "a multitool", "from": ["Engineering", "Cargo"], "to": ["Science", "Security"] },
+  { "id": "torch", "re": "^FlashlightLantern", "name": "a flashlight", "from": ["Engineering", "Cargo"], "to": ["Service", "Security", "Medical"] },
+  { "id": "bucket", "re": "^Bucket$", "name": "a bucket", "from": ["Cargo", "Engineering"], "to": ["Service"] },
+  { "id": "tubes", "re": "^LightTube$", "name": "a light tube", "from": ["Engineering", "Cargo"], "to": ["Service", "Command"] },
+  { "id": "beaker", "re": "^LargeBeaker$", "name": "a large beaker", "from": ["Cargo", "Engineering"], "to": ["Medical", "Service"] },
+  { "id": "syringe", "re": "^Syringe$", "name": "a syringe", "from": ["Cargo", "Medical"], "to": ["Science"] },
+  { "id": "scalpel", "re": "^Scalpel$", "name": "a scalpel", "from": ["Science"], "to": ["Medical"] },
+  { "id": "jug", "re": "^Jug$", "name": "a jug", "from": ["Science"], "to": ["Medical", "Service"] },
+  { "id": "board", "re": "MachineCircuitboard$", "name": "a machine board", "from": ["Science"], "to": ["Engineering"] },
+  { "id": "bruise", "re": "^Brutepack$", "name": "a bruise pack", "from": ["Medical"], "to": ["Security", "Cargo", "Engineering"] },
+  { "id": "ointment", "re": "^Ointment$", "name": "ointment", "from": ["Medical"], "to": ["Engineering", "Science", "Service"] },
+  { "id": "gauze", "re": "^Gauze$", "name": "gauze", "from": ["Medical"], "to": ["Security", "Service", "Command"] },
+  { "id": "bread", "re": "^FoodBread(?!.*(Volcanic|Mimana))", "name": "bread", "from": ["Service"], "to": ["Security", "Engineering", "Cargo", "Science", "Medical", "Command"] },
+  { "id": "soap", "re": "^Soap(?!Syndie)", "name": "soap", "from": ["Service"], "to": ["Medical", "Cargo"] },
+  { "id": "cuffs", "re": "^(Handcuffs|Zipties)$", "name": "spare cuffs", "from": ["Security"], "to": ["Command"] }
+ ],
+ "past": {
+  "feuds": [
+   ["Engineering", "Cargo", "a forklift came back in two pieces, and neither side will say who had it"],
+   ["Security", "Service", "somebody searched the kitchen during the lunch rush"],
+   ["Medical", "Science", "an experiment was put in the medbay fridge, next to the sandwiches"],
+   ["Science", "Engineering", "the lab drew more power than the rest of the station, and called it a rounding error"],
+   ["Cargo", "Security", "a crate was opened for inspection and never closed"],
+   ["Service", "Cargo", "forty kilos of flour arrived as forty kilos of plaster"],
+   ["Medical", "Engineering", "the lights went out in surgery, twice"],
+   ["Command", "Cargo", "nobody has found the receipts"],
+   ["Science", "Security", "the evidence locker beeps now, and nobody asked for that"]
+  ],
+  "friends": [
+   ["Engineering", "Medical", "a fire, a stretcher, and nobody dead"],
+   ["Security", "Medical", "a long night and a great many bandages"],
+   ["Cargo", "Service", "first pick of the snacks"],
+   ["Science", "Cargo", "a crate of plasma that never went through the books"],
+   ["Engineering", "Service", "the bar has never once lost power"],
+   ["Command", "Service", "somebody remembers how the Captain takes their coffee"],
+   ["Security", "Engineering", "a door that was mended before anybody complained"],
+   ["Science", "Medical", "a cure that worked, by accident"]
+  ]
+ },
+ "drop": { "Engineering": "^(engLobby|engBay)$", "Medical": "^(medLobby|medbay)$", "Science": "^(sciHall|rnd)$", "Security": "^(secLobby|secHall)$", "Service": "^(bar|kitchen)$", "Cargo": "^(cargoLobby|cargo)$", "Command": "^(meeting|bridge)$" }
+}
