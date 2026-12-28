@@ -52,9 +52,9 @@ async function pair(b, url, size, port) {
   say(await B.s((i) => window.deadshift.hud.inv.hands.some((h) => h?.id === Number(i)), item), 'still holding the traded item');
   const note = await until(() => B.s(() => /Welcome back[^·]*stand-in/.exec(document.querySelector('#toasts').textContent)?.[0]), 1500);
   say(note, 'with a note about the time away and the stand-in', await B.s(() => document.querySelector('#toasts').textContent)); await snap(B, 'back');
-  // The stand-in may have left them against a wall, so try both ways.
-  const push = async (d) => { const p0 = await B.pos(); await B.drag([size.width * 0.2, size.height - 130], [size.width * 0.2 + d, size.height - 130], 500); const p1 = await B.pos(); return Math.sign(d) * (p1[0] - p0[0]) > 0.8; };
-  say((await push(-50)) || (await push(50)), 'and can walk again');
+  // The stand-in may have left them against a wall, in a gap or in a chair, so try every way.
+  const moved = [], push = async (dx, dy) => { const p0 = await B.pos(); await B.drag([size.width * 0.2, size.height - 130], [size.width * 0.2 + dx, size.height - 130 + dy], 900); const p1 = await B.pos(), d = Math.sign(dx) * (p1[0] - p0[0]) + Math.sign(dy) * (p1[1] - p0[1]); moved.push(d.toFixed(1)); return d > 0.8; };
+  say((await push(-50, 0)) || (await push(50, 0)) || (await push(0, -50)) || (await push(0, 50)), 'and can walk again', `${moved} from ${await B.pos()}`);
   // A full reload is the other way phones lose a game.
   await B.page.reload(); say(await B.page.waitForFunction((id) => window.deadshift?.st.me === id, ids[1], { timeout: 15000 }).then(() => true, () => false), 'reloading the page also returns to the same body');
   say(!A.errors.length && !B.errors.filter((e) => !/ERR_|WebSocket|Failed to load/.test(e)).length, 'no script errors', [...A.errors, ...B.errors].join('\n').slice(0, 900));

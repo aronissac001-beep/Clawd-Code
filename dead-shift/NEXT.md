@@ -5,8 +5,8 @@ Milestones 1 to 6 are finished in emulated phones. None has been tried on a **ph
 Hosting must stay free: keep the server inside a tenth of a processor and 512 MB (`tests/e2e/load.mjs`).
 
 ## Milestone 7, "Polish and balance"
-1. **Still too many deaths.** Over the last 12 fresh traitor shifts (seeds 81 to 92) with 24 crew, 1 to 25 died, about 13 on average. Three of those shifts sent nobody home. Vent slimes, carp and the growth do most of it.
-2. **Traitors finish every order in 33% of cases** on 12 shifts never used for tuning (11 of 33, seeds 81 to 92), and 38% on the 12 used for tuning (seeds 61 to 72). The target is 30 to 55%, so this is inside it but near the floor. The sample is small: a few points either way is chance. "Cannot find them" is still the commonest reason a killing fails.
+1. **Still too many deaths.** Over 48 traitor shifts with 24 crew (seeds 101 to 124 and 201 to 224), about 10 died per shift, from 0 to 22. The build before the personalities had 9.4 on the same seeds; with equal numbers of dragons the difference is 0.4, give or take 2, so level. Vent animals and rats do most of it, and "Go to medbay" is still what the dead were most often doing.
+2. **Traitors finish every order in 34% of cases** on those 48 shifts (42 of 125; 31% before). The target is 30 to 55%, so it is near the floor, and one set of 24 shifts can read anywhere from 16% to 40%. Some of these seeds were looked at while tuning. Most who fail have done everything but get home alive.
 3. **One-sided kinds of shift.** In 70 bot-only shifts nobody beat zombies or an outbreak (7 of 7 lost), operatives won all 6, the growth won 2 of 2 before it was weakened (now about 6 of 8). The cult and hostile cyborgs won none of 4, the lone operative none of 2.
 4. **200 shifts of each kind**, as the plan asks. Only 70 in all have been run: 28 kinds, two to six each, no crashes. Use `node tests/modes.ts <threat> <rounds>`.
 5. The heretic has never been seen to finish, and the thief seldom does.
@@ -19,12 +19,17 @@ Hosting must stay free: keep the server inside a tenth of a processor and 512 MB
 - The rest is in `PARITY.md`, row by row.
 
 ## Testing notes
+- Run `npm run build` before the browser tests: `npx vite build` alone leaves the multiplayer server as it was.
+- `tests/e2e/run.mjs` plays a live shift with two phones and fails about one time in four when several copies run at once (9 of 12 passed on this build and on the one before). The welcome-back note can be pushed off the screen by chatter.
+- `node tests/vents.ts <first seed> <how many> [minutes after] [minute it starts] [log]` stages an outbreak, `node tests/dragon.ts <seed> <minutes> log` a dragon.
 - `LOUD=1 node tests/round.ts 1 <seed> classic 140` shows one shift; `tests/e2e/stage.ts` shows every role on screen; `node tests/fuzz.ts <seed> <steps>` looks for crashes.
 - `tests/e2e/fight.mjs` runs six simulated phones at once and can fail on a slow machine. Give it one size: `node tests/e2e/fight.mjs 390x844`.
 - One shift with 12 moving players and 24 bots used 6.4 s of processor in about 65 s on the build machine: right at the free limit of a tenth. It has not been measured again inside a container held to that limit.
 
 ## Known weak spots in the crew
-- Command staff still spend a good part of a quiet shift at their desks. Lending books and counselling fail about half the time because people walk off.
+- Chemists do not make Leporazine (it needs plasma and a heater), so frozen patients thaw slowly and need watching.
+- Packs of snakes still kill about four or five people per outbreak.
+- Command staff still spend a good part of a quiet shift at their desks. Lending books and counselling failed about half the time because people walked off; people now stop when spoken to by name, and the rate has not been measured again.
 - A full plasma canister set alight still kills one to three people.
 - They understand set patterns of English. The optional AI layer has been tested only with a fake service, never a real key.
 - Bots do not remember anything from one shift to the next.
