@@ -57,6 +57,7 @@ const CRIME: Record<string, string> = { attack: 'assault', theft: 'theft', contr
 
 // ---- what to do about it ----------------------------------------------------------------------
 export function shift(m: Mind, add: Add) { home(m, add); if (m.f.cuffed) return captive(m, add);
+  if (/^cell/.test(m.area) && !cop(m.body.job)) add({ id: 'dotime', name: 'Do the time', about: 'nobody', score: 16, why: 'locked up', cites: [m.mem.note('need', { what: 'locked up', src: 'felt' })], kind: 'rest', run: dotime, cool: 1 });
   if (m.halted && m.now - m.halted.t < 22) {
     const h = m.halted, cites = [m.mem.note('need', { what: 'stopped', src: 'felt' })];
     if (!h.run) add({ id: 'comply', name: `Do as ${h.by} says`, about: 'nobody', score: 104, why: 'told to stop', cites, kind: 'safety', urgent: true, run: (m) => (function* () { while (m.halted && m.now - m.halted.t < 22 && seeing(m, h.by)) yield 20; m.halted = null; return true; })(), cool: 1 });
@@ -162,6 +163,11 @@ function* lockUp(m: Mind, who: string, why: string, n: number): Task {
 }
 export function nearestDoor(m: Mind, area: string) { const W = m.plan.w; for (const t of m.plan.tiles.get(area) ?? []) for (const k of [t + W, t - W, t + 1, t - 1]) if (m.plan.base[k] === 3 && !m.plan.shutters.has(k)) return k; return 0; }
 
+/** Behind a locked cell door, with time to fill. */
+function* dotime(m: Mind): Task {
+  const here = [...(m.plan.tiles.get(m.area) ?? [])]; if (!here.length) return false; if (m.quiet(20) && m.dice(0.4)) m.tell(['cell.time'], {});
+  for (let i = 0; i < 3; i++) { const k = m.r.pick(here); yield* go(m, (k % m.plan.w) + 0.5, Math.floor(k / m.plan.w) + 0.5, 0.6); m.look(); yield* pause(m, m.r.range(4, 16)); } return true;
+}
 /** In cuffs: work at them when nobody is looking, otherwise sulk. */
 function captive(m: Mind, add: Add) {
   const watched = m.here.some((p) => cop(jobOf(m, p.name)) && !p.down && near(m, p) < 6), f = m.mem.note('need', { what: 'cuffed', src: 'felt' }), guilty = sly(m), ride = guilty && m.area === 'evacShuttle'; // nothing left to lose by being seen at it

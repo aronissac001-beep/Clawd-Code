@@ -118,7 +118,7 @@ export function gigHeard(m: Mind, h: Heard, who: string) {
 }
 
 // ---- deciding ----------------------------------------------------------------------------------------
-export function nights(m: Mind, add: Offer) {
+export function nights(m: Mind, add: Offer) { if (/^cell/.test(m.area)) return;
   if (m.body.kind || m.caretaker || !m.crew.length || /^(Wizard|Ninja|Skeleton|Stranger)$/.test(m.body.job)) return; const t = m.nature.trait as unknown as Record<string, number>, late = m.mem.has('shuttle', '', '', 1)?.s, at = m.goal?.id ?? ''; if ((late && late !== 'recalled') || m.stress > 66 || m.f.hp >= 2 || m.f.cuffed) return;
   const last = m.mem.of('invite', 1).filter((f) => f.what !== 'protest').reduce((n, f) => Math.max(n, f.t), m.gigAt), law = /Security|Warden|Detective/.test(m.body.job), quietly = last < 0 ? m.now > data.first + (m.body.id * 37) % 140 : m.now - last > data.every[0] + ((m.body.id * 61 + Math.floor(last)) % (data.every[1] - data.every[0])), sad = m.mem.of('dead', 20).length > 0;
   if (at === 'host' || (quietly && m.can('gig') && !law && m.body.job !== 'Mime')) {

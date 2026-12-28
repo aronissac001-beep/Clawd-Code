@@ -98,14 +98,14 @@
    ["Science", "Security", "the evidence locker beeps now, and nobody asked for that"]
   ],
   "friends": [
-   ["Engineering", "Medical", "a fire, a stretcher, and nobody dead"],
-   ["Security", "Medical", "a long night and a great many bandages"],
-   ["Cargo", "Service", "first pick of the snacks"],
-   ["Science", "Cargo", "a crate of plasma that never went through the books"],
+   ["Engineering", "Medical", "there was a fire and a stretcher, and nobody died"],
+   ["Security", "Medical", "we got through a long night and a great many bandages"],
+   ["Cargo", "Service", "somebody always gets first pick of the snacks"],
+   ["Science", "Cargo", "there was a crate of plasma that never went through the books"],
    ["Engineering", "Service", "the bar has never once lost power"],
    ["Command", "Service", "somebody remembers how the Captain takes their coffee"],
-   ["Security", "Engineering", "a door that was mended before anybody complained"],
-   ["Science", "Medical", "a cure that worked, by accident"]
+   ["Security", "Engineering", "a door was mended before anybody complained"],
+   ["Science", "Medical", "there was a cure, and it worked, by accident"]
   ]
  },
  "drop": { "Engineering": "^(engLobby|engBay)$", "Medical": "^(medLobby|medbay)$", "Science": "^(sciHall|rnd)$", "Security": "^(secLobby|secHall)$", "Service": "^(bar|kitchen)$", "Cargo": "^(cargoLobby|cargo)$", "Command": "^(meeting|bridge)$" }
