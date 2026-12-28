@@ -19,6 +19,7 @@ import type { Nature, Trait } from './nature.ts';
 import { Voice, SMALL } from './speech.ts';
 import type { Act } from './speech.ts';
 import { vacated } from './craft.ts';
+import type { Gig, Night } from './gather.ts';
 import type { BoardView } from './teams.ts';
 import { goals } from './goals.ts';
 import { listen, reads, openTalk, pipeUp } from './talk.ts';
@@ -57,6 +58,7 @@ export class Mind {
   /** Busy making something, so that making its parts does not go on for ever; and what the station has learnt to make, as last read. */ crafting = 0; learnt: string[] = []; private boardAt = -9; private seenBoard: BoardView | null = null;
   /** The department board, looked at every few seconds. */
   board(): BoardView | null { if (this.now - this.boardAt > 4) { this.boardAt = this.now + (this.body.id % 7) / 7; this.seenBoard = this.body.board?.() ?? null; } return this.seenBoard; }
+  /** What they are at or running, what they have a mind to run, what there has been, and when they last asked people along. */ night: Night | null = null; gig: Gig | null = null; had = new Set<string>(); gigAt = -1; /** What has been said near them lately. */ aired = new Set<string>();
   done: { act: string; t: number }[] = []; talks = new Map<string, { n: number; t: number }>(); led = -99; private toldAt = new Map<string, number>(); offerAt = -1; order: Fact | null = null;
 
   constructor(body: Body, plan: Plan, seed: number, caretaker = false) {
@@ -284,7 +286,7 @@ export class Mind {
     const text = this.body.kind ? line : this.voice.style(line, this.stress / 100, [slots.who, slots.whom, slots.where, first, this.body.name].filter(Boolean) as string[]);
     if (o.to) this.toldAt.set(o.to, this.now); return this.utter(text, o.ch ?? 'local', acts[0] ?? 'small', o.quick ? 0.4 : 0.8 + (o.pause ?? 0) + text.length * 0.05 + this.r.range(0, 1.2), { act: acts[0] ?? 'small', slots: s, facts: o.facts ?? [], mood: this.mood(), style: this.voice.self ? `${this.nature.style}; ${this.nature.character.name.toLowerCase()}` : this.nature.style, to: first, line });
   }
-  utter(text: string, ch: string, act: string, delay: number, ph?: Phrase) { this.saying = { text, ch, at: this.t + Math.round(delay * HZ), act, ph }; const s = this.saying; if (ph && Mind.phrase && delay > 0.6) { s.at += HZ * 2; Mind.phrase(ph, (x) => { if (this.saying === s) { if (x) s.text = x; s.at = Math.min(s.at, this.t + 10); } }); } return true; }
+  utter(text: string, ch: string, act: string, delay: number, ph?: Phrase) { text = text.replace(/\b(the) the\b/gi, '$1'); this.saying = { text, ch, at: this.t + Math.round(delay * HZ), act, ph }; const s = this.saying; if (ph && Mind.phrase && delay > 0.6) { s.at += HZ * 2; Mind.phrase(ph, (x) => { if (this.saying === s) { if (x) s.text = x; s.at = Math.min(s.at, this.t + 10); } }); } return true; }
   private speak() {
     const s = this.saying!; this.saying = null; this.spoke = this.now; this.lonely = Math.max(0, this.lonely - 12); let ch = s.ch; if (ch !== 'local' && ch !== 'whisper' && ch !== 'emote' && !this.f.channels.includes(ch)) ch = 'local'; if (this.body.kind === 'ai' && ch === 'local') ch = this.radio('Common');
     if (this.body.job === 'Mime') { this.body.act({ t: 'say', ch: 'emote', text: this.r.pick(['nods slowly.', 'shrugs.', 'waves with both hands.', 'leans on an invisible wall.', 'points, very urgently.', 'pretends to be stuck in a box.']) }); return; }

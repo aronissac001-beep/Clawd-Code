@@ -1,5 +1,6 @@
 // What to do next. Everything somebody could do is given a score from their needs, duty, orders,
 // friends, grudges and fears, weighed by who they are. Each points at the memories behind it.
+import { nights } from './gather.ts';
 import { prune, unplug } from './growth.ts';
 import { foes, lair, mate, refuge, spent } from './sides.ts';
 import { chant, scour } from './rites.ts';
@@ -37,12 +38,13 @@ function wants(m: Mind): Goal[] {
   const out: Goal[] = [], n = m.nature, t = n.trait, al = m.f.alerts, mem = m.mem;
   // Somebody with nothing left to do but get home lets others be brave, as the timid do anyway.
   const guarding = /Security|Warden|Detective/.test(m.body.job), careful = spent(m);
+  const B = m.board(), help = B?.help ? new RegExp(B.help) : null, own = B?.ownHelp ? new RegExp(B.ownHelp) : null; // what the department and they themselves are after today
   const add = (g: Omit<Goal, 'kind' | 'cites'> & { cites: (Fact | undefined)[]; kind?: string }) => {
     if (!m.can(g.id)) return; const kind = g.kind ?? 'duty'; if (kind === 'duty' && striking(m, g.id)) return; const area = g.about ?? g.id.split(':')[1] ?? ''; let s = g.score; if (careful && /^(breach|leakhunt|air|dark|fire|solar|rift|dead:hunt|growth$|case|carry|salvage|rock|mine|crystal|unplug|look:)/.test(g.id)) s -= 50; const den = kind !== 'safety' && area && lair(m)?.area; if (den && !/^dead:/.test(g.id) && !guarding && (area === den || m.plan.next(den).includes(area))) s -= 45; // not that way
     if (!g.urgent) {
       const lv = level(m); if (lv === 'red' && (kind === 'social' || kind === 'look')) s -= 14; else if (kind === 'duty' && deptOf(m.body.job) === (lv === 'yellow' ? 'Engineering' : lv === 'violet' ? 'Medical' : '-') && g.id !== 'post') s += 6;
       s *= n.weight(kind); if (kind === 'duty') s *= /^(breach|fire|treat|engine)/.test(g.id) ? 0.88 + t.diligence / 400 : 0.72 + t.diligence / 180;
-      if (area && n.shuns(area)) s *= 0.55; if (m.order && m.order.what && g.id.startsWith(ORDERED[m.order.what] ?? '\u0000') && (!m.order.area || !area || area === m.order.area || !/fix|goto/.test(m.order.what))) s += 26 + t.loyalty / 8;
+      if (help && help.test(g.id)) s += 7; if (own && own.test(g.id)) s += 5; if (area && n.shuns(area)) s *= 0.55; if (m.order && m.order.what && g.id.startsWith(ORDERED[m.order.what] ?? '\u0000') && (!m.order.area || !area || area === m.order.area || !/fix|goto/.test(m.order.what))) s += 26 + t.loyalty / 8;
       if ((n.fear === 'fire' && g.id.startsWith('fire')) || (n.fear === 'the void' && g.id.startsWith('breach')) || (n.fear === 'the dark' && g.id.startsWith('dark')) || (n.fear === 'the engine' && g.id === 'engine') || (n.fear === 'blood' && g.id.startsWith('treat'))) s -= 14;
     }
     if (s > 4) out.push({ ...g, kind, score: s, cites: g.cites.filter((f): f is Fact => !!f) });
@@ -61,7 +63,7 @@ function wants(m: Mind): Goal[] {
   if (thirsty || m.now > m.thirst) add({ id: 'drink', name: 'Get something to drink', score: parched ? 88 : thirsty ? 66 : 46, why: parched ? 'parched' : 'thirsty', cites: [need('thirsty')], kind: 'eat', run: (m) => part(m, 'Drink', drink(m)), cool: 60 });
   locked(m, add as Offer); sides(m, add as Offer); defuse(m, add as Offer); smash(m, add as Offer); chant(m, add as Offer); scour(m, add as Offer); prune(m, add as Offer); unplug(m, add as Offer); barter(m, add as Offer); shift(m, add); if (m.f.cuffed) return out; tank(m, add, need);
   if (m.caretaker) { caretake(m, add, need); return out; }
-  orders(m, add); duties(m, add); people(m, add, need); habits(m, add, need); tide(m, add as Offer); return out;
+  orders(m, add); duties(m, add); people(m, add, need); habits(m, add, need); nights(m, add as Offer); tide(m, add as Offer); return out;
 }
 type Add = (g: Omit<Goal, 'kind' | 'cites'> & { cites: (Fact | undefined)[]; kind?: string }) => void; type Need = (what: string) => Fact;
 const ORDERED: Record<string, string> = { start: 'engine', heal: 'treat', clean: 'mop', fix: '', work: 'post' };

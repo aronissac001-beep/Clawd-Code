@@ -1,5 +1,6 @@
 // Conversation: what they make of what they hear, what they answer, and what they bring up
 // themselves. Every claim about the station made here comes out of the speaker's own memory.
+import { gigHeard, gigIn } from './gather.ts';
 import { mate } from './sides.ts';
 import { hushed, machineHears, machineTalk, obeys } from './silicon.ts';
 import { Mind } from './mind.ts';
@@ -25,7 +26,7 @@ const known = (n: string) => !!n && n !== 'Unknown' && n !== 'Someone';
 export function listen(m: Mind, h: Heard) {
   if (h.from === m.body.id) return; const radio = h.ch !== 'local' && h.ch !== 'whisper', who = known(h.name) ? h.name : '';
   if (m.nature.has('deaf') && !radio && !h.near && m.dice(0.5)) return;
-  const u = understand(h.text, m.body.name, who || 'someone', m.crew.map((c) => c.n)); if (u.act === 'demand' && new RegExp(`\\b${m.body.job.replace(/([a-z])([A-Z])/g, '$1 $2')}\\b`, 'i').test(h.text)) u.named = true; if (justAnAnswer(m, h)) { quizzed(m, h, who); return; } if (isNews(u.act)) learn(m, u, h, who, radio); answered(m, h, who); quizzed(m, h, who); learnTide(m, u, who, radio);
+  const u = understand(h.text, m.body.name, who || 'someone', m.crew.map((c) => c.n)); if (u.act === 'demand' && new RegExp(`\\b${m.body.job.replace(/([a-z])([A-Z])/g, '$1 $2')}\\b`, 'i').test(h.text)) u.named = true; if (justAnAnswer(m, h)) { quizzed(m, h, who); return; } if (isNews(u.act)) learn(m, u, h, who, radio); answered(m, h, who); quizzed(m, h, who); gigHeard(m, h, who); learnTide(m, u, who, radio);
   if (h.text.split(' ').length > 2 && !radio) m.lonely = Math.max(0, m.lonely - 4);
   const o = who ? m.mem.of_(who) : null; if (o && u.named) o.asked = m.now;
   if (m.body.kind && machineHears(m, h, u, who)) return;
@@ -74,7 +75,7 @@ function learn(m: Mind, u: Meant, h: Heard, who: string, radio: boolean) {
     case 'crystal': { const n = Number(/\d+(?= (percent )?whole)/.exec(u.text)?.[0] ?? (u.what === 'cracking' ? 90 : 100)); m.mem.note('machine', { what: 'crystal', s: u.what, v: n, src, by: who || h.name, sure: base }); break; }
     case 'claim': if (who) note('claim', { who, what: u.what }); break;
     case 'fixed': for (const f of m.mem.of(u.what, 1)) if (f.area === u.area && f.src !== 'saw') m.mem.drop(f); if (u.what === 'breach') for (const f of m.mem.of('noair', 1)) if (f.area === u.area) m.mem.drop(f); if (u.what === 'dark') for (const f of m.mem.of('dark', 1)) if (f.area === u.area) m.mem.drop(f); break;
-    case 'invite': if (who && u.area) note('invite', { who, s: /q\w{0,2}z|prize|shouting out/i.test(u.text) ? 'quiz' : '' }); break;
+    case 'invite': if (who && u.area) { const s = gigIn(u.text) || (/q\w{0,2}z|prize|shouting out/i.test(u.text) ? 'quiz' : ''); if (s) m.had.add(s); note('invite', { who, s }); } break;
     case 'comfort': if (!radio) { const calm = /Chaplain|Psychologist/.test(jobOf(m, who)); m.stress = Math.max(5, m.stress - (calm ? 16 : 5)); m.lonely = Math.max(0, m.lonely - 10); m.anger = Math.max(0, m.anger - 8); if (who) m.mem.feel(who, { like: calm ? 2 : 1 }); } break;
     case 'plea': if (subject && who && deptOf(m.body.job) === 'Security') note('plea', { who: subject, what: /for (.+)$/.exec(u.text)?.[1] ?? '' }); break;
     case 'wreck': if (u.area && !m.mem.of('wreck', 20).some((f) => f.area === u.area)) note('wreck', { what: '' }); break;

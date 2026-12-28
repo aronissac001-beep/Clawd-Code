@@ -34,7 +34,7 @@
   "rebuild.stuck": ["i cant finish the {what} without {part}", "need {part} for the {what} in {where}"],
   "panel.shut": ["somebody left this panel open", "who leaves wires hanging out like that"],
   "favour.go": ["ill take {dept} their {what}", "{dept} want {what}. ill see to it", "on it, {what} for {dept}"],
-  "favour.here": ["{what}, as asked", "somebody here wanted {what}", "delivery. {what}. from {dept}, with love"],
+  "favour.here": ["{what}, as asked", "somebody here wanted {what}", "delivery. {what}. from {dept}, with love","one lot of {what}. sign nothing","{what} for you people. dont say we never do anything"],
   "favour.fail": ["we have no {what} to give {dept}", "cant find any {what}. {dept} will have to wait"],
   "favour.thanks": ["thanks {first}, thats decent of you", "{first}, youre a star", "tell {dept} we owe them one"],
   "dept.sour": ["{dept} again. of course", "i am not talking to {dept} today", "if {dept} want something they can walk here and ask", "somebody tell {dept} we remember", "i wouldnt lend {dept} a spoon"],

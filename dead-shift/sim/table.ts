@@ -4,6 +4,8 @@ import { SLOTS } from './world.ts';
 import { CHESS, DRAUGHTS, bidUp, cardName, chessMoves, chessOver, chessPlay, draughtMoves, draughtOver, draughtPlay, handName, inCheck, rankHand, square } from './mind/games.ts';
 import type { Chess, Draughts } from './mind/games.ts';
 import { TICK_RATE } from './move.ts';
+import type { Rng } from './rng.ts';
+import data from '../content/ours/gather.json' with { type: 'json' };
 import { HANDS } from './world.ts';
 import type { Ent, World } from './world.ts';
 
@@ -14,13 +16,19 @@ export interface Table { g: Kind; seats: Seat[]; on: boolean; msg: string; at: n
 const STAKE = 100, SMALL = 5, BIG = 10, THINK = 45, QUICK = 30;
 export const tableOf = (e: Ent): Table | null => (GAMES[e.p] ? (e.game ??= { g: GAMES[e.p].g, seats: [], on: false, msg: '', at: 0, turn: 0, by: 0, pos: null, from: -1, to: -1, deck: [], table: [], button: 0, raises: 0, bid: null, bidder: -1, show: [], played: 0 }) : null);
 const first = (s: string) => s.split(' ')[0];
-const touch = (w: World, e: Ent) => { w.touch(e); w.tables.add(e.id); };
+const touch = (w: World, e: Ent) => { const t = e.game; e.on = !!t?.seats.length && t.seats.length < GAMES[e.p].most && (!t.on || t.g === 'poker'); /* an empty chair at it, for anybody to see */ w.touch(e); w.tables.add(e.id); };
 
 export function tablePanel(w: World, e: Ent, a?: Ent): object | null {
   const t = tableOf(e); if (!t) return null; const you = a ? t.seats.findIndex((s) => s.id === a.id) : -1, left = t.on && t.by ? Math.max(0, Math.ceil(t.by - w.seconds)) : 0, base = { kind: 'game', g: t.g, title: GAMES[e.p].name, you, on: t.on, msg: t.msg, turn: t.on ? t.turn : -1, left, room: t.seats.length < GAMES[e.p].most, held: !!e.holder };
   if (t.g === 'chess' || t.g === 'draughts') { const go = t.on && t.pos && you === t.turn ? (t.g === 'chess' ? chessMoves(t.pos as Chess) : draughtMoves(t.pos as Draughts)) : []; return { ...base, seats: t.seats.map((s) => [s.name]), b: t.pos?.b ?? (t.g === 'chess' ? CHESS : DRAUGHTS).b, last: [t.from, t.to], go, check: t.on && t.g === 'chess' && inCheck(t.pos as Chess), pos: you >= 0 ? t.pos : null }; }
   if (t.g === 'poker') { const top = Math.max(0, ...t.seats.map((s) => s.bet)), me = t.seats[you]; return { ...base, seats: t.seats.map((s, i) => [s.name, s.chips, s.bet, s.in ? 1 : 0, s.last, i === you || t.show.includes(i) ? s.cards.map(cardName) : s.in && s.cards.length ? ['', ''] : []]), table: t.table.map(cardName), pot: t.seats.reduce((n, s) => n + s.put, 0), owe: me ? Math.min(me.chips, top - me.bet) : 0, raise: me && t.raises < 4 && me.chips > top - me.bet ? step(t) : 0, mine: me?.cards ?? [], board: t.table, button: t.button }; }
   return { ...base, seats: t.seats.map((s, i) => [s.name, s.dice.length, s.last, i === you || (!t.on && t.show.includes(i)) || t.show.includes(i) ? s.dice : []]), bid: t.bid, bidder: t.bidder, total: t.seats.reduce((n, s) => n + s.dice.length, 0) };
+}
+/** What there is to play with, put out on tables before anybody arrives, and a dartboard on a wall. */
+export function props(w: World, g: Rng) {
+  const room = (x: number, y: number) => { const a = w.map.area[w.at(Math.floor(x), Math.floor(y))]; return a ? w.map.areas[a - 1].id : ''; }, tables = [...w.ents.values()].filter((e) => /^Table(?!Frame)/.test(e.p)), used = new Set<number>(), by = (x: number, y: number, r: number) => [...w.near(x, y, r)].filter((q) => Math.hypot(q.x - x, q.y - y) < r);
+  for (const [p, rooms] of data.props as [string, string[]][]) { const l = rooms.map((r) => tables.filter((t) => room(t.x, t.y) === r && !used.has(t.id) && !by(t.x, t.y, 0.6).some((q) => q.def.item))).find((q) => q.length); if (!l) continue; const sat = l.filter((t) => by(t.x, t.y, 1.2).some((q) => q.def.seat)), t = g.pick(sat.length ? sat : l); used.add(t.id); w.create(p, t.x, t.y); }
+  const [b, at] = data.board as unknown as [string, string[]]; for (const r of at) { const l: number[] = []; for (let k = w.w; k < w.map.area.length; k++) { const x = k % w.w, y = Math.floor(k / w.w); if (room(x, y) === r && !w.wallId(k) && w.floor[k] && w.wallId(k - w.w) && !w.blocked(x, y) && !w.blocked(x, y + 1) && !w.blocked(x, y + 2) && !by(x + 0.5, y - 0.5, 0.6).some((q) => !q.body)) l.push(k); } if (!l.length) continue; const k = g.pick(l) - w.w; w.create(b, (k % w.w) + 0.5, Math.floor(k / w.w) + 0.5).still = true; break; }
 }
 const step = (t: Table) => (t.table.length > 3 ? BIG * 2 : BIG);
 
@@ -88,7 +96,7 @@ function call(w: World, e: Ent, t: Table, you: number) {
 export function tableTick(w: World) {
   if (w.tick % TICK_RATE !== 3) return; for (const id of w.tables) {
     const e = w.get(id), t = e?.game; if (!e || !t || e.holder) { if (e) { for (const s of t?.seats ?? []) payOut(w, w.get(s.id), s.chips - s.loan, e.x, e.y); delete e.game; } w.tables.delete(id); continue; }
-    for (let i = t.seats.length - 1; i >= 0; i--) { const s = t.seats[i], a = w.get(s.id); if (a && !a.body!.life.state && Math.hypot(a.x - e.x, a.y - e.y) < 2.3) { s.gone = 0; continue; } if (++s.gone > 7) { leave(w, e, t, i); touch(w, e); } } if (!t.seats.length) { if (!t.on && !e.lent?.length) { delete e.game; w.touch(e); w.tables.delete(id); } else t.on = false; continue; }
+    for (let i = t.seats.length - 1; i >= 0; i--) { const s = t.seats[i], a = w.get(s.id); if (a && !a.body!.life.state && Math.hypot(a.x - e.x, a.y - e.y) < 2.3) { s.gone = 0; continue; } if (++s.gone > 7) { leave(w, e, t, i); touch(w, e); } } if (!t.seats.length) { if (!t.on && !e.lent?.length) { delete e.game; e.on = false; w.touch(e); w.tables.delete(id); } else { t.on = false; if (e.on) { e.on = false; w.touch(e); } } continue; }
     if (t.on && t.g === 'dice' && !t.by) { if (w.seconds < t.at) continue; const s = t.seats[t.turn]; s.dice.pop(); const left = t.seats.map((q, i) => (q.dice.length ? i : -1)).filter((i) => i >= 0); if (left.length < 2) { end(w, e, t, `${first(t.seats[left[0]]?.name ?? 'Nobody')} is the last with any dice.`, left[0] ?? -1); continue; } roll(w, t); if (!s.dice.length) { t.msg = `${first(s.name)} is out.`; t.turn = after(t, t.turn, (q) => q.dice.length > 0); } t.by = w.seconds + QUICK; w.sound('drop', e.x, e.y, 0.6, 6); touch(w, e); continue; }
     if (t.on && w.seconds > t.by) { const s = t.seats[t.turn]; if (t.g === 'poker') { const top = Math.max(...t.seats.map((q) => q.bet)); if (s.bet < top) { s.in = false; s.last = 'folds'; } else s.last = 'checks'; s.acted = true; t.msg = `${first(s.name)} takes too long, and ${s.last}.`; nextBet(w, e, t); } else if (t.g === 'dice') { if (t.bid) call(w, e, t, t.turn); else { t.bid = [1, 1 + w.rng.int(6)]; t.bidder = t.turn; onward(w, t); } } else leave(w, e, t, t.turn); touch(w, e); continue; }
     if (t.on || w.seconds < t.at || t.seats.length < 2) continue;
