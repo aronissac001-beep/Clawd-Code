@@ -1,5 +1,6 @@
 // The parts of a shift that are not the job: news over the speakers, things that look wrong,
 // secret orders, the law, and going home. Suspicion comes only from what somebody saw or was told.
+import { confiscate, covetIn } from './tide.ts';
 import { cast, choices, errands, feast, gift } from './visitors.ts';
 import { mate, menace } from './sides.ts';
 import { level } from './duties.ts';
@@ -105,8 +106,10 @@ function* investigate(m: Mind, who: string, top: Fact, n: number): Task {
   let found = false; const last = m.mem.has('person', who, '', 5) ?? m.mem.has('attack', who, '', 5), places = [...new Set([...(last ? [last.area] : []), ...postOf(jobOf(m, who)), top.area, 'bar', 'hallS', 'hallN', 'dorms'])].filter((a) => a && m.plan.tiles.has(a) && m.way.enters(a)).slice(0, 5);
   if ((!last || m.now - last.t > 60) && (yield* monitor(m))) { const f = m.mem.has('person', who, '', 4); if (f && m.now - f.t < 10) found = yield* find(m, who, 2.2, n > 55); }
   if (!found && last && m.now - last.t < 30) found = yield* find(m, who, 2.2, n > 55); for (const a of places) { if (found) break; if (!(yield* goTo(m, a, n > 55))) continue; m.look(); if (!seeing(m, who)) { yield* pause(m, 2); m.look(); } if (seeing(m, who)) found = yield* find(m, who, 2.2, n > 55); }
-  if (!found) return no(m, 'cannot find them'); let p = seeing(m, who); if (!p) return no(m, 'lost them'); if (p.cuffed) { if (m.plan.dept(m.area) !== 'Security') return yield* lockUp(m, who, why, n); m.cleared.set(who, m.now); return true; }
+  if (!found && m.can('law.where')) { m.rest('law.where', 90); const t0 = m.now; m.tell(['law.where'], { who }, { ch: m.radio('Common') }); while (m.now - t0 < 14 && !found) { yield 20; const f = m.mem.has('person', who, '', 5); if (f && f.t > t0 && m.way.enters(f.area)) found = yield* find(m, who, 2.2, n > 55); } }
+  if (!found) { m.cleared.set(who, m.now - 150); return no(m, 'cannot find them'); } let p = seeing(m, who); if (!p) return no(m, 'lost them'); if (p.cuffed) { if (m.plan.dept(m.area) !== 'Security') return yield* lockUp(m, who, why, n); m.cleared.set(who, m.now); return true; }
   m.tell(rough ? ['law.halt.rough'] : ['law.halt'], { who: first, why }, { to: who, quick: true }); yield* pause(m, 2.5);
+  const small = top.k === 'theft' && n < 100 && !m.tide.warned.has(who) ? covetIn(top.what) : undefined; if (small) { const r = yield* confiscate(m, who, small); if (r === 'took') return true; if (r === 'clean') { m.tell(['law.clean'], { who: first }, { to: who }); m.cleared.set(who, m.now); m.mem.feel(who, { suspect: -16 }); return true; } }
   let sure = n + (rough ? 14 : 0);
   if (sure < 66) { // ask first
     const was = m.mem.of_(who).suspect; m.asked = { who, t: m.now, area: top.area }; m.tell(['law.ask'], { who: first, where: m.where(top.area || m.area), why }, { to: who }); const t0 = m.now; while (m.now - t0 < 11) { m.look(); if (!seeing(m, who)) { sure += 14; m.mem.feel(who, { suspect: 12 }); break; } yield 20; }

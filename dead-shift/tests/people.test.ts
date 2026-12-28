@@ -42,7 +42,7 @@ describe('conversation about nothing', () => {
 
 describe('themselves', () => {
   test.each([['Bo, tell me about yourself', 'about'], ['what are you afraid of Bo?', 'afraid'], ['what do you want Bo', 'dream'], ['who are your friends', 'pals'], ['who do you hate', 'foes'], ['remember me?', 'remember']])('"%s"', (s, act) => { expect(hear(s).act).toBe(act); });
-  test('asked about themselves, they say who they are', () => { const { m, ask, first } = pair(37), own = m.nature.character.say.about.map((l) => l.slice(0, 14).toLowerCase()); const line = ask(`${first}, tell me about yourself`).toLowerCase(); expect(own.some((l) => line.includes(l)), `${line} / ${m.nature.character.id}`).toBe(true); });
+  test('asked about themselves, they say who they are', () => { const { m, ask, first } = pair(37), words = (s: string) => s.toLowerCase().replace(/[^a-z ]/g, '').split(' ').filter(Boolean), own = m.nature.character.say.about.map(words) /* whole lines, so that one slip of the tongue does not hide them */; const line = ask(`${first}, tell me about yourself`).toLowerCase(); expect(own.some((l) => l.filter((x) => words(line).includes(x)).length >= l.length * 0.6), `${line} / ${m.nature.character.id}`).toBe(true); });
   test('a friend hears what they are afraid of and a stranger does not', () => {
     const { a, m, ask, first } = pair(33), o = m.mem.of_(a.me.body!.name); o.like = 40; o.trust = 35; m.nature.trait.honesty = 20; expect(ask(`${first}, what are you afraid of?`).toLowerCase()).not.toContain(m.nature.fear); o.like = 80; o.trust = 80; expect(ask(`${first}, what are you afraid of?`).toLowerCase()).toContain(m.nature.fear);
   });

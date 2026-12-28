@@ -21,6 +21,7 @@ import type { Task } from './tasks.ts';
 import { duties, postOf, pourFor } from './jobs.ts';
 import { ITEMS } from './speech.ts';
 import { shift } from './shift.ts';
+import { striking, tide } from './tide.ts';
 import { bet, musing, pursuitOf, theory } from './banter.ts';
 
 const HOT = /^(noair|breach|fire|heat)$/, SOCIAL = ['bar', 'hallN', 'hallS', 'library', 'dorms', 'chapel', 'arrivals', 'lockers'];
@@ -37,7 +38,7 @@ function wants(m: Mind): Goal[] {
   // Somebody with nothing left to do but get home lets others be brave, as the timid do anyway.
   const guarding = /Security|Warden|Detective/.test(m.body.job), careful = spent(m);
   const add = (g: Omit<Goal, 'kind' | 'cites'> & { cites: (Fact | undefined)[]; kind?: string }) => {
-    if (!m.can(g.id)) return; const kind = g.kind ?? 'duty', area = g.about ?? g.id.split(':')[1] ?? ''; let s = g.score; if (careful && /^(breach|leakhunt|air|dark|fire|solar|rift|dead:hunt|growth$|case|carry|salvage|rock|mine|crystal|unplug|look:)/.test(g.id)) s -= 50; const den = kind !== 'safety' && area && lair(m)?.area; if (den && !/^dead:/.test(g.id) && !guarding && (area === den || m.plan.next(den).includes(area))) s -= 45; // not that way
+    if (!m.can(g.id)) return; const kind = g.kind ?? 'duty'; if (kind === 'duty' && striking(m, g.id)) return; const area = g.about ?? g.id.split(':')[1] ?? ''; let s = g.score; if (careful && /^(breach|leakhunt|air|dark|fire|solar|rift|dead:hunt|growth$|case|carry|salvage|rock|mine|crystal|unplug|look:)/.test(g.id)) s -= 50; const den = kind !== 'safety' && area && lair(m)?.area; if (den && !/^dead:/.test(g.id) && !guarding && (area === den || m.plan.next(den).includes(area))) s -= 45; // not that way
     if (!g.urgent) {
       const lv = level(m); if (lv === 'red' && (kind === 'social' || kind === 'look')) s -= 14; else if (kind === 'duty' && deptOf(m.body.job) === (lv === 'yellow' ? 'Engineering' : lv === 'violet' ? 'Medical' : '-') && g.id !== 'post') s += 6;
       s *= n.weight(kind); if (kind === 'duty') s *= /^(breach|fire|treat|engine)/.test(g.id) ? 0.88 + t.diligence / 400 : 0.72 + t.diligence / 180;
@@ -60,7 +61,7 @@ function wants(m: Mind): Goal[] {
   if (thirsty || m.now > m.thirst) add({ id: 'drink', name: 'Get something to drink', score: parched ? 88 : thirsty ? 66 : 46, why: parched ? 'parched' : 'thirsty', cites: [need('thirsty')], kind: 'eat', run: (m) => part(m, 'Drink', drink(m)), cool: 60 });
   locked(m, add as Offer); sides(m, add as Offer); defuse(m, add as Offer); smash(m, add as Offer); chant(m, add as Offer); scour(m, add as Offer); prune(m, add as Offer); unplug(m, add as Offer); barter(m, add as Offer); shift(m, add); if (m.f.cuffed) return out; tank(m, add, need);
   if (m.caretaker) { caretake(m, add, need); return out; }
-  orders(m, add); duties(m, add); people(m, add, need); habits(m, add, need); return out;
+  orders(m, add); duties(m, add); people(m, add, need); habits(m, add, need); tide(m, add as Offer); return out;
 }
 type Add = (g: Omit<Goal, 'kind' | 'cites'> & { cites: (Fact | undefined)[]; kind?: string }) => void; type Need = (what: string) => Fact;
 const ORDERED: Record<string, string> = { start: 'engine', heal: 'treat', clean: 'mop', fix: '', work: 'post' };
@@ -95,7 +96,9 @@ function* flee(m: Mind, person = false): Task {
 /** Hands, or a baton if they carry one. Stops when the other person is down or gone. */
 function* fight(m: Mind, who: string): Task {
   if (!who) return false; const b = yield* hold(m, /^Stunbaton/); if (b && !b.on) { m.body.act({ t: 'use' }); yield 8; } let lost = 0;
-  for (let i = 0; i < 26; i++) { m.look(); const p = seeing(m, who); if (!p) { if (++lost > 4) break; yield 8; continue; } if (p.down || p.dead || m.f.hp >= 4) break; if (Math.hypot(p.x - m.f.x, p.y - m.f.y) > 1.3) { if (!(yield* go(m, p.x, p.y, 1.15, true))) break; continue; } m.body.act({ t: 'hit', id: p.id, x: p.x + m.r.range(-0.3, 0.3), y: p.y + m.r.range(-0.3, 0.3) }); yield 14 + m.r.int(8); }
+  // Fists are met with fists, and nobody carries on once they are bleeding.
+  const bare = !b && seeing(m, who)?.holds.length === 0 && !/Security|Warden|Detective/.test(m.body.job); if (bare) yield* stowAll(m);
+  for (let i = 0; i < 26; i++) { m.look(); const p = seeing(m, who); if (!p) { if (++lost > 4) break; yield 8; continue; } if (p.down || p.dead || m.f.hp >= (bare ? 2 : 4) || (bare && p.bleeding)) break; if (Math.hypot(p.x - m.f.x, p.y - m.f.y) > 1.3) { if (!(yield* go(m, p.x, p.y, 1.15, true))) break; continue; } m.body.act({ t: 'hit', id: p.id, x: p.x + m.r.range(-0.3, 0.3), y: p.y + m.r.range(-0.3, 0.3) }); yield 14 + m.r.int(8); }
   m.anger = Math.max(0, m.anger - 25); return true;
 }
 /** An empty tank is no use when the air goes. Those who mend the hull mind most. */

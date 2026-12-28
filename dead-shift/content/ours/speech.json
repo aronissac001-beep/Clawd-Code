@@ -1584,6 +1584,228 @@
   "ai.letin": [
    "The doors of {where} are open to everyone. Please do not take anything.",
    "I am holding the doors of {where}. Go now, and go together."
+  ],
+  "tide.ai": [
+   "AI, open the door to {where} please",
+   "AI, could you open the door to {where}",
+   "AI, let me in to {where}, i forgot my card"
+  ],
+  "tide.brag": [
+   "look at this. do not ask where i got it",
+   "one {what}, no questions",
+   "guess who has the {what} now",
+   "finders keepers. it is practically the law"
+  ],
+  "tide.found": [
+   "you would not believe what people leave in maintenance",
+   "maintenance provides",
+   "one more thing for the collection"
+  ],
+  "borrow": [
+   "can i borrow the {what}? i will bring it back",
+   "could i borrow the {what} for a bit",
+   "may i borrow the {what}? ten minutes"
+  ],
+  "borrow.yes": [
+   "go on then. bring it back",
+   "sure, take it. i want it back",
+   "yes, fine. i know your face"
+  ],
+  "borrow.no": [
+   "no. the last one never came back",
+   "not a chance",
+   "no, sorry. it is signed for"
+  ],
+  "missing": [
+   "somebody has walked off with the {what} from {where}",
+   "who walked off with the {what} from {where}",
+   "{what} missing from {where}. i am not angry, i am disappointed",
+   "somebody took the {what} from {where}. it did not grow legs"
+  ],
+  "confront": [
+   "{first}, did you take the {what} from {where}?",
+   "{first}, have you got our {what}?",
+   "{first}, give me back the {what}"
+  ],
+  "ownup": [
+   "alright, alright. here, have it back",
+   "yes. sorry. i was going to bring it back",
+   "fine, it was me. take it"
+  ],
+  "denied": [
+   "no. why does everybody ask me",
+   "never touched it",
+   "not me. try maintenance"
+  ],
+  "denied.hurt": [
+   "no, and i did not like how you asked",
+   "no. turn my pockets out if you must",
+   "never. ask somebody with a worse face"
+  ],
+  "gotback": [
+   "thank you. we will say no more about it",
+   "there it is. good. thank you",
+   "right. back where it belongs"
+  ],
+  "tip.missing": [
+   "security, i think {who} has the {what} from {where}",
+   "security, {who} will not talk about it, but i think {who} has the {what} from {where}"
+  ],
+  "law.warn": [
+   "i will take the {what}, {who}. consider this a warning",
+   "that goes back, {who}. next time it is a cell",
+   "this is a warning, {who}. there is no second one. {what}, please"
+  ],
+  "gripe.dark": [
+   "{mins} minutes in the dark in {where}. is anybody in charge?",
+   "i am fed up of working in the dark in {where}",
+   "still no lights in {where}. somebody should do something"
+  ],
+  "gripe.breach": [
+   "there is still a hole in {where}. is anybody in charge?",
+   "i am fed up of the hole in {where}. it is not a feature"
+  ],
+  "gripe.hungry": [
+   "nothing to eat anywhere. is anybody in charge?",
+   "i am fed up. a whole station and not one sandwich",
+   "i am starving and nobody cares. somebody should do something"
+  ],
+  "gripe.body": [
+   "{who} is still lying in {where}. is anybody in charge?",
+   "nobody has even moved {who}. i am fed up of this place"
+  ],
+  "gripe.law": [
+   "security thinks this is a kingdom. i am fed up",
+   "security grabbed me for nothing. is anybody in charge?",
+   "i am fed up of security throwing people about"
+  ],
+  "backed": [
+   "{first} is right, you know",
+   "what {first} said",
+   "{first} has a point. it is not good enough",
+   "i am with {first} on this"
+  ],
+  "protest": [
+   "enough is enough. everybody who is fed up, {where}, now",
+   "enough is enough. meet me in {where} and we will sort this out ourselves"
+  ],
+  "demand": [
+   "{first}, we want {want}, or we stop work",
+   "{first}, there are {n} of us here. we want {want}, or we stop work"
+  ],
+  "demand.yes": [
+   "fine. you will have it. now can everybody go home",
+   "alright, alright. i will see to it",
+   "you are right. i should have done it an hour ago"
+  ],
+  "demand.no": [
+   "no. and that is my last word",
+   "no. i have a station to run",
+   "no, and i am writing this down"
+  ],
+  "demand.won": [
+   "we won. i did not think that would work",
+   "there. that is how you do it. thank you, everybody"
+  ],
+  "strike": [
+   "that is it. we are on strike",
+   "tools down, everybody. we are on strike",
+   "we asked nicely. now we are on strike"
+  ],
+  "strike.end": [
+   "the strike is over. i was getting bored anyway",
+   "the strike is off. somebody has to do some work",
+   "no more strike. my feet hurt"
+  ],
+  "strike.chant": [
+   "what do we want? {want}. when do we want it? before lunch",
+   "no lights, no work. no work, no lights. wait",
+   "one, two, three, four, i forgot the rest of this one"
+  ],
+  "brawl.start": [
+   "right. put your drink down {first}",
+   "that is it {first}. sleeves up",
+   "i have wanted to do this since the last shift {first}"
+  ],
+  "brawl.end": [
+   "there. we are even",
+   "that will do. i need to sit down",
+   "good. i feel better. do you feel better"
+  ],
+  "brawl.watch": [
+   "my money is on {who}",
+   "not near the tables, please",
+   "this is the best part of the shift",
+   "somebody hold their coat"
+  ],
+  "brawl.part": [
+   "{first}, enough",
+   "{first}, stop it, both of you",
+   "{first}, enough. somebody has to mop this"
+  ],
+  "quip.missing": [
+   "it was not me. this time",
+   "things walk on this station. i have seen it",
+   "check maintenance. it is always maintenance",
+   "one of you is wearing it right now"
+  ],
+  "quip.gripe": [
+   "file a form",
+   "you are getting paid?",
+   "it was worse on my last station",
+   "have you tried being in charge",
+   "some of us like it like this"
+  ],
+  "quip.strike": [
+   "about time",
+   "does this mean the bar is open",
+   "i cannot strike, nobody would notice",
+   "good luck. genuinely"
+  ],
+  "invite.quiz": [
+   "quiz in the {where} in one minute, all welcome. the prize is being right",
+   "quiz night, {where}, everybody welcome. no shouting out. alright, some shouting out"
+  ],
+  "quiz.q": [
+   "question {n}. {what}"
+  ],
+  "quiz.a": [
+   "{what}?",
+   "is it {what}",
+   "{what}. final answer",
+   "{what}, everybody knows that"
+  ],
+  "quiz.right": [
+   "{first} has it. one point",
+   "correct, {first}",
+   "{first}, yes. finally"
+  ],
+  "quiz.none": [
+   "nobody? it was {what}",
+   "time. it was {what}. i worry about this crew"
+  ],
+  "quiz.win": [
+   "{first} wins the quiz with {n}. the prize is that everybody knows",
+   "and the winner is {first}, with {n}. applause, please"
+  ],
+  "quiz.flat": [
+   "nobody wins the quiz. a historic low",
+   "that is the quiz. nobody covered themselves in glory"
+  ],
+  "quiz.sore": [
+   "i knew that one",
+   "that was a trick question",
+   "i was going to say that"
+  ],
+  "confront.air": [
+   "{who}, have you got our {what}? i know you can hear me",
+   "{who}, give me back the {what} from {where}",
+   "{who}, did you take the {what} from {where}? the whole station is listening"
+  ],
+  "law.where": [
+   "has anybody seen {who}?",
+   "where is {who}? just a question",
+   "anyone seen {who}?"
   ]
  },
  "styles": {

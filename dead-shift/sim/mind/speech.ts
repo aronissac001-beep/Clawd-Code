@@ -2,6 +2,7 @@
 // intent, some facts and a mood into a short line in one person's way of talking. No network.
 import { patter } from './patter.ts';
 import type { Rng } from '../rng.ts';
+import tide from '../../content/ours/tide.json' with { type: 'json' };
 import data from '../../content/ours/speech.json' with { type: 'json' };
 import small from '../../content/ours/smalltalk.json' with { type: 'json' };
 
@@ -17,9 +18,11 @@ export type Act =
   | 'whereperson' | 'whereplace' | 'whereitem' | 'whodid' | 'whathappened' | 'when' | 'opinion' | 'accuse' | 'question' | 'wantitem'
   | 'follow' | 'come' | 'stop' | 'goto' | 'fix' | 'heal' | 'bring' | 'clean' | 'attackorder' | 'silly' | 'leave' | 'wait' | 'helpme' | 'work' | 'start'
   | 'alibi' | 'whereyou' | 'halt' | 'bribe' | 'blackmail' | 'charm' | 'callshuttle' | 'innocent' | 'tip'
+  | 'missing' | 'confront' | 'borrow' | 'gripe' | 'backed' | 'protest' | 'demand' | 'strike' | 'strikeend'
   | 'beast' | 'fire' | 'breach' | 'noair' | 'hurt' | 'dead' | 'attack' | 'dark' | 'cold' | 'shut' | 'engineon' | 'claim' | 'fixed' | 'clear' | 'hungry' | 'needs' | 'mail' | 'mess' | 'crystal' | 'invite' | 'comfort' | 'askcard' | 'plea' | 'huh' | 'never' | 'about' | 'afraid' | 'dream' | 'pals' | 'foes' | 'remember' | 'chat' | 'unknown';
 export interface Meant { act: Act; text: string; who: string[]; area: string; item: string; what: string; named: boolean; question: boolean; urgent: boolean }
 
+const PRIZES = tide.covet.map((c) => ({ id: c.id, re: new RegExp(`\\b(${c.re})\\b`) }));
 const ORDER: Act[] = ['follow', 'come', 'stop', 'goto', 'fix', 'heal', 'bring', 'clean', 'attackorder', 'silly', 'leave', 'wait', 'work', 'start'];
 export const isOrder = (a: Act) => ORDER.includes(a);
 /** Creatures people shout about, by the words they use. */
@@ -41,6 +44,15 @@ export function understand(raw: string, me: string, speaker: string, crew: strin
   const item = ITEMS.find((i) => i.re.test(text)), t = text.trim(), has = (re: RegExp) => re.test(text), q = t.includes('?') || /^(\w+ )?(who|where|what|when|why|how|do|does|did|is|are|can|could|have|has|any|anyone|will|which)\b/.test(t);
   const mean = (act: Act, what = ''): Meant => ({ act, text: raw, who: others, area, item: item?.name ?? '', what, named, question: q, urgent: /!|\b(now|quick|hurry|emergency|asap|please help)\b/.test(text) });
   const other = others.find((n) => n !== speaker);
+
+  // Things that walked, and things people have had enough of.
+  const want = PRIZES.find((c) => c.re.test(text))?.id ?? '', sore = (d: string) => (has(/\b(security|sec)\b/) ? 'law' : has(/\b(hole|breach)\b/) ? 'breach' : has(/\b(eat|meal|food|sandwich|starving|hungry)\b/) ? 'hungry' : has(/\b(dark|power|lights?)\b/) ? 'dark' : has(/\b(dead|body|bodies|lying|moved)\b/) ? 'body' : d);
+  if (has(/\benough is enough\b/)) return mean('protest'); if (has(/\bor (we|i) (stop work|strike|walk out|go on strike)\b/)) return mean('demand', sore(''));
+  if (has(/\bstrike\b/) && has(/\b(over|off|no more|finished|end)\b/)) return mean('strikeend'); if (has(/\bon strike\b|\btools down\b/) && !raw.includes('?')) return mean('strike');
+  if (other && has(/\bi think \w+( \w+)? has (it|the|our)\b/)) return mean('tip', 'theft');
+  if (want && has(/\b(did (you|u) (take|steal|nick|pinch)|have (you|u) got (our|my)|give (me |us )?back|give (me|us) (the|my|our) [\w ]+ back)\b/)) return mean('confront', want); if (want && has(/\b(can|could|may) i borrow\b/)) return mean('borrow', want);
+  if (want && has(/\b(walked off with|is gone from|missing from|is missing|is gone|(somebody|someone) (stole|took|has stolen|has taken)|who (stole|took|has) (my|our|the))\b/)) return mean('missing', want);
+  if (has(/\bis anybody in charge\b|\bfed up\b|\bsomebody should do something\b|\bsick of (this|the|it)\b/)) return mean('gripe', sore('body')); if ((named || other) && has(/\bis right you know\b|\bwhat \w+ said\b|\bhas a point\b|\bi am with \w+( \w+)? on this\b/)) return mean('backed');
 
   // Something one of them always says.
   const turn = patter(raw); if (turn) return mean(turn);

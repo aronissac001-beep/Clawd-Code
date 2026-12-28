@@ -1,0 +1,37 @@
+{
+  "comment": "What ordinary people want that is not theirs, what they complain about, and when. Chances and seconds are ours. No SS14 numbers here.",
+  "covet": [
+    { "id": "gloves", "name": "insulated gloves", "re": "insulated gloves|insuls|yellow gloves|gloves", "p": "^ClothingHandsGlovesColorYellow$", "at": ["engBay"], "dept": "Engineering", "wear": "gloves", "n": 5 },
+    { "id": "multitool", "name": "multitool", "re": "multitool|multi tool", "p": "^Multitool$", "at": ["engBay"], "dept": "Engineering", "n": 3 },
+    { "id": "toolbox", "name": "toolbox", "re": "toolbox|tool box", "p": "^Toolbox", "at": ["engBay", "robotics"], "dept": "Engineering", "n": 2 },
+    { "id": "welder", "name": "welder", "re": "welder|welding tool", "p": "^Welder", "at": ["engBay"], "dept": "Engineering", "n": 1 },
+    { "id": "goggles", "name": "safety goggles", "re": "safety goggles|chemistry goggles|goggles", "p": "^ClothingEyesGlassesChemical$", "at": ["chem"], "dept": "Medical", "wear": "eyes", "n": 2 },
+    { "id": "guitar", "name": "guitar", "re": "guitar", "p": "^AcousticGuitarInstrument$", "at": ["theatre"], "dept": "Service", "n": 2 },
+    { "id": "violin", "name": "violin", "re": "violin", "p": "^ViolinInstrument$", "at": ["theatre"], "dept": "Service", "n": 1 },
+    { "id": "soap", "name": "soap", "re": "soap", "p": "^Soap$", "at": ["janitor"], "dept": "Service", "n": 2 }
+  ],
+  "finds": "^(Multitool|ClothingHandsGloves|ClothingHead|ClothingMask(?!Breath|Gas$)|ClothingNeck|Plushie|RubberStamp|DrinkMug|CigPack|Cigar|Lighter|Flashlight|Crowbar|ToyFigurine|Toy)",
+  "gripes": {
+    "dark": { "wait": 150, "weight": 1, "want": "the power back" },
+    "breach": { "wait": 240, "weight": 1, "want": "that hole mended" },
+    "hungry": { "wait": 150, "weight": 0.8, "want": "a proper meal" },
+    "body": { "wait": 200, "weight": 1.2, "want": "somebody to see to the dead" },
+    "law": { "wait": 5, "weight": 1.2, "want": "security off our backs" }
+  },
+  "times": { "first": 150, "covet": [420, 900], "rummage": [260, 560], "queue": 45, "reply": 22, "callers": 420, "gripe": 900, "gather": 55, "strike": 260, "quiz": 1500, "brawl": 700 },
+  "quiz": [
+    { "q": "what opens the panel on a machine", "a": "a screwdriver", "re": "screwdriver" },
+    { "q": "what does a red firelock mean", "a": "trouble on the other side", "re": "trouble|no air|vacuum|breach|pressure|hole|space" },
+    { "q": "what goes on burns", "a": "ointment", "re": "ointment|dermaline|kelotane|burn kit|regenerative mesh" },
+    { "q": "what do you give somebody who has stopped breathing", "a": "a medipen", "re": "medipen|epinephrine|cpr|epi ?pen" },
+    { "q": "which gloves stop a shock", "a": "the yellow ones", "re": "yellow|insulated|insuls" },
+    { "q": "what is painted over the word safe on this station", "a": "overdue", "re": "overdue|late|broken|bad" },
+    { "q": "who is allowed to call the shuttle", "a": "the captain", "re": "captain|command|heads?" },
+    { "q": "what do you do if you are on fire", "a": "drop and roll", "re": "roll|extinguisher|water|shower" },
+    { "q": "what is the first thing you check in a dark room", "a": "the power box", "re": "apc|power|light|breaker|fuse" },
+    { "q": "how many people does it take to change a light tube here", "a": "one, but they file it", "re": "one|1|janitor" },
+    { "q": "who feeds the engine", "a": "engineering", "re": "engineer|engineers|engineering" },
+    { "q": "what do you never do in the airlock", "a": "take your mask off", "re": "mask|helmet|open|breathe" }
+  ],
+  "brawl": { "blows": 7, "stop": 2 }
+}

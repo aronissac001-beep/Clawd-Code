@@ -1,5 +1,6 @@
 // One bot's mind: senses in, memory, needs, a choice of what to do, a plan to do it, and
 // reflexes that interrupt all of that. It can reach nothing but its Body (see types.ts).
+import { freshTide, notice, ringside, vanished } from './tide.ts';
 import { hostile, ready } from './sides.ts';
 import { PROTOS, isSolid } from '../content.ts';
 import rules from '../../content/ours/round.json' with { type: 'json' };
@@ -39,6 +40,7 @@ export class Mind {
   /** Not backing off before this: the others are right beside them. */ bold = -1;
   /** The biggest pack they have faced lately. */ swarm = { t: -999, n: 0 };
   /** Where something gave them the creeps, and when. */ creeps: { t: number; area: string } | null = null;
+  /** What they want, miss and are fed up with: tide.ts. */ tide = freshTide();
   stress = 10; bored = 0; pride = 50; anger = 0; lonely = 0; rested = 0; appetite = 0; thirst = 0;
   /** Which part of the last plan went wrong. */
   fell = ''; toast = ''; toastAt = -99; saying: { text: string; ch: string; at: number; act: string; ph?: Phrase } | null = null; spoke = -99; heardAt: number[] = []; first: boolean;
@@ -122,7 +124,7 @@ export class Mind {
         if (this.f.zombie) continue; const a = this.plan.areaAt(q.x, q.y) || this.area, f = m.note('undead', { who: q.name, x: q.x, y: q.y, area: a, src: 'saw', s: q.dead ? 'dead' : q.out ? 'out' : 'up', v: q.id }); if (f.n === 1) this.shock(30); for (const k of ['dead', 'hurt', 'person', 'wanted']) { const o = m.has(k, q.name, '', 0); if (o) m.drop(o); } continue;
       }
       const area = this.plan.areaAt(q.x, q.y); if (this.f.zombie) { m.met(q, area, 'warm'); continue; } const bad = hostile(this, q); if (bad) { m.met(q, area, 'armed'); if (!q.dead && !q.out) { const f = m.note('beast', { who: bad, what: bad === 'cyborg' ? 'hostile cyborg' : bad, x: q.x, y: q.y, area, src: 'saw', s: 'up', v: q.id }); if (f.n === 1) this.shock(30); } continue; } eye(this, q, area); const doing = q.dead ? 'dead' : q.out ? 'out cold' : q.down ? 'on the floor' : q.holds[0] ? `holding ${PROTOS[q.holds[0]]?.name ?? 'something'}` : q.seated ? 'sitting' : 'walking about';
-      if (q.name !== 'Someone' && q.name !== 'Unknown') m.met(q, area, doing);
+      if (q.name !== 'Someone' && q.name !== 'Unknown') m.met(q, area, doing); notice(this, q, area);
       if (q.metal) { if (q.dead || q.out || q.dented) m.note('scrap', { who: q.name, x: q.x, y: q.y, area, src: 'saw', s: q.dead || q.out ? 'out' : 'dented' }); else { const s = m.has('scrap', q.name, '', 1); if (s) m.drop(s); } continue; }
       if (q.dead) { const f = m.note('dead', { who: q.name, x: q.x, y: q.y, area, src: 'saw', v: q.id }); if (f.n === 1) { this.shock(25); overBody(this, q); } const h = m.has('hurt', q.name); if (h) m.drop(h); }
       else if (q.out || q.bleeding || q.fire) { const f = m.note('hurt', { who: q.name, x: q.x, y: q.y, area, src: 'saw', v: q.id, s: q.out ? 'out' : 'bleeding' }); if (f.n === 1) this.shock(q.out ? 14 : 5); }
@@ -139,7 +141,7 @@ export class Mind {
       if (t.p === 'Puddle') m.note('mess', { x: t.x, y: t.y, area: this.plan.areaAt(t.x, t.y), src: 'saw', s: t.s & T.slick ? 'slippery' : 'small', v: t.id });
     }
     for (const [a, v] of darkIn) if (a) { const f = m.of('dark', 1).find((q) => q.area === a); if (v === 1) { const [px, py] = this.plan.middle(a), n = m.note('dark', { area: a, x: px, y: py, src: 'saw' }); if (n.n === 1) this.shock(6); } else if (f) m.drop(f); }
-    for (const id of p.gone) { const t = m.things.get(id); if (t && !PROTOS[t.p]?.item) this.way.forget(Math.floor(t.y) * this.plan.w + Math.floor(t.x)); m.lose(id); }
+    for (const id of p.gone) { const t = m.things.get(id); if (t && PROTOS[t.p]?.item) vanished(this, t); if (t && !PROTOS[t.p]?.item) this.way.forget(Math.floor(t.y) * this.plan.w + Math.floor(t.x)); m.lose(id); }
     for (const t of p.tiles) this.fabric(t);
     this.way.hot.clear(); this.way.thin.clear(); for (const q of ['fire', 'heat', 'noair', 'breach']) for (const f of this.mem.of(q, q === 'fire' ? 30 : 25)) if (f.area && this.now - f.t < (q === 'fire' || q === 'heat' ? 120 : 540)) ((q === 'breach' && /^(told|heard)$/.test(f.src) && this.now - f.t > 120) || (q === 'noair' && (f.s === 'thin' || (!this.plan.maint(f.area) && (this.now - f.t > 120 || (!f.s && f.src !== 'felt'))))) ? this.way.thin : this.way.hot).add(this.plan.map.areas.findIndex((a) => a.id === f.area) + 1);
     if (!ready(this)) for (const f of this.mem.of('beast', 40)) if (f.area && f.s !== 'dead' && /^(dragon|ratKing|bear)$/.test(f.who) && this.now - f.t < 150) this.way.hot.add(this.plan.map.areas.findIndex((a) => a.id === f.area) + 1);
@@ -150,7 +152,7 @@ export class Mind {
       else if (e.k === 'emote') react(this, e);
       else if (e.k === 'news' || e.k === 'record' || e.k === 'orders' || e.k === 'took' || e.k === 'cell') aware(this, e);
       else if (e.k === 'hit' && e.id !== this.body.id) {
-        if (!e.by || e.by === e.who || (this.mem.has('event', '', 'doom', 0) && this.crew.some((q) => q.n === e.who && q.j === 'StationAi'))) continue; const area = this.area, f = m.note('attack', { who: e.by, what: e.who, x, y, area, src: 'saw' }); if (f.n === 1) this.shock(18);
+        if (!e.by || e.by === e.who || (this.mem.has('event', '', 'doom', 0) && this.crew.some((q) => q.n === e.who && q.j === 'StationAi'))) continue; const area = this.area, f = m.note('attack', { who: e.by, what: e.who, x, y, area, src: 'saw' }); if (f.n === 1) this.shock(18); ringside(this, e.by, e.who);
         const o = m.of_(e.who); m.feel(e.by, { trust: -14, suspect: 18, fear: 22 - this.trait('bravery') / 6, like: o.like > 60 ? -20 : -8 });
       }
       else if (e.k === 'noise' && /explosion|glass_break|smash|gunshot|shotgun|metal_break|wind/.test(e.s)) { m.note('noise', { what: e.s, x: e.x, y: e.y, area: this.placeOf(e.x, e.y), src: 'heard', sure: 70 }); if (this.nature.has('jumpy')) this.shock(12); }

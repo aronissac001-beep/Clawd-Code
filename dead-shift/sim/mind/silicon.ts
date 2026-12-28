@@ -42,7 +42,8 @@ export const look = (m: Mind, x: number, y: number) => { m.body.act({ t: 'eye', 
 function* workDoor(m: Mind, who: string, area: string, lock: boolean, say: (a: string, s?: Record<string, string>) => boolean): Task {
   yield m.r.int(16) + 14; let at: [number, number] | null = null; const W = m.plan.w; if (m.body.act({ t: 'eye', who })) { m.f = m.body.feel(); yield 6; m.look(); const p = seeing(m, who); at = p ? [p.x, p.y] : [m.f.x, m.f.y]; }
   let list: number[] = []; if (area) list = doorsOf(m, area); else if (at) { for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) { const k = (Math.floor(at[1]) + dy) * W + Math.floor(at[0]) + dx; if (m.plan.base[k] === 3 && !m.plan.shutters.has(k)) list.push(k); } }
-  const far = (k: number) => (at ? Math.hypot((k % W) + 0.5 - at[0], Math.floor(k / W) + 0.5 - at[1]) : 0); list.sort((a, b) => far(a) - far(b)); if (!list.length) { say(at || area ? 'ai.nodoor' : 'ai.nosee'); return false; }
+  const far = (k: number) => (at ? Math.hypot((k % W) + 0.5 - at[0], Math.floor(k / W) + 0.5 - at[1]) : 0); const home = at ? m.plan.areaAt(at[0], at[1]) : '', shut = !!home && home === area; /* let out, not further in */ const deep = (k: number) => (shut && ![1, -1, W, -W].some((o) => /^(hall|foyer|bar$|.*(Lobby|Hall)$)/.test(m.plan.areaAt(((k + o) % W) + 0.5, Math.floor((k + o) / W) + 0.5))) ? 50 : 0);
+  list.sort((a, b) => far(a) + deep(a) - far(b) - deep(b)); if (!list.length) { say(at || area ? 'ai.nodoor' : 'ai.nosee'); return false; }
   const seal = law(m, 'seal'), job = jobOf(m, who);
   for (const k of list.slice(0, 3)) {
     const need = m.plan.readers.get(k), inside = m.plan.next, room = [1, -1, W, -W].map((o) => m.plan.areaAt(((k + o) % W) + 0.5, Math.floor((k + o) / W) + 0.5)); void inside; if (!lock && room.some((a) => a && (a === seal?.v || (LOCKED.test(a) && !BOSSES.test(job))))) { say('ai.secure', { where: m.where(room.find((a) => LOCKED.test(a) || a === seal?.v)) }); return false; }

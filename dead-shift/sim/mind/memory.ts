@@ -9,7 +9,7 @@ export interface Opinion { name: string; job: string; trust: number; like: numbe
 export interface Known extends SeenThing { t: number }
 
 /** Minutes until a memory of each kind is half as sure. Things that matter stick. */
-const HALF: Record<string, number> = { person: 4, dead: 60, undead: 12, attack: 25, accuse: 20, theft: 25, breach: 12, noair: 10, broken: 20, fire: 5, dark: 8, hurt: 3, job: 90, claim: 3, order: 6, want: 4, machine: 12, mess: 8, chat: 5, noise: 2, event: 8, contraband: 14, bloody: 5, trespass: 3, near: 16, wanted: 60, shuttle: 999, orders: 999, alibi: 12, threat: 15, gift: 20, deed: 120, view: 90, bet: 120, mine: 60 };
+const HALF: Record<string, number> = { person: 4, dead: 60, undead: 12, attack: 25, accuse: 20, theft: 25, breach: 12, noair: 10, broken: 20, fire: 5, dark: 8, hurt: 3, job: 90, claim: 3, order: 6, want: 4, machine: 12, mess: 8, chat: 5, noise: 2, event: 8, contraband: 14, bloody: 5, trespass: 3, near: 16, wanted: 60, shuttle: 999, orders: 999, alibi: 12, threat: 15, gift: 20, deed: 120, view: 90, bet: 120, mine: 60, missing: 12, lent: 40, lost: 4, gripe: 5, strike: 8, invite: 4 };
 const clamp = (v: number) => Math.max(0, Math.min(100, v));
 
 export class Memory {
@@ -51,5 +51,5 @@ export class Memory {
   feel(name: string, d: Partial<Record<'trust' | 'like' | 'fear' | 'suspect' | 'skill' | 'debt' | 'grudge', number>>) { if (!name || name === 'Unknown' || name === 'Someone') return; const o = this.of_(name); for (const k in d) { const q = k as 'trust'; o[q] = clamp(o[q] + d[q]!); } }
   met(p: SeenPerson, area: string, doing: string) { const o = this.of_(p.name); o.id = p.id; o.at = this.now; if (p.job) o.job = p.job; return this.note('person', { who: p.name, what: doing, x: p.x, y: p.y, area, src: 'saw' }); }
   /** Time heals: fear and anger ease, and people drift back to indifference. */
-  settle(minutes: number, temper: number) { for (const o of this.people.values()) { o.fear = clamp(o.fear - 6 * minutes); o.grudge = clamp(o.grudge - minutes * (6 - temper / 25)); o.suspect = clamp(o.suspect - 1.5 * minutes); } }
+  settle(minutes: number, temper: number) { for (const o of this.people.values()) { o.fear = clamp(o.fear - 6 * minutes); o.grudge = Math.max(o.tie === 'grudge' ? Math.min(o.grudge, 26) : 0, clamp(o.grudge - minutes * (6 - temper / 25))); o.suspect = clamp(o.suspect - 1.5 * minutes); } }
 }
