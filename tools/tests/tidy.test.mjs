@@ -69,6 +69,17 @@ test('other hauling comes first, and stone in an ordinary stockpile makes room t
   assert.deepEqual(stacksOn(s, v(17, 6)).map((i) => s.items[i].k).filter((k) => k === 'stone'), []);
 });
 
+test('piles walled in nearby do not keep anyone from the ones further off', () => {
+  const s = scene('TIDY-g', { people: 1 });
+  for (let y = 9; y <= 12; y++) for (let x = 13; x <= 18; x++) if (y === 9 || y === 12 || x === 13 || x === 18) s.L.terrain[v(x, y)] = TER.ROCK;
+  initRuntime(s);
+  for (let k = 0; k < 8; k++) putAt(s, { k: 'stone', n: 10, m: 'granite', q: 2 }, v(14 + (k % 4), 10 + (k >> 2)));
+  putAt(s, { k: 'stone', n: 10, m: 'granite', q: 2 }, v(34, 34));
+  const z = zone(s, 'dump', 'dump', R(20, 5, 21, 6));
+  run(s, 14400, () => units(s, (q) => q === z.id) === 10);
+  assert.equal(units(s, (q) => q === z.id), 10);
+});
+
 test('nobody told to leave hauling alone does it, and nobody goes out with enemies about', () => {
   const s = scene('TIDY-d'); strew(s, 4);
   zone(s, 'dump', 'dump', R(20, 5, 21, 6));

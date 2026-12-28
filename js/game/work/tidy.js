@@ -47,13 +47,12 @@ export function tidyJob(s, col) {
     if (L[i] && takesStone(zoneById(s, L[i]))) continue;
     const d = Math.max(Math.abs(it.x - cx), Math.abs(it.y - cy)) + 6 * Math.abs((it.z | 0) - cz) + (room && room[i] ? 0 : ROOM_FIRST);
     if (near.length === TRIES && d >= near[TRIES - 1][0]) continue;
+    if (freeCount(s, id, col.id) <= 0 || isUnreachable(s, col, keyItem(id)) || !reachableFrom(s, col, i)) continue;   // before it takes a place among the nearest
     let k = near.length; while (k > 0 && near[k - 1][0] > d) k--;
     near.splice(k, 0, [d, id]); if (near.length > TRIES) near.pop();
   }
   for (const [, id] of near) {
-    const it = getItem(s, id), i = idx(it.x, it.y, it.z | 0);
-    if (freeCount(s, id, col.id) <= 0 || isUnreachable(s, col, keyItem(id)) || !reachableFrom(s, col, i)) continue;
-    const dest = findDest(s, col, it, takesStone);
+    const it = getItem(s, id), dest = findDest(s, col, it, takesStone);
     if (!dest) continue;
     const r = haulJob(s, col, it, { dest, whole: true, more: (o) => { const z = L[idx(o.x, o.y, o.z | 0)]; return !z || !takesStone(zoneById(s, z)); } });
     if (r) return r;
