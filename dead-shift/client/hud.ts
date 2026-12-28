@@ -1,5 +1,6 @@
 // Everything on screen during a shift apart from the station itself.
 import { gamePanel } from './games.ts';
+import { deskPanel } from './desk.ts';
 import { drawBoard } from './board.ts';
 import { replies } from './replies.ts';
 import topicList from '../content/ours/topics.json' with { type: 'json' };
@@ -349,6 +350,7 @@ export class Hud {
     const kw = (n: number) => (n >= 1000 ? `${(n / 1000).toFixed(1)} kW` : `${n} W`), air = () => h('div', { class: 'read' }, h('p', { class: u.bad ? 'bad' : '' }, h('b', {}, `${u.kpa} kPa`), h('b', {}, `${u.c} °C`), h('span', {}, u.bad ? 'Danger' : 'Safe')), h('ul', {}, (u.mix as [string, number][]).map(([g, v]) => h('li', {}, h('span', {}, g), h('b', {}, `${v}%`)))));
     if (this.shift.panel(u, (t, ...b) => this.frame(t, ...(b.filter(Boolean) as Node[])), this.send, () => this.drawPanel(), this.now())) return;
     if (raidPanel(u, (t, ...b) => this.frame(t, ...(b.flat(3).filter(Boolean) as Node[])), this.send, () => this.drawPanel())) return;
+    if (deskPanel(u, (t, ...b) => this.frame(t, ...(b.flat().filter(Boolean) as Node[])), this.send, () => this.map())) return;
     if (gamePanel(u, (t, ...b) => this.frame(t, ...(b.flat().filter(Boolean) as Node[])), this.send, () => this.drawPanel())) return;
     if (labPanel(u, (t, ...b) => this.frame(t, ...(b.flat().filter(Boolean) as Node[])), this.send, () => this.drawPanel())) return;
     if (u.kind === 'apc') this.frame(`${u.area} power`, bar('Battery', u.pct, `${u.pct}%`, u.pct < 20), sw('Breaker', u.on, 'breaker'), h('p', { class: 'hint' }, `Using ${kw(u.load)}. ${['No power is coming in.', 'Not enough power is coming in.', 'Main power is good.'][u.main]}`));

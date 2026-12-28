@@ -1,5 +1,6 @@
 // One shift and everyone connected to it. Knows nothing about sockets: the Node server
 // and the offline worker both drive it with `tick()` and hand it messages.
+import { glimpse } from './consoles.ts';
 import { creed, progress, pull } from './rites.ts';
 import { hiveOrders, strayText } from './xeno.ts';
 import { KIND, VISITORS, along } from './visitors.ts';
@@ -438,6 +439,7 @@ export class Room {
       if (e.parts && e.p === 'CyborgEndoskeleton') return JSON.stringify({ bp: Object.keys(LIMBS).filter((k) => e.parts![k]).map((k) => LIMBS[k]) });
       if (e.crop) return JSON.stringify({ pl: [KITCHEN.plants[e.crop.id].rsi, stageOf(e.crop)], ...(lamps(e).length && { al: lamps(e) }) }); if (e.bed && lamps(e).length) return JSON.stringify({ al: lamps(e) });
       if (/^(Crystal|RadiationCollector)$/.test(e.p)) return e.level ? JSON.stringify({ is: `own#${e.p}${e.level}` }) : ''; if (e.p === 'SolarPanel') return e.mode ? JSON.stringify({ rot: e.mode }) : '';
+      { const x = glimpse(this.w, e); if (x) return x; }
       if (this.w.freezers.has(e.id)) return JSON.stringify({ is: `Structures/Piping/Atmospherics/thermomachine.rsi#freezer${e.on !== false && e.powered !== false ? 'On' : 'Off'}` }); if (e.p === 'Emitter' && e.on && e.powered !== false) return '{"ov":"Structures/Power/Generation/Singularity/emitter.rsi#beam"}'; if (/^PortableGenerator/.test(e.p) && e.on) return '{"is":"Structures/Power/Generation/portable_generator.rsi#portgen0on"}';
       if (e.nuke) return JSON.stringify({ is: `Objects/Devices/nuke.rsi#nuclearbomb_${e.nuke.armed ? (e.nuke.left <= 10 ? 'exploding' : 'timing') : e.nuke.fixed ? 'deployed' : 'base'}` });
       if (/Kudzu$/.test(e.p)) return JSON.stringify({ is: `Objects/Misc/kudzu.rsi#kudzu_${e.level ?? 1}${e.mode || 1}` });

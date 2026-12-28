@@ -43,11 +43,12 @@ import { Rng } from './rng.ts';
 export type Eid = number;
 export interface Look { skin: string; hair: string; hairColor: string; beard: string; body: 'm' | 'f'; eyes: string }
 
+const FAN = /^(HoloFan|HolosignForcefield)$/;
 /** A person. `hands` and `slots` hold entity ids, 0 for empty. */
 /** A held attack: which way, at whom if anybody was picked, at what spot, and whether it strikes or only takes aim. */
 export interface Aim { a: number; id: Eid; x?: number; y?: number; go: boolean }
 export interface Body {
-  /** Not on the crew list: somebody who came from outside. */ guest?: true; name: string; job: string; look: Look; hands: [Eid, Eid]; active: 0 | 1; slots: Record<string, Eid>;
+  /** How often they have been treated, when a portal will take them again, and what the floor scanner last said. */ treated?: number; portAt?: number; tray?: string; /** Not on the crew list: somebody who came from outside. */ guest?: true; name: string; job: string; look: Look; hands: [Eid, Eid]; active: 0 | 1; slots: Record<string, Eid>;
   /** Made of metal: which kind, what is left in its battery, where the AI is looking, laws of its own, not yet chosen a kind, which camera they are watching. */
   /** What anybody can see is wrong with them. */ mark?: string; /** How much of a blow gets through, for whoever has braced themselves. */ shell?: number; chassis?: string; /** Out of a wreck, and looks it. */ worn?: boolean; /** Not a person at all: which creature, what is on its mind, somebody is playing it, when it died, running from something. */ beast?: string; wits?: Wits; played?: boolean; diedBeast?: number; fled?: number; power?: number; eye?: { x: number; y: number }; laws?: Law[]; fresh?: boolean; cam?: Eid;
   /** What only they can do; not to be seen from afar; out of the world until; the face they wear; cannot do harm; nothing but bones; already eaten. */
@@ -80,7 +81,7 @@ export interface Ent {
   /** What a cup, a meal or a puddle holds, in units. */
   soln?: Record<string, number>; crop?: Crop; core?: Core; /** The soil of a tray. */ bed?: Bed; /** Seeds, fruit and swabs: the plant they came from and its own numbers. */ gene?: Strain;
   /** Held open or shut by the shuttle, no longer asks for an ID, knocked out until, counting down. */
-  bolt?: 'open' | 'shut'; /** Hostile code is holding the bolts, and can be told to let go. */ jam?: boolean; /** A firelock right beside another door. */ sill?: boolean; emagged?: boolean; dead?: number; fuse?: Fuse;
+  /** Set by a remote to let anybody through. */ free?: boolean; /** A teleporter's two ends. */ ends?: Eid[]; bolt?: 'open' | 'shut'; /** Hostile code is holding the bolts, and can be told to let go. */ jam?: boolean; /** A firelock right beside another door. */ sill?: boolean; emagged?: boolean; dead?: number; fuse?: Fuse;
   /** Evidence on it, who has opened it, and what a scanner last read. */
   marks?: Marks; uses?: [number, string][]; note?: { of: string; marks: Marks; log?: [number, string][] };
   /** A cell door's sentence. */ timer?: { until: number; who: string }; /** The bomb's insides. */ nuke?: Nuke;
@@ -149,7 +150,7 @@ export class World {
   hauled = 0;
   machinesOn = new Set<Eid>(); crops = new Set<Eid>(); puddles = new Set<Eid>(); /** Kudzu, by the tile it covers. */ vines = new Map<number, Eid>(); cores = new Set<Eid>(); freezers = new Set<Eid>(); sun: Sun;
   board: Board; cargo: Cargo; sci: Science = newScience(); shops = new Set<Eid>(); pull: Pull; anomalies = new Set<Eid>(); artifacts = new Set<Eid>(); apes = new Set<Eid>(); /** Which shuttles are at the station. */ evacIn = false; supplyIn = false; raidIn = false; /** Every bomb there is, and the disk they want. */ nukes = new Set<Eid>(); disk: Eid = 0;
-  /** The alert level, what has been printed, and who is playing what. */ alert: Level = 'green'; news: Story[] = []; newsVer = 0; crewVer = 0; playing = new Set<Eid>();
+  /** The alert level, what has been printed, and who is playing what. */ /** Machines blowing or sucking air, things burning down, open portals, gravity generators and whether they have stopped, and floors sealed by hard light. */ busyAir = new Set<Eid>(); burning = new Set<Eid>(); portals = new Set<Eid>(); gravity = new Set<Eid>(); floaty = false; fans = new Set<number>(); alert: Level = 'green'; news: Story[] = []; newsVer = 0; crewVer = 0; playing = new Set<Eid>();
   clouds = new Set<Eid>(); benches = new Set<Eid>(); canisters = new Set<Eid>(); alarms = new Set<Eid>();
   private buckets: (Set<Eid> | undefined)[];
   private nextId = 1;
@@ -219,7 +220,7 @@ export class World {
   mark(k: number) { this.edits.set(k, ++this.tileVer); }
   private airtight(k: number) {
     const kind = this.wallKind[k], d = this.doorAt(k % this.w, Math.floor(k / this.w));
-    this.gas.setOpen(k, kind !== 1 && kind !== 2 && (!d || d.door!.state === DOOR.open || d.door!.state === DOOR.opening), true);
+    this.gas.setOpen(k, kind !== 1 && kind !== 2 && !this.fans.has(k) && (!d || d.door!.state === DOOR.open || d.door!.state === DOOR.opening), true);
   }
   cracks(k: number): number { const h = this.tileHurt.get(k); if (!h) return 0; const n = PROTOS[this.wallId(k)!]?.hp?.n ?? 100; return Math.min(3, 1 + Math.floor((h / n) * 3)); }
   tile(k: number): Tile { return { f: this.floor[k], w: this.wall[k], g: this.grille[k], u: this.under[k], c: this.cracks(k) }; }
@@ -284,7 +285,7 @@ export class World {
     const def = p === 'Human' ? HUMAN : PROTOS[p];
     if (!def) throw new Error(`unknown prototype ${p}`);
     const e: Ent = { id: this.nextId++, p, def, x, y, dir, holder: 0, slot: '', gx: 0, gy: 0, rot: 0 };
-    this.ents.set(e.id, e); if (p === 'PowerSink') this.sinks.add(e.id);
+    this.ents.set(e.id, e); if (p === 'GravityGeneratorMini') this.gravity.add(e.id); if (FAN.test(p)) { const k = this.at(Math.floor(x), Math.floor(y)); this.fans.add(k); this.airtight(k); } if (p === 'PowerSink') this.sinks.add(e.id);
     if (def.door) { e.door = { state: def.door.firelock ? DOOR.open : DOOR.closed, until: 0, denyUntil: 0 }; this.doors.add(e.id); }
     if (def.locker) { if (def.locker.tray) e.still = true; e.locker = { open: false, locked: def.lock?.locked ?? false }; e.items = []; }
     if (def.storage) e.items = [];
@@ -352,6 +353,7 @@ export class World {
   }
 
   remove(e: Ent) {
+    if (FAN.test(e.p)) { const k = this.at(Math.floor(e.x), Math.floor(e.y)); this.fans.delete(k); this.airtight(k); }
     for (const id of e.items ?? []) { const c = this.ents.get(id); if (c) { c.holder = 0; this.remove(c); } }
     if (e.body) for (const id of [...e.body.hands, ...Object.values(e.body.slots)]) { const c = this.ents.get(id); if (c) { c.holder = 0; this.remove(c); } }
     if (e.holder) this.detach(e);
@@ -514,7 +516,7 @@ export class World {
     return hidden ? this.wornId(e)?.idName ?? 'Unknown' : b.guise?.name ?? b.name;
   }
   /** Whether a door, locker or panel gives way to somebody. */
-  opens(e: Ent, t: Ent, reader = t.reader ?? t.def.reader): boolean { return !!t.emagged || (!!t.loom && out(this, t, 'access')) || this.allowed(e, reader); }
+  opens(e: Ent, t: Ent, reader = t.reader ?? t.def.reader): boolean { return !!t.emagged || !!t.free || (!!t.loom && out(this, t, 'access')) || this.allowed(e, reader); }
   allowed(e: Ent, reader: string[][] | undefined): boolean {
     if (e.body?.chassis && !CHASSIS[e.body.chassis]?.foe) return true;
     if (!reader?.length) return true;

@@ -460,6 +460,19 @@
  },
  {
   "licence": "CC-BY-SA-3.0",
+  "by": "Taken from tgstation at https://github.com/tgstation/tgstation/commit/40d89d11ea4a5cb81d61dc1018b46f4e7d32c62a",
+  "files": [
+   "Objects/Specific/Chapel/bible.rsi",
+   "Structures/Machines/circuit_imprinter.rsi",
+   "Objects/Specific/Hydroponics/death_nettle.rsi",
+   "Objects/Specific/Hydroponics/nettle.rsi",
+   "Structures/Machines/stasis_bed.rsi",
+   "Structures/Holo/wetfloor.rsi",
+   "Structures/Holo/holofan.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
   "by": "Taken from tgstation at commit https://github.com/tgstation/tgstation/commit/7e4e9d432d88981fb9bb463970c5b98ce85c0abe",
   "files": [
    "Clothing/Shoes/Specific/bling.rsi",
@@ -711,17 +724,6 @@
    "Structures/Specific/Anomalies/Cores/ice_core.rsi",
    "Structures/Specific/Anomalies/Cores/pyro_core.rsi",
    "Structures/Specific/Anomalies/Cores/rock_core.rsi"
-  ]
- },
- {
-  "licence": "CC-BY-SA-3.0",
-  "by": "Taken from tgstation at https://github.com/tgstation/tgstation/commit/40d89d11ea4a5cb81d61dc1018b46f4e7d32c62a",
-  "files": [
-   "Objects/Specific/Chapel/bible.rsi",
-   "Structures/Machines/circuit_imprinter.rsi",
-   "Objects/Specific/Hydroponics/death_nettle.rsi",
-   "Objects/Specific/Hydroponics/nettle.rsi",
-   "Structures/Machines/stasis_bed.rsi"
   ]
  },
  {
@@ -7531,6 +7533,34 @@
   "by": "Taken from vgstation13 at https://github.com/vgstation-coders/vgstation13/blob/15121b534f4ef10339d96412e22fe3ce4d15a45d/icons/obj/coins.dmi; coinIron_2, coinSilver_2, coinGold_2, coinDiamond_2 and coinAdamantine_2 edited by Miguel4387 (Github)",
   "files": [
    "Objects/Misc/coins.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
+  "by": "Made by Kit0vras#5869 (discord) / Kit0vras (github) for SS14",
+  "files": [
+   "Structures/Holo/security.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
+  "by": "Made by TheShuEd (github) for SS14",
+  "files": [
+   "Structures/Holo/field.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
+  "by": "Taken from tgStation at commit https://github.com/tgstation/tgstation/blob/4a367160a204db4c5b51c1f811a3b899f0bde3ea/icons/obj/stationobjs.dmi and repaletted using old tg sprites by mirrorcult, portal-artifact recolored by TheShuEd",
+  "files": [
+   "Effects/portal.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-4.0",
+  "by": "created for ss14 by ps3moira (github) based on package sprites from vgstation at https://github.com/vgstation-coders/vgstation13/pull/36993 | human by Davyei (Discord)",
+  "files": [
+   "Objects/Misc/ParcelWrap/wrapped_parcel.rsi"
   ]
  },
  {

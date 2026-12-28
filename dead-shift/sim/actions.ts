@@ -1,5 +1,6 @@
 // What a person can do. Players and bots both come through here, and every rule
 // (reach, line of sight, hands, access) is checked here and nowhere else.
+import { gadgetAt, gadgetOn, gadgetUse } from './gadgets.ts';
 import { characterOf } from './mind/nature.ts';
 import { SENSOR, sensorLocked, sensorOf } from './sensors.ts';
 import { settle } from './implants.ts';
@@ -148,6 +149,7 @@ export function tap(w: World, a: Ent, t: Ent): boolean {
   if (b.eye) { if (t.body || t.def.item) { w.tell(a.id, describe(w, a, t)); return true; } if (!canReach(w, a, t)) { w.tell(a.id, 'You have no line to that.'); return false; } return t.door ? aiDo(w, a, t, 'ai:open') : useMachine(w, a, t, undefined) ?? (w.tell(a.id, describe(w, a, t)), true); }
   if (t.id === held?.id) return useInHand(w, a, t);
   if (b.beast) { if (t === a || t.holder || !canReach(w, a, t)) return false; face(a, t); return paw(w, a, t); }
+  if (held && t.door && /^DoorRemote/.test(held.p)) return !!gadgetOn(w, a, held, t);
   if (!canReach(w, a, t)) { if (!t.holder) w.tell(a.id, 'Too far away.'); return false; }
   if (!t.holder) face(a, t);
   if (b.life.zombie) { if (t.door) return w.opens(a, t) && t.powered !== false ? (tryDoor(w, t, a), true) : pry(w, a, t); return t.holder ? false : t.body && !undead(t) || t.locker && !t.locker.open ? attack(w, a, { id: t.id, x: t.x, y: t.y, wide: false }) : false; }
@@ -156,7 +158,7 @@ export function tap(w: World, a: Ent, t: Ent): boolean {
   if (held) {
     if (held.def.emag) { const did = emag(w, a, t, held); if (did != null) return did; }
     if (t.body?.chassis) { const did = mend(w, a, t, held); if (did != null) return did; if (held.def.cuff) { w.tell(a.id, 'It has no wrists.'); return false; } }
-    { const did = assemble(w, a, t, held); if (did != null) return did; }
+    { const did = assemble(w, a, t, held) ?? gadgetOn(w, a, held, t); if (did != null) return did; }
     if (held.def.cuff && t.body) return cuff(w, a, t, held);
     if (held.def.flash && t.body && t !== a) return attack(w, a, { id: t.id, x: t.x, y: t.y, wide: false });
     if (held.def.implant && t.body && t !== a) return inject(w, a, t, held);
@@ -175,7 +177,7 @@ export function tap(w: World, a: Ent, t: Ent): boolean {
   if (!t.holder && !t.body) { const did = useMachine(w, a, t, held); if (did != null) return did; }
   if (t.stock) { if (t.powered === false) { w.tell(a.id, 'It has no power.', 'warn'); return false; } b.ui = t.id; w.sound('keyboard', t.x, t.y, 0.3, 5); return true; }
   if (t.body && held?.p === 'Bible' && t !== a && exorcise(w, a, t)) return true; if (t.body && held?.p === 'Bible' && t !== a) return bless(w, a, t, held);
-  if (t.body && held) { const did = treat(w, a, t, held); if (did != null) return did; }
+  if (t.body && held) { const did = treat(w, a, t, held); if (did != null) { if (did) t.body.treated = (t.body.treated ?? 0) + 1; return did; } }
   if (t.body) return held ? offer(w, a, t, held) : t.id === a.id ? false : pat(w, a, t);
   if (t.core) return touchCore(w, a, t, held);
   if (/Kudzu$/.test(t.p) && !held?.def.comps?.includes('Spray')) return attack(w, a, { id: t.id, x: t.x, y: t.y, wide: false });
@@ -251,6 +253,7 @@ function tapTile(w: World, a: Ent, x: number, y: number): boolean {
   const k = w.at(Math.floor(x), Math.floor(y)), wall = w.wallId(k);
   if (held && w.tick >= a.body!.nextUse && /^FireExt/.test(held.p)) return spray(w, a, held, x, y);
   if (held?.def.fuse?.stick && !held.fuse && wall && Math.hypot(x - a.x, y - a.y) <= REACH + 0.6) return plant(w, a, held, Math.floor(x) + 0.5, Math.floor(y) + 0.5);
+  if (held) { const did = gadgetAt(w, a, held, x, y); if (did != null) return did; }
   if (held && wall && workTile(w, a, held, k)) return true;
   if (held && !wall) { const did = workFloor(w, a, held, k); if (did != null) return did; }
   if (wall && !(a.body!.pulling && !held)) { w.tell(a.id, tileText(w, k)); return false; }
@@ -463,6 +466,7 @@ function useInHand(w: World, a: Ent, t: Ent): boolean {
   a.body!.nextUse = w.ticks(0.4);
   if (/^WeaponPistolCHIMP/.test(t.p)) { const i = PARTICLES.indexOf((t.particle || 'Delta') as 'Delta'); t.particle = PARTICLES[(i + 1) % 4]; a.body!.invVer++; w.tell(a.id, `Now firing ${t.particle} particles.`); w.sound('click', a.x, a.y, 0.5, 4); return true; }
   if (/^(d\d+Dice|PercentileDie|DiceBag)$/.test(t.p)) return rollDie(w, a, t);
+  { const did = gadgetUse(w, a, t); if (did != null) return did; }
   const how = t.def.toggle;
   if (t.p === 'BoxMouthSwab') { if (!t.rounds) { w.tell(a.id, 'It is empty.'); return false; } t.rounds--; handOver(w, a, w.create('DiseaseSwab', a.x, a.y)); a.body!.invVer++; w.sound('rustle', a.x, a.y, 0.4, 5); return true; }
   if (t.post) return openMail(w, a, t);

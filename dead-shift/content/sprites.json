@@ -548,6 +548,64 @@
   ],
   "Mobs/Demons/narsie.rsi": [
    "narsie"
+  ],
+  "Structures/Piping/Atmospherics/Portable/portable_sheater.rsi": [
+   "sheaterOff",
+   "sheaterHeat",
+   "sheaterCool",
+   "sheaterStandby"
+  ],
+  "Structures/Piping/Atmospherics/Portable/portable_scrubber.rsi": [
+   "icon",
+   "icon-running"
+  ],
+  "Structures/Machines/jukebox.rsi": [
+   "on",
+   "off"
+  ],
+  "Objects/Misc/flare.rsi": [
+   "flare_burn",
+   "flare_spent"
+  ],
+  "Objects/Misc/glowstick.rsi": [
+   "glowstick_lit"
+  ],
+  "Objects/Misc/candles.rsi": [
+   "fire-big",
+   "fire-small"
+  ],
+  "Structures/Machines/scanner.rsi": [
+   "open",
+   "occupied",
+   "closed"
+  ],
+  "Objects/Tools/matches.rsi": [
+   "match_lit"
+  ],
+  "Objects/Consumable/Smokeables/Cigars/cigar.rsi": [
+   "lit-icon",
+   "lit-equipped-MASK",
+   "burnt-icon"
+  ],
+  "Objects/Consumable/Smokeables/Cigars/cigar-gold.rsi": [
+   "lit-icon",
+   "lit-equipped-MASK",
+   "burnt-icon"
+  ],
+  "Objects/Consumable/Smokeables/Cigarettes/cigarette.rsi": [
+   "lit-icon",
+   "lit-equipped-MASK",
+   "burnt-icon"
+  ],
+  "Objects/Consumable/Smokeables/Cannabis/joint.rsi": [
+   "lit-icon",
+   "lit-equipped-MASK",
+   "burnt-icon"
+  ],
+  "Objects/Consumable/Smokeables/Pipes/pipe.rsi": [
+   "lit-icon",
+   "lit-equipped-MASK",
+   "burnt-icon"
   ]
  },
  "smooth": {

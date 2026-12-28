@@ -232,7 +232,7 @@ export function live(w: World, e: Ent) {
     pressure(w, e, p); warmth(w, e, k); flames(w, e, k);
     if (l.state === ALIVE && w.tick - l.hurtAt > 5 * TICK_RATE && wounds(e) > 0) heal(w, e, { Blunt: -0.05, Slash: -0.05, Piercing: -0.05, Heat: -0.07, Cold: -0.07, Shock: -0.07 });
     digest(w, e, l, (a, on) => flag(l, a, on));
-    flag(l, 'fire', l.burning); flag(l, 'breath', l.choking); flag(l, 'bleed', l.bleed > 0.5); flag(l, 'blood', l.blood < BLOOD * 0.9); flag(l, 'nogravity', !hovers(e) && w.adrift(e.x, e.y)); flag(l, 'internals', l.internals);
+    flag(l, 'fire', l.burning); flag(l, 'breath', l.choking); flag(l, 'bleed', l.bleed > 0.5); flag(l, 'blood', l.blood < BLOOD * 0.9); flag(l, 'nogravity', !hovers(e) && (w.floaty || w.adrift(e.x, e.y))); flag(l, 'internals', l.internals);
   }
   if (b.bones) { l.bleed = 0; l.food = Math.max(l.food, 60); l.water = Math.max(l.water, 60); return; } if (t % (2 * TICK_RATE) === 0) breathe(w, e);
   if (t % (3 * TICK_RATE) === 0) {

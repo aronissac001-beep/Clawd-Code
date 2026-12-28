@@ -6,6 +6,9 @@ import { CHASSIS, flat, hovers, siliconTick } from './silicon.ts';
 import { jolt } from './combat.ts';
 import { crush, electric, out, wireTick } from './wires.ts';
 import { tableTick } from './table.ts';
+import { consoleTick } from './consoles.ts';
+import { gadgetTick, portalTick } from './gadgets.ts';
+import GADGETS from '../content/ours/gadgets.json' with { type: 'json' };
 import { cargoTick } from './cargo.ts';
 import { boardTick } from './board.ts';
 import { latheTick } from './lathe.ts';
@@ -46,7 +49,7 @@ export function step(w: World) {
   if (w.tick % 5 === 3) kitchenTick(w);
   if (w.tick % TICK_RATE === 17) { growTick(w); puddleTick(w); }
   if (w.tick % (TICK_RATE / 2) === 3) vineTick(w);
-  cargoTick(w); boardTick(w); tableTick(w); wireTick(w); latheTick(w); magnetTick(w); siliconTick(w); anomalyTick(w); artifactTick(w);
+  cargoTick(w); boardTick(w); tableTick(w); wireTick(w); if (w.portals.size) portalTick(w); if (w.tick % TICK_RATE === 7) { consoleTick(w); gadgetTick(w); } latheTick(w); magnetTick(w); siliconTick(w); anomalyTick(w); artifactTick(w);
   if (w.fuses.size) fuseTick(w);
   for (const id of w.bodies) bodyTick(w, w.get(id)!);
   for (const id of w.beasts) bodyTick(w, w.get(id)!);
@@ -213,7 +216,7 @@ export function speedFactor(w: World, e: Ent): number {
   if (b.eye) return b.life.state || flat(e) ? 0 : 1.6;
   if (b.beast) { const k = kindOf(e)!; return isDown(w, e) || b.inside || (!k.flies && w.adrift(e.x, e.y)) ? 0 : (k.big ? 1 : tangle(w, e)) * ((b.slowUntil ?? 0) > w.tick ? 0.5 : 1) * speeds(w, e, k); }
   if (isDown(w, e) || b.seat || b.inside || (!hovers(e) && w.adrift(e.x, e.y))) return 0;
-  return tangle(w, e) * ((b.slowUntil ?? 0) > w.tick ? 0.5 : 1) * (b.pulling ? PULL_FACTOR : 1) * (b.chassis ? (flat(e) ? 0.25 : CHASSIS[b.chassis]?.speed ?? 1) : limp(w, e));
+  return (w.floaty && !hovers(e) ? GADGETS.gravity.speed : 1) * tangle(w, e) * ((b.slowUntil ?? 0) > w.tick ? 0.5 : 1) * (b.pulling ? PULL_FACTOR : 1) * (b.chassis ? (flat(e) ? 0.25 : CHASSIS[b.chassis]?.speed ?? 1) : limp(w, e));
 }
 
 /** One movement step. Runs only on the authority; the client predicts with the same `slide`. */

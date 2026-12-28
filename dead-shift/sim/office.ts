@@ -1,5 +1,6 @@
 // The desk jobs' tools: the ID computer, the alert level, the news desk, the Bible and the instruments.
 // Numbers for the Bible and the news desk are SS14's (BibleComponent, NewsWriterComponent, SharedNewsSystem).
+import { musicOf } from './consoles.ts';
 import data from '../content/ours/office.json' with { type: 'json' };
 import { ACCESS, JOB, JOBS } from './content.ts';
 import { CHASSIS } from './silicon.ts';
@@ -67,7 +68,7 @@ export const plays = (t: Ent | undefined) => !!t && /Instrument$/.test(t.p);
 export function strike(w: World, a: Ent, t: Ent) { t.on = !t.on; if (t.on) { w.playing.add(t.id); t.busyUntil = 0; } else w.playing.delete(t.id); w.tell(a.id, t.on ? `You play the ${t.def.name}.` : 'You stop playing.'); a.body!.invVer++; return true; }
 export function musicTick(w: World) {
   for (const id of w.playing) {
-    const t = w.get(id), o = t && w.owner(t); if (!t || !t.on || !o?.body || !o.body.hands.includes(id) || o.body.life.state) { if (t) { t.on = false; w.touch(t); if (o?.body) o.body.invVer++; } w.playing.delete(id); continue; }
+    const t = w.get(id); if (t?.p === 'Jukebox') { if (t.on && (t.busyUntil ?? 0) <= w.tick) { const [s, n] = musicOf(t); t.busyUntil = w.ticks(n); w.sound(s, t.x, t.y, 0.6, data.tunes.range + 2); } continue; } const o = t && w.owner(t); if (!t || !t.on || !o?.body || !o.body.hands.includes(id) || o.body.life.state) { if (t) { t.on = false; w.touch(t); if (o?.body) o.body.invVer++; } w.playing.delete(id); continue; }
     if ((t.busyUntil ?? 0) > w.tick) continue; t.busyUntil = w.ticks(data.tunes.every); w.sound(tuneOf(t.p), o.x, o.y, 0.55, data.tunes.range);
   }
 }
