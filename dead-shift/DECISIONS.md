@@ -140,3 +140,6 @@
 | The station AI calls the shuttle when every commander is known to be dead, or 85 minutes in | SS14's AI can use the communications console. It only acts on deaths it has seen or heard of |
 | Crew monitors list what each uniform is set to send, under the name on the card carried. The starting mix is SS14's: one in eight off, two alive or dead, three health, two health and place | They were props. Medics, officers looking for somebody and killers all read them, so using one gives nobody away |
 | A thief who cannot find a prized item after three tries goes after the person it belongs to | The magnum, pistol and card are usually carried, not left in a drawer |
+| The screen is laid out like /tg/station: bag, belt, two hands and two pockets in a bar along the bottom, health and alerts down the right, machine windows in a drawer. Drawn from scratch, no tg code or art | Asked for by the owner. The bar replaces six floating buttons, and tapping a slot does the obvious thing with whatever is in hand |
+| Use, throw, stow and drop show only while something is held. The swap button is gone | Tapping the other hand already swaps. An empty-handed player sees one button by the thumb, not seven |
+| Held on its side, a window takes the right part of the screen and the bar moves into what is left | Beakers and tools stay reachable while a machine is open |

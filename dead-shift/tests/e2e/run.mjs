@@ -75,7 +75,7 @@ async function touch(b, url, size) {
   say(await until(() => p.s(() => !!window.deadshift.hud.inv.hands[0])), 'tap picks up');
   await p.page.locator('#b-throw').tap(); const me = await p.pos(); await p.tapAt(me[0] - 1.5, me[1]);
   say(await until(() => p.s(() => !window.deadshift.hud.inv.hands[0])), 'throw empties the hand');
-  await p.page.locator('#b-swap').tap(); say(await until(() => p.s(() => window.deadshift.hud.inv.active === 1)), 'swap changes hands');
+  await p.page.locator('.hand[data-hand="1"]').tap(); say(await until(() => p.s(() => window.deadshift.hud.inv.active === 1)), 'swap changes hands');
   const c = await p.s(() => window.deadshift.view.toScreen(window.deadshift.st.x + 0.01, window.deadshift.st.y)); await p.hold(c[0], c[1], 700);
   say(await until(() => p.s(() => !document.querySelector('#radial').hidden)), 'holding a finger opens the choices'); await snap('radial');
   const off = await p.s(() => [...document.querySelectorAll('#radial button')].filter((e) => { const r = e.getBoundingClientRect(); return r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight; }).length); say(!off, 'and they all fit on screen');

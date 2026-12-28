@@ -207,7 +207,7 @@ let levelAt = 0, levelFor = false;
 function fighting(now: number) {
   if (!hud?.combat && (strike || aim)) { endStrike(); aim = null; }
   // Upright, whoever stands beside you would be under the round buttons: slide the view above them for the fight.
-  if (hud && !hud.sheet && (now - levelAt > 250 || levelFor !== hud.combat)) { levelFor = hud.combat; levelAt = now; const top = document.querySelector('#side')?.getBoundingClientRect().top ?? innerHeight; view.shiftY = hud.combat && innerWidth < innerHeight ? Math.min(0, Math.max(-innerHeight * 0.22, top - 0.8 * view.scale - innerHeight / 2)) : 0; }
+  if (hud && !hud.sheet && (now - levelAt > 250 || levelFor !== hud.combat)) { levelFor = hud.combat; levelAt = now; const top = document.querySelector('#pad')?.getBoundingClientRect().top ?? innerHeight; view.shiftY = hud.combat && innerWidth < innerHeight ? Math.min(0, Math.max(-innerHeight * 0.22, top - 0.8 * view.scale - innerHeight / 2)) : 0; }
   view.aimAt = null; if (!hud?.combat) return;
   if (strike) {
     const [x, y] = view.toWorld(strike.px, strike.py), t = target(strike.px, strike.py); if (t?.human) strike.foe = t.id; else if (now - strike.from > 350 && !t) strike.foe = 0;
@@ -238,7 +238,7 @@ function aiming(el: HTMLElement) {
 }
 function drawStick() {
   const el = document.querySelector<HTMLElement>('#stick'); if (!el) return;
-  el.classList.toggle('on', !!stick); if (!stick) { el.style.transform = ''; (el.firstElementChild as HTMLElement).style.transform = ''; return; }
+  el.classList.toggle('on', !!stick); if (!stick) { el.classList.remove('run'); el.style.left = el.style.top = el.style.transform = ''; (el.firstElementChild as HTMLElement).style.transform = ''; return; }
   el.style.left = `${stick.x}px`; el.style.top = `${stick.y}px`;
   (el.firstElementChild as HTMLElement).style.transform = `translate(${stick.dx * STICK}px,${stick.dy * STICK}px)`;
   el.classList.toggle('run', Math.hypot(stick.dx, stick.dy) > 0.72);
@@ -315,7 +315,7 @@ async function start() {
   document.addEventListener('gesturestart', (e) => e.preventDefault());
   await loadAtlas((f) => { bar.style.width = `${Math.round(f * 100)}%`; });
   await Promise.all([view.start($('#game')), document.fonts.load('600 20px "Barlow Condensed"')]);
-  listen(view.canvas); $('#hud').addEventListener('pointerdown', (e) => { if ((e.target as HTMLElement).closest('#hands')) handTouched = true; wakeAudio(); });
+  listen(view.canvas); $('#hud').addEventListener('pointerdown', (e) => { if ((e.target as HTMLElement).closest('#bar')) handTouched = true; wakeAudio(); });
   setGo({
     solo: (plan, mode) => connect((ev) => solo(ev, plan, mode)), edit: () => edit(),
     join: (c) => connect((ev) => online(c, ev, () => stationId)),

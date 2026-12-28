@@ -17,7 +17,7 @@ const top = (p) => p.s(() => Math.round(document.querySelector('#sheet .body').s
 /** Taps something that may be redrawn between looking and touching. */
 const press = async (p, sel, i = 0) => { await p.s(([sel, i]) => document.querySelectorAll(sel)[i].scrollIntoView({ block: 'nearest' }), [sel, i]); await sleep(300); const [x, y] = await p.s(([sel, i]) => { const r = document.querySelectorAll(sel)[i].getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, [sel, i]); await p.page.touchscreen.tap(x, y); await sleep(200); };
 const scrolls = async (p, proto) => {
-  const box = await p.page.locator('#sheet .body').boundingBox(), x = box.x + box.width / 2, y = box.y + box.height - 40; await drawn(p);
+  const box = await p.s(() => { const { x, y, width, height } = document.querySelector('#sheet .body').getBoundingClientRect(); return { x, y, width, height }; }), x = box.x + box.width / 2, y = box.y + box.height - 40; await drawn(p);
   await p.touch('touchStart', [[x, y]]); for (let i = 1; i <= 10; i++) { await p.touch('touchMove', [[x, y - i * 16]]); await sleep(16); } await sleep(150); const under = await top(p);
   await sleep(2600); const held = await top(p); await p.touch('touchEnd', []); await sleep(2600); const after = await top(p), n = await p.s(() => window.redrawn);
   check(under > 60 && held === under, `${proto}: stays put under a resting thumb`, `${under} then ${held}`); check(after >= held - 1 && (n > 0 || proto !== 'ChemDispenser'), `${proto}: stays put while its readings change`, `${after}, redrawn ${n} times`);

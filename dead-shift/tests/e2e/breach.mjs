@@ -15,7 +15,7 @@ async function breach(b, url, size, live) {
   const things = (re) => p.s((src) => { const { st } = window.deadshift, r = new RegExp(src); return [...st.things.values()].filter((t) => r.test(t.p)).map((t) => ({ id: t.id, p: t.p, x: t.x, y: t.y, d: Math.hypot(t.x - st.x, t.y - st.y) })).sort((a, b) => a.d - b.d); }, re.source);
   const inv = () => p.s(() => window.deadshift.hud.inv), me = () => p.s(() => window.deadshift.st.me2), shut = () => p.page.locator('#sheet header .round').tap();
   const holding = async (re) => (await inv()).hands.some((h) => h && re.test(h.p)), wall = (k) => p.s((k) => { const { MAP, fabric } = window.deadshift; return MAP.walls[fabric.wall[k] - 1] ?? ''; }, k);
-  const hand = async (i) => { if ((await inv()).active !== i) { await p.page.locator('#b-swap').tap(); await until(async () => (await inv()).active === i); } };
+  const hand = async (i) => { if ((await inv()).active !== i) { await p.page.locator(`.hand[data-hand="${i}"]`).tap(); await until(async () => (await inv()).active === i); } };
   /** Picks a thing off the floor or a table into the given hand. */
   const take = async (re, i) => { await hand(i); const [t] = await until(async () => { const l = await things(re); return l.length && l; }) || []; if (!t) return false; if (t.d > 1.3 && !(await beside(t))) return false; await p.tapAt(t.x, t.y); if (await until(() => holding(re), 900)) return true;
     if ((await inv()).hands[i]) { await p.page.locator('#b-drop').tap(); await sleep(250); await p.tapAt(t.x, t.y); if (await until(() => holding(re), 900)) return true; }

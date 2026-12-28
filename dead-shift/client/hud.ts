@@ -46,15 +46,16 @@ export class Hud {
     this.shift = shift;
     this.root = root; this.send = send; this.st = st;
     const btn = (id: string, g: string, label: string, fn: () => void) => h('button', { id, class: 'round', 'aria-label': label, title: label, onclick: () => { buzz(8); fn(); } }, glyph(g));
+    const act = (id: string, g: string, label: string, short: string, fn: () => void) => { const b = btn(id, g, label, fn); b.append(h('small', {}, short)); return b; };
     root.replaceChildren(
-      h('div', { id: 'top' }, h('div', { id: 'health', role: 'img' }), h('div', { id: 'where' }, h('b', { id: 'area' }), h('span', { id: 'clock' }), h('span', { id: 'ship' }), h('span', { id: 'alert' })), h('div', { class: 'spring' }), btn('b-pda', 'pda', 'PDA', () => this.toggle('pda')), btn('b-menu', 'menu', 'Menu', () => this.toggle('menu'))),
-      h('div', { id: 'veil' }), h('div', { id: 'alerts', role: 'status' }), h('div', { id: 'work', hidden: true }, h('span'), h('i', {}, h('b'))), h('div', { id: 'feed', 'aria-live': 'polite' }), h('div', { id: 'bubbles' }), h('div', { id: 'toasts' }), h('div', { id: 'line', hidden: true }, 'Connection lost. Getting you back in…'),
+      h('div', { id: 'veil' }), h('div', { id: 'top' }, h('div', { id: 'where' }, h('b', { id: 'area' }), h('span', { id: 'clock' }), h('span', { id: 'ship' }), h('span', { id: 'alert' })), h('div', { class: 'spring' }), btn('b-chat', 'chat', 'Talk', () => this.toggle('chat')), btn('b-pda', 'pda', 'PDA', () => this.toggle('pda')), btn('b-menu', 'menu', 'Menu', () => this.toggle('menu'))),
+      h('div', { id: 'state' }, h('div', { id: 'health', role: 'img' }), h('div', { id: 'alerts', role: 'status' })), h('div', { id: 'work', hidden: true }, h('span'), h('i', {}, h('b'))), h('div', { id: 'feed', 'aria-live': 'polite' }), h('div', { id: 'bubbles' }), h('div', { id: 'toasts' }), h('div', { id: 'line', hidden: true }, 'Connection lost. Getting you back in…'),
       h('div', { id: 'stick' }, h('i')),
-      h('div', { id: 'pad' },
-        h('div', { id: 'side' }, btn('b-fight', 'fight', 'Combat mode', () => this.fight()), btn('b-chat', 'chat', 'Talk', () => this.toggle('chat')), btn('b-bag', 'bag', 'Bag and clothes', () => this.openBag())),
-        h('div', { id: 'cards' }), h('div', { id: 'gifts' }), h('div', { id: 'quick' }), h('div', { id: 'aim', role: 'button', 'aria-label': 'Aim. Gun: push a little to aim, all the way to fire. Otherwise: hold to hit, flick for a wide swing' }, h('i'), h('span')),
-        h('div', { id: 'acts' }, btn('b-swap', 'swap', 'Swap hands', () => send({ t: 'swap' })), btn('b-use', 'use', 'Use in hand', () => send({ t: 'use' })), btn('b-drop', 'drop', 'Drop', () => this.drop()), btn('b-throw', 'throw', 'Throw', () => this.setThrow(!this.throwing))),
-        h('div', { id: 'hands' })),
+      h('div', { id: 'cards' }),
+      h('div', { id: 'pad' }, h('div', { id: 'gifts' }), h('div', { id: 'quick' }),
+        h('div', { id: 'aim', role: 'button', 'aria-label': 'Aim. Gun: push a little to aim, all the way to fire. Otherwise: hold to hit, flick for a wide swing' }, h('i'), h('span')),
+        h('div', { id: 'side' }, h('div', { id: 'acts' }, act('b-use', 'use', 'Use in hand', 'Use', () => send({ t: 'use' })), act('b-throw', 'throw', 'Throw', 'Throw', () => this.setThrow(!this.throwing)), act('b-stow', 'stow', 'Put away', 'Stow', () => this.stow()), act('b-drop', 'drop', 'Drop', 'Drop', () => this.drop())), btn('b-fight', 'fight', 'Combat mode', () => this.fight()))),
+      h('div', { id: 'bar' }, h('button', { id: 'b-bag', class: 'cell', 'data-drop': 'slot:back', 'aria-label': 'Bag and clothes', title: 'Bag and clothes', onclick: () => { if (performance.now() - this.dropped < 60) return; buzz(8); this.openBag(); } }), h('div', { id: 'belt' }), h('div', { id: 'hands' }), h('div', { id: 'pockets' })),
       h('section', { id: 'sheet', hidden: true }), h('div', { id: 'radial', hidden: true }));
     this.drawHands();
     root.addEventListener('pointerdown', (e) => this.grab(e));
@@ -121,7 +122,7 @@ export class Hud {
       if (al.has('trip')) list.push(['', 'Seeing colours', false]); if (al.has('drowsy')) list.push(['', 'Drowsy', false]); if (al.has('dazed')) list.push(['', 'Dazzled', true]);
       if (al.has('nogravity')) list.push(['pressure.rsi#lowpressure1', 'Drifting', false]); if (m.air === 2) list.push(['internals.rsi#internal1', 'On tank air', false]);
     }
-    $('#alerts').replaceChildren(...list.map(([k, t, bad]) => h('div', { class: bad ? 'bad' : '' }, k ? pic(k) : null, h('span', {}, t))));
+    list.sort((a, b) => Number(b[2]) - Number(a[2])); $('#alerts').replaceChildren(...list.map(([k, t, bad]) => h('button', { class: `${bad ? 'bad' : ''}${k ? ' pic' : ''}`, 'aria-label': t, onclick: () => this.toast(t) }, k ? pic(k) : null, k && !bad ? null : h('span', {}, t))));
     const v = $('#veil'); v.dataset.hp = String(m.dead === 2 ? 9 : m.dead ? 5 + Math.min(3, m.hp - 5) : m.hp); v.classList.toggle('thin', al.has('breath')); v.classList.toggle('white', al.has('dazed') && !m.dead);
     const q = (n: string, fn: () => void, hot = false) => h('button', { class: `pill${hot ? ' hot' : ''}`, onclick: () => { buzz(10); fn(); } }, n), low = al.has('breath') || al.has('toxin') || al.has('lowpressure') || al.has('lowpressure2');
     const pads = () => { // the buttons beside the thumbs
@@ -171,13 +172,26 @@ export class Hud {
     if (this.sheet === 'chat') this.drawChat(false);
   }
   private item(i: ItemView, big = false) { return h('div', { class: `item${big ? ' big' : ''}${this.picked?.id === i.id ? ' picked' : ''}${i.on ? ' lit' : ''}`, 'data-item': i.id, title: i.n }, icon(i.p), i.c ? h('em', {}, i.c) : null); }
+  private cell(s: string, name: string) { const it = this.inv.slots[s]; return h('div', { class: `cell${it && this.ui?.id === it.id ? ' shown' : ''}`, 'data-drop': `slot:${s}`, role: 'button', tabIndex: 0, 'aria-label': `${name}: ${it?.n ?? 'empty'}` }, it ? this.item(it) : glyph(s.replace(/\d/, ''))); }
   private drawHands() {
-    const { active, hands, pull } = this.inv, both = !pull && !!PROTOS[hands[active]?.p ?? '']?.grip;
-    $('#hands').replaceChildren(...[1, 0].map((i) => h('div', { class: `hand${active === i ? ' active' : both ? ' both' : ''}`, 'data-drop': `hand:${i}`, 'data-hand': i, role: 'button', tabIndex: 0, 'aria-label': `${i ? 'Left' : 'Right'} hand: ${hands[i]?.n ?? 'empty'}` }, hands[i] ? this.item(hands[i]!, true) : h('span', {}, both && active !== i ? 'Both hands' : i ? 'Left' : 'Right'))),
-      h('div', { id: 'held', class: this.gun ? 'gun' : '' }, this.gun ? `${this.gun[0]} of ${this.gun[1]}` : pull ? `Pulling ${pull}` : hands[active]?.n ?? ''));
-    const full = !!hands[active];
-    for (const b of ['#b-use', '#b-throw']) $<HTMLButtonElement>(b).disabled = !full;
-    $<HTMLButtonElement>('#b-drop').disabled = !full && !pull;
+    const { active, hands, pull, slots } = this.inv, both = !pull && !!PROTOS[hands[active]?.p ?? '']?.grip;
+    $('#hands').replaceChildren(h('div', { id: 'held', class: this.gun ? 'gun' : '' }, this.gun ? `${this.gun[0]} of ${this.gun[1]}` : pull ? `Pulling ${pull}` : hands[active]?.n ?? ''),
+      ...[1, 0].map((i) => h('div', { class: `cell hand${active === i ? ' active' : both ? ' both' : ''}`, 'data-drop': `hand:${i}`, 'data-hand': i, role: 'button', tabIndex: 0, 'aria-label': `${i ? 'Left' : 'Right'} hand: ${hands[i]?.n ?? 'empty'}` }, hands[i] ? this.item(hands[i]!, true) : h('span', {}, both && active !== i ? 'Both hands' : i ? 'L' : 'R'))));
+    $('#b-bag').replaceChildren(slots.back ? icon(slots.back.p) : glyph('bag')); $('#belt').replaceChildren(this.cell('belt', 'Belt')); $('#pockets').replaceChildren(this.cell('pocket1', 'Left pocket'), this.cell('pocket2', 'Right pocket'));
+    const full = !!hands[active], tug = !full && !!pull;
+    $('#acts').classList.toggle('none', !full && !tug); for (const b of ['#b-use', '#b-throw', '#b-stow']) $<HTMLButtonElement>(b).disabled = !full;
+    $('#b-drop').setAttribute('aria-label', tug ? 'Let go' : 'Drop'); $('#b-stow').hidden = !this.home();
+  }
+  /** Where things go when put away: the bag, or the belt for want of one. */
+  private home() { const { back, belt } = this.inv.slots; return back?.s ? back : belt?.s ? belt : null; }
+  private stow() { const to = this.home(); if (to && this.inv.hands[this.inv.active]) this.send({ t: 'verb', id: to.id, v: 'stash' }); }
+  private dropped = -1e9;
+  /** A tap on the bar: put on or put in what is in hand, or take out what is there. */
+  private slot(s: string) {
+    const it = this.inv.slots[s], { hands, active } = this.inv, held = hands[active];
+    if (held && it?.s) this.send({ t: 'verb', id: it.id, v: 'stash' }); else if (held && !it) this.send({ t: 'move', id: held.id, to: { k: 'slot', s } });
+    else if (it?.s) this.send({ t: 'verb', id: it.id, v: 'openBag' }); else if (it) { const i = !held ? active : !hands[1 - active] ? 1 - active : -1; if (i < 0) this.toast('Both hands are full.'); else this.send({ t: 'move', id: it.id, to: { k: 'hand', i } }); }
+    else this.toast(s === 'belt' ? 'No belt on.' : 'Nothing in that pocket.');
   }
   private drop() { this.send({ t: 'drop' }); }
   setThrow(on: boolean) { this.throwing = on; if (on && this.casting) this.cast(''); $('#b-throw').classList.toggle('on', on); this.onThrow(on); document.querySelector('#toasts .aim')?.remove(); if (on) this.toast('Tap where to throw it.', 'aim'); }
@@ -206,7 +220,7 @@ export class Hud {
       if (ev.pointerId !== e.pointerId) return;
       clearTimeout(timer); removeEventListener('pointermove', mv); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
       over?.classList.remove('over'); itemEl?.classList.remove('gone');
-      if (ghost && it) {
+      if (ghost && it) { this.dropped = performance.now();
         const t = ev.type === 'pointerup' ? spot(ev) : null; ghost.remove();
         const d = t?.closest<HTMLElement>('[data-drop]');
         if (d) this.move(it, d.dataset.drop!); else if (t?.tagName === 'CANVAS' && !t.closest('#sheet')) { const [x, y] = this.worldDrop(ev.clientX, ev.clientY); this.send({ t: 'move', id: it.id, to: { k: 'floor', x, y } }); }
@@ -214,8 +228,9 @@ export class Hud {
       }
       if (held || ev.type !== 'pointerup') return;
       const spec = el.closest<HTMLElement>('[data-drop]')?.dataset.drop, hand = el.closest<HTMLElement>('[data-hand]')?.dataset.hand;
-      if (this.picked && spec && this.picked.id !== it?.id) return this.move(this.picked, spec);
-      buzz(6);
+      if (this.picked && spec && this.picked.id !== it?.id) { this.dropped = performance.now(); return this.move(this.picked, spec); }
+      if (el.closest('#b-bag')) return; buzz(6);
+      if (spec?.startsWith('slot:') && this.sheet !== 'bag' && el.closest('#bar')) return this.slot(spec.slice(5));
       if (hand != null) { if (Number(hand) !== this.inv.active) this.send({ t: 'hand', i: Number(hand) }); else if (it && this.sheet === 'bag') this.pickItem(this.picked?.id === it.id ? null : it); else if (it) this.send({ t: 'use' }); return; }
       if (it) this.pickItem(this.picked?.id === it.id ? null : it);
     };
@@ -283,7 +298,7 @@ export class Hud {
   private drawBag() {
     const u = this.ui?.kind === 'bag' ? this.ui : null, kids: (Node | null)[] = [];
     if (u) {
-      const [w, hh] = gridSize(u.grid), wide = Math.min($('#sheet').clientWidth || innerWidth, 460) - 28, c = Math.floor(Math.min(innerHeight < 500 ? 29 : innerHeight < 700 ? 34 : 46, wide / w));
+      const [w, hh] = gridSize(u.grid), wide = Math.min($('#sheet').clientWidth || innerWidth, 460) - 28, c = Math.floor(Math.min(innerHeight < 500 ? Math.max(29, Math.min(36, (innerHeight - 212) / hh)) : innerHeight < 700 ? 34 : 46, wide / w));
       const grid = h('div', { class: 'grid', 'data-drop': `store:${u.id}`, style: { width: `${w * c}px`, height: `${hh * c}px` } });
       for (const [a, b, x, y] of u.grid) for (let j = b; j <= y; j++) for (let i = a; i <= x; i++) grid.append(h('i', { style: { left: `${i * c}px`, top: `${j * c}px`, width: `${c - 2}px`, height: `${c - 2}px` } }));
       for (const it of u.items as Required<ItemView>[]) {
@@ -296,7 +311,7 @@ export class Hud {
       kids.push(grid);
     }
     kids.push(this.actionRow());
-    const worn = h('div', { class: 'worn' }, SLOT_NAMES.filter(([s]) => s !== 'suitstorage' || this.inv.slots.outer).map(([s, n]) => { const it = this.inv.slots[s]; return h('div', { class: `slot${it && u?.id === it.id ? ' shown' : ''}`, 'data-drop': `slot:${s}`, role: 'button', 'aria-label': `${n}: ${it?.n ?? 'empty'}` }, it ? this.item(it) : null, h('span', {}, n)); }));
+    const worn = h('div', { class: 'worn' }, SLOT_NAMES.filter(([s]) => !/belt|pocket/.test(s) && (s !== 'suitstorage' || this.inv.slots.outer)).map(([s, n]) => { const it = this.inv.slots[s]; return h('div', { class: `slot${it && u?.id === it.id ? ' shown' : ''}`, 'data-drop': `slot:${s}`, role: 'button', 'aria-label': `${n}: ${it?.n ?? 'empty'}` }, it ? this.item(it) : glyph(s), h('span', {}, n)); }));
     if (!this.mine.si) kids.push(worn);
     this.frame(this.mine.si ? 'Built-in tools' : u ? u.n : 'What you are wearing', ...kids);
   }

@@ -27,6 +27,7 @@ What exists compared with Space Station 14. **Done** means finished for its scop
 | Solo play | partial | own system | Not saved on reload |
 | Prediction, area filtering, delta snapshots | done | own system |  |
 | Lag compensation | done | own system | Blows and shots look back to what the attacker saw, 0.4 s at most |
+| Screen layout | done | own drawing, laid out like /tg/station | No body-part targeting, no movable windows. Other clothing slots are one tap away, in the bag window |
 | Filter, limits, mute, report, vote-kick, host controls, logs | done | own system | Reports go to the server log only |
 | PDA | partial | `PDA` | Orders and shop, crew, news, map, notes, guide. No messages or programs |
 | Guidebook | done | own text | 37 pages, every job, and a searchable list of every mixture |
