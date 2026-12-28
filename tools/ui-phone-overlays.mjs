@@ -118,10 +118,10 @@ async function runVp(browser, srv, which, vp, groups) {
     const pk = await page.evaluate(() => [...document.querySelectorAll('.ec-ov-pick:not([hidden]) [data-act=ov]')].map((b) => b.dataset.ov));
     await screen('picker');
     // a title-founded hold keeps a reach record (ERAS2, as main.js newColony), so Reach may join the row before Off
-    // v0.9.7 (UX2 on): the six everyday modes first (Temperature, Water, Air, Light, Rooms, Areas), then Ores and Danger; Pipes and Wires join once there are any
-    const UX2_ORDER = ['heat', 'water', 'air', 'light', 'rooms', 'zones', 'ores', 'danger', 'off'], MORE = ['reach', 'pipes', 'wires'];
+    // v0.9.7 (UX2 on): the everyday modes first (Temperature, Water, Air, Light, Rooms, Roofs since v0.12.1, Areas), then Ores and Danger; Pipes and Wires join once there are any
+    const UX2_ORDER = ['heat', 'water', 'air', 'light', 'rooms', 'roof', 'zones', 'ores', 'danger', 'off'], MORE = ['reach', 'pipes', 'wires'];
     const ux2 = await page.evaluate(async () => (await import('/js/ui/explain.js')).ux2On());
-    flow('O1', `the overlay button opens the picker: ${ux2 ? 'the six everyday modes first, then Ores, Danger' : '7 overlays'} and Off`, pk.filter((k) => !MORE.includes(k)).join() === (ux2 ? UX2_ORDER : [...KINDS, 'off']).join(), `choices ${pk.join(',')}`);
+    flow('O1', `the overlay button opens the picker: ${ux2 ? 'the seven everyday modes first, then Ores, Danger' : '7 overlays'} and Off`, pk.filter((k) => !MORE.includes(k)).join() === (ux2 ? UX2_ORDER : [...KINDS, 'off']).join(), `choices ${pk.join(',')}`);
     // O2 + O3
     const bad2 = [], bad3 = [];
     const rows = [];

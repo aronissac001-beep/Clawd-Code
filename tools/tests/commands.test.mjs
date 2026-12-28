@@ -36,6 +36,7 @@ const DOC = ['designate', 'cancelRect', 'place', 'placeLine', 'stamp', 'carve', 
   'gol2', // v0.9 GOL
   'flu2', // v0.9 FLU
   'rebuildSet', // v0.9.8 rebuild destroyed buildings
+  'roof', // v0.12.1 take roofs off and put them back
   'mixUse', 'engineLoad', 'mixRule', // v0.10.3 THROW
   'rescue', // v0.10.3 SAFE
   'motor', 'wire', 'unwire', 'breaker', 'currentorder', // v0.11 ELEC
@@ -216,6 +217,7 @@ const INVALID = {
   econ: [{ op: 'export', k: 'wood' }, { op: 'auto' }, { op: 'mint', n: 1 }], // v0.9 ECO
   gol2: [{ op: 'pin' }, { id: 'first_child' }, { op: 'star', id: 'first_child' }, { op: 'pin', id: 7 }], // v0.9 GOL
   rebuildSet: [{}, { on: 'yes' }], // v0.9.8
+  roof: [{ rect: R }, { on: false }, { on: 'no', rect: R }, { on: true, rect: R, tiles: [1] }, { on: false, tiles: ['a'] }], // v0.12.1
   flu2: [{ rect: R }, { op: 'fill', rect: R }], heat2Mode: [{ bId: 3 }, { bId: 3, mode: 'warm' }], setSensor: [{ bId: 3, act: 'sing' }, { bId: 3, dir: 'left' }], // v0.9 FLU, HEAT
   pipe: [{ op: 'lay' }, { op: 'route', from: 3 }, { op: 'valve', set: 'open' }, { op: 'take', path: [] }, { op: 'dig', i: 3 }], // v0.10.2 PIPE
   mixUse: [{ how: 'throw', colId: 1, key: 'a' }, { how: 'eat', colId: 1, key: 'a' }, { how: 'drink', colId: 1, key: 'a', to: { kind: 'bld', id: 1 } }], engineLoad: [{ mix: 'a' }], mixRule: [{}], // v0.10.3 THROW
