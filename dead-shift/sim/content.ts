@@ -1,5 +1,6 @@
 // Types for imported content, and the loaded data itself.
 // Everything here is data: adding an item, job or tile needs no code change.
+import gadgetsJson from '../content/ours/gadgets.json' with { type: 'json' };
 import rites from '../content/ours/rites.json' with { type: 'json' };
 import access from '../content/generated/access.json' with { type: 'json' };
 import protoJson from '../content/generated/prototypes.json' with { type: 'json' };
@@ -75,6 +76,10 @@ export interface ChannelDef { id: string; key: string; color: string; longRange:
 
 /** SS14's prototypes, with our own things and changes laid over them. */
 export const PROTOS = { ...(protoJson as unknown as Record<string, Proto>) }; for (const [k, v] of Object.entries(ourThings as unknown as Record<string, Proto>)) PROTOS[k] = { ...PROTOS[k], ...v };
+/** Things in SS14's data that this game has no use for. Nothing is to hold, sell or print one, so nobody is handed a dud. */
+export const UNUSED = new RegExp(gadgetsJson.unused);
+{ type Fill = { id?: string; children?: Fill[] }; const prune = (f: Fill): Fill => (f.children ? { ...f, children: f.children.map(prune).filter((c) => (c.children ? c.children.length : !UNUSED.test(c.id ?? ''))) } : f);
+  for (const p of Object.values(PROTOS)) { if (p.fill) p.fill = (UNUSED.test((p.fill as Fill).id ?? '') ? undefined : prune(p.fill as Fill)) as typeof p.fill; if (p.vending) p.vending = { ...p.vending, stock: Object.fromEntries(Object.entries(p.vending.stock).filter(([k]) => !UNUSED.test(k))) }; } }
 export const JOBS = jobsJson as unknown as JobDef[];
 export const JOB: Record<string, JobDef> = Object.fromEntries(JOBS.map((j) => [j.id, j]));
 /** People who are not on the crew list. They dress for the part, and nothing that lists jobs ever names them. */

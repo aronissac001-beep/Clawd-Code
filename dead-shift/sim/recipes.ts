@@ -1,12 +1,13 @@
 // What can be made, from what, and what has to be learnt first. Only SS14's data and the sums on it, so
 // that the client's screens and the crew's heads can both read it like a printed manual.
 import data from '../content/generated/science.json' with { type: 'json' };
-import { PROTOS } from './content.ts';
+import { PROTOS, UNUSED } from './content.ts';
 
 export interface Recipe { p: string; s: number; m: Record<string, number>; n: string; fixed?: number }
 export interface Tech { id: string; name: string; disc: string; tier: number; cost: number; gives: string[]; needs: string[] }
 export interface Field { id: string; name: string; color: string; tiers: Record<string, number> }
-export const RECIPES = data.recipes as unknown as Record<string, Recipe>, PACKS = data.packs as unknown as Record<string, string[]>, TECHS = new Map((data.techs as Tech[]).map((t) => [t.id, t])), FIELDS = data.fields as unknown as Field[], MATS = data.mats as unknown as Record<string, { name: string; sheet?: string; color?: string }>;
+const useful = (l: string[], all: Record<string, Recipe>) => l.filter((r) => all[r] && !UNUSED.test(all[r].p)), every = data.recipes as unknown as Record<string, Recipe>;
+export const RECIPES = Object.fromEntries(Object.entries(every).filter(([, r]) => !UNUSED.test(r.p))), PACKS = data.packs as unknown as Record<string, string[]>, TECHS = new Map((data.techs as Tech[]).map((t) => ({ ...t, gives: useful(t.gives, every) })).filter((t, i) => t.gives.length || !(data.techs as Tech[])[i].gives.length).map((t) => [t.id, t])), FIELDS = data.fields as unknown as Field[], MATS = data.mats as unknown as Record<string, { name: string; sheet?: string; color?: string }>;
 export const ORES = data.ores as unknown as Record<string, { p: string; min: number; max: number }>, VEINS = data.veins as unknown as Record<string, number>;
 /** Which packs' recipes unlocked technology allows here. */
 export const canMake = (p: string, done: string[]): string[] => { const l = PROTOS[p]?.lathe; if (!l) return []; const known = new Set(done.flatMap((t) => TECHS.get(t)?.gives ?? [])); return [...new Set([...l.st.flatMap((k) => PACKS[k] ?? []), ...l.dy.flatMap((k) => PACKS[k] ?? []).filter((r) => known.has(r))])].filter((r) => PROTOS[RECIPES[r]?.p]); };

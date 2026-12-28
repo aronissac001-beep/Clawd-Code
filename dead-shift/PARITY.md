@@ -52,7 +52,7 @@ What exists compared with Space Station 14. **Done** means finished for its scop
 | Chemistry | partial | `Reagents`, `Reactions` | 310 reactions, dispenser, ChemMaster, hotplate, grinder, smoke and foam. No splashing or skin contact, centrifuge and electrolysis unit, no holy or DNA reactions. Smoke does not block sight, and drowsiness is simplified |
 | Cargo | partial | `CargoProduct`, `CargoBounty` | 139 wares (102 not importable yet), 60 of 73 bounties, department accounts, mail, supply shuttle. The shuttle flies itself on our timing. No fragile, priority or late mail, and no skipping bounties |
 | Salvage | partial | `Salvage` | Magnet offers of rocks and wrecks, 17 ores, drill, ore processor. Rocks are held at the airlock. No expeditions or creatures |
-| Research and lathes | partial | `Research`, `Lathe` | 58 technologies, 423 recipes (16 not yet). No better machine parts, as in SS14 at this commit |
+| Research and lathes | partial | `Research`, `Lathe` | 50 technologies and 340 recipes. 83 recipes for things this game has no use for are left out, exosuits among them. No better machine parts, as in SS14 at this commit |
 | Anomalies | partial | `Anomaly` | Scanner, vessels, particles (the emitter aims itself), cores. No flesh, flora, liquid, shadow, tech or santa kinds, and no behaviours |
 | Artifacts | partial | `XenoArch` | Node chains, triggers, points. Many effects missing, no handheld ones |
 | Station AI | partial | `StationAi` | Sees by camera, works doors and machines, laws, 5-minute reserve without power. Laws are shared by the AI and all cyborgs unless emagged |

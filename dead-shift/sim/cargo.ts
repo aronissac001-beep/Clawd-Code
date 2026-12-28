@@ -3,7 +3,7 @@
 import { coreWorth } from './anomaly.ts';
 import data from '../content/generated/cargo.json' with { type: 'json' };
 import rules from '../content/ours/cargo.json' with { type: 'json' };
-import { JOB, PROTOS } from './content.ts';
+import { JOB, PROTOS, UNUSED } from './content.ts';
 import { haul } from './round.ts';
 import { closeDoor, scatter } from './systems.ts';
 import { DOOR } from './world.ts';
@@ -13,7 +13,7 @@ import { TICK_RATE } from './move.ts';
 export interface Ware { id: string; p: string; cost: number; cat: string; name: string; desc: string }
 interface Want { name: string; n: number; tags: string[]; comps: string[] }
 export interface Bounty { id: string; pay: number; why: string; want: Want[] }
-export const WARES = new Map((data.wares as Ware[]).map((q) => [q.id, q])), BOUNTIES = new Map((data.bounties as Bounty[]).map((q) => [q.id, q]));
+export const WARES = new Map((data.wares as Ware[]).filter((q) => { if (UNUSED.test(q.p)) return false; const f = PROTOS[q.p]?.fill as { children?: unknown[] } | undefined; return !f?.children || f.children.length > 0; }).map((q) => [q.id, q])), BOUNTIES = new Map((data.bounties as Bounty[]).map((q) => [q.id, q]));
 export type Account = keyof typeof rules.start;
 export interface Order { no: number; ware: string; n: number; by: string; acct: Account; ok: boolean }
 export interface Cargo { bank: Record<string, number>; orders: Order[]; ship: 'away' | 'coming' | 'docked' | 'going' | 'depot'; due: number; jobs: { no: number; id: string }[]; next: number; pay: number; mail: number; sold: string; got: number }

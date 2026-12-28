@@ -1,6 +1,7 @@
 // The small machines and hand tools: each one is worked the way a player works it, and has to change something.
 import { describe, expect, it } from 'vitest';
-import { PROTOS } from '../sim/content.ts';
+import { PROTOS, UNUSED } from '../sim/content.ts';
+import { RECIPES, TECHS } from '../sim/recipes.ts';
 import { act } from '../sim/actions.ts';
 import { panelOf } from '../sim/machines.ts';
 import { room, run } from './helpers.ts';
@@ -41,6 +42,7 @@ describe('machines on the wall and floor', () => {
   it('gravity can be stopped, and comes back', () => { const { w, a, put, set, tap, sec } = open(); const g = [...w.gravity].map((i: number) => w.get(i))[0] ?? put('GravityGeneratorMini'); w.moveTo(a, g.x, g.y + 1); w.allowed = () => true; tap(g); expect(set(g, 'gravity')).toBe(true); sec(2); expect(w.floaty).toBe(true); set(g, 'gravity'); sec(15); expect(w.floaty).toBe(false); });
 });
 describe('things in the hand', () => {
+  it('nothing useless is lying about, on sale or on a lathe', () => { const { w } = open(); expect([...w.ents.values()].filter((e: any) => UNUSED.test(e.p)).map((e: any) => `${e.p} ${w.get(e.holder)?.p ?? w.areaAt?.(e.x, e.y)?.id}`)).toEqual([]); expect(Object.values(RECIPES).filter((q) => UNUSED.test(q.p))).toEqual([]); for (const t of TECHS.values()) expect(t.gives.length, t.id).toBeGreaterThan(0); });
   it('the rapid builder builds and takes apart, and runs out', () => {
     const { w, k, give, at, set, use, sec } = open(); const t = give('RCD'); use(); expect(set(t, 'pick', 0)).toBe(true); expect(at(1, 0)).toBe(true); sec(3); expect(w.wallId(k + 1)).toBe('WallSolid'); expect(t.charge).toBe(26); set(t, 'pick', 14); at(1, 0); sec(9); expect(w.wallId(k + 1)).toBeFalsy(); expect(t.charge).toBe(20); set(t, 'pick', 6); at(1, 0); sec(5); expect(w.doorAt((k + 1) % w.w, Math.floor(k / w.w))).toBeTruthy(); t.charge = 1; set(t, 'pick', 0); expect(at(0, 1)).toBe(false);
   });
