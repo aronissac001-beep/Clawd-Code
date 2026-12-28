@@ -156,3 +156,9 @@
 | The station AI holds a department's doors open while a rift is in it | The crew could not follow a dragon into Cargo. It is what an AI player would do |
 | Bolts dropped on an open door hold it open | As in SS14 (`SharedDoorSystem.Bolts.cs`). Ours let the door close and locked it |
 | Traitors whose orders are done, and anybody timid, keep out of the way behind a door while beasts are loose | 21 of 71 agents had done everything but get home, then were eaten at work. Timid crew do the same, so hiding gives nobody away |
+| Fights against packs | People count what they can see on each side, weighted by what they are holding, and give ground when badly outnumbered. Guards wait for company against a swarm. Running sooner than that was tried and dropped: it only led the animals to more people |
+| Frozen patients | SS14's body heat numbers are right as ported (3,000 per kg, 273.15 K, 0.1 a second), so a body from vacuum goes on taking harm for ten minutes. What changed is the care: medics finish whoever they revive and look in again while the scanner shows them below freezing |
+| "Cold" is not "no air" | The crew took their own chill for a room without air and ran from good rooms. They now feel the room and the body separately (`bitter` in `sim/senses.ts`) |
+| Stopping to talk | Somebody spoken to by name stops and turns, for at most 45 seconds in three minutes however many people are talking to them. Not in an emergency, and not for somebody they dislike. The same for players and crew, so it tells nobody who is a bot |
+| False alarms | Told of a hole in the room they are standing in, with good air, people drop it and trust the teller less. A second-hand hole stops blocking a route after two minutes |
+| Menus under a finger | A list opened by holding ignores the finger that opened it until that finger lifts. It used to choose whatever was under it |
