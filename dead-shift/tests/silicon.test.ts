@@ -22,7 +22,7 @@ describe('the station AI', () => {
   it('works doors on camera, and only those', () => {
     const w = world(), ai = core(w), d = seen(w)[0], blind = [...w.ents.values()].find((e) => e.door && !onCamera(w, e.x, e.y + 0.01))!;
     expect(verbsFor(w, ai, d).map((v) => v.v)).toContain('ai:bolt'); expect(act(w, ai, { t: 'tap', id: d.id } as any)).toBe(true); run(w, 1); expect(d.door!.state).toBe(DOOR.open);
-    act(w, ai, { t: 'verb', id: d.id, v: 'ai:bolt' } as any); expect(d.bolt).toBe('shut'); expect(remote(w, ai, blind)).toBe(false); expect(act(w, ai, { t: 'verb', id: blind.id, v: 'ai:bolt' } as any)).toBe(false);
+    act(w, ai, { t: 'verb', id: d.id, v: 'ai:bolt' } as any); expect(d.bolt).toBe('open'); run(w, 20 * 12); expect(d.door!.state).toBe(DOOR.open); act(w, ai, { t: 'verb', id: d.id, v: 'ai:bolt' } as any); expect(d.bolt).toBeUndefined(); run(w, 20 * 12); expect(d.door!.state).toBe(DOOR.closed); act(w, ai, { t: 'verb', id: d.id, v: 'ai:bolt' } as any); expect(d.bolt).toBe('shut'); expect(remote(w, ai, blind)).toBe(false); expect(act(w, ai, { t: 'verb', id: blind.id, v: 'ai:bolt' } as any)).toBe(false);
   });
   it('sees through cameras, not through walls, and loses the view with the camera', () => {
     const w = world(), ai = core(w), cam = cameras(w).find((c) => { const l = lensAt(w, c.id)!; return /^hall/.test(w.areaAt(l.x, l.y)?.id ?? ''); })!, l = lensAt(w, cam.id)!; act(w, ai, { t: 'eye', x: l.x, y: l.y } as any);

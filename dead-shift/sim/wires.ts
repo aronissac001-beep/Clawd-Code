@@ -4,7 +4,7 @@
 import looms from '../content/generated/wires.json' with { type: 'json' };
 import { jolt } from './combat.ts';
 import { TICK_RATE } from './move.ts';
-import type { Ent, World } from './world.ts';
+import { DOOR, type Ent, type World } from './world.ts';
 import { doorOccupied, scatter } from './systems.ts';
 import { begin, hurtBody } from './life.ts';
 import { Rng } from './rng.ts';
@@ -64,8 +64,8 @@ export function wireRun(w: World, a: Ent, t: Ent, what: string): boolean | null 
 /** Bolts go up or down. A door whose bolt wire is cut cannot lift them. */
 /** Drops or raises the bolts. */
 export function bolt(w: World, t: Ent, down: boolean): boolean {
-  if (t.door && t.bolt === 'open' && t.jam && !down) { t.bolt = t.jam = undefined; t.door.until = w.ticks(1); w.sound('bolts_up', t.x, t.y, 0.7, 9); w.touch(t); return true; }
-  if (!t.door || t.bolt === 'open' || (!down && t.loom && cutOf(w, t, 'bolt') > 0) || (t.bolt === 'shut') === down) return false; t.bolt = down ? 'shut' : undefined; w.sound(down ? 'bolts_down' : 'bolts_up', t.x, t.y, 0.7, 9); w.touch(t); return true;
+  if (t.door && t.bolt === 'open' && t.jam && !down && !(t.loom && cutOf(w, t, 'bolt') > 0)) { t.bolt = t.jam = undefined; t.door.until = w.ticks(1); w.sound('bolts_up', t.x, t.y, 0.7, 9); w.touch(t); return true; }
+  if (!t.door || t.bolt === 'open' || (!down && t.loom && cutOf(w, t, 'bolt') > 0) || (t.bolt === 'shut') === down) return false; if (down && t.door.state === DOOR.open) { t.bolt = 'open'; t.jam = true; } /* SS14: bolts hold a door the way it is, open or shut */ else t.bolt = down ? 'shut' : undefined; w.sound(down ? 'bolts_down' : 'bolts_up', t.x, t.y, 0.7, 9); w.touch(t); return true;
 }
 function smuggle(w: World, t: Ent) { const more = t.def.vending?.banned; if (!more || !t.stock) return; t.hidden ??= { ...more }; const on = out(w, t, 'contraband'); for (const k of Object.keys(more)) if (on) { if (k in t.hidden) { t.stock[k] = t.hidden[k]; delete t.hidden[k]; } } else if (k in t.stock) { t.hidden[k] = t.stock[k]; delete t.stock[k]; } }
 const asideOf = (w: World, t: Ent): [number, number] => { const k = frontOf(w, t); return [(k % w.w) + 0.5, Math.floor(k / w.w) + 0.5]; };

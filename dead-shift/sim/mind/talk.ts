@@ -10,6 +10,7 @@ import type { Act, Meant } from './speech.ts';
 import { deptOf, seeing } from './tasks.ts';
 import { PROTOS } from '../content.ts';
 import { sly } from './shift.ts';
+import { chew, deed, dread, opine, personal, rememberMe, settleBets } from './banter.ts';
 
 /** Told to stop: most people stop. Somebody with a bag full of trouble may not. */
 const bolt = (m: Mind) => /^(wizard|ninja)$/.test(m.orders?.k ?? '') || sly(m) && m.got.length > 0 && (m.trait('bravery') + m.trait('paranoia')) / 2 + (m.bloodyAt ? 25 : 0) > 62;
@@ -95,7 +96,10 @@ function answer(m: Mind, u: Meant, h: Heard, who: string, ch: string) {
   if (m.caretaker) { say(['caretaker']); return; }
   if (busy && !u.urgent && !/threat|insult|stop|leave/.test(u.act) && m.dice(0.6)) return;
   const like = (d: number, more: Record<string, number> = {}) => who && m.mem.feel(who, { like: d, ...more }), t = m.nature.trait;
+  if (ch === 'local' && chew(m, u, who, say)) return;
   switch (u.act) {
+    case 'about': case 'afraid': case 'dream': case 'pals': case 'foes': case 'remember': personal(m, u.act, who, say); return;
+    case 'chat': if (m.dice(0.3 + t.sociability / 300)) { if (m.dice(0.45)) say(['ack']); else if (m.dice(0.6)) opine(m, who); else say([], {}, m.nature.character.say.idle); } return;
     case 'huh': if (o && m.now - m.said(who) < 30 && m.dice(0.7)) say(['never']); return; case 'never': return;
     case 'greet': like(1); if (m.now - m.said(who) < 45) return; if (!u.named && !cold && m.dice(0.4) && ch === 'local') { if (!m.saying) m.emote(m.r.pick(['nods.', 'raises a hand.', 'nods, without stopping.', 'waves.'])); } else say(cold ? ['greetBack.cold'] : ['greetBack']); return;
     case 'bye': say(['bye']); return;
@@ -107,7 +111,7 @@ function answer(m: Mind, u: Meant, h: Heard, who: string, ch: string) {
     case 'doing': { const d = doing(m); if (t.honesty < 30 && m.goal?.kind === 'rest' && who && boss(m, who)) say(['doing.lie']); else say(d ? ['doing'] : ['doing.none'], { doing: d }); return; }
     case 'laugh': return; case 'joke': like(t.humour > 40 ? 2 : -1); if (m.dice(0.7)) say(t.humour > 40 ? ['laugh'] : ['laugh.cold']); return;
     case 'askjoke': say(t.humour > 25 || warm ? ['joke'] : ['order.no']); return;
-    case 'insult': { like(-9, { grudge: 8 + t.temper / 5 }); m.anger = Math.min(100, m.anger + t.temper / 5); const q = m.nature.lines('insult'); say(t.temper > 55 || m.anger > 60 ? ['insulted.hot', 'insulted'] : ['insulted'], {}, q); return; }
+    case 'insult': { deed(m, who, 'insult'); like(-9, { grudge: 8 + t.temper / 5 }); m.anger = Math.min(100, m.anger + t.temper / 5); const q = m.nature.lines('insult'); say(t.temper > 55 || m.anger > 60 ? ['insulted.hot', 'insulted'] : ['insulted'], {}, q); return; }
     case 'threat': if (who) { m.mem.note('threat', { who, src: ch === 'local' ? 'told' : 'heard', area: m.area }); m.mem.feel(who, { fear: 34 - t.bravery / 4, trust: -18, like: -12, suspect: 16 }); } m.shock(14); say(t.bravery > 60 ? ['threatened.brave'] : ['threatened']); return;
     case 'accuse': { const me = u.who.length === 0 || /\byou (did|are|were)\b/i.test(u.text), s = u.who.find((n) => n !== m.body.name && n !== who); if (me && !s) { like(-6); say(t.temper > 60 ? ['accused.angry'] : ['accused'], { where: m.where() }); } else if (s) say(m.mem.of_(s).like > 66 ? ['doubted'] : ['believed'], { who: s.split(' ')[0] }); return; }
     case 'whereperson': where(m, u, who, say); return;
@@ -187,7 +191,7 @@ const news = (m: Mind, to: string) => ['dead', 'attack', 'breach', 'fire', 'hurt
 export function pipeUp(m: Mind) {
   if (/^(raider|pirate)$/.test(m.orders?.side?.k ?? '')) return; // they did not come to talk
   if (m.f.state || m.f.down || m.speaking) return; if (m.f.offer) return offered(m); if (m.caretaker) return; if (!hushed(m) && alarm(m)) return; if (m.body.kind) return machineTalk(m); if (lead(m)) return;
-  if (m.stress > 65 || m.goal?.urgent) return; meet(m); idle(m);
+  if (m.stress > 65 || m.goal?.urgent) return; settleBets(m); if (dread(m)) return; meet(m); idle(m);
 }
 const PROPER: Record<string, string> = { ratKing: 'rat king', dragon: 'space dragon', carp: 'space carp' };
 const KINDS: [string, string[], string[]][] = [['undead', ['zombie'], ['Common']], ['beast', ['beast'], ['Security', 'Common']], ['fire', ['fire'], ['Engineering', 'Common']], ['breach', ['breach'], ['Engineering', 'Common']], ['dead', ['dead'], ['Common']], ['attack', ['attack'], ['Security', 'Common']], ['hurt', ['hurt'], ['Medical', 'Common']], ['dark', ['dark'], ['Engineering', 'Common']]];
@@ -213,20 +217,24 @@ function lead(m: Mind): boolean {
 function offered(m: Mind) {
   const f = m.f.offer!; if (m.offerAt < 0) { m.offerAt = m.now + m.r.range(0.8, 2.2); return; } if (m.now < m.offerAt) return; m.offerAt = -1; const o = m.mem.of_(f.from), full = m.f.hands.every(Boolean), wary = m.trait('paranoia') * 0.7 + o.suspect + o.grudge - o.trust > 45 && !(/PDA$|IDCard/.test(f.item.p) && (!m.f.worn.id || m.goal?.id === `hire:${f.from}`));
   if (full || wary || (m.nature.has('dry') && /Beer|Whisk|Wine|Vodka/.test(f.item.p)) || !m.body.answerOffer(true)) { if (!full && !wary) return; m.body.answerOffer(false); m.tell(['refuse'], {}, { to: f.from }); return; }
-  m.mem.note('gift', { who: f.from, what: f.item.name, src: 'felt' }); const bribe = m.trait('greed') / 10; m.mem.feel(f.from, { like: 6 + bribe, debt: 12, trust: 3, suspect: -4 - bribe }); m.tell(['take'], {}, { to: f.from }); if (m.mem.has('deal', f.from, 'hush') || (m.asked?.who === f.from && m.now - m.asked.t < 40 && m.trait('greed') - m.trait('honesty') > 5)) m.bought.add(f.from);
+  deed(m, f.from, 'gift', f.item.name); m.mem.note('gift', { who: f.from, what: f.item.name, src: 'felt' }); const bribe = m.trait('greed') / 10; m.mem.feel(f.from, { like: 6 + bribe, debt: 12, trust: 3, suspect: -4 - bribe }); m.tell(['take'], {}, { to: f.from }); if (m.mem.has('deal', f.from, 'hush') || (m.asked?.who === f.from && m.now - m.asked.t < 40 && m.trait('greed') - m.trait('honesty') > 5)) m.bought.add(f.from);
 }
 /** A word to somebody they have not spoken to for a while. */
 function meet(m: Mind) {
   if (!m.quiet(8) || !m.here.length || m.goal?.id === 'flee') return; for (const p of m.here) {
     if (p.down || !known(p.name) || Math.hypot(p.x - m.f.x, p.y - m.f.y) > 3.2) continue; const o = m.mem.of_(p.name); if (m.now - o.talked < 700 || !m.dice(0.02 + m.trait('sociability') / 800)) continue; if (m.said(p.name) > 0) { if (m.dice(0.5)) openTalk(m, p.name); return; } o.talked = m.now;
+    if (m.dice(0.75) && rememberMe(m, p.name)) return;
     if (o.grudge > 40 || o.like < 30) { if (m.dice(0.4)) m.tell(['greet.cold'], {}, { to: p.name }); } else m.tell(boss(m, p.name) ? ['greet.boss'] : o.like > 68 ? ['greet.warm'] : ['greet'], {}, { to: p.name }); return;
   }
 }
 /** Opens a conversation with a friend. */
-export function openTalk(m: Mind, who: string) { const f = news(m, who), o = m.mem.of_(who); o.talked = m.now; if (f && m.dice(0.65)) { f.told++; m.tell(['news'], { news: tale(m, f) }, { to: who }); } else if (m.dice(0.4)) m.tell(['want', 'greet.warm'], { want: m.nature.want.replace(/\btheir\b/g, 'my') }, { to: who }); else if (m.dice(0.5) || m.said(who) > 0) m.tell([], {}, { extra: SMALL.idle.concat(SMALL.dept[deptOf(m.body.job)] ?? []), to: who }); else m.tell(['greet.warm', 'greet'], {}, { to: who }); }
+export function openTalk(m: Mind, who: string) { const f = news(m, who), o = m.mem.of_(who); o.talked = m.now; if (f && m.dice(0.65)) { f.told++; m.tell(['news'], { news: tale(m, f) }, { to: who }); } else if (got(m, who)) return; else if (m.dice(0.62) && opine(m, who)) return; else if (m.dice(0.3)) m.tell(['want', 'greet.warm'], { want: m.nature.want.replace(/\btheir\b/g, 'my') }, { to: who }); else if (m.dice(0.5) || m.said(who) > 0) m.tell([], {}, { extra: SMALL.idle.concat(SMALL.dept[deptOf(m.body.job)] ?? []), to: who }); else m.tell(['greet.warm', 'greet'], {}, { to: who }); }
+/** Good news of their own, told once. */
+function got(m: Mind, who: string): boolean { const f = m.mem.of('mine', 10).find((q) => !q.told); if (!f) return false; f.told++; return m.tell(['mine'], { got: f.what }, { to: who }); }
 function idle(m: Mind) {
   const t = m.nature.trait, near = m.here.filter((p) => !p.down && Math.hypot(p.x - m.f.x, p.y - m.f.y) < 5); if (!near.length || !m.quiet(50) || !m.dice(0.006 + t.sociability / 3000)) return; const p = m.r.pick(near), busy = m.goal?.kind === 'duty' && m.goal.id !== 'post' && t.sociability < 75; if (busy) return;
-  const r = m.r.next(), q = m.nature.lines('idle'), gossip = news(m, p.name); if (gossip && (m.nature.has('gossip') || r < 0.22)) { gossip.told++; m.tell(['news'], { news: tale(m, gossip) }, { to: p.name }); return; }
+  const r = m.r.next(), q = m.nature.lines('idle').concat(m.nature.character.say.idle ?? []), gossip = news(m, p.name); if (gossip && (m.nature.has('gossip') || r < 0.22)) { gossip.told++; m.tell(['news'], { news: tale(m, gossip) }, { to: p.name }); return; }
   if (r < 0.45 && q.length) { m.tell([], {}, { extra: q }); return; } if (t.humour > 55 && r < 0.6) { m.tell(['joke'], {}); return; } const tie = [...m.mem.people.values()].find((o) => o.tie && o.name !== p.name); if (r < 0.66 && tie && /friend|card|cousin|owes/.test(tie.tie)) { m.tell([tie.tie.includes('owe') ? 'tie.debt' : 'tie.friend'], { who: tie.name.split(' ')[0] }); return; }
-  if (r < 0.74) { m.tell([m.nature.attitude === 'hates the job' ? 'work.hate' : m.nature.attitude === 'loves the job' ? 'work.love' : 'want'], { want: m.nature.want.replace(/\btheir\b/g, 'my') }); return; } m.tell([], {}, { extra: m.dice(0.6) ? SMALL.dept[deptOf(m.body.job)] ?? SMALL.idle : SMALL.idle });
+  if (r < 0.86 && ((m.dice(0.4) && got(m, p.name)) || opine(m, p.name))) return;
+  if (r < 0.92) { m.tell([m.nature.attitude === 'hates the job' ? 'work.hate' : m.nature.attitude === 'loves the job' ? 'work.love' : 'want'], { want: m.nature.want.replace(/\btheir\b/g, 'my') }); return; } m.tell([], {}, { extra: m.dice(0.6) ? SMALL.dept[deptOf(m.body.job)] ?? SMALL.idle : SMALL.idle });
 }

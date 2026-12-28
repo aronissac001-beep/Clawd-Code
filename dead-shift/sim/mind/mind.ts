@@ -19,6 +19,7 @@ import { Voice, SMALL } from './speech.ts';
 import type { Act } from './speech.ts';
 import { goals } from './goals.ts';
 import { listen, reads, openTalk, pipeUp } from './talk.ts';
+import { deed, react, thank } from './banter.ts';
 import type { Task } from './tasks.ts';
 import { has as carries } from './tasks.ts';
 
@@ -35,6 +36,8 @@ export class Mind {
   goal: Goal | null = null; task: Task | null = null; private wake = 0; steps: string[] = []; log: Decision[] = []; lastGoals: [string, number][] = [];
   cool = new Map<string, number>(); own = new Map<number, Item & { in: number }>(); searched = false; missed = new Map<number, number>();
   /** Since when they have been behind doors that do not open for them. */ shutIn = 0; triedDoor = 0; /** Rock on every side, and no way round it. */ walledIn = false;
+  /** Not backing off before this: the others are right beside them. */ bold = -1;
+  /** Where something gave them the creeps, and when. */ creeps: { t: number; area: string } | null = null;
   stress = 10; bored = 0; pride = 50; anger = 0; lonely = 0; rested = 0; appetite = 0; thirst = 0;
   /** Which part of the last plan went wrong. */
   fell = ''; toast = ''; toastAt = -99; saying: { text: string; ch: string; at: number; act: string; ph?: Phrase } | null = null; spoke = -99; heardAt: number[] = []; first: boolean;
@@ -50,7 +53,7 @@ export class Mind {
 
   constructor(body: Body, plan: Plan, seed: number, caretaker = false) {
     this.body = body; this.plan = plan; this.r = new Rng(seed); this.caretaker = caretaker; this.way = new Way(plan, body.access); this.keys = body.access;
-    this.nature = born(this.r, body.job); this.voice = new Voice(this.r, this.nature.style); this.first = !caretaker;
+    this.nature = born(this.r, body.job, body.name); this.voice = new Voice(this.r, this.nature.style, this.nature.character.say); this.voice.self = !caretaker; this.first = !caretaker;
     this.cool.set('engine', this.r.range(1, 14) - this.trait('diligence') / 25);
     this.appetite = this.r.range(500, 1300); this.thirst = this.r.range(260, 900); this.rested = this.r.range(-200, 100); if (caretaker) this.appetite = this.thirst = Infinity; // they only spend what is not theirs when they must
   }
@@ -142,7 +145,8 @@ export class Mind {
     if (p.fire.length) { for (const k of p.fire) for (const o of [0, 1, -1, this.plan.w, -this.plan.w]) this.way.hazard.set(k + o, this.now + 9); const k = p.fire[0], fx = (k % this.plan.w) + 0.5, fy = Math.floor(k / this.plan.w) + 0.5, f = m.note('fire', { x: fx, y: fy, area: this.placeOf(fx, fy), src: 'saw', v: p.fire.length }); if (f.n === 1) this.shock(25); }
     else { const f = m.of('fire', 1).find((q) => q.area === this.area && this.now - q.t > 6); if (f && Math.hypot(f.x - x, f.y - y) < 6 && this.lit) m.drop(f); }
     for (const e of p.events) {
-      if (e.k === 'told') { this.toast = e.text; this.toastAt = this.now; }
+      if (e.k === 'told') { this.toast = e.text; this.toastAt = this.now; thank(this, e.text); }
+      else if (e.k === 'emote') react(this, e);
       else if (e.k === 'news' || e.k === 'record' || e.k === 'orders' || e.k === 'took' || e.k === 'cell') aware(this, e);
       else if (e.k === 'hit' && e.id !== this.body.id) {
         if (!e.by || e.by === e.who || (this.mem.has('event', '', 'doom', 0) && this.crew.some((q) => q.n === e.who && q.j === 'StationAi'))) continue; const area = this.area, f = m.note('attack', { who: e.by, what: e.who, x, y, area, src: 'saw' }); if (f.n === 1) this.shock(18);
@@ -191,7 +195,7 @@ export class Mind {
     if (!air && !al.includes('internals') && this.t % 40 < 10) { const n = this.mem.of('noair', 1).find((q) => q.area === this.area && this.now - q.t > 8); if (n && !f.alerts.includes('cold')) this.mem.drop(n); }
     if (f.foe && this.now - this.hitSeen > 3) {
       this.hitSeen = this.now; const w = this.mem.note('attack', { who: f.foe, what: this.body.name, x: f.x, y: f.y, area: this.area, src: 'felt' }); this.shock(w.n === 1 ? 25 : 8);
-      this.mem.feel(f.foe, { trust: -30, like: -25, fear: 30 - this.trait('bravery') / 5, suspect: 30, grudge: 15 + this.trait('temper') / 3 }); this.anger = Math.min(100, this.anger + this.trait('temper') / 4);
+      this.mem.feel(f.foe, { trust: -30, like: -25, fear: 30 - this.trait('bravery') / 5, suspect: 30, grudge: 15 + this.trait('temper') / 3 }); deed(this, f.foe, 'hit'); this.anger = Math.min(100, this.anger + this.trait('temper') / 4);
     }
     if (this.nature.has('clumsy') && this.route.length > 4 && (this.run || this.stress > 40) && f.hands[f.active] && this.dice(0.012)) { this.body.act({ t: 'drop' }); if (this.quiet(10)) this.tell(['oops']); this.halt(); }
     // Shout for help once, in the words of whatever is wrong.
@@ -256,9 +260,9 @@ export class Mind {
   tell(acts: string[], slots: Record<string, string> = {}, o: { ch?: string; to?: string; quick?: boolean; pause?: number; extra?: string[]; facts?: string[] } = {}): boolean {
     if (this.saying && !o.quick) return false; const first = o.to && !/^(Unknown|Someone)$/.test(o.to) ? o.to.split(' ')[0] : '';
     const s = { ...slots, first, me: this.body.name, job: (this.crew.find((c) => c.n === this.body.name)?.j ?? this.body.job).replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase() };
-    const line = this.voice.line(acts, s, o.extra); if (!line) return false;
+    this.voice.self = !this.caretaker && !this.body.kind; const line = this.voice.line(acts, s, o.extra); if (!line) return false;
     const text = this.body.kind ? line : this.voice.style(line, this.stress / 100, [slots.who, slots.whom, slots.where, first, this.body.name].filter(Boolean) as string[]);
-    if (o.to) this.toldAt.set(o.to, this.now); return this.utter(text, o.ch ?? 'local', acts[0] ?? 'small', o.quick ? 0.4 : 0.8 + (o.pause ?? 0) + text.length * 0.05 + this.r.range(0, 1.2), { act: acts[0] ?? 'small', slots: s, facts: o.facts ?? [], mood: this.mood(), style: this.nature.style, to: first, line });
+    if (o.to) this.toldAt.set(o.to, this.now); return this.utter(text, o.ch ?? 'local', acts[0] ?? 'small', o.quick ? 0.4 : 0.8 + (o.pause ?? 0) + text.length * 0.05 + this.r.range(0, 1.2), { act: acts[0] ?? 'small', slots: s, facts: o.facts ?? [], mood: this.mood(), style: this.voice.self ? `${this.nature.style}; ${this.nature.character.name.toLowerCase()}` : this.nature.style, to: first, line });
   }
   utter(text: string, ch: string, act: string, delay: number, ph?: Phrase) { this.saying = { text, ch, at: this.t + Math.round(delay * HZ), act, ph }; const s = this.saying; if (ph && Mind.phrase && delay > 0.6) { s.at += HZ * 2; Mind.phrase(ph, (x) => { if (this.saying === s) { if (x) s.text = x; s.at = Math.min(s.at, this.t + 10); } }); } return true; }
   private speak() {

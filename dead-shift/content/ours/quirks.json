@@ -115,6 +115,10 @@
     "accident. sure. thats what they want",
     "funny how that happens right after payday"
    ]
+  },
+  "habit": {
+   "do": "theory",
+   "every": 420
   }
  },
  {
@@ -457,11 +461,12 @@
    "diligence": 10
   },
   "habit": {
-   "do": "emote",
-   "every": 150,
+   "do": "say",
+   "every": 210,
    "say": [
-    "counts the ceiling panels under their breath.",
-    "counts to ten, and seems satisfied."
+    "{n} of us in here. {n}. i counted twice",
+    "{mins} minutes in and {n} in this room",
+    "{n}. good. {n} is a good number"
    ]
   },
   "say": {
@@ -483,6 +488,15 @@
     "twenty past. feels later",
     "not long now",
     "they pay by the hour and i count every one"
+   ]
+  },
+  "habit": {
+   "do": "say",
+   "every": 260,
+   "say": [
+    "{mins} minutes down",
+    "that is {mins} minutes i wont get back",
+    "{mins} minutes. not that anybody is counting. i am counting"
    ]
   }
  },
@@ -617,6 +631,15 @@
     "we are owed two breaks. two",
     "ask to see the rota. they hate that"
    ]
+  },
+  "habit": {
+   "do": "say",
+   "every": 340,
+   "say": [
+    "{mins} minutes without a break. im writing that down",
+    "{who}, when did you last sit down? exactly",
+    "{n} people doing the job of twelve"
+   ]
   }
  },
  {
@@ -633,6 +656,10 @@
     "i bet the engine goes before lunch",
     "odds are in our favour. technically"
    ]
+  },
+  "habit": {
+   "do": "bet",
+   "every": 380
   }
  },
  {
@@ -766,10 +793,12 @@
    ]
   },
   "habit": {
-   "do": "emote",
-   "every": 400,
+   "do": "say",
+   "every": 300,
    "say": [
-    "looks out at the dark for a while."
+    "oh {where}, so wide, so badly lit",
+    "in {where} i stand, a mop without a floor",
+    "{n} souls in {where}, and one working lamp"
    ]
   }
  },

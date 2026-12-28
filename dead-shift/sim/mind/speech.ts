@@ -1,5 +1,6 @@
 // Words in and words out. `understand` turns what was said into an intent; `Voice` turns an
 // intent, some facts and a mood into a short line in one person's way of talking. No network.
+import { patter } from './patter.ts';
 import type { Rng } from '../rng.ts';
 import data from '../../content/ours/speech.json' with { type: 'json' };
 import small from '../../content/ours/smalltalk.json' with { type: 'json' };
@@ -16,7 +17,7 @@ export type Act =
   | 'whereperson' | 'whereplace' | 'whereitem' | 'whodid' | 'whathappened' | 'when' | 'opinion' | 'accuse' | 'question' | 'wantitem'
   | 'follow' | 'come' | 'stop' | 'goto' | 'fix' | 'heal' | 'bring' | 'clean' | 'attackorder' | 'silly' | 'leave' | 'wait' | 'helpme' | 'work' | 'start'
   | 'alibi' | 'whereyou' | 'halt' | 'bribe' | 'blackmail' | 'charm' | 'callshuttle' | 'innocent' | 'tip'
-  | 'beast' | 'fire' | 'breach' | 'noair' | 'hurt' | 'dead' | 'attack' | 'dark' | 'cold' | 'shut' | 'engineon' | 'claim' | 'fixed' | 'clear' | 'hungry' | 'needs' | 'mail' | 'mess' | 'crystal' | 'invite' | 'comfort' | 'askcard' | 'plea' | 'huh' | 'never' | 'unknown';
+  | 'beast' | 'fire' | 'breach' | 'noair' | 'hurt' | 'dead' | 'attack' | 'dark' | 'cold' | 'shut' | 'engineon' | 'claim' | 'fixed' | 'clear' | 'hungry' | 'needs' | 'mail' | 'mess' | 'crystal' | 'invite' | 'comfort' | 'askcard' | 'plea' | 'huh' | 'never' | 'about' | 'afraid' | 'dream' | 'pals' | 'foes' | 'remember' | 'chat' | 'unknown';
 export interface Meant { act: Act; text: string; who: string[]; area: string; item: string; what: string; named: boolean; question: boolean; urgent: boolean }
 
 const ORDER: Act[] = ['follow', 'come', 'stop', 'goto', 'fix', 'heal', 'bring', 'clean', 'attackorder', 'silly', 'leave', 'wait', 'work', 'start'];
@@ -41,12 +42,22 @@ export function understand(raw: string, me: string, speaker: string, crew: strin
   const mean = (act: Act, what = ''): Meant => ({ act, text: raw, who: others, area, item: item?.name ?? '', what, named, question: q, urgent: /!|\b(now|quick|hurry|emergency|asap|please help)\b/.test(text) });
   const other = others.find((n) => n !== speaker);
 
+  // Something one of them always says.
+  const turn = patter(raw); if (turn) return mean(turn);
   // Asking everybody along, a kind word, a card to be changed, and a word on somebody's behalf.
   if (area && has(/\b(all welcome|everybody welcome|everyone welcome|come and (listen|watch|hear|talk)|come along)\b/)) return mean('invite');
   if (has(/\b(you did what you could|it will pass|breathe with me|nobody could have done more|you are not alone|(it will|itll) be (ok|okay|alright|all right)|take your time i|calm down)\b/)) return mean('comfort');
   if (has(/\blet me have your (card|pda|id)\b/)) return mean('askcard');
   if (other && has(/\bhas (sat|been held|been in there) long enough\b|\blet (him|her|them) out\b/)) return mean('plea');
   if (has(/\b(looking for work|any work going|need a job|want a job|give me a job)\b/) && !q || has(/\bany work going\b/)) return mean('needs', 'job');
+
+  // About themselves.
+  if (has(/\b(tell me about (yourself|you)|whats your story|about yourself|where are you from)\b/)) return mean('about');
+  if (has(/\bwhat(s| is| are) (your (biggest |worst )?fear|you (afraid|scared|frightened) of)\b|\bwhat scares you\b/)) return mean('afraid');
+  if (has(/\bwhat do you (really |actually )?want\b(?! (from|with|me))|\bwhats your dream\b|\bwhat are you (hoping|working) for\b/) && !item) return mean('dream');
+  if (has(/\bwho (are your friends|do you like|is your (best )?friend)\b|\b(do you have|got) any friends\b/)) return mean('pals');
+  if (has(/\bwho (do you (hate|dislike|not like)|dont you like)\b|\b(do you have|got) any enemies\b/)) return mean('foes');
+  if (has(/\bremember me\b|\bremember what i did\b/)) return mean('remember');
 
   // The law, and ways round it.
   if (has(/\b(security|sec),? .* (is walking about with|has) a\b|\bis \w+( \w+)? meant to have\b|\b(just stole|thief in|took a|has a) .*\b/) && other && !q || (other && has(/\bis walking about with\b|\bmeant to have a\b/))) return mean('tip', /stole|thief|took/.test(text) ? 'theft' : 'contraband');
@@ -134,9 +145,11 @@ export function ago(sec: number, sharp = false): string {
 const NEIGHBOUR: Record<string, string> = { a: 's', e: 'r', i: 'o', o: 'p', t: 'r', n: 'm', s: 'a', r: 't', l: 'k', h: 'j', d: 'f', g: 'h' };
 
 /** One person's voice, and what they have said and heard lately, so nobody repeats themselves. */
+/** Occasions that share a line. */
+const OWN: Record<string, string> = { 'greet.warm': 'greet', 'how.good': 'how', 'how.ok': 'how', 'order.boss': 'order.yes', 'order.later': 'order.no' };
 export class Voice {
-  private r: Rng; private s: Style; private lately: string[] = [];
-  constructor(r: Rng, style: string) { this.r = r; this.s = STYLES[style] ?? STYLES.plain; }
+  private r: Rng; private s: Style; private lately: string[] = []; /** Lines only somebody like them would use. */ private own: Record<string, string[]>; /** Off for machines and stand-ins. */ self = true;
+  constructor(r: Rng, style: string, own: Record<string, string[]> = {}) { this.own = own; this.r = r; this.s = STYLES[style] ?? STYLES.plain; }
   static knows(act: string) { return !!LINES[act]; }
   static all(act: string) { return LINES[act]; }
   heard(text: string) { this.lately.push(this.key(text)); if (this.lately.length > 26) this.lately.shift(); }
@@ -144,6 +157,8 @@ export class Voice {
   /** Picks a line that has not been used lately. Empty means: better to say nothing. */
   line(acts: string[], slots: Record<string, string> = {}, extra: string[] = []): string {
     for (const act of acts.length ? acts : ['']) {
+      const own = this.self ? (this.own[act] ?? (OWN[act] ? this.own[OWN[act]] : undefined))?.filter((l) => [...l.matchAll(/\{(\w+)\}/g)].every((m) => slots[m[1]]) && !this.lately.includes(this.key(this.fill(l, slots)))) : undefined;
+      if (own?.length && (act === 'about' || this.r.chance(0.62))) { const raw = this.fill(this.r.pick(own), slots); this.heard(raw); return raw; }
       const list = [...extra, ...(LINES[act] ?? [])].filter((l) => [...l.matchAll(/\{(\w+)\}/g)].every((m) => m[1] === 'first' || slots[m[1]]) && !this.lately.includes(this.key(this.fill(l, slots)))); extra = [];
       if (list.length) { const raw = this.fill(this.r.pick(list), slots); this.heard(raw); return raw; }
     }

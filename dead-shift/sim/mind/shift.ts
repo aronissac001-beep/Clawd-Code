@@ -281,5 +281,6 @@ export function account(m: Mind): string {
   if (o?.goals.length) { const n = o.goals.filter((g) => g.done).length; return s(n === o.goals.length ? 'end.sly.won' : n ? 'end.sly.half' : 'end.sly.lost') || 'I have nothing to say.'; }
   if (dead) return (foe ? s('end.killed', { who: foe.who }) : '') || s('end.dead') || 'I died. It was not in the brochure.'; const jail = m.tally.get('arrests'); if (jail) return s('end.arrests', { n: jail === 1 ? 'one person' : `${jail} people` }) || 'I kept the peace.';
   if (foe) return s('end.attacked', { who: foe.who, where: m.where(foe.area) }) || 'Somebody hit me.'; if (body && m.dice(0.35)) return s('end.body', { who: body.who, where: m.where(body.area) }) || 'I found a body.';
+  const own = m.nature.character.say.end; if (own && !m.body.kind && !m.caretaker && m.dice(0.45)) return m.r.pick(own);
   if (did && m.dice(0.85)) return s(`end.did.${did[0]}`, { n: String(did[1]) }) || 'I did my job.'; return s('end.quiet') || 'Quiet shift.';
 }

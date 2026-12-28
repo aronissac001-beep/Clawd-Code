@@ -1,4 +1,5 @@
 // Everything on screen during a shift apart from the station itself.
+import topicList from '../content/ours/topics.json' with { type: 'json' };
 import { needle, raidPanel } from './raid.ts';
 import { SIDES } from './round.ts';
 import { amount, amounts, book, labPanel } from './lab.ts';
@@ -14,6 +15,7 @@ import { keep, store } from './net.ts';
 import type { Shift } from './round.ts';
 import { KIND, stranger } from './round.ts';
 import { PAGES as guide, guidebook } from './guide.ts';
+const TOPICS = topicList.topics;
 
 type Send = (m: object) => void;
 interface Inv { active: 0 | 1; hands: (ItemView | null)[]; slots: Record<string, ItemView>; ch: string[]; pull: string | null }
@@ -247,7 +249,7 @@ export class Hud {
   close(tell = true) {
     if (!this.sheet) return;
     if (tell && this.ui) this.send({ t: 'close' });
-    this.ui = null; this.sheet = ''; this.view = ''; this.pressing = false; this.picked = null; $('#sheet').hidden = true; delete document.body.dataset.sheet; this.onSheet(0); (document.activeElement as HTMLElement)?.blur?.();
+    this.partner = ''; this.ui = null; this.sheet = ''; this.view = ''; this.pressing = false; this.picked = null; $('#sheet').hidden = true; delete document.body.dataset.sheet; this.onSheet(0); (document.activeElement as HTMLElement)?.blur?.();
   }
   /** The dead may look over anybody's shoulder. */
   private ghost() {
@@ -386,6 +388,9 @@ export class Hud {
     if (m.ch === 'system') return h('p', { style: { color: c } }, m.x);
     return h('p', { style: { color: c } }, m.ch !== 'local' && h('small', {}, channelName(m.ch)), h('b', {}, m.n), ` ${m.x}`);
   }
+  /** Who they are talking to, and a few things to bring up, for as long as the panel is open. */
+  private partner = ''; private subjects: string[] = [];
+  private talkTo(name: string) { const l = TOPICS.map((t) => t.name), i = Math.floor(Math.random() * l.length); this.partner = name; this.subjects = [0, 7, 13].map((d) => l[(i + d) % l.length]); this.channel = 'local'; if (this.sheet === 'chat') this.drawChat(true); else this.open('chat'); }
   private draft = '';
   private drawChat(full: boolean) {
     const chans = ['local', 'whisper', ...this.inv.ch, 'emote']; if (!chans.includes(this.channel)) this.channel = 'local';
@@ -396,9 +401,10 @@ export class Hud {
     const input = h('input', { id: 'say', maxLength: 240, placeholder: 'Say something', autocomplete: 'off', value: this.draft, enterKeyHint: 'send', 'aria-label': 'Message', oninput: () => { this.draft = input.value; } });
     const go = () => { const text = input.value.trim(); if (!text) return; this.send({ t: 'say', ch: this.channel, text }); input.value = this.draft = ''; buzz(8); };
     const area = areaAt(this.st.x, this.st.y)?.name ?? 'the station', near = this.nearest() || 'someone';
-    const phrases = ['Hello!', 'Thanks!', 'Yes', 'No', `Follow me, ${near}`, `I am in ${area}`, `Help, ${area}!`, ...(this.mine.foe ? [`${this.mine.foe} attacked me!`] : []), 'Where are you?', 'Open the door please', `Has anyone seen ${near}?`];
-    this.frame('Talk', h('div', { id: 'log' }, this.lines.slice(-60).map((m) => this.chatLine(m))),
-      h('div', { class: 'chips quick' }, phrases.map((p) => h('button', { onclick: () => { this.send({ t: 'say', ch: this.channel === 'emote' ? 'local' : this.channel, text: p }); buzz(8); } }, p))), chips,
+    const to = this.partner.split(' ')[0], asks = to ? ['Hello', 'Tell me about yourself', 'What are you doing?', ...this.subjects.map((s) => `What do you think about ${s}?`), 'What are you afraid of?', 'What do you want?', 'Who are your friends?', 'Who do you not like?', 'Do you remember me?', 'How are you?', 'Follow me', 'Thanks'] : [];
+    const phrases = to ? asks : ['Hello!', 'Thanks!', 'Yes', 'No', `Follow me, ${near}`, `I am in ${area}`, `Help, ${area}!`, ...(this.mine.foe ? [`${this.mine.foe} attacked me!`] : []), 'Where are you?', 'Open the door please', `Has anyone seen ${near}?`];
+    this.frame(to ? `Talk to ${this.partner}` : 'Talk', h('div', { id: 'log' }, this.lines.slice(-60).map((m) => this.chatLine(m))),
+      h('div', { class: 'chips quick' }, phrases.map((p) => h('button', { onclick: () => { this.send({ t: 'say', ch: this.channel === 'emote' ? 'local' : this.channel, text: to ? `${to}, ${p[0].toLowerCase()}${p.slice(1)}` : p }); buzz(8); } }, p))), chips,
       h('form', { onsubmit: (e: Event) => { e.preventDefault(); go(); } }, input, h('button', { class: 'round', 'aria-label': 'Send' }, glyph('send'))));
     const l = $('#log'); l.scrollTop = l.scrollHeight;
     if (matchMedia('(pointer:fine)').matches) input.focus();
@@ -479,10 +485,10 @@ export class Hud {
   radial(px: number, py: number, list: { id: number; p: string; n: string; v: { v: string; name: string }[] }[]) {
     const r = $('#radial'); if (!list.length) return this.closeRadial();
     const show = (t: (typeof list)[number]) => {
-      const n = t.v.length, big = Math.min(settings.text, 1.25), R = Math.max(80, (n * 66 * big) / (2 * Math.PI)) , pad = R + 36 * big;
+      const v = t.p === 'Human' && t.n !== 'Unknown' && t.v.some((q) => q.name === 'Pat') ? [{ v: 'talk', name: 'Talk' }, ...t.v] : t.v, n = v.length, big = Math.min(settings.text, 1.25), R = Math.max(80, (n * 66 * big) / (2 * Math.PI)) , pad = R + 36 * big;
       const cx = Math.max(pad, Math.min(innerWidth - pad, px)), cy = Math.max(pad + 40, Math.min(innerHeight - pad, py));
       r.replaceChildren(h('div', { class: 'hub', style: { left: `${cx}px`, top: `${cy}px` } }, t.p === 'Human' ? null : icon(t.p), h('span', {}, t.n)),
-        ...t.v.map((v, i) => { const a = -Math.PI / 2 + (i / n) * Math.PI * 2; return h('button', { style: { left: `${cx + Math.cos(a) * R}px`, top: `${cy + Math.sin(a) * R}px` }, onclick: () => { buzz(10); this.closeRadial(); if (v.v === 'examine') this.ask({ t: 'examine', id: t.id }); else this.send({ t: 'verb', id: t.id, v: v.v }); } }, v.name); }));
+        ...v.map((v, i) => { const a = -Math.PI / 2 + (i / n) * Math.PI * 2; return h('button', { style: { left: `${cx + Math.cos(a) * R}px`, top: `${cy + Math.sin(a) * R}px` }, onclick: () => { buzz(10); this.closeRadial(); if (v.v === 'talk') this.talkTo(t.n); else if (v.v === 'examine') this.ask({ t: 'examine', id: t.id }); else this.send({ t: 'verb', id: t.id, v: v.v }); } }, v.name); }));
     };
     if (list.length === 1) show(list[0]);
     else r.replaceChildren(h('div', { class: 'pick', style: { left: `${Math.max(8, Math.min(innerWidth - 228, px - 110))}px`, top: `${Math.max(60, Math.min(innerHeight - 60 - Math.min(list.length, 7) * 52, py - 60))}px` } }, list.map((t) => h('button', { onclick: () => { buzz(6); show(t); } }, t.p === 'Human' ? h('i') : icon(t.p), h('span', {}, t.n)))));

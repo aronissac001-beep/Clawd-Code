@@ -42,6 +42,7 @@ import type { Ending, Mode } from './round.ts';
 import { Senses } from './senses.ts';
 import { sheetOf } from './sheet.ts';
 import { mask, rude } from './filter.ts';
+import { CHARACTERS, characterOf } from './mind/nature.ts';
 import names from '../content/ours/names.json' with { type: 'json' };
 import looks from '../content/ours/looks.json' with { type: 'json' };
 
@@ -111,9 +112,10 @@ export class Room {
   private freshName(job: string, body: 'm' | 'f'): string {
     const r = this.rng, used = new Set([...this.w.bodies].map((id) => this.w.get(id)!.body!.name));
     if (job === 'StationAi' || job === 'Borg') { const l = laws.names[job === 'Borg' ? 'borg' : 'ai'], n = r.pick(l.filter((q) => !used.has(q)).concat(used.has(l[0]) && l.every((q) => used.has(q)) ? [`Unit ${this.w.bodies.size}`] : [])); return n; }
-    for (let i = 0; i < 40; i++) {
+    const kinds = new Set([...used].map((q) => characterOf(q).id)); for (let i = 0; i < 40; i++) {
       const n = job === 'Clown' ? r.pick(names.clown) : job === 'Mime' ? r.pick(names.mime) : `${r.pick(body === 'm' ? names.first_m : names.first_f)} ${r.pick(names.last)}`;
-      if (!used.has(n)) return n;
+      // Two of a kind on one shift only once every kind is taken.
+      if (!used.has(n) && (i > 24 || kinds.size >= CHARACTERS.length || !kinds.has(characterOf(n).id))) return n;
     }
     return `Temp ${r.int(9000) + 1000}`;
   }

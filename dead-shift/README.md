@@ -56,6 +56,7 @@ In development, `npm run dev` and a solo shift show a **Minds** button: what eac
 | `node tools/bench-gas.ts` | Gas cost with the whole station on fire |
 | `node tests/e2e/menus.mjs` | Menus keep their scroll place, open folds and typed words while the station changes them, and a tap counts while buttons are being redrawn |
 | `node tests/e2e/bar.mjs` | The bar along the bottom by touch, at four phone sizes: pockets, belt, bag, stow, dragging, and no control overlapping another |
+| `node tests/e2e/talk.mjs` | Holding a finger on one of the crew, choosing Talk, and getting answers |
 | `node tests/e2e/slow.mjs` | Walking at 200 ms ping with 3% of packets resent |
 | `node tests/e2e/load.mjs <url> <players> <seconds> <shifts>` | How evenly a running server keeps up with many players |
 | `npm run check-map` | Rooms, doors, lights, power, air, cameras |

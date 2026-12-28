@@ -1,7 +1,7 @@
 // What to do next. Everything somebody could do is given a score from their needs, duty, orders,
 // friends, grudges and fears, weighed by who they are. Each points at the memories behind it.
 import { prune, unplug } from './growth.ts';
-import { foes, mate } from './sides.ts';
+import { foes, lair, mate } from './sides.ts';
 import { chant, scour } from './rites.ts';
 import { barter, swag } from './pirates.ts';
 import { locked } from './locked.ts';
@@ -21,6 +21,7 @@ import type { Task } from './tasks.ts';
 import { duties, postOf, pourFor } from './jobs.ts';
 import { ITEMS } from './speech.ts';
 import { shift } from './shift.ts';
+import { bet, musing, pursuitOf, theory } from './banter.ts';
 
 const HOT = /^(noair|breach|fire|heat)$/, SOCIAL = ['bar', 'hallN', 'hallS', 'library', 'dorms', 'chapel', 'arrivals', 'lockers'];
 /** Rooms believed to be dangerous right now. */
@@ -34,9 +35,9 @@ export function goals(m: Mind): Goal[] {
 function wants(m: Mind): Goal[] {
   const out: Goal[] = [], n = m.nature, t = n.trait, al = m.f.alerts, mem = m.mem;
   // Somebody with nothing left to do but get home lets others be brave, as the timid do anyway.
-  const o = m.orders?.goals ?? [], careful = o.length > 1 && o.some((g) => g.k === 'escape') && o.every((g) => g.done || g.k === 'escape');
+  const guarding = /Security|Warden|Detective/.test(m.body.job), o = m.orders?.goals ?? [], careful = o.length > 1 && o.some((g) => g.k === 'escape') && o.every((g) => g.done || g.k === 'escape');
   const add = (g: Omit<Goal, 'kind' | 'cites'> & { cites: (Fact | undefined)[]; kind?: string }) => {
-    if (!m.can(g.id)) return; const kind = g.kind ?? 'duty', area = g.about ?? g.id.split(':')[1] ?? ''; let s = g.score; if (careful && /^(breach|leakhunt|air|dark|fire|solar|rift|dead:hunt|growth$|case|carry|salvage|rock|mine|crystal|unplug)/.test(g.id)) s -= 50;
+    if (!m.can(g.id)) return; const kind = g.kind ?? 'duty', area = g.about ?? g.id.split(':')[1] ?? ''; let s = g.score; if (careful && /^(breach|leakhunt|air|dark|fire|solar|rift|dead:hunt|growth$|case|carry|salvage|rock|mine|crystal|unplug)/.test(g.id)) s -= 50; const den = kind !== 'safety' && area && lair(m)?.area; if (den && !/^dead:/.test(g.id) && !guarding && (area === den || m.plan.next(den).includes(area))) s -= 45; // not that way
     if (!g.urgent) {
       const lv = level(m); if (lv === 'red' && (kind === 'social' || kind === 'look')) s -= 14; else if (kind === 'duty' && deptOf(m.body.job) === (lv === 'yellow' ? 'Engineering' : lv === 'violet' ? 'Medical' : '-') && g.id !== 'post') s += 6;
       s *= n.weight(kind); if (kind === 'duty') s *= /^(breach|fire|treat|engine)/.test(g.id) ? 0.88 + t.diligence / 400 : 0.72 + t.diligence / 180;
@@ -171,12 +172,22 @@ function* words(m: Mind, who: string): Task { if (!(yield* find(m, who, 2))) ret
 function* watch(m: Mind, who: string): Task { const end = m.now + 25; while (m.now < end) { m.look(); const p = seeing(m, who); if (!p) break; if (Math.hypot(p.x - m.f.x, p.y - m.f.y) > 6) yield* go(m, p.x, p.y, 5); m.body.examine(p.id); yield 40; } return true; }
 function* gift(m: Mind, who: string): Task { const i = yield* fetch(m, /^Food(Snack|Donut|Banana|Bread.*Slice)|^Drink(Cola|Coffee|Mug)/, 'a present', { ok: nice(m), shops: /Snack|Donut|Cola|Coffee/ }); if (!i) return false; const ok = yield* hand(m, who, i.id); if (ok) m.mem.feel(who, { debt: -40, like: 4 }); return ok; }
 
+/** Going after what they came here for, whatever that is. */
+function* pursue(m: Mind): Task {
+  const w = pursuitOf(m.nature.want); if (!w) return false;
+  if (w.use) { if (!(yield* w.use === 'eat' ? eat(m) : consumeAny(m, 'drink', /Coffee|Latte|Espresso/))) return false; }
+  else { const l = (w.at ?? []).filter((a) => m.plan.tiles.has(a) && m.way.enters(a) && !bad(m, a) && !m.nature.shuns(a)); if (!l.length || !(yield* goTo(m, m.r.pick(l)))) return false; if (m.dice(0.4)) yield* sit(m, /./); if (w.emote && !m.saying) m.emote(m.r.pick(w.emote)); yield* pause(m, m.r.range(6, 16)); if (w.say && m.here.length && m.quiet(12)) m.tell([], {}, { extra: w.say }); yield* pause(m, m.r.range(8, 24)); }
+  m.pride = Math.min(100, m.pride + 10); m.stress = Math.max(5, m.stress - 10); m.bored = Math.max(0, m.bored - 20); m.mem.note('mine', { what: m.r.pick(w.got), src: 'felt' }); return true;
+}
 // ---- habits --------------------------------------------------------------------------------------
 function habits(m: Mind, add: Add, need: Need) {
+  const w = pursuitOf(m.nature.want); if (w && m.stress < 55) { if (!m.cool.has('want')) m.rest('want', m.r.range(0.4, 1.3) * w.every); add({ id: 'want', about: 'nobody', name: 'Do something for themselves', score: 45 - m.trait('diligence') * 0.06, why: `wants ${m.nature.want}`, cites: [need('wants')], kind: 'rest', run: (m) => part(m, 'Do something for themselves', pursue(m)), cool: w.every * 1.7 }); }
+  if (m.creeps && m.creeps.area === m.area && m.now - m.creeps.t < 20) add({ id: 'creeps', about: 'nobody', name: 'Get out of here for a bit', score: 58 - m.trait('bravery') * 0.2, why: `cannot stand ${m.nature.fear}`, cites: [need('uneasy')], kind: 'rest', run: (m) => goTo(m, m.r.pick(SOCIAL.filter((a) => a !== m.area && !bad(m, a)))), cool: 200 });
   for (const q of m.nature.quirks) {
     const h = q.habit; if (!h || m.stress > 60) continue; const id = `habit:${q.id}`; if (!m.cool.has(id)) m.rest(id, m.r.range(0.2, 1) * h.every); const re = h.what ? new RegExp(h.what) : /./;
     const go1 = (name: string, score: number, run: (m: Mind) => Task) => add({ id, about: 'nobody', name, score, why: `${q.name.toLowerCase()}, as ever`, cites: [need(q.id)], kind: 'rest', run: (m) => part(m, name, run(m)), cool: h.every });
     if (h.do === 'emote' && h.say && m.can(id)) { m.rest(id, h.every * m.r.range(0.8, 1.5)); if (!m.saying) m.emote(m.r.pick(h.say)); }
+    else if (/^(say|theory|bet)$/.test(h.do)) { if (m.can(id) && m.quiet(12) && !m.goal?.urgent) { const ok = h.do === 'theory' ? theory(m) : h.do === 'bet' ? bet(m) : musing(m, h.say ?? []); m.rest(id, (ok ? h.every : 40) * m.r.range(0.8, 1.4)); } }
     else if (h.do === 'nap') go1('Nod off for a moment', 52, function* (m) { yield* sit(m, /./); m.emote('nods off.'); yield* pause(m, m.r.range(12, 30)); m.emote('wakes with a start.'); return true; });
     else if (h.do === 'visit') go1(h.what === 'maint' ? 'Slip out for a smoke' : 'Have a check-up', 48, function* (m) { if (!(yield* goTo(m, h.what === 'maint' ? m.r.pick(['maintC', 'maintS', 'maintE', 'maintW']) : h.what!))) return false; if (h.say) m.emote(m.r.pick(h.say)); yield* pause(m, 15); return true; });
     else if (h.do === 'wash') go1('Wash their hands', 46, function* (m) { const s = m.plan.find(/^Sink/).sort((a, b) => dist(m, a.x, a.y) - dist(m, b.x, b.y))[0]; if (!s || !(yield* go(m, s.x, s.y, 1.3))) return false; m.emote(h.say?.[0] ?? 'washes their hands.'); yield* pause(m, 3); return true; });

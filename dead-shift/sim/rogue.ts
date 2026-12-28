@@ -60,7 +60,7 @@ export function scheme(w: World, a: Ent, g: Gifts, id: string, d: GiftDef, x: nu
 export function rogueTick(r: Round) {
   const w = r.w, q = r.rogue; if (!q) return; const me = w.get(q.id);
   for (const f of [...q.fuses]) if (w.tick < f.at) { const t = w.get(f.id); if (t) w.sound('sparks', t.x, t.y, 0.9, 10); } else { q.fuses.splice(q.fuses.indexOf(f), 1); const t = w.get(f.id); if (!t || t.broken) continue; const { x, y } = t; hurtThing(w, t, { Blunt: 500, Structural: 500 }); explode(w, x, y, data.gifts.overload.blast, me); }
-  if (q.held.length && (r.now >= q.until || !running(w, q.id))) { for (const i of q.held) { const t = w.get(i); if (t?.bolt === 'shut') bolt(w, t, false); } q.held = []; }
+  if (q.held.length && (r.now >= q.until || !running(w, q.id))) { for (const i of q.held) { const t = w.get(i); if (t?.bolt === 'shut' || t?.jam) bolt(w, t, false); } q.held = []; }
   if (!q.doom) return;
   if (!me || me.body!.life.state === IS_DEAD || flat(me)) { q.doom = 0; if (me) me.body!.shell = undefined; w.alert = 'green'; w.announce(`Alert level ${LEVELS.green.name}`, S.doomOff, 'info', 'doomOff'); r.moment('The AI was stopped.', true); return; }
   const left = q.doom - r.now; if (left <= G.warn) w.sound('nuke_alarm', me!.x, me!.y, 1, 200);

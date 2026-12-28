@@ -143,3 +143,12 @@
 | The screen is laid out like /tg/station: bag, belt, two hands and two pockets in a bar along the bottom, health and alerts down the right, machine windows in a drawer. Drawn from scratch, no tg code or art | Asked for by the owner. The bar replaces six floating buttons, and tapping a slot does the obvious thing with whatever is in hand |
 | Use, throw, stow and drop show only while something is held. The swap button is gone | Tapping the other hand already swaps. An empty-handed player sees one button by the thumb, not seven |
 | Held on its side, a window takes the right part of the screen and the bar moves into what is left | Beakers and tools stay reachable while a machine is open |
+| Every crew member is one of 18 characters, on top of traits and quirks: their own words for hello, orders, bad news and running away, and a line of description when you examine them | Everybody drew from one pool of lines, so nobody was anybody. The character goes by the name, never by the role, so it tells nobody who the traitor is, and people have one too |
+| Two of a kind on one shift only once all 18 are taken | Three people opened with the same joke |
+| They have fixed views on 24 subjects and argue about them; agreeing makes friends, and only the short-tempered mind being disagreed with | A chat was one remark and an "mm" |
+| They recognise each other's turns of phrase by the rare words in them, typing mistakes and all | Otherwise "another one. Bo, is it" was answered with "meaning what" |
+| They remember being patched up, hit, insulted, given something or argued with, and bring it up when you next meet | What a player does to them should matter ten minutes later |
+| What each of them wants is now something they go and do, and what each is afraid of shows when it is near | Both were only ever talked about |
+| Fears are told only to people they like and trust, or by the very honest | Something to find out, not a menu entry |
+| Holding a finger on somebody offers Talk, with questions already addressed to them | Typing on a phone is slow, and nobody would guess what can be asked |
+| Unarmed crew keep clear of rooms where something enormous was last reported and shelter together at the far end; the brave carry on longer | They went on working next door to a dragon and were eaten one at a time. Behaviour only |

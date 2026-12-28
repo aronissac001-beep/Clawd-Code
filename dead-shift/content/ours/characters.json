@@ -1,0 +1,1620 @@
+[
+ {
+  "id": "veteran",
+  "name": "Has seen worse",
+  "look": "They look like nothing has surprised them since the last station.",
+  "trait": {
+   "bravery": 10,
+   "curiosity": -10
+  },
+  "styles": [
+   "plain",
+   "oldhand",
+   "terse"
+  ],
+  "say": {
+   "greet": [
+    "{first}. still upright, good",
+    "another one. {first}, is it",
+    "{first}. they havent replaced you yet then",
+    "morning {first}. mind the third panel, it bites",
+    "{first}. you were taller yesterday"
+   ],
+   "greetBack": [
+    "{first}. morning, such as it is",
+    "hey. i remember when people nodded",
+    "{first}. good to see all your limbs",
+    "aye, hello"
+   ],
+   "how": [
+    "i have had worse shifts. i have had worse stations",
+    "knees hurt. so its tuesday"
+   ],
+   "thanks": [
+    "dont mention it. somebody did it for me once",
+    "thats how it was done on the old station"
+   ],
+   "bye": [
+    "keep your boots on",
+    "see you at the next disaster"
+   ],
+   "order.yes": [
+    "fine. did this in my sleep on the old station",
+    "i know how its done"
+   ],
+   "order.no": [
+    "i did that for thirty years. your turn",
+    "no. and i have said no to better"
+   ],
+   "insulted": [
+    "i have been called worse by better",
+    "you are the fourth person to say that. outlived the other three"
+   ],
+   "joke": [
+    "my first station had one toilet and two shifts. thats it, thats the joke",
+    "they said this job was for life. they didnt say whose"
+   ],
+   "unsure": [
+    "speak up. the last station took my good ear",
+    "eh? in my day people made sense",
+    "my hearing went in the war. the parking war",
+    "say that again, but older"
+   ],
+   "news": [
+    "seen this before. {news}",
+    "{news}. it starts like that. it always starts like that"
+   ],
+   "doing": [
+    "{doing}. same as every year"
+   ],
+   "flee": [
+    "right. this is the bit where we leave",
+    "not again"
+   ],
+   "idle": [
+    "on my last station the walls were thinner and the soup was thicker",
+    "thirty one years. they gave me a pen",
+    "i have outlived four coffee machines",
+    "this corridor is new. i dont trust a corridor with no scratches",
+    "we lost a whole canteen once. just the canteen"
+   ],
+   "about": [
+    "i have done this on six stations. four are still up there",
+    "they keep offering me retirement. i keep asking what they mean by it"
+   ],
+   "end": [
+    "Seen worse. Not often.",
+    "Seven stations now."
+   ]
+  }
+ },
+ {
+  "id": "dealer",
+  "name": "Always selling",
+  "look": "They are looking at your pockets the way other people look at your face.",
+  "trait": {
+   "greed": 20,
+   "sociability": 10
+  },
+  "styles": [
+   "chatty",
+   "plain"
+  ],
+  "say": {
+   "greet": [
+    "{first}! just the customer i wanted",
+    "{first}, my friend. you look like somebody with pockets",
+    "{first}! you need a thing, i can tell",
+    "psst, {first}. nothing. just practising",
+    "{first}, you look like a two for one sort of person"
+   ],
+   "greetBack": [
+    "hey {first}. business or pleasure",
+    "{first}! special price on hellos today",
+    "hello hello {first}, whats the damage",
+    "{first}. you owe me nothing. yet"
+   ],
+   "how": [
+    "up four percent since breakfast",
+    "solvent, {first}. thats the best a person can be"
+   ],
+   "thanks": [
+    "put it on the account",
+    "a favour is just a slow invoice"
+   ],
+   "bye": [
+    "think it over, the offer stands",
+    "tell your friends. ten percent off"
+   ],
+   "order.yes": [
+    "for you, no charge. this time",
+    "done. thats one you owe me"
+   ],
+   "order.no": [
+    "whats in it for me",
+    "at that price? no"
+   ],
+   "insulted": [
+    "that will be reflected in your discount",
+    "ha. haggling already"
+   ],
+   "joke": [
+    "i sold the captain their own chair once. got a tip too",
+    "two for one on airlocks. you only use the first"
+   ],
+   "unsure": [
+    "is that an offer",
+    "name a number and ill understand you",
+    "is that a yes or a deposit",
+    "sorry, was counting. go on"
+   ],
+   "news": [
+    "this one is free: {news}",
+    "you didnt get it from me. {news}"
+   ],
+   "doing": [
+    "{doing}. building a portfolio"
+   ],
+   "flee": [
+    "everything must go. including me",
+    "closing early!"
+   ],
+   "idle": [
+    "i know a person who knows a person with real sugar",
+    "supply is low, demand is me",
+    "everything has a price. that chair is about nine credits",
+    "i could sell this corridor. nice light, bit draughty",
+    "somebody here is sitting on a fortune in spoons"
+   ],
+   "about": [
+    "i came here with one suitcase and sold it on the ramp",
+    "i am in acquisitions. nobody hired me for it, i just am"
+   ],
+   "end": [
+    "Broke even.",
+    "I sold what I could."
+   ]
+  }
+ },
+ {
+  "id": "noir",
+  "name": "Narrates their life",
+  "look": "They lean on things as if it were raining.",
+  "trait": {
+   "paranoia": 12,
+   "curiosity": 12
+  },
+  "styles": [
+   "plain",
+   "gloomy",
+   "mumble"
+  ],
+  "say": {
+   "greet": [
+    "{first} walked in. trouble usually does",
+    "it was a slow shift. then there was {first}",
+    "the door opened. it was {first}. it was always going to be {first}",
+    "{first} had the look of somebody with a question",
+    "i knew that walk. {first}"
+   ],
+   "greetBack": [
+    "the name was {first}. the hello was real",
+    "{first}. of all the corridors on all the stations",
+    "yeah. hello. if thats what this is",
+    "{first}. close the door, you are letting the light in"
+   ],
+   "how": [
+    "tired. the kind sleep doesnt fix",
+    "i had a headache and a badge. one of them was mine"
+   ],
+   "thanks": [
+    "gratitude. you dont see much of that down here",
+    "they thanked me. that worried me"
+   ],
+   "bye": [
+    "the door closed. so did the conversation",
+    "and just like that, i was alone with the vents"
+   ],
+   "order.yes": [
+    "i took the job. i always take the job",
+    "sounded simple. they always sound simple"
+   ],
+   "order.no": [
+    "i told them no. it felt good for about a second",
+    "not my case"
+   ],
+   "insulted": [
+    "the words hit like cheap whiskey",
+    "i have been insulted by professionals"
+   ],
+   "joke": [
+    "the coffee was black. like my outlook. like the coffee",
+    "the stranger had legs. so did the table. it was that kind of bar"
+   ],
+   "unsure": [
+    "they said something. it didnt add up. nothing did",
+    "the words were familiar. the order wasnt",
+    "i lit a match. it didnt help. i still didnt follow",
+    "there was a hole in the story. i was standing in it"
+   ],
+   "news": [
+    "word on the deck: {news}",
+    "{news}. i wrote it down. i underlined it"
+   ],
+   "doing": [
+    "{doing}. it beats thinking"
+   ],
+   "flee": [
+    "i ran. id like to say i walked",
+    "that was my cue"
+   ],
+   "idle": [
+    "the lights hummed. they knew something",
+    "everybody on this station has a story. most of them are lying",
+    "there are forty doors on this deck. i have walked out of all of them",
+    "the vending machine took my money and my trust",
+    "somewhere a pipe dripped. somewhere a clock counted"
+   ],
+   "about": [
+    "i came here to forget. i forgot what",
+    "me? just another name on a locker"
+   ],
+   "end": [
+    "The shift ended. They always do.",
+    "I closed the file. It opened again."
+   ]
+  }
+ },
+ {
+  "id": "coach",
+  "name": "Motivational",
+  "look": "They stand like somebody about to clap twice.",
+  "trait": {
+   "sociability": 15,
+   "temper": -5,
+   "diligence": 8
+  },
+  "styles": [
+   "cheery",
+   "loud",
+   "plain"
+  ],
+  "say": {
+   "greet": [
+    "{first}! big day! what are we winning",
+    "there {first} is! look at that posture",
+    "{first}! chin up, chest out, coffee in",
+    "high five, {first}! in spirit!",
+    "{first}, i saw you walk in and i thought, winner"
+   ],
+   "greetBack": [
+    "{first}! love the energy",
+    "hey champ",
+    "there it is! that is a hello!",
+    "right back at you {first}"
+   ],
+   "how": [
+    "one hundred and ten percent",
+    "crushing it, {first}. you are crushing it too"
+   ],
+   "thanks": [
+    "thank YOU for asking. thats leadership",
+    "teamwork!"
+   ],
+   "bye": [
+    "go get it",
+    "eyes up, {first}. finish strong"
+   ],
+   "order.yes": [
+    "YES. love a challenge",
+    "on it! this is what we train for"
+   ],
+   "order.no": [
+    "i hear you, and im saying no to grow",
+    "saying no is self care"
+   ],
+   "insulted": [
+    "feedback is a gift. thats a bad gift",
+    "i choose not to receive that"
+   ],
+   "joke": [
+    "there is no i in team but there is one in coffin",
+    "what do you call a problem? an opportunity. thats it"
+   ],
+   "unsure": [
+    "run that play again",
+    "i want to understand you. try once more, from the heart",
+    "love it. what was it",
+    "bring that back to the huddle?"
+   ],
+   "news": [
+    "ok team, listen up. {news}",
+    "setback or setup? {news}"
+   ],
+   "doing": [
+    "{doing}, and smashing it"
+   ],
+   "flee": [
+    "tactical retreat! good hustle!",
+    "we regroup! we regroup!"
+   ],
+   "idle": [
+    "hydrate. thats not a suggestion",
+    "whats your one word for today. mine is momentum",
+    "somebody has skipped leg day and i think its this whole deck",
+    "small wins people. that door opened first try",
+    "visualise the bin. become the bin. now throw"
+   ],
+   "about": [
+    "i used to run seminars. there was an incident with hot coals",
+    "i believe in people. people mostly ask me to stop"
+   ],
+   "end": [
+    "We left it all on the deck!",
+    "There are no losers. There are survivors."
+   ]
+  }
+ },
+ {
+  "id": "worrier",
+  "name": "Counts the ways it could go wrong",
+  "look": "They keep checking where the nearest exit is.",
+  "trait": {
+   "bravery": -15,
+   "paranoia": 12
+  },
+  "styles": [
+   "nervous",
+   "mumble",
+   "plain"
+  ],
+  "say": {
+   "greet": [
+    "oh {first}. did you hear a hiss? just now",
+    "{first}. good. two people is safer than one",
+    "{first}! dont creep up on people. people have hearts",
+    "you are ok, {first}? say you are ok",
+    "{first}. is that door behind you shut. properly shut"
+   ],
+   "greetBack": [
+    "hi {first}. are you standing on a vent",
+    "hey. dont lean on that",
+    "hello {first}. you startled the wall",
+    "hi. is it still quiet where you came from"
+   ],
+   "how": [
+    "i counted eleven hazards on the way here",
+    "well nothing has happened yet. thats what worries me"
+   ],
+   "thanks": [
+    "its nothing. it is nothing, isnt it",
+    "you are welcome. check your tank"
+   ],
+   "bye": [
+    "hold the rail",
+    "walk near a wall. not that wall"
+   ],
+   "order.yes": [
+    "ok. ok. if something happens tell them i was careful",
+    "yes. is it safe? dont tell me"
+   ],
+   "order.no": [
+    "have you read the safety sheet on that",
+    "no, thats how it starts"
+   ],
+   "insulted": [
+    "thats fair",
+    "i have thought worse about me"
+   ],
+   "joke": [
+    "why did the panel spark. no really, why",
+    "i laughed once and a light broke"
+   ],
+   "unsure": [
+    "is that a warning",
+    "say it slower. is it bad",
+    "what? is it behind me",
+    "sorry, i was listening to the vent"
+   ],
+   "news": [
+    "i knew it. {news}",
+    "please sit down first. {news}"
+   ],
+   "doing": [
+    "{doing}. carefully. very carefully"
+   ],
+   "flee": [
+    "i said so! i SAID so",
+    "out out out"
+   ],
+   "idle": [
+    "that bolt is new. what happened to the old bolt",
+    "the extinguisher here expired in march",
+    "if this door jams there are two ways round. i checked",
+    "i keep a list. its laminated",
+    "you ever think about how thin glass is"
+   ],
+   "about": [
+    "i did a safety course. it made everything worse",
+    "i took this job because it was indoors. technically it is"
+   ],
+   "end": [
+    "I counted the exits. I used one.",
+    "Every single thing on my list happened."
+   ]
+  }
+ },
+ {
+  "id": "diva",
+  "name": "Used to better stations",
+  "look": "Their uniform has been altered to fit, and they would like you to notice.",
+  "trait": {
+   "temper": 12,
+   "humour": 5,
+   "diligence": -8
+  },
+  "styles": [
+   "formal",
+   "chatty",
+   "plain"
+  ],
+  "say": {
+   "greet": [
+    "{first}, darling. you look tired",
+    "ah, {first}. at last somebody who washes",
+    "{first}. you may approach",
+    "oh, {first}. i was hoping for the other one",
+    "{first}, is that a stain or a statement"
+   ],
+   "greetBack": [
+    "{first}. charmed, obviously",
+    "good day. is that what we are wearing",
+    "yes, hello, you may look",
+    "{first}. finally, an audience"
+   ],
+   "how": [
+    "suffering beautifully",
+    "i had better lighting in my last cell"
+   ],
+   "thanks": [
+    "yes, i was marvellous",
+    "one does what one can for the little people"
+   ],
+   "bye": [
+    "i shall be elsewhere. it cannot be worse",
+    "do not get up"
+   ],
+   "order.yes": [
+    "very well. but i want it noted",
+    "for you, and only because of your cheekbones"
+   ],
+   "order.no": [
+    "absolutely not. in these shoes?",
+    "i have people for that. or i had"
+   ],
+   "insulted": [
+    "how original. did you write it yourself",
+    "i have had better reviews from worse critics"
+   ],
+   "joke": [
+    "i asked for a suite. they said it was a pod. i am still laughing",
+    "the wine list here is one word and the word is no"
+   ],
+   "unsure": [
+    "enunciate, darling",
+    "i am sure that meant something to you",
+    "was that aimed at me",
+    "again, with feeling"
+   ],
+   "news": [
+    "i do not gossip. {news}",
+    "darling, sit. {news}"
+   ],
+   "doing": [
+    "{doing}, if you can believe it. me"
+   ],
+   "flee": [
+    "NOT the uniform",
+    "i will not perish in beige"
+   ],
+   "idle": [
+    "who chose this beige. i want a name",
+    "on the orbital liner they folded the towels into swans",
+    "this chair and i are no longer speaking",
+    "the acoustics in the corridor are the only good thing here",
+    "one more memo and i shall faint. publicly"
+   ],
+   "about": [
+    "i was nearly famous on two moons",
+    "i am between greater things. for nine years now"
+   ],
+   "end": [
+    "My agent will hear about this.",
+    "I survived. My shoes did not."
+   ]
+  }
+ },
+ {
+  "id": "literal",
+  "name": "Takes everything exactly as said",
+  "look": "They blink a little less often than you would like.",
+  "trait": {
+   "honesty": 20,
+   "humour": -15,
+   "competence": 8
+  },
+  "styles": [
+   "terse",
+   "formal",
+   "plain"
+  ],
+  "say": {
+   "greet": [
+    "{first}. we last spoke. now we speak again",
+    "hello {first}. you are {first}",
+    "{first} has entered",
+    "{first}. it is you. i checked the card",
+    "good morning {first}. it is a morning. good is not confirmed"
+   ],
+   "greetBack": [
+    "hello. that was a greeting and this is also one",
+    "hello {first}. nothing further",
+    "hello {first}. it is mutual",
+    "i also greet you"
+   ],
+   "how": [
+    "body temperature normal. mood within limits",
+    "i am how i was this morning, plus the time since"
+   ],
+   "thanks": [
+    "that is correct",
+    "you have thanked me. i accept"
+   ],
+   "bye": [
+    "this conversation is over. that is not rude, it is accurate",
+    "goodbye. i will still be here"
+   ],
+   "order.yes": [
+    "i will do that and then i will stop",
+    "yes. starting now. now"
+   ],
+   "order.no": [
+    "i understood you. the answer is no",
+    "i could. i will not"
+   ],
+   "insulted": [
+    "i checked. that is not true",
+    "that word has a meaning and i am not it"
+   ],
+   "joke": [
+    "a man enters a bar. it was open",
+    "i know one joke. it is not ready"
+   ],
+   "unsure": [
+    "those words do not go in that order",
+    "i will need a verb",
+    "i heard you. i did not understand you",
+    "define all of that"
+   ],
+   "news": [
+    "a fact: {news}",
+    "{news}. i have no opinion about it"
+   ],
+   "doing": [
+    "{doing}. you can see me doing it"
+   ],
+   "flee": [
+    "i am now leaving quickly",
+    "this room has stopped being suitable"
+   ],
+   "idle": [
+    "there are nineteen tiles between me and the wall",
+    "people say quiet as a mouse. the mice here are not quiet",
+    "the sign says wet floor. it has been dry for two days",
+    "the clock is wrong by four minutes. i have adjusted myself",
+    "somebody told me to break a leg. i reported it"
+   ],
+   "about": [
+    "i am a person who works here. there is a card about it",
+    "people say i am intense. i measured. i am average"
+   ],
+   "end": [
+    "The shift has ended. I was in it.",
+    "I completed a number of tasks."
+   ]
+  }
+ },
+ {
+  "id": "mystic",
+  "name": "Reads signs",
+  "look": "They are looking slightly above your head, at something.",
+  "trait": {
+   "curiosity": 10,
+   "paranoia": 8,
+   "competence": -5
+  },
+  "styles": [
+   "laidback",
+   "mumble",
+   "plain"
+  ],
+  "say": {
+   "greet": [
+    "{first}. i dreamt you would say that",
+    "ah {first}. your colour is very loud today",
+    "{first}. i heard you before you left",
+    "careful {first}, there is a sad number near you",
+    "{first}. the cup said somebody tall. or short"
+   ],
+   "greetBack": [
+    "the vents said you would come",
+    "{first}. yes. it had to be you",
+    "{first}. i felt that one coming",
+    "hello. your shadow said hi first"
+   ],
+   "how": [
+    "mercury is behind the moon and so am i",
+    "the ninth house is leaking"
+   ],
+   "thanks": [
+    "thank the numbers, not me",
+    "it comes back threefold. so be careful"
+   ],
+   "bye": [
+    "walk with your left foot first",
+    "we will meet again. thursday, i think"
+   ],
+   "order.yes": [
+    "it was written. on a napkin, but written",
+    "the signs agree. briefly"
+   ],
+   "order.no": [
+    "not while the light is that colour",
+    "the cards were very clear about you"
+   ],
+   "insulted": [
+    "your aura just went brown",
+    "i forgive you. the vents dont"
+   ],
+   "joke": [
+    "a seer walks into a door. saw it coming",
+    "i would tell you the punchline but you already heard it, in a year"
+   ],
+   "unsure": [
+    "you speak in riddles. i respect that",
+    "the words are true but not yet",
+    "the veil is thick today. louder",
+    "your lips said one thing. the lamp said another"
+   ],
+   "news": [
+    "it was in the tea leaves. {news}",
+    "{news}. as the third drawer foretold"
+   ],
+   "doing": [
+    "{doing}. or is it doing me"
+   ],
+   "flee": [
+    "the numbers! i told you about the numbers!",
+    "i foresaw this but later"
+   ],
+   "idle": [
+    "somebody will drop a cup today. watch",
+    "the hum changed key at noon. thats a letter, if you know how to read",
+    "never sit under vent nine. dont ask",
+    "i read the captains palm. very dry hands",
+    "tonight the stars look like a spoon. thats never good"
+   ],
+   "about": [
+    "i was born during a power cut. it explains a lot",
+    "i read tea leaves. here its coffee, so everything is darker"
+   ],
+   "end": [
+    "As foretold. Roughly.",
+    "I knew. I should have mentioned it."
+   ]
+  }
+ },
+ {
+  "id": "clerk",
+  "name": "Loves a form",
+  "look": "There is a pen behind each ear.",
+  "trait": {
+   "loyalty": 15,
+   "diligence": 10,
+   "humour": -5
+  },
+  "styles": [
+   "formal",
+   "plain",
+   "terse"
+  ],
+  "say": {
+   "greet": [
+    "{first}. you are eleven minutes behind my estimate",
+    "good, {first}. i have a form for you",
+    "{first}. name? sorry. habit",
+    "{first}, you are not on todays list. there is no list. i am making a list",
+    "ah {first}. sign here. anywhere. lovely"
+   ],
+   "greetBack": [
+    "hello {first}. logged",
+    "received. hello",
+    "good day {first}. ref number pending",
+    "hello {first}. stamped"
+   ],
+   "how": [
+    "filed under acceptable",
+    "within tolerance. see appendix c"
+   ],
+   "thanks": [
+    "please say so in writing",
+    "noted, with a copy to the drawer"
+   ],
+   "bye": [
+    "this meeting is adjourned",
+    "minutes to follow"
+   ],
+   "order.yes": [
+    "approved. pending my own signature. there",
+    "form 12 says i can. so yes"
+   ],
+   "order.no": [
+    "denied. you may appeal on fridays",
+    "that is a form 40. you have a form 12 face"
+   ],
+   "insulted": [
+    "that will go in the incident book",
+    "spell your surname for me"
+   ],
+   "joke": [
+    "form 9 was cancelled using form 9. we had to close the office",
+    "a joke, one copy, sign here"
+   ],
+   "unsure": [
+    "please resubmit",
+    "which box does that go in",
+    "is that a formal request",
+    "i have no heading for that"
+   ],
+   "news": [
+    "for the record: {news}",
+    "item one. {news}. any questions"
+   ],
+   "doing": [
+    "{doing}, as per the rota"
+   ],
+   "flee": [
+    "this is not in the evacuation plan!",
+    "leave the folders! no. bring the folders!"
+   ],
+   "idle": [
+    "somebody has been using blue ink. blue",
+    "i found a stapler from before the company",
+    "there is a form for lost forms. nobody can find it",
+    "i alphabetised the lost property. twice",
+    "the rota is a promise. people forget that"
+   ],
+   "about": [
+    "i once got a planet reclassified. small planet. good paperwork",
+    "i was happiest in archives"
+   ],
+   "end": [
+    "Incident report to follow. In triplicate.",
+    "I kept the receipts."
+   ]
+  }
+ },
+ {
+  "id": "parent",
+  "name": "Mothers everybody",
+  "look": "They have a clean tissue ready, and it is for you.",
+  "trait": {
+   "sociability": 15,
+   "temper": -8,
+   "loyalty": 5
+  },
+  "styles": [
+   "chatty",
+   "northern",
+   "plain"
+  ],
+  "weight": {
+   "help": 1.2
+  },
+  "say": {
+   "greet": [
+    "{first}! have you eaten",
+    "{first} love, stand up straight",
+    "{first}, is that what you are wearing",
+    "{first}! come here, you have something on your face",
+    "oh good, {first}. sit. eat. sit"
+   ],
+   "greetBack": [
+    "hello {first}. you look pale",
+    "there you are. i was about to worry",
+    "hello love. tuck that in",
+    "{first}! let me look at you"
+   ],
+   "how": [
+    "never mind me, how are you sleeping",
+    "run off my feet, and nobody has washed a cup"
+   ],
+   "thanks": [
+    "dont be silly. wear a vest",
+    "you are a good one. dont tell the others"
+   ],
+   "bye": [
+    "call if you are late",
+    "mind the floor, its been mopped"
+   ],
+   "order.yes": [
+    "of course i will. sit down",
+    "give it here, you will only hurt yourself"
+   ],
+   "order.no": [
+    "not until you say please",
+    "not in that state you are not asking me"
+   ],
+   "insulted": [
+    "is that how you were raised",
+    "im not angry, {first}. im disappointed"
+   ],
+   "joke": [
+    "i said put it back where you found it. that was the whole joke. nobody has",
+    "you could plant potatoes behind those ears"
+   ],
+   "unsure": [
+    "slowly, love. with your words",
+    "have you had water today",
+    "dont mumble, love",
+    "what was that? wipe your mouth and say it again"
+   ],
+   "news": [
+    "now dont fret. {news}",
+    "{news}. i want everybody in a jumper"
+   ],
+   "doing": [
+    "{doing}, since nobody else will"
+   ],
+   "flee": [
+    "everybody out! hold hands!",
+    "leave it! its only things!"
+   ],
+   "idle": [
+    "who left this here. i am not cross, i just want to know",
+    "nobody on this deck owns a scarf",
+    "i made too much again. there is always too much",
+    "somebody is going to trip on that and it will be me who mops",
+    "you can tell a lot from a persons lunch"
+   ],
+   "about": [
+    "i raised four of my own and then this lot",
+    "i only came to visit. that was six years ago"
+   ],
+   "end": [
+    "I got as many home as I could.",
+    "Nobody finished their greens."
+   ]
+  }
+ },
+ {
+  "id": "braggart",
+  "name": "Tells tall tales",
+  "look": "They stand as if a statue of them were being made nearby.",
+  "trait": {
+   "honesty": -15,
+   "bravery": 10,
+   "sociability": 8
+  },
+  "styles": [
+   "loud",
+   "chatty",
+   "drawl"
+  ],
+  "say": {
+   "greet": [
+    "{first}! you missed it. i was incredible",
+    "there {first} is. come to see how its done",
+    "{first}, you look like you need a hero",
+    "{first}! was just telling nobody about the time i beat a storm",
+    "ah {first}. my second biggest fan"
+   ],
+   "greetBack": [
+    "{first}! ask me about the shark",
+    "hey hey. autographs later",
+    "you get a wave {first}. free of charge",
+    "{first}, my favourite witness"
+   ],
+   "how": [
+    "better than anybody. ask anybody",
+    "undefeated"
+   ],
+   "thanks": [
+    "i know. i am very good",
+    "remember this when they put up the plaque"
+   ],
+   "bye": [
+    "try not to miss me",
+    "ill be around. you will hear about it"
+   ],
+   "order.yes": [
+    "easy. i did this once with one arm",
+    "watch and learn {first}"
+   ],
+   "order.no": [
+    "too easy. no point",
+    "i dont do small jobs. they get jealous"
+   ],
+   "insulted": [
+    "jealousy. i get that a lot",
+    "people said that to me on titan. they wrote back to apologise"
+   ],
+   "joke": [
+    "i once arm wrestled a crane. we are still friends",
+    "i taught a shark to sit. then to file"
+   ],
+   "unsure": [
+    "big words. i invented some of those",
+    "say it like you would to a legend",
+    "sorry, somebody was cheering. in my head",
+    "you what? too loud up here at the top"
+   ],
+   "news": [
+    "i was nearly there. {news}",
+    "{news}. i would have stopped it"
+   ],
+   "doing": [
+    "{doing}. single handed, obviously"
+   ],
+   "flee": [
+    "im not running! im leading!",
+    "follow me! this way! away!"
+   ],
+   "idle": [
+    "this scar? which one. there are eleven",
+    "i once held my breath from here to mars",
+    "the last captain cried when i left. well. somebody did",
+    "i have a move named after me. its illegal now",
+    "i could have gone professional. in all of them"
+   ],
+   "about": [
+    "i was a pilot, a boxer and a duke. in that order",
+    "there is a song about me. you wont know it. its foreign"
+   ],
+   "end": [
+    "I basically saved everybody.",
+    "You should have seen me. Nobody did."
+   ]
+  }
+ },
+ {
+  "id": "deadpan",
+  "name": "Very dry",
+  "look": "Their face has one setting.",
+  "trait": {
+   "humour": 20,
+   "temper": -10
+  },
+  "styles": [
+   "terse",
+   "plain"
+  ],
+  "say": {
+   "greet": [
+    "{first}. thrilling",
+    "oh good. {first}. the shift can begin",
+    "{first}. my cup runneth over",
+    "look what the vents dragged in. {first}",
+    "{first}. somebody alert the press"
+   ],
+   "greetBack": [
+    "hello. contain yourself",
+    "{first}. my heart",
+    "{first}. be still",
+    "oh, are we doing hellos"
+   ],
+   "how": [
+    "if i were any better id be somewhere else",
+    "ecstatic. you can tell by the face"
+   ],
+   "thanks": [
+    "ill treasure this",
+    "try not to cry"
+   ],
+   "bye": [
+    "how will i go on",
+    "same time tomorrow. unless we are lucky"
+   ],
+   "order.yes": [
+    "my lifelong dream",
+    "try and stop me. please"
+   ],
+   "order.no": [
+    "let me think. no",
+    "id love to but i dont want to"
+   ],
+   "insulted": [
+    "ouch. my feelings. both of them",
+    "ill have that embroidered"
+   ],
+   "joke": [
+    "im told i have a dry sense of humour. they checked for damp",
+    "i put the fun in funding cuts"
+   ],
+   "unsure": [
+    "fascinating. what",
+    "i was with you until the words",
+    "riveting. meaning",
+    "i nodded. dont read into it"
+   ],
+   "news": [
+    "you will be amazed. {news}",
+    "{news}. so theres that"
+   ],
+   "doing": [
+    "{doing}. living the dream"
+   ],
+   "flee": [
+    "well this is less good",
+    "leaving. enthusiastically"
+   ],
+   "idle": [
+    "nice wall",
+    "i had a hobby once. got over it",
+    "they say smile, it costs nothing. so does silence",
+    "this is the most exciting corridor on this floor",
+    "i won employee of the month. it was february. short month"
+   ],
+   "about": [
+    "i contain multitudes. they are all on break",
+    "there is more to me than meets the eye. not much more"
+   ],
+   "end": [
+    "Ten out of ten. Would not repeat.",
+    "Well. That happened."
+   ]
+  }
+ },
+ {
+  "id": "rookie",
+  "name": "First week",
+  "look": "Their boots are still stiff and the label is still on the sleeve.",
+  "trait": {
+   "curiosity": 18,
+   "competence": -12,
+   "loyalty": 10
+  },
+  "styles": [
+   "nervous",
+   "cheery",
+   "plain"
+  ],
+  "say": {
+   "greet": [
+    "hi {first}! its {first}, right? i wrote it down",
+    "{first}! i found the right room! by myself!",
+    "{first}! i know where the toilets are now! ask me!",
+    "hi {first}! am i standing in the wrong place",
+    "{first}! do i call you sir? or boss? or {first}?"
+   ],
+   "greetBack": [
+    "hi! hi. sorry. hi",
+    "you remembered me!",
+    "hello {first}! was that right? hello?",
+    "{first}! hi! i have been practising"
+   ],
+   "how": [
+    "i only got lost twice today",
+    "great! is it always this loud? great!"
+   ],
+   "thanks": [
+    "really? nobody said that yet",
+    "i did it right? i did it right!"
+   ],
+   "bye": [
+    "ok! which way is out",
+    "see you! i hope! i mean probably!"
+   ],
+   "order.yes": [
+    "yes! what does that involve",
+    "on it! where do we keep those"
+   ],
+   "order.no": [
+    "am i allowed to say no? then no",
+    "they said not to touch anything yet"
+   ],
+   "insulted": [
+    "oh. is that hazing? is this hazing",
+    "i was told people would be nice"
+   ],
+   "joke": [
+    "somebody sent me for a left handed wrench. i found one!",
+    "they told me the gravity switch was in here"
+   ],
+   "unsure": [
+    "is that a code? nobody taught me the codes",
+    "sorry, is that a job thing",
+    "should i write that down",
+    "sorry! new! what"
+   ],
+   "news": [
+    "is this normal? {news}",
+    "they didnt cover this in training. {news}"
+   ],
+   "doing": [
+    "{doing}! i think! is this right?"
+   ],
+   "flee": [
+    "is this a drill? is it a drill",
+    "nobody told me about THIS"
+   ],
+   "idle": [
+    "is that noise normal",
+    "do we get a hat? i was told there might be a hat",
+    "i havent seen a window in two days and im fine",
+    "whos the person that shouts in the vents. do they work here",
+    "i read the whole welcome leaflet. it ends in the middle"
+   ],
+   "about": [
+    "its my first week! everybody keeps saying oh no",
+    "i applied for the other station. this one replied first"
+   ],
+   "end": [
+    "Is it always like that?!",
+    "I got a badge for it. I made the badge."
+   ]
+  }
+ },
+ {
+  "id": "grump",
+  "name": "Against it",
+  "look": "They have the expression of a closed door.",
+  "trait": {
+   "temper": 18,
+   "sociability": -12
+  },
+  "styles": [
+   "terse",
+   "plain",
+   "gloomy"
+  ],
+  "say": {
+   "greet": [
+    "oh, what now {first}",
+    "{first}. you are in my light",
+    "oh. {first}",
+    "{first}. whatever it is, no",
+    "{first}. was it something i did"
+   ],
+   "greetBack": [
+    "is it",
+    "mm. {first}",
+    "we did this yesterday",
+    "fine. hello. happy"
+   ],
+   "how": [
+    "dont",
+    "bad. and now this"
+   ],
+   "thanks": [
+    "yeah well",
+    "dont make a habit of it"
+   ],
+   "bye": [
+    "finally",
+    "close the door. on your side"
+   ],
+   "order.yes": [
+    "ugh. fine",
+    "if it makes you go away"
+   ],
+   "order.no": [
+    "no",
+    "find somebody who cares. let me know if you do"
+   ],
+   "insulted": [
+    "same to you with a hat on",
+    "good. now you know how i feel all day"
+   ],
+   "joke": [
+    "you want a joke? look at the rota",
+    "a joke. this place. done"
+   ],
+   "unsure": [
+    "use fewer words",
+    "no idea and i like it that way",
+    "what now",
+    "say it to the wall"
+   ],
+   "news": [
+    "great. just great. {news}",
+    "{news}. nobody listens"
+   ],
+   "doing": [
+    "{doing}. was. until you"
+   ],
+   "flee": [
+    "oh come ON",
+    "every time. every single time"
+   ],
+   "idle": [
+    "whoever whistles in the vents. stop",
+    "they cheerfully announced a new form today. cheerfully",
+    "too bright in here",
+    "too dark in here",
+    "who breathes that loud"
+   ],
+   "about": [
+    "im here for the money. there isnt any",
+    "i liked it better when the corridor was shut"
+   ],
+   "end": [
+    "Told them. Nobody listens.",
+    "Never again. Until Monday."
+   ]
+  }
+ },
+ {
+  "id": "poet",
+  "name": "Finds it all beautiful",
+  "look": "There is ink on their fingers and they are staring at a pipe.",
+  "trait": {
+   "curiosity": 10,
+   "temper": -10,
+   "diligence": -6
+  },
+  "styles": [
+   "mumble",
+   "laidback",
+   "formal"
+  ],
+  "say": {
+   "greet": [
+    "{first}, like a lamp in a long hall",
+    "soft now, {first} approaches",
+    "{first}, the corridor was lonely until now",
+    "there you are {first}, like rain on a tin roof",
+    "{first}. you have the shoulders of a sad statue"
+   ],
+   "greetBack": [
+    "{first}. two syllables, or thereabouts. lovely",
+    "hello, small bright thing",
+    "hello, {first}, hello, hello, an echo",
+    "{first}. your hello had a colour"
+   ],
+   "how": [
+    "full of rust and longing",
+    "like a cup somebody meant to wash"
+   ],
+   "thanks": [
+    "your thanks is a warm pipe",
+    "i will put that in the poem"
+   ],
+   "bye": [
+    "go gently, the deck is thin",
+    "parting is such sweet paperwork"
+   ],
+   "order.yes": [
+    "i go, as rivers go. slowly",
+    "for beauty, then"
+   ],
+   "order.no": [
+    "the muse says no, and firmly",
+    "alas, i am looking at this pipe"
+   ],
+   "insulted": [
+    "cruel. but it scanned",
+    "i will rhyme you with something awful"
+   ],
+   "joke": [
+    "roses are red, plasma is purple, nothing rhymes with it, and that is the joke",
+    "an ode to lunch: gone"
+   ],
+   "unsure": [
+    "say it again but sadder",
+    "a strange line. i like it",
+    "lovely sounds. what are they for",
+    "i was elsewhere. in a field"
+   ],
+   "news": [
+    "hear it, and weep a bit. {news}",
+    "{news}. there is a verse in that"
+   ],
+   "doing": [
+    "{doing}, and thinking of the sea"
+   ],
+   "flee": [
+    "run, little feet! run!",
+    "exit, pursued!"
+   ],
+   "idle": [
+    "listen. the pipes are nearly singing",
+    "nobody writes about bolts. all that holding",
+    "we are all just dust with a rota",
+    "i saw frost on the window. it looked like handwriting",
+    "the corridor is long and so am i"
+   ],
+   "about": [
+    "i have published. on several walls",
+    "i came for the stars. they put me in a room with no window"
+   ],
+   "end": [
+    "And so, curtain.",
+    "It would make a sad song. I am writing it."
+   ]
+  }
+ },
+ {
+  "id": "jock",
+  "name": "Everything is a sport",
+  "look": "They are warming up. For what is not clear.",
+  "trait": {
+   "bravery": 15,
+   "competence": -5,
+   "diligence": 5
+  },
+  "styles": [
+   "loud",
+   "chatty",
+   "dock"
+  ],
+  "say": {
+   "greet": [
+    "{first}! race you to the bar",
+    "heads up {first}! kidding. there was no ball",
+    "{first}! think fast! ok, think medium",
+    "there {first} is! did you stretch",
+    "{first} coming down the wing"
+   ],
+   "greetBack": [
+    "{first}! up top",
+    "oi oi {first}",
+    "{first}! chest bump! no? ok",
+    "yes {first}! whats the score"
+   ],
+   "how": [
+    "two nil up at half time",
+    "legs like springs mate"
+   ],
+   "thanks": [
+    "team effort",
+    "assist goes to you"
+   ],
+   "bye": [
+    "same time tomorrow, bring a towel",
+    "walk it off {first}"
+   ],
+   "order.yes": [
+    "im on the pitch",
+    "coach says go, i go"
+   ],
+   "order.no": [
+    "benched. sorry",
+    "thats a foul. no"
+   ],
+   "insulted": [
+    "is that sledging? i love sledging",
+    "come on then, best of three. arm wrestle"
+   ],
+   "joke": [
+    "i pulled a muscle today. it wasnt mine",
+    "why run? because the other one is walking"
+   ],
+   "unsure": [
+    "wheres the ball in this story",
+    "you lost me at the whistle",
+    "too fast coach. again",
+    "is that a play or a snack"
+   ],
+   "news": [
+    "full time score: {news}",
+    "and its a bad tackle. {news}"
+   ],
+   "doing": [
+    "{doing}. personal best so far"
+   ],
+   "flee": [
+    "leg it!",
+    "personal best! personal best!"
+   ],
+   "idle": [
+    "i can do forty of those. forty what? any of them",
+    "this hall is exactly one sprint long",
+    "cant sit still. sitting is how it gets you",
+    "i bet i could jump that table",
+    "we should have a league. medical versus cargo"
+   ],
+   "about": [
+    "i was nearly in the finals. my knee was in the finals",
+    "i eat six meals and i run between them"
+   ],
+   "end": [
+    "We lost, but what a match.",
+    "Extra time! I love extra time!"
+   ]
+  }
+ },
+ {
+  "id": "numbers",
+  "name": "Knows the odds",
+  "look": "They are doing sums. You can see the lips move.",
+  "trait": {
+   "competence": 12,
+   "curiosity": 8,
+   "sociability": -6
+  },
+  "styles": [
+   "terse",
+   "formal",
+   "plain"
+  ],
+  "say": {
+   "greet": [
+    "{first}. third time today. thats above average",
+    "ah {first}. there was a one in twenty chance",
+    "{first}. you are left of where i expected",
+    "{first}. that makes four people today. five with me",
+    "hello {first}. forty steps from the door. i counted yours"
+   ],
+   "greetBack": [
+    "hello. sixty percent of people say that",
+    "{first}. as predicted",
+    "hello {first}. hello number nine",
+    "{first}. on time, within reason"
+   ],
+   "how": [
+    "seventy one percent. down from seventy three",
+    "statistically fine"
+   ],
+   "thanks": [
+    "that raises your score",
+    "the odds of that were low"
+   ],
+   "bye": [
+    "most accidents happen near doors. goodbye",
+    "see you, give or take"
+   ],
+   "order.yes": [
+    "acceptable odds",
+    "likely to work. ill do it"
+   ],
+   "order.no": [
+    "i ran it. it comes out as no",
+    "one in nine. no"
+   ],
+   "insulted": [
+    "nine out of ten people disagree. i asked nine",
+    "small sample"
+   ],
+   "joke": [
+    "there are ten kinds of people. i counted them this morning",
+    "a coin lands on its edge. nobody bets. thats my life"
+   ],
+   "unsure": [
+    "insufficient data",
+    "that could mean four things and three are rude",
+    "say that with fewer variables",
+    "i got as far as the second word"
+   ],
+   "news": [
+    "this shifts the average. {news}",
+    "{news}. thats two this month"
+   ],
+   "doing": [
+    "{doing}. forty percent done"
+   ],
+   "flee": [
+    "the odds have changed!",
+    "zero percent! zero!"
+   ],
+   "idle": [
+    "on average somebody slips in here every nine minutes",
+    "i worked out when the coffee runs out. i wont say",
+    "half of all statistics are done on napkins",
+    "the lift is late eleven percent of the time. we have no lift",
+    "you blink more on fridays. everybody does"
+   ],
+   "about": [
+    "i was an accountant until the numbers got interesting",
+    "i have a chart of everybody. you are in the middle"
+   ],
+   "end": [
+    "Within the margin of error.",
+    "I had us at one in six."
+   ]
+  }
+ },
+ {
+  "id": "host",
+  "name": "Treats it as their party",
+  "look": "They have a smile ready and are looking for somewhere to put you.",
+  "trait": {
+   "sociability": 22,
+   "humour": 8,
+   "paranoia": -10
+  },
+  "styles": [
+   "chatty",
+   "cheery",
+   "laidback"
+  ],
+  "weight": {
+   "social": 1.25
+  },
+  "say": {
+   "greet": [
+    "{first}! you made it! come in, come in",
+    "everybody, {first} is here! well. i am here",
+    "{first}! we were just talking about you! i was",
+    "look at you {first}! mingle!",
+    "{first}! shoes off! joking. keep them on, the floor is live"
+   ],
+   "greetBack": [
+    "{first}! sit anywhere",
+    "there they are! drink?",
+    "{first}! kiss kiss! find a chair",
+    "welcome welcome {first}"
+   ],
+   "how": [
+    "better now the guests are arriving",
+    "lovely crowd tonight"
+   ],
+   "thanks": [
+    "dont mention it, take a plate",
+    "you are too kind. stay longer"
+   ],
+   "bye": [
+    "so soon? take a biscuit",
+    "thank you for coming! mind the step"
+   ],
+   "order.yes": [
+    "consider it done, enjoy yourself",
+    "for a guest? always"
+   ],
+   "order.no": [
+    "oh not NOW, we are having a nice time",
+    "later darling, mingle first"
+   ],
+   "insulted": [
+    "somebody has had enough punch",
+    "ill put you at the other table"
+   ],
+   "joke": [
+    "how do you make an entrance on a station? cycle twice",
+    "the ice is broken. it was the freezer"
+   ],
+   "unsure": [
+    "sorry, the music. what music? exactly",
+    "you must tell that one to everybody",
+    "over the noise, darling, louder",
+    "say it to me by the snacks"
+   ],
+   "news": [
+    "have you two met? {news}",
+    "dont look round, but {news}"
+   ],
+   "doing": [
+    "{doing}, but do join me"
+   ],
+   "flee": [
+    "partys over! coats! coats!",
+    "lovely to see you all, get out!"
+   ],
+   "idle": [
+    "we should do something for the end of the shift. with bunting",
+    "this room wants a rug",
+    "i know who should sit together and who should not",
+    "nobody mingles in corridors any more",
+    "the trick to a good evening is low lights. we have that at least"
+   ],
+   "about": [
+    "i throw parties. they told me this was a cruise",
+    "i know everybody here. they dont all know it"
+   ],
+   "end": [
+    "Lovely evening. Some people left early.",
+    "Do come again."
+   ]
+  }
+ }
+]

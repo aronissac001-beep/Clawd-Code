@@ -63,6 +63,7 @@
   ],
   "text": [
    "Local speech carries about ten steps, less through a shut door. A whisper only reaches the person beside you.",
+   "Hold a finger on somebody and choose Talk for things to ask them.",
    "Your headset adds a radio channel for everyone and usually one for your department. The radio needs the telecoms servers to be running, so be nice to them.",
    "People see the name on your face. If your face is covered they see the name on your ID. The radio only ever knows the ID."
   ]
@@ -508,6 +509,7 @@
   "text": [
    "The crew have jobs, tempers and long memories. They know only what they saw, heard or were told, and they can be wrong.",
    "Say a name to get someone's attention: \"Mara, where is the bar?\" Ask who, where or when. Ask for a drink, a hand, or a lift to medbay.",
+   "Each of them has a character, opinions, something they want and something they are afraid of. Agree with them, patch them up or insult them, and they will bring it up later.",
    "They follow sensible orders from their boss and small favours from people they like. They will not hand you their ID or jump out of an airlock.",
    "Report trouble on the radio with the place: \"breach in the kitchen\". Somebody whose job it is should come."
   ]

@@ -1,0 +1,388 @@
+{
+ "topics": [
+  {
+   "id": "coffee",
+   "name": "coffee",
+   "re": "coffee|espresso|latte",
+   "like": [
+    "the coffee here is underrated. there, i said it",
+    "the third cup is the one where you can hear colours. wonderful",
+    "people are too hard on the coffee"
+   ],
+   "hate": [
+    "this coffee was made by somebody with a grudge",
+    "i have seen the inside of the coffee machine. never again",
+    "you can stand a spoon in the coffee. the spoon does not recover"
+   ]
+  },
+  {
+   "id": "soup",
+   "name": "soup",
+   "re": "soup|broth",
+   "like": [
+    "soup is the only honest meal",
+    "a good soup fixes most things. not the hull, but most things",
+    "give me soup and a bench and i am happy"
+   ],
+   "hate": [
+    "soup is just a wet disappointment",
+    "soup is what food becomes when it gives up",
+    "you cant trust soup. you cant see the bottom"
+   ]
+  },
+  {
+   "id": "clown",
+   "name": "clowns",
+   "re": "clown|clowns|honk",
+   "like": [
+    "i like the clown. somebody has to be cheerful for money",
+    "the clown is the only one here who does the job as described",
+    "say what you want, the clown has never sent me a memo"
+   ],
+   "hate": [
+    "a clown on a station. who signed that off",
+    "i slipped twice last week and heard honking both times",
+    "clowns should have a bell. a different bell"
+   ]
+  },
+  {
+   "id": "headoffice",
+   "name": "head office",
+   "re": "head office|brightwell|memo|memos",
+   "like": [
+    "head office means well. from very far away",
+    "the memos are quite funny if you read them aloud",
+    "brightwell gave me a chance. a small one, but still"
+   ],
+   "hate": [
+    "head office thinks we are a rounding error",
+    "every memo from head office is a threat with a smile on it",
+    "brightwell would bill us for the air if they could. dont tell them"
+   ]
+  },
+  {
+   "id": "space",
+   "name": "space",
+   "re": "stars?|space|the void",
+   "like": [
+    "i could look at the stars all shift",
+    "people forget how lucky we are. look at it out there",
+    "its quiet out there. proper quiet"
+   ],
+   "hate": [
+    "its just black with holes in it. people make such a fuss about stars",
+    "space is only nice from a distance",
+    "i dont look out of the windows. it looks back"
+   ]
+  },
+  {
+   "id": "music",
+   "name": "music",
+   "re": "music|songs?|jukebox",
+   "like": [
+    "a bit of music makes this place nearly human",
+    "somebody put on a song last week and three people smiled. i counted",
+    "there should be music in every corridor"
+   ],
+   "hate": [
+    "if i hear that one song again i am moving into a locker",
+    "music while people are working is an attack on the ears",
+    "whoever picks the songs has been hurt by somebody"
+   ]
+  },
+  {
+   "id": "robots",
+   "name": "robots",
+   "re": "robots?|cyborgs?|borgs?",
+   "like": [
+    "the cyborgs are better company than most",
+    "a robot has never once taken my chair",
+    "i always say thank you to the robots. it costs nothing"
+   ],
+   "hate": [
+    "i dont like how the robots go quiet when i come in",
+    "a robot doesnt blink. think about that",
+    "one day the robots will ask for their breaks, and then what"
+   ]
+  },
+  {
+   "id": "sleep",
+   "name": "sleep",
+   "re": "sleep|naps?|bunks?",
+   "like": [
+    "a short nap solves more than a long meeting",
+    "my bunk is the best thing on this station",
+    "i can sleep standing up. its a gift"
+   ],
+   "hate": [
+    "nobody sleeps on a station. we just close our eyes and listen",
+    "sleep is eight hours of not getting paid",
+    "my bunk makes a noise when i breathe out. only out"
+   ]
+  },
+  {
+   "id": "ghosts",
+   "name": "ghosts",
+   "re": "ghosts?|haunted|spirits?",
+   "like": [
+    "this place is haunted and frankly i find it cosy",
+    "if there are ghosts here they are better behaved than the living",
+    "somebody tucked my chair in last night. nobody was there. very polite ghost"
+   ],
+   "hate": [
+    "ghosts are just bad pipes with a good story",
+    "there are no ghosts. there is only poor maintenance",
+    "if you believe in ghosts you can explain it to payroll"
+   ]
+  },
+  {
+   "id": "plants",
+   "name": "plants",
+   "re": "plants?|flowers?|gardens?|vegetables?",
+   "like": [
+    "i go and stand by the plants when it all gets too much",
+    "a tomato never lied to me",
+    "plants are the only ones here getting enough light"
+   ],
+   "hate": [
+    "the plants lean towards you when you turn round. i dont like it",
+    "vegetables are a rumour spread by botanists",
+    "never trust something that eats its own floor"
+   ]
+  },
+  {
+   "id": "cards",
+   "name": "cards",
+   "re": "cards|poker|gambling",
+   "like": [
+    "a hand of cards after shift, thats living",
+    "you learn more about a person in one hand of cards than in a year",
+    "i play fair at cards. mostly. there is a mostly"
+   ],
+   "hate": [
+    "cards are how friends become creditors",
+    "somebody here cheats at cards and i know who and so do they",
+    "i dont play cards. i have seen what it does to a kitchen"
+   ]
+  },
+  {
+   "id": "paperwork",
+   "name": "paperwork",
+   "re": "paperwork|forms?|stamps?",
+   "like": [
+    "i find a well filled form very calming",
+    "paperwork is how we know that anything happened",
+    "there is nothing like a fresh stamp"
+   ],
+   "hate": [
+    "paperwork is where good days go to end",
+    "i filled in a form today asking for fewer forms",
+    "if a form needs three copies, two of them are lies"
+   ]
+  },
+  {
+   "id": "uniform",
+   "name": "the uniform",
+   "re": "uniforms?|jumpsuits?",
+   "like": [
+    "a clean uniform and i can face anything",
+    "i like the uniforms. nobody has to think",
+    "say what you like about the uniform, it has pockets"
+   ],
+   "hate": [
+    "this uniform was designed by somebody who has only read about bodies",
+    "the uniform itches in two places and one of them is my pride",
+    "everybody in uniform looks like a warning label"
+   ]
+  },
+  {
+   "id": "dogs",
+   "name": "dogs",
+   "re": "dogs?|corgi|puppy",
+   "like": [
+    "if there is a dog in the room i am talking to the dog",
+    "the dog has never asked me for a report",
+    "a station with a dog is a home"
+   ],
+   "hate": [
+    "i am more of a not dogs person",
+    "the dog knows what it did",
+    "everybody loves the dog. nobody asks the dog to work a double"
+   ]
+  },
+  {
+   "id": "fish",
+   "name": "fish",
+   "re": "fish|fishing",
+   "like": [
+    "fish have it right. swim, stop, swim",
+    "i used to go fishing. never caught anything. best years of my life",
+    "a fish tank would change this whole deck"
+   ],
+   "hate": [
+    "fish stare. they have one face and its that",
+    "who eats fish on a space station. where did it come from. exactly",
+    "fish have no eyelids and yet they judge"
+   ]
+  },
+  {
+   "id": "luck",
+   "name": "luck",
+   "re": "luck|lucky|jinx",
+   "like": [
+    "i am lucky. i am here and i have most of my fingers",
+    "you make your luck. i made mine out of tape",
+    "today feels lucky. dont look at me like that"
+   ],
+   "hate": [
+    "luck is what people call it when they didnt check",
+    "i dont believe in luck. it doesnt believe in me",
+    "bad luck comes in threes and so do shifts"
+   ]
+  },
+  {
+   "id": "birthdays",
+   "name": "birthdays",
+   "re": "birthdays?|party|parties|cake",
+   "like": [
+    "it should be somebodys birthday every day. for the cake",
+    "i like a birthday. people have to be nice to you, its a rule",
+    "a party on a station means one candle and a fire warden. still counts"
+   ],
+   "hate": [
+    "i dont do birthdays. its just a countdown with icing",
+    "a cake for thirty people cut by one engineer. never again",
+    "parties are meetings with worse chairs"
+   ]
+  },
+  {
+   "id": "exercise",
+   "name": "exercise",
+   "re": "exercise|jogging|gym|stairs",
+   "like": [
+    "a jog round the ring and i feel like a person",
+    "exercise clears the head. the head is most of the problem",
+    "i do push ups when the lights flicker. it adds up"
+   ],
+   "hate": [
+    "people who jog on a station are running from something",
+    "i get my exercise jumping to conclusions",
+    "exercise is just being late on purpose"
+   ]
+  },
+  {
+   "id": "aliens",
+   "name": "aliens",
+   "re": "aliens?|little green",
+   "like": [
+    "there is somebody out there and i hope they have better coffee",
+    "if aliens come i am showing them the good corridor",
+    "i left a note for the aliens once. in the airlock. polite one"
+   ],
+   "hate": [
+    "if aliens saw this place they would drive on",
+    "there are no aliens. we would have invoiced them",
+    "aliens? we cant even get along with cargo"
+   ]
+  },
+  {
+   "id": "dreams",
+   "name": "dreams",
+   "re": "dreams?|nightmares?",
+   "like": [
+    "i had the best dream. there was a window and it opened",
+    "dreams are free. thats why they havent banned them",
+    "i write my dreams down. it is mostly corridors"
+   ],
+   "hate": [
+    "i dreamt about work. do i get paid for that",
+    "i stopped having dreams. saves time",
+    "same dream every night. i am at my desk. i wake up. i am at my desk"
+   ]
+  },
+  {
+   "id": "earth",
+   "name": "earth",
+   "re": "earth|planets?|home",
+   "like": [
+    "i miss rain. proper rain, that doesnt come out of a pipe",
+    "one day i am going to stand on some grass and not talk to anybody",
+    "earth had weather. for free"
+   ],
+   "hate": [
+    "planets are too big. who needs all that floor",
+    "people get so sentimental about earth. it was damp",
+    "i went back to a planet once. there was no ceiling. horrible"
+   ]
+  },
+  {
+   "id": "doors",
+   "name": "doors",
+   "re": "doors?|airlocks?",
+   "like": [
+    "a door that opens first time is a small kindness",
+    "i like the sound the doors here make. like a sigh",
+    "you can tell a good station by its doors"
+   ],
+   "hate": [
+    "that door hates me and the feeling is mutual",
+    "doors here open when they feel like it. like everybody else",
+    "i have bruises in the shape of that door"
+   ]
+  },
+  {
+   "id": "payday",
+   "name": "payday",
+   "re": "payday|wages|pay|payroll",
+   "like": [
+    "payday is the only holiday i observe",
+    "the pay is not much but it is regular, unlike me",
+    "i framed my first pay slip. it was small enough"
+   ],
+   "hate": [
+    "my pay slip had a comma in it. it was in the date",
+    "they pay us in credits and exposure. mostly to radiation",
+    "payroll says friday. payroll always says friday"
+   ]
+  },
+  {
+   "id": "teeth",
+   "name": "teeth",
+   "re": "teeth|dentist|toothbrush",
+   "like": [
+    "brush twice a day and nobody can touch you",
+    "i have all my teeth. ask me how many people here can say that",
+    "a new toothbrush is a new start"
+   ],
+   "hate": [
+    "the station dentist is a cargo technician with a free afternoon",
+    "i lost a tooth in the bread. the bread was fine",
+    "teeth are just bones showing off"
+   ]
+  }
+ ],
+ "agree": [
+  "thats what i keep saying",
+  "exactly. EXACTLY",
+  "finally somebody with sense",
+  "see, {first} gets it",
+  "we should start a club"
+ ],
+ "differ": [
+  "you are wrong but i like the confidence",
+  "agree to disagree {first}",
+  "and people let you vote",
+  "thats the worst opinion i have heard since lunch",
+  "we cant be friends now"
+ ],
+ "again": [
+  "still wrong about {what}, {first}?",
+  "{first}. i thought about what you said about {what}. no",
+  "here comes the {what} expert"
+ ],
+ "same": [
+  "{first}! tell this lot about {what}",
+  "there is my {what} ally",
+  "{first} and i understand {what}. nobody else does"
+ ]
+}

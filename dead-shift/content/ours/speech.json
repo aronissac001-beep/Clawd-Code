@@ -1484,6 +1484,106 @@
   "plea.yes": [
    "fine. {who} can go, this once",
    "letting {who} out early. dont make me regret it"
+  ],
+  "shelter": [
+   "i am going to {where}. come with me, bring a chair for the door",
+   "{where}, everybody who isnt armed",
+   "not staying out here. {where}, now",
+   "{where}. safety in numbers. any numbers"
+  ],
+  "afraid.tell": [
+   "honestly? {fear}. dont spread it",
+   "{fear}. since i was small",
+   "dont laugh. {fear}"
+  ],
+  "afraid.hide": [
+   "me? nothing",
+   "that is a strange thing to ask a person",
+   "ask me when i know you better"
+  ],
+  "dream": [
+   "{want}. thats all. thats the whole dream",
+   "if you must know, {want}",
+   "some days just {want}"
+  ],
+  "mine": [
+   "guess what. {got}",
+   "so. {got}",
+   "{got}"
+  ],
+  "pals": [
+   "{who}, if i had to pick",
+   "me and {who} go back a bit",
+   "{who}. dont tell them i said so"
+  ],
+  "pals.none": [
+   "on this station? give me time",
+   "friends is a strong word"
+  ],
+  "foes": [
+   "{who} and i dont talk about it",
+   "lets say i wouldnt share a lift with {who}"
+  ],
+  "foes.none": [
+   "nobody yet. its early",
+   "i get on with everybody who stays over there"
+  ],
+  "knows.healed": [
+   "you patched me up. i dont forget that",
+   "{first}. still in one piece, thanks to you"
+  ],
+  "knows.gift": [
+   "{first}! i still have to pay you back for that {what}",
+   "the {what} person! hey {first}"
+  ],
+  "knows.hit": [
+   "you and me are not square {first}",
+   "i know what you did {first}. stay over there"
+  ],
+  "knows.insult": [
+   "i havent forgotten what you called me {first}",
+   "oh, its {first}. thought of any new names for me?"
+  ],
+  "knows.talk": [
+   "{first}, yes. you had opinions about {what}",
+   "of course. {what}, wasnt it"
+  ],
+  "knows.no": [
+   "should i?",
+   "your face rings a bell. not a loud one",
+   "we have met? ok. we have met"
+  ],
+  "theory": [
+   "first {a}. then {b}. and nobody finds that odd",
+   "{a}, and then {b}. draw a line between them. what shape is it",
+   "ask yourself why {a} the same shift that {b}",
+   "{b}. right after {a}. i have a board. with string"
+  ],
+  "bet": [
+   "ten credits says {what} before the hour is up, {first}",
+   "{first}. small wager? i say {what} within ten minutes"
+  ],
+  "bet.won": [
+   "{first}! what did i say! ten credits!",
+   "i called it {first}. ten credits, no hurry. some hurry"
+  ],
+  "bet.lost": [
+   "fine {first}. you win that one. double or nothing",
+   "ok {first}, no {what}. i was robbed"
+  ],
+  "rally": [
+   "meet in {where}. bring something heavy",
+   "{where}, everybody who can lift a crowbar. we go in together",
+   "nobody goes in alone. {where} first"
+  ],
+  "rally.go": [
+   "now. all of us",
+   "together. NOW",
+   "go go go"
+  ],
+  "ai.letin": [
+   "The doors of {where} are open to everyone. Please do not take anything.",
+   "I am holding the doors of {where}. Go now, and go together."
   ]
  },
  "styles": {

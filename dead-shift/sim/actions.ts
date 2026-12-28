@@ -1,5 +1,6 @@
 // What a person can do. Players and bots both come through here, and every rule
 // (reach, line of sight, hands, access) is checked here and nowhere else.
+import { characterOf } from './mind/nature.ts';
 import { SENSOR, sensorLocked, sensorOf } from './sensors.ts';
 import { settle } from './implants.ts';
 import { urge } from './growth.ts';
@@ -289,6 +290,7 @@ function treat(w: World, a: Ent, t: Ent, it: Ent): boolean | null {
     if (!take(w, a, it, 1)) return;
     heal(w, t, h.damage); const worse = Object.fromEntries(Object.entries(h.damage).filter(([, v]) => v > 0)); if (Object.keys(worse).length) hurtBody(w, t, worse, { armour: false, quiet: true });
     l.bleed = Math.max(0, l.bleed + h.bleed); l.blood = Math.min(600, l.blood + h.blood); w.sound('bandage', t.x, t.y, 0.5, 6); w.log(a.id, `treated ${t.body!.name} with a ${it.def.name}`);
+    if (t !== a && !(w.get(it.id) && helps())) w.tell(t.id, `${w.nameOf(a)} patched you up.`);
     if (w.get(it.id) && helps()) go(); // keep going while there is something to do, as in SS14
   }, t.id, 'bandage');
   return go();
@@ -638,6 +640,7 @@ export function describe(w: World, a: Ent, t: Ent): string {
     const lines = [`This is ${w.nameOf(t)}${t === a ? ', you' : ''}.`];
     const id = w.wornId(t);
     if (id?.idJob) lines.push(`Their ID says ${id.idName}, ${JOB[id.idJob]?.name ?? id.idJob}.`); else lines.push('They are not wearing an ID.');
+    if (w.nameOf(t) !== 'Unknown') lines.push(characterOf(w.nameOf(t)).look);
     const see = ['outer', 'jumpsuit', 'head', 'mask', 'eyes', 'gloves', 'shoes', 'back', 'belt', 'neck'].map((s) => w.get(t.body!.slots[s])?.def.name).filter(Boolean);
     if (see.length) lines.push(`Wearing: ${see.join(', ')}.`);
     const hold = t.body.hands.map((h) => w.get(h)?.def.name).filter(Boolean);

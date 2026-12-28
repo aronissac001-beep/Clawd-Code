@@ -1,0 +1,506 @@
+{
+ "wants": {
+  "a transfer home": {
+   "at": [
+    "arrivals",
+    "evac"
+   ],
+   "emote": [
+    "presses a hand against the window.",
+    "reads the departures board, all of it."
+   ],
+   "say": [
+    "one of these days i am on that board"
+   ],
+   "got": [
+    "sat by the departures board for a bit. it helps"
+   ],
+   "every": 420
+  },
+  "a promotion": {
+   "at": [
+    "bridge",
+    "hallN"
+   ],
+   "emote": [
+    "straightens their collar and practises a handshake."
+   ],
+   "say": [
+    "do i look like management to you"
+   ],
+   "got": [
+    "i am basically management already, if you squint"
+   ],
+   "every": 500,
+   "weight": {
+    "duty": 1.12
+   }
+  },
+  "a decent meal": {
+   "got": [
+    "had a proper meal. an actual one. on a plate",
+    "i ate something hot and i am a new person"
+   ],
+   "every": 500,
+   "use": "eat"
+  },
+  "to be left alone": {
+   "at": [
+    "library",
+    "chapel",
+    "maintC"
+   ],
+   "emote": [
+    "closes their eyes and listens to nothing."
+   ],
+   "got": [
+    "had ten minutes of nobody. perfect. until now"
+   ],
+   "every": 420,
+   "weight": {
+    "social": 0.6
+   }
+  },
+  "somebody to talk to": {
+   "at": [
+    "bar",
+    "dorms",
+    "library"
+   ],
+   "emote": [
+    "pulls out the chair next to theirs, just in case."
+   ],
+   "say": [
+    "is anybody sitting here"
+   ],
+   "got": [
+    "had a real conversation today. with a person"
+   ],
+   "every": 300,
+   "weight": {
+    "social": 1.35,
+    "friend": 1.4
+   }
+  },
+  "a bigger bunk": {
+   "at": [
+    "dorms"
+   ],
+   "emote": [
+    "paces out the length of a bunk, heel to toe.",
+    "lies down, sits up, writes down a number."
+   ],
+   "say": [
+    "six and a half feet. six and a half"
+   ],
+   "got": [
+    "if i take the shelf out i can get my knees in. progress"
+   ],
+   "every": 420
+  },
+  "their pay on time": {
+   "at": [
+    "hallN",
+    "hopOffice"
+   ],
+   "emote": [
+    "stares at the counter where the pay is meant to be."
+   ],
+   "say": [
+    "friday, they said"
+   ],
+   "got": [
+    "they looked it up. it is in the system. what system"
+   ],
+   "every": 420
+  },
+  "to be taken seriously": {
+   "at": [
+    "bridge",
+    "medLobby",
+    "secLobby"
+   ],
+   "emote": [
+    "clears their throat and waits."
+   ],
+   "say": [
+    "i would like it noted that i was right"
+   ],
+   "got": [
+    "somebody wrote down what i said today. on paper"
+   ],
+   "every": 420,
+   "weight": {
+    "duty": 1.1
+   }
+  },
+  "a quiet shift": {
+   "at": [
+    "chapel",
+    "library"
+   ],
+   "emote": [
+    "lets out a very long breath."
+   ],
+   "say": [
+    "shh. listen. nothing. lovely"
+   ],
+   "got": [
+    "found five quiet minutes. used them all"
+   ],
+   "every": 420
+  },
+  "a good story to tell": {
+   "at": [
+    "bar",
+    "hallS"
+   ],
+   "emote": [
+    "scribbles something on the back of their hand."
+   ],
+   "say": [
+    "oh this is going in the story"
+   ],
+   "got": [
+    "wait until i tell them about today"
+   ],
+   "every": 300,
+   "weight": {
+    "look": 1.35
+   }
+  },
+  "their old job back": {
+   "at": [
+    "lockers",
+    "cargoLobby",
+    "engLobby"
+   ],
+   "emote": [
+    "watches somebody else do it, and winces."
+   ],
+   "say": [
+    "thats not how we did it"
+   ],
+   "got": [
+    "they let me hold the tool. for a second i was back"
+   ],
+   "every": 420
+  },
+  "to prove somebody wrong": {
+   "at": [
+    "bar",
+    "hallN"
+   ],
+   "emote": [
+    "rehearses an argument under their breath.",
+    "wins an argument with nobody."
+   ],
+   "say": [
+    "and THEN i will say, who is laughing now"
+   ],
+   "got": [
+    "i was right. it is on record. i put it on record"
+   ],
+   "every": 360,
+   "weight": {
+    "duty": 1.08
+   }
+  },
+  "enough money to quit": {
+   "at": [
+    "cargoLobby",
+    "bar"
+   ],
+   "emote": [
+    "counts a very small number of coins."
+   ],
+   "say": [
+    "eleven more years, if i dont eat"
+   ],
+   "got": [
+    "found three credits down a chair. three"
+   ],
+   "every": 420
+  },
+  "to finish one book": {
+   "at": [
+    "library"
+   ],
+   "emote": [
+    "turns a page, frowns, and turns it back.",
+    "reads, lips moving."
+   ],
+   "say": [
+    "page forty. i am always on page forty"
+   ],
+   "got": [
+    "i got to page forty one"
+   ],
+   "every": 300
+  },
+  "a reason to stay": {
+   "at": [
+    "chapel",
+    "bar",
+    "dorms"
+   ],
+   "emote": [
+    "looks round the room as if checking who is in it."
+   ],
+   "say": [
+    "some days its not the worst"
+   ],
+   "got": [
+    "somebody saved me a seat. so. maybe another month"
+   ],
+   "every": 420
+  },
+  "a decent cup of coffee": {
+   "got": [
+    "finally. a decent cup. do not talk to me for a minute",
+    "that was real coffee. i nearly wept"
+   ],
+   "every": 420,
+   "use": "coffee"
+  }
+ },
+ "fears": {
+  "fire": {
+   "near": "fire",
+   "emote": [
+    "backs up until there is a wall behind them.",
+    "looks for the extinguisher, twice."
+   ],
+   "say": [
+    "i dont do heat",
+    "tell me when its out"
+   ]
+  },
+  "the void": {
+   "near": "breach",
+   "emote": [
+    "grips the rail and will not look."
+   ],
+   "say": [
+    "thats outside. thats all outside",
+    "i can feel it pulling"
+   ]
+  },
+  "the dark": {
+   "near": "dark",
+   "emote": [
+    "feels along the wall for the switch.",
+    "starts humming, slightly too loud."
+   ],
+   "say": [
+    "who has a light. anybody",
+    "i am not scared, i just want to see"
+   ]
+  },
+  "blood": {
+   "near": "blood",
+   "emote": [
+    "goes the colour of paper.",
+    "looks firmly at the ceiling."
+   ],
+   "say": [
+    "is that. oh. oh no",
+    "i need to sit down"
+   ]
+  },
+  "small rooms": {
+   "near": "small",
+   "emote": [
+    "tugs at their collar.",
+    "counts the steps to the way out."
+   ],
+   "say": [
+    "is it me or are these walls closer"
+   ]
+  },
+  "crowds": {
+   "near": "crowd",
+   "emote": [
+    "presses back against the wall to let people by."
+   ],
+   "say": [
+    "too many elbows in here"
+   ]
+  },
+  "being blamed": {
+   "near": "law",
+   "emote": [
+    "stands up very straight and looks innocent, which does not help."
+   ],
+   "say": [
+    "whatever it was i was somewhere else"
+   ]
+  },
+  "being alone": {
+   "near": "alone",
+   "emote": [
+    "says hello to the empty room, to check.",
+    "leaves the door open on purpose."
+   ],
+   "say": [
+    "hello? no? ok"
+   ]
+  },
+  "needles": {
+   "near": "doctor",
+   "emote": [
+    "rolls their sleeves down, slowly."
+   ],
+   "say": [
+    "im fine. put that away"
+   ]
+  },
+  "the engine": {
+   "near": "engine",
+   "emote": [
+    "keeps one hand on the way out."
+   ],
+   "say": [
+    "it is humming at me"
+   ]
+  },
+  "losing this job": {
+   "near": "boss",
+   "emote": [
+    "picks something up and looks busy with it.",
+    "starts wiping a surface that is already clean."
+   ],
+   "say": [
+    "just checking everything is, you know. checked"
+   ]
+  },
+  "loud noises": {
+   "near": "noise",
+   "emote": [
+    "flinches, and pretends it was a stretch."
+   ],
+   "say": [
+    "what was that. what WAS that"
+   ]
+  }
+ },
+ "reactions": [
+  {
+   "re": "^waves?\\b(?! back)|raises a hand",
+   "emote": [
+    "waves back.",
+    "waves back, a beat too late."
+   ]
+  },
+  {
+   "re": "^dances?\\b|starts dancing",
+   "emote": [
+    "joins in, badly.",
+    "nods along to a beat that is not there."
+   ],
+   "if": [
+    "humour",
+    50
+   ],
+   "no": [
+    "watches the dancing with no expression at all."
+   ]
+  },
+  {
+   "re": "^salutes?\\b(?! back)",
+   "emote": [
+    "salutes back."
+   ]
+  },
+  {
+   "re": "^bows?\\b(?!, )",
+   "emote": [
+    "bows, slightly too low."
+   ]
+  },
+  {
+   "re": "^yawns?\\b(?! too)",
+   "emote": [
+    "yawns too.",
+    "fights a yawn and loses."
+   ]
+  },
+  {
+   "re": "^(laughs|giggles|chuckles)\\b(?! too)",
+   "emote": [
+    "laughs too, without knowing why."
+   ],
+   "if": [
+    "humour",
+    45
+   ],
+   "no": [
+    "does not see what is funny."
+   ]
+  },
+  {
+   "re": "\\b(hums?|whistles)\\b(?! along)",
+   "emote": [
+    "hums along, half a note off."
+   ],
+   "if": [
+    "temper",
+    62,
+    -1
+   ],
+   "nosay": [
+    "could you not",
+    "please pick a different song",
+    "every day with the humming"
+   ]
+  },
+  {
+   "re": "cracks their knuckles|clicks a pen|bounces on their heels",
+   "emote": [],
+   "if": [
+    "temper",
+    58,
+    -1
+   ],
+   "nosay": [
+    "must you",
+    "you are doing it again",
+    "sit still for one minute"
+   ]
+  },
+  {
+   "re": "^(cries|sobs|weeps)\\b",
+   "emote": [
+    "pats them on the shoulder.",
+    "offers a slightly used tissue."
+   ],
+   "if": [
+    "sociability",
+    35
+   ],
+   "no": [
+    "studies the floor very hard."
+   ]
+  },
+  {
+   "re": "violently sick",
+   "emote": [
+    "takes one large step back.",
+    "breathes through their mouth."
+   ]
+  },
+  {
+   "re": "^(hugs|high fives|fist bumps)\\b",
+   "emote": [
+    "looks pleased, and tries to hide it."
+   ],
+   "if": [
+    "sociability",
+    40
+   ],
+   "no": [
+    "goes completely stiff."
+   ]
+  }
+ ]
+}

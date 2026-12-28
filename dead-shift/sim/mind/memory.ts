@@ -9,7 +9,7 @@ export interface Opinion { name: string; job: string; trust: number; like: numbe
 export interface Known extends SeenThing { t: number }
 
 /** Minutes until a memory of each kind is half as sure. Things that matter stick. */
-const HALF: Record<string, number> = { person: 4, dead: 60, undead: 12, attack: 25, accuse: 20, theft: 25, breach: 12, noair: 10, broken: 20, fire: 5, dark: 8, hurt: 3, job: 90, claim: 3, order: 6, want: 4, machine: 12, mess: 8, chat: 5, noise: 2, event: 8, contraband: 14, bloody: 5, trespass: 3, near: 16, wanted: 60, shuttle: 999, orders: 999, alibi: 12, threat: 15, gift: 20 };
+const HALF: Record<string, number> = { person: 4, dead: 60, undead: 12, attack: 25, accuse: 20, theft: 25, breach: 12, noair: 10, broken: 20, fire: 5, dark: 8, hurt: 3, job: 90, claim: 3, order: 6, want: 4, machine: 12, mess: 8, chat: 5, noise: 2, event: 8, contraband: 14, bloody: 5, trespass: 3, near: 16, wanted: 60, shuttle: 999, orders: 999, alibi: 12, threat: 15, gift: 20, deed: 120, view: 90, bet: 120, mine: 60 };
 const clamp = (v: number) => Math.max(0, Math.min(100, v));
 
 export class Memory {

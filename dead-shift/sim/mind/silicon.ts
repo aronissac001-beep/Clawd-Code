@@ -70,6 +70,7 @@ export function overhead(m: Mind, add: Offer) {
   const code = m.mem.of('event', 1).find((f) => f.what === 'greytide'), stuck = `unjam:${Math.floor(code?.t ?? 0)}`; if (code && law(m, 'open') === undefined && m.can(stuck)) add({ id: 'unjam', name: 'Let go of the jammed doors', score: 82, why: 'something in the door code is holding them open', cites: [code], kind: 'duty', run: (m) => part(m, 'Go from door to door', unjam(m, stuck)), cool: 20 });
   const ship = m.mem.has('shuttle', '', '', 1)?.s, heads = m.crew.filter((q) => /^(Captain|HeadOfPersonnel|HeadOfSecurity)$/.test(q.j.replace(/ /g, ''))), gone = m.mem.of('dead', 15).length; // nobody left to send for it
   if (ship !== 'called' && ship !== 'docked' && ship !== 'left' && m.now > 900 && law(m, 'refuse') === undefined && m.can('sendfor') && (gone >= 3 && heads.every((q) => m.mem.has('dead', q.n)) || m.now > 5100)) add({ id: 'sendfor', name: 'Send for the shuttle', score: 83, why: gone >= 3 ? 'there is nobody left to do it' : 'it has been a long shift', cites: [m.mem.of('dead', 15)[0] ?? c[0]], kind: 'duty', run: (m) => part(m, 'Send for it', summon(m, gone >= 3)), cool: 120 });
+  const rift = m.mem.has('event', '', 'rift', 0); if (rift?.area && m.now - rift.t < 60 && law(m, 'refuse') === undefined && law(m, 'harm') === undefined && doorsOf(m, rift.area).some((k) => m.plan.readers.get(k)?.length)) add({ id: 'letin', name: `Hold the doors of ${m.where(rift.area)} open`, score: 92, why: 'they cannot fight what they cannot reach', cites: [rift], kind: 'duty', run: (m) => part(m, 'Hold the doors', letIn(m, rift)), cool: 200 });
   add({ id: 'patrol', name: 'Go round the cameras', score: 40, why: 'somebody ought to be watching', cites: c, kind: 'duty', run: (m) => part(m, 'Watch', patrol(m)), cool: 1 }); void after; void visit;
 }
 function* peek(m: Mind, f: Fact): Task { const [x, y] = f.x ? [f.x, f.y] : m.plan.middle(f.area); look(m, x, y); yield 8; for (let i = 0; i < 5; i++) { m.look(); yield 14; } if (f.src !== 'saw' && /fire|breach/.test(f.k) && !m.mem.of(f.k, 1).some((q) => q.area === f.area && q.src === 'saw')) { if (m.lit && f.k === 'fire') m.mem.drop(f); } return true; }
@@ -79,6 +80,13 @@ function* unjam(m: Mind, once: string): Task {
   for (const a of m.plan.map.areas) { const l = doorsOf(m, a.id); if (!l.length || !m.plan.tiles.has(a.id)) continue; look(m, ...m.plan.middle(a.id)); yield 10;
     for (const k of l) { const id = doorId(m, k); if (id && !m.body.examine(id)) { look(m, (k % W) + 0.5, Math.floor(k / W) + 0.5); yield 6; } if (!id || !/holding it open/.test(m.body.examine(id))) continue; if (!n) m.tell(['ai.unjam'], {}, { ch: m.radio('Common') }); if (m.body.act({ t: 'verb', id, v: 'ai:bolt' })) n++; yield 6; } }
   m.rest(once, 4000); return true;
+}
+/** Opens a department to everybody and bolts the doors back, until the tear in it is dealt with or it is too late. */
+function* letIn(m: Mind, f: Fact): Task {
+  while (m.now - f.t < 32) yield 10; const W = m.plan.w, held: number[] = []; m.tell(['ai.letin'], { where: m.where(f.area) }, { ch: m.radio('Common') });
+  const see = function* (k: number): Task<number> { look(m, (k % W) + 0.5, Math.floor(k / W) + 0.5); yield 5; return doorId(m, k); };
+  for (const k of doorsOf(m, f.area).filter((q) => m.plan.readers.get(q)?.length).slice(0, 6)) { const id = yield* see(k); if (!id) continue; const text = m.body.examine(id); if (/bolts are down/.test(text)) continue; if (/It is closed/.test(text)) m.body.act({ t: 'verb', id, v: 'ai:open' }); yield 26; if (!/It is closed/.test(m.body.examine(id)) && m.body.act({ t: 'verb', id, v: 'ai:bolt' })) held.push(k); }
+  while (m.now - f.t < 150) yield 40; for (const k of held) { const id = yield* see(k); if (id && /holding it open/.test(m.body.examine(id))) m.body.act({ t: 'verb', id, v: 'ai:bolt' }); yield 4; } return held.length > 0;
 }
 function* patrol(m: Mind): Task {
   const rooms = m.plan.map.areas.filter((a) => !a.maint && !/Shuttle|^pod|yard/i.test(a.id) && m.plan.tiles.has(a.id)), last = m.cool, next = rooms.map((a) => ({ a, n: (last.get(`seen:${a.id}`) ?? -m.r.range(0, 200)) - (/^(hall|bar|engine|med|sec|smes)/.test(a.id) ? 60 : 0) })).sort((p, q) => p.n - q.n)[0]?.a; if (!next) return false;
