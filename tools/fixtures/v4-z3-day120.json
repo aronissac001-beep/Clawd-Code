@@ -229,10 +229,10 @@
  },
  "ms": 768828,
  "rebaselined": {
-  "commit": "2874d70",
+  "commit": "7138969",
   "dirty": false,
-  "date": "2026-12-27",
-  "note": "v0.12.0: frostbite leaves a limb its last point, and a limb it had taken heals with rest",
+  "date": "2026-12-28",
+  "note": "v0.12.1: 15 meadow tiles lose the built roof left over from a house that is gone (nothing within reach held it); with that one rule off the replay matches the old record",
   "hour": {
    "tick": 1732200,
    "hash": "1b22831e33a64f2c",
@@ -371,7 +371,7 @@
   },
   "day2": {
    "tick": 1760400,
-   "hash": "5a5ce2678bf0d039"
+   "hash": "01ee9a78e8323b1a"
   },
   "checks": {
    "reloadAtHourSameDayHash": true,

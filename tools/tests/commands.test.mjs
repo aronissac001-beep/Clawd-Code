@@ -126,6 +126,7 @@ const VALID = {
   econ: { op: 'export', k: 'wood', keep: 10 }, // v0.9 ECO
   flu2: { op: 'drain', rect: { x0: 1, y0: 1, x1: 4, y1: 4 } }, // v0.9 FLU
   rebuildSet: { on: true }, // v0.9.8
+  roof: { on: false, rect: R }, // v0.12.1
   heat2Mode: { bId: 3, mode: 'cold' }, // v0.9 HEAT
   setSensor: { bId: 3, at: 5, dir: 'above', act: 'ring' }, // v0.10.1 MEC
   pipe: { op: 'lay', path: [5, 6], mat: 'copper' }, // v0.10.2 PIPE
