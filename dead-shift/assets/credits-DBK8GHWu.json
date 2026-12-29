@@ -854,6 +854,17 @@
  },
  {
   "licence": "CC-BY-SA-3.0",
+  "by": "Sprites Created by Smugman",
+  "files": [
+   "Objects/Tools/Lighters/cybersun.rsi",
+   "Objects/Tools/Lighters/donkco.rsi",
+   "Objects/Tools/Lighters/interdyne.rsi",
+   "Objects/Tools/Lighters/nanotrasen.rsi",
+   "Objects/Tools/Lighters/waffleco.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
   "by": "Made by TheShuEd (github) for ss14",
   "files": [
    "Objects/Fun/Darts/dart_red.rsi",
@@ -1581,14 +1592,6 @@
  },
  {
   "licence": "CC-BY-SA-3.0",
-  "by": "Sprites Created by Smugman",
-  "files": [
-   "Objects/Tools/Lighters/donkco.rsi",
-   "Objects/Tools/Lighters/nanotrasen.rsi"
-  ]
- },
- {
-  "licence": "CC-BY-SA-3.0",
   "by": "Github #DrMelon. Inhands by Tiniest Shark (Github)",
   "files": [
    "Objects/Consumable/Drinks/beer_can.rsi",
@@ -1657,6 +1660,30 @@
   "files": [
    "Objects/Storage/Happyhonk/clown.rsi",
    "Objects/Storage/Happyhonk/nukie.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
+  "by": "Taken from https://github.com/tgstation/tgstation at commit 57cd1d59ca019dd0e7811ac451f0.295f818e573da",
+  "files": [
+   "Structures/Piping/Atmospherics/gasfilter.rsi",
+   "Structures/Piping/Atmospherics/gasmixer.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
+  "by": "Taken from https://github.com/tgstation/tgstation at commit 57cd1d59ca019dd0e7811ac451f295f818e573da",
+  "files": [
+   "Structures/Piping/Atmospherics/gascanisterport.rsi",
+   "Structures/Piping/Atmospherics/scrubber.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
+  "by": "Taken from tgstation at commit https://github.com/tgstation/tgstation/commit/bfc9c6ba8126ee8c41564d68c4bfb9ce37faa8f8 and modified by Swept, modified again my Smugman",
+  "files": [
+   "Objects/Tools/Lighters/gorlex.rsi",
+   "Objects/Tools/Lighters/gorlexmatch.rsi"
   ]
  },
  {
@@ -5705,9 +5732,9 @@
  },
  {
   "licence": "CC-BY-SA-3.0",
-  "by": "Base sprites taken from tgstation, splitted to display on two layers (machinebody/panel) by Menshin, for SS14, edited by chromiumboy",
+  "by": "Taken from https://github.com/tgstation/tgstation at commit 57cd1d59ca019dd0e7811ac451f295f818e573da. Signal valve is a digital valve modified by deltanedas. Manual valve modified by Deerstop at https://github.com/space-wizards/space-station-14/pull/34378. pvalve taken from https://github.com/tgstation/tgstation/commit/584068b59e271c0108557902e8516c70d6ae56f2 and modified by ArtisticRoomba (GitHub), pumpPassiveGate pumpPressure pumpPressureOn pumpPressureRegulator pumpPressureRegulatorOn pumpVolume pumpVolumeBlocked and pumpVolumeOn all modified slightly by war__prophet (GitHub)",
   "files": [
-   "Structures/Piping/Atmospherics/thermomachine.rsi"
+   "Structures/Piping/Atmospherics/pump.rsi"
   ]
  },
  {
@@ -5719,9 +5746,9 @@
  },
  {
   "licence": "CC-BY-SA-3.0",
-  "by": "Taken from https://github.com/tgstation/tgstation at commit 57cd1d59ca019dd0e7811ac451f295f818e573da",
+  "by": "Base sprites taken from tgstation, splitted to display on two layers (machinebody/panel) by Menshin, for SS14, edited by chromiumboy",
   "files": [
-   "Structures/Piping/Atmospherics/scrubber.rsi"
+   "Structures/Piping/Atmospherics/thermomachine.rsi"
   ]
  },
  {
@@ -5869,6 +5896,13 @@
   "by": "https://github.com/vgstation-coders/vgstation13 at 8d9c91e19cb52713c7f7f1804c2b6f7203f8d331, inhands and neck by TiniestShark (Github)",
   "files": [
    "Objects/Fun/Instruments/harmonica.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
+  "by": "Taken from https://github.com/austation/austation/commit/e2a4fefd01e702f48d3d4cc8d6a2686d54d104fa and edited by TheShuEd. Recolored by alexalexmax",
+  "files": [
+   "Objects/Tools/hijack_beacon.rsi"
   ]
  },
  {
@@ -6789,6 +6823,13 @@
   ]
  },
  {
+  "licence": "CC-BY-SA-4.0",
+  "by": "Kevin Zheng 2022",
+  "files": [
+   "Structures/Piping/Atmospherics/pneumaticvalve.rsi"
+  ]
+ },
+ {
   "licence": "CC-BY-SA-3.0",
   "by": "Taken from https://github.com/tgstation/tgstation at at https://github.com/tgstation/tgstation/commit/40d89d11ea4a5cb81d61dc1018b46f4e7d32c62a. inhands by mubururu_",
   "files": [
@@ -7192,6 +7233,20 @@
   "by": "Taken from https://github.com/tgstation/tgstation/blob/fed8ed6d62de3003260303d021f6138bb90a60ce/icons/obj/assemblies/assemblies.dmi",
   "files": [
    "Structures/Machines/bomb.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
+  "by": "Sprites Created by JustAnOrange",
+  "files": [
+   "Objects/Tools/Lighters/syndielighter.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
+  "by": "Taken from /tg/station at commit 9065b811726ae52be5d1889f436c01a24efbf47a, edited by github user @Flareguy for Space Station 14, modified by Vermidia, inhands by BoskiYourk (GitHub)",
+  "files": [
+   "Structures/Machines/microwave_syndie.rsi"
   ]
  },
  {
