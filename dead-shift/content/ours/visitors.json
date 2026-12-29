@@ -1,7 +1,18 @@
 {
  "comment": "People who are neither crew nor the Undersigned's: what they are told, what they can buy and what they can do. Costs, cooldowns, ranges and amounts are SS14's (thief.yml, wizard spellbook, ninja.yml, changeling catalogue); names and words are ours. at: self needs no target, spot a place, body somebody, touch something within reach.",
  "kinds": {
-  "helper": {"call": "You were asked for", "you": "You are a reinforcement.", "tag": "Reinforcement", "title": "Reinforcement", "ghost": "Somebody sent by the Undersigned is short of a pair of hands. Be the pair.", "coin": ["", ""], "text": "One of the Undersigned aboard called for help, and you are it. You share their orders: what either of you gets done counts for both."},
+  "helper": {
+   "call": "You were asked for",
+   "you": "You are a reinforcement.",
+   "tag": "Reinforcement",
+   "title": "Reinforcement",
+   "ghost": "Somebody sent by the Undersigned is short of a pair of hands. Be the pair.",
+   "coin": [
+    "",
+    ""
+   ],
+   "text": "One of the Undersigned aboard called for help, and you are it. You share their orders: what either of you gets done counts for both."
+  },
   "thief": {
    "call": "You have light fingers",
    "you": "You are a thief.",
@@ -189,7 +200,18 @@
   ]
  },
  "jobs": {
-  "Helper": {"name": "Reinforcement", "equipment": {"jumpsuit": "ClothingUniformJumpsuitOperative", "back": "ClothingBackpackDuffel", "shoes": "ClothingShoesBootsSyndieFilled", "gloves": "ClothingHandsGlovesColorBlack", "ears": "ClothingHeadsetSyndicateCovert", "id": "SyndiCovertPDA", "pocket1": "WeaponPistolViper"}},
+  "Helper": {
+   "name": "Reinforcement",
+   "equipment": {
+    "jumpsuit": "ClothingUniformJumpsuitOperative",
+    "back": "ClothingBackpackDuffel",
+    "shoes": "ClothingShoesBootsSyndieFilled",
+    "gloves": "ClothingHandsGlovesColorBlack",
+    "ears": "ClothingHeadsetSyndicateCovert",
+    "id": "SyndiCovertPDA",
+    "pocket1": "WeaponPistolViper"
+   }
+  },
   "Wizard": {
    "name": "Wizard",
    "equipment": {
@@ -760,16 +782,278 @@
    "cat": "The end",
    "stock": 1,
    "gift": "lastpage"
+  },
+  {
+   "id": "rodform",
+   "for": "wizard",
+   "name": "Rod form",
+   "desc": "For one second you are an immovable rod, going wherever you point. Walls and people are not an obstacle. Needs the robe and hat.",
+   "cost": 3,
+   "cat": "Offence",
+   "gift": "rodform",
+   "stock": 1
+  },
+  {
+   "id": "cluwne",
+   "for": "wizard",
+   "name": "Cluwne's curse",
+   "desc": "Touch somebody, and they are a cluwne until they die. Needs the robe and hat.",
+   "cost": 3,
+   "cat": "Offence",
+   "gift": "cluwne",
+   "stock": 1
+  },
+  {
+   "id": "spiderform",
+   "for": "wizard",
+   "name": "Spider form",
+   "desc": "Be a venomous spider the size of a dog, and yourself again when you like or when you are beaten out of it.",
+   "cost": 2,
+   "cat": "Movement",
+   "gift": "spiderform",
+   "stock": 1
+  },
+  {
+   "id": "mindswap",
+   "for": "wizard",
+   "name": "Mind swap",
+   "desc": "You wake up in their body and they in yours. Both of you are on the floor for ten seconds.",
+   "cost": 2,
+   "cat": "Utility",
+   "gift": "mindswap",
+   "stock": 1
+  },
+  {
+   "id": "guardian",
+   "for": "wizard",
+   "name": "Guardian deck",
+   "desc": "Draw a card, and something lives in you that steps out to fight.",
+   "cost": 2,
+   "cat": "Weapons",
+   "items": [
+    "GuardianDeck"
+   ],
+   "stock": 1
+  },
+  {
+   "id": "wandDoor",
+   "for": "wizard",
+   "name": "Wand of entrance",
+   "desc": "Ten charges. A wall it hits becomes a wooden door.",
+   "cost": 3,
+   "cat": "Weapons",
+   "items": [
+    "WeaponWandPolymorphDoor"
+   ],
+   "stock": 1
+  },
+  {
+   "id": "wandCarp",
+   "for": "wizard",
+   "name": "Wand of carp",
+   "desc": "Five charges. Whoever it hits is a carp until somebody kills the carp.",
+   "cost": 3,
+   "cat": "Weapons",
+   "items": [
+    "WeaponWandPolymorphCarp"
+   ],
+   "stock": 1
+  },
+  {
+   "id": "wandLocker",
+   "for": "wizard",
+   "name": "Wand of the locker",
+   "desc": "Five charges. Whoever it hits is inside a locker, and the locker is welded.",
+   "cost": 3,
+   "cat": "Weapons",
+   "items": [
+    "WeaponWandLocker"
+   ],
+   "stock": 1
+  },
+  {
+   "id": "animation",
+   "for": "wizard",
+   "name": "Staff of animation",
+   "desc": "Five charges that come back. Furniture, lockers and tools get up and fight for you.",
+   "cost": 3,
+   "cat": "Weapons",
+   "items": [
+    "AnimationStaff"
+   ],
+   "stock": 1
+  },
+  {
+   "id": "ghosts",
+   "for": "wizard",
+   "name": "Summon ghosts",
+   "desc": "Everybody can hear the dead who linger near them. Again to stop it.",
+   "cost": 0,
+   "cat": "Events",
+   "gift": "ghosts",
+   "stock": 1
+  },
+  {
+   "id": "guns",
+   "for": "wizard",
+   "name": "Summon guns",
+   "desc": "A gun in front of everybody aboard. What they do with it is up to them.",
+   "cost": 2,
+   "cat": "Events",
+   "gift": "guns",
+   "stock": 1
+  },
+  {
+   "id": "magics",
+   "for": "wizard",
+   "name": "Summon magic",
+   "desc": "A wand or a staff in front of everybody aboard. Nothing could go wrong.",
+   "cost": 2,
+   "cat": "Events",
+   "gift": "magics",
+   "stock": 1
+  },
+  {
+   "id": "horror",
+   "for": "ling",
+   "name": "Horror form",
+   "desc": "Stop pretending. Huge, clawed and very hard to kill, for as long as your DNA lasts. Needs three devoured.",
+   "cost": 20,
+   "cat": "Combat",
+   "gift": "horror",
+   "stock": 1
+  },
+  {
+   "id": "bladesting",
+   "for": "ling",
+   "name": "Armblade sting",
+   "desc": "Half a minute later their arm is a blade too, and everybody is looking at them.",
+   "cost": 10,
+   "cat": "Stings",
+   "gift": "bladesting",
+   "stock": 1
+  },
+  {
+   "id": "flesh",
+   "for": "ling",
+   "name": "Flesh clothing",
+   "desc": "Whoever you turn into comes with what they were wearing, wherever you wear nothing.",
+   "cost": 10,
+   "cat": "Stealth",
+   "gift": "flesh",
+   "stock": 1
+  },
+  {
+   "id": "mimic",
+   "for": "ling",
+   "name": "Voice mimicry",
+   "desc": "Go by any name you type.",
+   "cost": 10,
+   "cat": "Stealth",
+   "gift": "mimic",
+   "stock": 1
+  },
+  {
+   "id": "fakeshield",
+   "for": "ling",
+   "name": "Fake mindshield",
+   "desc": "To anybody with the right glasses, you have a mindshield.",
+   "cost": 10,
+   "cat": "Stealth",
+   "gift": "fakeshield",
+   "stock": 1
+  },
+  {
+   "id": "lastresort",
+   "for": "ling",
+   "name": "Last resort",
+   "desc": "Leave your body behind as a slug and climb into a dead one. Needs one devoured.",
+   "cost": 20,
+   "cat": "Utility",
+   "gift": "lastresort",
+   "stock": 1
+  },
+  {
+   "id": "night",
+   "for": "ling",
+   "name": "Night vision",
+   "desc": "The dark is not dark.",
+   "cost": 5,
+   "cat": "Utility",
+   "gift": "night",
+   "stock": 1
+  },
+  {
+   "id": "tomb",
+   "for": "ling",
+   "name": "Flesh tomb",
+   "desc": "Wrap a body in a cocoon. It hides them, and it makes DNA you can come back for.",
+   "cost": 5,
+   "cat": "Utility",
+   "gift": "tomb",
+   "stock": 1
+  },
+  {
+   "id": "sense",
+   "for": "ling",
+   "name": "Health sense",
+   "desc": "You can tell how badly everybody near you is hurt.",
+   "cost": 5,
+   "cat": "Utility",
+   "gift": "sense",
+   "stock": 1
   }
  ],
  "gifts": {
-  "guardian": {"name": "Guardian", "at": "self", "cool": [2]},
-  "pouch": {"name": "Hidden pocket", "at": "self", "cool": [0]},
-  "mask": {"name": "Other name", "at": "self", "cool": [1]},
-  "glow": {"name": "Glow", "at": "self", "cool": [1]},
-  "honk": {"name": "Honk", "at": "self", "cool": [1]},
-  "trombone": {"name": "Sad trombone", "at": "self", "cool": [2]},
-  "macro": {"name": "Go off, loudly", "at": "self", "cool": [1]},
+  "guardian": {
+   "name": "Guardian",
+   "at": "self",
+   "cool": [
+    2
+   ]
+  },
+  "pouch": {
+   "name": "Hidden pocket",
+   "at": "self",
+   "cool": [
+    0
+   ]
+  },
+  "mask": {
+   "name": "Other name",
+   "at": "self",
+   "cool": [
+    1
+   ]
+  },
+  "glow": {
+   "name": "Glow",
+   "at": "self",
+   "cool": [
+    1
+   ]
+  },
+  "honk": {
+   "name": "Honk",
+   "at": "self",
+   "cool": [
+    1
+   ]
+  },
+  "trombone": {
+   "name": "Sad trombone",
+   "at": "self",
+   "cool": [
+    2
+   ]
+  },
+  "macro": {
+   "name": "Go off, loudly",
+   "at": "self",
+   "cool": [
+    1
+   ]
+  },
   "fireball": {
    "name": "Fireball",
    "at": "spot",
@@ -1268,6 +1552,126 @@
    "cool": [
     1
    ]
+  },
+  "rodform": {
+   "name": "Rod form",
+   "at": "spot",
+   "cool": [
+    60
+   ],
+   "robe": true,
+   "say": "Clang!"
+  },
+  "spiderform": {
+   "name": "Spider form",
+   "at": "self",
+   "cool": [
+    60
+   ]
+  },
+  "cluwne": {
+   "name": "Cluwne's curse",
+   "at": "touch",
+   "cool": [
+    120
+   ],
+   "robe": true,
+   "say": "Ridete in aeternum!"
+  },
+  "mindswap": {
+   "name": "Mind swap",
+   "at": "body",
+   "cool": [
+    180
+   ],
+   "range": 5,
+   "say": "Ego sum tu!"
+  },
+  "ghosts": {
+   "name": "Summon ghosts",
+   "at": "self",
+   "cool": [
+    120
+   ]
+  },
+  "guns": {
+   "name": "Summon guns",
+   "at": "self",
+   "cool": [
+    300
+   ]
+  },
+  "magics": {
+   "name": "Summon magic",
+   "at": "self",
+   "cool": [
+    300
+   ]
+  },
+  "horror": {
+   "name": "Horror form",
+   "at": "self",
+   "cool": [
+    5
+   ]
+  },
+  "flesh": {
+   "name": "Flesh clothing",
+   "at": "toggle",
+   "cool": [
+    1
+   ]
+  },
+  "mimic": {
+   "name": "Voice mimicry",
+   "at": "self",
+   "cool": [
+    1
+   ]
+  },
+  "fakeshield": {
+   "name": "Fake mindshield",
+   "at": "toggle",
+   "cool": [
+    1
+   ]
+  },
+  "bladesting": {
+   "name": "Armblade sting",
+   "at": "touch",
+   "cool": [
+    10
+   ],
+   "juice": 50
+  },
+  "lastresort": {
+   "name": "Last resort",
+   "at": "self",
+   "cool": [
+    5
+   ]
+  },
+  "night": {
+   "name": "Night vision",
+   "at": "toggle",
+   "cool": [
+    1
+   ]
+  },
+  "tomb": {
+   "name": "Flesh tomb",
+   "at": "touch",
+   "cool": [
+    50
+   ],
+   "juice": 35
+  },
+  "sense": {
+   "name": "Health sense",
+   "at": "toggle",
+   "cool": [
+    1
+   ]
   }
  },
  "take": [
@@ -1647,18 +2051,61 @@
   "take": 0.75
  },
  "implants": {
-  "GuardianImplant": {"gift": "guardian", "n": 1, "said": "Something has moved in. Call it with Guardian, and send it home the same way. What hurts it hurts you."},
-  "StorageImplant": {"gift": "pouch", "n": 1, "said": "There is a pocket under your skin now. Nobody who searches you will find it."},
-  "VoiceMaskImplant": {"gift": "mask", "n": 1, "said": "You can sound like anybody, and pass for them, as long as nobody compares you with your ID."},
-  "UplinkImplant": {"n": 1, "said": "The shop is under your skin now. You no longer need a PDA to reach it, and no search will find it."},
-  "RadioImplant": {"n": 1, "said": "A second voice under your own: you hear the Undersigned channel without a headset."},
-  "FakeMindShieldImplant": {"n": 1, "said": "To a security display, you are as loyal as they come."},
-  "DeathRattleImplant": {"n": 1, "said": "If you go down, the rest of them will hear where."},
-  "MacroBombImplant": {"gift": "macro", "n": 1, "said": "If you die, seven seconds later so does the room. And the next one."},
-  "LightImplant": {"gift": "glow", "n": 1, "said": "You could read by yourself."},
-  "TrackingImplant": {"n": 1, "said": "A security display can tell who you are now, whatever you wear."},
-  "BikeHornImplant": {"gift": "honk", "n": 1, "said": "Honk."},
-  "SadTromboneImplant": {"gift": "trombone", "n": 1, "said": "For when it all goes wrong."},
+  "GuardianImplant": {
+   "gift": "guardian",
+   "n": 1,
+   "said": "Something has moved in. Call it with Guardian, and send it home the same way. What hurts it hurts you."
+  },
+  "StorageImplant": {
+   "gift": "pouch",
+   "n": 1,
+   "said": "There is a pocket under your skin now. Nobody who searches you will find it."
+  },
+  "VoiceMaskImplant": {
+   "gift": "mask",
+   "n": 1,
+   "said": "You can sound like anybody, and pass for them, as long as nobody compares you with your ID."
+  },
+  "UplinkImplant": {
+   "n": 1,
+   "said": "The shop is under your skin now. You no longer need a PDA to reach it, and no search will find it."
+  },
+  "RadioImplant": {
+   "n": 1,
+   "said": "A second voice under your own: you hear the Undersigned channel without a headset."
+  },
+  "FakeMindShieldImplant": {
+   "n": 1,
+   "said": "To a security display, you are as loyal as they come."
+  },
+  "DeathRattleImplant": {
+   "n": 1,
+   "said": "If you go down, the rest of them will hear where."
+  },
+  "MacroBombImplant": {
+   "gift": "macro",
+   "n": 1,
+   "said": "If you die, seven seconds later so does the room. And the next one."
+  },
+  "LightImplant": {
+   "gift": "glow",
+   "n": 1,
+   "said": "You could read by yourself."
+  },
+  "TrackingImplant": {
+   "n": 1,
+   "said": "A security display can tell who you are now, whatever you wear."
+  },
+  "BikeHornImplant": {
+   "gift": "honk",
+   "n": 1,
+   "said": "Honk."
+  },
+  "SadTromboneImplant": {
+   "gift": "trombone",
+   "n": 1,
+   "said": "For when it all goes wrong."
+  },
   "FreedomImplant": {
    "n": 3,
    "said": "You feel a small, cold confidence. It will open three pairs of cuffs."
@@ -1692,5 +2139,179 @@
  "sink": {
   "scale": 3,
   "say": "Something in {where} is swallowing the station's power, and it is nearly full. It will not end well. Drag it off the cable or break it."
+ },
+ "rod": {
+  "speed": 25,
+  "form": 1,
+  "harm": 190,
+  "gib": 400,
+  "last": 30,
+  "noise": 0.1
+ },
+ "wands": {
+  "WeaponWandPolymorphCarp": {
+   "n": 5,
+   "do": "carp",
+   "colour": 7
+  },
+  "WeaponWandPolymorphMonkey": {
+   "n": 5,
+   "do": "monkey",
+   "colour": 7
+  },
+  "WeaponWandPolymorphDoor": {
+   "n": 10,
+   "do": "door",
+   "colour": 7
+  },
+  "WeaponStaffPolymorphDoor": {
+   "n": 10,
+   "do": "door",
+   "colour": 7
+  },
+  "WeaponWandLocker": {
+   "n": 5,
+   "do": "locker",
+   "colour": 7
+  },
+  "WeaponWandFireball": {
+   "n": 5,
+   "do": "fireball",
+   "colour": 5
+  },
+  "WeaponWandCluwne": {
+   "n": 3,
+   "do": "cluwne",
+   "colour": 7
+  },
+  "WeaponWandDeath": {
+   "n": 3,
+   "do": "death",
+   "colour": 7
+  },
+  "WeaponStaffHealing": {
+   "n": 10,
+   "do": "mend",
+   "colour": 7
+  },
+  "AnimationStaff": {
+   "n": 5,
+   "do": "animate",
+   "colour": 7,
+   "back": 30
+  }
+ },
+ "spells": {
+  "speed": 25,
+  "sting": 5,
+  "death": 200,
+  "mend": 200,
+  "reel": 10,
+  "fit": 0.12,
+  "knock": 0.4,
+  "mercy": {
+   "Blunt": -10,
+   "Slash": -10,
+   "Piercing": -10
+  },
+  "honks": [
+   "HONK",
+   "honk",
+   "Honk!",
+   "hehe",
+   "HONK HONK"
+  ],
+  "giggles": [
+   "giggles, and does not want to.",
+   "honks.",
+   "laughs until it hurts."
+  ],
+  "guns": [
+   "WeaponPistolViper",
+   "WeaponPistolCobra",
+   "WeaponPistolMk58",
+   "WeaponRevolverDeckard",
+   "WeaponRevolverInspector",
+   "WeaponRevolverMateba",
+   "WeaponRevolverPirate",
+   "WeaponRevolverPython",
+   "WeaponRifleAk",
+   "WeaponRifleLecter",
+   "WeaponShotgunBulldog",
+   "WeaponShotgunEnforcer",
+   "WeaponShotgunHandmade",
+   "WeaponShotgunKammerer",
+   "WeaponSniperHristov",
+   "WeaponSniperMosin",
+   "WeaponSubMachineGunC20r",
+   "WeaponSubMachineGunDrozd",
+   "WeaponSubMachineGunWt550",
+   "WeaponLightMachineGunL6",
+   "WeaponAdvancedLaser",
+   "WeaponAntiqueLaser",
+   "WeaponDisabler",
+   "WeaponDisablerSMG",
+   "WeaponLaserCannon",
+   "WeaponLaserCarbine",
+   "WeaponLaserGun",
+   "WeaponMakeshiftLaser",
+   "WeaponPulseCarbine",
+   "WeaponXrayCannon",
+   "WeaponLauncherChinaLake",
+   "RevolverCapGun"
+  ],
+  "magic": [
+   "WeaponStaffPolymorphDoor",
+   "AnimationStaff",
+   "WeaponWandPolymorphMonkey",
+   "WeaponWandFireball",
+   "WeaponWandPolymorphCarp",
+   "WeaponWandCluwne"
+  ],
+  "say": {
+   "guns": "Our instruments show a great many firearms where there were none a moment ago. We did not order them. Please do not try them out.",
+   "magic": "Everyone aboard should now have a small magical object at their feet. We have no advice about this."
+  }
+ },
+ "flesh": {
+  "horror": {
+   "eaten": 3,
+   "least": 10,
+   "grace": 15,
+   "per": 3,
+   "heal": {
+    "Heat": -20,
+    "Shock": -20,
+    "Cold": -20,
+    "Caustic": -20,
+    "Poison": -50,
+    "Radiation": -50,
+    "Asphyxiation": -50,
+    "Bloodloss": -50,
+    "Blunt": -50,
+    "Slash": -50,
+    "Piercing": -50
+   }
+  },
+  "sprout": {
+   "wait": 30,
+   "up": 90,
+   "down": 120
+  },
+  "tomb": {
+   "sec": 5,
+   "first": 2,
+   "every": 120,
+   "most": 5
+  },
+  "slug": {
+   "sec": 5
+  },
+  "screech": {
+   "cool": 20,
+   "range": 8,
+   "slow": 5,
+   "fall": 0.5
+  }
  }
 }

@@ -18,7 +18,7 @@ export const radioOf = (e: Ent): Helper | undefined => HELP[e.p];
 const sworn = (w: World, a: Ent) => { const r = w.round?.roles.get(a.id); return !!r && (!r.k || r.k === 'ops' || r.k === 'helper'); };
 export function allyUse(w: World, a: Ent, t: Ent): boolean | null {
   const h = radioOf(t); if (h) { if (!sworn(w, a)) { w.tell(a.id, 'It crackles. Whoever is listening does not know your voice.'); return false; } if (h.who === 'agent' || (h.of?.length ?? 0) > 1) { a.body!.ui = t.id; w.sound('click', a.x, a.y, 0.3, 3); return true; } return answer(w, a, t, h.of?.[0] ?? ''); }
-  if (/^Holo(parasite|Clown)Injector$/.test(t.p)) return begin(w, a, 'Injecting it', 5, () => { if (t.holder !== a.id) return; if (hostOf(w, a)) return void w.tell(a.id, 'There is no room for two.', 'warn'); const kind = t.p === 'HoloClownInjector' ? 'holoclown' : 'holoparasite'; w.remove(t); a.body!.invVer++; a.body!.lookVer++; house(w, a, kind); });
+  if (/^Holo(parasite|Clown)Injector$|^GuardianDeck$/.test(t.p)) return begin(w, a, t.p === 'GuardianDeck' ? 'Drawing a card' : 'Injecting it', 5, () => { if (t.holder !== a.id) return; if (hostOf(w, a)) return void w.tell(a.id, 'There is no room for two.', 'warn'); const kind = t.p === 'HoloClownInjector' ? 'holoclown' : 'holoparasite'; w.remove(t); a.body!.invVer++; a.body!.lookVer++; house(w, a, kind); });
   if (t.p === 'MobGrenadePenguin') { w.remove(t); a.body!.invVer++; a.body!.lookVer++; const e = spawnBeast(w, 'penguinGrenade', ...scatter(w, a.x, a.y, 0.5), { boss: a.id }); e.body!.wits!.pal = true; e.body!.wits!.order = 'loose'; w.sound('mag_in', a.x, a.y, 0.7, 8); w.log(a.id, 'let a grenade penguin go'); return true; }
   return null;
 }

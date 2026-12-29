@@ -19,6 +19,9 @@ import { canDrain, drain } from './pirates.ts';
 import { drawn } from './rogue.ts';
 import { convert, maker, morsel } from './xeno.ts';
 import { use } from './gifts.ts';
+import { tucked } from './morph.ts';
+import { garble } from './spells.ts';
+import { milk } from './flesh.ts';
 import { jammed } from './blast.ts';
 import { butcher, called, kindOf, noise, paw, power, wild } from './beasts.ts';
 import threats from '../content/ours/threats.json' with { type: 'json' };
@@ -164,7 +167,7 @@ export function tap(w: World, a: Ent, t: Ent): boolean {
   if (b.beast) { if (t === a || t.holder || !canReach(w, a, t)) return false; face(a, t); return paw(w, a, t); }
   if (held && t.door && /^DoorRemote/.test(held.p)) return !!gadgetOn(w, a, held, t);
   if (!canReach(w, a, t)) { if (!t.holder) w.tell(a.id, 'Too far away.'); return false; }
-  if (!t.holder) face(a, t); if (t.p === 'Decoy' && b.inside !== t.id) return unmask(w, t);
+  if (!t.holder) face(a, t); if (t.p === 'ChangelingFleshCocoon' && !b.combat) return milk(w, a, t); if (t.p === 'Decoy' && b.inside !== t.id) return unmask(w, t);
   if (held && clings(held) && !(t.body && t !== a)) { w.tell(a.id, 'It will not come off your hand. Somebody else has to take it.', 'warn'); return false; }
   if (b.life.zombie) { if (t.door) return w.opens(a, t) && t.powered !== false ? (tryDoor(w, t, a), true) : pry(w, a, t); return t.holder ? false : t.body && !undead(t) || t.locker && !t.locker.open ? attack(w, a, { id: t.id, x: t.x, y: t.y, wide: false }) : false; }
   if (t.body?.beast && t.body.wits!.pal && t.body.wits!.boss === a.id && !held && !t.body.life.state) return order(w, a, t);
@@ -734,7 +737,7 @@ export const channelUp = (w: World, ch: string) => ch === 'Syndicate' || ch === 
 /** Drink thickens the tongue: SS14's slurred accent, for anyone. */
 function slur(w: World, a: Ent, t: string): string { const d = a.body!.life.drunk; return d < 20 ? t : [...t].map((c) => (w.rng.chance(Math.min(0.3, d / 700)) ? (({ s: 'sh', S: 'Sh', o: 'oo', a: 'ah', u: 'oo', c: 'k' }) as Record<string, string>)[c] ?? c + c.toLowerCase() : c)).join('').slice(0, MAX_SAY); }
 function say(w: World, a: Ent, ch: string, raw: string): boolean {
-  let text = slur(w, a, clean(raw));
+  if (tucked(w, a)) return false; let text = slur(w, a, clean(raw)); if (a.body!.cluwne && ch !== 'emote') text = garble(w, text);
   if (!text) return false; if (a.body!.life.zombie && ch !== 'emote') { text = w.rng.pick(threats.groans); ch = 'local'; w.sound('groan', a.x, a.y, 0.7, 10); }
   { const k = kindOf(a); if (k && ch !== 'emote') { if (!k.speaks && !a.body!.wits!.smart) text = w.rng.pick(k.says ?? ['...']); ch = 'local'; noise(w, a, 0.6); } }
   if (ch === 'emote') return emote(w, a, text);

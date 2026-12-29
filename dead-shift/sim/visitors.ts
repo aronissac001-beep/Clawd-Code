@@ -7,6 +7,7 @@ import { JOB, PROTOS } from './content.ts';
 import type { Listing } from './content.ts';
 import { floorIn, kindOf } from './beasts.ts';
 import { endow, teach, wares } from './gifts.ts';
+import { formOf } from './flesh.ts';
 import { IS_DEAD } from './life.ts';
 import { TECHS } from './recipes.ts';
 import type { Goal, Role, Round } from './round.ts';
@@ -95,7 +96,7 @@ function lingGoals(r: Round, e: Ent): Goal[] {
   const eat = 3 + g.int(2); out.push({ k: 'tally', what: 'eat', n: eat, hard: 1, text: `Devour ${eat} of the crew.` }); if (g.chance(0.5)) { const n = 8 + g.int(3); out.push({ k: 'tally', what: 'dna', n, hard: 1, text: `Collect ${n} different people, eaten or stung.` }); } else if (l().length) { const v = g.pick(l()), n = v.body!.name; out.push({ k: 'kill', who: v.id, name: n, hard: 2, text: `Kill ${n}, the ${JOB[v.body!.job].name}, or make sure they miss the shuttle.` }); }
   const c = l(); if (c.length && g.chance(0.6)) { const v = g.pick(c), n = v.body!.name; out.push({ k: 'face', who: v.id, name: n, hard: 1.5, text: `Leave on the shuttle as ${n}, with their face and their card.` }); } else out.push(escape()); return out;
 }
-function curse(r: Round, e: Ent, late = false) { const g = endow(r.w, e, 'ling', ['devour', 'become', 'stasis'], L.chem, L.gain); g.forms.push({ name: e.body!.name, look: { ...e.body!.look } }); e.body!.life.immune = true; const o = cast(r, e, 'ling', lingGoals(r, e), L.dna); if (late) o.at = r.now; }
+function curse(r: Round, e: Ent, late = false) { const g = endow(r.w, e, 'ling', ['devour', 'become', 'stasis'], L.chem, L.gain); g.forms.push(formOf(r.w, e)); e.body!.life.immune = true; const o = cast(r, e, 'ling', lingGoals(r, e), L.dna); if (late) o.at = r.now; }
 export function lings(r: Round): boolean { const l = r.choose(Math.max(1, Math.min(L.max, Math.floor(crewOf(r).length / L.each))), 'ling'); for (const e of l) curse(r, e); return l.length > 0; }
 export function spaceLing(r: Round, pull = false): boolean { const at = dark(r); if (!at) return false; const g = r.rng, look = anyLook(r), e = arrive(r, pull, 'ling', g.pick(data.names.stranger), 'Stranger', look, at); curse(r, e, true); r.moment(data.say.ling, true); return true; }
 
@@ -109,7 +110,7 @@ export function met(r: Round, o: Role, g: Goal, gone: boolean, away: (e: Ent) =>
     case 'live': return !!me && me.body!.life.state !== IS_DEAD;
     case 'chaos': return true;
     case 'spare': return (r.stats.get('kills')?.get(o.name) ?? 0) <= g.n;
-    case 'face': return !!me && alive(me) && !me.body!.cuffs && gone && away(me) && me.body!.guise?.name === g.name && w.wornId(me)?.idName === g.name;
+    case 'face': return !!me && alive(me) && !me.body!.cuffs && gone && away(me) && me.body!.guise?.name === g.name && !!me.body!.gifts?.forms.includes(me.body!.guise) && w.wornId(me)?.idName === g.name;
   } return undefined;
 }
 /** How far along: only for goals that are counted. */

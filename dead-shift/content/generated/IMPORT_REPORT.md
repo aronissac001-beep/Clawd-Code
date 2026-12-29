@@ -2,10 +2,10 @@
 
 Source commit `0dda6d2266d54c45aa5137e77d93f23666045f3d` (2218 files, 22132 prototypes read).
 
-- Imported entities: 3911
+- Imported entities: 3912
 - Imported jobs: 38
 - Imported tiles: 29
-- Entities in the source not imported yet: 7259
+- Entities in the source not imported yet: 7258
 
 ## Warnings
 - plant mutation left out: Sentient
@@ -15,18 +15,18 @@ These exist in the source data and have no behaviour in this build yet.
 
 | Component | Entities |
 |---|---|
-| Clickable | 3893 |
-| InteractionOutline | 3786 |
-| Pullable | 3778 |
-| GravityAffected | 3669 |
-| Animateable | 3474 |
-| Rotatable | 3351 |
-| MovedByPressure | 3182 |
-| DamageOnHighSpeedImpact | 3182 |
-| CollisionWake | 3140 |
-| EmitSoundOnLand | 3125 |
-| DamageExaminable | 3125 |
-| EmitSoundOnCollide | 3123 |
+| Clickable | 3894 |
+| InteractionOutline | 3787 |
+| Pullable | 3779 |
+| GravityAffected | 3670 |
+| Animateable | 3475 |
+| Rotatable | 3352 |
+| MovedByPressure | 3183 |
+| DamageOnHighSpeedImpact | 3183 |
+| CollisionWake | 3141 |
+| EmitSoundOnLand | 3126 |
+| DamageExaminable | 3126 |
+| EmitSoundOnCollide | 3124 |
 | FlavorProfile | 1275 |
 | Injurable | 1149 |
 | SpaceGarbage | 632 |
@@ -184,11 +184,11 @@ These exist in the source data and have no behaviour in this build yet.
 | Eye | 26 |
 | FootstepModifier | 25 |
 | RandomSprite | 25 |
+| Execution | 25 |
 | MovementSpeedModifier | 25 |
 | UIRequiresLock | 25 |
 | IntrinsicRadioTransmitter | 25 |
 | LimitedCharges | 24 |
-| Execution | 24 |
 | UIPowerState | 24 |
 | EmitSoundOnUIOpen | 24 |
 | Dumpable | 24 |

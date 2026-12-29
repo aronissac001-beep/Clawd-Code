@@ -6501,6 +6501,44 @@
    "Prying"
   ]
  },
+ "ArmbladeDull": {
+  "id": "ArmbladeDull",
+  "name": "armblade",
+  "desc": "A grotesque blade made out of bone and flesh that can pry open doors and cleaves through people as a hot knife through butter.",
+  "sprite": [
+   {
+    "rsi": "Objects/Weapons/Melee/armblade.rsi",
+    "state": "icon"
+   }
+  ],
+  "depth": "Items",
+  "melee": {
+   "damage": {
+    "Slash": 5,
+    "Piercing": 5,
+    "Caustic": 2.5,
+    "Structural": 6
+   },
+   "rate": 1,
+   "sound": "AlienClaw"
+  },
+  "tool": [
+   "Slicing"
+  ],
+  "item": {
+   "size": "Normal",
+   "sprite": "Objects/Weapons/Melee/armblade.rsi"
+  },
+  "pry": {
+   "speed": 1.5,
+   "force": false,
+   "powered": true
+  },
+  "layers": [],
+  "comps": [
+   "Prying"
+  ]
+ },
  "ArtifactAnalyzerMachineCircuitboard": {
   "id": "ArtifactAnalyzerMachineCircuitboard",
   "name": "artifact analyzer machine board",
@@ -175817,7 +175855,7 @@
  },
  "SyndicateMicrowave": {
   "id": "SyndicateMicrowave",
-  "name": "donk co. microwave",
+  "name": "Dunt Co. microwave",
   "desc": "So advanced, it can cook donk-pockets in a mere 2.5 seconds!",
   "sprite": [
    {
@@ -175889,7 +175927,7 @@
  },
  "SyndicateMicrowaveFlatpack": {
   "id": "SyndicateMicrowaveFlatpack",
-  "name": "donk co. microwave flatpack",
+  "name": "Dunt Co. microwave flatpack",
   "desc": "A flatpack used for constructing a microwave too hot for Brightwell to handle.",
   "sprite": [
    {

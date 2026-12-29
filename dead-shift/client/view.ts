@@ -62,6 +62,7 @@ function worn(p: string, slot: string, place: string): Layer[] {
 }
 /** Every picture that makes up a person, bottom to top. Also used for the portrait on the join screen. */
 export function personLayers(e: Person): Layer[] {
+  if (e.as) return (PROTOS[e.as]?.sprite ?? []).filter((l) => l.state && !/Door|Lock|Weld|Panel|effect/i.test(l.key ?? '')).map((l) => ({ key: `${l.rsi}#${l.state}`, glow: !!l.glow }));
   if (e.bt) { const k = KINDS[e.bt]; if (!k) return []; return (e.d === 2 && k.deadPics.length ? k.deadPics : k.pics).map(([key, glow]) => ({ key, glow: !!glow, ...(e.tc && !glow && { color: e.tc }) })); }
   if (e.sx) return [{ key: `${e.sx}#base` }];
   if (e.c === 'ai') return [{ key: 'Mobs/Silicon/station_ai.rsi#base' }, { key: `Mobs/Silicon/station_ai.rsi#${e.d === 1 ? 'ai_dead' : e.d ? 'ai_unpowered' : 'ai'}`, glow: !e.d }];
@@ -218,7 +219,18 @@ export class View {
   aimAt: { a: number; go: boolean; foe: number; gun: boolean; idle?: boolean } | null = null; private sight = new Graphics(); private coolAt = 0; private coolFor = 1;
   /** Your own weapon is getting ready again. */
   cooling(ms: number, now: number) { this.coolAt = now; this.coolFor = ms; }
+  /** What the glasses say about everybody in sight: a bar over the head, and a mark beside it. */
+  glasses: number[][] = []; private readings = new Graphics();
+  private readout() {
+    const g = this.readings; if (!g.parent) this.marks.addChild(g); g.clear(); for (const [id, hp, sh, rec] of this.glasses) {
+      const p = this.place(id); if (!p) continue; const y = p[1] - 0.72;
+      if (hp >= 0) { const dead = hp === 99, f = dead ? 0 : hp >= 10 ? Math.max(0.08, (20 - hp) / 20) : 1 - hp / 20; g.rect(p[0] - 0.32, y, 0.64, 0.09).fill({ color: 0x0a0f0e, alpha: 0.8 }); if (dead) g.moveTo(p[0] - 0.3, y + 0.045).lineTo(p[0] + 0.3, y + 0.045).stroke({ color: 0xb03a30, width: 0.03 }); else g.rect(p[0] - 0.3, y + 0.02, 0.6 * f, 0.05).fill(hp >= 10 ? 0xff5a3c : hp >= 5 ? 0xffc04d : 0x6fe08a); }
+      if (sh) { const x = p[0] + 0.42, z = y + 0.02; g.poly([x - 0.08, z - 0.08, x + 0.08, z - 0.08, x + 0.08, z + 0.02, x, z + 0.12, x - 0.08, z + 0.02]).fill(0x59b7ff); }
+      if (rec) { const c = [0, 0xffc04d, 0xff4a3a, 0xff8a3a, 0x6fb0ff, 0x9fd8a8][rec], x = p[0] - 0.44, z = y + 0.04; g.rect(x - 0.08, z - 0.1, 0.16, 0.2).fill(c).rect(x - 0.02, z - 0.07, 0.04, 0.09).fill(0x101614).rect(x - 0.02, z + 0.04, 0.04, 0.03).fill(0x101614); }
+    }
+  }
   private aimLine(now: number, me: [number, number]) {
+    this.readout();
     const g = this.sight; if (!g.parent) this.marks.addChild(g); g.clear(); const m = this.aimAt, f = (now - this.coolAt) / this.coolFor;
     if (m?.gun) { const dx = Math.cos(m.a), dy = Math.sin(m.a); let d = 0.6; while (d < 9 && !(wallAt(Math.floor(me[0] + dx * d), Math.floor(me[1] + dy * d)) % 3)) d += 0.25; for (let i = 0.6; i < d; i += 0.5) g.moveTo(me[0] + dx * i, me[1] + dy * i).lineTo(me[0] + dx * (i + 0.24), me[1] + dy * (i + 0.24)); g.stroke({ color: m.go ? 0xff7a55 : 0xf2efe6, width: 0.045, alpha: 0.7 }); }
     else if (m) g.arc(me[0], me[1], 0.95, m.a - 0.45, m.a + 0.45).stroke({ color: 0xff7a55, width: 0.06, alpha: 0.75 });
@@ -246,7 +258,7 @@ export class View {
         if (kind === 9) { const n = Math.max(3, Math.round(d * 1.6)), way = Array.from({ length: n + 1 }, (_, i) => { const f = i / n, off = i && i < n ? (Math.sin(i * 12.9 + x * 7 + y * 3 + d * 11) % 1) * 0.42 : 0; return [x + dx * d * f - dy * off, y + dy * d * f + dx * off]; }); for (const [c, wide, al] of [[0x4080ff, 0.3, 0.3], [0x9fd0ff, 0.13, 0.85], [0xffffff, 0.05, 1]]) { g.moveTo(way[0][0], way[0][1]); for (const [px, py] of way.slice(1)) g.lineTo(px, py); g.stroke({ color: c, width: wide, alpha: al, cap: 'round', join: 'round' }); } this.effect(g, 0.35, (f) => { g.alpha = (1 - f) * (this.reduce || f < 0.15 || f > 0.3 ? 1 : 0.45); }); }
         else if (kind === 3) { g.moveTo(x, y).lineTo(x + dx * d, y + dy * d).stroke({ color: 0xff6a55, width: 0.09, cap: 'round' }).moveTo(x, y).lineTo(x + dx * d, y + dy * d).stroke({ color: 0xffe0d5, width: 0.035 }); this.effect(g, 0.2, (f) => { g.alpha = 1 - f; }); }
         else if (kind === 4) { for (let i = 0; i < 7; i++) g.circle(x + dx * (0.6 + i * 0.45) + Math.sin(i * 9) * 0.2, y + dy * (0.6 + i * 0.45) + Math.cos(i * 7) * 0.2, 0.16 + i * 0.045).fill({ color: 0xdfe9ea, alpha: 0.55 }); this.effect(g, 0.6, (f) => { g.alpha = 1 - f; }); }
-        else if (kind >= 5) { const ball = kind === 5; let px = x, py = y, age = 0; if (ball) g.circle(0, 0, 0.34).fill({ color: 0xff7a22, alpha: 0.4 }).circle(0, 0, 0.22).fill({ color: 0xffb347, alpha: 0.9 }).circle(0.03, 0, 0.11).fill(0xfff3c4); else for (let i = 0; i < 4; i++) g.poly([0, -0.035, 0.17, 0, 0, 0.035].map((v, j) => { const q = (i * Math.PI) / 2, xs = [0, 0.17, 0], ys = [-0.035, 0, 0.035], n = j >> 1; return j % 2 ? xs[n] * Math.sin(q) + ys[n] * Math.cos(q) : xs[n] * Math.cos(q) - ys[n] * Math.sin(q); })).fill(0xc8d2d6); g.position.set(x, y);
+        else if (kind >= 5) { const ball = kind === 5; let px = x, py = y, age = 0; if (kind === 7) g.circle(0, 0, 0.26).fill({ color: 0x4dff88, alpha: 0.3 }).circle(0, 0, 0.13).fill({ color: 0xb6ffd0, alpha: 0.95 }); else if (ball) g.circle(0, 0, 0.34).fill({ color: 0xff7a22, alpha: 0.4 }).circle(0, 0, 0.22).fill({ color: 0xffb347, alpha: 0.9 }).circle(0.03, 0, 0.11).fill(0xfff3c4); else for (let i = 0; i < 4; i++) g.poly([0, -0.035, 0.17, 0, 0, 0.035].map((v, j) => { const q = (i * Math.PI) / 2, xs = [0, 0.17, 0], ys = [-0.035, 0, 0.035], n = j >> 1; return j % 2 ? xs[n] * Math.sin(q) + ys[n] * Math.cos(q) : xs[n] * Math.cos(q) - ys[n] * Math.sin(q); })).fill(0xc8d2d6); g.position.set(x, y);
           this.effect(g, 2.5, (_, dt) => { age += dt; px += dx * d * dt; py += dy * d * dt; g.position.set(px, py); g.rotation = ball ? a : age * 20; if (wallAt(Math.floor(px), Math.floor(py)) % 3 || st.opaque(Math.floor(px), Math.floor(py))) return true; for (const t of st.things.values()) if (t.human && t.id !== st.me && age > 0.08 && Math.hypot(t.x - px, t.y - py) < 0.4) return true; }); }
         else { let px = x, py = y; g.moveTo(-0.25, 0).lineTo(0.1, 0).stroke({ color: kind === 2 ? 0x74c8ff : 0xffd98a, width: 0.075, cap: 'round' }); g.rotation = a; g.position.set(x, y);
           this.effect(g, 0.9, (_, dt) => { px += dx * 30 * dt; py += dy * 30 * dt; g.position.set(px, py); if (wallAt(Math.floor(px), Math.floor(py)) % 3 || st.opaque(Math.floor(px), Math.floor(py))) return true; for (const t of st.things.values()) if (t.human && !(t.state & S.down) && t.id !== st.me && Math.hypot(t.x - px, t.y - py) < 0.35 && Math.hypot(px - x, py - y) > 0.8) return true; }); }
@@ -436,12 +448,12 @@ export class View {
   }
   private dropLamp(a: Actor) { if (!a.lamp) return; this.lights.removeChild(a.lamp.mesh); this.lampPool.push(a.lamp); a.lamp = undefined; }
 
-  private night = new Graphics();
+  private night = new Graphics(); /** Sees in the dark. */ keen = false;
   private lightRoot = new Container();
   private drawLight(st: State, x0: number, y0: number, _x1: number, _y1: number, self: [number, number]) {
     const k = 7, w = this.lightTex.width, h = this.lightTex.height, X = Math.floor(x0) , Y = Math.floor(y0);
     if (!this.lightRoot.children.length) { this.lightRoot.addChild(this.night, this.lights); this.selfLamp.mesh.tint = '#c9d6dd'; this.selfLamp.mesh.alpha = 0.22; this.lights.addChild(this.selfLamp.mesh); }
-    this.night.clear().rect(0, 0, w, h).fill(this.menu ? 0x59606a : 0x474d57);
+    this.night.clear().rect(0, 0, w, h).fill(this.menu ? 0x59606a : this.keen ? 0xb9c4b4 : 0x474d57);
     for (const [q, v] of st.air) if (v >> 5) { const fx = (q % MAP.w) + 0.5 - X, fy = Math.floor(q / MAP.w) + 0.5 - Y; if (fx > -4 && fy > -4 && fx < w / k + 4 && fy < h / k + 4) this.night.circle(fx * k, fy * k, k * 2.6).fill({ color: 0xff9a4a, alpha: 0.13 }); }
     if (Math.hypot(this.selfLamp.x - self[0], this.selfLamp.y - self[1]) > 0.02 || this.selfLamp.ver !== st.sightVer) { this.selfLamp.place(st.opaque, self[0], self[1], 4); this.selfLamp.ver = st.sightVer; }
     this.lights.position.set(-X * k, -Y * k); this.lights.scale.set(k);

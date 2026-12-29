@@ -231,6 +231,14 @@
    "again": 20,
    "title": "Station security desk",
    "start": "Hostile code was found in the access control of the station's doors. Some of them can no longer be trusted. Check on your departments."
+  },
+  {
+   "id": "rod",
+   "weight": 3.5,
+   "from": 30,
+   "crew": 25,
+   "sec": 1,
+   "again": 0
   }
  ],
  "source": [

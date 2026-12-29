@@ -25,6 +25,8 @@ import { unseen } from './revenant.ts';
 const OUTSIDE = [['raider', 'Operative', 'Take the disk. Arm the bomb.'], ['xeno', 'Xenoborg', 'Bring the dead to the core.'], ['derelict', 'Derelict', 'A cyborg with strange laws.']];
 const rank = (k: string) => KINDS[k]?.dead ?? (/^(raider|xeno|derelict)$/.test(k) || VISITORS.includes(k) ? 400 : 90);
 import { needle, orders as raidOrders } from './ops.ts';
+import { readout } from './glasses.ts';
+import { grown } from './flesh.ts';
 import { KINDS, brief, called, kindOf, selfOf, stock, vacant } from './beasts.ts';
 import threats from '../content/ours/threats.json' with { type: 'json' };
 import { Z, mayTurn } from './zombie.ts';
@@ -293,7 +295,7 @@ export class Room {
         if (s.chatBucket < 1) return this.send(s, { t: 'toast', text: 'Slow down a little.' });
         s.chatBucket--; m.i.text = mask(clean(m.i.text));
         // The dead talk only to the dead.
-        if (dead) { if (m.i.text) for (const o of this.sessions.values()) if (o.conn && this.w.get(o.body)?.body?.life.state === 2 && !o.muted.has(me.body!.name)) this.send(o, { t: 'chat', ch: 'dead', n: me.body!.name, x: m.i.text, at: Math.floor(this.w.seconds) }); return; }
+        if (dead) { if (m.i.text) for (const o of this.sessions.values()) if (o.conn && this.w.get(o.body)?.body?.life.state === 2 && !o.muted.has(me.body!.name)) this.send(o, { t: 'chat', ch: 'dead', n: me.body!.name, x: m.i.text, at: Math.floor(this.w.seconds) }); if (m.i.text && this.w.thin) this.overheard(s, me, m.i.text); return; }
       }
       if (m.i.t === 'text') { if (s.chatBucket < 1) return this.send(s, { t: 'toast', text: 'Slow down a little.' }); s.chatBucket--; m.i.text = mask(clean(m.i.text)); this.opt.said?.(me.body!.name, m.i.text); }
       if (m.i.t === 'say') this.opt.said?.(me.body!.name, m.i.text);
@@ -374,7 +376,7 @@ export class Room {
     if (me.body!.chassis && w.tick % 5 === 2) { const l = JSON.stringify({ t: 'laws', l: numbered(lawsOf(w, me)) }); if (l !== s.lawSent) { s.lawSent = l; s.conn!.send(l); } }
     if (s.tileVer !== w.tileVer || w.tick % 5 === 0) this.tiles(s);
     if (w.tick % 10 === 9) this.air(s);
-    if (w.tick % 2 === 0) { const m = JSON.stringify(this.mine(me)); if (m !== s.mine) { s.mine = m; s.conn!.send(m); } }
+    if (w.tick % 2 === 0) { const m = JSON.stringify(this.mine(s, me)); if (m !== s.mine) { s.mine = m; s.conn!.send(m); } }
     const b = me.body!;
     if (s.invVer !== b.invVer) { s.invVer = b.invVer; this.send(s, this.inventory(me)); }
     if (s.newsSent !== w.newsVer) { s.newsSent = w.newsVer; if (w.news.length) this.send(s, { t: 'news', l: w.news }); }
@@ -414,13 +416,13 @@ export class Room {
     if (l.length) this.send(s, { t: 'air', l });
   }
   /** How someone feels: rough levels only. Exact numbers take a scanner. */
-  private mine(me: Ent) {
-    const w = this.w, b = me.body!, l = b.life, n = wounds(me), g = w.get(b.hands[b.active]), gun = g?.def.gun, d = b.doing;
+  private mine(s: Session, me: Ent) {
+    const w = this.w, hd = readout(w, me, (e) => s.view.sees(e)), b = me.body!, l = b.life, n = wounds(me), g = w.get(b.hands[b.active]), gun = g?.def.gun, d = b.doing;
     return {
       t: 'me', hp: l.state === 2 ? 9 : b.beast ? (l.state ? 5 : Math.min(4, Math.ceil((n / kindOf(me)!.crit) * 4))) : n >= 100 ? 5 + Math.min(3, Math.floor((n - 100) / 25)) : Math.min(4, Math.ceil(n / 25)), st: l.stam >= 100 || l.stunned ? 3 : l.stam >= 60 ? 2 : l.stam >= 25 ? 1 : 0, dead: l.state, ...(b.cuffs && { cuffs: 1, free: b.implants?.FreedomImplant ?? 0 }), ...(b.inside && { shut: 1 }), ...(heldBy(w, me) && { held: 1 }), ...(b.pulling && w.get(b.pulling)?.body && nextGrip(w, me, w.get(b.pulling)!) && { grip: [b.pulling, nextGrip(w, me, w.get(b.pulling)!)] }),
       al: l.alerts.slice().sort(), pale: l.blood < BLOOD * 0.7 ? 1 : 0, air: l.internals ? 2 : masked(w, me) && tankOf(w, me) ? 1 : 0, combat: b.combat ? 1 : 0, ...(l.foe && w.tick - b.hitAt < 1200 && { foe: l.foe }),
       ...(d && { doing: [d.label, d.from, d.until] }), ...(gun && { gun: [roundsIn(w, g!), gun.cost ? Math.floor((g!.def.battery?.max ?? 0) / gun.cost) : (w.get(g!.items?.[0] ?? 0)?.def.ammo?.cap ?? g!.def.ammo?.cap ?? 0), gun.mode === 'SemiAuto' ? 0 : 1] }),
-      ...(g?.def.stack && { make: recipesFor(w, me) }), ...((needle(w, me) ?? pull(w, me)) && { pin: needle(w, me) ?? pull(w, me) }), ...(b.beast && { bt: selfOf(w, me) }), ...(b.gifts && { gf: giftsOf(w, me) }), ...((b.phase ?? 0) > w.tick && { ph: 1 }), ...(b.cam && { desk: 1 }), ...(b.chassis && { si: b.chassis, bat: Math.ceil(((b.power ?? 0) / CELL) * 20) * 5, ...(b.fresh && { fresh: 1 }) }),
+      ...(g?.def.stack && { make: recipesFor(w, me) }), ...((needle(w, me) ?? pull(w, me)) && { pin: needle(w, me) ?? pull(w, me) }), ...(b.beast && { bt: selfOf(w, me) }), ...(hd && { hd }), ...(b.gifts?.on.night && { nv: 1 }), ...(b.gifts && { gf: giftsOf(w, me) }), ...((b.phase ?? 0) > w.tick && { ph: 1 }), ...(b.cam && { desk: 1 }), ...(b.chassis && { si: b.chassis, bat: Math.ceil(((b.power ?? 0) / CELL) * 20) * 5, ...(b.fresh && { fresh: 1 }) }),
     };
   }
 
@@ -473,10 +475,11 @@ export class Room {
     const ver = `${e.body.lookVer}`, hit = this.extras.get(e.id);
     if (hit?.ver === ver) return hit.s;
     { const m = suitOf(this.w, e); if (m) { const s = JSON.stringify({ n: e.body.beast ? e.body.name : this.w.nameOf(e), l: e.body.look, w: {}, h: [], sx: m.def.sprite[0].rsi, ...(m.on && { lit: m.p }) }); this.extras.set(e.id, { ver, s }); return s; } }
-    if (e.body.beast) { const s = JSON.stringify({ n: e.body.name, bt: e.body.beast, ...(unseen(this.w, e) && { ck: 1 }), ...(/^(dragon|carp|shark)$/.test(e.body.beast) && { tc: HUES[e.id % HUES.length] }), ...(e.body.life.state && { d: e.body.life.state }) }); this.extras.set(e.id, { ver, s }); return s; }
+    if (e.body.beast) { const s = JSON.stringify({ n: e.body.name, bt: e.body.beast, ...(e.body.wits?.as && { as: e.body.wits.as }), ...(unseen(this.w, e) && { ck: 1 }), ...(/^(dragon|carp|shark)$/.test(e.body.beast) && { tc: HUES[e.id % HUES.length] }), ...(e.body.life.state && { d: e.body.life.state }) }); this.extras.set(e.id, { ver, s }); return s; }
     const b = e.body, w = this.w, wear: Record<string, string> = {};
     for (const slot of ['jumpsuit', 'shoes', 'gloves', 'outer', 'belt', 'back', 'neck', 'ears', 'eyes', 'mask', 'head', 'id'])
       if (b.slots[slot]) wear[slot] = seem(w.get(b.slots[slot])!);
+    { const l = grown(e); if (l) for (const slot in l) if (!wear[slot]) wear[slot] = l[slot]; }
     const hold = b.hands.map((h) => { const it = w.get(h); return it ? [seem(it), it.on ? 1 : 0] : 0; });
     const lit = [...b.hands, ...Object.values(b.slots)].map((id) => w.get(id)).find((i) => i?.on && i.def.light);
     if (b.chassis) { const s = JSON.stringify({ n: b.name, l: b.look, w: {}, h: [], c: b.chassis, ...(b.worn && { wn: 1 }), ...(b.cloak && { ck: 1 }), ...(b.life.state === 2 ? { d: 1 } : flat(e) && { d: 2 }), ...(lit && { lit: lit.p }) }); this.extras.set(e.id, { ver, s }); return s; }
@@ -558,7 +561,7 @@ export class Room {
       else if (h.k === 'laws') { const s = byBody.get(h.to); if (s?.conn) { s.lawSent = ''; this.sys(s, 'Your laws have changed. Read them again.'); } }
       else if (h.k === 'born') { this.addBot('Borg', [h.x, h.y]); for (const s of live) if (w.get(s.body)!.body!.life.state === 2) this.send(s, { t: 'toast', text: 'A new cyborg has been switched on. You can take it over.' }); }
       else if (h.k === 'end') this.finale();
-      else if (h.k === 'draft') this.draft(h.from, h.to);
+      else if (h.k === 'draft') this.draft(h.from, h.to); else if (h.k === 'shape') this.reshape(h.from, h.to);
       else if (h.k === 'offer') { for (const s of live) if (w.get(s.body)!.body!.life.state === 2) this.send(s, { t: 'toast', text: h.kind === 'raider' ? 'You could be an operative. Tap Come back as.' : h.kind === 'derelict' ? 'You could be a cyborg from a wreck. Tap Come back as.' : KIND[h.kind] ? `You could be the ${KIND[h.kind].title.toLowerCase()}. Tap Come back as.` : `You could be the ${KINDS[h.kind].name}. Tap Come back as.` }); }
       else if (h.k === 'rose') this.rose(h.who, byBody.get(h.who));
       else if (h.k === 'glare') { for (const s of live) if (s.view.tile(Math.floor(h.x), Math.floor(h.y))) { if (!seen.has(s)) seen.set(s, []); seen.get(s)!.push(['f', Math.round(h.x * 10) / 10, Math.round(h.y * 10) / 10]); } }
@@ -575,6 +578,12 @@ export class Room {
   private draft(from: number, to: number) {
     const s = [...this.sessions.values()].find((q) => q.body === from && q.conn), mind = (id: number) => { if (!this.bots.has(id)) this.bots.set(id, new Senses(this.w, id, this.rng.u32())); this.round.bots.add(id); };
     if (!s) return mind(to); s.stand = null; s.queue = []; s.last = { dx: 0, dy: 0, run: false }; s.body = to; s.name = this.w.get(to)!.body!.name; s.watch = 0; if (!this.w.get(from)?.body!.ash) mind(from); this.round.wish.delete(from); this.welcome(s, null); s.hail = true;
+  }
+  /** The dead, once the veil is thin: heard by the living beside whoever they are watching, or beside their own body. */
+  private overheard(s: Session, me: Ent, text: string) { const at = this.w.get(s.watch) ?? this.w.where(me); for (const o of this.sessions.values()) { const e = this.w.get(o.body); if (o.conn && e?.body && e.body.life.state !== 2 && Math.hypot(e.x - at.x, e.y - at.y) < 8 && !o.muted.has(me.body!.name)) this.send(o, { t: 'chat', ch: 'dead', n: `${me.body!.name}, who is dead`, x: text, at: Math.floor(this.w.seconds) }); } }
+  /** Whoever was playing them goes along into what they have become, and back again. */
+  private reshape(from: number, to: number) {
+    const s = [...this.sessions.values()].find((q) => q.body === from), b = this.w.get(to)?.body; if (!s || !b) return; s.stand = null; s.queue = []; s.last = { dx: 0, dy: 0, run: false }; s.body = to; s.name = b.name; s.watch = 0; if (b.beast) b.played = !!s.conn; if (s.conn) { this.welcome(s, null); if (b.beast) this.sys(s, brief(this.w.get(to)!)); }
   }
   /** The boat shows on a player's plan only once they have laid eyes on it, or come on it, or are past caring. */
   private knowsBoat(s: Session, me: Ent) {

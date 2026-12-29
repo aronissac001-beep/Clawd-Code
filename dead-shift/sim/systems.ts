@@ -4,6 +4,9 @@ import { yardTick } from './yard.ts';
 import { underTick } from './underhand.ts';
 import { heldBy, squeeze, wriggle } from './grips.ts';
 import { giftTick } from './gifts.ts';
+import { tucked } from './morph.ts';
+import { curseTick, wandTick } from './spells.ts';
+import { fleshTick } from './flesh.ts';
 import { beastTick, kindOf, speeds, swallowed } from './beasts.ts';
 import { musicTick } from './office.ts';
 import { CHASSIS, flat, hovers, siliconTick } from './silicon.ts';
@@ -61,7 +64,7 @@ export function step(w: World) {
   for (const id of w.beasts) bodyTick(w, w.get(id)!);
   suitTick(w); if (w.beasts.size || w.rifts.size || w.flames.length) beastTick(w);
   if (w.gifted.size || w.fleeting.size) giftTick(w); if (w.pyres.size) pyreTick(w);
-  if (w.tick % TICK_RATE === 5) cellTick(w);
+  if (w.tick % TICK_RATE === 5) cellTick(w); if (w.tick % TICK_RATE === 15) { curseTick(w); fleshTick(w); if (w.wands.size) wandTick(w); }
   w.round?.tick();
 }
 
@@ -312,7 +315,7 @@ export function stand(w: World, e: Ent) { e.body!.seat = 0; e.body!.standAt = 0;
 
 function bodyTick(w: World, e: Ent) {
   const b = e.body!;
-  live(w, e); carryOn(w, e);
+  if (tucked(w, e)) { const q = w.get(b.inside)!; w.moveTo(e, q.x, q.y); return; } live(w, e); carryOn(w, e);
   if (!b.inside && !b.pulling && !e.pulledBy && !(b.beast && kindOf(e)!.flies) && !hovers(e) && !b.jet && w.adrift(e.x, e.y)) { // no footing and nothing to hold: you keep going
     const m = { x: e.x, y: e.y }; if (slide(m, b.driftX, b.driftY, w.blocked)) { b.driftX *= -0.4; b.driftY *= -0.4; } w.moveTo(e, m.x, m.y);
   }

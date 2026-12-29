@@ -52,6 +52,7 @@ Refused because the licence is not CC0, CC-BY or CC-BY-SA:
 
 Named by content but not in the source art:
 
+- Mobs/Aliens/Carps/magic.rsi#dead_mouth
 - Mobs/Elemental/living_light/luminous_object.rsi#normal-unshaded
 - Objects/Weapons/Guns/SMGs/wt550.rsi#normal-unshaded
 - own

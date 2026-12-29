@@ -2116,7 +2116,7 @@
   {
    "id": "BountyMouse",
    "pay": 2400,
-   "why": "Station 13 ran out of freeze-dried mice. Ship some fresh ones so their janitor doesn't go on strike.",
+   "why": "Station 7 ran out of freeze-dried mice. Ship some fresh ones so their janitor doesn't go on strike.",
    "want": [
     {
      "name": "Dead mouse",
@@ -2284,7 +2284,7 @@
   {
    "id": "BountyTechDisk",
    "pay": 25000,
-   "why": "The new research assistant on Station 13 spilled a soda on the RND server. Send them some technology disks so they can build up their recipes.",
+   "why": "The new research assistant on Station 7 spilled a soda on the RND server. Send them some technology disks so they can build up their recipes.",
    "want": [
     {
      "name": "Technology disk",
@@ -2676,7 +2676,7 @@
   {
    "id": "BountyFlashes",
    "pay": 5500,
-   "why": "GREETINGS \\[Station] WE REQUIRE 6 FLASHES DUE TO A NORMAL \\[TrainingExercise] WITH SECURITY. EVERYTHING IS \\[Normal].",
+   "why": "GREETINGS [Station] WE REQUIRE 6 FLASHES DUE TO A NORMAL [TrainingExercise] WITH SECURITY. EVERYTHING IS [Normal].",
    "want": [
     {
      "name": "Flash",

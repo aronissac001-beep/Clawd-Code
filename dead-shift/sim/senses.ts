@@ -8,6 +8,7 @@ import { maker } from './xeno.ts';
 import { roundsIn } from './combat.ts';
 import { needle } from './ops.ts';
 import { kindOf, wild } from './beasts.ts';
+import { tucked } from './morph.ts';
 import { mayTurn } from './zombie.ts';
 import { CELL, CHASSIS, STRANGE, lawsOf, limits } from './silicon.ts';
 import { poke } from './artifact.ts';
@@ -53,7 +54,7 @@ export class Senses implements Body {
   laws() { const e = this.me; return e.body!.chassis ? lawsOf(this.w, e) : []; }
   get caretaker() { return this.mind.caretaker; }
 
-  tick() { if (this.me?.body) this.mind.tick(this.w.tick); }
+  tick() { if (this.me?.body && !tucked(this.w, this.me)) this.mind.tick(this.w.tick); }
   hear(h: Heard) { this.mind.hear(h); }
   /** A line of a story on the PDA. */
   read(h: Heard) { this.mind.read(h); }

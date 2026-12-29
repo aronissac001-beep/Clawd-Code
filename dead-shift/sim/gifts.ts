@@ -17,9 +17,12 @@ import { knockDown, letGo, openDoor, openLocker, scatter } from './systems.ts';
 import { DOOR, HANDS } from './world.ts';
 import type { Eid, Ent, Look, World } from './world.ts';
 import { gloves } from './ninja.ts';
+import { flesh, fleshOn, formOf } from './flesh.ts';
+import { morph, rodForm } from './morph.ts';
+import { cluwne, largesse, mindSwap, thin, wandful } from './spells.ts';
 import { undead } from './zombie.ts';
 
-export interface Form { name: string; look: Look }
+export interface Form { name: string; look: Look; /** What they had on. */ worn?: Record<string, string> }
 export interface Gifts {
   kind: string; has: string[]; /** The tick each is ready again. */ ready: Record<string, number>; /** How often each was bought. */ level: Record<string, number>; on: Record<string, boolean>;
   /** What powers them, if anything does: a suit's battery, or chemicals. */ juice: number; most: number; gain: number;
@@ -84,13 +87,16 @@ function under(w: World, a: Ent, x: number, y: number, things: boolean): Ent | u
 
 // ---- on the spot -----------------------------------------------------------------------------
 function self(w: World, a: Ent, g: Gifts, id: string, d: Def, lvl: number, no: (s: string) => boolean): boolean {
-  const b = a.body!, l = b.life;
+  const b = a.body!, l = b.life; if (/^(mimic|horror|lastresort)$/.test(id)) return flesh(w, a, g, id, no);
   switch (id) {
+    case 'spiderform': return !!morph(w, a, 'wizardSpider', { crit: true }) || no('Not here.');
+    case 'guns': case 'magics': return largesse(w, id === 'guns' ? 'guns' : 'magic');
+    case 'ghosts': return thin(w);
     case 'wall': { const [fx, fy] = ([[0, 1], [0, -1], [1, 0], [-1, 0]] as const)[a.dir & 3], cx = Math.floor(a.x) + fx, cy = Math.floor(a.y) + fy; let n = 0; for (const s of [-1, 0, 1]) { const tx = cx + (fy ? s : 0), ty = cy + (fx ? s : 0); if (!w.inside(tx, ty) || w.blocked(tx, ty) || w.doorAt(tx, ty)) continue; const e = w.create('WallForce', tx + 0.5, ty + 0.5); e.still = true; w.refreshSolid(e); w.fleeting.set(e.id, w.ticks(d.last as number)); n++; } if (!n) return no('There is no room for it.'); w.sound('forcewall', a.x, a.y, 0.8, 12); return true; }
     case 'repulse': { for (const t of [...w.near(a.x, a.y, d.range!)]) { const dx = t.x - a.x, dy = t.y - a.y, r = Math.hypot(dx, dy) || 1; if (t === a || t.holder || r > d.range! || t.body?.eye || !(t.body || t.def.item)) continue; shove(w, t, dx / r, dy / r, d.speed!, a); } w.happenings.push({ k: 'boom', x: a.x, y: a.y, r: -d.range! }); w.sound('forcewall', a.x, a.y, 1, 16); return true; }
     case 'smoke': cloud(w, a.x, a.y, 'Smoke', {}, d.units!, d.last as number); return true;
     case 'knock': { let n = 0; for (const t of [...w.near(a.x, a.y, d.range!)]) { if (Math.hypot(t.x - a.x, t.y - a.y) > d.range!) continue; if (t.door && !t.welded && !(w.round && moored(w, t))) { t.bolt = undefined; if (t.door.state === DOOR.closed) { openDoor(w, t); n++; } w.touch(t); } else if (t.locker && !t.locker.open && !t.welded) { t.locker.locked = false; openLocker(w, t); n++; } } w.sound('knock', a.x, a.y, 1, 14); void n; return true; }
-    case 'charge': { const it = w.get(b.hands[b.active]); if (!it) return no('Hold what you want filled.'); const fill = (e: Ent): boolean => { let any = false; if (e.def.battery) { e.charge = e.def.battery.max; any = true; } if (e.def.ammo?.cap) { e.rounds = e.def.ammo.cap; any = true; } for (const i of e.items ?? []) { const q = w.get(i); if (q && fill(q)) any = true; } return any; }; if (!fill(it)) return no('There is nothing in that to fill.'); b.invVer++; w.sound('knock', a.x, a.y, 0.6, 8); return true; }
+    case 'charge': { const it = w.get(b.hands[b.active]); if (!it) return no('Hold what you want filled.'); const fill = (e: Ent): boolean => { let any = false; if (e.def.battery) { e.charge = e.def.battery.max; any = true; } if (e.def.ammo?.cap) { e.rounds = e.def.ammo.cap; any = true; } { const n = wandful(e); if (n) { e.rounds = n; any = true; } } for (const i of e.items ?? []) { const q = w.get(i); if (q && fill(q)) any = true; } return any; }; if (!fill(it)) return no('There is nothing in that to fill.'); b.invVer++; w.sound('knock', a.x, a.y, 0.6, 8); return true; }
     case 'jaunt': { if (b.pulling) letGo(w, a); b.phase = w.ticks(by(d.last as number[], lvl)); b.lookVer++; w.sound('ethereal', a.x, a.y, 0.8, 12); return true; }
     case 'recall': { const held = w.get(b.hands[b.active]), it = w.get(g.own); if (!it) { if (!held) return no('Hold what you want to mark.'); g.own = held.id; w.tell(a.id, `The ${held.def.name} will come when you call.`); return true; } if (held === it) return no('You are holding it.'); return fetchTo(w, a, it) || no('Empty a hand first.'); }
     case 'blade': { const it = w.get(g.own); if (!it) return no('It does not answer. It is gone.'); const o = w.where(it), cost = Math.hypot(o.x - a.x, o.y - a.y) * N.recall; if (it.holder === a.id && HANDS.includes(it.slot as 'hand0')) return no('You are holding it.'); if (cost > g.juice) return no('Too far for what is left in the battery.'); if (!fetchTo(w, a, it)) return no('Empty a hand first.'); g.juice -= cost; return true; }
@@ -116,6 +122,7 @@ function spot(w: World, a: Ent, g: Gifts, id: string, d: Def, x: number, y: numb
   const r = Math.hypot(x - a.x, y - a.y) || 1, dx = (x - a.x) / r, dy = (y - a.y) / r;
   if (id === 'fireball') { w.flames.push({ x: a.x + dx * 0.5, y: a.y + dy * 0.5, vx: dx * d.speed!, vy: dy * d.speed!, at: w.tick, left: w.ticks(2.5), by: a.id, ball: true }); w.happenings.push({ k: 'shot', x: a.x + dx * 0.5, y: a.y + dy * 0.5, a: Math.atan2(dy, dx), d: d.speed!, kind: 5 }); w.sound('fireball', a.x, a.y, 1, 16); return true; }
   if (id === 'star') { const k = Math.atan2(dy, dx), h = { x: a.x + dx * 0.4, y: a.y + dy * 0.4 }; w.shots.push({ ...h, vx: dx * 15, vy: dy * 15, left: 20, by: a.id, lag: a.body!.lag, at: 0, damage: d.harm!, stamina: d.stamina! }); w.happenings.push({ k: 'shot', ...h, a: k, d: 15, kind: 6 }); w.sound('throw', a.x, a.y, 0.6, 8); return true; }
+  if (id === 'rodform') return rodForm(w, a, dx, dy) || no('Not here.');
   if (id === 'dash') { const it = w.get(g.own); if (!it || it.holder !== a.id || !HANDS.includes(it.slot as 'hand0')) return no('You need the blade in your hand.'); }
   if (!stands(w, x, y)) return no('You cannot stand there.'); if (!clearLine(w, a.x, a.y, x, y)) return no('You cannot see that spot.');
   w.sound('blink', a.x, a.y, 0.8, 12); whisk(w, a, Math.floor(x) + 0.5, Math.floor(y) + 0.5); w.sound('blink', a.x, a.y, 0.8, 12); return true;
@@ -136,13 +143,13 @@ function person(w: World, a: Ent, g: Gifts, id: string, d: Def, t: Ent, no: (s: 
   if (id === 'smite') { w.sound('smite', t.x, t.y, 1, 16); w.happenings.push({ k: 'emote', who: t.id, name: w.nameOf(t), text: 'comes apart.', x: t.x, y: t.y }); hurtBody(w, t, { Blunt: 400 }, { by: a, armour: false }); for (const i of [...b.hands, ...Object.values(b.slots)]) { const it = w.get(i); if (it && !it.fixed && it.slot !== 'jumpsuit') { w.toFloor(it, ...scatter(w, t.x, t.y, 0.8)); } } return true; }
   if (id === 'slip') { const r = Math.hypot(t.x - a.x, t.y - a.y) || 1; shove(w, t, (t.x - a.x) / r, (t.y - a.y) / r, 8, a); knockDown(w, t, 4); w.sound('slip', t.x, t.y, 0.9); return true; }
   if (id === 'swap') { if (b.inside || b.eye) return no('Not them.'); const [x, y, tx, ty] = [a.x, a.y, t.x, t.y]; whisk(w, a, tx, ty); whisk(w, t, x, y); w.sound('blink', x, y, 0.9, 12); w.sound('blink', tx, ty, 0.9, 12); return true; }
-  if (id === 'devour') return devour(w, a, g, t, no);
+  if (id === 'devour') return devour(w, a, g, t, no); if (id === 'mindswap') return mindSwap(w, a, t, no); if (id === 'cluwne') return cluwne(w, t, a) || no('Not them.'); if (id === 'bladesting' || id === 'tomb') return fleshOn(w, a, id, d, t, no);
   if (b.chassis || b.beast) return no('There is no blood in that.'); if (l.state === IS_DEAD && id !== 'sting') return no('It would do nothing to the dead.');
   if (id === 'sting') { if (b.gifts?.kind === 'ling' || undead(t)) return no('There is nothing in there you could use.'); if (g.forms.some((f) => f.name === b.name)) return no('You have them already.'); learn(w, a, g, t); return true; }
   w.tell(t.id, 'Something pricks you.', 'warn');
   if (id === 'blind') l.dazed = Math.max(l.dazed, w.ticks(d.sec!)); else if (id === 'hush') l.mute = Math.max(l.mute, w.ticks(d.sec!)); if (d.chem) for (const [k, n] of Object.entries(d.chem)) l.chem[k] = (l.chem[k] ?? 0) + n; l.byId = a.id; return true;
 }
-function learn(w: World, a: Ent, g: Gifts, t: Ent) { const r = w.round?.roles.get(a.id); if (!g.forms.some((f) => f.name === t.body!.name)) { g.forms.push({ name: t.body!.name, look: { ...t.body!.look } }); if (r) r.tally.dna = (r.tally.dna ?? 0) + 1; } w.tell(a.id, `You could be ${t.body!.name} now.`); }
+function learn(w: World, a: Ent, g: Gifts, t: Ent) { const r = w.round?.roles.get(a.id); if (!g.forms.some((f) => f.name === t.body!.name)) { g.forms.push(formOf(w, t)); if (r) r.tally.dna = (r.tally.dna ?? 0) + 1; } w.tell(a.id, `You could be ${t.body!.name} now.`); }
 function devour(w: World, a: Ent, g: Gifts, t: Ent, no: (s: string) => boolean): boolean {
   const b = t.body!, r = w.round?.roles.get(a.id); if (b.chassis || b.beast || undead(t) || b.bones) return no('That is not food.'); if (b.life.state !== IS_DEAD) return no('They are still using it.'); if (b.eaten) return no('Somebody has been here before you.');
   const suit = w.get(b.slots.outer)?.def.armor; if (suit && ['Blunt', 'Slash', 'Piercing'].some((k) => (suit[k] ?? 1) < L.tough)) return no('Their armour is in the way.');
@@ -158,7 +165,7 @@ function become(w: World, a: Ent, g: Gifts, name: string): boolean {
 
 // ---- things left running ------------------------------------------------------------------------------
 function toggle(w: World, a: Ent, g: Gifts, id: string): boolean {
-  const b = a.body!, on = !g.on[id];
+  const b = a.body!, on = !g.on[id]; if (/^(flesh|fakeshield|night|sense)$/.test(id)) return flesh(w, a, g, id, () => false);
   if (id === 'armblade') { if (!on) return sheathe(w, a, g); if (b.cuffs) { b.cuffs = 'Zipties'; loose(w, a); } const h = w.get(b.hands[b.active]); if (h) w.toFloor(h, ...scatter(w, a.x, a.y)); const it = w.create('Armblade', a.x, a.y); w.put(it, a, HANDS[b.active]); it.fixed = a.id; g.own = it.id; g.on.armblade = true; w.sound('armblade', a.x, a.y, 0.6, 8); w.happenings.push({ k: 'emote', who: a.id, name: w.nameOf(a), text: 'has a blade where an arm was.', x: a.x, y: a.y }); return true; }
   if (on && g.juice < 5) { w.tell(a.id, 'There is not enough left for that.', 'warn'); return false; } g.on[id] = on; b.cloak = on; b.lookVer++; w.sound('blink', a.x, a.y, 0.25, 4); return true;
 }

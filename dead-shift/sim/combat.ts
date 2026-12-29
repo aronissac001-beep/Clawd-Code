@@ -3,6 +3,7 @@ import { dent, isSuit, SUITS, suitOf } from './exosuit.ts';
 import { soften } from './growth.ts';
 import { coreLost } from './xeno.ts';
 import { hammered, uncover } from './gifts.ts';
+import { WANDS, hexBody, hexThing, hexTile, zap } from './spells.ts';
 import { kindOf, stung } from './beasts.ts';
 import { Z, bitten, undead } from './zombie.ts';
 import { flashAt } from './revolt.ts';
@@ -209,6 +210,7 @@ export function shoot(w: World, a: Ent, ang: number, target = 0): boolean {
   const grip = gripOf(w, a); if (g.def.grip?.must && !grip) { b.nextUse = w.ticks(0.5); w.tell(a.id, b.pulling ? 'It takes both hands. Let go of what you are pulling.' : 'It takes both hands. Empty the other one.'); return false; }
   if (roundsIn(w, g) <= 0) { b.nextUse = w.ticks(0.5); w.sound('empty', a.x, a.y, 0.6); w.tell(a.id, gun.cost ? 'The battery is flat.' : 'It is empty.'); return false; }
   const rate = gun.mode === 'Burst' ? gun.rate : gun.rate; b.nextUse = w.tick + Math.max(1, Math.round(20 / rate));
+  if (WANDS[g.p]) { g.rounds!--; b.invVer++; zap(w, a, g, ang, target); return true; }
   let proto = gun.shot;
   if (gun.cost) g.charge! -= gun.cost;
   else { const box = gun.mags ? w.get(g.items![0])! : g; box.rounds!--; proto = PROTOS[box.def.ammo!.proto!]?.round; }
@@ -238,11 +240,12 @@ function path(w: World, s: World['shots'][number], dt: number): boolean {
     if (!w.inside(tx, ty)) return true;
     if (w.fleeting.size) for (const q of w.on(tx, ty)) if (w.get(q)!.p === 'WallForce') return true;
     const kind = w.wallAt(tx, ty), k = w.at(tx, ty);
+    if (s.hex) { if (hexThing(w, s)) return true; const d = w.doorAt(tx, ty); if (kind || (d && d.door!.state !== DOOR.open)) { hexTile(w, s, k, kind ? undefined : d); return true; } }
     if (kind === 1 || kind === 2 || (kind === 3 && w.rng.chance(0.08))) { if (s.digs && /^AsteroidRock/.test(w.wallId(k) ?? '')) hurtTile(w, k, { Structural: 9999 }, w.get(s.by)); else hurtTile(w, k, s.damage, w.get(s.own ?? s.by)); return true; }
     for (const id of w.anomalies) { const q = w.get(id); if (q && s.part && Math.hypot(q.x - s.x, q.y - s.y) < 0.5) { struck(w, q, s.part, w.get(s.by)); return true; } }
     for (const id of w.artifacts) { const q = w.get(id); if (q && Math.hypot(q.x - s.x, q.y - s.y) < 0.45) { if (s.part) poke(w, q, 'particle'); else { if (s.stamina) poke(w, q, 'stamina'); bruise(w, q, s.damage, w.get(s.by), Math.hypot(s.vx, s.vy) > 300); } return true; } }
     const d = w.doorAt(tx, ty); if (d && (d.door!.state === DOOR.closed || d.door!.state === DOOR.closing)) { hurtThing(w, d, s.damage, w.get(s.by)); return true; }
-    for (const t of w.near(s.x, s.y, 0.5 + s.lag * 0.25)) if (t.body && t.id !== s.by && over(t, s) && !t.body.inside && !((t.body.phase ?? 0) > w.tick) && t.body.beast !== 'revenant' && t.body.beast !== 'blob' && (t.id === s.at || (t.body.downUntil <= w.tick && t.body.life.state === 0))) {
+    for (const t of w.near(s.x, s.y, 0.5 + s.lag * 0.25)) if (t.body && t.id !== s.by && over(t, s) && !t.body.inside && !((t.body.phase ?? 0) > w.tick) && t.body.beast !== 'revenant' && t.body.beast !== 'blob' && (t.id === s.at || (t.body.downUntil <= w.tick && t.body.life.state === 0))) { if (s.hex) { hexBody(w, s, t); return true; }
       hurtBody(w, t, s.damage, { by: w.get(s.own ?? s.by), stamina: s.stamina }); if (s.dent) t.body.dent = dentFor(w); if (s.fire) lands(w, { ...s, boom: undefined, shell: undefined }, t); w.sound(s.stamina ? 'sear' : 'bullet_hit', t.x, t.y, 0.8); w.log(s.by, `shot ${t.body.name}`); return true;
     } else if (!t.body && !t.holder && !t.def.item && ((t.locker && !t.locker.open) || t.p === 'Decoy' || (/^WeaponTurret/.test(t.p) && t.id !== s.by)) && Math.floor(t.x) === tx && Math.floor(t.y) === ty) { hurtThing(w, t, s.damage, w.get(s.by)); return true; }
   }

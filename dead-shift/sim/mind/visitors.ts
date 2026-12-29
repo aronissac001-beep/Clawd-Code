@@ -15,9 +15,9 @@ export function cast(m: Mind, id: string, x?: number, y?: number): boolean { con
 /** What each kind picks from its list: one of a few that make sense together. */
 const BUILDS: Record<string, string[][]> = {
   thief: [['setSyndie', 'setTools'], ['setSyndie', 'setSleep'], ['setSyndie', 'setSmoke'], ['setTools', 'setChem']],
-  wizard: [['fireball', 'jaunt', 'knock', 'slip', 'repulse', 'blink'], ['smite', 'jaunt', 'knock', 'slip', 'repulse'], ['mjollnir', 'fireball', 'jaunt', 'wall', 'knock'], ['swap', 'blink', 'slip', 'repulse', 'knock', 'smoke', 'jaunt']],
+  wizard: [['fireball', 'jaunt', 'knock', 'slip', 'repulse', 'blink'], ['smite', 'jaunt', 'knock', 'slip', 'repulse'], ['mjollnir', 'fireball', 'jaunt', 'wall', 'knock'], ['swap', 'blink', 'slip', 'repulse', 'knock', 'smoke', 'jaunt'], ['wandCarp', 'cluwne', 'jaunt', 'knock', 'slip'], ['spiderform', 'rodform', 'guardian', 'jaunt', 'knock'], ['animation', 'guns', 'blink', 'jaunt', 'knock', 'repulse'], ['wandLocker', 'magics', 'slip', 'jaunt', 'knock']],
   reader: [['knit', 'emberRing', 'lastPage'], ['readBlade', 'knit', 'lastPage'], ['ashStep', 'knit', 'lastPage'], ['emberRing', 'ashStep', 'lastPage']],
-  ling: [['armblade', 'mend', 'sting', 'acid'], ['armblade', 'mend', 'hush', 'sting'], ['armblade', 'blind', 'mend', 'sting']],
+  ling: [['armblade', 'mend', 'sting', 'acid'], ['armblade', 'mend', 'hush', 'sting'], ['armblade', 'blind', 'mend', 'sting'], ['horror', 'mend', 'tomb', 'sting'], ['armblade', 'mend', 'lastresort', 'flesh'], ['armblade', 'mend', 'bladesting', 'tomb', 'sense']],
 };
 export const choices = (m: Mind): string[] | null => { const o = m.orders, l = BUILDS[o?.k ?? '']; if (!l) return null; let left = o!.tc; return l[m.body.id % l.length].filter((id) => { const s = o!.shop.find((q) => q.id === id); if (!s || s.left === 0 || s.cost > left || m.got.includes(id)) return false; left -= s.cost; return true; }); };
 
@@ -26,7 +26,7 @@ export function instinct(m: Mind) {
   const f = m.f; if (!f.gifts.length || f.down) return; if (gift(m, 'gloves') || gift(m, 'knock')) m.way.burgle = true; if (f.cuffed && cast(m, 'acid')) return;
   if (f.hp >= 2 && cast(m, 'mend')) return; const foe = f.foe ? seeing(m, f.foe) : undefined;
   if (gift(m, 'cloak')) { const on = gift(m, 'cloak')!.on, folk = m.here.some((p) => !p.dead && near(m, p) < 9); if (!on && folk && f.juice > 80) cast(m, 'cloak'); else if (on && (!folk || f.juice < 25)) m.body.act({ t: 'power', s: 'cloak' }); if (foe && near(m, foe) < 1.8 && !foe.down) cast(m, 'gloves', foe.x, foe.y); else if (foe && !foe.down && near(m, foe) < 6 && f.juice > 60) cast(m, 'star', foe.x, foe.y); return; }
-  if (!foe) return; const d = near(m, foe); if (d < 1.8 && !foe.down && cast(m, 'smite', foe.x, foe.y)) return; if (f.hp >= 2 && (cast(m, 'jaunt') || cast(m, 'smoke'))) return;
+  if (!foe) return; if (f.hp >= 3 && (cast(m, 'horror') || cast(m, 'spiderform'))) return; if (f.hp >= 4 && cast(m, 'lastresort')) return; const d = near(m, foe); if (d < 1.8 && !foe.down && cast(m, 'smite', foe.x, foe.y)) return; if (f.hp >= 2 && (cast(m, 'jaunt') || cast(m, 'smoke'))) return;
   if (d < 4 && m.here.filter((p) => !p.dead && near(m, p) < 4).length > 1 && cast(m, 'repulse')) return; if (d < 9 && !foe.down && cast(m, 'slip', foe.x, foe.y)) return; if (d > 3 && cast(m, 'fireball', foe.x, foe.y)) return; if (d < 1.7 && (cast(m, 'hush', foe.x, foe.y) || cast(m, 'blind', foe.x, foe.y))) return; if (f.hp >= 2) cast(m, 'wall');
 }
 
@@ -74,14 +74,21 @@ function* pet(m: Mind, who: string): Task {
 // ---- the wizard --------------------------------------------------------------------------------
 function* mischief(m: Mind): Task {
   const spots = ['bar', 'hallN', 'hallS', 'medLobby', 'cargoLobby', 'bridge', 'sciHall', 'secLobby', 'dorms'].filter((a) => m.plan.tiles.has(a)); if (!(yield* goTo(m, m.r.pick(spots)))) { cast(m, 'knock'); yield 10; return false; } let did = 0;
+  if (m.here.length > 2 && (cast(m, 'guns') || cast(m, 'magics'))) { did++; yield 30; } { const deck = yield* hold(m, /^GuardianDeck$/); if (deck) { m.body.act({ t: 'tap', id: deck.id }); yield* busy(m); } }
   for (let i = 0; i < 14; i++) {
     m.look(); if (m.f.hp >= 3) { cast(m, 'jaunt'); yield* pause(m, 1); for (const a of ['maintN', 'maintS', 'dorms']) if (m.plan.tiles.has(a)) { yield* goTo(m, a, true); break; } return did > 0; }
     const l = m.here.filter((p) => !p.dead && !p.out && !p.down), t = l.sort((a, b) => near(m, a) - near(m, b))[0]; if (!t) { yield* pause(m, 2); if (i > 5) break; continue; } const d = near(m, t);
     if (d < 7 && d >= 1.8 && !cast(m, 'slip', t.x, t.y) && gift(m, 'smite')?.ready) { yield* go(m, t.x, t.y, 1.2, true); yield 1; continue; }
-    if (d < 1.8 && cast(m, 'smite', t.x, t.y)) did++; else if (l.length > 2 && d < 4 && cast(m, 'repulse')) did++; else if (d > 3 && cast(m, 'fireball', t.x, t.y)) did++; else if (cast(m, 'slip', t.x, t.y)) did++; else if (cast(m, 'swap', t.x, t.y)) did++;
+    if (d < 1.8 && (cast(m, 'smite', t.x, t.y) || cast(m, 'cluwne', t.x, t.y))) did++; else if (d > 2 && d < 7 && cast(m, 'rodform', t.x, t.y)) did++; else if (d < 7 && (yield* wave(m, t))) did++; else if (l.length > 2 && d < 4 && cast(m, 'repulse')) did++; else if (d > 3 && cast(m, 'fireball', t.x, t.y)) did++; else if (cast(m, 'slip', t.x, t.y)) did++; else if (cast(m, 'swap', t.x, t.y)) did++;
     else { const h = yield* hold(m, /^(Mjollnir|SingularityHammer)$/); if (h && d < 6) { yield* go(m, t.x, t.y, 1.2, true); m.body.act({ t: 'hit', id: t.id, x: t.x, y: t.y }); did++; } else if (gift(m, 'smite')?.ready && d < 7) yield* go(m, t.x, t.y, 1.2, true); }
     yield 24 + m.r.int(20);
   } return did > 0;
+}
+
+/** A wand, for as long as there is anything in it. The staff wants furniture instead. */
+function* wave(m: Mind, t: SeenPerson): Task {
+  const g = yield* hold(m, /^WeaponWand(Polymorph(Carp|Monkey)|Locker|Cluwne|Fireball)$|^AnimationStaff$/, (q) => q.v > 0); if (!g) return false; const at = g.p === 'AnimationStaff' ? [...m.mem.all(/^(Closet|Locker|Crate|Vending|Chair|Stool|Toolbox)/)].filter((q) => near(m, q) < 6).sort((a, b) => near(m, a) - near(m, b))[0] : t; if (!at) return false;
+  m.body.act({ t: 'hit', id: at.id, x: at.x, y: at.y }); return true;
 }
 
 // ---- the ninja -----------------------------------------------------------------------------------

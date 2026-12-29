@@ -91,7 +91,7 @@ function message(m: any) {
     case 'see': view.show(st, m.l); for (const e of m.l) if (e[0] === 's' && e[1] === st.me) view.cooling(1000 / ((PROTOS[e[4]]?.melee?.rate ?? 1) * (e[3] ? 0.8 : 1)), performance.now()); if (m.l.some((e: any) => e[0] === 'h' && e[1] === st.me && e[2] !== 'Drip')) hud?.struck(); break;
     case 'laws': hud?.setLaws(m.l); break;
     case 'cover': view.covered(m.m ? m : null); break;
-    case 'me': st.floating = m.si === 'ai' || !!m.desk || !!m.ph || m.bt?.k === 'revenant' || m.bt?.k === 'blob'; st.me2 = m; hud?.feel(m); break;
+    case 'me': st.floating = m.si === 'ai' || !!m.desk || !!m.ph || m.bt?.k === 'revenant' || m.bt?.k === 'blob'; st.me2 = m; view.keen = !!m.nv; view.glasses = m.hd ?? []; hud?.feel(m); break;
     case 'point': view.ping(m.x, m.y, 0xff5a3c); break;
     case 'muted': hud?.toast(m.names.length ? `Muted: ${m.names.join(', ')}` : 'Nobody is muted.'); break;
   }

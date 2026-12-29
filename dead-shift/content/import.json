@@ -770,7 +770,7 @@
    "CaptainSabre",
    "Ectoplasm",
    "Armblade",
-   "SatchelThief", "WeaponWandPolymorphDoor", "WeaponWandPolymorphCarp", "WeaponWandPolymorphMonkey", "WeaponWandLocker", "WeaponWandFireball", "WeaponWandCluwne", "WeaponWandDeath", "WeaponStaffHealing", "WeaponStaffPolymorphDoor", "AnimationStaff", "GuardianDeck", "WoodDoor", "ChangelingFleshCocoon", "ClothingShoesCluwne", "ClothingHandsGlovesCluwne", "ClothingMaskCluwne", "ClothingUniformJumpsuitCluwne", "BodyBag", "BodyBagFolded", "RollerBed", "TegCenter", "TegCirculator"
+   "SatchelThief", "WeaponWandPolymorphDoor", "WeaponWandPolymorphCarp", "WeaponWandPolymorphMonkey", "WeaponWandLocker", "WeaponWandFireball", "WeaponWandCluwne", "WeaponWandDeath", "ArmbladeDull", "WeaponStaffHealing", "WeaponStaffPolymorphDoor", "AnimationStaff", "GuardianDeck", "WoodDoor", "ChangelingFleshCocoon", "ClothingShoesCluwne", "ClothingHandsGlovesCluwne", "ClothingMaskCluwne", "ClothingUniformJumpsuitCluwne", "BodyBag", "BodyBagFolded", "RollerBed", "TegCenter", "TegCirculator"
   ],
   "xenoborgs": [
    "MothershipCore",

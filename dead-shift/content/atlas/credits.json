@@ -136,7 +136,8 @@
    "Structures/Doors/Airlocks/Standard/science-base.rsi",
    "Structures/Doors/Airlocks/Glass/firelock-base.rsi",
    "Structures/Doors/Airlocks/Effects/airlock-effects-firelock.rsi",
-   "Structures/Doors/Airlocks/Standard/airlock-vault.rsi"
+   "Structures/Doors/Airlocks/Standard/airlock-vault.rsi",
+   "Structures/Doors/MaterialDoors/wood-door.rsi"
   ]
  },
  {
@@ -2123,6 +2124,13 @@
  },
  {
   "licence": "CC-BY-SA-3.0",
+  "by": "/tg/station at https://github.com/tgstation/tgstation/commit/270acce4f551253d8ac75de19236b8b4be598f7f. edited by mirrorcult to allow layering. Generic unshaded layers added by electro.",
+  "files": [
+   "Objects/Weapons/Guns/Basic/staves.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
   "by": "Tgstation at https://github.com/tgstation/tgstation/commit/906fb0682bab6a0975b45036001c54f021f58ae7",
   "files": [
    "Objects/Weapons/Guns/Projectiles/magic.rsi"
@@ -2693,6 +2701,13 @@
   "by": "Taken from tgstation at https://github.com/tgstation/tgstation/commit/71a1fee2f13730adee5302d34bfa0f0262314d63,  Inhands by TiniestShark (github), decharging, icon and powered seperated by ScarKy0(Github)",
   "files": [
    "Objects/Devices/chameleon_projector.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
+  "by": "Made by Velken (Github)",
+  "files": [
+   "Structures/Changeling/cocoon.rsi"
   ]
  },
  {
@@ -3747,6 +3762,13 @@
  },
  {
   "licence": "CC-BY-SA-3.0",
+  "by": "Made by brainfood1183 (github) for ss14. Reptilian edit by Nairod(Github), vox edit by Flareguy | vulpkanin version taken from Paradise station at https://github.com/ParadiseSS13/Paradise/commit/f0fa4e1fd809482fbc104a310aa34cebf7df157d edited by Floofers, Inhands by Prole0 (GitHub), hamster and wigless edits by jckspjf (Github)",
+  "files": [
+   "Clothing/Mask/cluwne.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
   "by": "Taken from tgstation at commit https://github.com/tgstation/tgstation/commit/4f6190e2895e09116663ef282d3ce1d8b35c032e. Reptilian edit by Nairod(Github). equipped-MASK-vox state taken from /vg/station at commit https://github.com/vgstation-coders/vgstation13/commit/4638130fab5ff0e9faa220688811349d3297a33e and modified by Flareguy | vulpkanin version taken from Paradise station at https://github.com/ParadiseSS13/Paradise/commit/f0fa4e1fd809482fbc104a310aa34cebf7df157d edited by Floofers",
   "files": [
    "Clothing/Mask/gas.rsi"
@@ -4468,6 +4490,13 @@
  },
  {
   "licence": "CC-BY-SA-3.0",
+  "by": "Made by brainfood1183 (github) for ss14.",
+  "files": [
+   "Clothing/Shoes/Specific/cluwne.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
   "by": "Made by IProduceWidgets",
   "files": [
    "Clothing/Shoes/Boots/highheelboots.rsi"
@@ -4660,6 +4689,13 @@
   "by": "Modified from https://github.com/space-wizards/space-station-14/tree/master/Resources/Textures/Clothing/Uniforms/Jumpsuits/Cargo/qmturtle.rsi by KingFroozy (github) for space station 14",
   "files": [
    "Clothing/Uniforms/Jumpsuits/Engineering/ce_turtle.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
+  "by": "Made by brainfood1183 (github) for ss14. In hand sprite scaled down by potato1234_x",
+  "files": [
+   "Clothing/Uniforms/Jumpsuits/Service/cluwne.rsi"
   ]
  },
  {
@@ -5843,6 +5879,13 @@
   "by": "Taken from tgstation at commit https://github.com/tgstation/tgstation/commit/a7215663648f4289d2446a1c82aec1c9a406310c",
   "files": [
    "Objects/Misc/reagent_fillings.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-3.0",
+  "by": "By ketufaispikinut",
+  "files": [
+   "Objects/Magic/deck.rsi"
   ]
  },
  {
@@ -7352,6 +7395,13 @@
  },
  {
   "licence": "CC-BY-SA-3.0",
+  "by": "Taken from https://github.com/Baystation12/Baystation12/blob/fc2196fa74492570e5abb847085afca0e53f4ea8/icons/obj/power.dmi. Modified to split light layers",
+  "files": [
+   "Structures/Power/Generation/teg.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
   "by": "Sprites by Spangs04, based on servers taken from tgstation at commit https://github.com/tgstation/tgstation/blob/9c3494fd79e6bf8dc532300b9de4f688ff276ac9/icons/obj/machines/telecomms.dmi",
   "files": [
    "Structures/Machines/telecomms.rsi"
@@ -7954,6 +8004,13 @@
  },
  {
   "licence": "CC-BY-SA-3.0",
+  "by": "/tg/station at https://github.com/tgstation/tgstation/commit/270acce4f551253d8ac75de19236b8b4be598f7f. edited by mirrorcult to allow layering",
+  "files": [
+   "Objects/Weapons/Guns/Basic/wands.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
   "by": "Taken from cev-eris at https://github.com/discordia-space/CEV-Eris/raw/167a810bc8534a56c74ffa8f1373acd3b1ac70ee/icons/obj/guns/energy/xray.dmi, backpack sprite by peptide, backpack sling sprite edited by Boaz1111, wield sprites by RiceMar1244",
   "files": [
    "Objects/Weapons/Guns/Battery/xray.rsi"
@@ -8426,6 +8483,34 @@
   "by": "taken from /tg/station at commit https://github.com/tgstation/tgstation/commit/02756c2bc2cf3000080d030955e994242bab39b5, holoclown made by brainfood1183 (github)",
   "files": [
    "Mobs/Aliens/Guardians/guardians.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
+  "by": "Taken from https://github.com/tgstation/tgstation/commit/d3d351dea8d9420cee47514843a02158d0a7266f#diff-8dd94e19fdb2ff341b57e31bce101298, edited 'dead' state",
+  "files": [
+   "Mobs/Aliens/Carps/magic.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-4.0",
+  "by": "Made by ketufaispikinut",
+  "files": [
+   "Mobs/Animals/headslug.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
+  "by": "Taken from tgstation at https://github.com/tgstation/tgstation/commit/20e4add48712b59e9bcadd187beee54c02f98e38, modified by mirrorcult to be 1-dir",
+  "files": [
+   "Objects/Fun/immovable_rod.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-3.0",
+  "by": "Made by ketufaispikinut (github)",
+  "files": [
+   "Mobs/Species/Horror/parts.rsi"
   ]
  },
  {

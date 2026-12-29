@@ -45,11 +45,13 @@ import type { Fuse } from './blast.ts';
 import type { Marks } from './crime.ts';
 import type { Round, Status } from './round.ts';
 import { WINDOW_WALLS, wallKindOf } from './map.ts';
+import visitors from '../content/ours/visitors.json' with { type: 'json' };
 import { Rng } from './rng.ts';
 
 export type Eid = number;
 export interface Look { skin: string; hair: string; hairColor: string; beard: string; body: 'm' | 'f'; eyes: string }
 
+const WANDS = visitors.wands as Record<string, { n: number }>;
 const FAN = /^(HoloFan|HolosignForcefield|MetalFoam)$/;
 /** A person. `hands` and `slots` hold entity ids, 0 for empty. */
 /** A held attack: which way, at whom if anybody was picked, at what spot, and whether it strikes or only takes aim. */
@@ -60,7 +62,7 @@ export interface Body {
   /** What anybody can see is wrong with them. */ mark?: string; /** How much of a blow gets through, for whoever has braced themselves. */ shell?: number; chassis?: string; /** Out of a wreck, and looks it. */ worn?: boolean; /** Not a person at all: which creature, what is on its mind, somebody is playing it, when it died, running from something. */ beast?: string; wits?: Wits; played?: boolean; diedBeast?: number; fled?: number; power?: number; eye?: { x: number; y: number }; laws?: Law[]; fresh?: boolean; cam?: Eid;
   /** What only they can do; not to be seen from afar; out of the world until; the face they wear; cannot do harm; nothing but bones; already eaten. */
   /** Their guardian, the jetpack holding them up, and until when a crusher's mark lasts. */ guard?: Eid; /** Modules a cyborg has been fitted with. */ extra?: string[]; jet?: Eid; dent?: number; /** Whom they last fought, and when. */ foe?: Eid; foeAt?: number;
-  gifts?: Gifts; cloak?: boolean; phase?: number; guise?: Form; mild?: boolean; bones?: boolean; eaten?: boolean; /** Cremated. */ ash?: boolean; ghost?: Ghost;
+  gifts?: Gifts; cloak?: boolean; phase?: number; guise?: Form; mild?: boolean; bones?: boolean; eaten?: boolean; /** Cremated. */ ash?: boolean; /** Cursed, and since when; and an arm that is growing into something. */ cluwne?: number; sprout?: { at: number; last: number; item?: Eid }; ghost?: Ghost;
   downUntil: number; seat: Eid; inside: Eid; pulling: Eid; /** How hard: 1 a hold, 2 by the throat. And when they may next try to wriggle out of one. */ grip?: 0 | 1 | 2; freeAt?: number; ui: Eid; wiring?: Eid; resistAt: number; standAt: number; /** Leaning on a crate: which, and since when. */ lean?: { id: Eid; at: number; last: number };
   slideX: number; slideY: number; slideUntil: number; stepped: number; lookVer: number; invVer: number; nextUse: number;
   /** Handcuffs in place, whose blood is on them, and what is under their skin. */
@@ -117,7 +119,7 @@ export type Happening =
   | { k: 'boom'; x: number; y: number; r: number }
   | { k: 'took'; who: Eid; from: Eid; item: string } | { k: 'cell'; door: Eid; open: boolean }
   | { k: 'record'; name: string; status: Status; was: Status; why: string; by: string }
-  | { k: 'vision'; to: Eid } | { k: 'role'; to: Eid } | { k: 'end' } | { k: 'offer'; kind: string } | { k: 'draft'; from: Eid; to: Eid } | { k: 'rose'; who: Eid } | { k: 'glare'; x: number; y: number; who?: Eid; by?: Eid } | { k: 'laws'; to: Eid } | { k: 'born'; x: number; y: number; by: Eid }
+  | { k: 'vision'; to: Eid } | { k: 'role'; to: Eid } | { k: 'end' } | { k: 'offer'; kind: string } | { k: 'draft'; from: Eid; to: Eid } | { k: 'shape'; from: Eid; to: Eid } | { k: 'rose'; who: Eid } | { k: 'glare'; x: number; y: number; who?: Eid; by?: Eid } | { k: 'laws'; to: Eid } | { k: 'born'; x: number; y: number; by: Eid }
   | { k: 'log'; who: Eid; text: string } | /** Something between two departments. */ { k: 'board'; from: string; to: string; what: string; how: 'asked' | 'done' | 'missed' | 'thank' | 'complain'; by: string } | /** A game won over a table. */ { k: 'game'; g: string; x: number; y: number; who: string; whom: string[] };
 
 export const HANDS = ['hand0', 'hand1'] as const;
@@ -133,7 +135,7 @@ export class World {
   /** Animals and worse, never counted among the crew; tears in space; and fire on its way somewhere. */
   beasts = new Set<Eid>(); rifts = new Set<Eid>(); flames: { x: number; y: number; vx: number; vy: number; at: number; left: number; by: Eid; ball?: boolean }[] = [];
   /** What stands in the engine yard, and what has come out of it. */ yard = new Set<Eid>();
-  jammers = new Set<Eid>(); /** Power sinks; and those whose implants wait for them to die. */ sinks = new Set<Eid>(); wired = new Set<Eid>(); /** Those with gifts, and things that will not be here long. */ gifted = new Set<Eid>(); fleeting = new Map<Eid, number>(); /** Fires with a door on. */ pyres = new Set<Eid>();
+  jammers = new Set<Eid>(); /** Power sinks; and those whose implants wait for them to die. */ sinks = new Set<Eid>(); wired = new Set<Eid>(); /** Those with gifts, and things that will not be here long. */ gifted = new Set<Eid>(); fleeting = new Map<Eid, number>(); /** Staffs that fill up again, cocoons with somebody in them, and whether the dead can be heard. */ wands = new Set<Eid>(); cocoons = new Set<Eid>(); thin = false; /** Fires with a door on. */ pyres = new Set<Eid>();
   /** Beacons at work on the trade desk; small assistants that are awake. */ hijacks = new Set<Eid>(); /** What sits on the pipes. */ fittings = new Set<Eid>(); pals = new Set<Eid>();
   /** Mines, turrets, leaks and wells; people made to look like things; things hooked to a fulton, and when each goes; those with a guardian in them. */ fields = new Set<Eid>(); hiding = new Set<Eid>(); flights = new Map<Eid, number>(); hosts = new Set<Eid>();
   doors = new Set<Eid>();
@@ -329,7 +331,7 @@ export class World {
     if (def.battery) e.charge = def.battery.start;
     if (def.soln && !/^(Booze|Soda|Chem)D/.test(p)) e.soln = { ...def.soln.has };
     if (def.oven || /ReagentGrinder|^SmartFridge|^MachineCentrifuge|^MachineElectrolysis/.test(p)) e.items = [];
-    if (def.ammo) e.rounds = def.ammo.proto ? def.ammo.cap : 0;
+    if (def.ammo) e.rounds = def.ammo.proto ? def.ammo.cap : 0; if (WANDS[p]) e.rounds = WANDS[p].n;
     if (def.gun?.mags) { e.items = []; if (def.gun.mag) this.put(this.create(def.gun.mag, x, y), e, 'mag'); }
     if (/Recharger/.test(p)) e.items = [];
     if ((def.power || def.cell || def.supply != null || /^Gas(Miner|Outlet)/.test(p)) && !def.item) { this.machines.add(e.id); this.rewire = true; if (def.power) e.powered = true; }
@@ -573,7 +575,7 @@ export class World {
 }
 
 /** A bullet in flight. */
-export interface Shot { /** Whose doing it was, when it can hit them too. */ own?: Eid; fire?: number; boom?: { type: string; total: number; slope: number; max: number; vacuum: boolean }; shell?: string; digs?: boolean; dent?: boolean; x: number; y: number; vx: number; vy: number; left: number; by: Eid; lag: number; at: Eid; damage: Record<string, number>; stamina: number; /** An anomalous particle. */ part?: string }
+export interface Shot { /** What magic is in it, if any. */ hex?: string; /** Whose doing it was, when it can hit them too. */ own?: Eid; fire?: number; boom?: { type: string; total: number; slope: number; max: number; vacuum: boolean }; shell?: string; digs?: boolean; dent?: boolean; x: number; y: number; vx: number; vy: number; left: number; by: Eid; lag: number; at: Eid; damage: Record<string, number>; stamina: number; /** An anomalous particle. */ part?: string }
 
 export const HUMAN: Proto = { id: 'Human', name: 'person', desc: '', sprite: [] };
 

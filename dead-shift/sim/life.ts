@@ -4,6 +4,7 @@ import { onSuit, sealed, suitOf } from './exosuit.ts';
 import { heldBy } from './grips.ts';
 import visitors from '../content/ours/visitors.json' with { type: 'json' };
 import { uncover } from './gifts.ts';
+import { tucked } from './morph.ts';
 import { wisp } from './revenant.ts';
 import { called, felled, kindOf, noise, riled } from './beasts.ts';
 import { METAL, hovers, limits } from './silicon.ts';
@@ -53,7 +54,7 @@ const BLEEDS: Hurt = { Blunt: 0.08, Slash: 0.25, Piercing: 0.2, Heat: -0.5 };
 export interface HurtOpt { by?: Ent; armour?: boolean; quiet?: boolean; jolt?: boolean; stamina?: number }
 /** The only way anybody gets hurt. Returns the damage that got through. */
 export function hurtBody(w: World, e: Ent, d: Hurt, o: HurtOpt = {}): number {
-  const b = e.body!, l = b.life; if (b.wits?.host) { const h = w.get(b.wits.host); return h?.body && !b.inside ? hurtBody(w, h, Object.fromEntries(Object.entries(d).map(([k, v]) => [k, v * SHARE])), { armour: false, by: o.by, quiet: o.quiet }) : 0; } if (b.inside > 0 && shellOf(w.get(b.inside)) === 'decoy' && !o.quiet) unmask(w, w.get(b.inside)!); if (b.beast === 'revenant') return wisp(w, e, d); if (b.beast === 'blob') return 0; if (b.phase && b.phase > w.tick) return 0;
+  const b = e.body!, l = b.life; if (b.wits?.host) { const h = w.get(b.wits.host); return h?.body && !b.inside ? hurtBody(w, h, Object.fromEntries(Object.entries(d).map(([k, v]) => [k, v * SHARE])), { armour: false, by: o.by, quiet: o.quiet }) : 0; } if (b.inside > 0 && shellOf(w.get(b.inside)) === 'decoy' && !o.quiet) unmask(w, w.get(b.inside)!); if (b.beast === 'revenant') return wisp(w, e, d); if (b.beast === 'blob' || b.wits?.rod || tucked(w, e)) return 0; if (b.phase && b.phase > w.tick) return 0;
   { const m = !o.quiet && o.armour !== false && !b.inside ? suitOf(w, e) : undefined; if (m) { d = onSuit(w, m, d, o.by); o = { ...o, stamina: 0 }; } }
   if (o.by?.body?.mild && o.by !== e && !l.zombie) { w.tell(o.by.id, visitors.say.harm, 'warn'); return 0; } if (b.cloak && !o.quiet) uncover(w, e);
   if (b.bones) d = Object.fromEntries(Object.entries(d).map(([k, v]) => [k, v * ((visitors.skeleton.mod as Hurt)[k] ?? 1)]));
@@ -61,6 +62,7 @@ export function hurtBody(w: World, e: Ent, d: Hurt, o: HurtOpt = {}): number {
   if (b.shell) d = Object.fromEntries(Object.entries(d).map(([k, v]) => [k, v * b.shell!]));
   if (l.zombie) d = Object.fromEntries(Object.entries(d).map(([k, v]) => [k, v * (MODS.Zombie?.coef[k] ?? 1)]));
   const k = kindOf(e); if (k?.mod) d = Object.fromEntries(Object.entries(d).map(([q, v]) => [q, v * (MODS[k.mod!]?.coef[q] ?? 1)]));
+  if (k?.coef) d = Object.fromEntries(Object.entries(d).map(([q, v]) => [q, v > 0 ? v * (k.coef![q] ?? 1) : v]));
   const got = o.armour === false ? d : armoured(w, e, d); let n = 0, bleed = 0;
   for (const k in got) { const v = got[k]; if (!v || k === 'Structural') continue; // flesh is not a wall
     l.dmg[k] = Math.max(0, (l.dmg[k] ?? 0) + v); if (v > 0) { n += v; bleed += metal || l.zombie || b.bones ? 0 : v * (BLEEDS[k] ?? 0); } }
@@ -82,7 +84,7 @@ export function hurtBody(w: World, e: Ent, d: Hurt, o: HurtOpt = {}): number {
 export function heal(w: World, e: Ent, d: Hurt) { const l = e.body!.life; for (const k in d) if (d[k] < 0 && l.dmg[k]) l.dmg[k] = Math.max(0, l.dmg[k] + d[k]); judge(w, e); }
 
 export function tire(w: World, e: Ent, n: number) {
-  const l = e.body!.life; if (l.state || e.body!.slots._mech) return;
+  const l = e.body!.life; if (l.state || e.body!.slots._mech || kindOf(e)?.steady) return;
   l.stam = Math.min(100, l.stam + n); l.stamAt = w.tick;
   if (l.stam >= 100 && !l.stunned) { l.stunned = true; w.fall(e, 6); w.tell(e.id, 'Your legs give out.', 'warn'); }
 }

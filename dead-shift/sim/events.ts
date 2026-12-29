@@ -12,6 +12,7 @@ import { explode } from './blast.ts';
 import { hurtThing, hurtTile } from './combat.ts';
 import { PROTOS, isSolid } from './content.ts';
 import { spill } from './food.ts';
+import { rodAt } from './morph.ts';
 import { vine } from './plants.ts';
 import { T20, mix } from './gas.ts';
 import { openDoor, scatter } from './systems.ts';
@@ -67,6 +68,7 @@ export function startEvent(w: World, r: Round, id: string): boolean {
     case 'ion': if (!ionStorm(w, g)) r.moment('An ion storm passed by and did nothing.'); else r.moment('An ion storm rewrote the laws of the machines.'); break;
     case 'visions': q.who = new Map([...w.bodies].map((i) => [i, w.seconds + g.range(0.1, 60)])); break;
     case 'anomaly': case 'relic': { const at = anywhere(w); if (!at) return false; if (id === 'anomaly') spawnAnomaly(w, ...at); else spawnArtifact(w, ...at); w.announce(def.title!, def.start!.replace('{where}', w.areaAt(...at)?.name ?? 'the station'), 'warn', id, w.areaAt(...at)?.id ?? ''); r.moment(id === 'anomaly' ? 'An anomaly appeared.' : 'An alien artifact arrived.'); return true; }
+    case 'rod': { const at = anywhere(w); if (!at) return false; rodAt(w, ...at, g.range(0, Math.PI * 2), g.range(10, 35)); r.moment('Something went straight through the station and did not stop.', true); return true; }
     case 'specks': case 'dust': case 'meteors': case 'meteors2': case 'meteors3': q.n = def.waves![0] + g.int(def.waves![1] - def.waves![0] + 1); q.next = w.seconds + 5; q.dir = /^meteors/.test(id) ? g.int(4) : -1; break;
   }
   if (def.start) w.announce(def.title!, def.start.replace('{source}', g.pick(data.source)), /^meteors/.test(id) || id === 'leak' ? 'bad' : 'warn', id, ''); if (def.start) r.moment(def.title === 'Power desk' ? 'Head Office meddled with the power.' : NOTE[id.replace(/\d$/, '')] ?? def.start, /^meteors/.test(id)); if (def.sec > 1 || q.at != null) r.events.running.push(q); return true;

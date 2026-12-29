@@ -21,11 +21,16 @@ import { T20, mix } from './gas.ts';
 import { pry } from './zombie.ts';
 import { scatter, tryDoor, walk } from './systems.ts';
 import { DOOR } from './world.ts';
+import { die } from './life.ts';
+import { shapeBrief, shapePower, shapeTick, unmorph } from './morph.ts';
+import type { Rod, Shape } from './morph.ts';
+import { settleDown } from './spells.ts';
+import { burrowIn, screech, slugWants } from './flesh.ts';
 import type { Eid, Ent, World } from './world.ts';
 import type { Rng } from './rng.ts';
 
 interface Numbers { id: string; name: string; desc: string; crit: number; dead: number; walk: number; run: number; bite: Hurt; rate: number; slow: number[][]; mod?: string; mend?: Hurt; venom?: { what: string; dose: number; max: number; more: number }; vacuum?: boolean; flies?: boolean; pry?: number; doors?: boolean; drops: [string, number, number][]; pics: [string, number][]; moving?: string; deadPics: [string, number][] }
-interface Nature { like?: string; side: string; way: string; ghost?: string; voice?: string; says?: string[]; small?: boolean; speaks?: boolean; big?: boolean; pet?: string[]; named?: boolean }
+interface Nature { like?: string; side: string; way: string; ghost?: string; voice?: string; says?: string[]; small?: boolean; speaks?: boolean; big?: boolean; pet?: string[]; named?: boolean; /** Cannot be tired out; heals even in the middle of a fight; what gets through its hide. */ steady?: boolean; always?: boolean; coef?: Hurt; }
 export type Kind = Numbers & Nature & { key: string };
 const RAW = data.kinds as unknown as Record<string, Nature>;
 /** Every sort of creature, by name. */
@@ -36,6 +41,7 @@ const D = data.dragon, K = data.king;
 
 /** What goes on in the head of one nobody is playing, and the few things only it has. */
 export interface Wits {
+  /** Whose shape this is; a rod on its way; the thing it used to be. */ was?: Shape; rod?: Rod; as?: string;
   way: [number, number][]; think: number; prey: Eid; grudge: Eid; until: number; home: string[]; from: [number, number]; stuck: number; heard: string[]; quiet: number;
   /** Venom ready, whom it serves, what its rats were told, its rifts, when patience runs out, when it can breathe again, weak until. */
   sac: number; boss: Eid; order: string; rifts: Eid[]; opened: number; wait: number; hot: number; weak: number; smart?: boolean; calm?: number; /** Tame to whoever it follows; and whose body it lives in. */ pal?: boolean; host?: Eid;
@@ -107,6 +113,7 @@ export function power(w: World, a: Ent, what: string, x = NaN, y = NaN): boolean
     if (/^(follow|stay|kill|loose)$/.test(what)) { s.order = what; for (const id of w.beasts) { const r = w.get(id)!; if (r.body!.wits!.boss === a.id) { r.body!.wits!.order = what; r.body!.wits!.prey = 0; r.body!.wits!.think = w.tick; } } w.sound('squeak', a.x, a.y, 1, 12); b.lookVer++; return true; }
   }
   if (b.beast === 'blob') return thought(w, a, what); if (b.beast === 'revenant') return haunt(w, a, what);
+  if (b.beast === 'headslug' && what === 'burrowin') return burrowIn(w, a, no); if (b.beast === 'horror' && what === 'screech') return screech(w, a, no); { const did = shapePower(w, a, what, no); if (did != null) return did; }
   if (b.beast === 'dragon') {
     if (what === 'breath') { if (w.tick < s.hot) return no('Your throat is still cooling.'); if (!Number.isFinite(x) || !Number.isFinite(y)) { x = a.x + [0, 0, 1, -1][a.dir]; y = a.y + [1, -1, 0, 0][a.dir]; } s.hot = w.ticks(D.breath); const d = Math.hypot(x - a.x, y - a.y) || 1; w.flames.push({ x: a.x, y: a.y, vx: ((x - a.x) / d) * 7, vy: ((y - a.y) / d) * 7, at: w.tick, left: w.ticks(1.6), by: a.id }); w.sound('dragon_fire', a.x, a.y, 1, 16); return true; }
     if (what === 'devour') { const t = [...w.near(a.x, a.y, 1.8)].filter((q) => q.body && q !== a && !q.body.inside && !q.body.beast && q.body.life.state && Math.hypot(q.x - a.x, q.y - a.y) < 1.7).sort((p, q) => Math.hypot(p.x - a.x, p.y - a.y) - Math.hypot(q.x - a.x, q.y - a.y))[0]; if (t) return devour(w, a, t); const k = wallBy(w, a); return k ? gnaw(w, a, k) : no('There is nobody here who has stopped struggling, and no wall within reach.'); }
@@ -142,7 +149,7 @@ function devour(w: World, a: Ent, t: Ent): boolean {
 }
 /** It has died: whatever it swallowed comes out, and what it held open closes. */
 export function felled(w: World, e: Ent) {
-  const s = e.body!.wits!; e.body!.diedBeast = w.tick; for (const id of w.bodies) { const q = w.get(id)!; if (q.body!.inside === e.id) { q.body!.inside = 0; w.moveTo(q, ...scatter(w, e.x, e.y, 0.6)); } }
+  const s = e.body!.wits!; if (e.body!.beast === 'animated') return settleDown(w, e); if (s.was) { const slug = e.body!.beast === 'headslug', p = unmorph(w, e); if (p && slug) { die(w, p); p.body!.ash = true; p.body!.inside = -1; p.body!.lookVer++; } return; } e.body!.diedBeast = w.tick; for (const id of w.bodies) { const q = w.get(id)!; if (q.body!.inside === e.id) { q.body!.inside = 0; w.moveTo(q, ...scatter(w, e.x, e.y, 0.6)); } }
   for (const id of s.rifts) { const r = w.get(id); if (r) { w.rifts.delete(id); w.remove(r); } } if (e.body!.beast === 'dragon') { w.sound('roar', e.x, e.y, 1, 40); w.round?.moment(`The dragon was killed${e.body!.life.by ? `, last hurt by ${e.body!.life.by}` : ''}.`, true); } if (e.body!.beast === 'ratKing') w.round?.moment(`${e.body!.name}, king of the rats, is dead.`, true); s.rifts = [];
 }
 /** How a record of what happened names somebody. */
@@ -199,6 +206,8 @@ function wits(w: World, e: Ent, k: Kind) {
     if (w.tick >= s.think) { s.think = w.tick + 12 + g.int(8); const p = route(w, e, k, prey.x, prey.y, 1.1); if (p) s.way = p; else if (!s.way.length) { s.prey = 0; s.calm = w.ticks(5); } } follow(w, e, k, true); return; } }
   if (w.tick >= s.think) {
     s.think = w.tick + 10 + g.int(10);
+    if (k.way === 'slug' && s.was) { if (b.doing) return; const t = slugWants(w, e); if (t) { if (far(e, t) < 1.4) { power(w, e, 'burrowin'); return; } const p = route(w, e, k, t.x, t.y, 1.1, 500); if (p) { s.way = p; return; } } }
+    if (k.key === 'horror' && s.prey && g.chance(0.2)) power(w, e, 'screech');
     if (!(s.calm && s.calm > w.tick) && ((k.way !== 'servant' && !s.pal) || s.order === 'kill' || s.order === 'loose' || (boss && (w.tick - boss.body!.hitAt < 100 || (s.pal && w.tick - (boss.body!.foeAt ?? -999) < 100))))) { const t = look(w, e, k); if (t && !(k.way === 'king' && b.life.food > K.army * 2 && !w.get(s.grudge) && far(e, t) > 6)) { s.prey = t.id; s.until = w.ticks(6); s.way = []; if (g.chance(0.4)) noise(w, e); return; } }
     if (k.way === 'dragon' && rove(w, e, k)) return; if (k.way === 'king' && reign(w, e, k)) return;
     if ((k.way === 'servant' || s.pal) && boss && s.order !== 'loose' && boss.body!.life.state !== IS_DEAD) { if (s.order === 'stay') return; if (far(e, boss) > 3 && !s.way.length) { const p = route(w, e, k, boss.x, boss.y, 1.8, 400); if (p) s.way = p; } if (s.way.length) return; }
@@ -230,10 +239,10 @@ function reign(w: World, e: Ent, k: Kind): boolean {
 /** Every tick: the ones that think, the fires they breathe and the rifts they open. */
 export function beastTick(w: World) {
   for (const id of w.beasts) {
-    const e = w.get(id); if (!e) { w.beasts.delete(id); continue; } const b = e.body!, s = b.wits!, k = KINDS[b.beast!];
+    const e = w.get(id); if (!e) { w.beasts.delete(id); continue; } const b = e.body!, s = b.wits!, k = KINDS[b.beast!]; if ((s.was || s.rod || b.inside < 0) && shapeTick(w, e)) continue;
     if (b.life.state === IS_DEAD) { if (!b.played && w.tick - (b.diedBeast ?? w.tick) > w.ticks(data.rot) - w.tick) w.remove(e); continue; }
     if ((w.tick + id) % TICK_RATE === 0) {
-      if (k.venom && k.venom.more) s.sac = Math.min(k.venom.max, s.sac + k.venom.more); if (k.mend && w.tick - b.life.hurtAt > 100) heal(w, e, k.mend); if (b.beast === 'ratKing') b.life.food = Math.max(0, b.life.food - K.drain);
+      if (k.venom && k.venom.more) s.sac = Math.min(k.venom.max, s.sac + k.venom.more); if (k.mend && (k.always || w.tick - b.life.hurtAt > 100)) heal(w, e, k.mend); if (b.beast === 'ratKing') b.life.food = Math.max(0, b.life.food - K.drain);
       if (b.beast === 'dragon') { const last = w.get(s.rifts[s.rifts.length - 1]); for (const r of [...s.rifts]) if (!w.get(r)) { s.rifts = s.rifts.filter((q) => q !== r); s.weak = w.ticks(D.weak); w.tell(id, 'A rift has been broken, and it has taken something out of you.', 'warn'); w.round?.moment('A rift was broken.', true); } if (s.rifts.length >= D.rifts || (last && !last.rift!.done)) s.wait = 0; else if (++s.wait === D.patience - 60) w.tell(id, 'You are coming apart. Open a rift within a minute.', 'warn'); else if (s.wait >= D.patience) { hurtBody(w, e, { Bloodloss: 999 }, { armour: false }); continue; } }
     }
     if (k.way === 'parrot') for (const h of w.happenings) if (h.k === 'say' && h.ch === 'local' && h.who !== id && w.get(h.who)?.body && !w.get(h.who)!.body!.beast && Math.hypot(h.x - e.x, h.y - e.y) < 7 && h.text.length < 90) { s.heard.push(h.text); if (s.heard.length > 12) s.heard.shift(); }
@@ -257,7 +266,7 @@ export function selfOf(w: World, e: Ent): object {
   return { k: k.key, ...(k.key === 'revenant' && { rv: spirit(w, e) }), ...(k.key === 'blob' && { bl: state(w, e) }), pw: POWERS[k.key] ?? [], ...(k.key === 'ratKing' && { food: Math.round(b.life.food / 5) * 5, cost: [K.army, K.domain], order: s.order }), ...(k.key === 'dragon' && { tears, ...(s.wait > 60 && { left: Math.max(0, D.patience - s.wait) }), ...(s.weak > w.tick && { weak: 1 }) }) };
 }
 /** What they are told on the way in. */
-export const brief = (e: Ent) => { const k = kindOf(e)!; return k.key === 'dragon' ? SAY.dragon : k.key === 'ratKing' ? SAY.ratKing : k.key === 'revenant' ? SAY.revenant : k.key === 'blob' ? SAY.blob : SAY.beast.replace('{a}', called(e)).replace('{what}', e.body!.wits!.smart ? 'You woke up able to think and talk. What you do with it is up to you.' : k.ghost ?? ''); };
+export const brief = (e: Ent) => { const k = kindOf(e)!; return k.key === 'headslug' ? SAY.slug : e.body!.wits!.was ? shapeBrief(e) : k.key === 'dragon' ? SAY.dragon : k.key === 'ratKing' ? SAY.ratKing : k.key === 'revenant' ? SAY.revenant : k.key === 'blob' ? SAY.blob : SAY.beast.replace('{a}', called(e)).replace('{what}', e.body!.wits!.smart ? 'You woke up able to think and talk. What you do with it is up to you.' : k.ghost ?? ''); };
 /** Whom one of the dead could step into now. */
 export const vacant = (w: World) => [...w.beasts].map((i) => w.get(i)!).filter((e) => { const k = kindOf(e)!; return !e.body!.played && !e.body!.life.state && !!(k.ghost || e.body!.wits!.smart); });
 /** Something in the feed. Says how many woke up. */
