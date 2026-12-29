@@ -7,11 +7,15 @@ import { readFileSync } from 'node:fs';
 import { installSim } from '../../js/game/core/setup.js';
 import { createColony, initRuntime } from '../../js/game/core/state.js';
 import { addBuilding } from '../../js/game/core/apply.js';
+import { applyCommand } from '../../js/game/core/commands.js';
+import { putAt } from '../../js/game/work/items.js';
 import { newColonist, WORK_IDS } from '../../js/game/core/schema.js';
 import { TICKS_PER_HOUR, TPS } from '../../js/game/core/time.js';
 import { idx, ctrW, TER, DESIG } from '../../js/game/core/grid.js';
 import { attachPristine, buildPristine } from '../../js/game/save/pristine.js';
 import { WORLD_KIND } from '../../js/game/save/codec.js';
+import { tick } from '../../js/game/core/sim.js';
+import { HAUL_GIVER } from '../../js/game/work/givers/haul.js';
 import { completeBuilding } from '../../js/game/work/construct.js';
 import { CLEAN_GIVER } from '../../js/game/work/givers/clean.js';
 import { SMOOTH_GIVER } from '../../js/game/work/givers/stone.js';
@@ -139,4 +143,19 @@ test('the Room page lists like pieces once, with their number', () => {
   const rows = furnGroups(s, roomFurniture(s, roomOfBld(s, t)));
   assert.deepEqual(rows.map((g) => [g.name || g.def, g.q, g.n]), [['The Long Board', 2, 1], ['stool', 4, 1], ['stool', 2, 3]]);
   assert.equal(new Set(rows[2].makers).size, 2);
+});
+
+test('an order nobody can follow says why', () => {
+  const s = scene(1), c = s.col[0]; putAt(s, { k: 'wood', n: 5, m: 'oak', q: 0 }, v(18, 12));
+  const it = s.items.find((q) => q && q.k === 'wood');
+  const go = () => applyCommand(s, { t: 'prioritise', colId: c.id, target: { id: it.id, kind: 'item' }, work: 'haul' });
+  assert.equal(go().reason, 'no stockpile in reach takes it, or none has room');
+  assert.deepEqual(applyCommand(s, { t: 'zone', op: 'new', type: 'stockpile', rect: { x0: 25, y0: 10, x1: 28, y1: 13, z: Z } }).reason, undefined);
+  tick(s);
+  assert.equal(go().reason, undefined, 'with a stockpile it is carried');
+  putAt(s, { k: 'stone', n: 3, m: 'granite', q: 0 }, v(18, 14)); tick(s);
+  const rock = s.items.find((q) => q && q.k === 'stone');
+  assert.equal(HAUL_GIVER.candidates(s, c, 9).some((t) => t.id === rock.id), false, 'a stone lies until it is needed');
+  assert.equal(applyCommand(s, { t: 'prioritise', colId: c.id, target: { id: rock.id, kind: 'item' }, work: 'haul' }).reason, undefined, 'but one you point at is carried');
+  assert.equal(applyCommand(s, { t: 'prioritise', colId: c.id, target: { x: 5, y: 5, z: Z }, work: 'chop' }).reason, 'no tree to fell there');
 });

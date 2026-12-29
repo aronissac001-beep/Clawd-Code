@@ -797,11 +797,20 @@ function forbid(s, c) {
   else forRect(c.rect, (i) => { const it = stackAt(s, i); if (it) one(it.id); });
   return n ? { ok: true, n } : fail(c.on ? 'nothing to forbid there' : 'nothing to allow there');
 }
+/** Why nobody can do that work there, in plain words (v0.12.3: it said "nothing for haul there"). */
+const NOTHING = Object.freeze({ build: 'nothing to build or mend there', mine: 'nothing to dig there', chop: 'no tree to fell there', grow: 'nothing to sow or harvest there',
+  cook: 'nothing to cook there', care: 'nobody to care for there', animals: 'no animal to handle there' });
+function whyNothing(s, c) {
+  const it = c.work === 'haul' && c.target && c.target.kind === 'item' ? s.items[c.target.id] : null;
+  if (!it) return NOTHING[c.work] || 'no such work there';
+  const id = s.L.zone[gidx(it.x, it.y, it.z | 0)], z = id ? s.zones.find((q) => q.id === id) : null;
+  return z && z.type === 'stockpile' ? 'it is in a stockpile already' : 'no stockpile in reach takes it, or none has room';
+}
 function prioritise(s, c) {
   const col = colById(s, c.colId);
   if (col.drafted) return fail('drafted colonists take orders instead');
   const r = firstHook(BUS.prioritise, s, col, c.target, c.work);
-  return r ? { ok: true } : fail(`nothing for ${c.work} there`);
+  return r ? { ok: true } : fail(whyNothing(s, c));
 }
 
 // the appliers that act on a level run with AZ set to the command's level (owners who wrap them, as E's

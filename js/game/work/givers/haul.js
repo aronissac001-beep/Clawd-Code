@@ -26,7 +26,7 @@ export const HAUL_GIVER = Object.freeze({
   candidates(s, col, k) { return scanHauls(() => haulScan(s, col, k)); },
   valid(s, col, t) {
     const it = getItem(s, t.id);
-    if (!haulable(s, col, it)) return false;
+    if (!haulable(s, col, it, t.told)) return false;
     t.plan = haulJob(s, col, it);
     return !!t.plan;
   },
@@ -35,7 +35,9 @@ export const HAUL_GIVER = Object.freeze({
   fromTarget(s, col, tg) {
     if (!tg) return null;
     const it = tg.kind === 'item' ? getItem(s, tg.id) : tg.x !== undefined && inB(tg.x, tg.y) ? stackAt(s, idx(tg.x, tg.y, tg.z | 0)) : null;
-    return it ? haulCandidate(s, col, it.id) : null;
+    const t = it ? haulCandidate(s, col, it.id, true) : null;
+    if (t) t.told = true;
+    return t;
   },
 });
 
