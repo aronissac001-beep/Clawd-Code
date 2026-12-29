@@ -574,5 +574,17 @@
   "license": "CC-BY-SA-3.0",
   "by": "Made by Toast (Discord)",
   "source": "https://github.com/space-wizards/space-station-14/pull/36935"
+ },
+ {
+  "file": "Audio/Mecha/nominal.ogg",
+  "license": "CC-BY-SA-3.0",
+  "by": "Taken from TG station.",
+  "source": "https://github.com/tgstation/tgstation/blob/26937abeb259b74f9525ccd4469b52fb9c26c65d/sound/vehicles/mecha/nominal.ogg"
+ },
+ {
+  "file": "Audio/Mecha/critdestr.ogg",
+  "license": "CC-BY-SA-3.0",
+  "by": "Taken from TG station.",
+  "source": "https://github.com/tgstation/tgstation/blob/26937abeb259b74f9525ccd4469b52fb9c26c65d/sound/vehicles/mecha/critdestr.ogg"
  }
 ]
