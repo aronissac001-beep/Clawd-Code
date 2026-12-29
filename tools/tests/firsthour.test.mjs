@@ -17,7 +17,11 @@ import { SIM_RULES } from '../../js/game/threat/events2.js';
 import { FIX } from '../../js/game/core/schema.js';
 import { warmBed } from '../../js/ui/guide.js';
 import { quickPick, harshC } from '../../js/ui/embark.js';
-import { buildRealm } from '../../js/game/realm/gen.js';
+import { buildRealm, normalizeParams } from '../../js/game/realm/gen.js';
+import { holdSeed } from '../../js/game/realm/region.js';
+import { PARAM_ROWS2, REALM_GEN } from '../../js/data/realm/params.js';
+import { ensureWorld } from '../../js/game/world/worldrec.js';
+import { weatherToV2 } from '../../js/game/world/weather.js';
 import { biomeOf, riverClass } from '../../js/game/realm/query.js';
 import { frameWhy, needName } from '../../js/ui/why.js';
 import { freeSpot } from '../../js/ui/kit.js';
@@ -26,6 +30,7 @@ import { DECK } from '../../js/ui/intros.js';
 import { newsSets } from '../../js/ui/encyclopedia.js';
 import { WHATSNEW_TEXT } from '../../js/data/text/help.js';
 
+const wxSurge = (s) => { const w = ensureWorld(s); if (!w.weather || w.weather.v !== 2) w.weather = weatherToV2(w.weather || { kind: 'clear', since: s.tick, until: s.tick }); w.weather.surge = s.tick + 12 * 600; };
 const newHold = (seed) => { installSim({ stage: '2', reset: true }); return foundColony({ seed, name: 'First' }); };
 /** Five wooden walls in the open ground north of the camp. */
 function fiveWalls(s) {
@@ -71,6 +76,12 @@ test('small news: short as a toast, long as its first words and a letter to open
   assert.ok(long.cut && long.text.length <= 100, long.text);
   const two = shortNews({ title: 'Rats', text: 'Rats are in the store. ' + 'x'.repeat(120) });
   assert.deepEqual(two, { text: 'Rats: Rats are in the store.', cut: true });
+});
+
+test('the news page lists the versions newest first, wherever a card stands in the file', () => {
+  const n = newsSets().filter((v) => v.ver).map((v) => { const [a, b, c] = v.ver.split('.').map(Number); return a * 1e4 + b * 100 + c; });
+  assert.ok(n.length > 8);
+  assert.deepEqual(n, n.slice().sort((a, b) => b - a), newsSets().map((v) => v.ver).join(' '));
 });
 
 test('an older hold gets one card of news, and the Guide keeps all of it', () => {
@@ -159,6 +170,22 @@ test('Quick start keeps its word: a mild valley by a river', () => {
     assert.ok(harshC(f.temp[i], f.amp[i]) <= 2, `${seed}: mean ${f.temp[i]} C, swing ${f.amp[i]}`);
     assert.ok(riverClass(realm, i) > 0 && biomeOf(realm, i).id === 'greenvale', seed);
   }
+});
+
+// v0.12.3: the world BEACON-8839, found by the page check: a river surge on day 3 laid water over the camp, no ground
+// soaked it up, rain made it deeper, and three people starved on day 9 two tiles from their food.
+test('a flood passes: the camp by the river still reaches its food, and nobody starves beside it', async () => {
+  const { foundNew } = await import('../../js/ui/app.js');
+  const realm = buildRealm(normalizeParams({ seed: 'BEACON-8839', size: 'standard', settle: PARAM_ROWS2.settle.def }, REALM_GEN.latest)), at = quickPick(realm);
+  const s = foundNew(String(holdSeed(realm, at.rx, at.ry)), { start: 'hearthwatch', realm, wid: realm.wid, rx: at.rx, ry: at.ry, size: 'standard' });
+  assert.equal(s.seed, 4162234573, 'the hold at fault');
+  wxSurge(s);                                                            // the river rises now, whatever the weather does
+  step(s, 2 * TICKS_PER_DAY);
+  let wet = 0;
+  for (let i = 0; i < s.L.fluid.length; i++) if ((s.L.fluid[i] & 7) && !(s.L.fluid[i] & 24) && s.L.terrain[i] <= TER.RICH) wet++;
+  step(s, 10 * TICKS_PER_DAY);
+  assert.equal(s.col.filter((c) => c.hp.dead).length, 0, s.col.map((c) => `${c.name} ${c.hp.dead ? 'dead' : 'alive'} food ${c.need[NEED.FOOD]}`).join(', '));
+  assert.ok(wet < 200, `two days on the land is dry again (${wet} wet tiles)`);
 });
 
 test('migrants on the road are no threat: no chip, no call to arms', () => {

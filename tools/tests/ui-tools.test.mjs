@@ -7,7 +7,7 @@ import { newColonist } from '../../js/game/core/schema.js';
 import { TILE, TER } from '../../js/game/core/grid.js';
 import { validateCommand } from '../../js/game/core/commands.js';
 import { tileAt, rectOf, rectLabel, strokeCommand, undoCommand, RECT_TOOLS } from '../../js/game/tools/rect.js';
-import { pickAt, pickColonist, PICK } from '../../js/game/tools/pick.js';
+import { pickAt, pickColonist, PICK, PICK_ORDER } from '../../js/game/tools/pick.js';
 import { plannedWorld, isLandscape } from '../../js/ui/layout.js';
 
 test('rect: drag in any direction gives the same clipped rectangle and label', () => {
@@ -45,6 +45,17 @@ test('pick: colonists win within 22 pt; pips have a 44 pt hit area at any zoom',
   // zoom 0.4 (pips): 21 pt on screen = 52.5 world units still hits
   assert.equal(pickColonist(s.col, 10.5 * TILE - 21 / 0.4, 10.5 * TILE, 0.4).id, 1);
   assert.ok(PICK.pipHitPt === 44 && PICK.colonistPt === 22);
+});
+
+// v0.12.3: a drafted fighter could not be sent to the tile beside a friend: the tap chose the friend
+test('pick: while orders are given only a tap on the body itself chooses a person; the ground beside them is a place to go', () => {
+  const at = { x: 10.5 * TILE, y: 10.5 * TILE }, cols = [{ id: 1, ...at }];
+  for (const zoom of [0.4, 0.6, 1, 1.6]) {
+    const on = (dx, dy) => { const c = pickColonist(cols, at.x + dx * TILE, at.y + dy * TILE, zoom, PICK_ORDER); return c ? c.id : null; };
+    for (const [dx, dy] of [[0, -1], [1, 0], [-1, 0], [0, 1], [1, -1], [-1, -1]]) assert.equal(on(dx, dy), null, `zoom ${zoom}: the tile at ${dx},${dy}`);
+    assert.equal(on(0, 0), 1, `zoom ${zoom}: the tile they stand on`);
+    assert.equal(on(0, -0.3), 1, `zoom ${zoom}: the chest`);
+  }
 });
 
 test('pick: a tap away from colonists selects the tile, and a second tap cycles back to it', () => {

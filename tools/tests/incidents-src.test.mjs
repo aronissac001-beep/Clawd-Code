@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { buildRealm } from '../../js/game/realm/gen.js';
 import { isEmbarkable } from '../../js/game/realm/query.js';
 import { installSim, foundColony } from '../../js/game/core/setup.js';
-import { TICKS_PER_HOUR, TICKS_PER_DAY, DAYS_PER_YEAR, dayOf, yearOf } from '../../js/game/core/time.js';
+import { TICKS_PER_HOUR, TICKS_PER_DAY, DAYS_PER_YEAR, dayOf, yearOf, seasonOf } from '../../js/game/core/time.js';
 import { PLANE, N, W, zS } from '../../js/game/core/grid.js';
 import { FIX, newBuilding } from '../../js/game/core/schema.js';
 import { hash32 } from '../../js/game/core/rand.js';
@@ -162,6 +162,19 @@ test('C1.5 scenes: each sim disaster fires on its condition, and only then', () 
   assert.equal(simDay(s).includes('flood'), river);
   quiet(s);
   assert.equal(SIM_RULES.flood.when(s), null, 'no surge, no flood');
+});
+
+// v0.12.3: the rule asked only for a river, so every hold by one flooded on day 3 and again every 15 days, by the clock,
+// under a letter that blamed the rain.
+test('the river rises for rain, in Thaw or Ashfall, never by the clock', () => {
+  const wet = (x) => { x.realm.embark.river = { in: 'w', out: 'e', cls: 2 }; ensureWorld(x).weather.wet = 200; };
+  onOff(S, 'mere_surge', wet, (x) => { const w = ensureWorld(x).weather; w.wet = 0; w.surge = 0; }, (x, out) => assert.ok(out.some((l) => l.inc === 'mere_surge')));
+  // a river and dry weather: nothing, on any day of the year
+  quiet(S); S.realm.embark.river = { in: 'w', out: 'e', cls: 2 };
+  for (let day = 0; day < DAYS_PER_YEAR; day++) { S.tick = day * D1 + SIM.hour * H1; assert.equal(SIM_RULES.mere_surge.when(S), null, `dry day ${day}`); }
+  // rain in Highsun or Deepdark: the row says Thaw and Ashfall
+  wet(S);
+  for (let day = 0; day < DAYS_PER_YEAR; day++) { S.tick = day * D1 + SIM.hour * H1; assert.equal(SIM_RULES.mere_surge.when(S) !== null, [0, 2].includes(seasonOf(S.tick)), `wet day ${day}`); }
 });
 
 test('C1.5 property: over 300 days a sim incident fires exactly when its condition holds (cooldown permitting)', () => {

@@ -216,7 +216,8 @@ export function newsSets() {
     if (by.has(ver)) by.get(ver).push(c); else by.set(ver, [c]);
   }
   const old = by.get(''); by.delete('');
-  return [...by].map(([ver, cards]) => ({ ver, cards })).reverse().concat({ ver: '', cards: old });
+  const num = (v) => v.split('.').reduce((n, x) => n * 100 + Number(x), 0);
+  return [...by].map(([ver, cards]) => ({ ver, cards })).sort((a, b) => num(b.ver) - num(a.ver)).concat({ ver: '', cards: old });
 }
 /** The Guide's page of them: the last few versions, the older ones on a tap. */
 function newsPage() {

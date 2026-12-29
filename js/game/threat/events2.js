@@ -51,7 +51,7 @@ import { tremor } from '../world/support.js';
 import { setTerrain, setPlant } from '../world/terrain.js';
 import { spawn as spawnItem, consume, destroy, stackAt, storeBldAt } from '../work/items.js';
 import { spawnHerd } from '../animals/spawn.js';
-import { registerIncidentLogic, incidentDef, logicOf, deepVox, w6Cause, SIM_SRCS } from './incidents.js';
+import { registerIncidentLogic, incidentDef, logicOf, deepVox, w6Cause, SIM_SRCS, SEASON_LETTERS } from './incidents.js';
 import { sendLetter, textOf, onChoice } from './letters.js';
 import { edgeTile, deepestTile } from './raidplan.js';
 import { cavernOpened, openedCaverns, passagesOf } from './causes.js';
@@ -512,6 +512,9 @@ export const SIM_RULES = Object.freeze({
     fire(s) { STARFALL.start(s); },
   },
   ...Object.fromEntries(SIM_W6.map((id) => [id, w6Rule(id)])),
+  // v0.12.3: the letter blames the rain, so there must be some, in the seasons of the row (every hold by a river flooded on
+  // day 3 and again every 15 days, dry weather or not)
+  mere_surge: { ...w6Rule('mere_surge'), when: (s) => (wetNow(s) && incidentDef('mere_surge').seasons.includes(SEASON_LETTERS[seasonOf(s.tick)]) && w6Cause(s, 'mere_surge') ? 1 : null) },
   foul_air_pocket: { ...w6Rule('foul_air_pocket'), when: (s) => (dugLately(s) && w6Cause(s, 'foul_air_pocket') ? 1 : null) },
 });
 export const SIM_ORDER = Object.freeze(Object.keys(SIM_RULES));

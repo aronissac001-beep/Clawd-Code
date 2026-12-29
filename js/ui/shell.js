@@ -56,7 +56,7 @@ import { causeWords } from '../game/colony/chronicle.js';
 import { noteSteam } from '../game/world/fluids.js';   // v0.9.7 W10-SHIP
 import { BUS } from '../game/core/bus.js';
 import { FIX } from '../game/core/schema.js';
-import { pickAt, footRect, hiddenAt } from '../game/tools/pick.js';
+import { pickAt, pickColonist, PICK_ORDER, footRect, hiddenAt } from '../game/tools/pick.js';
 import { tileAt } from '../game/tools/rect.js';
 import { roomAt } from '../game/tools/copy.js';
 import { footprint } from '../game/world/pass.js';
@@ -1017,8 +1017,8 @@ export function mountShell(root, api) {
       const foe0 = foeAt(s, wpt.x, wpt.y, cam.zoom);
       const foe = foe0 && (!deep || (foe0.z | 0) === viewZ()) ? foe0 : null;   // pick by z (4.4)
       if (orderIds.length) {
-        const hit = pickAt(s, wpt.x, wpt.y, cam.zoom, null, undefined, deep ? viewZ() : null);
-        if (!(hit && hit.kind === 'colonist')) { const tl = tileZ(wpt.x, wpt.y); orderDrafted(ctx, orderIds, foe ? { foe } : tl); return; }   // the level shown (4.4)
+        const hit = pickColonist(s.col, wpt.x, wpt.y, cam.zoom, PICK_ORDER, deep ? viewZ() : null);
+        if (!hit) { const tl = tileZ(wpt.x, wpt.y); orderDrafted(ctx, orderIds, foe ? { foe } : tl); return; }   // the level shown (4.4)
       }
       if (foe) { const raid = s.raids.find((r) => r.members.includes(foe.id)); select({ kind: 'raid', id: raid ? raid.id : null, foe: foe.id }); return; }
       const sel = pickAt(s, wpt.x, wpt.y, cam.zoom, prev, undefined, deep ? viewZ() : null);

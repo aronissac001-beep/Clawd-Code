@@ -7,7 +7,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createColony, initRuntime, stateHash } from '../../js/game/core/state.js';
 import { resetBus } from '../../js/game/core/bus.js';
-import { idx, TER, N, PLANE, TER_MINEABLE } from '../../js/game/core/grid.js';
+import { idx, TER, ROOF, N, PLANE, TER_MINEABLE } from '../../js/game/core/grid.js';
 import { newBuilding } from '../../js/game/core/schema.js';
 import { step } from '../../js/game/core/sim.js';
 import { applyCommand } from '../../js/game/core/commands.js';
@@ -246,6 +246,46 @@ test('tick cost: the FLUIDS2 step stays within a small bound of the legacy step'
   console.log(`# fluid step: legacy ${off.ms.toFixed(3)} ms (${off.cells} cells), FLUIDS2 ${on.ms.toFixed(3)} ms (${on.cells} cells) per step`);
   assert.ok(on.ms < Math.max(off.ms * 4, 1), `FLUIDS2 ${on.ms.toFixed(3)} ms vs legacy ${off.ms.toFixed(3)} ms`);
 });
+
+// v0.12.3: flood water never left open ground (no drought, no drying) and each rain laid one more step on it, up to the
+// depth that stops walkers: a camp by a river stood cut off from its own food two tiles away and starved on day 9.
+test('open ground soaks a flood up in about a day; rain leaves only puddles on it; dug stone keeps its water', () => F2(() => {
+  const s = world('SOAK', (L) => { for (let x = 4; x <= 8; x++) { L.terrain[idx(x, 25, ZS)] = TER.AIR; floor(L, x, 25, ZT); }
+    for (let x = 20; x <= 25; x++) for (const y of [23, 26]) { L.terrain[idx(x, y, ZS)] = TER.ROUGH; L.roof[idx(x, y, ZS)] = ROOF.BUILT; } }, false);
+  const flood = (d) => { for (let y = 2; y <= 20; y++) for (let x = 2; x <= 28; x++) s.L.fluid[idx(x, y, ZS)] = d; };
+  const top = () => { let hi = 0, n = 0; for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) { const d = dep(s, x, y, ZS); if (d) n++; hi = Math.max(hi, d); } return { hi, n }; };
+  // a clear Thaw: no drought and no Highsun is needed
+  flood(3);
+  for (let h = 0; h < 12; h++) { skySweep(s, ZS, null); s.tick += 600; }
+  const half = top();
+  assert.ok(half.n > 0 && half.hi <= 3, 'a flood is not gone in a blink: ' + JSON.stringify(half));
+  for (let h = 0; h < 18; h++) { skySweep(s, ZS, null); s.tick += 600; }
+  assert.ok(top().n < 5, 'after a day and a bit the ground is dry: ' + JSON.stringify(top()));
+  // rain on wet ground: puddles, never water that stops a walker
+  flood(2);
+  for (let h = 0; h < 30; h++) { skySweep(s, ZS, 'rain'); s.tick += 600; }
+  assert.ok(top().hi <= 2, 'rain leaves puddles: ' + JSON.stringify(top()));
+  // a yard cut into a hill (stone under the open sky, at ground level) dries like the land; on a laid floor only a film dries
+  for (let x = 4; x <= 14; x++) { s.L.terrain[idx(x, 28, ZS)] = TER.ROUGH; s.L.fluid[idx(x, 28, ZS)] = 2; s.L.floor[idx(x, 30, ZS)] = 1; s.L.fluid[idx(x, 30, ZS)] = 2; }
+  for (let h = 0; h < 30; h++) { skySweep(s, ZS, 'rain'); s.tick += 600; }
+  for (let x = 4; x <= 14; x++) for (const y of [28, 30]) assert.ok(dep(s, x, y, ZS) <= 2, `rain on a yard: ${dep(s, x, y, ZS)} at ${x},${y}`);
+  for (let h = 0; h < 30; h++) { skySweep(s, ZS, null); s.tick += 600; }
+  let yard = 0;
+  for (let x = 4; x <= 14; x++) { if (dep(s, x, 28, ZS)) yard++; assert.equal(dep(s, x, 30, ZS), 2, 'a laid floor holds a pool'); s.L.fluid[idx(x, 30, ZS)] = 1; }
+  assert.ok(yard <= 1, `the yard is dry (${yard} wet)`);
+  // under a roof at ground level a film on stone dries, and a room filled on purpose keeps its water
+  for (let x = 20; x <= 25; x++) { s.L.fluid[idx(x, 23, ZS)] = 1; s.L.fluid[idx(x, 26, ZS)] = 5; }
+  for (let h = 0; h < 30; h++) { skySweep(s, ZS, null); s.tick += 600; }
+  for (let x = 4; x <= 14; x++) assert.equal(dep(s, x, 30, ZS), 0, 'the film on the laid floor is gone');
+  for (let x = 20; x <= 25; x++) { assert.equal(dep(s, x, 23, ZS), 0, 'the film is gone'); assert.equal(dep(s, x, 26, ZS), 5, 'the filled room holds'); }
+  // a pit cut into stone holds water in dry weather, and rain fills it
+  for (let x = 4; x <= 8; x++) s.L.fluid[idx(x, 25, ZT)] = 1;
+  for (let h = 0; h < 10; h++) { skySweep(s, ZT, null); s.tick += 600; }
+  for (let x = 4; x <= 8; x++) assert.equal(dep(s, x, 25, ZT), 1, 'the pit keeps its water');
+  let up = 0;
+  for (let h = 0; h < 10; h++) { up += skySweep(s, ZT, 'rain'); s.tick += 600; }
+  assert.ok(up > 5, 'rain fills the pit');
+}));
 
 test('save and load mid-flood (FLUIDS2, a Drain mark) continue identically', async () => {
   setFluids2(true);

@@ -256,6 +256,8 @@ function chanAt(s, j) {
   const b = s.bld[id];
   return !!b && b.st === 'done' && CHANNEL.has(b.def) && !bldBlocks(s, j);
 }
+/** A finished channel, span or cistern at voxel i: its water does not soak into the ground (fluids2.js soaks). */
+export function holdsWater(s, i) { const id = s.rt.occ ? s.rt.occ[i] : -1, b = id >= 0 ? s.bld[id] : null; return !!b && b.st === 'done' && (CHANNEL.has(b.def) || FLUID_FLOOR.has(b.def)); }
 /** Level of voxel j as the end of a run: -1 when solid, 7 for a source, else its depth. */
 const endLevel = (s, j) => (blk(s, j) ? -1 : (FLU[j] & FL.SOURCE) || surfSource(s, j) ? 7 : FLU[j] & FL.DEPTH);
 /** The voxel channel voxel i runs its water into now, or -1. */

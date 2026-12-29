@@ -176,6 +176,7 @@ export const WHATSNEW_TEXT = Object.freeze({
     works123: { title: 'Workshops keep their word', how: 'Calming tea ends a bad mood, a cutting yard cuts stone where it lies, a quench trough hardens blades twice, a cask cellar gives more drink, and a Master carpenter makes matched sets.' },
     ward123: { title: 'Infirmaries heal again', how: 'An infirmary above the lowest level gave nothing to the people in it. Now the wounded heal faster there on every level, and a piece of soap in the room makes every tending better.' },
     level123: { title: 'Every level counts', how: 'Tap a building, Open, Room, to see the room it stands in. The Haul, Hunt and Tame marks, ballistas and ember pits work above the lowest level too. The crop list and the Guide show each plant and animal.' },
+    flood123: { title: 'Floods drain away', how: 'Water from a river in flood used to lie round a camp for days, and rain made it deeper. Now open ground soaks it up in a day or two, and a river rises only after rain or in the thaw.' },
     roofs121: { title: 'See roofs and take them off', how: 'The map views have a new one, Roofs. Mark, Remove roof opens rooms to the sky: a built roof comes off at once, and a miner digs out the rock over a room in a hill.' },
   }),
 });
