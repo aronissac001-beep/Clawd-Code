@@ -808,12 +808,13 @@
   "about": [
    "ChessBoard",
    "CheckerBoard",
+   "BackgammonBoard",
    "PlayingCards",
    "DiceBag",
    "TargetDarts"
   ],
   "text": [
-   "Tap a chessboard, draughts board, pack of cards or bag of dice and sit in. The crew play too, by the same rules, and they do not see your cards.",
+   "Tap a chessboard, draughts board, backgammon board, pack of cards or bag of dice and sit in. The crew play too, by the same rules, and they do not see your cards.",
    "Poker is played with the money you carry, and what you win is real. With nothing in your pockets the bank lends you 100, once.",
    "Put a board down on any table to start a game. Darts are thrown at the board on the wall: hold them, aim and throw.",
    "Listen to the radio. Somebody may be throwing a party, an auction, a quiz, a cook-off or a wake. Walk in and join."

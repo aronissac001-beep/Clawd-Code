@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { room, run } from './helpers.ts';
-import { CHESS, DRAUGHTS, atLeast, bidUp, chessMoves, chessOver, chessPlay, chessThink, draughtMoves, draughtOver, draughtPlay, draughtThink, handName, rankHand } from '../sim/mind/games.ts';
-import type { Chess } from '../sim/mind/games.ts';
+import { BACK, CHESS, DRAUGHTS, atLeast, backMoves, backOver, backPlay, backRoll, backThink, bidUp, chessMoves, chessOver, chessPlay, chessThink, draughtMoves, draughtOver, draughtPlay, draughtThink, handName, rankHand } from '../sim/mind/games.ts';
+import type { Back, Chess } from '../sim/mind/games.ts';
 import { act } from '../sim/actions.ts';
 import { sheetOf } from '../sim/sheet.ts';
 import { TICK_RATE } from '../sim/move.ts';
@@ -38,4 +38,14 @@ describe('sitting down to a game', () => {
     expect(hands).toBeGreaterThan(3); for (const e of l) go(e, 'leave'); expect(purse()).toBe(all); });
   test("liar's dice runs down to one", () => { const { w, l, go, wait, t } = setup('DiceBag', 3); for (const e of l) go(e, 'sit'); wait(11); expect(t.game.on).toBe(true); for (let i = 0; i < 400 && t.game.on; i++) { const g = t.game, e = w.get(g.seats[g.turn].id); if (!g.by) { wait(1); continue; } if (g.bid && g.bid[0] >= Math.min(3, g.seats.reduce((n: number, q: any) => n + q.dice.length, 0))) go(e, 'liar'); else go(e, 'bid', (g.bid?.[0] ?? 0) + 1, '3'); } expect(t.game.on).toBe(false); expect(t.game.msg).toMatch(/last with any dice/); });
   test('somebody who walks off gives up their seat', () => { const { w, l: [a, b], go, wait, t } = setup('CheckerBoard', 2); go(a, 'sit'); go(b, 'sit'); wait(4); w.moveTo(b, b.x + 9, b.y); wait(10); expect(t.game.on).toBe(false); expect(t.game.seats).toHaveLength(1); expect(t.game.msg).toMatch(/gives up/); });
+});
+
+describe('backgammon', () => {
+  const at = (o: Record<number, number>, d: number[], x: Partial<Back> = {}): Back => ({ p: [...Array(24).keys()].map((k) => o[k] ?? 0), bar: [0, 0], off: [0, 0], t: 'w', d, ...x }), pick = (n: number) => () => (n = (n * 16807) % 2147483647) / 2147483647;
+  test('both sides start alike, and the pieces add up', () => { expect(BACK.p.reduce((n, q) => n + Math.max(0, q), 0)).toBe(15); expect(BACK.p.map((_, k) => 0 - BACK.p[23 - k])).toEqual(BACK.p); });
+  test('hitting, the bar, and coming back on', () => { let s = at({ 10: 1, 7: -1, 20: 2 }, [3, 1]); s = backPlay(s, 10, 7); expect(s.p[7]).toBe(1); expect(s.bar).toEqual([0, 1]); s = backRoll(s, 2, 5); expect(s.t).toBe('b'); expect(backMoves(s).every((m) => m[0] === 24)).toBe(true); expect(backMoves(s).map((m) => m[1]).sort()).toEqual([1, 4]); expect(backMoves({ ...s, d: [6, 6], p: s.p.map((q, k) => (k === 5 ? 2 : q)) })).toEqual([]); });
+  test('both dice have to be used if they can be, and the higher if only one can', () => { const s = at({ 12: 1, 5: -2, 0: 1 }, [6, 1], { off: [13, 0] }); expect(backMoves(at({ 12: 1, 6: -1, 4: -2, 10: -2 }, [6, 2])).length).toBeGreaterThan(0); expect(backMoves(at({ 12: 1, 3: -2 }, [6, 3]))).toEqual([[12, 6]].concat([[12, 9]]).filter(([, t]) => t === 6)); void s; });
+  test('nobody bears off until all are home, and a high roll takes the furthest', () => { expect(backMoves(at({ 6: 1, 0: 1 }, [1])).some((m) => m[1] === 25)).toBe(false); expect(backMoves(at({ 3: 2, 1: 1 }, [6]))).toEqual([[3, 25]]); expect(backMoves(at({ 3: 2, 1: 1 }, [2])).sort()).toEqual([[1, 25], [3, 1]]); });
+  test('two people who think play it out, and the better one wins more', () => { let wins = 0; const t0 = Date.now(); for (let g = 0; g < 14; g++) { const luck = pick(g * 91 + 7), die = () => 1 + Math.floor(luck() * 6); let s = backRoll(BACK, die(), die()), i = 0; while (i++ < 900) { const m = backThink(s, s.t === 'w' ? 1 : 0, luck); if (!m) { s = backRoll(s, die(), die()); continue; } s = backPlay(s, ...m); if (backOver(s)) break; if (!s.d.length) s = backRoll(s, die(), die()); } expect(backOver(s)).toBe(true); if (s.t === 'w') wins++; } expect(wins).toBeGreaterThan(8); expect(Date.now() - t0).toBeLessThan(20000); });
+  test('sitting down to it', () => { const { l: [a, b], go, wait, see } = setup('BackgammonBoard', 2); go(a, 'sit'); go(b, 'sit'); wait(5); expect(see(a).on).toBe(true); for (let i = 0; i < 30 && see(a).on; i++) { const e = see(a).go.length ? a : b, m = see(e).go[0]; expect(m).toBeTruthy(); expect(go(e === a ? b : a, 'move', 0, `${m[0]}-${m[1]}`)).toBe(false); expect(go(e, 'move', 0, `${m[0]}-${m[1]}`)).toBe(true); } go(a, 'leave'); expect(see(b).msg).toMatch(/gives up|wins/); });
 });

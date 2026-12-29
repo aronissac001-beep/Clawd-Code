@@ -212,6 +212,10 @@ export class Round {
   }
   get canRecall() { return !this.hive?.forced && this.ship === 'called' && this.now - this.since < this.trip * S.recall; }
   recall(by: string) { if (!this.canRecall) return false; this.ship = 'idle'; this.w.announce('Evacuation shuttle', data.say.recalled, 'info', 'recalled'); this.moment(`${by} sent the shuttle back.`); return true; }
+  /** Heads who have put their card to the shuttle's console, for it to go before its time. */
+  signed = new Set<string>(); signs(by: string) { return [this.signed.size, S.signs, this.signed.has(by) ? 1 : 0, this.due - this.now > S.hurry ? 1 : 0]; }
+  sign(by: string): boolean { if (this.ship !== 'docked' || this.signed.has(by) || this.due - this.now <= S.hurry) return false; this.signed.add(by); const left = S.signs - this.signed.size; if (left > 0) this.w.announce('Evacuation shuttle', fill(data.say.sign, { n: String(left), who: by }), 'warn', 'sign', 'evacShuttle'); else { this.due = this.now + S.hurry; this.w.announce('Evacuation shuttle', fill(data.say.hurry, { sec: String(S.hurry) }), 'warn', 'hurry', 'evacShuttle'); this.moment(`${[...this.signed].join(', ')} sent the shuttle off early.`, true); } return true; }
+  unsign(by: string): boolean { if (this.ship !== 'docked' || this.due - this.now <= S.hurry || !this.signed.delete(by)) return false; this.w.announce('Evacuation shuttle', `${by} no longer wants the shuttle to leave early.`, 'info', 'sign', 'evacShuttle'); return true; }
   private shuttle(now: number) {
     if (this.ship === 'idle') {
       if (this.raid && this.raid.noShuttle > now) return; if (now >= L.autoCall * this.scale) return void this.call(data.say.auto);

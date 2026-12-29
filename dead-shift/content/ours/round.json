@@ -22,6 +22,8 @@
   "trip": 600,
   "recall": 0.5,
   "wait": 180,
+  "signs": 3,
+  "hurry": 10,
   "flightMin": 60,
   "flightMax": 180,
   "tanks": 4,
@@ -178,6 +180,8 @@
  },
  "say": {
   "called": "The evacuation shuttle has been called. It will dock at the {where} in {min} minutes. {why}",
+  "sign": "{who} wants the shuttle to leave early. {n} more heads have to agree.",
+  "hurry": "Early launch agreed. The shuttle leaves in {sec} seconds.",
   "recalled": "The evacuation shuttle has been recalled. Please return to work.",
   "docked": "The evacuation shuttle has docked at the {where}. It will leave in {min} minutes. Walk, do not run. Overtime does not apply on board.",
   "left": "The evacuation shuttle has left the station. Anyone still aboard Overdue property is reminded to clock out.",

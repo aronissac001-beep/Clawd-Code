@@ -21,7 +21,7 @@ export function sheetOf(w: World, me: Ent, e: Ent): Record<string, any> | null {
   }
   const base = { id: e.id, p: e.p, n: e.def.name }, dev = panelOf(w, e, me); if (dev) return { ...base, ...dev };
   const r = w.round, sec = me.body!.cuffs ? false : w.opens(me, e);
-  if (/^Computer(Comms|EmergencyShuttle)/.test(e.p) && r) return { ...base, kind: 'comms', ok: sec, state: r.ship, due: Math.ceil(r.due - r.now), why: r.callProblem(), recall: r.canRecall, speak: /Comms/.test(e.p), alert: w.alert, ...(/Comms/.test(e.p) && { ransom: demand(r) }) };
+  if (/^Computer(Comms|EmergencyShuttle)/.test(e.p) && r) return { ...base, kind: 'comms', ok: sec, state: r.ship, due: Math.ceil(r.due - r.now), why: r.callProblem(), recall: r.canRecall, ...(r.ship === 'docked' && { signs: r.signs(w.nameOf(me)) }), speak: /Comms/.test(e.p), alert: w.alert, ...(/Comms/.test(e.p) && { ransom: demand(r) }) };
   if (/^Computer(CriminalRecords|StationRecords)/.test(e.p) && r) return { ...base, kind: 'records', ok: sec, l: w.crew().map((e) => e.body!).filter((b) => !r.lost.has(b.name)).map((b) => { const c = r.records.get(b.name); return { n: b.name, j: JOB[b.job]?.name ?? b.job, s: c?.status ?? 'none', ...(sec && { why: c?.why ?? '', by: c?.by ?? '', print: printOf(b.name), dna: dnaOf(b.name) }) }; }).sort((a, b) => a.n.localeCompare(b.n)) };
   if (/CrewMonitor/.test(e.p)) return { ...base, kind: 'crew', l: readings(w) };
   if (e.door && /Brig|Cell/.test(e.p)) return { ...base, kind: 'cell', ok: sec, left: e.timer ? Math.max(0, Math.ceil(e.timer.until - w.seconds)) : 0, who: e.timer?.who ?? '' };

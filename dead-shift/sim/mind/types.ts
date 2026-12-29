@@ -11,7 +11,7 @@ export interface SeenPerson { id: number; name: string; job: string; x: number; 
 export interface SeenBeast { id: number; name: string; /** The sort of animal, in words. */ what: string; kind: string; x: number; y: number; out: boolean; dead: boolean; wild: boolean; pet: boolean; pest: boolean; tough: number; meat: boolean }
 /** Something that is not a person. `s` is a set of the flags below. */
 export interface SeenThing { id: number; p: string; x: number; y: number; s: number; n: number; v: number }
-export const T = { open: 1, broken: 2, dark: 4, on: 8, ripe: 16, withered: 32, growing: 64, slick: 128, taken: 256, poorly: 512 } as const;
+export const T = { open: 1, broken: 2, dark: 4, on: 8, ripe: 16, withered: 32, growing: 64, slick: 128, taken: 256, poorly: 512, panel: 1024 } as const;
 /** A tile that is not as the station plan has it. */
 export interface SeenTile { k: number; floor: string; wall: string; under: number; cracks: number }
 /** Something noticed as it happens. */

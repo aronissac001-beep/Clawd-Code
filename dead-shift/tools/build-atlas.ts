@@ -92,7 +92,7 @@ function addState(rsi: string, state: string, need = true, maxFrames = MAX_FRAME
 const EQUIP: Record<string, string> = { jumpsuit: 'INNERCLOTHING', shoes: 'FEET', gloves: 'HAND', head: 'HELMET', mask: 'MASK', eyes: 'EYES', ears: 'EARS', neck: 'NECK', back: 'BACKPACK', outer: 'OUTERCLOTHING', belt: 'BELT' };
 for (const p of Object.values(PROTOS)) {
   for (const l of p.sprite) addState(l.rsi, l.state, true, p.item ? 4 : MAX_FRAMES);
-  if (p.door) for (const l of p.sprite) for (const st of ['open', 'opening', 'closing', 'closed', 'opening_unlit', 'closing_unlit', 'open_unlit', 'closed_unlit', 'deny_unlit', 'welded']) addState(l.rsi, st, false);
+  if (p.door) for (const l of p.sprite) for (const st of ['open', 'opening', 'closing', 'closed', 'opening_unlit', 'closing_unlit', 'open_unlit', 'closed_unlit', 'deny_unlit', 'welded', 'panel_open', 'panel_closed']) addState(l.rsi, st, false);
   if (p.locker) for (const st of [p.locker.open, p.locker.baseOpen]) if (st) for (const l of p.sprite.slice(0, 1)) addState(l.rsi, st, false);
   if (p.item?.sprite) for (const hand of ['left', 'right']) addState(p.item.sprite, `${p.item.heldPrefix ? p.item.heldPrefix + '-' : ''}inhand-${hand}`, false, 1);
   if (p.clothing?.sprite) for (const slot of p.clothing.slots) {

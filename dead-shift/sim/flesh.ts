@@ -36,7 +36,7 @@ export function flesh(w: World, a: Ent, g: Gifts, id: string, no: No): boolean {
   if (id === 'lastresort') {
     if (!(role?.tally.eat ?? 0)) return no('You have to have eaten somebody first.'); if ((g.ready.sure ?? 0) < w.tick) { g.ready.sure = w.ticks(5); return no('This is the end of this body. You will need a dead one to move into. Tap again if you mean it.'); }
     for (const s of [...HANDS.map((_, i) => b.hands[i]), ...Object.values(b.slots)]) { const it = w.get(s); if (it && !it.fixed && !it.slot.startsWith('_')) w.toFloor(it, ...scatter(w, a.x, a.y, 0.7)); } b.guise = undefined; const at = [a.x, a.y]; w.happenings.push({ k: 'emote', who: a.id, name: w.nameOf(a), text: 'bursts. Something the size of a cat runs out of what is left.', x: a.x, y: a.y });
-    const q = morph(w, a, 'headslug'); if (!q) return no('Not here.'); q.body!.name = 'headslug'; q.body!.lookVer++; b.cluwne = 0; w.sound('gib', at[0], at[1], 1, 16); w.round?.moment(`${b.name} burst.`, true); return true;
+    const q = morph(w, a, 'headslug'); if (!q) return no('Not here.'); q.body!.name = 'headslug'; q.body!.lookVer++; b.cluwne = 0; w.sound('splat', at[0], at[1], 1, 16); w.round?.moment(`${b.name} burst.`, true); return true;
   }
   return false;
 }
@@ -50,7 +50,7 @@ export function fleshOn(w: World, a: Ent, id: string, d: GiftDef, t: Ent, no: No
   } return false;
 }
 /** A changeling's own hand on a cocoon takes what has gathered; anybody else only finds out that it is warm. */
-export function milk(w: World, a: Ent, t: Ent): boolean { const r = w.round?.roles.get(a.id); if (a.body!.gifts?.kind !== 'ling' || !r) { w.tell(a.id, 'It is warm, and it gives a little. There is somebody in it.', 'warn'); return false; } const n = Math.floor(t.rounds ?? 0); if (!n) { w.tell(a.id, 'Nothing has gathered yet.'); return false; } t.rounds = 0; r.tc += n; w.sound('gib', t.x, t.y, 0.4, 6); w.tell(a.id, `${n} DNA.`); w.happenings.push({ k: 'role', to: a.id }); return true; }
+export function milk(w: World, a: Ent, t: Ent): boolean { const r = w.round?.roles.get(a.id); if (a.body!.gifts?.kind !== 'ling' || !r) { w.tell(a.id, 'It is warm, and it gives a little. There is somebody in it.', 'warn'); return false; } const n = Math.floor(t.rounds ?? 0); if (!n) { w.tell(a.id, 'Nothing has gathered yet.'); return false; } t.rounds = 0; r.tc += n; w.sound('splat', t.x, t.y, 0.4, 6); w.tell(a.id, `${n} DNA.`); w.happenings.push({ k: 'role', to: a.id }); return true; }
 
 /** Once a second: cocoons fill, arms come and go. */
 export function fleshTick(w: World) {

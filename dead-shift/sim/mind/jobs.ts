@@ -93,6 +93,7 @@ function engineer(m: Mind, add: Offer, atmos: boolean) {
   }
   if (m.f.hp < 3) for (const f of m.mem.of('breach', 25).slice(0, 2)) if (sunk(m, f)) add({ id: `breach:${f.area}`, name: `Repair the breach in ${m.where(f.area)}`, score: 72 + m.trait('bravery') / 5 - crowded(m, 'breach', f.area) + (m.goal?.id === `breach:${f.area}` ? 12 : 0) - (m.f.hp >= 2 ? 25 : 0), why: 'air is getting out', cites: [f], run: (m) => part(m, 'Repair the breach', breach(m, f)), cool: 8 });
   for (const f of m.mem.of('broken', 30).slice(0, 1)) add({ id: `broken:${f.area}`, name: `Mend the damage in ${m.where(f.area)}`, score: 50, why: 'something is broken there', cites: [f], run: (m) => part(m, 'Mend the wall', mendAll(m, f)), cool: 20 });
+  if (!atmos) { const d = agape(m)[0]; if (d) add({ id: 'panel', name: 'Close up a door panel', score: 46 - crowded(m, 'panel', m.placeOf(d.x, d.y)), why: 'somebody has left the wiring of a door hanging out', cites: [duty(m)], run: (m) => part(m, 'Close up the door', shutPanel(m, d)), cool: 40 }); }
   { const k = cutPipe(m); if (k != null) add({ id: 'pipes', name: `Join the pipes in ${m.where(piped(m, k))}`, score: 40 - crowded(m, 'pipes', piped(m, k)), why: 'somebody has cut the air pipes', cites: [duty(m)], run: (m) => part(m, 'Lay the pipe again', rejoin(m)), cool: 60 }); }
   for (const f of m.mem.of('dark', 30).slice(0, 2)) if (sunk(m, f) && !/maint|^solar/.test(f.area)) add({ id: `dark:${f.area}`, name: `Restore power in ${m.where(f.area)}`, score: 62 - crowded(m, 'dark', f.area) * 1.2, why: 'the power is out there', cites: [f, e], run: (m) => part(m, 'Restore the power', repower(m, f)), cool: 70 });
   const empty = m.mem.of('noair', 25).filter((f) => m.plan.maint(f.area) || !m.plan.find(/^AirAlarm/).some((a) => m.placeOf(a.x, a.y) === f.area)).concat(m.mem.of('noair', 40)).filter((f) => !/^(crystal|solar|yard)$/.test(f.area)); // neither is meant to have air to breathe
@@ -133,6 +134,14 @@ function* mendAll(m: Mind, f: Fact): Task {
   let mended = 0;
   for (let i = 0; i < 14; i++) { const list = m.damage(f.area).filter((k) => !m.missed.has(-1e6 - k)).sort((a, b) => dist(m, a % m.plan.w, Math.floor(a / m.plan.w)) - dist(m, b % m.plan.w, Math.floor(b / m.plan.w))); if (!list.length) break; if (yield* mendTile(m, list[0])) mended++; else m.missed.set(-1e6 - list[0], m.now); }
   const left = m.damage(f.area).length; if (!left) { m.mem.drop(f); m.mended = mended; return true; } return false;
+}
+/** Doors they have seen with the wiring panel hanging open. */
+const agape = (m: Mind) => m.mem.all(/^Airlock/).filter((t) => t.s & T.panel && !m.missed.has(t.id)).sort((a, b) => dist(m, a.x, a.y) - dist(m, b.x, b.y));
+/** Joins whatever wires were cut, and screws the cover back on. */
+function* shutPanel(m: Mind, d: { id: number; x: number; y: number }): Task {
+  claim(m, 'panel', m.placeOf(d.x, d.y)); m.missed.set(d.id, m.now); const cut = yield* fetch(m, /^Wirecutter/, 'wirecutters'); const screw = yield* fetch(m, /^Screwdriver/, 'a screwdriver'); if (!screw || !(yield* go(m, d.x, d.y, 1.4))) return false; m.look(); if (!((m.mem.things.get(d.id)?.s ?? 0) & T.panel)) return true;
+  if (cut && (yield* hold(m, cut.id))) { m.body.act({ t: 'tap', id: d.id }); yield 8; const p = m.body.panel(); if (p?.kind === 'wires') for (let i = 0; i < p.wires.length; i++) if (p.wires[i][2]) { yield* beat(m); m.body.act({ t: 'set', id: d.id, do: `mend:${i}` }); yield 8; } m.body.act({ t: 'close' }); }
+  if (!(yield* hold(m, screw.id))) return false; m.body.act({ t: 'tap', id: d.id }); yield* busy(m, 60); m.look(); if ((m.mem.things.get(d.id)?.s ?? 0) & T.panel) return false; m.done.push({ act: 'mend', t: m.now }); return true;
 }
 /** A length of the station's own piping that they have seen is gone. */
 const piped = (m: Mind, k: number) => m.placeOf((k % m.plan.w) + 0.5, Math.floor(k / m.plan.w) + 0.5);

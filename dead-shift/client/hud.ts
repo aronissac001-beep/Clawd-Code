@@ -1,5 +1,6 @@
 // Everything on screen during a shift apart from the station itself.
 import { plan } from './chart.ts';
+import { keyFor } from './keys.ts';
 import { Texts } from './texts.ts';
 import { gamePanel } from './games.ts';
 import { deskPanel } from './desk.ts';
@@ -65,7 +66,7 @@ export class Hud {
     this.shift = shift;
     this.root = root; this.send = send; this.st = st;
     const btn = (id: string, g: string, label: string, fn: () => void) => h('button', { id, class: 'round', 'aria-label': label, title: label, onclick: () => { buzz(8); fn(); } }, glyph(g));
-    const act = (id: string, g: string, label: string, short: string, key: string, fn: () => void) => { const b = btn(id, g, label, fn); b.append(h('small', {}, short), h('kbd', {}, key)); return b; };
+    const act = (id: string, g: string, label: string, short: string, key: string, fn: () => void) => { const b = btn(id, g, label, fn); b.append(h('small', {}, short), h('kbd', { 'data-k': key }, keyFor(key))); return b; };
     root.replaceChildren(
       h('div', { id: 'veil' }), h('div', { id: 'top' }, h('div', { id: 'where' }, h('b', { id: 'area' }), h('span', { id: 'clock' }), h('span', { id: 'ship' }), h('span', { id: 'alert' })), h('div', { class: 'spring' }), btn('b-chat', 'chat', 'Talk', () => this.toggle('chat')), btn('b-pda', 'pda', 'PDA', () => this.toggle('pda')), btn('b-menu', 'menu', 'Menu', () => this.toggle('menu'))),
       h('div', { id: 'state' }, h('div', { id: 'health', role: 'img' }), h('div', { id: 'alerts', role: 'status' })), h('div', { id: 'work', hidden: true }, h('span'), h('i', {}, h('b'))), h('div', { id: 'feed', 'aria-live': 'polite' }), h('div', { id: 'bubbles' }), h('div', { id: 'toasts' }), h('div', { id: 'line', hidden: true }, 'Connection lost. Getting you back in…'),

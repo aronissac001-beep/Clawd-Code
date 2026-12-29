@@ -78,7 +78,10 @@ function* board(m: Mind): Task {
   // No way through that is safe, so go through what is not, with air on and something to force the doors.
   const bar = () => has(m, /^(Crowbar|JawsOfLife)/); if (!bar() && m.now - f.t < 50 && !m.fails.get('bar')) { m.fails.set('bar', 1); yield* fetch(m, /^Crowbar/, 'a crowbar'); } m.dress(); yield 20; m.f = m.body.feel(); const [ex, ey] = m.plan.middle('evacShuttle'), need = Math.hypot(ex - m.f.x, ey - m.f.y) / 2.5 + (bar() ? 38 : 54); /* late enough not to sit in it, early enough to get there */ if (m.now - f.t < (dressed(m) ? 45 : 180 - need)) { yield* pause(m, 3); return false; } m.brave = m.way.last = true; /* hold your breath and run */ try { return yield* goTo(m, 'evacShuttle', true); } finally { m.brave = m.way.last = false; }
 }
-function* aboard(m: Mind): Task { if (m.f.alerts.some((a) => /breath|lowpress/.test(a)) && !m.f.alerts.includes('internals')) { m.dress(); yield 20; } if (!m.f.seat) yield* sit(m, /^evacShuttle$/); yield* pause(m, 25); return true; }
+/** Something with teeth is right behind them: a head puts their card to the console, and three of those send it off. */
+const chased = (m: Mind) => ['beast', 'undead', 'attack'].some((k) => m.mem.of(k, 45).some((q) => /saw|felt/.test(q.src) && m.now - q.t < 25 && /^(evac|hall)/.test(q.area) && q.s !== 'dead'));
+function* hurry(m: Mind): Task { m.rest('hurry', 45); const id = yield* reach(m, /^ComputerComms/); if (!id || m.area !== 'evacShuttle') return false; yield* free(m); m.body.act({ t: 'tap', id }); yield 10; const p = m.body.panel(); if (p?.kind === 'comms' && p.ok && p.signs?.[3] && !p.signs[2]) m.body.act({ t: 'set', id, do: 'sign' }); m.body.act({ t: 'close' }); return true; }
+function* aboard(m: Mind): Task { if (/^(Captain|Head|Chief|Research(Director)|Quartermaster)/.test(m.body.job) && !sly(m) && m.can('hurry') && chased(m)) yield* hurry(m); if (m.f.alerts.some((a) => /breath|lowpress/.test(a)) && !m.f.alerts.includes('internals')) { m.dress(); yield 20; } if (!m.f.seat) yield* sit(m, /^evacShuttle$/); yield* pause(m, 25); return true; }
 
 /** Everyone with a conscience, or a dislike, tells security what they saw. */
 function tattle(m: Mind) {

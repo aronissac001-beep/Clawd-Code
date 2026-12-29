@@ -19,7 +19,7 @@ const S = data.spells;
 export const wandful = (e: Ent) => WANDS[e.p]?.n;
 /** A wand or staff goes off. The charge is already spent. */
 export function zap(w: World, a: Ent, g: Ent, ang: number, target: Eid) {
-  const d = WANDS[g.p], dx = Math.cos(ang), dy = Math.sin(ang), x = a.x + dx * 0.4, y = a.y + dy * 0.4; w.sound('zap', a.x, a.y, 0.8, 14); w.log(a.id, `used the ${g.def.name}`); if (d.back && !g.busyUntil) g.busyUntil = w.ticks(d.back); if (d.back) w.wands.add(g.id);
+  const d = WANDS[g.p], dx = Math.cos(ang), dy = Math.sin(ang), x = a.x + dx * 0.4, y = a.y + dy * 0.4; w.sound('laser', a.x, a.y, 0.8, 14); w.log(a.id, `used the ${g.def.name}`); if (d.back && !g.busyUntil) g.busyUntil = w.ticks(d.back); if (d.back) w.wands.add(g.id);
   if (d.do === 'fireball') { const v = GIFTS.fireball.speed!; w.flames.push({ x, y, vx: dx * v, vy: dy * v, at: w.tick, left: w.ticks(2.5), by: a.id, ball: true }); w.happenings.push({ k: 'shot', x, y, a: ang, d: v, kind: 5 }); return; }
   w.happenings.push({ k: 'shot', x, y, a: ang, d: S.speed, kind: d.colour }); w.shots.push({ x, y, vx: dx * S.speed, vy: dy * S.speed, left: 40, by: a.id, lag: a.body!.lag, at: target, damage: {}, stamina: 0, hex: d.do });
 }
@@ -50,7 +50,7 @@ const STAYS = /^(Gravity|Anomaly|Teg|Xeno|Nuclear|Computer(Comms|Emergency)|Cabl
 export function animate(w: World, t: Ent, by?: Ent): boolean {
   if (t.body || t.holder || t.door || t.nuke || PRECIOUS.test(t.p) || STAYS.test(t.p) || t.crop || t.fixed || !(t.def.item || t.locker || t.def.hp)) return false;
   if (t.locker) for (const set of [w.bodies, w.beasts]) for (const id of set) { const e = w.get(id)!; if (e.body!.inside === t.id) e.body!.inside = 0; } for (const id of [...w.bodies]) { const e = w.get(id)!; if (e.body!.seat === t.id) e.body!.seat = 0; if (e.body!.ui === t.id) e.body!.ui = 0; if (e.body!.pulling === t.id) letGo(w, e); }
-  const e = spawnBeast(w, 'animated', t.x, t.y, { name: `living ${t.def.name}`, ...(by && { boss: by.id }) }), s = e.body!.wits!; s.as = t.p; s.pal = true; s.order = 'loose'; w.put(t, e, '_core'); w.refreshSolid(t); w.touch(t); w.sound('zap', e.x, e.y, 0.9, 12); w.happenings.push({ k: 'emote', who: e.id, name: e.body!.name, text: 'gets up.', x: e.x, y: e.y }); return true;
+  const e = spawnBeast(w, 'animated', t.x, t.y, { name: `living ${t.def.name}`, ...(by && { boss: by.id }) }), s = e.body!.wits!; s.as = t.p; s.pal = true; s.order = 'loose'; w.put(t, e, '_core'); w.refreshSolid(t); w.touch(t); w.sound('laser', e.x, e.y, 0.9, 12); w.happenings.push({ k: 'emote', who: e.id, name: e.body!.name, text: 'gets up.', x: e.x, y: e.y }); return true;
 }
 /** Beaten back into being a thing. */
 export function settleDown(w: World, e: Ent) { const t = w.get(e.body!.slots._core); if (t) { w.toFloor(t, Math.floor(e.x) + 0.5, Math.floor(e.y) + 0.5); w.refreshSolid(t); w.touch(t); } e.body!.inside = -1; w.fleeting.set(e.id, w.tick + 2); w.sound('metal_break', e.x, e.y, 0.8, 12); }
@@ -82,7 +82,7 @@ export function exchange(w: World, a: Ent, t: Ent) {
 }
 export function mindSwap(w: World, a: Ent, t: Ent, no: (s: string) => boolean): boolean {
   const b = t.body!; if (b.beast || b.chassis || b.eye || b.inside || b.slots._mech || a.body!.slots._mech) return no('There is no mind in there that would fit.'); if (b.life.state === IS_DEAD) return no('Nobody is in there.'); if (/MobMindShield/.test(b.job)) return no('It slides off them.');
-  exchange(w, a, t); for (const e of [a, t]) { w.fall(e, S.reel); e.body!.life.stunned = true; e.body!.life.stam = 100; e.body!.life.stamAt = w.tick; w.tell(e.id, 'These are not your hands.', 'warn'); w.sound('zap', e.x, e.y, 0.9, 12); } w.round?.moment(`${a.body!.name} and ${b.name} woke up as one another.`, true); return true;
+  exchange(w, a, t); for (const e of [a, t]) { w.fall(e, S.reel); e.body!.life.stunned = true; e.body!.life.stam = 100; e.body!.life.stamAt = w.tick; w.tell(e.id, 'These are not your hands.', 'warn'); w.sound('laser', e.x, e.y, 0.9, 12); } w.round?.moment(`${a.body!.name} and ${b.name} woke up as one another.`, true); return true;
 }
 
 // ---- for everybody ------------------------------------------------------------------------------------------

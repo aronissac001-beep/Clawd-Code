@@ -103,6 +103,7 @@ export function device(w: World, a: Ent, t: Ent, what: string, v: number, s = ''
   if (r && /^Computer(Id$|MassMedia|Comms|EmergencyShuttle)/.test(t.p)) {
     if (t.powered === false) return false; if (!w.opens(a, t)) { w.sound('deny', t.x, t.y, 0.5); w.tell(a.id, 'Access denied.', 'warn'); return false; } const by = w.nameOf(a);
     if (what === 'call') { const no = r.callProblem(); if (no) { w.tell(a.id, no, 'warn'); return false; } r.call(s ? `Reason given: ${clean(s, 120)}` : '', by); return done('called the shuttle'); }
+    if (what === 'sign') { return r.sign(by) && done('signed for the shuttle to leave early'); } if (what === 'unsign') return r.unsign(by);
     if (what === 'recall') { if (!r.recall(by)) { w.tell(a.id, 'Too late to send it back.', 'warn'); return false; } return done('recalled the shuttle'); }
     if (what === 'speak' && /Comms/.test(t.p)) { const text = clean(s, 200); if (!text) return false; if ((t.busyUntil ?? 0) > w.tick) { w.tell(a.id, 'One announcement at a time.', 'warn'); return false; } t.busyUntil = w.ticks(90); w.announce(`Announcement from ${by}`, text, 'info', 'crew'); return done('made an announcement'); } if (what === 'ransom' && /Comms/.test(t.p)) return payOff(w, a, t); return officeRun(w, a, t, what, s) ?? false;
   }

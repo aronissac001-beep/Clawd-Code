@@ -3,7 +3,7 @@
 // It imports only what content/import.json asks for, follows references from
 // there (containers, vending stock, job gear), and reports what it skipped.
 import { execSync } from 'node:child_process';
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { Prototypes, readFluent } from './yaml.ts';
 import type { Raw } from './yaml.ts';
@@ -599,7 +599,7 @@ const beasts = Object.fromEntries(Object.entries(want.beasts as Record<string, s
   return [[key, { id, name: rebrand(e.name ?? key), desc: rebrand(e.description ?? ''), crit: at('Critical') ?? at('Dead'), dead: at('Dead'), walk: Number(c.MovementSpeedModifier?.baseWalkSpeed ?? 2.5), run: Number(c.MovementSpeedModifier?.baseSprintSpeed ?? 4.5), bite: hurt(c.MeleeWeapon?.damage), rate: Number(c.MeleeWeapon?.attackRate ?? 1), slow: Object.entries(c.SlowOnDamage?.speedModifierThresholds ?? {}).map(([k, v]) => [Number(k), Number(v)]),
     ...(modOf(e) && { mod: modOf(e) }), ...(c.PassiveDamage && { mend: numbers(c.PassiveDamage.damage?.types) }), ...(venom && { venom: { what: venom.ReagentId, dose: Number(c.MeleeChemicalInjector.transferAmount ?? 1), max: Number((bag!.SolutionRegeneration ? bag!.Solution.solution?.maxVol : bag!.Solution.solution?.reagents?.[0]?.Quantity) ?? 30), more: Number((bag!.SolutionRegeneration?.generated?.reagents ?? [])[0]?.Quantity ?? 0) } }),
     ...(!c.Barotrauma && { vacuum: true }), ...(c.MovementAlwaysTouching && { flies: true }), ...(c.Prying && { pry: Number(c.Prying.speedModifier ?? 1) }), ...((c.Tag?.tags ?? []).includes('DoorBumpOpener') && { doors: true }), drops: ((c.ToolRefinable?.refineResult ?? []) as Raw[]).filter((d) => out[d.id]).map((d) => [d.id, Number(d.amount ?? 1), Number(d.prob ?? 1)]),
-    pics: layers.map(pic), ...(move && { moving: `${sp?.sprite ?? home}#${move}` }), deadPics: Object.entries(look).filter(([, s]) => s).map(([k, s]) => [`${home}#${s}`, /Unshaded/.test(k) ? 1 : 0]) }]];
+    pics: layers.map(pic), ...(move && { moving: `${sp?.sprite ?? home}#${move}` }), deadPics: Object.entries(look).filter(([, s]) => s && existsSync(join(src!, 'Resources/Textures', home, `${s}.png`))).map(([k, s]) => [`${home}#${s}`, /Unshaded/.test(k) ? 1 : 0]) }]];
 }));
 for (const [k, v] of Object.entries((want.pics ?? {}) as Record<string, Raw>)) Object.assign((beasts as Raw)[k], v);
 save('beasts.json', beasts);

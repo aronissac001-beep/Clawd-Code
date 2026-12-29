@@ -62,6 +62,42 @@ export function draughtThink(s: Draughts, skill: number, luck: () => number): [n
   let best: [number, number] | null = null, top = -Infinity; for (const m of draughtMoves(s)) { const v = dig(draughtPlay(s, ...m), skill > 0.6 ? 2 : 1) + (luck() - 0.5) * (1.6 - skill * 1.4); if (v > top) { top = v; best = m; } } return best;
 }
 
+// ---- backgammon ------------------------------------------------------------------------
+/** p: the points, white above nothing and black below it. White goes home to 0, black to 23. A man on the bar
+ *  moves from 24, and one borne off goes to 25. d: the dice still to be played. */
+export interface Back { p: number[]; bar: [number, number]; off: [number, number]; t: 'w' | 'b'; d: number[] }
+export const BACK: Back = { p: [-2, 0, 0, 0, 0, 5, 0, 3, 0, 0, 0, -5, 5, 0, 0, 0, -3, 0, -5, 0, 0, 0, 0, 2], bar: [0, 0], off: [0, 0], t: 'w', d: [] };
+type Step = [number, number, number];
+const backWith = (s: Back, n: number): Step[] => {
+  const me = s.t === 'w' ? 0 : 1, g = me ? 1 : -1, own = (k: number) => s.p[k] * -g, open = (k: number) => own(k) > -2, out: Step[] = []; if (s.bar[me]) { const k = me ? n - 1 : 24 - n; return open(k) ? [[24, k, n]] : []; }
+  const far = (k: number) => (me ? 24 - k : k + 1); let last = 0; for (let k = 0; k < 24; k++) if (own(k) > 0) last = Math.max(last, far(k)); // how many pips the furthest one back still has to go
+  for (let k = 0; k < 24; k++) { if (own(k) <= 0) continue; const to = k + g * n; if (to >= 0 && to < 24) { if (open(to)) out.push([k, to, n]); } else if (last <= 6 && (far(k) === n || far(k) === last)) out.push([k, 25, n]); } return out;
+};
+const backStep = (s: Back, [f, to, n]: Step): Back => {
+  const me = s.t === 'w' ? 0 : 1, one = me ? -1 : 1, p = [...s.p], bar: [number, number] = [...s.bar], off: [number, number] = [...s.off], d = [...s.d]; d.splice(d.indexOf(n), 1); if (f === 24) bar[me]--; else p[f] -= one;
+  if (to === 25) off[me]++; else if (p[to] === -one) { p[to] = one; bar[1 - me]++; } else p[to] += one; return { p, bar, off, t: s.t, d };
+};
+const backDeep = (s: Back, seen = new Map<string, number>()): number => { if (!s.d.length) return 0; const k = `${s.p}|${s.bar}|${s.d}`, had = seen.get(k); if (had != null) return had; let top = 0; for (const n of new Set(s.d)) { for (const m of backWith(s, n)) { top = Math.max(top, 1 + backDeep(backStep(s, m), seen)); if (top === s.d.length) break; } if (top === s.d.length) break; } seen.set(k, top); return top; };
+/** Every move that leaves as many of the dice playable as there can be; when only one can be, the higher. */
+function backAll(s: Back): Step[] {
+  const seen = new Map<string, number>(), top = backDeep(s, seen); if (!top) return []; const l: Step[] = []; for (const n of [...new Set(s.d)].sort((a, b) => a - b)) for (const m of backWith(s, n)) if (1 + backDeep(backStep(s, m), seen) === top) l.push(m);
+  if (top === 1 && s.d.length === 2) { const hi = Math.max(...l.map((m) => m[2])); return l.filter((m) => m[2] === hi); } return l;
+}
+export const backMoves = (s: Back): [number, number][] => { const l: [number, number][] = []; for (const [f, t] of backAll(s)) if (!l.some((q) => q[0] === f && q[1] === t)) l.push([f, t]); return l; };
+/** Moves one man. The turn does not pass until the dice are rolled again. */
+export const backPlay = (s: Back, f: number, to: number): Back => { const m = backAll(s).find((q) => q[0] === f && q[1] === to); return m ? backStep(s, m) : s; };
+export const backOver = (s: Back) => s.off[s.t === 'w' ? 0 : 1] === 15;
+/** The other player's go. */
+export const backRoll = (s: Back, a: number, b: number): Back => ({ ...s, t: s.t === 'w' ? 'b' : 'w', d: a === b ? [a, a, a, a] : [a, b] });
+const backScore = (s: Back, me: number): number => {
+  const one = me ? -1 : 1, far = (k: number, w: number) => (w ? 24 - k : k + 1); let v = s.off[me] * 4 - s.off[1 - me] * 4 + s.bar[1 - me] * 9 - s.bar[me] * 9, mine = s.bar[me] * 25, theirs = s.bar[1 - me] * 25;
+  for (let k = 0; k < 24; k++) { const n = s.p[k] * one; if (n > 0) mine += n * far(k, me); else theirs -= n * far(k, 1 - me); if (n > 1) v += far(k, me) <= 8 ? 1.6 : 0.8; if (n > 3) v -= (n - 3) * 0.5; if (n === 1) { let near = s.bar[1 - me] ? 1 : 0; for (let j = 0; j < 24; j++) if (s.p[j] * one < 0 && far(j, 1 - me) > far(k, 1 - me)) near += far(j, 1 - me) - far(k, 1 - me) <= 6 ? 1 : 0.3; v -= Math.min(2, near) * (0.7 + (25 - far(k, me)) / 16); } } return v + (theirs - mine) * 0.18;
+};
+export function backThink(s: Back, skill: number, luck: () => number): [number, number] | null {
+  const me = s.t === 'w' ? 0 : 1, best = (q: Back, d: number): number => { const l = d > 0 ? backMoves(q) : []; if (!l.length) return backScore(q, me); return Math.max(...l.map(([f, t]) => best(backPlay(q, f, t), d - 1))); };
+  let pick: [number, number] | null = null, top = -Infinity; for (const m of backMoves(s)) { const v = best(backPlay(s, ...m), s.d.length === 2 ? 1 : 0) + (luck() - 0.5) * (6 - skill * 5.5); if (v > top) { top = v; pick = m; } } return pick;
+}
+
 // ---- cards -----------------------------------------------------------------------------
 /** A card is a number: rank 0 (two) to 12 (ace) times four, plus the suit. */
 export const RANKS = '23456789TJQKA', SUITS = '♠♥♦♣', cardName = (c: number) => RANKS[c >> 2].replace('T', '10') + SUITS[c & 3];

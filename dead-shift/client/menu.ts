@@ -1,4 +1,5 @@
 // The screens before a shift: title, character, jobs, settings and credits.
+import { keyChanger } from './keys.ts';
 import { BRAND, DEPARTMENTS, JOB, JOBS, PROTOS } from '../sim/content.ts';
 import type { Look } from '../sim/world.ts';
 import looks from '../content/ours/looks.json' with { type: 'json' };
@@ -118,7 +119,7 @@ export function settingsScreen(back: () => void) {
   const check = (k: 'left' | 'reduce' | 'haptics' | 'saver', label: string, hint: string) => h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: settings[k], onchange: (e: Event) => { settings[k] = (e.target as HTMLInputElement).checked; applySettings(); } }), h('span', {}, label, h('small', {}, hint)));
   const range = (label: string, k: 'text' | 'volume', min: number, max: number) => h('label', {}, label, h('input', { type: 'range', min, max, step: 0.05, value: settings[k], oninput: (e: Event) => { settings[k] = Number((e.target as HTMLInputElement).value); applySettings(); setVolume(settings.volume); } }));
   const lay = h('div', { class: 'chips' }), draw = () => lay.replaceChildren(...[['auto', 'Automatic'], ['phone', 'Touch'], ['desktop', 'Mouse and keyboard']].map(([id, n]) => h('button', { class: settings.screen === id ? 'on' : '', 'aria-pressed': settings.screen === id, onclick: () => { settings.screen = id; buzz(6); applySettings(); settingsScreen(back); } }, n))); draw();
-  screen('', back, 'Settings', h('h3', {}, 'Controls'), lay, h('p', { class: 'hint' }, 'Automatic goes by what you use. Mouse and keyboard needs a window with some space.'), range('Text size', 'text', 0.85, 1.5), range('Sound', 'volume', 0, 1), pc ? '' : check('left', 'Left-handed', 'Walking pad on the right, hands on the left'), check('reduce', 'Calm motion', 'No shaking, bobbing or spinning'), pc ? '' : check('haptics', 'Vibration', 'Small buzz when you press things, where the phone allows it'), check('saver', 'Battery saver', 'Draws 30 frames a second instead of 60'));
+  screen('', back, 'Settings', h('h3', {}, 'Controls'), lay, h('p', { class: 'hint' }, 'Automatic goes by what you use. Mouse and keyboard needs a window with some space.'), range('Text size', 'text', 0.85, 1.5), range('Sound', 'volume', 0, 1), pc ? '' : check('left', 'Left-handed', 'Walking pad on the right, hands on the left'), check('reduce', 'Calm motion', 'No shaking, bobbing or spinning'), pc ? '' : check('haptics', 'Vibration', 'Small buzz when you press things, where the phone allows it'), check('saver', 'Battery saver', 'Draws 30 frames a second instead of 60'), pc ? h('details', {}, h('summary', {}, 'Change the keys'), keyChanger()) : '');
 }
 export function help(back: () => void) { screen('wideish', back, 'How to play', guidebook(pc ? 'keys' : 'start')); }
 

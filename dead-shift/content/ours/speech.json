@@ -739,6 +739,11 @@
    "looked at the yard, its still where i left it",
    "yard is fine. it hums at you"
   ],
+  "claim.panel": [
+   "door in {where} has its wiring out, ill shut it",
+   "someone left a panel open in {where}. on it",
+   "closing up a door in {where}, whoever that was"
+  ],
   "claim.yard": [
    "im going out to the yard",
    "suiting up for the yard, back in a bit"

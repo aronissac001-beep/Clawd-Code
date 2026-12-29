@@ -4,8 +4,8 @@
 // content/ours/gather.json. Players may host or join any of it by saying the same things.
 import data from '../../content/ours/gather.json' with { type: 'json' };
 import { PROTOS } from '../content.ts';
-import { chessThink, diceThink, draughtThink, handFeel } from './games.ts';
-import type { Chess, Draughts } from './games.ts';
+import { backThink, chessThink, diceThink, draughtThink, handFeel } from './games.ts';
+import type { Back, Chess, Draughts } from './games.ts';
 import { active, beat, busy, dist, eat, fetch, find, free, go, goTo, has, hold, lying, part, pause, pick, place, reach, seeing, sit, stow, stowAll } from './tasks.ts';
 import type { Task } from './tasks.ts';
 import { hand } from './goals.ts';
@@ -24,7 +24,7 @@ export const gigIn = (text: string) => WORDS.find(([, re]) => re.test(text.toLow
 interface Cue { k: 'toast' | 'turn' | 'race' | 'hunt' | 'hide' | 'found' | 'pair' | 'won'; what: string; t: number }
 /** What they are at, or running. */
 export interface Night { id: string; host: string; area: string; over: boolean; mine: boolean; cue: Cue | null }
-const BOARDS = /^(ChessBoard|CheckerBoard|PlayingCards|DiceBag)$/, BOOZE = /Beer|Wine|Whisk|Vodka|Ale|Rum|Gin|Champagne|Tequila|Cognac|Sake|Absinthe|Kahlua|Vermouth/, SIP = /^Drink(?!.*(Empty|Trash|GlassShot))/, DISH = /^Food(?!Meat(?!.*Cooked)|.*(Trash|Plate|Bowl))/, DART = /^Dart/;
+const BOARDS = /^(ChessBoard|CheckerBoard|BackgammonBoard|PlayingCards|DiceBag)$/, BOOZE = /Beer|Wine|Whisk|Vodka|Ale|Rum|Gin|Champagne|Tequila|Cognac|Sake|Absinthe|Kahlua|Vermouth/, SIP = /^Drink(?!.*(Empty|Trash|GlassShot))/, DISH = /^Food(?!Meat(?!.*Cooked)|.*(Trash|Plate|Bowl))/, DART = /^Dart/;
 const first = (s: string) => s.split(' ')[0], low = (s: string) => s.toLowerCase().replace(/['’]/g, '').replace(/[^a-z0-9 ]/g, ' ').replace(/ +/g, ' ').trim();
 const fill = (s: string, l: Record<string, string>) => s.replace(/\{(\w+)\}/g, (_, k) => l[k] ?? '');
 /** Said as written: everybody there has to follow it. */
@@ -46,6 +46,7 @@ export function* play(m: Mind, p: string, secs: number, near?: { x: number; y: n
       if (u.turn !== u.you) { yield 8; continue; } if (m.now > end + 200) return true; if (m.dice(0.05) && m.quiet(15)) yield* act(m, 'game.think');
       if (u.g === 'chess') { const g = chessThink(u.pos as Chess, skill, luck); let r = g.next(); while (!r.done) { yield 1; r = g.next(); } yield Math.round(m.r.range(10, 70)); if (r.value) run('move', 0, `${r.value[0]}-${r.value[1]}`); }
       else if (u.g === 'draughts') { yield Math.round(m.r.range(14, 60)); const q = draughtThink(u.pos as Draughts, skill, luck); if (q) run('move', 0, `${q[0]}-${q[1]}`); }
+      else if (u.g === 'back') { yield Math.round(m.r.range(12, 40)); const q = backThink(u.pos as Back, skill, luck); if (q) run('move', 0, `${q[0]}-${q[1]}`); }
       else if (u.g === 'poker') { yield Math.round(m.r.range(16, 60)); const live = u.seats.filter((s: any) => s[3]).length - 1, f = handFeel(u.mine, u.board, luck) ** Math.max(1, live * 0.75), pot = u.pot || 1, bluff = m.dice(0.03 + nerve * 0.08), price = u.owe / (pot + u.owe); if (u.raise && (f > 0.68 - nerve * 0.12 || bluff)) run('raise'); else if (!u.owe || f + 0.06 + nerve * 0.08 > price + (1 - skill) * m.r.range(-0.1, 0.1)) run('call'); else run('fold'); }
       else { yield Math.round(m.r.range(16, 60)); const own = u.seats[u.you][3] as number[], b = diceThink(own, u.total, u.bid, nerve, luck); if (b) run('bid', b[0], String(b[1])); else run('liar'); }
     }

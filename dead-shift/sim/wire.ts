@@ -6,10 +6,10 @@ import type { MoveInput } from './move.ts';
 export const HUMAN_INDEX = 65535;
 export const F = { new: 1, pos: 2, state: 4, extra: 8 } as const;
 /** State byte. Doors use the low two bits for their state and OPEN for the refusal light. */
-export const S = { open: 4, locked: 8, on: 16, broken: 32, pulled: 64, fly: 128, down: 4, seat: 8, deny: 4, nopower: 8, welded: 16, alert: 32, fire: 16, dead: 32, crit: 128 } as const;
+export const S = { open: 4, locked: 8, on: 16, broken: 32, pulled: 64, fly: 128, down: 4, seat: 8, deny: 4, nopower: 8, welded: 16, alert: 32, fire: 16, dead: 32, crit: 128, panel: 64 } as const;
 
 export function stateOf(w: World, e: Ent): number {
-  if (e.door) return e.door.state | (e.door.denyUntil > w.tick + 10 ? S.deny : 0) | (e.powered === false ? S.nopower : 0) | (e.welded ? S.welded : 0) | (e.alert ? S.alert : 0);
+  if (e.door) return e.door.state | (e.door.denyUntil > w.tick + 10 ? S.deny : 0) | (e.powered === false ? S.nopower : 0) | (e.welded ? S.welded : 0) | (e.loom?.open ? S.panel : 0) | (e.alert ? S.alert : 0);
   let s = e.dir & 3;
   if (e.body) return s | (e.body.downUntil > w.tick || e.body.life.state ? S.down : 0) | (e.body.life.burning ? S.fire : 0) | (e.body.life.state === 2 ? S.dead : e.body.life.state ? S.crit : 0) | (e.body.seat ? S.seat : 0) | (e.pulledBy ? S.pulled : 0);
   if (e.locker) s |= (e.locker.open ? S.open : 0) | (e.locker.locked ? S.locked : 0);

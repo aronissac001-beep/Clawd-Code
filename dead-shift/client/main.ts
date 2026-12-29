@@ -1,4 +1,5 @@
 // Ties it together: loading, the connection, thumbs and keys, and the frame loop.
+import { meant } from './keys.ts';
 import '@fontsource/barlow/latin-400.css';
 import '@fontsource/barlow/latin-600.css';
 import '@fontsource/barlow-condensed/latin-600.css';
@@ -123,7 +124,7 @@ addEventListener('resize', () => { if (playing) widen(); });
 let tip = -1;
 const TIPS = [
   { text: 'Put your thumb here and drag. Push further to run.', pc: 'Walk with W A S D. Hold Shift to go slowly.', at: 'left', done: () => st.moving },
-  { text: 'Tap things to use them. Hold your finger on something for every option.', pc: 'Click things to use them. Right-click for every option. H lists all the keys.', at: 'mid', done: () => tapped > 1 },
+  { text: 'Tap things to use them. Hold your finger on something for every option.', pc: 'Click things to use them. Right-click for every option. The menu lists all the keys.', at: 'mid', done: () => tapped > 1 },
   { text: 'Your two hands. Tap one to switch, tap it again to use what it holds.', pc: 'Your two hands. X swaps them, Z uses what you hold, Q drops it.', at: 'right', done: () => handTouched },
 ];
 let tapped = 0, handTouched = false, tipT = 0;
@@ -291,7 +292,7 @@ const WALK = /^(Key[WASD]|Arrow(Up|Down|Left|Right))$/;
 addEventListener('keydown', (e) => {
   const menu = $('#menu'); if (!playing || !hud || !menu.hidden) { if (e.key === 'Escape') menu.querySelector<HTMLElement>('[aria-label=Back]')?.click(); return; }
   if (/INPUT|TEXTAREA|SELECT/.test((e.target as HTMLElement).tagName)) { if (e.key === 'Escape') { (e.target as HTMLElement).blur(); hud.close(); } return; }
-  const k = e.code; if (e.ctrlKey || e.metaKey || e.altKey) { if (e.ctrlKey && WALK.test(k)) { e.preventDefault(); keys.add(k); } return; } // Ctrl is held to pull things, so walking goes on
+  const k = meant(e.code); if (e.ctrlKey || e.metaKey || e.altKey) { if (e.ctrlKey && WALK.test(k)) { e.preventDefault(); keys.add(k); } return; } // Ctrl is held to pull things, so walking goes on
   if (WALK.test(k) && !(e.target as HTMLElement).closest?.('[role=tablist]')) e.preventDefault(); keys.add(k); if (e.repeat) return;
   const digit = /^Digit(\d)$/.exec(k)?.[1];
   if (k === 'KeyX') act({ t: 'swap' }); else if (k === 'KeyZ') act({ t: 'use' }); else if (k === 'KeyE') hud.equip(); else if (k === 'KeyQ') act({ t: 'drop' }); else if (k === 'KeyR') hud.setThrow(!hud.throwing);
@@ -302,11 +303,11 @@ addEventListener('keydown', (e) => {
   else if (k === 'Escape') { if (hud.choosing) hud.closeRadial(); else if (hud.throwing) hud.setThrow(false); else if (hud.casting) hud.cast(''); else if (hud.placing) hud.place2(''); else if (hud.sheet) hud.close(); else hud.toggle('menu'); }
 });
 /** Pull what the mouse is on, or let go of what is being pulled. */
-function tug() { const near = (t: Thing) => Math.hypot(t.x - st.x, t.y - st.y) < 2.5, [x, y] = view.toWorld(mouse.x, mouse.y), t = hud!.inv.pull ? [...st.things.values()].find((q) => near(q) && (q.human ? (q.extra as Person | null)?.n === hud!.inv.pull : q.state & S.pulled)) : mouse.on ? view.pick(st, x, y, true) : null; if (t) act({ t: 'verb', id: t.id, v: 'pull' }); else hud!.toast('Put the mouse on something close by, then press C.'); }
+function tug() { const near = (t: Thing) => Math.hypot(t.x - st.x, t.y - st.y) < 2.5, [x, y] = view.toWorld(mouse.x, mouse.y), t = hud!.inv.pull ? [...st.things.values()].find((q) => near(q) && (q.human ? (q.extra as Person | null)?.n === hud!.inv.pull : q.state & S.pulled)) : mouse.on ? view.pick(st, x, y, true) : null; if (t) act({ t: 'verb', id: t.id, v: 'pull' }); else hud!.toast('Put the mouse on something close by, then press the key again.'); }
 // Ctrl and W together would shut the tab, and both are used here: ask first.
 let ctrl = false; for (const n of ['keydown', 'keyup'] as const) addEventListener(n, (e) => { ctrl = e.ctrlKey || e.metaKey; }, true);
 addEventListener('beforeunload', (e) => { if (pc && playing && ctrl) e.preventDefault(); });
-addEventListener('keyup', (e) => keys.delete(e.code)); addEventListener('blur', () => { ctrl = false; keys.clear(); stick = null; endStrike(); drawStick(); });
+addEventListener('keyup', (e) => keys.delete(meant(e.code))); addEventListener('blur', () => { ctrl = false; keys.clear(); stick = null; endStrike(); drawStick(); });
 
 function input(): MoveInput {
   let dx = 0, dy = 0, run = false;
