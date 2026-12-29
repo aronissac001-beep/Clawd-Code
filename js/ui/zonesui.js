@@ -30,6 +30,7 @@ import { categoryOf, capAt } from '../game/work/items.js';
 import { secHead } from './widgets.js';
 // ---- v0.8 FSH (fishing; FISH2): the Fishing spot card (js/ui/fishui.js) ----
 import { fishCard } from './fishui.js';
+import { plantThumb } from './thumbs.js';
 
 export const PRIORITIES = Object.freeze([[t('zonesui.low'), 0], [t('zonesui.normal'), 1], [t('zonesui.preferred'), 2], [t('zonesui.critical'), 3]]);
 const S2 = STAGE !== '1a' && STAGE !== '1b';
@@ -188,6 +189,8 @@ function filterTree(el, ctx, z) {
   el.append(h('h3.ec-sub', { text: t('zonesui.quality') }), qrow(t('zonesui.from'), 'q0', q0, (v) => setQ(v, q1), 0, q1), qrow(t('zonesui.to'), 'q1', q1, (v) => setQ(q0, v), q0, 6));
 }
 
+/** The line under a crop: the days it takes, the least warmth, and whether it stays and bears again (v0.12.3). */
+const growLine = (p) => t('zonesui.days', { days: p.days, v1: p.minTemp ? `, ${p.minTemp} C+` : '', v2: p.perennial ? t('zonesui.perennial') : '' });
 function growSheet(el, ctx, z, tiles) {
   if (farm2On()) return growSheet2(el, ctx, z, tiles);   // v0.8 FARM
   const cur = z.crop || 'hearthroot';
@@ -195,7 +198,7 @@ function growSheet(el, ctx, z, tiles) {
   el.append(h('h3.ec-sub', { text: t('zonesui.crop') }));
   const grid = h('div.ec-grid');
   for (const p of crops()) {
-    const b = card(p.name, p.id === cur ? 'check' : 'farm', { sub: t('zonesui.days', { days: p.days, v1: p.minTemp ? `, ${p.minTemp} C+` : '', v2: p.underground ? t('zonesui.underground') : '' }), act: 'crop-' + p.id, onPick: () => {
+    const b = card(p.name, 'farm', { pic: plantThumb(p, 32), sub: growLine(p), act: 'crop-' + p.id, onPick: () => {
       ctx.send({ t: 'zoneCfg', zoneId: z.id, patch: { crop: p.id } }, `${z.name}: ${p.name}.`);
       ctx.refreshSheet();
     } });
@@ -234,6 +237,7 @@ function zonePlace(s, z) {
 function fitsPlace(d, pl) {
   if (d.ember && !pl.ember) return false;
   if (!pl.open && !d.underground) return false;
+  if (pl.open && d.dark) return false;   // v0.12.3: it never grows in daylight
   const w = cropWindow(d);
   if (pl.open && w.biomes.length && pl.biome && !w.biomes.includes(pl.biome)) return false;
   if (d.irrig && !(pl.rec && pl.rec.irr > 0)) return false;
@@ -257,7 +261,7 @@ function growSheet2(el, ctx, z, tiles) {
   const grid = (list, chipFn) => {
     const g = h('div.ec-grid');
     for (const p of list) {
-      const b = card(p.name, p.id === cur ? 'check' : 'farm', { sub: `${chipFn(p)} · ${t('zonesui.days', { days: p.days, v1: p.minTemp ? `, ${p.minTemp} C+` : '', v2: p.underground ? t('zonesui.underground') : '' })}`, act: 'crop-' + p.id, onPick: () => {
+      const b = card(p.name, 'farm', { pic: plantThumb(p, 32), sub: [chipFn(p), growLine(p)].filter(Boolean).join(' · '), act: 'crop-' + p.id, onPick: () => {
         ctx.send({ t: 'zoneCfg', zoneId: z.id, patch: { crop: p.id } }, `${z.name}: ${p.name}.`);
         ctx.refreshSheet();
       } });
@@ -267,7 +271,7 @@ function growSheet2(el, ctx, z, tiles) {
     return g;
   };
   el.append(h('h3.ec-sub', { text: t('farm2.sowNowHead', { season: seasonName(k) }) }));
-  if (now.length) el.append(grid(now, () => t('farm2.sowNow'))); else el.append(h('p.ec-note', { text: t('farm2.rests') }));
+  if (now.length) el.append(grid(now, () => '')); else el.append(h('p.ec-note', { text: t('farm2.rests') }));
   if (later.length) {
     el.append(h('h3.ec-sub', { text: t('farm2.laterHead') }));
     el.append(grid(later, (p) => t('farm2.next', { season: seasonName(nextWindow(p, k)) })));

@@ -121,7 +121,7 @@ export const DATA = {
       workbench: { workType: 'cook', autoBills: [{ recipe: 'build_hiveframe', mode: 'until', n: 4 }, { recipe: 'set_frames', mode: 'until', n: 8 }, { recipe: 'press_comb', mode: 'until', n: 20 }] },
       beauty: 1, flags: ['flammable'], art: 'farm', stage: '2', text: 'Comb frames go out to the hives and come back full in three days: honey and beeswax.' },
     { id: 'chandler', name: 'Chandler\'s bench', cat: 'workshops', kind: 'construct', size: [2, 1], cost: { wood: 40 }, work: 90, hp: 150, band: 'hamlet', tech: 'herbalism',
-      workbench: { workType: 'craft', autoBills: [{ recipe: 'dip_candles', mode: 'until', n: 12 }] }, flags: ['flammable'], art: 'flame', stage: '2',
+      workbench: { workType: 'craft', autoBills: [{ recipe: 'dip_candles', mode: 'until', n: 12 }, { recipe: 'pour_wax_candles', mode: 'until', n: 12 }] }, flags: ['flammable'], art: 'flame', stage: '2',
       text: 'Tallow boiled from bones, candles of tallow or beeswax, and wax figures: steady wares for the caravans.' },
     { id: 'soapworks', name: 'Soapworks', cat: 'workshops', kind: 'construct', size: [2, 2], cost: { block: 30, wood: 20 }, work: 150, hp: 300, band: 'hamlet', tech: 'herbalism',
       heat: 30, workbench: { workType: 'craft', autoBills: [{ recipe: 'burn_ash', mode: 'until', n: 10 }, { recipe: 'calcine_potash', mode: 'until', n: 4 }] }, beauty: -2, art: 'heart', stage: '2',

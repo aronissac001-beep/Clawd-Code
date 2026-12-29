@@ -15,7 +15,7 @@ import { h, clear, onTap, icon } from './kit.js';
 import { t } from './strings.js';
 import { registry, def } from '../game/core/content.js';
 import { buildGuide, search, KINDS } from './guideindex.js';
-import { itemThumb, defThumb } from './thumbs.js';
+import { itemThumb, defThumb, plantThumb, animalThumb } from './thumbs.js';
 // The sim's world record and beast table are read, never imported statically: a static edge from the UI's help
 // chain into js/game/world and js/game/threat changes the order the sim modules evaluate in (tools/check-imports.mjs).
 const worldRec = (s) => (s && s.colony && s.colony.world) || { disc: [] };
@@ -87,8 +87,10 @@ function thumb(e, size) {
   if (e.unseen) return h('span.ec-gd-ic', { html: icon('mystery') });
   let c = null;
   try {
-    if (e.art && e.art.kind === 'item') c = itemThumb(def('item', e.art.id), size);
+    if (e.kind === 'animal') c = animalThumb(def('animal', e.rid), size);
+    else if (e.art && e.art.kind === 'item') c = itemThumb(def('item', e.art.id), size);
     else if (e.art && e.art.kind === 'struct') c = defThumb(def('structure', e.art.id) || { id: e.art.id, art: e.art.id }, size);
+    else if (e.kind === 'plant') c = plantThumb(def('plant', e.rid), size);   // v0.12.3: as it looks on the map
   } catch (_) { c = null; }
   return c || h('span.ec-gd-ic', { html: icon(e.ic || 'info') });
 }

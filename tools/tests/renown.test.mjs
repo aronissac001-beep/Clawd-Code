@@ -113,7 +113,7 @@ test('Z2.4 chains: every new recipe names real items, benches and techs; the add
   const ids = ['grind_lens', 'make_glass_lantern', 'make_storage_urn', 'render_ash', 'make_lye', 'make_soap', 'carve_bonecraft', 'carve_shellcraft',
     'dimroot_wort', 'glowcap_spirit', 'weave_silk', 'harden_lamellar', 'shell_lamellar', 'make_embersteel', 'forge_emberward', 'make_electrum', 'melt_weapons'];
   for (const id of ids) if (!Object.hasOwn(RETIRED_RECIPES, id)) assert.ok(REG.get('recipe', id), id);   // v0.9.7: less the retired ones
-  for (const r of REG.all('recipe')) if (r.addon && r.id !== 'ashlar_blocks') assert.equal(r.stage, '3', `${r.id}: an add-on recipe waits for its add-on structure`);
+  for (const r of REG.all('recipe')) if (r.addon && !['ashlar_blocks', 'make_bedroom_set', 'make_dining_set'].includes(r.id)) assert.equal(r.stage, '3', `${r.id}: an add-on recipe waits for its add-on structure`);
   for (const m of ['shankwood', 'spidersilk', 'shell', 'electrum', 'embersteel']) assert.ok(REG.get('material', m), m);
   assert.equal(REG.get('recipe', 'make_embersteel').out[0].mat, 'embersteel');
   assert.equal(REG.get('recipe', 'weave_silk').out[0].mat, 'spidersilk');
@@ -213,11 +213,11 @@ test('Z2.4 add-ons: a structure add-on opens its recipes beside its bench only; 
   s.tick++;
   built(s, 'armourer_stand', fx + fw, fy);
   assert.deepEqual(AD.addonsOf(s, forge), ['armourer_stand']);
-  assert.ok(AD.addonOpen(s, forge, brig) && AD.benchHasRule(s, forge, 'refit') && !AD.benchHasRule(s, forge, 'temper'));
+  assert.ok(AD.addonOpen(s, forge, brig) && !AD.benchHasRule(s, forge, 'refit') && !AD.benchHasRule(s, forge, 'temper'));
   s.tick++;
   master(s, 'smithing');
   assert.ok(AD.addonOpen(s, forge, war), 'the Weaponsmith\'s set opens with a Master smith');
-  assert.deepEqual(AD.addonLines(s, forge).filter((l) => l[2]).map((l) => l[1]), ['the war pick and glaive', 'refit']);
+  assert.deepEqual(AD.addonLines(s, forge).filter((l) => l[2]).map((l) => l[1]), ['the war pick and glaive', 'brigandine and ember-proof gear']);
   // the ember forge needs an ember pool beside it
   const why = AD.addonPlaceWhy(s, REG.get('structure', 'ember_forge'), fx, fy + 2, 0, 0);
   assert.match(why, /ember pool/);

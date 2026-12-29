@@ -6,7 +6,7 @@
 // (js/engine/art/portrait.js, cached per colonist; figures in an LRU of 32) at a whole number of device pixels
 // per art pixel, cropped round, in place of the scaled 16 px figure (medallions, party, letters, Annals).
 import { h } from './kit.js';
-import { kitSprite, drawArt, colonistSprite, itemKeyOf } from '../engine/art/index.js';
+import { kitSprite, drawArt, colonistSprite, itemKeyOf, treeArt, speciesOf, bushSprite, cropSprite, animalSprite } from '../engine/art/index.js';
 import { artMeta } from '../engine/art/keys.js';
 import { artFor } from '../engine/render/index.js';
 import { readPixels } from '../engine/sprites.js';
@@ -176,7 +176,35 @@ export function figureThumb(f, size = 44, opt = {}) {
   try { const cv = figurePortrait(f, opt); return cv ? showPortrait(cv, size, opt.inset ?? 0) : null; } catch (_) { return null; }
 }
 
-const CROP = new Map();   // item art key -> its painted box in the baked sprite
+const CROP = new Map();   // art key -> its painted box in the baked sprite
+/** Draw the painted part of a baked sprite as large as it fits (its box is found once per key). */
+function paintCropped(out, sp, size, pad, key) {
+  const W = sp.c.width, H = sp.c.height;
+  let x0 = W, y0 = H, x1 = -1, y1 = -1;
+  const hit = CROP.get(key);
+  if (hit) [x0, y0, x1, y1] = hit;
+  else try {
+    const px = readPixels(sp.c, W, H);   // v0.8.8: through the willReadFrequently canvas
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (px[(y * W + x) * 4 + 3] > 120) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  } catch (_) { x1 = -1; }
+  if (x1 < 0) { x0 = 0; y0 = 0; x1 = W - 1; y1 = H - 1; }
+  CROP.set(key, [x0, y0, x1, y1]);
+  const cw = x1 - x0 + 1, ch = y1 - y0 + 1, k = Math.min((size - pad * 2) / cw, (size - pad * 2) / ch), w = cw * k, hh = ch * k;
+  out.g.drawImage(sp.c, x0, y0, cw, ch, Math.round((size - w) / 2), Math.round((size - hh) / 2), w, hh);
+  return out.c;
+}
+const fitPainted = (sp, size, pad, key) => { const out = surface(size); return out && sp && sp.c ? paintCropped(out, sp, size, pad, key) : null; };
+/** A plant as it stands on the map when it is ripe or full grown (v0.12.3: the crop picker and the Guide), or null. */
+export function plantThumb(d, size = 36) {
+  if (!d) return null;
+  try { return fitPainted(d.kind === 'tree' ? treeArt(speciesOf(d.id), 0, 2, 1, 0) : d.kind === 'bush' || d.id === 'berry' ? bushSprite(0, true) : cropSprite(d.id, 3), size, 1, 'p.' + d.id); } catch (_) { return null; }
+}
+/** An animal as it stands on the map (the Guide), or null. */
+export function animalThumb(d, size = 36) {
+  if (!d) return null;
+  try { return fitPainted(animalSprite(d.id, 0, false), size, 1, 'a.' + d.id); } catch (_) { return null; }
+}
+
 
 /** An item kind's 16 px art (items.js `art`, else `item.<id>`) in a size x size canvas, or null (the icon stands in). */
 export function itemThumb(d, size = 36, mat = null) {
@@ -187,19 +215,6 @@ export function itemThumb(d, size = 36, mat = null) {
     const sp = kitSprite(key, 2, { mat: mat || null, n: 3 }), out = surface(size);
     if (!out || !sp || !sp.c) return null;
     // an item's art sits small in the middle of its tile: crop to the painted pixels and fill the box
-    const W = sp.c.width, H = sp.c.height;
-    let x0 = W, y0 = H, x1 = -1, y1 = -1;
-    const hit = CROP.get(key);
-    if (hit) [x0, y0, x1, y1] = hit;
-    else try {
-      const px = readPixels(sp.c, W, H);   // v0.8.8: through the willReadFrequently canvas
-      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (px[(y * W + x) * 4 + 3] > 120) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
-    } catch (_) { x1 = -1; }
-    if (x1 < 0) { x0 = 0; y0 = 0; x1 = W - 1; y1 = H - 1; }
-    CROP.set(key, [x0, y0, x1, y1]);
-    const cw = x1 - x0 + 1, ch = y1 - y0 + 1, pad = 3, k = Math.min((size - pad * 2) / cw, (size - pad * 2) / ch);
-    const w = cw * k, hh = ch * k;
-    out.g.drawImage(sp.c, x0, y0, cw, ch, Math.round((size - w) / 2), Math.round((size - hh) / 2), w, hh);
-    return out.c;
+    return paintCropped(out, sp, size, 3, key);
   } catch (_) { return null; }
 }

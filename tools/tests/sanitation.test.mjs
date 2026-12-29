@@ -92,7 +92,7 @@ test('contagion at midnight: a bathhouse halves the chance; cases fall over 60 n
     const s = clone(BASE);
     const live = s.col.filter((c) => !c.hp.dead);
     const room = 7;
-    const beds = live.map((c, k) => { const b = put(s, 'bed', X0 + k * 2, Y0 + 8, Z); s.rt.room[b.y * W + b.x] = room; c.bed = b.id; return b; });
+    const beds = live.map((c, k) => { const b = put(s, 'bed', X0 + k * 2, Y0 + 8, Z); s.rt.room[(b.z | 0) * W * s.h + b.y * W + b.x] = room;   /* v0.12.3: on the beds' own level */ c.bed = b.id; return b; });
     if (bath) put(s, 'bathhouse', X0, Y0 + 12, Z);
     assert.equal(HL.hasBathhouse(s), bath);
     let n = 0;

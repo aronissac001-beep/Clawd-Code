@@ -171,12 +171,12 @@ function laterRow(grid, ctx, state, make, redraw) {
 }
 
 /** The Orders and Zones card (icon, name, sub line); build cards use buildCard below. */
-export function card(label, ic, { sub = null, locked = null, act, onPick, toast, badge = null, thumb = undefined } = {}) {
+export function card(label, ic, { sub = null, locked = null, act, onPick, toast, badge = null, thumb = undefined, pic: picture = null } = {}) {
   // build cards (thumb given, even null) show the item's pixel art in a well, its cost and a lock badge
   const art = thumb !== undefined;
   if (!art) {
     // v0.8.8: the Orders and Zones cards take the Build cards' form (an icon in a small well, the name, the line under it)
-    const well = h('span.ec-bc-art', { html: icon(ic) });
+    const well = h('span.ec-bc-art', picture ? null : { html: icon(ic) }, picture);   // v0.12.3: or a picture (the crop picker)
     const line = locked || sub || '';
     const b = h('button.ec-card.ec-bc' + (locked ? '.locked' : ''), { type: 'button', 'data-act': act || 'card', 'aria-disabled': locked ? 'true' : null },
       well, h('span.ec-bc-t', null, h('span.ec-card-n', null, label, badge ? h('span.ec-tier', { text: badge }) : null),

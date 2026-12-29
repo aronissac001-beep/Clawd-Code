@@ -24,7 +24,7 @@ const W62A_MATERIALS = ['chalk', 'gneiss', 'obsidian', 'jade', 'pearl', 'salt', 
 const CHAINS = Object.fromEntries(Object.entries({
   dyer: [['bluedye'], ['reddye'], ['yellowdye'], ['browndye'], ['cloth', 'dye'], ['cloth', 'felt']],
   apiary: [['hiveframe'], ['honeycomb'], ['waxtablet']],
-  chandler: [['rushlight'], ['taper'], ['scentcandle'], ['handlamp'], ['figurine', 'wax']],
+  chandler: [['candle'], ['rushlight'], ['taper'], ['scentcandle'], ['handlamp'], ['figurine', 'wax']],
   soapworks: [['potash'], ['herbsoap']],
   // W6.2b
   papermill: [['pulp'], ['paper'], ['ink'], ['ledger']],
@@ -59,7 +59,7 @@ test('W6.2a rows: 12 materials, 16 items, the four workshops with their recipes,
     n += rs.length;
     for (const a of d.workbench.autoBills || []) assert.ok(C.get('recipe', a.recipe).bench.includes(b), `${b} auto-bill ${a.recipe} is its own`);
   }
-  assert.ok(n >= (RETIRE_ITEMS ? 23 : 26), `${n} recipes on the four benches`);
+  assert.ok(n >= (RETIRE_ITEMS ? 21 : 26), `${n} recipes on the four benches`);   // v0.12.3: two for rushlights went
   // every new kind has a maker or a raw source (woad and madder are field crops)
   for (const k of W62A_ITEMS) {
     const made = C.all('recipe').some((r) => r.out.some((o) => o.k === k));
@@ -200,6 +200,7 @@ async function chainScene(seed, hours, only = W62A_BENCHES) {
   }
   const at = X.findSite(s, hb.x + 2, hb.y - 6, 3, 1, 0);
   X.I.spawn(s, 'wood', 'pine', 0, 75, at[0], at[1]); X.I.spawn(s, 'wood', 'pine', 0, 75, at[0] + 1, at[1]); X.I.spawn(s, 'herbs', null, 0, 40, at[0] + 2, at[1]);
+  if (benches.chandler) { const t = X.findSite(s, hb.x + 2, hb.y - 8, 1, 1, 0); X.I.spawn(s, 'tallow', null, 0, 12, t[0], t[1]); }   // v0.12.3: a candle needs fat or wax
   const first = {};
   for (let h = 0; h < hours; h++) {
     X.step(s, TICKS_PER_HOUR);
