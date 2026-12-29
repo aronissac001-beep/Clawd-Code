@@ -152,12 +152,17 @@ export class Room {
     const [x, y] = this.rng.pick(open.length ? open : list);
     return [x + 0.5, y + 0.5];
   }
+  /** Somebody's own brain is running this cyborg: they get it, and it goes by their name. */
+  private embody(from: number, to: number) {
+    const w = this.w, e = w.get(to)!, was = w.get(from); if (!was?.body) return; e.body!.name = was.body.name; e.body!.lookVer++; const s = [...this.sessions.values()].find((q) => q.body === from && q.conn); if (!s) return;
+    this.bots.delete(to); this.round.bots.delete(to); s.stand = null; s.queue = []; s.last = { dx: 0, dy: 0, run: false }; s.body = to; s.name = e.body!.name; s.watch = 0; this.welcome(s, null); this.sys(s, 'You are in a cyborg now. Your laws are on the shell button.'); s.hail = true;
+  }
   private addBot(job: string, at?: [number, number]) {
     const look = this.randomLook(), [x, y] = at ?? this.spot(job, false);
     this.w.short = this.humans < 15; const e = this.w.spawnBody(this.freshName(job, look.body), job, look, x, y);
     e.dir = job === 'StationAi' ? 0 : this.rng.int(4); if (job === 'Borg') choose(this.w, e, this.borgKind());
     this.bots.set(e.id, new Senses(this.w, e.id, this.rng.u32())); this.round.bots.add(e.id);
-    this.crewVer++;
+    this.crewVer++; return e.id;
   }
   /** Stand-ins fill whichever line of work has no cyborg yet. */
   private borgKind(): string { const have = [...this.w.bodies].map((i) => this.w.get(i)!.body!.chassis); return ['engineer', 'medical', 'janitor'].find((k) => !have.includes(k)) ?? this.rng.pick(['engineer', 'medical', 'janitor']); }
@@ -559,7 +564,7 @@ export class Room {
       else if (h.k === 'role') { const s = byBody.get(h.to); if (s?.conn) { s.roleSent = ''; s.hail = true; } }
       else if (h.k === 'vision') { const s = byBody.get(h.to); if (s?.conn) { const me = w.get(s.body)!, a = this.rng.range(0, 6.28); if (!fx.has(s)) fx.set(s, []); fx.get(s)!.push([this.rng.pick(['step_tile', 'glass_break', 'airlock_open', 'gunshot', 'sear', 'deathgasp', 'horn']), Math.round((me.x + Math.cos(a) * 6) * 10) / 10, Math.round((me.y + Math.sin(a) * 6) * 10) / 10, 55]); } }
       else if (h.k === 'laws') { const s = byBody.get(h.to); if (s?.conn) { s.lawSent = ''; this.sys(s, 'Your laws have changed. Read them again.'); } }
-      else if (h.k === 'born') { this.addBot('Borg', [h.x, h.y]); for (const s of live) if (w.get(s.body)!.body!.life.state === 2) this.send(s, { t: 'toast', text: 'A new cyborg has been switched on. You can take it over.' }); }
+      else if (h.k === 'cloned') this.rose(h.who, byBody.get(h.who), true); else if (h.k === 'born') { const id = this.addBot('Borg', [h.x, h.y]); if (h.who) this.embody(h.who, id); for (const s of live) if (w.get(s.body)!.body!.life.state === 2) this.send(s, { t: 'toast', text: 'A new cyborg has been switched on. You can take it over.' }); }
       else if (h.k === 'end') this.finale();
       else if (h.k === 'draft') this.draft(h.from, h.to); else if (h.k === 'shape') this.reshape(h.from, h.to);
       else if (h.k === 'offer') { for (const s of live) if (w.get(s.body)!.body!.life.state === 2) this.send(s, { t: 'toast', text: h.kind === 'raider' ? 'You could be an operative. Tap Come back as.' : h.kind === 'derelict' ? 'You could be a cyborg from a wreck. Tap Come back as.' : KIND[h.kind] ? `You could be the ${KIND[h.kind].title.toLowerCase()}. Tap Come back as.` : `You could be the ${KINDS[h.kind].name}. Tap Come back as.` }); }
@@ -590,8 +595,8 @@ export class Room {
     const m = this.w.map.raid; if (!m || !this.w.raidIn) { s.boat = false; return false; } if (s.boat) return true; if (me.body!.life.state === 2 || me.body!.guest) return (s.boat = true); const k = m.ship + m.off, x = k % this.w.w, y = Math.floor(k / this.w.w); return (s.boat = Math.hypot(me.x - x, me.y - y) < 14 && m.cells.some((c) => s.view.tile((c + m.off) % this.w.w, Math.floor((c + m.off) / this.w.w))));
   }
   /** Somebody got up again. Whoever they were playing goes on in there; an empty one is run by the station. */
-  private rose(id: number, s?: Session) {
-    if (s) { s.watch = 0; if (s.conn) this.sys(s, threats.say.zombie); return; } if (!this.bots.has(id)) { this.bots.set(id, new Senses(this.w, id, this.rng.u32())); this.round.bots.add(id); }
+  private rose(id: number, s?: Session, well = false) {
+    if (s) { s.watch = 0; if (s.conn) this.sys(s, well ? 'You have been cloned. Everything you knew, you still know.' : threats.say.zombie); return; } if (!this.bots.has(id)) { this.bots.set(id, new Senses(this.w, id, this.rng.u32())); this.round.bots.add(id); }
   }
   /** The curtain: every role, every order, and what each of the crew has to say about it. */
   private finale() {

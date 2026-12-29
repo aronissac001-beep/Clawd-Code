@@ -239,6 +239,14 @@
    "crew": 25,
    "sec": 1,
    "again": 0
+  },
+  {
+   "id": "sickness",
+   "weight": 8,
+   "from": 8,
+   "crew": 4,
+   "sec": 1,
+   "again": 25
   }
  ],
  "source": [

@@ -374,6 +374,8 @@
    "SignShipDock",
    "SignSpace",
    "SignSurgery",
+   "SignCloning",
+   "SignVirology",
    "SignTelecomms",
    "SignVault",
    "SignSecurity",

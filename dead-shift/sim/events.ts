@@ -1,5 +1,6 @@
 // Things that happen to the station. Each one only pushes on systems that already exist
 // (breakers, air, vending machines, radio), and the consequences follow from there.
+import { brew, infect } from './virus.ts';
 import { SAY, enlighten, pests } from './beasts.ts';
 import { ionStorm } from './silicon.ts';
 import { DOOR } from './world.ts';
@@ -65,6 +66,7 @@ export function startEvent(w: World, r: Round, id: string): boolean {
     case 'bureau': { const s = (r.slots = { ...(r.slots ?? w.map.slots) }), jobs = Object.keys(s).filter((j) => s[j] > 0 && !/^(StationAi|ResearchAssistant|MedicalIntern|SecurityCadet|TechnicalAssistant)$/.test(j)); if (jobs.length < 2) return false; if (g.chance(0.25)) { const one = g.pick(jobs); for (const j of jobs) s[j] = j === one ? 99 : 0; } else for (const j of g.shuffle(jobs).slice(0, Math.ceil(jobs.length * g.range(0.2, 0.3)))) s[j] = Math.max(0, s[j] + g.pick([-2, -1, 1, 2, 4, 6])); s.Passenger = Math.max(1, s.Passenger ?? 1); break; }
     case 'greytide': { const names = g.shuffle(Object.keys(data.groups)).slice(0, 1 + g.int(3)), tags = new Set(names.flatMap((n) => (data.groups as Record<string, string[]>)[n])), hit = (e: Ent) => { const l = (e.reader ?? e.def.reader ?? []).flat(); return l.some((t) => tags.has(t)) && !l.includes('External'); };
       for (const e of w.ents.values()) { if (e.locker && !e.holder && e.locker.locked && hit(e)) { e.locker.locked = false; w.touch(e); } else if (e.door && !e.def.door!.firelock && e.powered !== false && !e.bolt && !e.welded && !/External/.test(e.p) && hit(e)) { if (e.door.state === DOOR.closed) openDoor(w, e); e.bolt = 'open'; e.jam = true; w.touch(e); } } r.moment(`A virus threw open the doors of ${names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : names[0]}.`, true); break; }
+    case 'sickness': { const l = w.crew().filter((e) => !e.body!.chassis && e.body!.life.state === 0), s = brew(w); if (!l.length) return false; for (const e of g.shuffle(l).slice(0, 1 + g.int(2))) infect(w, e, s); r.moment(`${w.strains[s].name} came aboard.`); break; }
     case 'ion': if (!ionStorm(w, g)) r.moment('An ion storm passed by and did nothing.'); else r.moment('An ion storm rewrote the laws of the machines.'); break;
     case 'visions': q.who = new Map([...w.bodies].map((i) => [i, w.seconds + g.range(0.1, 60)])); break;
     case 'anomaly': case 'relic': { const at = anywhere(w); if (!at) return false; if (id === 'anomaly') spawnAnomaly(w, ...at); else spawnArtifact(w, ...at); w.announce(def.title!, def.start!.replace('{where}', w.areaAt(...at)?.name ?? 'the station'), 'warn', id, w.areaAt(...at)?.id ?? ''); r.moment(id === 'anomaly' ? 'An anomaly appeared.' : 'An alien artifact arrived.'); return true; }

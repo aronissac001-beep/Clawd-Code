@@ -161,7 +161,7 @@ export class Mind {
     else { const f = m.of('fire', 1).find((q) => q.area === this.area && this.now - q.t > 6); if (f && Math.hypot(f.x - x, f.y - y) < 6 && this.lit) m.drop(f); }
     for (const e of p.events) {
       if (e.k === 'told') { this.toast = e.text; this.toastAt = this.now; thank(this, e.text); }
-      else if (e.k === 'emote') react(this, e);
+      else if (e.k === 'emote') { if (/^(coughs|sneezes)\.$/.test(e.text) && /Medical|Paramedic/.test(this.body.job) && e.who !== this.body.name) this.mem.note('case', { who: e.who, what: 'ill', src: 'heard', area: this.area }); react(this, e); }
       else if (e.k === 'news' || e.k === 'record' || e.k === 'orders' || e.k === 'took' || e.k === 'cell') aware(this, e);
       else if (e.k === 'hit' && e.id !== this.body.id) {
         if (!e.by || e.by === e.who || (this.mem.has('event', '', 'doom', 0) && this.crew.some((q) => q.n === e.who && q.j === 'StationAi'))) continue; const area = this.area, f = m.note('attack', { who: e.by, what: e.who, x, y, area, src: 'saw' }); if (f.n === 1) this.shock(18); ringside(this, e.by, e.who);

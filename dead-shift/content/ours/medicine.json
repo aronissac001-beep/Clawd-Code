@@ -1,0 +1,295 @@
+{
+ "break": {
+  "_": "One blow this heavy, on somebody already this bruised, may break something.",
+  "blow": 11,
+  "sore": 35,
+  "per": 70,
+  "most": 0.45,
+  "cut": 16,
+  "torn": 45,
+  "tear": 0.16
+ },
+ "bones": {
+  "skull": "skull",
+  "rib": "ribs",
+  "arm": "arm",
+  "leg": "leg"
+ },
+ "bone": {
+  "leg": 0.72,
+  "arm": 1.5,
+  "splint": 0.5,
+  "rib": 14,
+  "ribOdds": 0.12,
+  "skullOdds": 0.05,
+  "skull": 3
+ },
+ "vein": {
+  "loss": 2.5,
+  "floor": 0.5
+ },
+ "tools": {
+  "cut": {
+   "name": "a scalpel",
+   "re": "^Scalpel",
+   "rough": "Slicing",
+   "sound": "snip"
+  },
+  "open": {
+   "name": "a retractor",
+   "re": "^Retractor$",
+   "rough": "Prying",
+   "sound": "snip"
+  },
+  "clamp": {
+   "name": "a hemostat",
+   "re": "^Hemostat$",
+   "rough": "Cutting",
+   "sound": "snip"
+  },
+  "saw": {
+   "name": "a saw",
+   "re": "^Saw",
+   "rough": "Sawing",
+   "sound": "chop"
+  },
+  "close": {
+   "name": "a cautery",
+   "re": "^Cautery$",
+   "rough": "Welding",
+   "sound": "sear"
+  }
+ },
+ "sec": {
+  "cut": 2.5,
+  "open": 2,
+  "clamp": 2.5,
+  "saw": 5,
+  "close": 2
+ },
+ "say": {
+  "cut": "Cutting",
+  "open": "Holding it open",
+  "clamp": "Working inside",
+  "saw": "Sawing",
+  "close": "Closing up"
+ },
+ "places": {
+  "OperatingTable": 1,
+  "StasisBed": 0.95,
+  "MedicalBed": 0.9,
+  "RollerBed": 0.85,
+  "floor": 0.6
+ },
+ "rough": 0.7,
+ "awake": 0.15,
+ "slip": {
+  "Slash": 6
+ },
+ "mend": 14,
+ "ops": {
+  "bone": {
+   "name": "Set the broken {part}",
+   "steps": [
+    "cut",
+    "open",
+    "clamp",
+    "close"
+   ]
+  },
+  "vein": {
+   "name": "Tie off the bleeding inside",
+   "steps": [
+    "cut",
+    "clamp",
+    "close"
+   ]
+  },
+  "mend": {
+   "name": "Repair deep wounds",
+   "steps": [
+    "cut",
+    "open",
+    "clamp",
+    "close"
+   ]
+  },
+  "implant": {
+   "name": "Look for an implant",
+   "steps": [
+    "cut",
+    "open",
+    "clamp",
+    "close"
+   ]
+  },
+  "brain": {
+   "name": "Take out the brain",
+   "steps": [
+    "cut",
+    "open",
+    "saw",
+    "clamp"
+   ],
+   "dead": 1
+  }
+ },
+ "clone": {
+  "mass": 60,
+  "start": 120,
+  "max": 240,
+  "per": 12,
+  "sec": 150,
+  "scan": 6,
+  "reach": 6,
+  "hurt": {
+   "Poison": 25,
+   "Blunt": 20
+  },
+  "blood": 420,
+  "feed": "^FoodMeat"
+ },
+ "virus": {
+  "names": [
+   "Duct Flu",
+   "Grey Lung",
+   "Clerk's Itch",
+   "The Rattles",
+   "Sunday Fever",
+   "Vent Croup",
+   "Night Shift Sweats",
+   "Bulkhead Pox",
+   "Canteen Tummy",
+   "Hollow Cough"
+  ],
+  "mild": [
+   "cough",
+   "sneeze",
+   "itch",
+   "tired",
+   "queasy"
+  ],
+  "bad": [
+   "fever",
+   "lungs",
+   "blood",
+   "sleep"
+  ],
+  "words": {
+   "cough": "coughing",
+   "sneeze": "sneezing",
+   "itch": "itching",
+   "tired": "weak limbs",
+   "queasy": "vomiting",
+   "fever": "high fever",
+   "lungs": "failing lungs",
+   "blood": "poisoned blood",
+   "sleep": "falling asleep"
+  },
+  "cures": [
+   "Dylovene",
+   "Bicaridine",
+   "Dermaline",
+   "Sugar",
+   "Iron",
+   "Ethanol",
+   "Coffee",
+   "Milk",
+   "Tricordrazine",
+   "Inaprovaline"
+  ],
+  "dose": 5,
+  "stage": 100,
+  "reach": 2.3,
+  "odds": 0.28,
+  "touch": 0.2,
+  "over": [
+   420,
+   720
+  ],
+  "badOdds": 0.4,
+  "masks": "^ClothingMask(Sterile|Gas|Breath|Clown)",
+  "read": 8,
+  "make": 15,
+  "shots": 3
+ },
+ "genes": {
+  "pairs": 8,
+  "holes": [
+   2,
+   4
+  ],
+  "each": 3,
+  "wrong": 6,
+  "limit": 100,
+  "sick": 1.5,
+  "print": 45,
+  "list": {
+   "cold": {
+    "name": "Cold blood",
+    "does": "Freezing does nothing to you.",
+    "strain": 25
+   },
+   "fire": {
+    "name": "Thick hide",
+    "does": "Heat burns you half as badly.",
+    "strain": 30
+   },
+   "quick": {
+    "name": "Long stride",
+    "does": "You move a tenth faster.",
+    "strain": 35
+   },
+   "strong": {
+    "name": "Heavy hands",
+    "does": "Your bare hands hit half as hard again.",
+    "strain": 35,
+    "tell": "Your knuckles ache pleasantly."
+   },
+   "heal": {
+    "name": "Quick to mend",
+    "does": "Cuts and bruises close by themselves.",
+    "strain": 40
+   },
+   "lungs": {
+    "name": "Deep lungs",
+    "does": "A breath lasts you three times as long.",
+    "strain": 25
+   },
+   "bones": {
+    "name": "Dense bones",
+    "does": "Your bones do not break.",
+    "strain": 20
+   },
+   "glow": {
+    "name": "Glow",
+    "does": "You shine, a little.",
+    "strain": 15
+   },
+   "cough": {
+    "name": "Weak chest",
+    "does": "You cough.",
+    "strain": 0,
+    "bad": 1
+   },
+   "clumsy": {
+    "name": "Two left feet",
+    "does": "You fall over now and then.",
+    "strain": 0,
+    "bad": 1
+   },
+   "nerves": {
+    "name": "Bad nerves",
+    "does": "Your hands let go of things.",
+    "strain": 0,
+    "bad": 1
+   },
+   "eyes": {
+    "name": "Weak eyes",
+    "does": "Now and then you see spots.",
+    "strain": 0,
+    "bad": 1
+   }
+  }
+ }
+}

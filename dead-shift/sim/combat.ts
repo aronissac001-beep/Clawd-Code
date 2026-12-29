@@ -39,7 +39,7 @@ export function swingOf(w: World, a: Ent): { damage: Hurt; rate: number; range: 
   const k = kindOf(a); if (k) return { damage: k.bite, rate: k.rate, range: k.big ? 2 : MELEE, angle: 60, stun: 0, sound: k.bite.Slash ? 'slash' : k.bite.Piercing ? 'bite' : 'punch' };
   if (undead(a)) return { damage: Z.bite, rate: 1, range: Z.range, angle: 60, stun: 0, sound: 'bite' };
   const it = w.get(a.body!.hands[a.body!.active]), m = it?.def.melee, live = it?.on && it.def.lit;
-  if (!it) { const g = w.get(a.body!.slots.gloves)?.def; return { ...FIST, ...(g?.melee && { damage: g.melee.damage, rate: g.melee.rate ?? FIST.rate }), range: MELEE, angle: 60, stun: g?.melee ? g.stun ?? 0 : 0, sound: 'punch' }; }
+  if (!it) { const g = w.get(a.body!.slots.gloves)?.def; return { ...FIST, ...(a.body!.life.genes?.includes('strong') && { damage: Object.fromEntries(Object.entries(FIST.damage).map(([k, v]) => [k, v * 1.5])) }), ...(g?.melee && { damage: g.melee.damage, rate: g.melee.rate ?? FIST.rate }), range: MELEE, angle: 60, stun: g?.melee ? g.stun ?? 0 : 0, sound: 'punch' }; }
   const more = gripOf(w, a)?.hurt; let damage = live ? it.def.lit!.damage : m?.damage ?? { Blunt: 1 }; if (more) { damage = { ...damage }; for (const [k, n] of Object.entries(more)) damage[k as keyof Hurt] = (damage[k as keyof Hurt] ?? 0) + n!; }
   return { damage: sum(damage) || live ? damage : { Blunt: 1 }, rate: m?.rate ?? 1, range: m?.range ?? MELEE, angle: m?.angle ?? 60, stun: live && it.def.stun ? it.def.stun : 0, item: it, sound: /slice/.test(m?.sound ?? '') || damage.Slash ? 'slash' : damage.Heat ? 'sear' : sum(damage) > 9 ? 'smash' : 'hit' };
 }

@@ -169537,6 +169537,28 @@
   "layers": [],
   "price": 20
  },
+ "SignCloning": {
+  "id": "SignCloning",
+  "name": "cloning sign",
+  "desc": "A sign indicating the cloning lab.",
+  "sprite": [
+   {
+    "rsi": "Structures/Wallmounts/signs.rsi",
+    "state": "cloning"
+   }
+  ],
+  "depth": "WallMountedItems",
+  "hp": {
+   "n": 40,
+   "mod": "SteelMod",
+   "sound": "/Audio/Effects/poster_broken.ogg"
+  },
+  "tags": [
+   "Structure"
+  ],
+  "layers": [],
+  "price": 20
+ },
  "SignConference": {
   "id": "SignConference",
   "name": "conference room sign",
@@ -170272,6 +170294,28 @@
    {
     "rsi": "Structures/Wallmounts/signs.rsi",
     "state": "vault"
+   }
+  ],
+  "depth": "WallMountedItems",
+  "hp": {
+   "n": 40,
+   "mod": "SteelMod",
+   "sound": "/Audio/Effects/poster_broken.ogg"
+  },
+  "tags": [
+   "Structure"
+  ],
+  "layers": [],
+  "price": 20
+ },
+ "SignVirology": {
+  "id": "SignVirology",
+  "name": "virology sign",
+  "desc": "A sign indicating the virology lab.",
+  "sprite": [
+   {
+    "rsi": "Structures/Wallmounts/signs.rsi",
+    "state": "virology"
    }
   ],
   "depth": "WallMountedItems",

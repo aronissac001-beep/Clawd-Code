@@ -24,7 +24,7 @@ export function carryUse(w: World, a: Ent, t: Ent): boolean | null {
 }
 /** With an empty hand: whoever is being dragged goes on, whoever is on it comes off. */
 export function bedTap(w: World, a: Ent, t: Ent): boolean | null {
-  const b = a.body!; if (!isBed(t)) return null; const on = rider(w, t), q = w.get(b.pulling); if (on === a) return null;
+  const b = a.body!; if (!isBed(t) && !(t.def.seat?.lying && (w.get(b.pulling)?.body || rider(w, t)?.body?.life.state))) return null; const on = rider(w, t), q = w.get(b.pulling); if (on === a) return null;
   if (on) { if (!on.body!.life.state && on.body!.downUntil <= w.tick && !on.body!.cuffs) return tell(w, a, 'They can get off by themselves.', true); return begin(w, a, `Lifting ${w.nameOf(on)} off`, 1, () => { if (on.body!.seat === t.id) { on.body!.seat = 0; w.sound('buckle', t.x, t.y, 0.5, 6); } }, t.id); }
   if (!q?.body || q.body.beast || q.body.eye) return null; return begin(w, a, `Laying ${w.nameOf(q)} down`, 1, () => { if (rider(w, t) || b.pulling !== q.id) return; letGo(w, a); q.body!.seat = t.id; q.body!.trail = []; w.moveTo(q, t.x, t.y); w.sound('buckle', t.x, t.y, 0.5, 6); }, t.id);
 }

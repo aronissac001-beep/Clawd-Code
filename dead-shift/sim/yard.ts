@@ -137,7 +137,7 @@ function eat(w: World, h: Ent) {
     if (q.p === 'SingularityBeacon' && hole) h.hole!.e += D.hole.beacon.food; if (q.locker) for (const i of w.bodies) { const b = w.get(i)!; if (b.body!.inside === q.id) { b.body!.inside = 0; gone(w, h, b); } } if (q.def.item || !hole) w.remove(q); else { if (q.door) w.gas.setOpen(w.at(flr(q.x), flr(q.y)), true); w.remove(q); } n++;
   }
   if (hole) { const R = Math.ceil(r); for (let j = -R; j <= R; j++) for (let i = -R; i <= R; i++) { const x = flr(h.x) + i, y = flr(h.y) + j; if (!w.inside(x, y) || Math.hypot(x + 0.5 - h.x, y + 0.5 - h.y) > r + 0.2) continue; const k = w.at(x, y); if (w.wall[k] || w.floor[k]) { w.setTile(k, { wall: null, floor: null, grille: 0, under: 0 }); n++; } } }
-  if (n) { if (hole) h.hole!.e += n * D.hole.thing; else feed(w, h, n * D.ball.eat); w.sound(hole ? 'crunch' : 'sear', h.x, h.y, 0.9, 16); }
+  if (n) { if (hole) h.hole!.e += n * D.hole.thing; else feed(w, h, n * D.ball.eat); w.sound(hole ? 'smash' : 'sear', h.x, h.y, 0.9, 16); }
 }
 function gone(w: World, h: Ent, q: Ent) {
   const b = q.body!, what = h.p === HOLE ? 'the singularity' : 'the ball lightning'; if (b.pulling) letGo(w, q); if (b.life.state !== IS_DEAD) { w.tell(q.id, h.p === HOLE ? 'You fall in. It takes no time at all, or all of it.' : 'It is very bright.', 'warn'); w.log(q.id, `went into ${what}`); if (!b.beast) w.round?.moment(`${b.name} went into ${what}.`, true); hurtBody(w, q, { Heat: 400 }, { armour: false }); die(w, q); }

@@ -170,7 +170,7 @@ export const ROOMS: Room[] = [
   { id: 'maintStore', name: 'Forgotten Storage', dept: 'Civilian', x: 47, y: 2, floor: plating, maint: true, rows: ['uuv..K', '......', '..W...', '.wW...', 'v....u'] },
 
   // ---- medical
-  { id: 'medLobby', name: 'Medical Reception', dept: 'Medical', x: 57, y: 16, floor: white, sign: 'SignMedical', rows: ['.O.f.p', '.oG...', '......', 'c.....', 'c....V'], key: { O: 'ComputerMedicalRecords', V: 'VendingMachineCoffee' } },
+  { id: 'medLobby', name: 'Medical Reception', dept: 'Medical', x: 57, y: 16, floor: white, sign: 'SignMedical', rows: ['.O.f.p', '.oG...', '......', 'c....B', 'c....V'], key: { O: 'ComputerMedicalRecords', V: 'VendingMachineCoffee', B: 'MedicalBed' } },
   { id: 'chem', name: 'Chemistry', dept: 'Medical', x: 57, y: 8, floor: 'FloorWhiteMini', sign: 'SignChem', jobs: ['Chemist'], rows: ['DYCZ.L', '......', '......', 'H.TG..', '..GB..', '......', 'S....K'], key: { D: 'ChemDispenser', Y: ['TableGlass', 'MachineElectrolysisUnit'], Z: ['TableGlass', 'MachineCentrifuge'], C: 'ChemMaster', L: 'LockerChemistryFilled', S: 'Sink', H: ['TableGlass', 'ChemistryHotplate'], T: ['TableGlass', 'LargeBeaker', 'LargeBeaker', 'Beaker', 'Syringe', 'Syringe', 'ClothingEyesGlassesChemical'], B: ['TableGlass', 'KitchenReagentGrinder'] } },
   { id: 'medbay', name: 'Medbay', dept: 'Medical', x: 64, y: 14, floor: white, sign: 'SignMedical', jobs: ['MedicalDoctor', 'Paramedic', 'MedicalIntern'], rows: [
     'm...LLPF.V.',
@@ -181,10 +181,12 @@ export const ROOMS: Room[] = [
     '........R.M',
     'mXX.....E.M',
   ], key: { L: 'LockerMedicalFilled', P: 'LockerParamedicFilled', F: 'SmartFridge', V: 'VendingMachineMedical', Y: 'CryoPod', K: ['TableGlass', 'MedkitFilled', 'HandheldHealthAnalyzer', 'Defibrillator'], D: ['TableGlass', 'MedkitBurnFilled', 'MedkitBruteFilled', 'MedkitToxinFilled', 'Bloodpack', 'Syringe'], M: 'MedicalScanner', E: 'ComputerCrewMonitoring', X: 'StasisBed', R: 'RollerBedOpen' } },
-  { id: 'surgery', name: 'Surgery', dept: 'Medical', x: 64, y: 8, floor: 'FloorWhiteMini', sign: 'SignSurgery', rows: ['LGG..S', '......', '...O..', '......', 'C.....'], key: { L: 'LockerMedicineFilled', S: 'Sink', O: 'OperatingTable', C: 'CloningPod' } },
+  { id: 'surgery', name: 'Surgery', dept: 'Medical', x: 64, y: 8, floor: 'FloorWhiteMini', sign: 'SignSurgery', rows: ['LGT..S', '......', '...O..', '......', '.X....'], key: { L: 'LockerMedicineFilled', S: 'Sink', O: 'OperatingTable', X: 'StasisBed', T: ['TableGlass', 'Scalpel', 'Retractor', 'Hemostat', 'Cautery', 'Saw'] } },
   { id: 'morgue', name: 'Morgue', dept: 'Medical', x: 71, y: 8, floor: 'FloorFreezer', sign: 'SignMorgue', light: '#bcd8ff', rows: ['D.DD', '....', 'D.DD', '....', '...B'], key: { D: 'Morgue', B: 'BoxBodyBag' } },
   { id: 'psych', name: 'Therapy Room', dept: 'Medical', x: 76, y: 8, floor: wood, sign: 'SignPsychology', jobs: ['Psychologist'], light: '#ffdca8', rows: ['pBBf.p', '......', 'WzW...', '.q....', '...bq.', '......', '.....p'] },
   { id: 'cmo', name: "Chief Medical Officer's Office", dept: 'Medical', x: 76, y: 16, floor: 'FloorWhiteMini', sign: 'SignHead', jobs: ['ChiefMedicalOfficer'], rows: ['LO.Mfp', '.o....', '......', '..GGG.', 'p..o..'], key: { L: 'LockerChiefMedicalOfficerFilled', O: 'ComputerCrewMonitoring', M: 'ComputerMedicalRecords' } },
+  { id: 'genetics', name: 'Genetics', dept: 'Medical', x: 86, y: 5, floor: 'FloorWhiteMini', sign: 'SignCloning', rows: ['PC.DM.', '......', '......', 'Y....R', 'L.GG.S'], key: { P: 'CloningPod', C: 'ComputerCloningConsole', D: 'ComputerDna', M: 'MedicalScanner', L: 'LockerMedicineFilled', S: 'Sink', R: 'ClosetRadiationSuitFilled', Y: ['CrateFreezer', 'FoodMeat', 'FoodMeat', 'FoodMeat', 'FoodMeat', 'FoodMeat'] } },
+  { id: 'virology', name: 'Virology', dept: 'Medical', x: 86, y: 11, floor: 'FloorWhiteMini', sign: 'SignVirology', rows: ['VG..KS', '......', '.X..X.', '......', 'L....F'], key: { V: 'Vaccinator', G: ['TableGlass', 'BoxMouthSwab', 'BoxSterileMask'], K: ['TableGlass', 'DiseaseSwab', 'DiseaseSwab', 'DiseaseSwab', 'ClothingMaskSterile', 'ClothingMaskSterile', 'Syringe'], S: 'Sink', X: 'MedicalBed', L: 'LockerMedicalFilled', F: 'WaterCooler' } },
   { id: 'maintMed', name: 'Medical Maintenance', dept: 'Civilian', x: 0, y: 0, floor: plating, maint: true, rects: [[54, 5, 84, 6], [54, 7, 55, 20], [83, 7, 84, 18]], put: [['ClosetMaintenanceFilledRandom', 57, 5], ['CrateMedical', 63, 5], ['ClosetEmergencyFilledRandom', 70, 5], ['Rack', 77, 5], ['CrateGenericSteel', 84, 5], ['ClosetFireFilled', 54, 14], ['ClosetMaintenanceFilledRandom', 84, 15]] },
 
   // ---- science
@@ -299,7 +301,7 @@ export const DOORS: [string, number, number][] = [
   ['AirlockVaultLocked', 48, 11], ['AirlockCommandLocked', 46, 18], ['AirlockCommandLocked', 50, 21], ['HighSecCommandLocked', 41, 7], ['AirlockMaintLocked', 53, 5],
   // medical
   ['AirlockMedicalGlassLocked', 63, 18], ['AirlockMedicalGlassLocked', 69, 21], ['AirlockChemistryGlassLocked', 59, 15], ['AirlockMaintChemLocked', 56, 12], ['AirlockMedicalGlassLocked', 66, 13], ['AirlockMedicalMorgueLocked', 72, 13], ['AirlockMaintMedLocked', 72, 7],
-  ['AirlockChiefMedicalOfficerLocked', 75, 18], ['AirlockMedicalLocked', 75, 14], ['AirlockMaintMedLocked', 82, 11], ['AirlockMaintLocked', 55, 21],
+  ['AirlockChiefMedicalOfficerLocked', 75, 18], ['AirlockMedicalLocked', 75, 14], ['AirlockMaintMedLocked', 82, 11], ['AirlockMedicalGlassLocked', 85, 7], ['AirlockMedicalGlassLocked', 85, 13], ['AirlockMaintLocked', 55, 21],
   // science
   ['AirlockScienceGlassLocked', 74, 25], ['AirlockScienceGlassLocked', 77, 29], ['AirlockMaintRnDLocked', 83, 21], ['AirlockResearchDirectorLocked', 84, 25], ['AirlockMaintRnDLocked', 92, 25], ['AirlockGlass', 74, 33], ['AirlockScienceGlassLocked', 80, 33], ['AirlockScienceGlassLocked', 77, 37],
   ['AirlockScienceLocked', 87, 37], ['AirlockMaintRnDLocked', 92, 33], ['AirlockScienceLocked', 83, 41], ['AirlockExternalGlassLocked', 95, 30],

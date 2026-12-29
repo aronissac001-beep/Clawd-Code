@@ -2,10 +2,10 @@
 
 Source commit `0dda6d2266d54c45aa5137e77d93f23666045f3d` (2218 files, 22132 prototypes read).
 
-- Imported entities: 3917
+- Imported entities: 3919
 - Imported jobs: 38
 - Imported tiles: 29
-- Entities in the source not imported yet: 7253
+- Entities in the source not imported yet: 7251
 
 ## Warnings
 - plant mutation left out: Sentient
@@ -15,12 +15,12 @@ These exist in the source data and have no behaviour in this build yet.
 
 | Component | Entities |
 |---|---|
-| Clickable | 3899 |
-| InteractionOutline | 3791 |
-| Pullable | 3784 |
+| Clickable | 3901 |
+| InteractionOutline | 3793 |
+| Pullable | 3786 |
 | GravityAffected | 3673 |
 | Animateable | 3477 |
-| Rotatable | 3355 |
+| Rotatable | 3357 |
 | MovedByPressure | 3185 |
 | DamageOnHighSpeedImpact | 3185 |
 | CollisionWake | 3143 |
@@ -28,9 +28,9 @@ These exist in the source data and have no behaviour in this build yet.
 | DamageExaminable | 3128 |
 | EmitSoundOnCollide | 3126 |
 | FlavorProfile | 1275 |
-| Injurable | 1152 |
+| Injurable | 1154 |
 | SpaceGarbage | 632 |
-| Anchorable | 616 |
+| Anchorable | 618 |
 | RefillableSolution | 599 |
 | InjectableSolution | 584 |
 | UseDelay | 413 |
@@ -60,7 +60,7 @@ These exist in the source data and have no behaviour in this build yet.
 | SolutionAppearance | 187 |
 | SolutionContainerVisuals | 178 |
 | TrashOnSolutionEmpty | 176 |
-| MeleeSound | 170 |
+| MeleeSound | 172 |
 | HideLayerClothing | 161 |
 | GroupExamine | 152 |
 | WiresVisuals | 151 |
@@ -98,10 +98,10 @@ These exist in the source data and have no behaviour in this build yet.
 | RCDDeconstructable | 84 |
 | HeldSpeedModifier | 83 |
 | LockVisuals | 81 |
+| WallMount | 80 |
 | Produce | 80 |
 | PotencyVisuals | 80 |
 | DeviceLinkSource | 79 |
-| WallMount | 78 |
 | Reactive | 78 |
 | TypingIndicator | 77 |
 | ToggleableVisuals | 77 |

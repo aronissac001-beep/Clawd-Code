@@ -1,5 +1,8 @@
 // What a person can do. Players and bots both come through here, and every rule
 // (reach, line of sight, hands, access) is checked here and nowhere else.
+import { nextCut, operate, splint, splintable } from './surgery.ts';
+import { handshake, swab, vialText } from './virus.ts';
+import { geneText, injector } from './genes.ts';
 import { isFrame, isSuit, leave, nextStep, suitDesc, mendSuit, suitAct, suitOf, suitTap, suitVerb, suitVerbs, suitWords } from './exosuit.ts';
 import { draggable } from './yard.ts';
 import { aside } from './rng.ts';
@@ -200,6 +203,7 @@ export function tap(w: World, a: Ent, t: Ent): boolean {
   if (!t.holder && !t.body) { const did = useMachine(w, a, t, held); if (did != null) return did; }
   if (t.stock) { if (t.powered === false) { w.tell(a.id, 'It has no power.', 'warn'); return false; } b.ui = t.id; w.sound('keyboard', t.x, t.y, 0.3, 5); return true; }
   if (t.body && held?.p === 'Bible' && t !== a && exorcise(w, a, t)) return true; if (t.body && held?.p === 'Bible' && t !== a) return bless(w, a, t, held);
+  if (t.body && held) { const did = operate(w, a, t, held) ?? swab(w, a, t, held) ?? injector(w, a, t, held); if (did != null) return did; }
   if (t.body && held) { const did = treat(w, a, t, held); if (did != null) { if (did) t.body.treated = (t.body.treated ?? 0) + 1; return did; } }
   if (t.body) return held ? offer(w, a, t, held) : t.id === a.id ? false : pat(w, a, t);
   if (t.core) return touchCore(w, a, t, held);
@@ -311,7 +315,7 @@ function treat(w: World, a: Ent, t: Ent, it: Ent): boolean | null {
     if (!volume(it.soln)) { w.tell(a.id, 'It has been used.'); return false; } if (l.state === IS_DEAD) { w.tell(a.id, 'It is too late for that.'); return false; }
     return begin(w, a, `Injecting ${who}`, 0.5, () => { pourInto(it.soln!, l.chem, volume(it.soln)); w.touch(it); a.body!.invVer++; w.sound('hiss', t.x, t.y, 0.4, 5); w.tell(t.id, 'You feel a tiny prick.'); w.log(a.id, `injected ${t.body!.name} with the ${it.def.name}`); }, t.id);
   }
-  if (!h) return null;
+  if (!h) return null; if (it.p === 'Gauze' && splintable(t) && l.bleed <= 0.6) return begin(w, a, `Binding ${who}`, 3, () => { if (take(w, a, it, 1)) splint(w, a, t); }, t.id, 'bandage');
   if (l.state === IS_DEAD && !Object.values(h.damage).some((v) => v < 0)) { w.tell(a.id, 'It is too late for that.'); return false; }
   const helps = () => Object.keys(h.damage).some((k) => h.damage[k] < 0 && (l.dmg[k] ?? 0) > 0) || (h.bleed < 0 && l.bleed > 0) || (h.blood > 0 && l.blood < 600);
   if (!helps()) { w.tell(a.id, `${t === a ? 'You have' : `${w.nameOf(t)} has`} no wounds a ${it.def.name} would help.`); return false; }
@@ -395,7 +399,7 @@ function pat(w: World, a: Ent, t: Ent): boolean {
   if (t.body!.life.state === IS_DEAD) return emote(w, a, `checks ${w.nameOf(t)} for a pulse, and finds none.`);
   if (t.body!.life.state === IN_CRIT) return emote(w, a, `tries to wake ${w.nameOf(t)}.`);
   if (isDown(w, t)) { t.body!.downUntil = Math.min(t.body!.downUntil, w.ticks(0.3)); return emote(w, a, `helps ${w.nameOf(t)} up.`); }
-  return emote(w, a, `pats ${w.nameOf(t)} on the back.`);
+  handshake(w, a, t); return emote(w, a, `pats ${w.nameOf(t)} on the back.`);
 }
 
 // ---- handing things over -------------------------------------------------------
@@ -507,6 +511,7 @@ function useInHand(w: World, a: Ent, t: Ent): boolean {
   if (t.def.gun?.mags) { const m = w.get(t.items![0]); if (!m) { w.tell(a.id, 'There is no magazine in it.'); return false; } const f = freeHand(a); if (f != null) w.put(m, a, HANDS[f]); else w.toFloor(m, ...scatter(w, a.x, a.y)); w.sound('mag_out', a.x, a.y, 0.7); a.body!.invVer++; return true; }
   if (t.def.food && t.text == null && volume(t.soln)) return eat(w, a, a, t); // paper can be eaten, but reading it comes first
   if (t.def.tank) return toggleInternals(w, a);
+  if (/^(Vaccine|DnaInjector)$/.test(t.p) || (t.p === 'DiseaseSwab' && !t.gene && t.strain == null)) return !!(swab(w, a, a, t) ?? injector(w, a, a, t)); if (/^Scalpel/.test(t.p)) { a.body!.ui = t.id; return true; }
   if (t.def.defib || t.def.scanner === 'health' || t.def.heal) return !!treat(w, a, a, t);
   if (how && (t.def.lit || t.def.tool?.includes('Welding'))) {
     if (t.def.stun && !t.on && (t.charge ?? 0) < 50) { w.sound('empty', a.x, a.y, 0.5); w.tell(a.id, 'The battery is flat.'); return false; }
@@ -693,6 +698,7 @@ export function describe(w: World, a: Ent, t: Ent): string {
     else if (l.state === IS_DEAD) lines.push('They are dead.'); else if (l.state !== ALIVE) lines.push('They are unconscious and barely breathing.'); else if (isDown(w, t)) lines.push('They are on the floor.');
     bad(['Blunt'], ['some bruises', 'heavy bruising', 'broken bones']); bad(['Slash', 'Piercing'], ['a few cuts', 'deep wounds', 'terrible wounds']); bad(['Heat', 'Shock', 'Caustic'], ['light burns', 'bad burns', 'horrific burns']); bad(['Cold'], ['frostnip', 'frostbite', 'severe frostbite']);
     if (volume(l.chem) > 0.5 && l.chem.Epinephrine) lines.push('There is a fresh needle mark on their arm.'); if (l.burning) lines.push('They are on fire!'); if (l.bleed > 0.5) lines.push(l.bleed > 4 ? 'They are bleeding heavily.' : 'They are bleeding.'); if (l.blood < 420) lines.push('They look deathly pale.');
+    if (l.sore && Object.keys(l.sore).some((k) => /leg|arm/.test(k))) lines.push(`Their ${['leg', 'arm'].filter((k) => l.sore![k]).join(' and ')} ${l.sore.leg && l.sore.arm ? 'are' : 'is'} at the wrong angle${['leg', 'arm'].some((k) => l.sore![k] === 1) ? '' : ', and bound'}.`); if (l.cut) lines.push(`They are cut open. ${nextCut(t)}`); if (l.genes?.includes('glow')) lines.push('They glow, faintly.');
     if (t.body.cuffs) lines.push('They are in handcuffs.'); if (t.body.bloody?.length) lines.push('There is blood on their clothes.');
     if (t.body.seat) lines.push('They are sitting down.');
     return lines.join('\n');
@@ -721,6 +727,7 @@ export function describe(w: World, a: Ent, t: Ent): string {
   if (t.def.contraband) lines.push(t.def.contraband.level === 'Syndicate' ? 'Nobody aboard should have one of these.' : `Not to be carried about${t.def.contraband.depts.length ? `, except by ${t.def.contraband.depts.join(' and ')}` : ''}.`);
   if (t.marks?.dna?.length) lines.push('There is blood on it.'); if (t.fuse) lines.push('It is counting down!');
   if (t.def.tool?.length) lines.push(`Good for: ${t.def.tool.map((q) => q.toLowerCase()).join(', ')}.`);
+  { const s = vialText(w, t) || geneText(t); if (s) lines.push(s); } if (t.mind && t.idName) lines.push(t.p === 'MMI' ? `Somebody is in there: ${t.idName}.` : `It was ${t.idName}'s.`);
   if (t.text) lines.push('Something is written on it.');
   return lines.filter(Boolean).join('\n');
 }

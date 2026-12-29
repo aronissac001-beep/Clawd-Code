@@ -126,16 +126,17 @@ const pad = (w: World) => [...w.machines].map((i) => w.get(i)!).filter((e) => /^
 export const LIMBS: Record<string, string> = { TorsoBorg: 'borg_chest', LeftArmBorg: 'borg_l_arm', RightArmBorg: 'borg_r_arm', LeftLegBorg: 'borg_l_leg', RightLegBorg: 'borg_r_leg', LightHeadBorg: 'borg_head' };
 export function nextPart(t: Ent): string {
   const p = t.parts ?? {}, gone = Object.keys(LIMBS).filter((k) => !p[k]); if (gone.length) return `It still needs a ${gone.map((k) => PROTOS[k].name.replace('cyborg ', '')).join(', a ')}.`;
-  return !p.wire ? 'It needs wiring: one length of cable.' : (p.Flash ?? 0) < 2 ? `It needs ${2 - (p.Flash ?? 0)} more flash${p.Flash ? '' : 'es'} for eyes.` : !p.shut ? 'Close it up with a screwdriver.' : 'It needs a positronic brain.';
+  return !p.wire ? 'It needs wiring: one length of cable.' : (p.Flash ?? 0) < 2 ? `It needs ${2 - (p.Flash ?? 0)} more flash${p.Flash ? '' : 'es'} for eyes.` : !p.shut ? 'Close it up with a screwdriver.' : 'It needs a brain: positronic, or somebody\'s in a man-machine interface.';
 }
 /** SS14's order: every limb, one cable, two flashes, a screwdriver, then a brain. */
 export function assemble(w: World, a: Ent, t: Ent, it: Ent): boolean | null {
+  if (it.p === 'Brain' && t.p === 'MMI') { if (t.mind) { w.tell(a.id, 'There is somebody in it already.'); return false; } t.mind = it.mind; t.idName = it.idName; w.remove(it); a.body!.invVer++; a.body!.lookVer++; w.sound('clunk', t.x, t.y, 0.5, 6); w.tell(a.id, 'The lights on it come up, one by one.'); return true; }
   if (t.p !== 'CyborgEndoskeleton' || t.holder) return null; const p = (t.parts ??= {}), done = (s: string) => { w.touch(t); w.sound('clunk', t.x, t.y, 0.6, 7); w.tell(a.id, `${s} ${nextPart(t)}`); return true; }, use = () => { w.remove(it); a.body!.invVer++; a.body!.lookVer++; }, limbs = Object.keys(LIMBS).every((k) => p[k]);
-  if (LIMBS[it.p]) { if (p[it.p]) { w.tell(a.id, 'It has one of those.'); return false; } use(); p[it.p] = 1; return done('That fits.'); } if (!limbs) { if (/^(Cable|Flash$|Positronic)/.test(it.p) || it.def.tool?.includes('Screwing')) { w.tell(a.id, nextPart(t)); return false; } return null; }
+  if (LIMBS[it.p]) { if (p[it.p]) { w.tell(a.id, 'It has one of those.'); return false; } use(); p[it.p] = 1; return done('That fits.'); } if (!limbs) { if (/^(Cable|Flash$|Positronic|MMI)/.test(it.p) || it.def.tool?.includes('Screwing')) { w.tell(a.id, nextPart(t)); return false; } return null; }
   if (/^Cable/.test(it.p) && !p.wire) return begin(w, a, 'Wiring the frame', 1, () => { if (!p.wire && take(w, a, it, 1)) { p.wire = 1; done('Wired.'); } }, t.id);
   if (it.p === 'Flash' && p.wire && (p.Flash ?? 0) < 2) { use(); p.Flash = (p.Flash ?? 0) + 1; return done('An eye.'); }
   if (it.def.tool?.includes('Screwing') && p.wire && p.Flash === 2 && !p.shut) return begin(w, a, 'Closing the shell', 0.5, () => { p.shut = 1; done('Closed.'); }, t.id);
-  if (it.p === 'PositronicBrain' && p.shut) { use(); const { x, y } = t; w.remove(t); w.sound('machine_done', x, y, 0.9, 10); w.log(a.id, 'built a cyborg'); w.round?.count('borgs', a.id); w.round?.moment(`${a.body!.name} built a cyborg.`); w.happenings.push({ k: 'born', x, y, by: a.id }); return true; }
+  if (it.p === 'MMI' && !it.mind) { w.tell(a.id, 'There is nobody in it. It wants a brain.'); return false; } if ((it.p === 'PositronicBrain' || it.p === 'MMI') && p.shut) { const who = it.mind; use(); const { x, y } = t; w.remove(t); w.sound('machine_done', x, y, 0.9, 10); w.log(a.id, 'built a cyborg'); w.round?.count('borgs', a.id); w.round?.moment(`${a.body!.name} built a cyborg.`); w.happenings.push({ k: 'born', x, y, by: a.id, ...(who && { who }) }); return true; }
   w.tell(a.id, nextPart(t)); return false;
 }
 

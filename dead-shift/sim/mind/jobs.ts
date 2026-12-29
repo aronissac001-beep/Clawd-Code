@@ -5,6 +5,7 @@ import { yard } from './yard.ts';
 import { bake, bread, dish, dishName, idea } from './cooking.ts';
 import { letIn, letOut } from './locked.ts';
 import { prowled } from './sides.ts';
+import { chart, ward } from './ward.ts';
 import { chambers } from './chambers.ts';
 import { reactor } from './reactor.ts';
 import { callings, level } from './duties.ts';
@@ -187,7 +188,7 @@ function* airround(m: Mind): Task { const l = m.plan.find(/^AirAlarm/).filter((f
 // ---- medical --------------------------------------------------------------------------------
 const MEDS: [RegExp, string][] = [[/^Brutepack$/, 'bruise packs'], [/^Ointment$/, 'ointment'], [/^Gauze$/, 'gauze'], [/HealthAnalyzer/, 'an analyzer'], [/^Bloodpack$/, 'a blood pack'], [/Medipen$/, 'a medipen']];
 function medic(m: Mind, add: Offer) {
-  pillGoal(m, add);
+  pillGoal(m, add); ward(m, add);
   if (m.can('monitor') && (m.area === 'medbay' || has(m, /^HandheldCrewMonitor/)) && !m.mem.of('hurt', 15).length) add({ id: 'monitor', name: 'Check the crew monitor', score: 58, why: 'somebody may be lying somewhere', cites: [duty(m)], run: (m) => part(m, 'Read it', monitor(m)), cool: 150 });
   const short = MEDS.filter(([re]) => !has(m, re)); if (short.length > 1 && m.can('meds')) add({ id: 'meds', name: 'Stock up on medicine', score: 60, why: `no ${short[0][1]} on them`, cites: [duty(m)], run: (m) => part(m, 'Stock up', medstock(m)), cool: 240 });
   for (const f of [...m.mem.of('hurt', 15), ...m.mem.of('dead', 40)].slice(0, 5)) {
@@ -210,13 +211,13 @@ export function* treat(m: Mind, f: Fact): Task {
     return false;
   } let p = seeing(m, who); if (!p) { m.mem.drop(f); return false; } const id = p.id; if (!p.out && !p.dead) m.tell(['treat'], {}, { to: who });
   if (m.f.alerts.some((a) => /lowpress|breath/.test(a))) { yield* outOf(m, id); p = seeing(m, who); if (!p) return false; }
-  let did = 0, dmg: Record<string, number> = {}, bleed = 0, blood = 100, dead = p.dead, scanned = false, chill = false, antidote = 0, jabs = 0, jabbed = 0, learned = false; const most = dead || p.out ? 44 : 10; /* whoever they wake is still theirs to finish */
+  let did = 0, dmg: Record<string, number> = {}, bleed = 0, blood = 100, dead = p.dead, scanned = false, loose = false, chill = false, antidote = 0, jabs = 0, jabbed = 0, learned = false; const most = dead || p.out ? 44 : 10; /* whoever they wake is still theirs to finish */
   for (let i = 0; i < most; i++) {
     if (!(yield* find(m, who, 1.25))) break; const an = yield* hold(m, /HealthAnalyzer/);
-    if (an) { m.body.act({ t: 'tap', id }); yield* busy(m); yield 4; const s = m.body.panel(); if (s?.kind === 'scan') { scanned = true; dmg = Object.fromEntries(s.dmg); bleed = s.bleed; blood = s.blood; chill = s.temp < 0; dead = s.state === 2; if (s.state === 2 && !learned && m.trait('competence') <= 30) dmg = {}; /* straight for the paddles, until those have failed them once */ } m.body.act({ t: 'close' }); }
+    if (an) { m.body.act({ t: 'tap', id }); yield* busy(m); yield 4; const s = m.body.panel(); if (s?.kind === 'scan') { chart(m, who, s); loose = (s.sore as string[]).some((k) => /^Broken/.test(k) && !/skull|bound/.test(k)); scanned = true; dmg = Object.fromEntries(s.dmg); bleed = s.bleed; blood = s.blood; chill = s.temp < 0; dead = s.state === 2; if (s.state === 2 && !learned && m.trait('competence') <= 30) dmg = {}; /* straight for the paddles, until those have failed them once */ } m.body.act({ t: 'close' }); }
     if (!scanned) { const text = m.body.examine(id); dmg = {}; if (/bruis|broken/.test(text)) dmg.Blunt = 30; if (/cuts|wounds/.test(text)) dmg.Slash = 30; if (/burn/.test(text)) dmg.Heat = 30; bleed = /bleeding/.test(text) ? 2 : 0; blood = /pale/.test(text) ? 60 : 100; dead = /are dead/.test(text); }
     const brute = (dmg.Blunt ?? 0) + (dmg.Slash ?? 0) + (dmg.Piercing ?? 0), burn = (dmg.Heat ?? 0) + (dmg.Shock ?? 0) + (dmg.Cold ?? 0) + (dmg.Caustic ?? 0), total = Object.values(dmg).reduce((a, b) => a + b, 0);
-    let want: RegExp | null = bleed > 0.6 ? /^Gauze$/ : burn > brute && burn >= 3 ? /^Ointment$/ : brute >= 3 ? /^Brutepack$/ : blood < 85 ? /^Bloodpack$/ : null;
+    let want: RegExp | null = bleed > 0.6 ? /^Gauze$/ : burn > brute && burn >= 3 ? /^Ointment$/ : brute >= 3 ? /^Brutepack$/ : blood < 85 ? /^Bloodpack$/ : loose && !dead ? /^Gauze$/ : null;
     // An unsure pair of hands sometimes reaches for the wrong box.
     if (want && m.trait('competence') < 25 && m.dice(0.2)) want = m.r.pick([/^Ointment$/, /^Brutepack$/, /^Gauze$/]);
     // Poisoned: the shock only restarts a heart that the poison stops again, so the antidote comes first and goes in the moment they can take it.
@@ -225,7 +226,7 @@ export function* treat(m: Mind, f: Fact): Task {
     // One pen is not enough for a bad case: after it, or without one, a needle and the bottle from the medicine locker, with time between for it to work.
     if (!dead && (dmg.Poison ?? 0) > 25 && m.trait('competence') > 20 && jabs < 4 && i < most - 1) { if (jabbed && m.now - jabbed < 24) { yield* pause(m, 6); m.look(); p = seeing(m, who); continue; } jabs++; if (yield* jab(m, who, id)) { jabbed = m.now; did++; continue; } jabs = 9; if (!(yield* find(m, who, 1.25))) break; }
     // Mended first: somebody woken a scratch short of dead only dies again.
-    if (dead && (total - Math.min(40, dmg.Asphyxiation ?? 0) < 112 || !want || (i > 26 && total < 185))) { const d = yield* fetch(m, /^Defibrillator$/, 'a defibrillator'); if (!d || !(yield* find(m, who, 1.25))) return false; m.body.act({ t: 'tap', id }); yield* busy(m); yield 6; m.look(); p = seeing(m, who); if (p?.dead) { if (!learned) { learned = true; continue; } m.rest(`treat:${who}`, 90); return false; } dead = false; did++; m.mem.note('hurt', { who, x: p?.x ?? m.f.x, y: p?.y ?? m.f.y, area: m.area, src: 'saw', v: id, s: 'out' }); continue; }
+    if (dead && (total - Math.min(40, dmg.Asphyxiation ?? 0) < 112 || !want || (i > 26 && total < 185))) { const d = yield* fetch(m, /^Defibrillator$/, 'a defibrillator'); if (!d || !(yield* find(m, who, 1.25))) return false; m.body.act({ t: 'tap', id }); yield* busy(m); yield 6; m.look(); p = seeing(m, who); if (p?.dead) { if (!learned) { learned = true; continue; } m.mem.note('case', { who, what: 'lost', x: m.f.x, y: m.f.y, area: m.area, src: 'saw' }); m.rest(`treat:${who}`, 90); return false; } dead = false; did++; m.mem.note('hurt', { who, x: p?.x ?? m.f.x, y: p?.y ?? m.f.y, area: m.area, src: 'saw', v: id, s: 'out' }); continue; }
     // Out cold and not breathing: the pen from a survival box buys them half a minute.
     if (p?.out && !dead && (dmg.Asphyxiation ?? 0) > 22 && !m.missed.has(-id) && !/needle mark/.test(m.body.examine(id))) { const pen = yield* hold(m, /Medipen$/, (q) => q.v > 0); if (pen && (yield* find(m, who, 1.25))) { m.body.act({ t: 'tap', id }); yield* busy(m); m.missed.set(-id, m.now - 140); yield* stow(m); continue; } }
     // Awake and able to swallow: a pill works on while they dress the rest.

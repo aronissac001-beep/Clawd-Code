@@ -1001,6 +1001,16 @@
   ]
  },
  {
+  "licence": "CC0-1.0",
+  "by": "Created by EmoGarbage404",
+  "files": [
+   "Structures/Machines/Anomaly/ape.rsi",
+   "Objects/Materials/Mob/carptooth.rsi",
+   "Objects/Specific/Xenoarchaeology/node_scanner.rsi",
+   "Structures/Machines/vaccinator.rsi"
+  ]
+ },
+ {
   "licence": "CC-BY-SA-3.0",
   "by": "Taken from https://github.com/discordia-space/CEV-Eris/blob/0b3ab17dbad632ddf738b63900ef8df1926bba47/icons/obj/tables.dmi",
   "files": [
@@ -1233,15 +1243,6 @@
    "Objects/Tanks/Jetpacks/black.rsi",
    "Objects/Tanks/Jetpacks/blue.rsi",
    "Objects/Tanks/Jetpacks/captain.rsi"
-  ]
- },
- {
-  "licence": "CC0-1.0",
-  "by": "Created by EmoGarbage404",
-  "files": [
-   "Structures/Machines/Anomaly/ape.rsi",
-   "Objects/Materials/Mob/carptooth.rsi",
-   "Objects/Specific/Xenoarchaeology/node_scanner.rsi"
   ]
  },
  {

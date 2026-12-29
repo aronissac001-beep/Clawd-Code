@@ -1,5 +1,6 @@
 // What to do next. Everything somebody could do is given a score from their needs, duty, orders,
 // friends, grudges and fears, weighed by who they are. Each points at the memories behind it.
+import { poorly } from './ward.ts';
 import { clear, loose } from './yard.ts';
 import { firewall } from './heist.ts';
 import { nights } from './gather.ts';
@@ -60,7 +61,7 @@ function wants(m: Mind): Goal[] {
   instinct(m); if (/^(Wizard|Ninja|Skeleton|Stranger)$/.test(m.body.job)) { danger(m, add, need); if (m.f.hp >= 2 || al.includes('bleed')) heal(m, add, need); shift(m, add); lodger(m, add as Offer); return out; }
   if (m.body.kind === 'ai') { if (m.orders?.k === 'rogue') scheming(m, add as Offer); overhead(m, add as Offer); return out; }
   danger(m, add, need); if (m.body.kind) { shy(m, add as Offer); chassis(m, add as Offer); shift(m, add); if (m.caretaker) return out; orders(m, add); duties(m, add); return out; }
-  if (m.f.hp >= 2 || al.includes('bleed') || al.includes('bleeding')) heal(m, add, need);
+  if (m.f.hp >= 2 || al.includes('bleed') || al.includes('bleeding')) heal(m, add, need); if (m.f.hp < 4) poorly(m, add as Offer, need('unwell'));
   // Hunger and thirst come from the body; an appetite comes from the clock on the wall.
   const starving = al.includes('starving'), peckish = al.includes('peckish') || starving, parched = al.includes('parched'), thirsty = al.includes('thirsty') || parched;
   if (peckish || m.now > m.appetite) add({ id: 'eat', name: 'Get something to eat', score: starving ? 86 : peckish ? 64 : 47, why: starving ? 'starving' : 'hungry', cites: [need('hungry')], kind: 'eat', run: (m) => part(m, 'Eat', eat(m)), cool: 60 });

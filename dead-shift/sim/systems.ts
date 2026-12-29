@@ -1,4 +1,6 @@
 // Per-tick systems: doors, thrown and dragged things, slipping, and body movement.
+import { cloneTick } from './clone.ts';
+import { analyserTick } from './virus.ts';
 import { suitOf, suitPace, stride, suitTick } from './exosuit.ts';
 import { yardTick } from './yard.ts';
 import { underTick } from './underhand.ts';
@@ -60,7 +62,7 @@ export function step(w: World) {
   if (w.tick % 5 === 3) kitchenTick(w);
   if (w.tick % TICK_RATE === 17) { growTick(w); puddleTick(w); }
   if (w.tick % (TICK_RATE / 2) === 3) vineTick(w);
-  cargoTick(w); boardTick(w); tableTick(w); wireTick(w); if (w.portals.size) portalTick(w); if (w.layers.size) rpdTick(w); if (w.tick % TICK_RATE === 7) { consoleTick(w); gadgetTick(w); } latheTick(w); magnetTick(w); siliconTick(w); anomalyTick(w); artifactTick(w);
+  cargoTick(w); boardTick(w); tableTick(w); wireTick(w); if (w.portals.size) portalTick(w); if (w.layers.size) rpdTick(w); if (w.tick % TICK_RATE === 7) { consoleTick(w); gadgetTick(w); if (w.vats.size) cloneTick(w); if (w.brewing.size) analyserTick(w); } latheTick(w); magnetTick(w); siliconTick(w); anomalyTick(w); artifactTick(w);
   if (w.fuses.size) fuseTick(w); if (w.fields.size) fieldTick(w); yardTick(w); if (w.hosts.size) allyTick(w); if (w.tick % TICK_RATE === 9) oddTick(w); if (w.tick % TICK_RATE === 11) underTick(w);
   for (const id of w.bodies) bodyTick(w, w.get(id)!);
   for (const id of w.beasts) bodyTick(w, w.get(id)!);

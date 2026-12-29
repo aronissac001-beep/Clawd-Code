@@ -1,6 +1,9 @@
 // The machines nobody needs until they do: monitors, the jukebox, heaters, mirrors, scanners, sleepers and taps.
 // Every one of them reads or changes the same station everything else does. They all share one plain sort of
 // screen, 'desk': rows to read, switches, steppers and at most one line to type.
+import { cloneTap } from './clone.ts';
+import { dnaTap } from './genes.ts';
+import { analyserTap } from './virus.ts';
 import { fittingSeen } from './pipes.ts';
 import data from '../content/ours/gadgets.json' with { type: 'json' };
 import looks from '../content/ours/looks.json' with { type: 'json' };
@@ -26,7 +29,7 @@ export const lying = (w: World, t: Ent) => [...w.bodies].map((i) => w.get(i)!).f
 
 /** Tapping one. Null when it is not one of these. */
 export function consoleTap(w: World, a: Ent, t: Ent, held?: Ent): boolean | null {
-  const b = a.body!, no = (s: string) => { w.tell(a.id, s, 'warn'); return false; };
+  const b = a.body!, no = (s: string) => { w.tell(a.id, s, 'warn'); return false; }; { const did = cloneTap(w, a, t, held) ?? (held && !/^(DiseaseSwab|Vaccine)$/.test(held.p) && !/Dna/.test(t.p) ? null : dnaTap(w, a, t) ?? analyserTap(w, a, t, held)); if (did != null) return did; }
   if (/^WaterCooler/.test(t.p) && !held) { const h = b.hands.indexOf(0); if (h < 0) return no('Your hands are full.'); if ((t.level ??= 25) <= 0) return no('There are no cups left.'); t.level--; const c = w.create('DrinkWaterCup', a.x, a.y); c.soln = { Water: 10 }; w.put(c, a, HANDS[b.hands[b.active] ? h : b.active]); b.invVer++; b.lookVer++; w.sound('splash', t.x, t.y, 0.4, 6); return true; }
   if (/^Sink/.test(t.p) && !held) { const had = !!b.bloody?.length; b.bloody = []; b.lookVer++; w.sound('splash', t.x, t.y, 0.5, 7); w.tell(a.id, had ? 'You wash your hands. The water runs pink, and then it does not.' : 'You wash your hands.'); return true; }
   if (/^CryogenicSleepUnit/.test(t.p)) { if (b.inside === t.id) { b.inside = 0; w.moveTo(a, t.x, t.y + 1); return true; } if (b.pulling) { const q = w.get(b.pulling); if (q?.body) return begin(w, a, `Putting ${w.nameOf(q)} to sleep`, 5, () => { if (b.pulling === q.id) { letGo(w, a); tuck(w, q, t); } }, t.id); } return begin(w, a, 'Climbing in', 2, () => tuck(w, a, t), t.id); }

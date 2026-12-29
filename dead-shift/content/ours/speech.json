@@ -1939,6 +1939,49 @@
    "stand back, im taking the big one",
    "mind your toes",
    "this beats a trolley"
+  ],
+  "ward.table": [
+   "this needs the table. hold still",
+   "somethings broken in there. im taking you to surgery",
+   "youll need setting. come on",
+   "dont fight me {first}, its this way"
+  ],
+  "ward.done": [
+   "there. it will hold",
+   "set. no football",
+   "thats back where it belongs",
+   "closed up. go slowly",
+   "dont lean on it for a bit"
+  ],
+  "ward.grow": [
+   "{who} is in the pod. give it a couple of minutes",
+   "growing {who} back now",
+   "{who} is cooking. dont open the pod"
+  ],
+  "ward.swab": [
+   "open wide",
+   "i need a swab off you, hold still",
+   "say aah"
+  ],
+  "ward.strain": [
+   "its {what}. {cure} clears it",
+   "{what} is going round. {cure} helps, vaccine is coming",
+   "found it: {what}. wear a mask"
+  ],
+  "ward.broken": [
+   "im hurt, somethings broken. {where}",
+   "need a doctor in {where}, i heard it crack",
+   "medic please, {where}. its broken"
+  ],
+  "ward.ill": [
+   "need a doctor in {where}, i cant stop coughing",
+   "im ill. medic please, {where}",
+   "need a doctor in {where}, i feel awful"
+  ],
+  "ward.come": [
+   "{who} come to medbay please",
+   "{who}, come to medbay. now would be good",
+   "{who}, go to medbay, i have something for you"
   ]
  },
  "styles": {

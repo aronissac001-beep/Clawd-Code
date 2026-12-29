@@ -1,5 +1,7 @@
 // What somebody reads on the sheet in front of them: a machine's dials, a shop's shelves, a
 // patient's readings. Players and bots both get exactly this.
+import { soreNames } from './surgery.ts';
+import { illness } from './virus.ts';
 import { readings, sensorLocked, sensorOf } from './sensors.ts';
 import { demand } from './pirates.ts';
 import { panelOf } from './machines.ts';
@@ -17,7 +19,7 @@ export function sheetOf(w: World, me: Ent, e: Ent): Record<string, any> | null {
       const suit = w.get(b.slots.jumpsuit); return { id: e.id, p: 'Human', n: w.nameOf(e), kind: 'strip', ...(suit && { sen: sensorLocked(suit) ? -1 : sensorOf(w, suit) }), cuffed: b.cuffs ? 1 : 0, l: [one(b.hands[0], 'hand0'), one(b.hands[1], 'hand1'), ...SLOTS.map((s) => one(b.slots[s] ?? 0, s))] };
     }
     const l = e.body.life;
-    return { id: e.id, p: 'Human', n: w.nameOf(e), kind: 'scan', state: l.state, total: Math.round(wounds(e)), dmg: Object.entries(l.dmg).filter(([, v]) => v >= 0.5).map(([k, v]) => [k, Math.round(v)]), blood: Math.round((l.blood / BLOOD) * 100), bleed: Math.round(l.bleed * 10) / 10, temp: Math.round((l.temp - 273.15) * 10) / 10 };
+    return { id: e.id, p: 'Human', n: w.nameOf(e), kind: 'scan', state: l.state, total: Math.round(wounds(e)), dmg: Object.entries(l.dmg).filter(([, v]) => v >= 0.5).map(([k, v]) => [k, Math.round(v)]), sore: soreNames(e), ill: illness(w, e), blood: Math.round((l.blood / BLOOD) * 100), bleed: Math.round(l.bleed * 10) / 10, temp: Math.round((l.temp - 273.15) * 10) / 10 };
   }
   const base = { id: e.id, p: e.p, n: e.def.name }, dev = panelOf(w, e, me); if (dev) return { ...base, ...dev };
   const r = w.round, sec = me.body!.cuffs ? false : w.opens(me, e);

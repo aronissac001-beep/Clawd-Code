@@ -1,5 +1,8 @@
 // The whole station: entities, the tile grids they live on, and the containers
 // they can be inside. No browser or Node code is allowed in this folder.
+import type { Vat } from './clone.ts';
+import type { Page, Spell } from './genes.ts';
+import type { Bug } from './virus.ts';
 import { KIT, newYard, YARD } from './yard.ts';
 import type { Hole } from './yard.ts';
 import { ENDING, FITTING } from './map.ts';
@@ -67,7 +70,7 @@ export interface Body {
   /** What only they can do; not to be seen from afar; out of the world until; the face they wear; cannot do harm; nothing but bones; already eaten. */
   /** Their guardian, the jetpack holding them up, and until when a crusher's mark lasts. */ guard?: Eid; /** Modules a cyborg has been fitted with. */ extra?: string[]; jet?: Eid; dent?: number; /** Whom they last fought, and when. */ foe?: Eid; foeAt?: number;
   gifts?: Gifts; cloak?: boolean; phase?: number; guise?: Form; mild?: boolean; bones?: boolean; eaten?: boolean; /** Cremated. */ ash?: boolean; /** Cursed, and since when; and an arm that is growing into something. */ cluwne?: number; sprout?: { at: number; last: number; item?: Eid }; ghost?: Ghost;
-  downUntil: number; seat: Eid; inside: Eid; pulling: Eid; /** How hard: 1 a hold, 2 by the throat. And when they may next try to wriggle out of one. */ grip?: 0 | 1 | 2; freeAt?: number; ui: Eid; wiring?: Eid; resistAt: number; standAt: number; /** Leaning on a crate: which, and since when. */ lean?: { id: Eid; at: number; last: number };
+  downUntil: number; seat: Eid; inside: Eid; pulling: Eid; /** How hard: 1 a hold, 2 by the throat. And when they may next try to wriggle out of one. */ grip?: 0 | 1 | 2; freeAt?: number; ui: Eid; wiring?: Eid; resistAt: number; /** Whom they mean to operate on. */ knife?: Eid; standAt: number; /** Leaning on a crate: which, and since when. */ lean?: { id: Eid; at: number; last: number };
   slideX: number; slideY: number; slideUntil: number; stepped: number; lookVer: number; invVer: number; nextUse: number;
   /** Handcuffs in place, whose blood is on them, and what is under their skin. */
   cuffs?: string; slowUntil?: number; bloody?: string[]; implants?: Record<string, number>;
@@ -96,6 +99,7 @@ export interface Ent {
   soln?: Record<string, number>; crop?: Crop; core?: Core; hole?: Hole; /** The soil of a tray. */ bed?: Bed; /** Seeds, fruit and swabs: the plant they came from and its own numbers. */ gene?: Strain;
   /** Held open or shut by the shuttle, no longer asks for an ID, knocked out until, counting down. */
   /** Set by a remote to let anybody through. */ free?: boolean; /** A teleporter's two ends. */ ends?: Eid[]; bolt?: 'open' | 'shut'; /** Hostile code is holding the bolts, and can be told to let go. */ jam?: boolean; /** A firelock right beside another door. */ sill?: boolean; emagged?: boolean; dead?: number; fuse?: Fuse;
+  /** A cloning pod's tank, the bodies a console keeps, the page of a gene it is showing, whose brain it is, which strain or gene is in it. */ vat?: Vat; copies?: Eid[]; page?: Page; mind?: Eid; strain?: number; kind?: string;
   /** Evidence on it, who has opened it, and what a scanner last read. */
   marks?: Marks; uses?: [number, string][]; note?: { of: string; marks: Marks; log?: [number, string][] };
   /** A cell door's sentence. */ timer?: { until: number; who: string }; /** The bomb's insides. */ nuke?: Nuke;
@@ -123,7 +127,7 @@ export type Happening =
   | { k: 'boom'; x: number; y: number; r: number }
   | { k: 'took'; who: Eid; from: Eid; item: string } | { k: 'cell'; door: Eid; open: boolean }
   | { k: 'record'; name: string; status: Status; was: Status; why: string; by: string }
-  | { k: 'vision'; to: Eid } | { k: 'role'; to: Eid } | { k: 'end' } | { k: 'offer'; kind: string } | { k: 'draft'; from: Eid; to: Eid } | { k: 'shape'; from: Eid; to: Eid } | { k: 'rose'; who: Eid } | { k: 'glare'; x: number; y: number; who?: Eid; by?: Eid } | { k: 'laws'; to: Eid } | { k: 'born'; x: number; y: number; by: Eid }
+  | { k: 'vision'; to: Eid } | { k: 'role'; to: Eid } | { k: 'end' } | { k: 'offer'; kind: string } | { k: 'draft'; from: Eid; to: Eid } | { k: 'shape'; from: Eid; to: Eid } | { k: 'rose'; who: Eid } | { k: 'glare'; x: number; y: number; who?: Eid; by?: Eid } | { k: 'laws'; to: Eid } | { k: 'born'; x: number; y: number; by: Eid; /** Whose brain is in it. */ who?: Eid } | { k: 'cloned'; who: Eid }
   | { k: 'log'; who: Eid; text: string } | /** Something between two departments. */ { k: 'board'; from: string; to: string; what: string; how: 'asked' | 'done' | 'missed' | 'thank' | 'complain'; by: string } | /** A game won over a table. */ { k: 'game'; g: string; x: number; y: number; who: string; whom: string[] };
 
 export const HANDS = ['hand0', 'hand1'] as const;
@@ -144,7 +148,7 @@ export class World {
   /** Mines, turrets, leaks and wells; people made to look like things; things hooked to a fulton, and when each goes; those with a guardian in them. */ fields = new Set<Eid>(); hiding = new Set<Eid>(); flights = new Map<Eid, number>(); hosts = new Set<Eid>();
   doors = new Set<Eid>();
   moving = new Set<Eid>(); // thrown or dragged things
-  servers = new Set<Eid>();
+  servers = new Set<Eid>(); /** Illnesses met so far this round, how its genes are spelt, pods growing somebody, analysers making vaccine. */ strains: Bug[] = []; spells = new Map<string, Spell>(); vats = new Set<Eid>(); brewing = new Map<Eid, number>();
   happenings: Happening[] = [];
   /** How many solid things stand on each tile, not counting walls. */
   private solid: Uint8Array;
