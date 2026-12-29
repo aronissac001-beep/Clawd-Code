@@ -235,12 +235,13 @@ export function build(b: Blueprint, rng = new Rng(20260101), slots: Record<strin
   const lv: Set<number>[] = [];
   for (const apc of apcs) {
     const start = at(apc.x, apc.y), own = new Set<number>([start]); for (let k = 0; k < W * H; k++) if (area[k] === apc.area) own.add(k);
-    const others = new Set(lv.flatMap((s) => [...s])), net = new Set([start]); under[start] |= LV; lv.push(net);
+    const others = new Set([...lv.flatMap((s) => [...s]), ...apcs.filter((q) => q !== apc).map((q) => at(q.x, q.y))]), net = new Set([start]); under[start] |= LV; lv.push(net);
     const ends = entities.filter((e) => PROTOS[e.p].power && e.p !== 'APCBasic' && e.area === apc.area).map((e) => at(e.x, e.y));
     const near = (k: number) => [...net].some((n) => Math.max(Math.abs((n % W) - (k % W)), Math.abs(Math.floor(n / W) - Math.floor(k / W))) <= 2);
     for (const g of ends) {
       if (near(g)) continue;
-      const goal = own.has(g) ? g : [1, -1, W, -W].map((o) => g + o).find((k) => own.has(k)); if (goal == null) continue;
+      const clear = (k: number) => own.has(k) && ![0, 1, -1, W, -W].some((o) => others.has(k + o)), beside = [1, -1, W, -W].map((o) => g + o), round = [...beside, g + W + 1, g + W - 1, g - W + 1, g - W - 1, g + 2, g - 2, g + 2 * W, g - 2 * W];
+      const goal = [g, ...round].find(clear) ?? (own.has(g) ? g : beside.find((k) => own.has(k))); if (goal == null) continue; // a cable feeds what is two steps away, so it need not touch the next room's
       if (!route(LV, net, goal, others, own)) say('The low voltage cable cannot reach this spot', g);
     }
   }
