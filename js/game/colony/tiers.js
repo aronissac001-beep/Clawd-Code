@@ -11,6 +11,7 @@ import { emit } from '../core/events.js';
 import { all, def } from './defs.js';
 import { computeWealth } from './wealth.js';
 import { hasTech } from './research.js';
+import { addThoughtAll } from '../people/mood.js';
 
 export const tierList = () => all('tier');
 export const tierDef = (s) => tierList()[s.colony.tier] || null;
@@ -40,6 +41,7 @@ export function tiersSystem(s) {
   if (s.tick - c.tierSince < TICKS_PER_DAY) return;
   c.tier++;
   c.tierSince = -1;
+  addThoughtAll(s, 'hold_grew');   // v0.12.3
   emit(s, 'tierUp', { tier: next.id });
 }
 

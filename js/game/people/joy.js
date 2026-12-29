@@ -27,7 +27,7 @@ import { candidates as itemCandidates, freeCount } from '../work/items.js';
 import { colTile } from '../work/reserve.js';
 import { reachableFrom, standSpot } from '../work/windex.js';
 import { footprint } from '../work/construct.js';
-import { def, traitFlag, PEOPLE } from './defs.js';
+import { def, traitFlag, PEOPLE, stage2 } from './defs.js';
 import { structDef } from '../core/content.js';
 import { NEED, NEED_MAX, satisfy, warmBelow } from './needs.js';
 import { awardXp } from './skills.js';
@@ -177,12 +177,15 @@ registerToil('joy', (s, col, job, toil) => {
   if (job.work >= TICKS_PER_HOUR / 2 && JOY_THOUGHT[toil.kind]) addThought(s, col, JOY_THOUGHT[toil.kind]);
   return NEXT;
 });
+/** v0.12.3: is anyone else of the hold within COMPANY_R tiles? */
+const COMPANY_R = 5;
+const companyNear = (s, col) => s.col.some((o) => o !== col && !o.hp.dead && (o.z | 0) === (col.z | 0) && Math.max(Math.abs(o.x - col.x), Math.abs(o.y - col.y)) <= COMPANY_R * 32);
 registerToil('drink', (s, col, job, toil) => {
   if (++job.work < toil.n) return RUN;
   const b = job.carry;
   if (!b || !b.n) return 'noDrink';
   const d = def('item', b.k), f = d && d.food;
-  if (f) { satisfy(col, 'joy', ((f.joy | 0) * 4) * FIX * b.n); satisfy(col, 'food', (f.nutr | 0) * FIX * b.n); addThought(s, col, 'drank'); }
+  if (f) { satisfy(col, 'joy', ((f.joy | 0) * 4) * FIX * b.n); satisfy(col, 'food', (f.nutr | 0) * FIX * b.n); addThought(s, col, 'drank'); if (stage2() && !traitFlag(col, 'mood.loner') && !companyNear(s, col)) addThought(s, col, 'drank_alone'); }
   job.carry = null;
   emit(s, 'ate', { colId: col.id, k: b.k });
   return NEXT;

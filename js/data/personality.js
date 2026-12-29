@@ -98,7 +98,7 @@ export const GOAL_RULES = Object.freeze({ metDays: 40, unfinishedAge: 70 });
  * rolls its recurrence at half value; each season it fades by 1 and drops at 0.
  */
 export const MEMORY_OF = Object.freeze({
-  friend_died: 'rem_grief', lover_died: 'rem_grief', kin_died: 'rem_grief', turned: 'rem_dark', saw_rise: 'rem_dark',
+  friend_died: 'rem_grief', lover_died: 'rem_grief', kin_died: 'rem_grief', turned: 'rem_dark',
   raid_repelled: 'rem_victory', lost_limb: 'rem_battle', wedding: 'rem_joy', married: 'rem_joy', festival: 'rem_joy', festival_fine: 'rem_joy', festival_grand: 'rem_joy',
   ember_made: 'rem_pride', slew_beast_blow: 'rem_pride',
 });

@@ -114,6 +114,7 @@ test('a promise is judged on its deadline (and a grant every dawn)', () => {
   at(s, p.due); PT.petitionsDay(s);
   assert.equal(PT.petitionById(s, p.id), null, 'judged on the deadline');
   assert.equal(C.circleById(s, cid).st, Math.max(-100, stBefore - 2 * p.w), 'a broken promise costs double');
+  assert.ok(s.col.filter((c) => c.thoughts.some((t) => t[0] === 'promise_broken')).length >= 1, 'and its people feel it (v0.12.3)');
   // the same as a grant breaks on the first dawn below its stock, for weight once
   const only = (keep) => { const pet = PT.petRec(s); pet.list = pet.list.filter((x) => x.c !== cid || x.id === keep.id); pet.raised[cid] = 1e9; };
   const q = petition(s, cid, 'hearth_ale', p.due + 1);

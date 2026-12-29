@@ -172,6 +172,9 @@ export const WHATSNEW_TEXT = Object.freeze({
     fixes120: { title: 'Frostbite heals, wheels need water', how: 'Limbs lost to frostbite come back with rest. New water wheels and watermills stand beside water, a fisher\'s hut near a shore, a quarry near rock. What you already built stays.' },
     stone122: { title: 'Clear the rubble', how: 'Mark, Zones, Dump: people with nothing to do drag the rough stone out of your rooms to it, and it heaps up there. A stockpile set to Stone works too.' },
     clear122: { title: 'Easier to see', how: 'Stairs, ramps and channels you marked stay on the map until they are dug. A stockpile says how full it is, and the work grid names its columns.' },
+    feast123: { title: 'Feast days and orchards', how: 'Tap a dining hall, Room, to call a feast for tomorrow evening: it needs a Master cook and a meal for everybody. Apple trees can be sown in a grow zone and are picked every year.' },
+    works123: { title: 'Workshops keep their word', how: 'Calming tea ends a bad mood, a cutting yard cuts stone where it lies, a quench trough hardens blades twice, a cask cellar gives more drink, and a Master carpenter makes matched sets.' },
+    ward123: { title: 'Infirmaries heal again', how: 'An infirmary above the lowest level gave nothing to the people in it. Now the wounded heal faster there on every level, and a piece of soap in the room makes every tending better.' },
     roofs121: { title: 'See roofs and take them off', how: 'The map views have a new one, Roofs. Mark, Remove roof opens rooms to the sky: a built roof comes off at once, and a miner digs out the rock over a room in a hill.' },
   }),
 });

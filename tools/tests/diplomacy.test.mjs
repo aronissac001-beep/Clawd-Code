@@ -116,6 +116,7 @@ test('breaking an oath costs -30 with that civ and -10 with every other civ, and
     const ann0 = legendRecords(s).length, legend0 = (s.legend || '').length;
     assert.ok(P.breakOath(s, civ));
     assert.equal(P.sworn(s, civ), false);
+    assert.ok(s.col.every((c) => c.thoughts.some((t) => t[0] === 'oath_broken')), 'the hold is ashamed (v0.12.3)');
     const clamp = (v) => Math.max(-100, Math.min(100, v));
     const own = F.factionOfCiv(s, civ);
     let others = 0;

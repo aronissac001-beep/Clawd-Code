@@ -145,6 +145,9 @@ test('W3.8: news arrives only with a traveller who came after it; the record los
   assert.ok(l && l.kind === 'minor' && l.text.includes(site.name), l && l.text);
   assert.ok(l.title.includes(site.name), l.title);
   assert.equal(N.pendingRumours(s).length, 0);
+  // v0.12.3: a war is felt by all, a lost town by its own people
+  const felt = (c, id) => c.thoughts.some((t) => t[0] === id), kin = R.tables.civs[civ].people;
+  for (const c of s.col) { assert.ok(felt(c, 'news_war')); assert.equal(felt(c, 'news_kin_fell'), c.anc === kin); }
   s.realm.ev.push([10, E['war.declared'], civ, civ, 0xffff, -1, T.EV_FLAG.rumour]);
   s.rt.realm = null;
   s.tick += H1;

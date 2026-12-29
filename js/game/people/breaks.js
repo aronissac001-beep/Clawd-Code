@@ -155,9 +155,11 @@ function inspoStep(s) {
 
 /** End a break: its behaviour job ends through E's single exit, and "Catharsis" follows. */
 export function endBreak(s, col) {
+  const id = col.breakState ? col.breakState.id : null;
   col.breakState = null;
   if (col.job && col.job.brk) endJob(s, col, END.INTERRUPT);
   addThought(s, col, 'catharsis');
+  if (id === 'insult_spree') addThought(s, col, 'insult_spree_done');
 }
 
 /** Tick system (slot 'mood', after mood): end finished breaks; roll new ones once per game hour. */

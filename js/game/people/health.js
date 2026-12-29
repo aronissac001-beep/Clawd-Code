@@ -59,7 +59,7 @@
 //             hp.immune; infect(s, col, id, true) only checks.
 
 import { PART_IDS, PART_HP, FIX } from '../core/schema.js';
-import { W as W_, H as H_ } from '../core/grid.js';
+import { W as W_, H as H_, PLANE as PLANE_ } from '../core/grid.js';
 import { TICKS_PER_HOUR, TICKS_PER_DAY } from '../core/time.js';
 import { BUS, each } from '../core/bus.js';
 import { emit } from '../core/events.js';
@@ -77,6 +77,7 @@ import { bldById, colById } from '../core/state.js';
 import { level, speedPct } from './skills.js';
 import { hasGrant } from './perkrules.js';
 import { TALENT } from '../../data/talents.js';
+import { SOAP } from '../../data/addons.js';
 import { didDeed } from './coldeeds.js';
 // ---- v0.8 MED (medicine; MEDICINE2, docs/FEATURES-v08.md F2) ----
 import { med2On, ensureMedHooks, installMedicine, incubate, touchSpread, diseaseHour, contagion2, diagnose, hospitalInfo, illDef } from './disease.js';
@@ -156,6 +157,7 @@ export function damage(s, col, part, kind, dmg, killer = null) {
   }
   // F-sim (H-sys 4): frost on a part already destroyed adds no wound (they piled up without end and bloated the save)
   if (kind === 'frost' && hp.parts[pi] === 0 && !lethalPart(pi)) return { dmg: 0, down: false, dead: false };
+  const had = hp.parts[pi];
   hp.parts[pi] = Math.max(0, hp.parts[pi] - take);
   const wound = { part: pi, kind, dmg: Math.max(1, take), bleed: (HEALTH.bleedPerDmg[kind] || 0) * Math.max(1, take), tended: 0, infected: 0, age: 0 };
   if (stage2() && take >= PEOPLE.health.scarDmg) wound.big = 1;
@@ -165,6 +167,7 @@ export function damage(s, col, part, kind, dmg, killer = null) {
   // the Grey Taint rides on Hollow blows (hashed, no stream: combat rolls stay where they were)
   if (stage2() && hollowFoe(killer) && !(hp.taint > 0) && hash3(col.id, s.tick, pi + 17) % 100 < PEOPLE.health.taintChancePct) hp.taint = 1;
   if (hp.parts[pi] === 0 && lethalPart(pi)) { kill(s, col, kind, killer); return { dmg: d, down: false, dead: true }; }
+  if (had > 0 && hp.parts[pi] === 0 && kind !== 'frost') addThought(s, col, 'lost_limb');   // v0.12.3 (a frozen one thaws)
   const down = checkDowned(s, col);
   return { dmg: d, down, dead: false };
 }
@@ -301,6 +304,11 @@ const HEAL_MEDICINE = Object.freeze({ skill: 'medicine', items: Object.freeze([O
 export const healOf = (patient) => (ancOf(patient, 'heal') === 'mason' ? HEAL_MASON : HEAL_MEDICINE);
 /** Medicine percent of item kind k for this patient (stone blocks for the stone-mended, nothing else helps them). */
 export function medPctFor(patient, k) { const h = healOf(patient); return h.pct ? (k && h.pct[k]) || MED_PCT.none : medPct(k); }
+/** v0.12.3: does soap (js/data/addons.js SOAP) lie in room `id`, for anyone to wash with? */
+function soapIn(s, id) {
+  for (const k of s.rt.idx.items[SOAP.k] || []) { const it = s.items[k]; if (it && !it.f && s.rt.room[(it.z | 0) * PLANE_ + it.y * W_ + it.x] === id) return true; }
+  return false;
+}
 /** Tend quality 1-100 a doctor gives with medicine kind `med` (null: none) to a patient (where they lie). */
 export function tendQuality(s, doctor, patient, med = null) {
   const h = healOf(patient);
@@ -310,9 +318,11 @@ export function tendQuality(s, doctor, patient, med = null) {
   if (info && info.role === 'infirmary') q += 15 + 2 * info.tierIdx;
   else if (doctor && hasGrant(doctor, 'fieldSurgeon')) q += TALENT.fieldTend;   // v0.11.2: as well where they lie as in an infirmary
   if (info && info.role === 'infirmary' && med2On() && hospitalInfo(s, info.id)) q += PEOPLE.health.hospitalTend;
+  if (info && info.role === 'infirmary' && soapIn(s, info.id)) q += SOAP.tend;   // v0.12.3: washed hands
   return Math.max(1, Math.min(100, q));
 }
-const colTileOf = (c) => Math.min(H_ - 1, Math.max(0, Math.floor(c.y / 32))) * W_ + Math.min(W_ - 1, Math.max(0, Math.floor(c.x / 32)));
+// (v0.12.3: on their own level; it read the lowest one, so in a hold with levels an infirmary healed and tended no better than a field)
+const colTileOf = (c) => (c.z | 0) * PLANE_ + Math.min(H_ - 1, Math.max(0, Math.floor(c.y / 32))) * W_ + Math.min(W_ - 1, Math.max(0, Math.floor(c.x / 32)));
 /**
  * Tend a patient's wounds (E's Care giver, and bed rest). Untended wounds take the quality; infected
  * ones are re-tended (their lt refreshed). Fever Watch doctors stop an infection before it shows.
@@ -375,7 +385,7 @@ const perDayOf = (rate, t0, t1) => Math.floor((rate * t1) / TICKS_PER_DAY) - Mat
 const FIRE_DEFS = Object.freeze(['hearth', 'campfire', 'brazier', 'hearthfire']);
 /** Near a lit fire within r tiles on their level (big: a Great fire only, the 'hearth' row)? v0.6.2: any fire the hold built. */
 function nearFire(s, col, big, r) {
-  const i = colTileOf(col), x = i % W_, y = (i / W_) | 0, z = col.z | 0;
+  const i = colTileOf(col) % PLANE_, x = i % W_, y = (i / W_) | 0, z = col.z | 0;
   for (const b of s.bld) {
     if (!b || b.st !== 'done' || (b.z | 0) !== z || !(big ? b.def === 'hearth' : FIRE_DEFS.includes(b.def))) continue;
     const c = b.def === 'hearth' ? 1 : 0;
@@ -464,7 +474,7 @@ export function contagion(s) {
     if (c.hp.dead || c.bed === null) continue;
     const b = bldById(s, c.bed);
     if (!b) continue;
-    const r = s.rt.room[b.y * W_ + b.x];
+    const r = s.rt.room[(b.z | 0) * PLANE_ + b.y * W_ + b.x];
     if (!r) continue;
     if (!rooms.has(r)) rooms.set(r, []);
     rooms.get(r).push(c);

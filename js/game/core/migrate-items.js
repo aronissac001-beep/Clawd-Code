@@ -27,7 +27,7 @@ export const RETIRED_VALUES = Object.freeze({
   waxtablet: 50, taper: 12, scentcandle: 20, mourncandle: 50, herbsoap: 16, urn: 120,
   cruciblepot: 340, bonebeads: 25, bonecomb: 45, dice: 20, whistle: 15, inlaybox: 520, pearlbox: 640, grovecharm: 70,
   glassbeads: 40, marbles: 30, cutglassbowl: 460, glowlantern: 380, glasslantern: 45, handlamp: 90, firejar: 110,
-  gravenbar: 260, seedbundle: 60, saddlecloth: 150, paintedware: 90,
+  gravenbar: 260, seedbundle: 60, saddlecloth: 150, paintedware: 90, rushlight: 3, keystone: 10,
 });
 const isRetired = (k) => typeof k === 'string' && Object.hasOwn(RETIRED_ITEMS, k);
 const isRetiredRecipe = (id) => typeof id === 'string' && Object.hasOwn(RETIRED_RECIPES, id);

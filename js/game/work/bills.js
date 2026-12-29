@@ -20,7 +20,7 @@
 // walk to the bench, work, then the products appear at the crafter's tile (quality rolled when the
 // recipe has quality; the material copied from ingredient matFrom).
 
-import { addonOpen, needsNoFuel, extraQualityRolls } from './addons.js';
+import { addonOpen, needsNoFuel, extraQualityRolls, benchHasRule } from './addons.js';
 import { talentOut, talentQuality } from '../people/talents.js';
 import { idx, tx, ty } from '../core/grid.js';
 import { BUS } from '../core/bus.js';
@@ -176,6 +176,13 @@ export function workableBill(s, col, b) {
   return null;
 }
 
+/** v0.12.3: beside a cutting yard rough stone within CUT_R tiles of the bench is cut where it lies, and its blocks stay there. */
+export const CUT_R = 6;
+function cutsInPlace(s, b, picks) {
+  const list = picks.flat();
+  if (!list.length || !benchHasRule(s, b, 'cutInPlace')) return false;
+  return list.every(([id]) => { const it = s.items[id]; return it.k === 'stone' && (it.z | 0) === (b.z | 0) && Math.max(Math.abs(it.x - b.x), Math.abs(it.y - b.y)) <= CUT_R; });
+}
 /** The craft job for bench b, bill bi, with ingredient picks. */
 export function craftJob(s, col, b, bi, picks) {
   const bill = b.bills[bi], r = recipeOf(bill);
@@ -194,7 +201,8 @@ export function craftJob(s, col, b, bi, picks) {
   }
   const work = Math.max(1, (r.work | 0)) * TICKS_PER_MIN;
   const mix = r.mix ? billMix(bill) : null;
-  toils.push(T.goto(st.i), { t: 'craft', b: b.id, n: work, sk: r.skill || null, rec: r.id, bi, ...(mix ? { mix } : {}) });
+  if (!cutsInPlace(s, b, picks)) toils.push(T.goto(st.i));
+  toils.push({ t: 'craft', b: b.id, n: work, sk: r.skill || null, rec: r.id, bi, ...(mix ? { mix } : {}) });
   // merge claims on the same stack (beginJob needs distinct keys)
   const merged = [];
   for (const c of claims) { const m = merged.find((x) => x[0] === c[0]); if (m) m[1] += c[1]; else merged.push(c.slice()); }
@@ -268,6 +276,7 @@ function spawnProducts(s, r, mats, col, b, x, y) {
   // cooks spill and butchers bleed (filth.js; Stage 2 only)
   const wt = ((structDef(b.def) || {}).workbench || {}).workType;
   if (r.id === 'butcher') benchMess(s, b, 2, 100, 11); else if (wt === 'cook') benchMess(s, b, 1, FILTH.cookPct, 7);
+  const set = r.addon === 'matched_sets' ? [] : null;   // v0.12.3: a matched set, every piece as good as the best of them
   for (const o of r.out || []) {
     const m = o.matFrom !== undefined ? mats[o.matFrom] ?? null : o.mat || null;
     const unique = stackLimit(o.k) === 1;
@@ -275,19 +284,29 @@ function spawnProducts(s, r, mats, col, b, x, y) {
       for (let k = 0; k < (o.n | 0); k++) {
         let q = r.quality && col ? rollQuality(s, r.skill ? skillLevel(col, r.skill) : 0, b.lvl | 0 || 1) : 1;
         if (r.quality && col) for (let e = extraQualityRolls(s, b); e > 0; e--) q = Math.max(q, rollQuality(s, r.skill ? skillLevel(col, r.skill) : 0, b.lvl | 0 || 1));   // Z2: the ember forge
+        if (r.quality && col && categoryOf(o.k) === 'weapons' && benchHasRule(s, b, 'temper')) q = Math.max(q, rollQuality(s, r.skill ? skillLevel(col, r.skill) : 0, b.lvl | 0 || 1));   // v0.12.3: a quench trough
         if (r.quality && r.skill && col) q = talentQuality(s, col, r.skill, q, () => rollQuality(s, skillLevel(col, r.skill), b.lvl | 0 || 1));   // v0.11.2
         if (r.quality && r.skill && col) q = stepUp(s, col, r.skill, q);   // v0.11.2: a Craftmaster, a Great Anvil
+        if (set) { set.push([o.k, m, q]); continue; }
         const id = spawn(s, o.k, m, q, 1, x, y, { maker: col ? col.id : null, z: b.z | 0 });
         emit(s, 'crafted', { itemId: id, k: o.k, q, colId: col ? col.id : null });
         if (q >= 4 && col) emit(s, 'masterwork', { itemId: id, colId: col.id });
       }
     } else {
       if (o.k === 'coins' && BILL_HOOKS.mint && BILL_HOOKS.mint(s, o.n | 0)) { emit(s, 'crafted', { itemId: null, k: o.k, q: 0, colId: col ? col.id : null }); continue; } // C4.4: struck coins go to the coffer (only once a treasury exists)
-      const id = spawn(s, o.k, m, 0, talentOut(s, col, r, o.k, o.n | 0), x, y, { z: b.z | 0 });   // v0.11.2: talents
+      const more = r.waitH && categoryOf(o.k) === 'drink' && benchHasRule(s, b, 'cellarAgeing') ? Math.floor((o.n | 0) / 3) : 0;   // v0.12.3: a cask cellar
+      const id = spawn(s, o.k, m, 0, talentOut(s, col, r, o.k, (o.n | 0) + more), x, y, { z: b.z | 0 });   // v0.11.2: talents
       emit(s, 'crafted', { itemId: id, k: o.k, q: 0, colId: col ? col.id : null });
       if (r.id === 'butcher' && col) emit(s, 'butchered', { colId: col.id, k: o.k });
     }
   }
+  if (!set || !set.length) return;
+  const q = Math.max(...set.map((p) => p[2])), who = col ? col.id : null;
+  set.forEach(([k, m], j) => {
+    const id = spawn(s, k, m, q, 1, x, y, { maker: who, z: b.z | 0 });
+    emit(s, 'crafted', { itemId: id, k, q, colId: who });
+    if (j === 0 && q >= 4 && col) emit(s, 'masterwork', { itemId: id, colId: who });   // the bed or the table takes the name
+  });
 }
 
 // ---- Unattended batches (recipe waitH; Stage 2) -------------------------------------------------------
@@ -313,7 +332,8 @@ export function batchSystem(s) {
 }
 
 // ---- Auto-bills for furniture blueprints (D8) ---------------------------------------------------------
-const recipesFor = (k) => all('recipe').filter((r) => r.out && r.out[0] && r.out[0].k === k);
+// (v0.12.3: a set of furniture never answers a plan for one piece)
+const recipesFor = (k) => all('recipe').filter((r) => r.out && r.out.length === 1 && r.out[0].k === k);
 /** Furniture item kind a building def needs (its `item`, or its id when an item of that id exists). */
 const furnitureItem = (d) => (d && d.kind === 'furniture' ? (def('item', d.item || d.id) ? d.item || d.id : null) : null);
 

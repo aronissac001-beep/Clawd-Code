@@ -28,6 +28,7 @@ import { installAddons } from '../work/addons.js';
 import { installRealmTick } from '../realm/tick.js';
 import { installNews } from './news.js';
 import { installFestivals } from './festivals.js';
+import { installFeast } from './feastday.js';
 // Stage T (docs/TAVERN.md): the tavern location (T.2), performances and works (T.3)
 import { installTavern } from './tavern.js';
 import { installExpeditions } from './expeditions.js';
@@ -66,6 +67,7 @@ export * as factions from './factions.js';
 export * as trade from './trade.js';
 export * as caravans from './caravans.js';
 export * as festivals from './festivals.js';
+export * as feastday from './feastday.js';
 export { setColonyContent } from './defs.js';
 
 const has = (slot, name) => tickSystems().some((x) => x.slot === slot && x.name === name);
@@ -110,6 +112,6 @@ export function installColony({ tiers = false, research = false, charters = fals
     installRenown(); reg('colony', 'renown', renownSystem, 145);
     installLegends(); onTap(legendTap); reg('colony', 'legends', legendSystem, 146);
     installWinch(); installAddons();
-    installRealmTick(); installNews(); installFestivals(); // 'realmtick' at 104, 'news' at 147 (2.8), 'festivals' at 148 (W6.4b)
+    installRealmTick(); installNews(); installFestivals(); installFeast(); // 'realmtick' at 104, 'news' at 147 (2.8), 'festivals' at 148 (W6.4b)
   }
 }

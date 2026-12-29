@@ -11,6 +11,7 @@
 //                doctor fetches the best-tending medicine within reach (F's medPct: salve > poultice >
 //                bandage > herbs; none at all is allowed, at lower quality), walks beside the patient,
 //                works TEND_MIN game minutes (Medicine) and F's tend() applies it (1 unit used).
+//   TEA_GIVER    a colonist in a minor break: any carer brings a cup of calming tea, if the hold has one (v0.12.3);
 //   TALK_GIVER   a colonist in a break: a talker with Social 8+ walks over and tries F's talkDown();
 //                a failed try puts the breaker in the talker's unreachable memory for 600 ticks.
 //   FEED_GIVER   a bedridden patient (downed, or in bed rest) whose Food is below FEED_BELOW: a meal
@@ -48,7 +49,7 @@ import { PEOPLE } from '../../people/defs.js';
 import { roomInfoAt } from '../../world/rooms.js';
 import { TICKS_PER_HOUR } from '../../core/time.js';
 import { addThought } from '../../people/mood.js';
-import { talkDown } from '../../people/breaks.js';
+import { talkDown, endBreak } from '../../people/breaks.js';
 import { satisfy, mineralEater, FUEL_FOOD, poorFuel, fuelNutr } from '../../people/needs.js';
 import { level } from '../../people/skills.js';
 import { emit } from '../../core/events.js';   // v0.10.3 MIX
@@ -223,6 +224,34 @@ registerToil('tend', (s, col, job, toil) => {
   return NEXT;
 });
 
+// v0.12.3: calming tea (the Herbalist's set at the apothecary) ends a minor break, and the carer needs no gift for talking: a carer
+// carries a cup to the one who sulks or binges.
+const TEA = 'calmingtea';
+const wantsTea = (s, col, p) => !!p.breakState && p.breakState.sev === 'minor' && !p.hp.dead && p !== col;
+function teaJob(s, col, p) {
+  const it = itemCandidates(s, { k: TEA, holder: col.id, minN: 1 }, colTile(col), (i) => reachableFrom(s, col, i), 1)[0];
+  if (!it) return null;
+  const toils = [T.goto(idx(it.x, it.y, it.z | 0)), T.pickup(it.id, 1), T.goto(colTile(p), true), { t: 'givetea', c: p.id }];
+  return { job: makeJob('givetea', keyCol(p.id), toils), claims: [[keyCol(p.id), 0], [keyItem(it.id), 1]] };
+}
+export const TEA_GIVER = Object.freeze({
+  id: 'givetea', work: 'care', order: 1.9,
+  board: (s) => (s.rt.idx.items[TEA] || []).length > 0 && s.col.some((p) => !!p.breakState && p.breakState.sev === 'minor' && !p.hp.dead),
+  candidates(s, col, k) { return patients(s, col, k, wantsTea); },
+  valid(s, col, t) { const p = colById(s, t.id); if (!p || !wantsTea(s, col, p)) return false; t.plan = teaJob(s, col, p); return !!t.plan; },
+  make(s, col, t) { return t.plan; },
+  keyOf: (t) => t.key,
+});
+registerToil('givetea', (s, col, job, toil) => {
+  const p = colById(s, toil.c), c = carried(col);
+  if (!p || !p.breakState || p.breakState.sev !== 'minor' || p.hp.dead || !c || c.k !== TEA) return NEXT;   // it is over: the cup goes back
+  if (!nearCol(col, p)) { if (++job.work > 600) return 'lost'; const m = getMover(); if (m && m.status(s, col, colTile(p), true) === 'none') m.request(s, col, colTile(p), true); return RUN; }
+  c.n -= 1; if (c.n <= 0) job.carry = null;
+  endBreak(s, p);
+  addThought(s, p, 'calming_tea');
+  return NEXT;
+});
+
 const wantsTalk = (s, col, p) => !!p.breakState && !p.hp.dead && level(col, 'social') >= TALK_SOCIAL;
 export const TALK_GIVER = Object.freeze({
   id: 'talkdown', work: 'care', order: 2,
@@ -284,7 +313,7 @@ registerToil('feed', (s, col, job, toil) => {
 /** Bills at Care workbenches (the apothecary): poultices, salves, draughts, candles. */
 export const CARE_BENCH_GIVER = benchGiver('care', 'carebench');
 /** Every Care giver, in their order. */
-export const CARE_GIVERS = Object.freeze([CARE_GIVER, TEND_GIVER, TALK_GIVER, FEED_GIVER]);
+export const CARE_GIVERS = Object.freeze([CARE_GIVER, TEND_GIVER, TEA_GIVER, TALK_GIVER, FEED_GIVER]);
 
 export const GIVER = CARE_GIVER;
 

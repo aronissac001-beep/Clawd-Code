@@ -48,6 +48,7 @@ import { isChild } from '../people/family.js';
 import { level, SK, MAX_LVL } from '../people/skills.js';
 import { spawnColonist } from '../people/colonists.js';
 import { forget } from '../people/social.js';
+import { addThoughtAll } from '../people/mood.js';
 import { endJob } from '../work/reserve.js';
 import { END } from '../work/jobs.js';
 import { onTileWrite } from '../world/terrain.js';
@@ -219,6 +220,7 @@ export function breakOath(s, civ) {
   }
   const text = fillText(TX.broken, { oath: oathName(R, civ), civ: civTitle(R, civ) });
   annals(s, text);
+  addThoughtAll(s, 'oath_broken');   // v0.12.3
   sendLetter(s, 'minor', { title: TX.brokenTitle, text, data: { k: 'oathBroken', civ } });
   return true;
 }

@@ -18,6 +18,7 @@ import { zoneSheet } from './zonesui.js';
 import { buildingStatus } from './peek.js';
 import { openColony as colonySheet, COLONY_TABS as TABS } from './holdui.js';
 import { roomInfo } from '../game/world/rooms.js';
+import { feastWhy, mealsFree, mouths } from '../game/colony/feastday.js';
 import { FIX } from '../game/core/schema.js';
 import { secHead, tiles, pill, irow, heroCard, meter, empty, guideLink, openGuideAt, stripEdges } from './widgets.js';
 import { defThumb, itemThumb, colonistThumb } from './thumbs.js';
@@ -338,11 +339,21 @@ export function roomTab(el, ctx, rid) {
   row(tx('sheet.clean'), inf.stats.clean + '%');
   row(tx('sheet.light'), inf.stats.light + '%');
   el.append(facts, h('p.ec-note', { text: tx('sheet.wealthBeautySpaceAnd', { v1: role.text ? role.text + ' ' : '' }) }));
+  if (inf.role === 'dining') feastSection(el, ctx, rid);   // v0.12.3
   roofRoomSection(el, ctx, rid);   // v0.12.1: what is over it, and taking it off
   wsh2RoomSection(el, ctx, rid);   // v0.9 WSH: the room's furniture by quality
   w10RoomSection(el, ctx, rid);    // v0.9.7: the room's temperature and air, and why
 }
 
+/** v0.12.3: a feast in this dining hall: call one, or read what is still missing. */
+function feastSection(el, ctx, rid) {
+  const why = feastWhy(ctx.s, rid), n = { have: mealsFree(ctx.s), need: mouths(ctx.s) };
+  el.append(h('h3.ec-sub', { text: tx('feast.title') }), h('p.ec-note', { text: tx('feast.what') }));
+  if (why) { el.append(h('p.ec-note', { 'data-feast': why, text: why === 'cook' ? tx('feast.cook') : why === 'food' ? tx('feast.food', n) : why === 'called' ? tx('feast.called') : tx('feast.season') })); return; }
+  const b = h('button.ec-btn', { type: 'button', 'data-act': 'feast', style: { minHeight: '44px', width: '100%' } }, h('span.ec-btn-label', { text: tx('feast.call') }));
+  onTap(b, () => { ctx.send({ t: 'feast', roomId: rid }, tx('feast.called')); ctx.refreshSheet(); });
+  el.append(b);
+}
 /** An animal: kind, tame or wild, its pen, health. */
 function animalInfo(el, ctx, a, d) {
   const s = ctx.s;

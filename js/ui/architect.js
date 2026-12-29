@@ -48,7 +48,7 @@ const DEF_ICON = { wall: 'wall', door: 'door', f_planks: 'floor', f_flag: 'floor
   carpenter: 'saw', mason: 'hammer', sconce: 'flame', campfire: 'flame', brazier: 'brazier', lantern: 'flame', beacon: 'beacon', tower: 'tower', stonetower: 'tower', platform: 'tower',
   gate: 'gate', fencegate: 'gate', liftbridge: 'gate', floodgate: 'gate', fence: 'gate', palisade: 'wall', rwall: 'wall', embrasure: 'wall', stonedoor: 'door', shelf: 'crate', granary: 'crate', barrelrack: 'crate', strongbox: 'lock',
   weaponrack: 'sword', icehouse: 'crate', farm: 'farm', planter: 'farm', mushbed: 'farm', scarecrow: 'farm', coop: 'farm', barn: 'house', trough: 'farm', beehive: 'farm', huntstand: 'eye', fisher: 'farm',
-  grave: 'skull', crypt: 'skull', sarcophagus: 'skull', well: 'gear', lever: 'gear', plate: 'gear', waystone: 'relic', shrine: 'shrine', temple: 'shrine', tradepost: 'merchant', tavern: 'house', dicetable: 'dice',
+  grave: 'skull', crypt: 'skull', sarcophagus: 'skull', burialurn: 'skull', well: 'gear', lever: 'gear', plate: 'gear', waystone: 'relic', shrine: 'shrine', temple: 'shrine', tradepost: 'merchant', tavern: 'house', dicetable: 'dice',
   stage: 'banner', banner: 'banner', statue: 'relic', bigstatue: 'relic', tapestry: 'banner', infirmary: 'heart', surgery: 'heart', memorial: 'relic', observatory: 'eye', arena: 'sword',
   hut: 'house', longhouse: 'house', stonehouse: 'house', barracks: 'barracks', spiketrap: 'trap', deadfall: 'trap', emberpit: 'flame', ballista: 'tower', barricade: 'wall', alarmbell: 'alert', wardstone: 'relic',
   study: 'book', scriptorium: 'book', trainingyard: 'sword', quarry: 'quarry', woodyard: 'lumber', bellows: 'flame', headframe: 'pick', waterwheel: 'gear', hearthfire: 'flame', hearth: 'flame',
