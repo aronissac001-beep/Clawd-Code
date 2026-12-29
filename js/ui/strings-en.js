@@ -3211,6 +3211,7 @@ export const EN = Object.freeze({
   'wsh2.peek.by': '{q}, by {name}',
   'wsh2.furn.title': 'Make and wear',
   'wsh2.furn.help': 'Furniture keeps the quality it was made at and its maker. Better pieces make a room finer. Beds, tables, seats and chests wear with use; a broken piece is an eyesore until a carpenter mends it.',
+  'wsh2.furn.maker2': 'Made by {a} and {b}', 'wsh2.furn.makers': 'Made by {n} people', 'wsh2.furn.times': '{name} x {n}',
   'wsh2.furn.maker': 'Made by {name}',
   'wsh2.furn.makerGone': 'Its maker is no longer of the hold',
   'wsh2.furn.noMaker': 'Maker unknown',

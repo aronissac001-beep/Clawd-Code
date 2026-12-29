@@ -3,7 +3,7 @@
 // the region-graph distance. The cleaner stands on the tile and works FILTH.cleanMin game minutes per
 // unit; the effect clears the tile.
 
-import { tx, ty } from '../../core/grid.js';
+import { tx, ty, idx } from '../../core/grid.js';
 import { TICKS_PER_MIN } from '../../core/time.js';
 import { T, makeJob, registerEffect, keyTile, keyId } from '../jobs.js';
 import { colTile } from '../reserve.js';
@@ -36,7 +36,7 @@ export const CLEAN_GIVER = Object.freeze({
     return { job: makeJob('clean', key, [T.goto(t.i), T.work(n, { fx: 'clean', key })]), claims: [[key, 0]] };
   },
   keyOf: (t) => t.key,
-  fromTarget(s, col, tg) { if (!tg || tg.x === undefined) return null; return target(s, col, tg.y * s.w + tg.x); },
+  fromTarget(s, col, tg) { if (!tg || tg.x === undefined) return null; return target(s, col, idx(tg.x, tg.y, tg.z | 0)); },
 });
 registerEffect('clean', (s, col, job) => { cleanFilth(s, keyId(job.target)); return undefined; });
 

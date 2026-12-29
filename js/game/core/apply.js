@@ -562,7 +562,7 @@ function carve(s, c) {
     for (const [x, y] of borderOf(ring)) if (inB(x, y) && s.L.terrain[idx(x, y)] === TER.ROCK) { const i = idx(x, y); writeDesig(s, i, s.L.desig[i] | DESIG.SMOOTH); }
     for (const i of natural) writeDesig(s, i, s.L.desig[i] | DESIG.SMOOTH);
   }
-  const plan = { id: nextId(s, 'tmpl'), kind: 'carve', rect: q, pattern: c.pattern, pillars: pillars.slice(), natural: natural.slice(), built: built.slice(), tick: s.tick };
+  const plan = { id: nextId(s, 'tmpl'), kind: 'carve', rect: q, ...(AZ ? { z: AZ } : {}), pattern: c.pattern, pillars: pillars.slice(), natural: natural.slice(), built: built.slice(), tick: s.tick };
   s.colony.plans.push(plan);
   if (s.colony.plans.length > MAX_PLANS) s.colony.plans.splice(0, s.colony.plans.length - MAX_PLANS);
   return { ok: true, mined, pillars, natural, built, planId: plan.id };

@@ -16,7 +16,7 @@
 //   - everything else: its owner calls didDeed(s, col, id, n) at the source (the S9.3 requests).
 
 import { BUS } from '../core/bus.js';
-import { W, H, tileOfW, cheb, TER_MINEABLE } from '../core/grid.js';
+import { W, H, PLANE, tx, ty, tz, tileOfW, cheb, TER_MINEABLE } from '../core/grid.js';
 import { raidLive } from '../core/state.js';
 import { KEY } from '../work/jobs.js';
 import { onMined, passable } from '../world/terrain.js';
@@ -86,13 +86,15 @@ function onMinedTile(s, i, colId, ore) {
   }
   hallCheck(s, col, i);
 }
+/** The level of a carve plan: written on it, else that of a pillar of it (older saves), else the one asked about. */
+const planZ = (p, z) => (Number.isInteger(p.z) ? p.z : (p.pillars && p.pillars.length) ? tz(p.pillars[0]) : (p.natural && p.natural.length) ? tz(p.natural[0]) : z);
 /** The tile that finishes a carve plan of hallMinTiles+ tiles carves a hall (its miner is credited). */
-function hallCheck(s, col, i) {
+export function hallCheck(s, col, i) {
   const plans = s.colony.plans;
   if (!plans || !plans.length) return;
-  const x = i % W, y = (i / W) | 0;
+  const x = tx(i), y = ty(i), z = tz(i);   // v0.12.3: the plan's own level (a hall below level 0 never counted)
   for (const p of plans) {
-    if (p.kind !== 'carve' || !p.rect) continue;
+    if (p.kind !== 'carve' || !p.rect || planZ(p, z) !== z) continue;
     const q = p.rect;
     if (x < q.x0 || x > q.x1 || y < q.y0 || y > q.y1) continue;
     const keep = new Set(p.natural || []);
@@ -100,7 +102,7 @@ function hallCheck(s, col, i) {
     if (tiles < R.hallMinTiles) continue;
     let open = true;
     for (let yy = q.y0; yy <= q.y1 && open; yy++) for (let xx = q.x0; xx <= q.x1; xx++) {
-      const j = yy * W + xx;
+      const j = z * PLANE + yy * W + xx;
       if (!keep.has(j) && TER_MINEABLE[s.L.terrain[j]] === 1) { open = false; break; }
     }
     if (open) didDeed(s, col, 'halls_carved');
@@ -108,12 +110,12 @@ function hallCheck(s, col, i) {
 }
 
 // ---- Cave-ins (onCaveIn) ---------------------------------------------------------------------------------
-function onCave(s, tiles) {
+export function onCave(s, tiles) {
   if (!stage2() || !tiles || !tiles.length) return;
   for (const c of s.col) {
     if (!standing(c)) continue;
-    const cx = tileOfW(c.x), cy = tileOfW(c.y);
-    for (const t of tiles) if (cheb(cx, cy, t % W, (t / W) | 0) <= R.caveInR) { didDeed(s, c, 'caveins_near'); break; }
+    const cx = tileOfW(c.x), cy = tileOfW(c.y), cz = c.z | 0;
+    for (const t of tiles) if (tz(t) === cz && cheb(cx, cy, tx(t), ty(t)) <= R.caveInR) { didDeed(s, c, 'caveins_near'); break; }
   }
 }
 
@@ -204,9 +206,9 @@ function onEvent(s, e) {
 
 // ---- Recovery and the choke scan (tick system) -------------------------------------------------------------
 /** A 1-tile choke: open to exactly two opposite sides (a corridor one tile wide). */
-function isChoke(s, i) {
-  const x = i % W, y = (i / W) | 0;
-  const o = (xx, yy) => xx >= 0 && yy >= 0 && xx < W && yy < H && passable(s, yy * W + xx, 0);
+export function isChoke(s, i) {
+  const x = tx(i), y = ty(i), z = tz(i) * PLANE;
+  const o = (xx, yy) => xx >= 0 && yy >= 0 && xx < W && yy < H && passable(s, z + yy * W + xx, 0);
   const n = o(x, y - 1), e = o(x + 1, y), so = o(x, y + 1), w = o(x - 1, y);
   return (n && so && !e && !w) || (e && w && !n && !so);
 }
@@ -218,11 +220,11 @@ function chokeScan(s) {
     let raid = null;
     for (const f of s.foes) {
       if (f.raid === null || f.raid === undefined || (f.st && f.st.down)) continue;
-      if (cheb(cx, cy, tileOfW(f.x), tileOfW(f.y)) <= 1) { raid = f.raid; break; }
+      if ((f.z | 0) === (c.z | 0) && cheb(cx, cy, tileOfW(f.x), tileOfW(f.y)) <= 1) { raid = f.raid; break; }
     }
     if (raid === null) continue;
     const mark = (raid % DONE_MAX) + 1;
-    if (c.done[SLOT.choke_mark] === mark || !isChoke(s, cy * W + cx)) continue;
+    if (c.done[SLOT.choke_mark] === mark || !isChoke(s, (c.z | 0) * PLANE + cy * W + cx)) continue;
     setSlot(c, 'choke_mark', mark);
     didDeed(s, c, 'choke_raids');
   }

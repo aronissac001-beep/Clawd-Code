@@ -541,9 +541,10 @@ export function createTool(spec, ctx) {
     t.chips = () => [];
     const target = (tile) => {
       const wx = (tile.x + 0.5) * T, wy = (tile.y + 0.5) * T;
-      if (t.id === 'haul') { const i = s.rt.itemAt ? s.rt.itemAt[idx(tile.x, tile.y)] : -1; const it = i >= 0 ? s.items[i] : null; return it && !it.f ? { id: it.id, kind: 'item', at: [wx, wy], name: (def('item', it.k) || { name: it.k }).name } : null; }
+      if (t.id === 'haul') { const i = s.rt.itemAt ? s.rt.itemAt[idx(tile.x, tile.y, zv())] : -1; const it = i >= 0 ? s.items[i] : null; return it && !it.f ? { id: it.id, kind: 'item', at: [wx, wy], name: (def('item', it.k) || { name: it.k }).name } : null; }
       let best = null, bd = (1.4 * T) ** 2;
       for (const a of s.anim) {
+        if (deep && (a.z | 0) !== zv()) continue;   // v0.12.3: one on the level on screen
         if (t.id === 'tame' && a.tame) continue;
         if (t.id === 'hunt' && a.tame) continue;
         const d = (a.x - wx) ** 2 + (a.y - wy) ** 2; if (d < bd) { bd = d; best = a; }

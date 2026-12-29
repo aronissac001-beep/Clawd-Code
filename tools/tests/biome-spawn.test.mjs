@@ -105,7 +105,9 @@ test('a founded hold of each biome shows >= 3 of its own plants and draws its ow
 // reworded. With only those two (work/bills.js, data/fish.js) put back, the v0.10.4 hash returns: the modern age is not in it.
 // v0.11.2 re-baselined it: letters name the menus as they are now (the text is kept in the save), and the tools in the stores are
 // lent to workers each hour (s.colony.gear). Checked commit by commit: nothing else since v0.11.1 moves it.
-const LEGACY = { seed: 7, days: 3, hash: '6690d33f7a7c333d' };
+// v0.12.3 re-baselined it: walking in deep spring mud is felt ('mud_trudge', people/surround.js). With only that line off, the
+// v0.11.2 hash returns.
+const LEGACY = { seed: 7, days: 3, hash: '7429ab1f9bafb321' };
 test('v1 worlds spawn as before: today\'s weights and first herds, the same hash after 3 days', () => {
   const s = foundColony({ seed: LEGACY.seed, name: 'Pin Hold', d: 20 });
   assert.equal(holdBiome(s), null);

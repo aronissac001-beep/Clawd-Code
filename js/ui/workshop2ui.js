@@ -114,6 +114,17 @@ export function wsh2BuildingSection(el, ctx, b, d) {
   else if (d.workbench && !d.workbench.workplace) workshopSection(el, ctx, b, d);
 }
 
+/** The room's furniture in rows: pieces alike in kind, quality and wear are one row with a count (v0.12.3); a named piece has its own. */
+export function furnGroups(s, list) {
+  const rows = new Map();
+  for (const f of list) {
+    const wear = furnWear(s, bldById(s, f.id)), band = wearBand(wear), key = f.name ? 'n' + f.id : [f.def, f.q, band >= 2 ? band : 0].join('|');
+    let g = rows.get(key);
+    if (!g) rows.set(key, g = { def: f.def, q: f.q, name: f.name, band, wear, n: 0, id: f.id, makers: [] });
+    g.n++; if (f.maker !== null && f.maker !== undefined) g.makers.push(f.maker);
+  }
+  return [...rows.values()].sort((p, q) => (q.name ? 1 : 0) - (p.name ? 1 : 0) || q.q - p.q || p.id - q.id);
+}
 /** The room card's furniture list by quality (nothing while the flag is off). */
 export function wsh2RoomSection(el, ctx, rid) {
   if (!wsh2On()) return;
@@ -122,10 +133,12 @@ export function wsh2RoomSection(el, ctx, rid) {
   try { list = roomFurniture(s, rid); } catch (_) { list = []; }
   el.append(secHead('house', $t('wsh2.room.title'), { count: list.length, help: $t('wsh2.room.help') }));
   if (!list.length) { el.append(irow({ ic: 'house', title: $t('wsh2.room.none'), tone: 'dim' })); return; }
-  for (const f of list.slice().sort((p, q) => q.q - p.q || p.id - q.id)) {
-    const d = structDef(f.def) || { name: f.def }, mk = colBy(s, f.maker), w = furnWear(s, bldById(s, f.id));
-    const chips = [pill(qWord(f.q), f.q >= 4 ? 'good' : f.q <= 0 ? 'bad' : '')];
-    if (wearBand(w) >= 2) chips.push(pill(wearWord(w), wearBand(w) >= 3 ? 'bad' : 'warn'));
-    el.append(irow({ art: defThumb(d, 28) || undefined, ic: 'house', title: f.name || d.name, sub: f.name ? d.name : mk ? $t('wsh2.furn.maker', { name: mk.name }) : null, chips }));
+  for (const g of furnGroups(s, list)) {
+    const d = structDef(g.def) || { name: g.def }, by = [...new Set(g.makers)].map((id) => colBy(s, id)).filter(Boolean);
+    const chips = [pill(qWord(g.q), g.q >= 4 ? 'good' : g.q <= 0 ? 'bad' : '')];
+    if (g.band >= 2) chips.push(pill(wearWord(g.wear), g.band >= 3 ? 'bad' : 'warn'));
+    const made = by.length === 1 ? $t('wsh2.furn.maker', { name: by[0].name }) : by.length === 2 ? $t('wsh2.furn.maker2', { a: by[0].name.split(' ')[0], b: by[1].name.split(' ')[0] }) : by.length ? $t('wsh2.furn.makers', { n: by.length }) : null;
+    const name = g.name || d.name;
+    el.append(irow({ art: defThumb(d, 28) || undefined, ic: 'house', title: g.n > 1 ? $t('wsh2.furn.times', { name, n: g.n }) : name, sub: g.name ? d.name : made, chips }));
   }
 }

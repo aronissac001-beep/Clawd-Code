@@ -11,7 +11,7 @@
 import { h, clear, onTap, icon } from './kit.js';
 import { t as tx } from './strings.js';   // aliased: openSubjectSheet has a local t (the terrain)
 import { def, structDef } from '../game/core/content.js';
-import { TER_NAMES, TILE } from '../game/core/grid.js';
+import { TER_NAMES, TILE, idx } from '../game/core/grid.js';
 import { colonistHeader, colonistTab, tabsFor } from './colonistui.js';
 import { billsTab, benchRecipes } from './billsui.js';
 import { zoneSheet } from './zonesui.js';
@@ -266,6 +266,8 @@ export function createSheets(el, hooks = {}) {
   };
 }
 
+/** The room building b stands in, on its own level (v0.12.3: it looked on the lowest one, so no Room page ever showed), or 0. */
+export const roomOfBld = (s, b) => (s.rt.room ? s.rt.room[idx(b.x, b.y, b.z | 0)] : 0);
 /** Open the sheet of a selection. tab: the tab to show first (colonists, workbenches). */
 export function openSubjectSheet(ctx, sel, tab = null) {
   const s = ctx.s;
@@ -287,7 +289,7 @@ export function openSubjectSheet(ctx, sel, tab = null) {
     const d = structDef(b.def) || { name: b.def };
     const ui = { more: new Set() };
     const bench = !!(d.workbench && benchRecipes(b).length);
-    const rid = s.rt.room ? s.rt.room[b.y * s.w + b.x] : 0;
+    const rid = roomOfBld(s, b);
     const tabs = [bench ? tx('sheet.bills') : null, tx('sheet.info'), rid ? tx('sheet.room') : null].filter(Boolean);
     const unbuilt = b.st === 'bp' || b.st === 'frame';   // v0.9.9: a frame opens on Info (its materials and what it waits for)
     ctx.openSheet(d.name, (el, t) => (t === 'Bills' ? billsTab(el, ctx, b, ui) : t === 'Room' ? roomTab(el, ctx, rid) : buildingInfo(el, ctx, b, d)), { tabs: tabs.length > 1 ? tabs : null, tab: tab || (unbuilt ? tx('sheet.info') : tabs[0]), subject: sel, guide: 'structure.' + b.def });

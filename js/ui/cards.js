@@ -7,6 +7,7 @@
 //   openMoveToApp(ctx, api)  the Move colony to the app sheet (Safari side): copies the colony and
 //                            shows the 3 steps; a manual-copy box when the clipboard refused
 import { h, onTap, icon, clear } from './kit.js';
+import { idx } from '../game/core/grid.js';
 import { t } from './strings.js';
 
 const AKEY = (s) => 'ec2.a2hs.' + (s.id || 'colony');
@@ -24,7 +25,7 @@ export function firstRoomBuilt(s) {
     // walled itself counts, so the card waits for the player's first room
     if (!occ || !room) return true;
     for (let y = Math.max(0, r.y0 - 1); y <= Math.min(s.h - 1, r.y1 + 1); y++) for (let x = Math.max(0, r.x0 - 1); x <= Math.min(W - 1, r.x1 + 1); x++) {
-      const i = y * W + x, b = occ[i] >= 0 ? s.bld[occ[i]] : null;
+      const i = idx(x, y, r.z | 0), b = occ[i] >= 0 ? s.bld[occ[i]] : null;   // v0.12.3: on the room's own level
       if (!b || b.st !== 'done' || b.name) continue;
       if ((x > 0 && room[i - 1] === r.id) || (x < W - 1 && room[i + 1] === r.id) || (y > 0 && room[i - W] === r.id) || (y < s.h - 1 && room[i + W] === r.id)) return true;
     }
