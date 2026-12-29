@@ -10,7 +10,7 @@ What exists compared with Space Station 14. **Done** means finished for its scop
 | Picking up, dropping, throwing | partial | `ThrowingSystem` | Thrown weapons do SS14's damage but never stay stuck in anybody |
 | Handing items over | done | `Offer` | Shown as a card to accept or refuse |
 | Lockers and crates, hiding inside | partial | `EntityStorage` | No locks beyond ID access, no welding. Contents are laid out in rows, not a heap, so a finger can choose |
-| Pulling | partial | `PullingSystem` | No grab stages |
+| Pulling | done | `PullingSystem` | Pull, hold tight, choke. SS14 has only the pull and the shove; the two holds are ours, after SS13 |
 | Slipping | partial | `SlipperySystem` | Knocks down, no injury |
 | Vending machines | partial | `VendingMachine` inventories | Free. Wires reveal hidden stock, jam or make them spit. No refills |
 | Paper and pens | done | `Paper` | Plain text only, no formatting. Three stamps |
@@ -24,12 +24,12 @@ What exists compared with Space Station 14. **Done** means finished for its scop
 | Conversation | partial | own system | Bots understand common greetings, questions, orders, accusations, threats and trades in English by pattern, and answer from memory. Unusual wording gets a short question back They argue about 24 subjects, answer questions about themselves, and bring up what you did for or to them. Nothing is remembered between shifts. |
 | Online rooms, codes, public list | done | own system |  |
 | Dropped connection, stand-in, return | done | own system |  |
-| Solo play | partial | own system | Not saved on reload |
+| Solo play | done | own system | Put away on the device every two minutes and on leaving, offered again on the title screen. Whatever anybody was halfway through is dropped. A new version of the game cannot open an old save, and a private window may not keep one |
 | Prediction, area filtering, delta snapshots | done | own system |  |
 | Lag compensation | done | own system | Blows and shots look back to what the attacker saw, 0.4 s at most |
 | Screen layout | done | own drawing, laid out like /tg/station | No body-part targeting, no movable windows. Other clothing slots are one tap away, in the bag window |
 | Filter, limits, mute, report, vote-kick, host controls, logs | done | own system | Reports go to the server log only |
-| PDA | partial | `PDA` | Orders and shop, crew, news, map, notes, guide. No messages or programs |
+| PDA | partial | `PDA` | Orders and shop, messages, crew, news, map, notes, guide. Messages belong to the PDA and its card. No other programs |
 | Guidebook | done | own text | 37 pages, every job, and a searchable list of every mixture |
 | Settings: text size, left-handed, calm motion, vibration, battery saver | done | own system |  |
 | Installable app, offline solo | partial | own system | Built; not tried on a physical phone |
@@ -37,13 +37,13 @@ What exists compared with Space Station 14. **Done** means finished for its scop
 | Body target picker | missing |  | SS14 at this commit has none; damage is to the whole body |
 | Gas: pressure, flow, venting, heat | done | `Content.Server/Atmos` | 2,500 L tiles, 101.325 kPa, 293.15 K. Oxygen, nitrogen, carbon dioxide, plasma, tritium, water vapour, ammonia and nitrous oxide only |
 | Fire | partial | plasma and tritium reactions | Burns gas and people. Furniture, walls and items do not burn |
-| Firelocks, fire alarms, air alarms, vents, scrubbers, canisters | partial | `Atmos/Piping` | Real supply and waste networks. Firelocks across halls and on doorsteps, opened with an engineering card, a crowbar or, slowly, by hand. Freezers run only at the crystal, on their tile and the ones beside it. Space heaters and portable scrubbers work. Pumps, filters and mixers cannot be operated. Pipes cannot be built |
+| Firelocks, fire alarms, air alarms, vents, scrubbers, canisters | partial | `Atmos/Piping` | Real supply and waste networks. Firelocks across halls and on doorsteps, opened with an engineering card, a crowbar or, slowly, by hand. Freezers run only at the crystal, on their tile and the ones beside it. Space heaters and portable scrubbers work. Pipes in three separate sets are laid, cut and joined; pumps, valves, regulators, filters, mixers, ports, heaters and freezers are built, set and worked. No bends drawn by hand, no pipe on the station map |
 | Breathing, tanks, pressure, temperature | done | `RespiratorSystem`, `BarotraumaSystem`, `TemperatureSystem` | |
 | Power: engine, storage, substations, APCs, devices | partial | `Power` | Networks split and join. Antimatter engine, solar panels, portable generators and the crystal (its gas table, decay and output are ours). **Thermoelectric generator, singularity and Tesla are not built.** Solar panels and engines cannot be built by hand. Collectors need no plasma tanks |
 | Damage, critical state, death, stamina, blood | partial | `Damage`, `MobThresholds`, `Stamina`, `Bloodstream` | No rotting, no cloning. The dead can watch others or come back as new crew |
 | Medicine | partial | `Healing`, `HealthAnalyzer`, `Defibrillator`, `CryoPod` | Packs, gauze, blood, analyzer, defibrillator, drugs, cryo pods. No surgery |
-| Melee and guns | partial | `Weapons` | Rates and damage tested within 5% for 14 weapons. Explosives from the shop work. Long guns, axes, spears and hammers take both hands by themselves when the other is free, with SS14's aim and damage for one hand and two. No disarming. Revolvers load one round at a time, no speed loaders |
-| Building and repair | partial | `Recipes/Construction` | Girders, walls, reinforced walls, grilles, windows, tables, floors, lattice, cable, machines, computers and doors from boards. No pipes or furniture. Built doors are plain or glass |
+| Melee and guns | partial | `Weapons` | Rates and damage tested within 5% for 14 weapons. Explosives from the shop work. Long guns, axes, spears and hammers take both hands by themselves when the other is free, with SS14's aim and damage for one hand and two. Shoving works with SS14's odds. Revolvers load one round at a time, no speed loaders |
+| Building and repair | partial | `Recipes/Construction` | Girders, walls, reinforced walls, grilles, windows, tables, floors, lattice, cable, machines, computers and doors from boards. Pipes and what goes on them. No furniture. Built doors are plain or glass |
 | Wire hacking | partial | `Wires` | Colours laid afresh each round for doors, vending machines, computers and machines. Some SS14 wires are left out |
 | Falling into space | partial | | You drift and need a wall or a push. No jetpacks |
 | Food and drink | partial | `Nutrition`, `Kitchen` | Hunger, thirst, 146 recipes in microwaves and ovens, drinks machines, vending, drunkenness |
@@ -70,7 +70,7 @@ What exists compared with Space Station 14. **Done** means finished for its scop
 | Classic and Short Shift | done | own rule | Short halves only the large timers |
 | Crew monitors and suit sensors | partial | `SuitSensor`, `CrewMonitoring` | Four levels, random at the start, set on your own uniform; prisoners locked on. Not setting somebody else's, no map on the monitor, no battery in the handheld one, pulses do not scramble them |
 | Traitors | partial | `Traitor` rule, `Objectives` | Head count, delay, 20 telecrystals and objective weights imported. Orders to steal, kill, protect, help, escape and die. No sabotage or station-wide orders, no codeword-only contact |
-| Traitor shop | partial | `uplink_catalog` | 151 of 159 listings. Off the shelf: the singularity beacon (nothing to aim it at yet, listed twice), the implanter that takes an uplink, the lighter box, the smuggler's satchel, the combat bakery kit, the personal AI and the hijack beacon. Bots buy about fifteen of them |
+| Traitor shop | partial | `uplink_catalog` | 157 of 159 listings. Off the shelf: the singularity beacon, which is listed twice and has nothing to call until that engine is built. The pocket assistant is a scripted helper, not a player. The hijack beacon works on the cargo bay, as there is no trade station. Bots buy about fifteen of them |
 | Evidence | partial | `Forensics` | Prints, fibres, blood on clothes and floors, scanner, pad. No DNA, camera footage or door logs |
 | Security | partial | `Cuffs`, `CriminalRecords` | Cuffs, searching, records, cell timers on the doors. The armoury holds what SS14's gun safes hold: two rifles, two shotguns, two submachine guns and three carbines. No sign-out or trials |
 | Accidents | partial | `events.yml` weights, delays and minimum crew | Meteors, gas leaks, solar flares, power faults, vent clogs, clerical errors, haywire machines, hallucinations. Ion storms, kudzu and anomalies too. Vermin and vent hordes too. No immovable rod |

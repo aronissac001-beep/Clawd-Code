@@ -447,7 +447,7 @@ export class Hud {
     const bar = h('div', { class: 'chips' }, tabs.map((t) => h('button', { class: t === this.tab ? 'on' : '', onclick: () => { this.tab = t; this.drawPda(); } }, t)));
     if (this.tab === 'Job') body.append(...(this.shift.drawRole(this.job, this.send, () => this.drawPda()).filter(Boolean) as Node[]));
     if (this.tab === 'Board') body.append(...(drawBoard(this.shift.board, this.name, this.shift.now, (m) => this.send(m as never), () => this.drawPda()).filter(Boolean) as Node[]));
-    if (this.tab === 'Messages') { body.append(...(this.texts.draw(this.crew, this.shift.now, (m) => this.send(m), () => this.drawPda()).filter(Boolean) as Node[])); requestAnimationFrame(() => { const l = body.querySelector('.thread'); if (l) l.scrollTop = l.scrollHeight; }); this.told(); }
+    if (this.tab === 'Messages') { body.append(...(this.texts.draw(this.crew, this.shift.now, (m) => this.send(m), () => this.drawPda()).filter(Boolean) as Node[])); requestAnimationFrame(() => { const l = body.querySelector('.thread'); if (l) { l.scrollTop = l.scrollHeight; const b = l.closest('.body'); if (b) b.scrollTop = b.scrollHeight; } }); this.told(); }
     if (this.tab === 'News') body.append(...(this.shift.drawNews() as Node[]));
     if (this.tab === 'Map') body.append(this.map());
     if (this.tab === 'Notes') body.append(h('textarea', { value: store(`notes.${this.code}`, ''), placeholder: 'Notes for yourself. Kept on this device.', 'aria-label': 'Notes', oninput: (e: Event) => keep(`notes.${this.code}`, (e.target as HTMLTextAreaElement).value) }));

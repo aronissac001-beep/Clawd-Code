@@ -66,7 +66,8 @@
    "Hold a finger on somebody and choose Talk for things to ask them.",
    "The gold buttons in the Talk panel answer what you just heard: agree with a complaint, own up, or join a strike.",
    "Your headset adds a radio channel for everyone and usually one for your department. The radio needs the telecoms servers to be running, so be nice to them.",
-   "People see the name on your face. If your face is covered they see the name on your ID. The radio only ever knows the ID."
+   "People see the name on your face. If your face is covered they see the name on your ID. The radio only ever knows the ID.",
+   "The PDA has a Messages tab. Pick a name and write. A message belongs to the PDA, not to the person: whoever carries it can read it all, and write as its owner."
   ]
  },
  {
@@ -196,6 +197,27 @@
   ]
  },
  {
+  "id": "pipes",
+  "title": "Pipes and pumps",
+  "about": [
+   "GasPipe",
+   "GasPump",
+   "GasFilter",
+   "GasMixer",
+   "GasValve",
+   "GasPort",
+   "GasPressurePump",
+   "GasVolumePump"
+  ],
+  "text": [
+   "Pipes run in three sets that never mix: supply, waste, and a plain set for whatever you like. Open Build with steel in hand and look under pipes. Pick a set, tap the floor along the way, and tap when done.",
+   "Things that go on pipes have a mouth at each side: pumps, valves, filters, mixers, heaters and freezers. Turn one before you put it down, so that its arrow points the way the gas should go. Tap it to set it.",
+   "Stand a canister on a port and wrench it to join the two.",
+   "A pump moves gas from one side to the other until the far side reaches what you set. A filter takes one gas out. A mixer makes a blend from two sides.",
+   "Cutting a pipe lets what was in it out into the room. Know what that is first."
+  ]
+ },
+ {
   "id": "fight",
   "title": "Fighting",
   "about": [
@@ -214,7 +236,8 @@
    "With a gun, push the pad a little to aim along the dotted line, and all the way to fire. Shots spread more the longer you hold it.",
    "The pale ring round you shows when your next blow is ready. A tap that comes early still counts.",
    "Tap the blades again before you hand anyone a coffee.",
-   "Being exhausted knocks you down. Stun batons and disablers do that without injuring anyone, which saves paperwork."
+   "Being exhausted knocks you down. Stun batons and disablers do that without injuring anyone, which saves paperwork.",
+   "With an empty hand, you can shove somebody. One time in four what they hold flies out of their hand, and if they hold nothing it wears them out. Pull somebody and pick Hold tight, and they cannot walk off until they struggle free."
   ]
  },
  {
@@ -454,7 +477,8 @@
    "A rat king moves into maintenance, eats, and raises rats with what it has eaten. Keep food out of its reach.",
    "A space dragon opens rifts that let carp through. A rift takes five minutes to complete and can be broken with anything heavy until then. After that nothing breaks it. Breaking one weakens the dragon.",
    "A dragon swallows people who are down, and that heals it. Whoever it swallowed comes out again if it is killed. Do not take it on without real guns, and do not go alone.",
-   "If you are dead you may be offered a creature to play. Tap Come back as. The buttons above your thumb are the things only that creature can do; tap something to bite it."
+   "If you are dead you may be offered a creature to play. Tap Come back as. The buttons above your thumb are the things only that creature can do; tap something to bite it.",
+   "When the hazard desk says the vents near somewhere are full, get out of there and behind a door that needs a card. They come in packs of four to eight, and nobody beats a pack alone. Leave the halls to whoever has a rifle."
   ]
  },
  {
@@ -500,7 +524,8 @@
   "about": [],
   "text": [
    "Your character stays on the station. After ten seconds a careful stand-in keeps them out of doorways and says little.",
-   "Open the game again and you are back in your own body at once, with a short note on what you missed."
+   "Open the game again and you are back in your own body at once, with a short note on what you missed.",
+   "A shift you play on your own is put away on your device every couple of minutes and whenever you leave the page. The title screen then offers to go on with it. Whatever anybody was halfway through has to be started again."
   ]
  },
  {

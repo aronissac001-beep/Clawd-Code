@@ -187,3 +187,14 @@
 - **Engine crates stay off the cargo list** until the singularity and Tesla engines are built.
 - **Creature pictures** are now taken from the creature list itself when the atlas is built, and a test looks each one up.
 - **No gas leak starts once the shuttle can no longer be recalled.** SS14 has no such rule. In one test shift plasma leaked at the dock ten seconds before the shuttle arrived, was sealed in with everybody and burnt fourteen of them.
+
+## 0.13.0
+- **Hold and choke are our own design**, after how SS13 plays: SS14 at this commit has only the pull and the shove. The shove uses SS14's odds (three in four fail to disarm).
+- **Messages belong to the PDA and the card in it**, not to the person. Whoever carries it reads everything on it and writes as its owner. They need telecoms, and a solar flare stops them.
+- **The hidden shop opens only through a PDA or an implant**, now that a PDA can be taken away.
+- **The hijack beacon works on the cargo bay.** SS14 aims it at the trade station, which this game does not have.
+- **The pocket assistant is a scripted helper**, not a role for a ghost.
+- **Pipes are three layers that never mix** (supply, waste, plain) with devices between them, as in SS14. Pumps run at SS14's speed-up of eight. A freezer cools the room it stands in unless it is on a plain pipe.
+- **A saved solo shift stays on the player's own device.** It holds everything the host knows, hidden roles included, so it is never sent anywhere. It opens only in the build that wrote it. Whatever anybody was halfway through is dropped, because unfinished actions cannot be written down.
+- **The shuttle carries air tanks**, and people cut off by a breach put on what they have and go through it once the shuttle is on its way.
+- **Outbreaks from the vents are answered**: security fetches rifles before going after a pack and goes together, the Captain does it if nobody else is left, everybody else shuts themselves in, and medics wait until the room is clear. Somebody caught by a creature faster than they are turns round and fights. None of the creatures' numbers were changed.
