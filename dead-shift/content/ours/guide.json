@@ -243,6 +243,8 @@
    "You have 20 telecrystals to spend in the same place. Things arrive in your hand or your bag. Being caught with them is hard to explain.",
    "Orders to steal count only if you still have the thing when the shift ends. Orders to escape need you alive, aboard and out of handcuffs.",
    "Wear gloves. Wash off blood. Be somewhere else when they ask.",
+   "Nothing in the shop is quite what it says. Clothes that look like other clothes, a box that nobody sees while you keep still, a sign that goes off, a toolbox that shoots: hold the thing and tap it to see what it does.",
+   "A bomb with a clock can be stopped. Open its panel with a screwdriver, then take wirecutters to the right wire. Three of the ten set it off.",
    "You can ask for the part, or refuse it, when you pick your job."
   ]
  },
@@ -565,7 +567,9 @@
    "Anyone can ask for things at an order console, paid for by their department. Cargo approves it, calls the shuttle, and the crates come with it 45 seconds later.",
    "Whatever is in the shuttle when it leaves is sold. Nobody rides along.",
    "Bounties pay well. Print a label at the bounty computer, stick it on a crate, put in everything it asks for, and send it on the shuttle.",
-   "Letters open only for the person on the envelope. Delivering them earns cargo money."
+   "Letters open only for the person on the envelope. Delivering them earns cargo money.",
+   "Live animals come in crates and walk out when one is opened. A restock box fills an empty vending machine: hold it and tap the machine.",
+   "A fulton sends a crate to its beacon: put the beacon down in cargo, then tap a crate with a fulton in your hand."
   ]
  },
  {
@@ -580,7 +584,8 @@
   "text": [
    "The magnet offers a choice of rocks and wrecks. Pick one and it is held against the airlock for a few minutes. Then it lets go, with everything and everyone still on it.",
    "There is no air outside. Suit, mask, tank, and a look at the clock.",
-   "Dig with a pickaxe or drill. Put the ore in a processor to get sheets, which every other department wants."
+   "Dig with a pickaxe or drill. Put the ore in a processor to get sheets, which every other department wants.",
+   "A crusher works in two steps: a shot from a distance marks something, and a blow up close then hurts it far more. A jetpack on your back carries you where there is no floor, while its gas lasts."
   ]
  },
  {
@@ -654,7 +659,7 @@
   ],
   "text": [
    "The AI sees through cameras and works doors, lights and machines that are on camera. It cannot touch anything. Ask it by name to open a door and it may, if its laws allow.",
-   "A cyborg picks one kind of work and gets the tools for it. It needs no air and does not bleed, but its battery runs down: stand by a recharging station. A welder closes its dents and cable mends its burns.",
+   "A cyborg picks one kind of work and gets the tools for it. It needs no air and does not bleed, but its battery runs down: stand by a recharging station. A welder closes its dents and cable mends its burns. A module made in robotics, tapped on a cyborg, gives it more tools.",
    "Both must follow their laws. A law board used at the upload console changes them for every machine at once. An ion storm scrambles them, and an emag rewrites one cyborg.",
    "Robotics builds new ones: all the limbs, cable, two flashes, a screwdriver, then a brain."
   ]

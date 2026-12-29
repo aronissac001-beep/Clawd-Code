@@ -179,7 +179,7 @@ export class Voice {
     return '';
   }
   free(text: string) { if (this.lately.includes(this.key(text))) return ''; this.heard(text); return text; }
-  private fill(s: string, v: Record<string, string>) { return s.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? '').replace(/\b[Tt]he The /g, 'The ').replace(/ +([,.?!])/g, '$1').replace(/^[ ,.]+|[ ,]+$/g, '').replace(/ {2,}/g, ' '); }
+  private fill(s: string, v: Record<string, string>) { return s.replace(/\b([Aa]) \{(\w+)\}/g, (_, a, k) => `${a}${/^[aeiou]/i.test(v[k] ?? '') && !/^(uni|use|eu|one)/i.test(v[k]) ? 'n' : ''} {${k}}`).replace(/\{(\w+)\}/g, (_, k) => v[k] ?? '').replace(/\b[Tt]he The /g, 'The ').replace(/ +([,.?!])/g, '$1').replace(/^[ ,.]+|[ ,]+$/g, '').replace(/ {2,}/g, ' '); }
   /** Their way of putting it. `stress` 0 to 1 adds mistakes and takes away padding. Names and places are kept whole. */
   style(text: string, stress: number, keep: string[] = []): string {
     const r = this.r, s = this.s; if (!text || text.startsWith('*')) return text; let t = text;

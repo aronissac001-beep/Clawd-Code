@@ -1,4 +1,6 @@
 import { expect, test } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { KINDS } from '../client/beasts.ts';
 import { act as perform, clearLine } from '../sim/actions.ts';
 import { hostOf } from '../sim/allies.ts';
 import { spawnBeast } from '../sim/beasts.ts';
@@ -95,3 +97,7 @@ test('a jetpack carries somebody through open space until it is empty', () => {
   const { r, a, w } = two(), b = a.me.body!, old = w.get(b.slots.back); if (old) w.remove(old); w.put(w.create('JetpackBlackFilled', 0, 0), a.me, 'back'); const e = w.map; void e; let k = -1; for (let i = 0; i < w.w * w.h && k < 0; i++) { const x = i % w.w, y = Math.floor(i / w.w); if (x > 3 && y > 3 && w.adrift(x + 0.5, y + 0.5) && !w.wallAt(x, y)) k = i; } w.moveTo(a.me, (k % w.w) + 0.5, Math.floor(k / w.w) + 0.5); run(r, 25); expect(b.jet).toBeTruthy(); const air = w.get(b.slots.back)!.air!; air.m.fill(0); run(r, 25); expect(b.jet).toBe(0);
 });
 test('a grenade penguin finds somebody', () => { const { r, a, b, w } = two(), s = clearing(r); void s; const p = spawnBeast(w, 'penguinGrenade', b.me.x + 2, b.me.y, { boss: a.id }); p.body!.wits!.pal = true; p.body!.wits!.order = 'loose'; w.moveTo(a.me, a.me.x - 3, a.me.y); run(r, 100); expect(w.get(p.id)).toBeUndefined(); expect(Object.keys(b.me.body!.life.dmg).length).toBeGreaterThan(0); });
+test('every creature and every bought thing has a picture', () => {
+  const atlas = JSON.parse(readFileSync(new URL('../content/atlas/atlas.json', import.meta.url), 'utf8')).states, look = (k: string) => k in atlas;
+  for (const [k, v] of Object.entries(KINDS)) for (const [key] of [...v.pics, ...v.deadPics, ...(v.moving ? [[v.moving, 0] as [string, number]] : [])]) expect(look(key), `${k} ${key}`).toBe(true);
+});

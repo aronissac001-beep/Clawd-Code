@@ -6,7 +6,7 @@ import { buzz, h } from './dom.ts';
 const GLYPH: Record<string, string> = { k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟', o: '●', x: '●' }, PIP = ['', '⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
 const SAID: Record<string, string> = { K: 'white king', Q: 'white queen', R: 'white rook', B: 'white bishop', N: 'white knight', P: 'white pawn', k: 'black king', q: 'black queen', r: 'black rook', b: 'black bishop', n: 'black knight', p: 'black pawn', o: 'white man', O: 'white king', x: 'black man', X: 'black king' };
 const mem = { id: 0, pick: -1, n: 1, f: 6, bid: '' };
-const card = (c: string) => h('i', { class: `card${!c ? ' back' : /[♥♦]/.test(c) ? ' red' : ''}` }, c ? [h('b', {}, c.slice(0, -1)), h('span', {}, c.slice(-1) + '\uFE0E')] : null), die = (n: number) => h('i', { class: 'die', 'aria-label': String(n) }, PIP[n] + '\uFE0E');
+const card = (c: string) => h('i', { class: `play${!c ? ' back' : /[♥♦]/.test(c) ? ' red' : ''}` }, c ? [h('b', {}, c.slice(0, -1)), h('span', {}, c.slice(-1) + '\uFE0E')] : null), die = (n: number) => h('i', { class: 'die', 'aria-label': String(n) }, PIP[n] + '\uFE0E');
 
 export function gamePanel(u: any, frame: (t: string, ...b: any[]) => void, send: (m: object) => void, again: () => void): boolean {
   if (u.kind !== 'game') return false; if (mem.id !== u.id) Object.assign(mem, { id: u.id, pick: -1, n: 1, f: 6, bid: '' }); const run = (what: string, v = 0, s = '') => () => { buzz(10); send({ t: 'set', id: u.id, do: what, v, s }); }, mine = u.on && u.turn === u.you && u.you >= 0, title = u.title.charAt(0).toUpperCase() + u.title.slice(1);

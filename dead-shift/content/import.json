@@ -1081,6 +1081,20 @@
      0
     ]
    ]
+  },
+  "penguinGrenade": {
+   "pics": [
+    [
+     "Mobs/Animals/grenadepenguin.rsi#penguin",
+     0
+    ]
+   ],
+   "deadPics": [
+    [
+     "Mobs/Animals/grenadepenguin.rsi#dead",
+     0
+    ]
+   ]
   }
  }
 }

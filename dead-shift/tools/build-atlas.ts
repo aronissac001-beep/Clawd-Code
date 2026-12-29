@@ -103,6 +103,8 @@ for (const p of Object.values(PROTOS)) {
 }
 for (const p of Object.values(KITCHEN.plants)) for (const st of ['dead', 'harvest', ...Array.from({ length: p.stages }, (_, i) => `stage-${i + 1}`)]) addState(p.rsi, st, false, 1);
 for (const [rsi, list] of Object.entries(cfg.sets as Record<string, string[]>)) for (const st of list) addState(rsi, st);
+// Every creature the simulation can put on screen, alive, moving and dead.
+for (const v of Object.values({ ...JSON.parse(readFileSync(join(root, 'content/generated/beasts.json'), 'utf8')), ...JSON.parse(readFileSync(join(root, 'content/ours/beasts.json'), 'utf8')).own } as Record<string, { pics?: [string, number][]; deadPics?: [string, number][]; moving?: string }>)) for (const key of [...(v.pics ?? []).map((q) => q[0]), ...(v.deadPics ?? []).map((q) => q[0]), v.moving]) if (key && !key.startsWith('own#')) { const [rsi, st] = key.split('#'); addState(rsi, st); }
 for (const [rsi, base] of Object.values(cfg.smooth as Record<string, [string, string]>)) {
   const m = meta(rsi);
   for (const s of m?.states ?? []) if (new RegExp(`^${base}\\d+$`).test(s.name)) addState(rsi, s.name);

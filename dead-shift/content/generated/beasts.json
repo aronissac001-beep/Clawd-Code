@@ -1878,7 +1878,7 @@
     0
    ]
   ],
-  "moving": "undefined#crab-moving",
+  "moving": "Mobs/Animals/crab.rsi#crab-moving",
   "deadPics": [
    [
     "Mobs/Animals/crab.rsi#dead",

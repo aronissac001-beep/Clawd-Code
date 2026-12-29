@@ -12,11 +12,13 @@ Hosting must stay free: keep the server inside a tenth of a processor and 512 MB
 5. The heretic has never been seen to finish, and the thief seldom does.
 
 ## Left out so far
-- Exosuits, thermoelectric generator, singularity and Tesla engines. Cyborg modules, cell swapping and brains from people.
-- 89 of 159 traitor listings (`content/generated/uplink.json`, `missing`). Bots buy only about a dozen.
+- Exosuits, thermoelectric generator, singularity and Tesla engines. Cyborg cell swapping and brains from people.
+- 8 of 159 traitor listings (`unsold` in `content/ours/contraband.json`, `missing` in `content/generated/uplink.json`). Bots buy only about fifteen.
+- Bot operatives never call reinforcements, and no bot buys chameleon clothes, projectors, turrets, fultons, crushers or livestock.
+- A solo shift is lost when the page reloads.
 - Crew monitors have no map, and nobody can change another person's suit sensors.
 - Bots do not repair hacked doors, close wire panels, brew the zombie cure or use the morgue. They print things they lack, carry out other departments' requests and rebuild wrecked machines, but never build a new room or machine nobody asked for.
-- 83 lathe recipes and 8 technologies lead to things this game has no use for (`unused` in `content/ours/gadgets.json`): exosuits, cyborg modules, signallers, body bags, stretchers. They are taken off every shelf. To add one, build it and take its name off that list.
+- Some lathe recipes and technologies lead to things this game has no use for (`unused` in `content/ours/gadgets.json`): exosuits, signallers, body bags, stretchers. They are taken off every shelf. To add one, build it and take its name off that list.
 - No gravity only slows people down.
 - Backgammon and parchís boards are ornaments.
 - The rest is in `PARITY.md`, row by row.

@@ -254,6 +254,26 @@
   ]
  },
  {
+  "licence": "CC-BY-SA-3.0",
+  "by": "Taken from https://github.com/tgstation/tgstation/commit/53d1f1477d22a11a99c6c6924977cd431075761b",
+  "files": [
+   "Mobs/Animals/Insects/cockroach.rsi",
+   "Mobs/Animals/Spiders/tarantulaspider.rsi",
+   "Mobs/Animals/Spiders/hunterspider.rsi",
+   "Mobs/Animals/Spiders/guardspider.rsi",
+   "Mobs/Animals/parrot/parrot.rsi",
+   "Mobs/Animals/Farm/cow.rsi",
+   "Mobs/Animals/Farm/goat.rsi",
+   "Mobs/Animals/goose.rsi",
+   "Mobs/Animals/crab.rsi",
+   "Mobs/Animals/gorilla.rsi",
+   "Mobs/Animals/penguin.rsi",
+   "Mobs/Animals/snake.rsi",
+   "Mobs/Animals/Insects/butterfly.rsi",
+   "Mobs/Animals/Insects/bee.rsi"
+  ]
+ },
+ {
   "licence": "CC0-1.0",
   "by": "By AftrLite (GitHub).",
   "files": [
@@ -841,17 +861,6 @@
    "Objects/Fun/Darts/dart_purple.rsi",
    "Objects/Fun/Darts/dart_yellow.rsi",
    "Objects/Fun/Darts/target.rsi"
-  ]
- },
- {
-  "licence": "CC-BY-SA-3.0",
-  "by": "Taken from https://github.com/tgstation/tgstation/commit/53d1f1477d22a11a99c6c6924977cd431075761b",
-  "files": [
-   "Mobs/Animals/Insects/cockroach.rsi",
-   "Mobs/Animals/Spiders/tarantulaspider.rsi",
-   "Mobs/Animals/Spiders/hunterspider.rsi",
-   "Mobs/Animals/Spiders/guardspider.rsi",
-   "Mobs/Animals/parrot/parrot.rsi"
   ]
  },
  {
@@ -8219,6 +8228,83 @@
   "by": "Xenoborg sprites, created and modified by Samuka-C (github), xenoborg_heavy_rad by august-sun (Github)",
   "files": [
    "Mobs/Silicon/Chassis/xenoborg_heavy.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
+  "by": "Taken from https://github.com/tgstation/tgstation/commit/e15c63d100db65eaaa5231133b8a2662ff439131#diff-8dd94e19fdb2ff341b57e31bce101298",
+  "files": [
+   "Mobs/Animals/Farm/chicken.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
+  "by": "Taken from https://github.com/ParadiseSS13/Paradise/commit/4d15f109da833a44d05c402da63178d36fc199e6",
+  "files": [
+   "Mobs/Animals/Farm/pig.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
+  "by": "Taken from https://github.com/tgstation/tgstation/pull/69318.",
+  "files": [
+   "Mobs/Animals/Farm/sheep.rsi"
+  ]
+ },
+ {
+  "licence": "CC0-1.0",
+  "by": "Created By https://github.com/Mith-randalf",
+  "files": [
+   "Mobs/Animals/Farm/duck.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
+  "by": "Taken from https://github.com/tgstation/tgstation/commit/53d1f1477d22a11a99c6c6924977cd431075761b , edited by Alekshhh",
+  "files": [
+   "Mobs/Animals/Ancestors/monkey.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
+  "by": "Drawn by Ubaser, modified by Bhijn and Myr",
+  "files": [
+   "Mobs/Animals/Ancestors/kobold.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
+  "by": "https://github.com/Skyrat-SS13/Skyrat-tg/tree/40e3cdbb15b8bc0d5ef2fb46133adf805bda5297, while Argali, Ayrshire, Myrsore, Bighorn and Demonic are drawn by Ubaser, and Kobold Ears are drawn by Pigeonpeas. Back fin by alzore_ (Discord), Aquatic tail modified from smooth tail by alzore_ (discord). Body_underbelly made by Nairod(github) for SS14. Large drawn by Ubaser. Wagging tail by SonicDC. Splotch modified from Sharp by KittenColony(github). Frills neckfull come from: https://github.com/Bubberstation/Bubberstation/commit/8bc6b83404803466a560b694bf22ef3c0ac266a2, large wag by TiniestShark (github), Lizard Visage (Round & sharp) by Keer-Sar.",
+  "files": [
+   "Mobs/Customization/reptilian_parts.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
+  "by": "Created by brainfood# 7460, hamster-0 resprite by RamZ (discord), inhands resprited by Vermidia.",
+  "files": [
+   "Mobs/Animals/Rodents/hamster.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
+  "by": "Made by Mithrandalf",
+  "files": [
+   "Mobs/Animals/lizard.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
+  "by": "Taken from someone on Discord",
+  "files": [
+   "Mobs/Pets/caracal.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
+  "by": "taken from /tg/station at commit https://github.com/tgstation/tgstation/commit/02756c2bc2cf3000080d030955e994242bab39b5, holoclown made by brainfood1183 (github)",
+  "files": [
+   "Mobs/Aliens/Guardians/guardians.rsi"
   ]
  },
  {

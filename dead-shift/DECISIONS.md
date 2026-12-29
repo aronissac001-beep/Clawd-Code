@@ -180,3 +180,9 @@
 | The "stuck" report | It called anybody who stood still for two minutes stuck, card players included. People at a get-together now have ten minutes |
 - **Objectives are a tip between ordinary jobs.** They never lift a job above a score of 62, and parties, favours and crafting stop while beasts are loose. Before that, traitors fell to 24% and security died asking questions.
 - **Keepsakes are things every station stocks** (a heart mug, a sombrero, a flippo lighter, a propeller hat). The first list held a guitar and soap that three people could want and nobody could get.
+- **0.12.0, contraband.** Every number is SS14's (`content/ours/contraband.json` holds only what its prototypes do not say). A listing that would do nothing is not sold: `sold()` in `sim/contraband.ts` decides, and a test buys each of the others.
+- **Disguises are decided on the server.** `seem()` gives the prototype a phone is told about, so the word "chameleon", "decoy" or "implant" never leaves the wearer's own phone. Somebody in a still box is not sent at all.
+- **A guardian lives inside its owner** as a creature with its own body; 65% of what hurts it hurts them, and it goes home beyond six tiles. If nobody dead wants it, the game plays it.
+- **Reinforcements share the caller's orders** and count as help, not as another traitor in the statistics.
+- **Engine crates stay off the cargo list** until the singularity and Tesla engines are built.
+- **Creature pictures** are now taken from the creature list itself when the atlas is built, and a test looks each one up.
