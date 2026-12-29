@@ -89,6 +89,7 @@
   "Lattice"
  ],
  "entities": {
+  "yard": ["SingularityGenerator", "TeslaGenerator", "ContainmentFieldGenerator", "ContainmentField", "TeslaCoil", "TeslaGroundingRod", "Singularity", "TeslaEnergyBall", "TeslaMiniEnergyBall", "ParticleAcceleratorControlBox", "ParticleAcceleratorEndCap", "ParticleAcceleratorFuelChamber", "ParticleAcceleratorPowerBox", "ParticleAcceleratorEmitterPort", "ParticleAcceleratorEmitterFore", "ParticleAcceleratorEmitterStarboard", "CrateEngineeringParticleAccelerator", "ParticleAcceleratorComputerCircuitboard", "MachineParticleAcceleratorEndCapCircuitboard", "MachineParticleAcceleratorFuelChamberCircuitboard", "MachineParticleAcceleratorPowerBoxCircuitboard", "MachineParticleAcceleratorEmitterPortCircuitboard", "MachineParticleAcceleratorEmitterForeCircuitboard", "MachineParticleAcceleratorEmitterStarboardCircuitboard"],
   "structure": [
    "WallSolid",
    "WallReinforced",

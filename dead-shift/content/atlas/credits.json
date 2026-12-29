@@ -440,6 +440,20 @@
  },
  {
   "licence": "CC-BY-SA-3.0",
+  "by": "Taken from vgstation at commit https://github.com/vgstation-coders/vgstation13/commit/a0fc71b279ceb41c8c5387b08e60d2cc4f15bef8",
+  "files": [
+   "Structures/Power/Generation/PA/particle.rsi",
+   "Structures/Power/Generation/PA/control_box.rsi",
+   "Structures/Power/Generation/PA/emitter_fore.rsi",
+   "Structures/Power/Generation/PA/emitter_port.rsi",
+   "Structures/Power/Generation/PA/emitter_starboard.rsi",
+   "Structures/Power/Generation/PA/end_cap.rsi",
+   "Structures/Power/Generation/PA/fuel_chamber.rsi",
+   "Structures/Power/Generation/PA/power_box.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
   "by": "Created by EmoGarbage404",
   "files": [
    "Objects/Fun/Instruments/bagpipes.rsi",
@@ -1176,6 +1190,15 @@
  },
  {
   "licence": "CC-BY-SA-3.0",
+  "by": "Taken from tgstation at https://github.com/tgstation/tgstation/commit/da354ba4e28fcaf73002d25cab0da4815808be60",
+  "files": [
+   "Structures/Power/Generation/Singularity/containment_field.rsi",
+   "Structures/Power/Generation/Singularity/containment.rsi",
+   "Structures/Power/Generation/Singularity/emitter.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
   "by": "By MattFright, modified extensively AftrLite (GitHub)",
   "files": [
    "Structures/Wallmounts/extinguisher-cabinet.rsi",
@@ -1744,6 +1767,14 @@
  },
  {
   "licence": "CC-BY-SA-3.0",
+  "by": "Taken from https://github.com/tgstation/tgstation at at https://github.com/tgstation/tgstation/commit/40d89d11ea4a5cb81d61dc1018b46f4e7d32c62a",
+  "files": [
+   "Objects/Specific/Mech/Mechs/honker.rsi",
+   "Objects/Specific/Mech/Mechs/vim.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
   "by": "Taken from https://github.com/tgstation/tgstation at commit 6665eec76c98a4f3f89bebcd10b34b47dcc0b8ae. Inhands sprited by Flareguy for Space Station 14.",
   "files": [
    "Objects/Misc/modular_receiver.rsi",
@@ -2137,13 +2168,6 @@
   "by": "Created by EmoGarbage, Inhands by TiniestShark based off of /tg station's health analyzer at https://github.com/tgstation/tgstation/commit/c7e5ca401c91cb1351c2f68cda3fe35634c4dba2",
   "files": [
    "Objects/Specific/Research/anomalyscanner.rsi"
-  ]
- },
- {
-  "licence": "CC-BY-SA-3.0",
-  "by": "Taken from vgstation at commit https://github.com/vgstation-coders/vgstation13/commit/a0fc71b279ceb41c8c5387b08e60d2cc4f15bef8",
-  "files": [
-   "Structures/Power/Generation/PA/particle.rsi"
   ]
  },
  {
@@ -5228,13 +5252,6 @@
  },
  {
   "licence": "CC-BY-SA-3.0",
-  "by": "Taken from tgstation at https://github.com/tgstation/tgstation/commit/da354ba4e28fcaf73002d25cab0da4815808be60",
-  "files": [
-   "Structures/Power/Generation/Singularity/emitter.rsi"
-  ]
- },
- {
-  "licence": "CC-BY-SA-3.0",
   "by": "Derived from /tg/station 13 at https://github.com/tgstation/tgstation/blob/8231234a64b80635369e8da43011ad20bde631ce/icons/obj/grenade.dmi, created by K-Dynamic (github)",
   "files": [
    "Objects/Weapons/Grenades/empgrenade.rsi"
@@ -6278,9 +6295,23 @@
  },
  {
   "licence": "CC-BY-SA-3.0",
-  "by": "Taken from https://github.com/tgstation/tgstation at at https://github.com/tgstation/tgstation/commit/40d89d11ea4a5cb81d61dc1018b46f4e7d32c62a",
+  "by": "Taken from https://github.com/tgstation/tgstation at at https://github.com/tgstation/tgstation/commit/40d89d11ea4a5cb81d61dc1018b46f4e7d32c62a, Clamp/Honker Inhands by TiniestShark (Github)",
   "files": [
-   "Objects/Specific/Mech/Mechs/vim.rsi"
+   "Objects/Specific/Mech/mecha_equipment.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
+  "by": "Taken from https://github.com/tgstation/tgstation at at https://github.com/tgstation/tgstation/commit/40d89d11ea4a5cb81d61dc1018b46f4e7d32c62a, hamtr made by brainfood1183 (github)",
+  "files": [
+   "Objects/Specific/Mech/Mechs/hamtr.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
+  "by": "Taken from https://github.com/tgstation/tgstation at at https://github.com/tgstation/tgstation/commit/40d89d11ea4a5cb81d61dc1018b46f4e7d32c62a, edits by TiniestShark (Github)",
+  "files": [
+   "Objects/Specific/Mech/Mechs/ripley.rsi"
   ]
  },
  {
@@ -7069,9 +7100,23 @@
  },
  {
   "licence": "CC-BY-SA-3.0",
+  "by": "Taken from https://github.com/vgstation-coders/vgstation13/blob/8eef5a676f66551bd0fb40d506486a6b3b2b0f1a/icons/obj/singularity.dmi",
+  "files": [
+   "Structures/Power/Generation/Singularity/singularity_1.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
   "by": "tgstation at https://github.com/tgstation/tgstation/blob/c46d689e2b300bdc8c5b153855b1a5bbb2c5b168/icons/obj/singularity.dmi, inhands by mubururu_ (github)",
   "files": [
    "Objects/Devices/singularity_beacon.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
+  "by": "Taken from https://github.com/vgstation-coders/vgstation13/blob/68357f0b64a296d122ff1bdb2f13e9b0cb04a003/icons/obj/singularity.dmi",
+  "files": [
+   "Structures/Power/Generation/Singularity/generator.rsi"
   ]
  },
  {
@@ -7324,6 +7369,27 @@
   "by": "Taken from https://github.com/Citadel-Station-13/Citadel-Station-13/commit/84223c65f5caf667a84f3c0f49bc2a41cdc6c4e3",
   "files": [
    "Objects/Weapons/Melee/teleriot_shield.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
+  "by": "taken from tgstation https://github.com/tgstation/tgstation/blob/master/icons/obj/machines/engine/tesla_coil.dmi",
+  "files": [
+   "Structures/Power/Generation/Tesla/coil.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
+  "by": "taken from tgstation https://github.com/tgstation/tgstation/blob/master/icons/obj/machines/engine/energy_ball.dmi",
+  "files": [
+   "Structures/Power/Generation/Tesla/energy_ball.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
+  "by": "Taken from tgstation https://github.com/tgstation/tgstation/blob/master/icons/obj/machines/engine/tesla_generator.dmi",
+  "files": [
+   "Structures/Power/Generation/Tesla/generator.rsi"
   ]
  },
  {

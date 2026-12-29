@@ -2796,6 +2796,33 @@
    },
    "n": "vim harness"
   },
+  "MechEquipmentGrabber": {
+   "p": "MechEquipmentGrabber",
+   "s": 10,
+   "m": {
+    "Steel": 500,
+    "Plastic": 200
+   },
+   "n": "hydraulic clamp"
+  },
+  "MechEquipmentHorn": {
+   "p": "MechEquipmentHorn",
+   "s": 10,
+   "m": {
+    "Steel": 500,
+    "Gold": 200
+   },
+   "n": "mech horn"
+  },
+  "MechEquipmentGrabberSmall": {
+   "p": "MechEquipmentGrabberSmall",
+   "s": 10,
+   "m": {
+    "Steel": 400,
+    "Plastic": 100
+   },
+   "n": "small hydraulic clamp"
+  },
   "ClothingEyesHudSecurity": {
    "p": "ClothingEyesHudSecurity",
    "s": 2,
@@ -4292,7 +4319,11 @@
    "HamtrRLeg",
    "VimHarness"
   ],
-  "MechEquipment": [],
+  "MechEquipment": [
+   "MechEquipmentGrabber",
+   "MechEquipmentHorn",
+   "MechEquipmentGrabberSmall"
+  ],
   "SecurityEquipmentStatic": [
    "ClothingEyesHudSecurity",
    "ForensicPad",
@@ -4728,6 +4759,7 @@
     "HamtrRLeg",
     "HamtrCentralElectronics",
     "HamtrPeripheralsElectronics",
+    "MechEquipmentGrabberSmall",
     "VimHarness"
    ],
    "needs": []
@@ -4831,7 +4863,8 @@
     "HonkerRLeg",
     "HonkerCentralElectronics",
     "HonkerPeripheralsElectronics",
-    "HonkerTargetingElectronics"
+    "HonkerTargetingElectronics",
+    "MechEquipmentHorn"
    ],
    "needs": []
   },
@@ -5157,7 +5190,8 @@
     "RipleyLLeg",
     "RipleyRLeg",
     "RipleyCentralElectronics",
-    "RipleyPeripheralsElectronics"
+    "RipleyPeripheralsElectronics",
+    "MechEquipmentGrabber"
    ],
    "needs": []
   },
@@ -5549,9 +5583,6 @@
   "RadarConsoleCircuitboard",
   "ThrusterMachineCircuitboard",
   "GyroscopeMachineCircuitboard",
-  "MechEquipmentGrabber",
-  "MechEquipmentHorn",
-  "MechEquipmentGrabberSmall",
   "ShuttleGunDusterCircuitboard",
   "ShuttleGunFriendshipCircuitboard",
   "ShuttleGunPerforatorCircuitboard",

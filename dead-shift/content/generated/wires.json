@@ -1,4 +1,11 @@
 {
+ "ParticleAccelerator": [
+  "dummy",
+  "dummy",
+  "dummy",
+  "dummy",
+  "dummy"
+ ],
  "Airlock": [
   "power",
   "power:15",

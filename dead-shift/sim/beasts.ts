@@ -2,6 +2,7 @@
 // They have ordinary bodies, so they are hurt, burn, choke and bleed out of the same code as
 // people, and one of the dead can step into them. They are kept in a list of their own, which
 // is why no rule about the crew ever counts one. Numbers are SS14's (content/generated/beasts.json).
+import { petIn } from './exosuit.ts';
 import { hover, state, thought } from './growth.ts';
 import { rolling } from './gifts.ts';
 import { ESSENCE, drift, haunt, spirit } from './revenant.ts';
@@ -84,10 +85,10 @@ export function stung(w: World, a: Ent, t: Ent) {
 }
 /** What it does with something it touches. False if nothing. */
 export function paw(w: World, a: Ent, t: Ent): boolean {
-  const k = kindOf(a)!, b = a.body!; if (b.beast === 'revenant') return haunt(w, a, 'harvest');
+  const k = kindOf(a)!, b = a.body!; if (b.beast === 'revenant') return haunt(w, a, 'harvest'); if (b.slots._mech && !t.door && !t.body) return false;
   if (t.door) { if (t.door.state !== DOOR.closed) return false; if ((k.doors && t.powered !== false && !t.welded && t.bolt !== 'shut' && w.opens(a, t)) || t.def.door!.firelock && !k.pry) { tryDoor(w, t, a); return true; } return k.pry ? pry(w, a, t) : false; }
   if (t.body) return wild(k) || b.combat ? attack(w, a, { id: t.id, x: t.x, y: t.y, wide: false }) : false;
-  if (t.def.food && !t.holder && !t.def.food.drink) return nibble(w, a, t);
+  if (petIn(w, a, t)) return true; if (t.def.food && !t.holder && !t.def.food.drink) return nibble(w, a, t);
   return k.big && t.def.hp && !t.def.item ? attack(w, a, { id: t.id, x: t.x, y: t.y, wide: false }) : false;
 }
 function nibble(w: World, a: Ent, t: Ent): boolean {

@@ -126,7 +126,7 @@ const translators: Record<string, Translate> = {
   AgentIDCard: (_c, p) => { p.agent = true; },
   Wires: (c, p) => { if (c.layoutId) p.wires = String(c.layoutId); },
   WiresPanel: (_c, p) => { p.panel = true; },
-  MachineBoard: (c, p) => { p.board = { makes: String(c.prototype), stacks: Object.fromEntries(Object.entries(c.stackRequirements ?? {}).map(([k, v]) => [k, Number(v)])), tags: Object.fromEntries(Object.entries({ ...(c.tagRequirements ?? {}), ...(c.componentRequirements ?? {}) }).map(([k, v]) => [k, [Number((v as Raw).amount ?? 1), need((v as Raw).defaultPrototype)]])) }; },
+  MachineBoard: (c, p) => { p.board = { makes: String(c.prototype).replace(/^(ParticleAccelerator\w+)Unfinished$/, '$1'), stacks: Object.fromEntries(Object.entries(c.stackRequirements ?? {}).map(([k, v]) => [k, Number(v)])), tags: Object.fromEntries(Object.entries({ ...(c.tagRequirements ?? {}), ...(c.componentRequirements ?? {}) }).map(([k, v]) => [k, [Number((v as Raw).amount ?? 1), need((v as Raw).defaultPrototype)]])) }; },
   ComputerBoard: (c, p) => { if (c.prototype) p.board = { makes: String(c.prototype), stacks: {}, tags: {}, screen: true }; },
   NoSlip: (_c, p) => { p.noSlip = true; },
   Fiber: (c, p) => { p.fibre = rebrand([L.get(c.fiberColor), L.get(c.fiberMaterial)].filter(Boolean).join(' ')); },
@@ -401,7 +401,7 @@ while (queue.length) importEntity(queue.shift()!);
 // ---- cargo ----------------------------------------------------------------------
 // What can be ordered, what Head Office pays for, and what turns up in the post. Lines that need a system
 // this game does not have yet are left out and named in the report.
-const NOT_YET = /Lockbox|LockBox|Conveyor|Shuttle|Gyroscope|Thruster|ArtifactContainer|RandomArtifact|ParticleAccelerator/;
+const NOT_YET = /Lockbox|LockBox|Conveyor|Shuttle|Gyroscope|Thruster|ArtifactContainer|RandomArtifact/;
 const wares: Raw[] = [], notYet: string[] = [];
 for (const f of P.ids('cargoProduct')) {
   const r = P.get('cargoProduct', f)!; if (r.abstract || !r.product) continue; const c = P.get('entity', r.product); if (!c || (r.group && !/^(market|SalvageJobReward)/.test(r.group))) { notYet.push(f); continue; }
@@ -417,9 +417,19 @@ const bountyComps = new Set(bounties.flatMap((b) => b.want.flatMap((e: Raw) => e
 // Every lathe's recipes, what they are made of, and the technologies that unlock them.
 for (const id of ['Autolathe', 'Protolathe', 'CircuitImprinter', 'ExosuitFabricator', 'OreProcessor', 'SecurityTechFab', 'MedicalTechFab', 'Pickaxe', 'MiningDrill', 'OreBag', 'ResearchDisk', 'ResearchDisk5000', 'AsteroidRock', 'FloorAsteroidSand', 'SalvageMagnet']) if (P.get('entity', id)) need(id); while (queue.length) importEntity(queue.shift()!);
 const prints: Record<string, Raw> = {}, packs: Record<string, string[]> = {}, noRecipe: string[] = [];
-{ const BAN = /Mech|Exosuit|Shuttle|Xeno|Mob|Cube|Instrument|Radar|MassScanner|Jetpack|Thruster|Gyroscope/, wantPacks = new Set(Object.values(out).flatMap((p) => p.lathe ? [...p.lathe.st, ...p.lathe.dy] : []));
+{ const BAN = /^Mech(?!Equipment)|Exosuit|Shuttle|Xeno|Mob|Cube|Instrument|Radar|MassScanner|Jetpack|Thruster|Gyroscope/, wantPacks = new Set(Object.values(out).flatMap((p) => p.lathe ? [...p.lathe.st, ...p.lathe.dy] : []));
   for (const k of wantPacks) { const r = P.get('latheRecipePack', k); if (!r) { warnings.push(`missing recipe pack ${k}`); continue; } const ids: string[] = []; for (const id of r.recipes ?? []) { const q = P.get('latheRecipe', id); if (!q?.result || !P.get('entity', q.result) || BAN.test(q.result)) { noRecipe.push(id); continue; } prints[id] ??= { p: q.result, s: Number(q.completetime ?? 5), m: Object.fromEntries(Object.entries((q.materials ?? {}) as Raw).map(([m, n]) => [m, Number(n)])), ...(q.applyMaterialDiscount === false && { fixed: 1 }) }; need(q.result); ids.push(id); } packs[k] = ids; }
   while (queue.length) importEntity(queue.shift()!); for (const [k, r] of Object.entries(prints)) { r.n = out[r.p]?.name ?? k; } }
+// ---- exosuits: what goes into one, in order, and what it is like to be inside ------------------------
+const mechs: Record<string, Raw> = {};
+for (const [id, frame] of [['Ripley', 'RipleyHarness'], ['Honker', 'HonkerHarness'], ['Hamtr', 'HamtrHarness'], ['Vim', 'VimHarness']]) {
+  const g = P.get('constructionGraph', id)!, edge = (g.graph as Raw[]).find((n) => n.node === g.start)!.edges[0], h = P.get('entity', frame)!.components, made = (g.graph as Raw[]).find((n) => n.node === edge.to)!.actions[0].mechPrototype as string, m = P.get('entity', made)!.components, base = P.get('entity', made)!;
+  need(frame); need(made); const mod = Object.values((m.Vehicle.transferDamageModifier?.coefficients ?? {}) as Record<string, number>).map(Number);
+  mechs[made] = { frame, parts: (Object.values(h.PartAssembly.parts)[0] as string[]), steps: (edge.steps as Raw[]).slice(1).map((q) => ({ ...(q.tool && { tool: q.tool }), ...(q.material && { mat: q.material, n: Number(q.amount ?? 1) }), ...(q.tag && { tag: q.tag }), ...(q.component && { cell: 1 }), time: Number(q.doAfter ?? 0), ...(q.completed && { look: Number(q.completed[0].data) }) })),
+    walk: Number(m.MovementSpeedModifier.baseWalkSpeed), run: Number(m.MovementSpeedModifier.baseSprintSpeed), through: Math.max(...mod), kit: Number(m.Mech.maxEquipmentAmount ?? 3), small: !!m.Mech.equipmentWhitelist, hands: m.Vehicle.requiresHands !== false, rider: (m.Vehicle.operatorWhitelist.tags ?? ['Human'])[0], tight: !!m.ContainerAir?.airtight, draw: Number(m.PowerCellDraw.drawRate), fix: Number(m.Repairable.doAfterDelay), fuel: Number(m.Repairable.fuelCost), breaks: 275, gone: 400, melee: hurt(m.MeleeWeapon.damage), rate: Number(m.MeleeWeapon.attackRate) }; void base;
+}
+for (const id of ['MechEquipmentGrabber', 'MechEquipmentGrabberSmall', 'MechEquipmentHorn', 'VoiceTrigger']) need(id); while (queue.length) importEntity(queue.shift()!);
+const clamps = Object.fromEntries(['MechEquipmentGrabber', 'MechEquipmentGrabberSmall'].map((id) => { const c = P.get('entity', id)!.components.MechGrabber; return [id, { max: Number(c.maxContents ?? 10), sec: Number(c.grabDelay ?? 2.5), cost: Number(c.grabEnergyCost ?? 30) }]; }));
 const techs: Raw[] = P.ids('technology').map((id) => ({ ...P.get('technology', id)!, id })).filter((t: Raw) => !t.hidden).map((t: Raw) => ({ id: t.id, name: rebrand(L.get(t.name) ?? t.id), disc: t.discipline, tier: Number(t.tier ?? 1), cost: Number(t.cost ?? 10000), gives: (t.recipeUnlocks ?? []).filter((r: string) => prints[r]), needs: t.technologyPrerequisites ?? [] })).filter((t: Raw) => t.gives.length);
 const fields = P.ids('techDiscipline').map((id) => { const d = P.get('techDiscipline', id)!; return { id, name: L.get(d.name) ?? id, color: d.color, tiers: d.tierPrerequisites }; }).filter((d) => techs.some((t) => t.disc === d.id));
 const mats = Object.fromEntries(P.ids('material').map((id) => { const d = P.get('material', id)!; return [id, { name: L.get(d.name) ?? id, sheet: d.stackEntity, color: d.color }]; }).filter(([id]) => Object.values(prints).some((r) => (id as string) in r.m) || Object.values(out).some((p) => p.mats && (id as string) in p.mats && p.item))) as Record<string, Raw>;
@@ -593,6 +603,7 @@ const beasts = Object.fromEntries(Object.entries(want.beasts as Record<string, s
 }));
 for (const [k, v] of Object.entries((want.pics ?? {}) as Record<string, Raw>)) Object.assign((beasts as Raw)[k], v);
 save('beasts.json', beasts);
+save('mechs.json', { mechs, clamps, enter: 3, leave: 3, fit: 5, cellOut: 2 });
 save('misc.json', { blasts, source: { repo: 'space-wizards/space-station-14', commit, licence: 'MIT' }, constants, tiles, sizes, channels, departments, names, mods, graphs, materials });
 
 const skipped = [...skippedComponents].sort((a, b) => b[1] - a[1]);

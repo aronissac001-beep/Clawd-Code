@@ -11,7 +11,7 @@ import { CHASSIS, choose, ionLaw, startLaws } from './silicon.ts';
 import { endow } from './gifts.ts';
 import { letGo } from './systems.ts';
 import type { Craft } from './ops.ts';
-import { bolt, onBoat, sail } from './ops.ts';
+import { berths, bolt, onBoat, sail } from './ops.ts';
 import type { Round, Side } from './round.ts';
 import type { Eid, Ent, Look, World } from './world.ts';
 
@@ -34,7 +34,7 @@ export function hive(r: Round): boolean {
   for (const e of [...w.ents.values()]) { if (e.holder || !onBoat(w, e)) continue; if (e.p === 'NuclearBomb') { at = [e.x, e.y]; w.nukes.delete(e.id); w.remove(e); } else if (/^SuitStorage/.test(e.p)) { for (const i of [...(e.items ?? [])]) { const q = w.get(i); if (q) w.remove(q); } pads.push([e.x, e.y]); w.remove(e); } else if (/^(NukeCodePaper|Medkit)/.test(e.p)) { if (/^Med/.test(e.p)) pads.push([e.x, e.y]); for (const i of [...(e.items ?? [])]) { const q = w.get(i); if (q) w.remove(q); } w.remove(e); } }
   if (!at) return false; const core = w.create('MothershipCore', ...at); for (const p of pads) w.create('BorgCharger', ...p);
   r.hive = { core: core.id, crystals: data.crystals, steel: data.steel, next: data.team[1], made: 0, most: 0, rigs: new Set(), forced: false, quiet: false, lost: false, boat: 'away', due: 0, hold: 0 };
-  const deck = m.cells.filter((k) => w.map.area[k] === m.area && !w.wall[k] && ![...w.on(k % w.w, Math.floor(k / w.w))].some((i) => { const e = w.get(i)!; return e.body || (!e.def.item && !e.def.seat); }));
+  const deck = berths(w);
   data.team.forEach((kind, i) => { const k = deck.splice(r.rng.int(deck.length), 1)[0], e = build(r, kind, (k % w.w) + 0.5, Math.floor(k / w.w) + 0.5); w.happenings.push({ k: 'draft', from: picks[i]?.id ?? 0, to: e.id }); }); r.hive.made = 0;
   bolt(w, 'shut'); r.moment('Something without a crew came out of the dark.', true); return true;
 }

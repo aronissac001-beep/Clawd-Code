@@ -30,6 +30,12 @@ export const onBoat = (w: World, e: Ent) => { const o = w.owner(e); return !!w.m
 const alive = (w: World, i: Eid) => { const e = w.get(i); return !!e?.body && e.body.life.state !== IS_DEAD && !e.body.life.zombie; };
 export const operatives = (r: Round) => [...r.teams.values()].filter((t) => t.k === 'raider');
 
+/** Where there is room to stand on their boat. Whatever has been growing in it is swept out first. */
+export function berths(w: World): number[] {
+  const m = w.map.raid!, own = m.cells.filter((k) => w.map.area[k] === m.area && !w.wall[k]), on = (k: number) => [...w.on(k % w.w, Math.floor(k / w.w))].map((i) => w.get(i)!);
+  for (const k of own) for (const e of on(k)) if (w.vines.get(k) === e.id) { w.vines.delete(k); w.remove(e); } const free = own.filter((k) => !on(k).some((e) => e.body || (!e.def.item && !e.def.seat))); return free.length >= 8 ? free : own.filter((k) => !w.blocked(k % w.w, Math.floor(k / w.w)));
+}
+
 // ---- who they are ------------------------------------------------------------------------------
 /** Brings the team, or one person on their own. False when the station has nowhere for their boat to go. */
 export function muster(r: Round, lone = false): boolean {
@@ -38,7 +44,7 @@ export function muster(r: Round, lone = false): boolean {
   r.raid = { lone, boat: 'away', due: 0, war: 0, hold: 0, noShuttle: 0, blast: null, end: '', beaten: false };
   const own = bombs(w).find((e) => onBoat(w, e)), theirs = bombs(w).find((e) => !onBoat(w, e)), use = lone && theirs ? theirs : own; if (use === theirs && own) w.remove(own);
   const paper = [...w.ents.values()].find((e) => e.p === 'NukeCodePaper' && onBoat(w, e)); if (paper && use) paper.text = fill(data.say.paper, { code: use.nuke!.code, which: use === own ? 'bomb aboard' : 'bomb in the station vault' });
-  const deck = m.cells.filter((k) => w.map.area[k] === m.area && !w.wall[k] && ![...w.on(k % w.w, Math.floor(k / w.w))].some((i) => { const e = w.get(i)!; return e.body || (!e.def.item && !e.def.seat); })), names = g.shuffle([...data.names]);
+  const deck = berths(w), names = g.shuffle([...data.names]);
   jobs.forEach((job, i) => {
     const k = deck.splice(g.int(deck.length), 1)[0], body = g.chance(0.5) ? 'm' as const : 'f' as const, look: Look = { body, skin: g.pick(looks.skin), hair: g.pick(body === 'm' ? looks.hair_m : looks.hair_f), hairColor: g.pick(looks.hairColor), beard: '', eyes: g.pick(looks.eyes) };
     const e = w.spawnBody(`${data.titles[job as keyof typeof data.titles]} ${names[i]}`, job, look, (k % w.w) + 0.5, Math.floor(k / w.w) + 0.5); e.body!.guest = true;

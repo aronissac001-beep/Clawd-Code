@@ -23,7 +23,7 @@ export type Event = { k: 'hit'; who: string; id: number; by: string; how: string
 export interface Percepts { people: SeenPerson[]; beasts: SeenBeast[]; things: SeenThing[]; gone: number[]; tiles: SeenTile[]; fire: number[]; events: Event[]; lit: boolean }
 /** How it feels to be this body right now: what a player reads off their own screen. */
 export interface Feel {
-  x: number; y: number; hp: number; tired: number; state: 0 | 1 | 2; down: boolean; alerts: string[]; foe: string; busy: boolean; seat: number; inside: number; pulling: number; /** What is left in a machine's battery, in per cent. */ power: number; active: 0 | 1; /** Somebody is playing within earshot. */ music: boolean; combat: boolean; cuffed: boolean; free: number; /** What they are now. */ zombie: boolean;
+  x: number; y: number; hp: number; tired: number; state: 0 | 1 | 2; down: boolean; alerts: string[]; foe: string; busy: boolean; seat: number; inside: number; /** The exosuit they are in. */ suit: string; pulling: number; /** What is left in a machine's battery, in per cent. */ power: number; active: 0 | 1; /** Somebody is playing within earshot. */ music: boolean; combat: boolean; cuffed: boolean; free: number; /** What they are now. */ zombie: boolean;
   /** The buttons only they have, what powers those, the shapes they know and the one they wear. */ gifts: { id: string; ready: boolean; on: boolean }[]; juice: number; forms: string[]; guise: string; up: number;
   hands: (Item | null)[]; worn: Record<string, Item>; channels: string[]; offer: { from: string; id: number; item: Item } | null; /** Which way a pinpointer points, and which of four marks its needle is on. */ pin: { a: number; d: 0 | 1 | 2 | 3 } | null;
 }

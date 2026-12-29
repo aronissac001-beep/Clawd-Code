@@ -1,4 +1,6 @@
 // Machines people can work: breakers, batteries, alarms, canisters, the engine.
+import { suitPanel, suitRun } from './exosuit.ts';
+import { yardPanel, yardRun, yardTap } from './yard.ts';
 import { fittingPanel, fittingRun, pipeTap } from './pipes.ts';
 import { allyPanel, allyRun } from './allies.ts';
 import { oddPanel, oddRun } from './contraband.ts';
@@ -46,7 +48,7 @@ const areaOf = (w: World, e: Ent) => w.map.area[frontOf(w, e)] || w.map.area[at(
 /** Tapping a machine. Null when it is not one of these. */
 export function use(w: World, a: Ent, t: Ent, held?: Ent): boolean | null {
   const b = a.body!, no = (s: string) => { w.tell(a.id, s, 'warn'); return false; };
-  { const did = pipeTap(w, a, t, held) ?? consoleTap(w, a, t, held); if (did != null) return did; }
+  { const did = pipeTap(w, a, t, held) ?? yardTap(w, a, t, held) ?? consoleTap(w, a, t, held); if (did != null) return did; }
   if (t.anom) return touchAnomaly(w, a, t, held); if (t.art) return useArtifact(w, a, t, held); { const did = vessel(w, a, t, held); if (did != null) return did; }
   { const did = useBomb(w, a, t, held) ?? useCore(w, a, t, held); if (did != null) return did; }
   { const did = upload(w, a, t, held); if (did != null) return did; }
@@ -114,7 +116,7 @@ export function device(w: World, a: Ent, t: Ent, what: string, v: number, s = ''
   if (t.def.oven || APPLIANCE.test(t.p)) return runAppliance(w, a, t, what);
   if (/^SmartFridge/.test(t.p)) return takeOut(w, a, t, what);
   if (/^(Booze|Soda|Chem)D/.test(t.p)) return dispense(w, a, t, what, v);
-  { const did = bombRun(w, a, t, what, v, s) ?? helmRun(w, a, t, what) ?? coreRun(w, a, t, what, s) ?? warRun(w, a, t, what, clean(s, 160)) ?? latheRun(w, a, t, what, v) ?? magnetRun(w, a, t, what, v) ?? anomalyRun(w, a, t, what) ?? engineRun(w, a, t, what, v) ?? officeRun(w, a, t, what, s) ?? artifactRun(w, a, t, what); if (did != null) return did; }
+  { const did = bombRun(w, a, t, what, v, s) ?? helmRun(w, a, t, what) ?? coreRun(w, a, t, what, s) ?? warRun(w, a, t, what, clean(s, 160)) ?? latheRun(w, a, t, what, v) ?? magnetRun(w, a, t, what, v) ?? anomalyRun(w, a, t, what) ?? engineRun(w, a, t, what, v) ?? suitRun(w, a, t, what, v) ?? yardRun(w, a, t, what, v) ?? officeRun(w, a, t, what, s) ?? artifactRun(w, a, t, what); if (did != null) return did; }
   { const did = cargoRun(w, a, t, what, v, s); if (did != null) return did; }
   { const did = benchRun(w, a, t, what, v); if (did != null) return did; }
   if (/^APC/.test(t.p) && what === 'breaker') { if (locked()) return false; t.on = t.on === false; w.sound(t.on ? 'power_on' : 'power_off', t.x, t.y, 0.8, 12); return done(t.on ? 'switched on' : 'switched off'); }
@@ -134,7 +136,7 @@ export function panelOf(w: World, e: Ent, a?: Ent): object | null {
   { const c = lawPanel(w, e) ?? camPanel(w, e, a) ?? borgPanel(w, e) ?? cargoPanel(w, e, a) ?? lathePanel(w, e) ?? magnetPanel(w, e, a) ?? bombPanel(w, e) ?? helmPanel(w, e) ?? corePanel(w, e, a) ?? warPanel(w, e) ?? anomalyPanel(w, e, a) ?? artifactPanel(w, e, a); if (c) return c; }
   if (e.p === 'HydroponicsTray') return plantPanel(e);
   const pct = () => Math.round(((e.charge ?? 0) / e.def.battery!.max) * 100);
-  { const p = enginePanel(w, e) ?? (a ? officePanel(w, e, a) : null); if (p) return p; }
+  { const p = enginePanel(w, e) ?? suitPanel(w, e, a) ?? yardPanel(w, e) ?? (a ? officePanel(w, e, a) : null); if (p) return p; }
   if (/^APC/.test(e.p)) return { kind: 'apc', on: e.on !== false, pct: pct(), load: Math.round(e.level ?? 0), main: e.mode ?? 0, area: w.map.areas[areaOf(w, e) - 1]?.name ?? '' };
   if (/^SMES/.test(e.p)) return { kind: 'smes', in: e.valve !== false, out: e.on !== false, pct: pct(), rate: e.mode ?? 50000, got: Math.round(e.work ?? 0), load: Math.round(e.level ?? 0) };
   if (/^Substation/.test(e.p)) return { kind: 'sub', pct: pct(), load: Math.round(e.level ?? 0) };

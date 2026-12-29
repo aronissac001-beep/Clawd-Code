@@ -1,4 +1,6 @@
 // Per-tick systems: doors, thrown and dragged things, slipping, and body movement.
+import { suitOf, suitPace, stride, suitTick } from './exosuit.ts';
+import { yardTick } from './yard.ts';
 import { underTick } from './underhand.ts';
 import { heldBy, squeeze, wriggle } from './grips.ts';
 import { giftTick } from './gifts.ts';
@@ -54,10 +56,10 @@ export function step(w: World) {
   if (w.tick % TICK_RATE === 17) { growTick(w); puddleTick(w); }
   if (w.tick % (TICK_RATE / 2) === 3) vineTick(w);
   cargoTick(w); boardTick(w); tableTick(w); wireTick(w); if (w.portals.size) portalTick(w); if (w.tick % TICK_RATE === 7) { consoleTick(w); gadgetTick(w); } latheTick(w); magnetTick(w); siliconTick(w); anomalyTick(w); artifactTick(w);
-  if (w.fuses.size) fuseTick(w); if (w.fields.size) fieldTick(w); if (w.hosts.size) allyTick(w); if (w.tick % TICK_RATE === 9) oddTick(w); if (w.tick % TICK_RATE === 11) underTick(w);
+  if (w.fuses.size) fuseTick(w); if (w.fields.size) fieldTick(w); yardTick(w); if (w.hosts.size) allyTick(w); if (w.tick % TICK_RATE === 9) oddTick(w); if (w.tick % TICK_RATE === 11) underTick(w);
   for (const id of w.bodies) bodyTick(w, w.get(id)!);
   for (const id of w.beasts) bodyTick(w, w.get(id)!);
-  if (w.beasts.size || w.rifts.size || w.flames.length) beastTick(w);
+  suitTick(w); if (w.beasts.size || w.rifts.size || w.flames.length) beastTick(w);
   if (w.gifted.size || w.fleeting.size) giftTick(w); if (w.pyres.size) pyreTick(w);
   if (w.tick % TICK_RATE === 5) cellTick(w);
   w.round?.tick();
@@ -218,6 +220,7 @@ export const isDown = (w: World, e: Ent) => e.body!.downUntil > w.tick || e.body
 export function speedFactor(w: World, e: Ent): number {
   const b = e.body!;
   if (b.eye) return b.life.state || flat(e) ? 0 : 1.6;
+  if (b.slots._mech) { const m = suitOf(w, e)!; return isDown(w, e) || b.inside || w.adrift(e.x, e.y) ? 0 : suitPace(w, m) * (b.pulling ? PULL_FACTOR : 1); }
   if (b.beast) { const k = kindOf(e)!; return isDown(w, e) || b.inside || (!k.flies && w.adrift(e.x, e.y)) ? 0 : (k.big ? 1 : tangle(w, e)) * ((b.slowUntil ?? 0) > w.tick ? 0.5 : 1) * speeds(w, e, k); }
   if (b.inside > 0 && !isDown(w, e)) { const s = shellOf(w.get(b.inside)); if (s && !(s === 'box' && w.get(b.inside)!.locker!.open)) return s === 'box' ? 0.8 : 1; }
   if (heldBy(w, e)) return 0;
@@ -248,6 +251,7 @@ export function walk(w: World, e: Ent, i: MoveInput) {
   e.dir = dirOf(i.dx, i.dy, e.dir);
   w.moveTo(e, m.x, m.y);
   if (bump) { const d = w.doorAt(bump[0], bump[1]); if (d) tryDoor(w, d, e); else shove(w, e, bump[0], bump[1], i.dx, i.dy); }
+  if (b.slots._mech) { stride(w, suitOf(w, e)!, e, Math.hypot(e.x - x0, e.y - y0)); return; }
   footsteps(w, e, Math.hypot(e.x - x0, e.y - y0), i.run);
   if (i.run) slip(w, e, vx, vy);
 }

@@ -1,6 +1,6 @@
 {
  "comment": "Figures and words for the odd things the shop and the cargo desk sell. Numbers are SS14's unless a note in DECISIONS.md says otherwise.",
- "unsold": "^SingularityBeacon$",
+ "unsold": "^$",
  "bang": {
   "range": 7,
   "sec": 8,

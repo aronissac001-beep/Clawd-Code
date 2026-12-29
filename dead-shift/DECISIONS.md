@@ -184,7 +184,6 @@
 - **Disguises are decided on the server.** `seem()` gives the prototype a phone is told about, so the word "chameleon", "decoy" or "implant" never leaves the wearer's own phone. Somebody in a still box is not sent at all.
 - **A guardian lives inside its owner** as a creature with its own body; 65% of what hurts it hurts them, and it goes home beyond six tiles. If nobody dead wants it, the game plays it.
 - **Reinforcements share the caller's orders** and count as help, not as another traitor in the statistics.
-- **Engine crates stay off the cargo list** until the singularity and Tesla engines are built.
 - **Creature pictures** are now taken from the creature list itself when the atlas is built, and a test looks each one up.
 - **No gas leak starts once the shuttle can no longer be recalled.** SS14 has no such rule. In one test shift plasma leaked at the dock ten seconds before the shuttle arrived, was sealed in with everybody and burnt fourteen of them.
 
@@ -198,3 +197,21 @@
 - **A saved solo shift stays on the player's own device.** It holds everything the host knows, hidden roles included, so it is never sent anywhere. It opens only in the build that wrote it. Whatever anybody was halfway through is dropped, because unfinished actions cannot be written down.
 - **The shuttle carries air tanks**, and people cut off by a breach put on what they have and go through it once the shuttle is on its way.
 - **Outbreaks from the vents are answered**: security fetches rifles before going after a pack and goes together, the Captain does it if nobody else is left, everybody else shuts themselves in, and medics wait until the room is clear. Somebody caught by a creature faster than they are turns round and fights. None of the creatures' numbers were changed.
+
+## 0.14.0: the singularity and Tesla engines
+- **The ring is built, the generator is not.** The yard starts with fields, emitters, accelerator, collectors and coils in place. A generator costs 4000 from cargo, so a shift has one only when somebody wants it.
+- **Figures are SS14's** (`content/ours/yard.json` marks the few that are ours: how hard it pulls, how fast coils let their charge go).
+- **An emitter turns to the nearest containment generator by itself.** SS14 has you rotate it.
+- **The pull is a steady drag**, not SS14's shove twice a second, which felt like lag on a phone.
+- **Emitters stand to the side of the ring** so nobody has to cross a beam to walk round it.
+- **Loose parts are dragged and bolted down with a wrench.** What the map starts with is already bolted.
+- **About one engineer in three wants to build one**, going by nerve and skill. They leave a singularity on the lowest setting, where it eats about what it is fed.
+- **The singularity is drawn in code.** SS14's pictures go up to 352 pixels with 16 frames each, too much for a phone's memory.
+- **Exosuits are worn.** The pilot stays in the world and the suit is held in a hidden slot, so doors, sight, pulling and speech go on working as for anybody else. Parts, steps, speeds and armour come from `content/generated/mechs.json`.
+- **Somebody who passes out falls out**, so that medics can reach them.
+- **SS14's own footstep and hydraulic sounds for suits are non-commercial**, so those two are synthesised here.
+- **Robotics starts with sheets and two gold bars for one suit.** On SS14's maps those come from miners and a materials silo.
+- **Only the Ripley is used by bots**: one scientist builds it, walks it to cargo, and whoever unloads the shuttle climbs in.
+- **Bots no longer die at firelocks as they did.** One that failed to flee once was barred from trying again for 45 seconds, and thin air was reason enough to force a door into none at all. Now they keep trying, and force one only when the air they stand in is already hurting them.
+- **Balance over 24 simulated shifts:** 10.5 deaths a shift and 28% of traitors finishing, against 9.3 and 31% before. That is within chance (the runs differ by about that much from one to the next), but traitors sit at the bottom of the range and creatures' venom is the biggest killer.
+- **Raiders' boats are swept before use.** Kudzu once filled one, a lone operative had nowhere to stand, and the round hung. Things no longer sprout there, and nobody can be moved to a place that is not a number.

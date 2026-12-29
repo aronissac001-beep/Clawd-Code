@@ -89,7 +89,7 @@ function* feed(m: Mind): Task {
 /** The nearest floor to their ship with a high-voltage cable under it and room to stand. */
 function tap(m: Mind): [number, number] | null {
   const P = m.plan, W = P.w, M = P.map, g = M.raid; if (!g) return null; const gx = g.in % W, gy = Math.floor(g.in / W); let best: [number, number] | null = null, top = 1e9;
-  for (const [a, ts] of P.tiles) { if (/Shuttle$|^(raider|pod|crystal|engine|solar)/.test(a)) continue; for (const k of ts) { if (!(M.under[k] & 1) || P.base[k] !== 1 || wallKindOf(M.walls[M.wall[k] - 1])) continue; const x = k % W, y = Math.floor(k / W), d = Math.hypot(x - gx, y - gy) + (P.maint(a) ? 0 : 14); if (d < top) { top = d; best = [x + 0.5, y + 0.5]; } } } return best;
+  for (const [a, ts] of P.tiles) { if (/Shuttle$|^(raider|pod|crystal|engine|solar|yard)/.test(a)) continue; for (const k of ts) { if (!(M.under[k] & 1) || P.base[k] !== 1 || wallKindOf(M.walls[M.wall[k] - 1])) continue; const x = k % W, y = Math.floor(k / W), d = Math.hypot(x - gx, y - gy) + (P.maint(a) ? 0 : 14); if (d < top) { top = d; best = [x + 0.5, y + 0.5]; } } } return best;
 }
 function* rig(m: Mind): Task {
   const d = drive(m); d.at ??= tap(m); if (!d.at) { m.fails.set('rig', 3); return false; } m.look(); let e = m.mem.all(RIG).find((t) => Math.hypot(t.x - d.at![0], t.y - d.at![1]) > 1.2);

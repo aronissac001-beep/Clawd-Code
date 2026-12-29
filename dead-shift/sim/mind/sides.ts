@@ -99,7 +99,7 @@ const dares = (m: Mind, who: string) => (!VAST.test(who) && !infested(m)) || ((f
 /** Follows the reports from room to room, and looks around where they run out. */
 function* track(m: Mind): Task {
   const been = new Map<string, number>(); for (let i = 0, blank = 0; i < 9 && blank < 4; i++) {
-    const f = trail(m), fresh = f && f.t > (been.get(f.area) ?? -1), next = fresh ? f.area : m.plan.next(m.area).filter((a) => !been.has(a) && m.way.enters(a) && !/^(engine|crystal|solar|pod|rock)/.test(a)).sort((a, b) => +m.plan.maint(b) - +m.plan.maint(a))[0]; if (!next) break; if (!fresh) blank++;
+    const f = trail(m), fresh = f && f.t > (been.get(f.area) ?? -1), next = fresh ? f.area : m.plan.next(m.area).filter((a) => !been.has(a) && m.way.enters(a) && !/^(engine|crystal|solar|yard|pod|rock)/.test(a)).sort((a, b) => +m.plan.maint(b) - +m.plan.maint(a))[0]; if (!next) break; if (!fresh) blank++;
     const eyes = fresh && f.src === 'saw' && !m.plan.maint(next); if (!(yield* eyes ? go(m, f.x, f.y, 3, true) : goTo(m, next, true)) && !f) break; been.set(next, m.now); m.look(); if (foes(m).length) return true; if (f && f.area === next && m.now - f.t > 6) m.mem.drop(f);
   } return true;
 }
@@ -182,7 +182,7 @@ const PACK = /slime|spider|tarantula|hunter|guard|nurse|midwife|adder|cobra|snak
 /** Whatever is here and means them harm: the walking dead, and beasts, nearest first. */
 export const foes = (m: Mind): Foe[] => [...m.here.filter((p) => !p.dead && (p.zombie || (alien(m) ? !p.alien && !redSuit(p) && (!p.metal || p.name === m.f.foe) && !mate(m, p.name) : raider(m) ? !p.out && !p.cuffed && !mate(m, p.name) && !redSuit(p) && (near(m, p) < 4.5 || p.name === m.f.foe || GUARDED.test(p.job) || p.holds.some((h) => !!PROTOS[h]?.gun)) : !p.out && !p.cuffed && !mate(m, p.name) && !!hostile(m, p)))).map((p) => { const h = hostile(m, p); return p.zombie || !h ? p : { ...p, tough: 200, what: h === 'cyborg' ? 'hostile cyborg' : h, kind: h }; }) as Foe[], ...m.beasts.filter((b) => b.wild && !b.dead)].sort((a, b) => near(m, a) - near(m, b));
 /** Next door to the tear, on the way in: worked out the same way by everybody, so nobody has to be told where. */
-const doorstep = (m: Mind, area: string) => m.plan.next(area).filter((a) => m.way.enters(a) && !m.plan.maint(a) && !/^(pod|solar|rock|engine|crystal|ai|vault)/.test(a)).sort((a, b) => +/^hall/.test(b) - +/^hall/.test(a) || (a < b ? -1 : 1))[0];
+const doorstep = (m: Mind, area: string) => m.plan.next(area).filter((a) => m.way.enters(a) && !m.plan.maint(a) && !/^(pod|solar|yard|rock|engine|crystal|ai|vault)/.test(a)).sort((a, b) => +/^hall/.test(b) - +/^hall/.test(a) || (a < b ? -1 : 1))[0];
 const able = (m: Mind) => m.here.filter((p) => !p.down && !p.dead && !p.out && !p.cuffed && !p.zombie && Math.hypot(p.x - m.f.x, p.y - m.f.y) < 9).length;
 /** Alone it is a meal. So: something heavy in hand, meet next door, and all go in at once. */
 function rally(m: Mind, add: Offer, guard: boolean) {
@@ -290,5 +290,5 @@ function* reload(m: Mind, g: { id: number; p: string }): Task {
 function* escape(m: Mind): Task {
   const bad = foes(m), guns = guarded(m), from = [m.f.x, m.f.y], score = (a: string) => { const [x, y] = m.plan.middle(a), to = Math.hypot(x - from[0], y - from[1]); return Math.min(...bad.map((b) => Math.hypot(x - b.x, y - b.y))) - to * 0.6 - ([...m.mem.of('undead', 45), ...m.mem.of('beast', 45)].some((f) => f.area === a) ? 30 : 0) - (to < 8 ? 12 : 0) + (bad[0]?.tough && a === 'secLobby' && guns ? 26 : 0) - (bad[0]?.tough && OPEN.test(a) && !(a === 'secLobby' && guns) ? 12 : 0); }; // and best of all to where the guns are
   if (m.dice(0.25)) m.tell([bad[0]?.tough ? 'beast.run' : 'zombie.run'], {}, { quick: true }); const W = m.plan.w; for (const b of bad) for (const o of [0, 1, -1, W, -W]) m.way.hazard.set(Math.floor(b.y) * W + Math.floor(b.x) + o, m.now + 3);
-  const list = [...m.plan.tiles.keys()].filter((a) => a !== m.area && m.way.enters(a) && !/^(engine|crystal|solar|pod)/.test(a)).sort((a, b) => score(b) - score(a)); for (const a of list.slice(0, 4)) if (yield* goTo(m, a, true)) { yield* pause(m, 3); return true; } if (foes(m).some((b) => near(m, b) < 2)) return yield* battle(m); return false; // cornered
+  const list = [...m.plan.tiles.keys()].filter((a) => a !== m.area && m.way.enters(a) && !/^(engine|crystal|solar|yard|pod)/.test(a)).sort((a, b) => score(b) - score(a)); for (const a of list.slice(0, 4)) if (yield* goTo(m, a, true)) { yield* pause(m, 3); return true; } if (foes(m).some((b) => near(m, b) < 2)) return yield* battle(m); return false; // cornered
 }

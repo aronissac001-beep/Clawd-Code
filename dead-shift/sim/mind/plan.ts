@@ -95,7 +95,7 @@ export class Way {
   regrant(access: string[]) { this.access = new Set(access); this.mine.clear(); }
   learn(k: number, c: number, until: number) { this.over.set(k, { c, until }); }
   forget(k: number) { this.over.delete(k); this.sealed.delete(k); }
-  tile(t: SeenTile) { const c = !t.floor || t.floor === 'Lattice' ? 0 : wallKindOf(t.wall || undefined) ? 0 : 1; this.over.set(t.k, { c, until: Infinity }); }
+  tile(t: SeenTile) { const c = !t.floor || (t.floor === 'Lattice' && this.plan.map.floors[this.plan.map.floor[t.k] - 1] !== 'Lattice') /* the yard has nothing else to stand on */ ? 0 : wallKindOf(t.wall || undefined) ? 0 : 1; this.over.set(t.k, { c, until: Infinity }); }
   /** Is there a way into this room their card would open? */
   enters(area: string) { const W = this.plan.w, doors = new Set<number>(); for (const t of this.plan.tiles.get(area) ?? []) for (const k of [t, t + 1, t - 1, t + W, t - W]) if (this.plan.base[k] === 3 && !this.plan.shutters.has(k)) doors.add(k); return !doors.size || [...doors].some((k) => this.opens(k)); }
   private ver: number;

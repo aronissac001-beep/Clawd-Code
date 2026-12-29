@@ -53,7 +53,7 @@ function measure(w: World, b: Board, d: string, a: Aim, e?: Ent) {
     case 'record': return e && /wanted|detained|suspected/.test(r.records.get(e.body!.name)?.status ?? '') ? 1 : 0;
     case 'feuds': return [...b.ties.values()].filter((t) => t.n <= SOUR).length;
     case 'lit': { const dark = new Set<number>(), rooms = w.map.areas; for (const id of w.machines) { const q = w.get(id); if (q?.def.power && q.powered === false && !/^(APC|SMES|Sub)/.test(q.p)) { const k = w.map.area[w.at(Math.floor(q.x), Math.floor(q.y))]; if (k && !rooms[k - 1].maint) dark.add(k); } } return dark.size; }
-    case 'engine': return [...w.machines].some((id) => { const q = w.get(id); return !!q && ((/^AmeController/.test(q.p) && !!q.on && (q.charge ?? 0) > 0) || /^RadiationCollector/.test(q.p) && (q.work ?? 0) > 0); }) ? 1 : 0;
+    case 'engine': return [...w.machines].some((id) => { const q = w.get(id); return !!q && ((/^AmeController/.test(q.p) && !!q.on && (q.charge ?? 0) > 0) || /^(RadiationCollector|TeslaCoil)/.test(q.p) && (q.work ?? 0) > 0); }) ? 1 : 0;
     case 'bank': return Math.round(w.cargo.bank.Cargo);
     case 'others': return TEAMS.filter((t) => t !== d && (b.aims.get(t) ?? []).every((q) => met(q))).length;
     case 'home': { const n = all.length; return n ? Math.floor((all.filter((q) => q.body!.life.state !== 2 && !q.body!.life.zombie && (r.ship === 'idle' || r.ship === 'called' || r.ship === 'docked' || aboard(w, q))).length / n) * 10) : 0; }

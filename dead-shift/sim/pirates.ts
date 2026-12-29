@@ -5,7 +5,7 @@ import data from '../content/ours/visitors.json' with { type: 'json' };
 import { worth } from './cargo.ts';
 import { IS_DEAD, begin } from './life.ts';
 import type { Craft } from './ops.ts';
-import { bolt, onBoat, sail } from './ops.ts';
+import { berths, bolt, onBoat, sail } from './ops.ts';
 import type { Round } from './round.ts';
 import { anyLook, cast } from './visitors.ts';
 import type { Eid, Ent, World } from './world.ts';
@@ -34,7 +34,7 @@ export function payOff(w: World, a: Ent, t: Ent): boolean {
 function land(r: Round, q: Loot) {
   const w = r.w, g = r.rng, m = w.map.raid!; if (r.raid || r.hive) { r.loot = null; return; } const n = w.crew().filter(alive).length; q.stage = 'here';
   for (const e of [...w.ents.values()]) if (!e.holder && onBoat(w, e) && (/^(NuclearBomb|NukeCodePaper)$/.test(e.p) || /^SuitStorage/.test(e.p))) { for (const i of [...(e.items ?? [])]) { const c = w.get(i); if (c) w.remove(c); } w.nukes.delete(e.id); w.remove(e); }
-  const deck = m.cells.filter((k) => w.map.area[k] === m.area && !w.wall[k] && ![...w.on(k % w.w, Math.floor(k / w.w))].some((i) => { const e = w.get(i)!; return e.body || (!e.def.item && !e.def.seat); })), count = Math.max(P.least, Math.min(P.most, Math.floor(n / P.each) + 1)); q.goal = P.haul * count;
+  const deck = berths(w), count = Math.max(P.least, Math.min(P.most, Math.floor(n / P.each) + 1)); q.goal = P.haul * count;
   for (let i = 0; i < count && deck.length; i++) {
     const k = deck.splice(g.int(deck.length), 1)[0], job = i ? 'Pirate' : 'PirateCaptain', e = w.spawnBody(`${i ? '' : 'Captain '}${g.pick(data.names.pirate[0])} ${g.pick(data.names.pirate[1])}`, job, anyLook(r), (k % w.w) + 0.5, Math.floor(k / w.w) + 0.5); e.body!.guest = true;
     const bag = w.get(e.body!.slots.back); for (const p of ['Crowbar', 'Gauze', 'AccessBreaker', ...(i ? ['SpeedLoaderMagnum'] : [])]) { const it = w.create(p, e.x, e.y); if (!(bag && w.store(it, bag))) w.toFloor(it, e.x, e.y); }

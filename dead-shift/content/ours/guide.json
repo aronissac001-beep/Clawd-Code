@@ -725,6 +725,45 @@
   ]
  },
  {
+  "id": "yard",
+  "title": "The big engines",
+  "about": [
+   "SingularityGenerator",
+   "ContainmentFieldGenerator",
+   "Emitter",
+   "TeslaCoil",
+   "ParticleAcceleratorControlBox"
+  ],
+  "text": [
+   "North of Crystal Control, through the yard airlock, is an open deck with an empty ring. It takes a singularity or a ball of lightning. Cargo sells the generator for either at 4000. Wear a hardsuit with its helmet up.",
+   "Drag the generator to the middle of the ring. Tap the four containment generators, then the four emitters. Blue fields join up all round once they are charged. Never walk in front of an emitter.",
+   "Then switch on the accelerator at its control computer. After a minute or two there is something in the ring. Leave a singularity on Lowest: it starves with none and outgrows its fields on High. Switch off once a ball of lightning is made, or it has young.",
+   "Radiation collectors live off a singularity, and coils off lightning. Both need the fields, and the fields need power. If the emitters stop, there are a few minutes before it walks out.",
+   "A loose one cannot be fought. Get away from it and call the shuttle.",
+   "Spare parts come loose in crates. Drag one into place and bolt it down with a wrench. The same wrench frees it again."
+  ]
+ },
+ {
+  "id": "exosuit",
+  "title": "Exosuits",
+  "about": [
+   "MechRipley",
+   "RipleyHarness",
+   "MechHonker",
+   "MechHamtr",
+   "MechVim"
+  ],
+  "text": [
+   "An exosuit is worn, not parked in. Science learns the plans, then the exosuit fabricator in robotics prints a harness and its limbs. The circuit imprinter makes the two control modules.",
+   "Put the harness on the floor and tap it with each part. After that it tells you the next thing it wants: a tool, cable, steel, a power cell. Examine it if you lose track.",
+   "Tap a finished suit with both hands empty to climb in. Tap yourself for its controls. Resist or the Climb out button gets you out at once.",
+   "The suit takes the first of every blow and keeps you on your feet, but you still feel part of it. If it is wrecked you are thrown out. A lit welder mends it.",
+   "You cannot use your hands from inside. A hydraulic clamp lets a Ripley pick up crates: tap one to lift it, Drop to put it down in front of you.",
+   "Walking drains the cell. Climb out and take the cell to a recharger, or fit a fresh one.",
+   "The H.O.N.K. suit needs a bike horn and slides about. The HAMTR is driven by a hamster. The Vim takes a small pet and gives it air, so it can go for walks outside."
+  ]
+ },
+ {
   "id": "command",
   "title": "ID cards, alerts and the news",
   "about": [

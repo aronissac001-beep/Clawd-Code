@@ -1,0 +1,380 @@
+{
+ "mechs": {
+  "MechRipley": {
+   "frame": "RipleyHarness",
+   "parts": [
+    "RipleyLArm",
+    "RipleyRArm",
+    "RipleyLLeg",
+    "RipleyRLeg"
+   ],
+   "steps": [
+    {
+     "tool": "Anchoring",
+     "time": 1,
+     "look": 1
+    },
+    {
+     "tool": "Screwing",
+     "time": 1,
+     "look": 2
+    },
+    {
+     "mat": "Cable",
+     "n": 1,
+     "time": 0,
+     "look": 3
+    },
+    {
+     "tool": "Cutting",
+     "time": 1,
+     "look": 4
+    },
+    {
+     "tag": "RipleyCentralControlModule",
+     "time": 0,
+     "look": 5
+    },
+    {
+     "tool": "Screwing",
+     "time": 1,
+     "look": 6
+    },
+    {
+     "tag": "RipleyPeripheralsControlModule",
+     "time": 0,
+     "look": 7
+    },
+    {
+     "tool": "Screwing",
+     "time": 1,
+     "look": 12
+    },
+    {
+     "cell": 1,
+     "time": 0,
+     "look": 13
+    },
+    {
+     "tool": "Screwing",
+     "time": 1,
+     "look": 14
+    },
+    {
+     "mat": "Steel",
+     "n": 5,
+     "time": 0,
+     "look": 15
+    },
+    {
+     "tool": "Anchoring",
+     "time": 1,
+     "look": 16
+    },
+    {
+     "tool": "Welding",
+     "time": 1,
+     "look": 17
+    },
+    {
+     "tag": "LightBulb",
+     "time": 1,
+     "look": 18
+    },
+    {
+     "mat": "MetalRod",
+     "n": 10,
+     "time": 0,
+     "look": 19
+    },
+    {
+     "tool": "Welding",
+     "time": 1
+    }
+   ],
+   "walk": 2.25,
+   "run": 3.6,
+   "through": 0.75,
+   "kit": 3,
+   "small": false,
+   "hands": true,
+   "rider": "Human",
+   "tight": false,
+   "draw": 2,
+   "fix": 10,
+   "fuel": 25,
+   "breaks": 275,
+   "gone": 400,
+   "melee": {
+    "Blunt": 14
+   },
+   "rate": 1
+  },
+  "MechHonker": {
+   "frame": "HonkerHarness",
+   "parts": [
+    "HonkerHead",
+    "HonkerLArm",
+    "HonkerRArm",
+    "HonkerLLeg",
+    "HonkerRLeg"
+   ],
+   "steps": [
+    {
+     "tool": "Honking",
+     "time": 1,
+     "look": 1
+    },
+    {
+     "tag": "HonkerCentralControlModule",
+     "time": 0,
+     "look": 2
+    },
+    {
+     "tool": "Honking",
+     "time": 1,
+     "look": 3
+    },
+    {
+     "tag": "HonkerPeripheralsControlModule",
+     "time": 0,
+     "look": 4
+    },
+    {
+     "tool": "Honking",
+     "time": 1,
+     "look": 5
+    },
+    {
+     "tag": "HonkerTargetingControlModule",
+     "time": 0,
+     "look": 6
+    },
+    {
+     "tool": "Honking",
+     "time": 1,
+     "look": 7
+    },
+    {
+     "cell": 1,
+     "time": 0,
+     "look": 8
+    },
+    {
+     "tag": "LightBulb",
+     "time": 1,
+     "look": 9
+    },
+    {
+     "tool": "Honking",
+     "time": 1,
+     "look": 10
+    },
+    {
+     "tag": "ClownMask",
+     "time": 1,
+     "look": 11
+    },
+    {
+     "tag": "ClownShoes",
+     "time": 1,
+     "look": 12
+    },
+    {
+     "tool": "Honking",
+     "time": 1
+    }
+   ],
+   "walk": 1,
+   "run": 2,
+   "through": 0.5,
+   "kit": 3,
+   "small": false,
+   "hands": true,
+   "rider": "Human",
+   "tight": false,
+   "draw": 2,
+   "fix": 10,
+   "fuel": 25,
+   "breaks": 275,
+   "gone": 400,
+   "melee": {
+    "Blunt": 25,
+    "Structural": 9
+   },
+   "rate": 0.75
+  },
+  "MechHamtr": {
+   "frame": "HamtrHarness",
+   "parts": [
+    "HamtrLArm",
+    "HamtrRArm",
+    "HamtrLLeg",
+    "HamtrRLeg"
+   ],
+   "steps": [
+    {
+     "tool": "Anchoring",
+     "time": 1,
+     "look": 1
+    },
+    {
+     "tool": "Screwing",
+     "time": 1,
+     "look": 2
+    },
+    {
+     "mat": "Cable",
+     "n": 1,
+     "time": 0,
+     "look": 3
+    },
+    {
+     "tool": "Cutting",
+     "time": 1,
+     "look": 4
+    },
+    {
+     "tag": "HamtrCentralControlModule",
+     "time": 0,
+     "look": 5
+    },
+    {
+     "tool": "Screwing",
+     "time": 1,
+     "look": 6
+    },
+    {
+     "tag": "HamtrPeripheralsControlModule",
+     "time": 0,
+     "look": 7
+    },
+    {
+     "tool": "Screwing",
+     "time": 1,
+     "look": 12
+    },
+    {
+     "cell": 1,
+     "time": 0,
+     "look": 13
+    },
+    {
+     "tool": "Screwing",
+     "time": 1,
+     "look": 14
+    },
+    {
+     "mat": "Steel",
+     "n": 5,
+     "time": 0,
+     "look": 15
+    },
+    {
+     "tag": "LightBulb",
+     "time": 1,
+     "look": 16
+    },
+    {
+     "tool": "Anchoring",
+     "time": 1,
+     "look": 17
+    },
+    {
+     "tool": "Welding",
+     "time": 1,
+     "look": 18
+    },
+    {
+     "mat": "MetalRod",
+     "n": 10,
+     "time": 0,
+     "look": 19
+    },
+    {
+     "tool": "Welding",
+     "time": 1
+    }
+   ],
+   "walk": 2.4,
+   "run": 3.7,
+   "through": 0.2,
+   "kit": 2,
+   "small": true,
+   "hands": false,
+   "rider": "Hamster",
+   "tight": true,
+   "draw": 2,
+   "fix": 10,
+   "fuel": 25,
+   "breaks": 275,
+   "gone": 400,
+   "melee": {
+    "Blunt": 10
+   },
+   "rate": 0.8
+  },
+  "MechVim": {
+   "frame": "VimHarness",
+   "parts": [
+    "HelmetEVA",
+    "BorgLeg",
+    "BorgLeg"
+   ],
+   "steps": [
+    {
+     "tag": "VoiceTrigger",
+     "time": 0,
+     "look": 1
+    },
+    {
+     "cell": 1,
+     "time": 0,
+     "look": 2
+    },
+    {
+     "tool": "Screwing",
+     "time": 1
+    },
+    {
+     "tag": "LightBulb",
+     "time": 1,
+     "look": 3
+    }
+   ],
+   "walk": 2.25,
+   "run": 3.6,
+   "through": 0.1,
+   "kit": 0,
+   "small": false,
+   "hands": false,
+   "rider": "VimPilot",
+   "tight": true,
+   "draw": 2,
+   "fix": 10,
+   "fuel": 25,
+   "breaks": 275,
+   "gone": 400,
+   "melee": {
+    "Blunt": 10
+   },
+   "rate": 0.8
+  }
+ },
+ "clamps": {
+  "MechEquipmentGrabber": {
+   "max": 10,
+   "sec": 2.5,
+   "cost": 30
+  },
+  "MechEquipmentGrabberSmall": {
+   "max": 4,
+   "sec": 3,
+   "cost": 20
+  }
+ },
+ "enter": 3,
+ "leave": 3,
+ "fit": 5,
+ "cellOut": 2
+}

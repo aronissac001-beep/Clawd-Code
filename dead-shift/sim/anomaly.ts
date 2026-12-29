@@ -25,7 +25,7 @@ export function spawnAnomaly(w: World, x: number, y: number, kind = w.rng.pick(K
 }
 /** Somewhere in the public part of the station with room for one. */
 export function anywhere(w: World): [number, number] | null {
-  for (let i = 0; i < 80; i++) { const x = 2 + w.rng.int(w.w - 4), y = 2 + w.rng.int(w.h - 4), k = w.at(x, y), a = w.map.areas[w.map.area[k] - 1]; if (a && !/^(rock|supplyShuttle|evacShuttle|pod|space|engine|crystal|solar)/.test(a.id) && w.floor[k] && !w.blocked(x, y) && !w.doorAt(x, y)) return [x + 0.5, y + 0.5]; } return null;
+  for (let i = 0; i < 80; i++) { const x = 2 + w.rng.int(w.w - 4), y = 2 + w.rng.int(w.h - 4), k = w.at(x, y), a = w.map.areas[w.map.area[k] - 1]; if (a && !/^(rock|supplyShuttle|evacShuttle|arrivalsShuttle|raider|pod|space|engine|crystal|solar|yard)/.test(a.id) && w.floor[k] && !w.blocked(x, y) && !w.doorAt(x, y)) return [x + 0.5, y + 0.5]; } return null;
 }
 const again = (w: World, e: Ent) => { const a = e.anom!, [lo, hi] = SLOW.test(e.p) ? [180, 300] : [120, 240]; a.next = w.seconds + (lo + (hi - lo) * clamp((a.stab - 0.5) / 0.5)) * w.rng.range(0.9, 1.1); };
 export const pointsOf = (a: Anomaly) => Math.floor(60 * (1 / (1 + Math.exp(-7 * (a.sev - 0.5)))) * (a.stab > 0.5 ? 1.5 : 1) * (1.5 ** a.hp - 0.5)) + 10;

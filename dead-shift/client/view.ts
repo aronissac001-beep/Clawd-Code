@@ -63,6 +63,7 @@ function worn(p: string, slot: string, place: string): Layer[] {
 /** Every picture that makes up a person, bottom to top. Also used for the portrait on the join screen. */
 export function personLayers(e: Person): Layer[] {
   if (e.bt) { const k = KINDS[e.bt]; if (!k) return []; return (e.d === 2 && k.deadPics.length ? k.deadPics : k.pics).map(([key, glow]) => ({ key, glow: !!glow, ...(e.tc && !glow && { color: e.tc }) })); }
+  if (e.sx) return [{ key: `${e.sx}#base` }];
   if (e.c === 'ai') return [{ key: 'Mobs/Silicon/station_ai.rsi#base' }, { key: `Mobs/Silicon/station_ai.rsi#${e.d === 1 ? 'ai_dead' : e.d ? 'ai_unpowered' : 'ai'}`, glow: !e.d }];
   if (e.c) { const k = `Mobs/Silicon/Chassis/${e.c}.rsi#${e.c}`, worn = e.wn ? (e.c === 'robot' ? 'Mobs/Silicon/Chassis/robot.rsi#derelict' : `${k}_derelict`) : ''; return [{ key: worn || k }, ...(e.d ? [] : [{ key: e.c === 'robot' && worn ? `${worn}_e` : `${k}_e`, glow: true }])]; }
   const l = e.l, sex = l.body, out: Layer[] = [];
@@ -86,6 +87,7 @@ export function personLayers(e: Person): Layer[] {
 
 interface Pic { sp: Sprite; s: Strip; glow: boolean; key?: string; cut: number; ox: number; oy: number }
 class Actor {
+  /** Rings that turn, and how far out it reaches past its own tile. */ rings: Container[] = []; reach = 0;
   box = new Container(); glow = new Container(); pics: Pic[] = []; ver = -1; state = -1; dir = -1; z: number; spin = 0; lamp?: Lamp; bob = 0; at: [number, number] = [0, 0]; anim = false; alpha = 0;
   constructor(t: Thing) { this.z = t.human ? DEPTH.Mobs : depthOf(t.def); this.box.eventMode = 'none'; }
   clear() { for (const p of this.pics) p.sp.destroy(); this.pics = []; }
@@ -238,7 +240,8 @@ export class View {
         const [, x, y] = m, g = new Graphics(); g.position.set(x, y); this.effect(g, 0.35, (f) => { g.clear().circle(0, 0, 0.5 + f * 2.2).fill({ color: 0xffffff, alpha: 0.7 * (1 - f) }); });
       } else if (m[0] === 'b') {
         const [, x, y, a, d, kind] = m, g = new Graphics(), dx = Math.cos(a), dy = Math.sin(a);
-        if (kind === 3) { g.moveTo(x, y).lineTo(x + dx * d, y + dy * d).stroke({ color: 0xff6a55, width: 0.09, cap: 'round' }).moveTo(x, y).lineTo(x + dx * d, y + dy * d).stroke({ color: 0xffe0d5, width: 0.035 }); this.effect(g, 0.2, (f) => { g.alpha = 1 - f; }); }
+        if (kind === 9) { const n = Math.max(3, Math.round(d * 1.6)), way = Array.from({ length: n + 1 }, (_, i) => { const f = i / n, off = i && i < n ? (Math.sin(i * 12.9 + x * 7 + y * 3 + d * 11) % 1) * 0.42 : 0; return [x + dx * d * f - dy * off, y + dy * d * f + dx * off]; }); for (const [c, wide, al] of [[0x4080ff, 0.3, 0.3], [0x9fd0ff, 0.13, 0.85], [0xffffff, 0.05, 1]]) { g.moveTo(way[0][0], way[0][1]); for (const [px, py] of way.slice(1)) g.lineTo(px, py); g.stroke({ color: c, width: wide, alpha: al, cap: 'round', join: 'round' }); } this.effect(g, 0.35, (f) => { g.alpha = (1 - f) * (this.reduce || f < 0.15 || f > 0.3 ? 1 : 0.45); }); }
+        else if (kind === 3) { g.moveTo(x, y).lineTo(x + dx * d, y + dy * d).stroke({ color: 0xff6a55, width: 0.09, cap: 'round' }).moveTo(x, y).lineTo(x + dx * d, y + dy * d).stroke({ color: 0xffe0d5, width: 0.035 }); this.effect(g, 0.2, (f) => { g.alpha = 1 - f; }); }
         else if (kind === 4) { for (let i = 0; i < 7; i++) g.circle(x + dx * (0.6 + i * 0.45) + Math.sin(i * 9) * 0.2, y + dy * (0.6 + i * 0.45) + Math.cos(i * 7) * 0.2, 0.16 + i * 0.045).fill({ color: 0xdfe9ea, alpha: 0.55 }); this.effect(g, 0.6, (f) => { g.alpha = 1 - f; }); }
         else if (kind >= 5) { const ball = kind === 5; let px = x, py = y, age = 0; if (ball) g.circle(0, 0, 0.34).fill({ color: 0xff7a22, alpha: 0.4 }).circle(0, 0, 0.22).fill({ color: 0xffb347, alpha: 0.9 }).circle(0.03, 0, 0.11).fill(0xfff3c4); else for (let i = 0; i < 4; i++) g.poly([0, -0.035, 0.17, 0, 0, 0.035].map((v, j) => { const q = (i * Math.PI) / 2, xs = [0, 0.17, 0], ys = [-0.035, 0, 0.035], n = j >> 1; return j % 2 ? xs[n] * Math.sin(q) + ys[n] * Math.cos(q) : xs[n] * Math.cos(q) - ys[n] * Math.sin(q); })).fill(0xc8d2d6); g.position.set(x, y);
           this.effect(g, 2.5, (_, dt) => { age += dt; px += dx * d * dt; py += dy * d * dt; g.position.set(px, py); g.rotation = ball ? a : age * 20; if (wallAt(Math.floor(px), Math.floor(py)) % 3 || st.opaque(Math.floor(px), Math.floor(py))) return true; for (const t of st.things.values()) if (t.human && t.id !== st.me && age > 0.08 && Math.hypot(t.x - px, t.y - py) < 0.4) return true; }); }
@@ -255,7 +258,7 @@ export class View {
     if (e.cuf) { const g = new Graphics(); g.rect(-0.2, 0.17, 0.4, 0.035).fill(0x20272a).rect(-0.23, 0.13, 0.1, 0.11).rect(0.13, 0.13, 0.1, 0.11).fill(0xc9d2d4); a.box.addChild(g); }
   }
   private dress(a: Actor, t: Thing, st: State) {
-    a.clear(); a.box.removeChildren(); a.glow.removeChildren(); a.ver = t.extraVer; a.anim = false;
+    a.clear(); a.box.removeChildren(); a.glow.removeChildren(); a.ver = t.extraVer; a.anim = false; a.rings = []; a.reach = 0;
     const add = (key: string, o: { color?: string; ox?: number; oy?: number; glow?: boolean; id?: string } = {}) => {
       const s = strip(key); if (!s) return false;
       const sp = new Sprite(); sp.scale.set(U);
@@ -278,6 +281,12 @@ export class View {
       const n = Number(/\d$/.exec(t.extra?.is ?? '')?.[0] ?? 0), g = new Graphics(), c = [0xffd34d, 0xffd34d, 0xfff0a0, 0xff6a3c][n], r = [0.7, 1.7, 2.6, 2.4][n]; for (let i = 7; i > 0; i--) g.circle(0, -0.1, (r * i) / 7).fill({ color: c, alpha: n ? 0.075 : 0.03 });
       add(t.extra?.is ?? 'own#Crystal'); a.box.scale.set(1.45); a.glow.addChild(g); return;
     }
+    if (t.extra?.hole) { // black in the middle, with whatever it is eating going round the edge of it
+      const r = Math.max(0.42, t.extra.hole - 0.5), G = (c: Container) => { const g = new Graphics(); c.addChild(g); return g; }; a.reach = r * 2.2; const halo = G(a.glow); for (let i = 9; i > 0; i--) halo.circle(0, 0, r * (1 + i * 0.13)).fill({ color: i > 4 ? 0x5b2fa8 : 0xff9a4a, alpha: 0.05 });
+      for (let n = 0; n < 3; n++) { const g = G(a.glow); a.rings.push(g); for (let i = 0; i < 5 + n * 2; i++) { const s = (i / (5 + n * 2)) * 6.283, k = r * (1.04 + n * 0.17 + (i % 3) * 0.03); g.moveTo(Math.cos(s) * k, Math.sin(s) * k).arc(0, 0, k, s, s + 0.55 + (i % 2) * 0.3).stroke({ color: [0xfff1c9, 0xffa24f, 0xa56bff][n], width: r * [0.07, 0.055, 0.04][n], alpha: 0.95 - n * 0.2, cap: 'round' }); } }
+      G(a.glow).circle(0, 0, r).fill(0x030208).circle(0, 0, r).stroke({ color: 0xffe2b0, width: 0.05 + r * 0.02, alpha: 0.9 }); return;
+    }
+    if (t.p === 'ContainmentField') { const g = new Graphics(); g.rect(-0.06, -0.5, 0.12, 1).fill({ color: 0xbfe6ff, alpha: 0.95 }).rect(-0.16, -0.5, 0.32, 1).fill({ color: 0x4aa8ff, alpha: 0.4 }).rect(-0.34, -0.5, 0.68, 1).fill({ color: 0x4080ff, alpha: 0.14 }); if (t.extra?.side) g.rotation = Math.PI / 2; a.glow.addChild(g); return; }
     if (t.extra?.is) { add(t.extra.is); return; }
     let any = false;
     const layer = (l: SpriteLayer) => {
@@ -298,9 +307,9 @@ export class View {
       const g = new Graphics(), k = Math.floor(t.y) * MAP.w + Math.floor(t.x); for (const [m, dx, dy] of [[1, 0, -1], [2, 0, 1], [4, 1, 0], [8, -1, 0]]) if (t.extra.mouths & m) { const u = fabric.under[k + dx + dy * MAP.w], [, color, off] = PIPES.find(([b]) => u & b && b === 32) ?? PIPES.find(([b]) => u & b) ?? [0, 0, 0]; if (color) for (const [c, wide] of [[0x14191a, 0.17], [color, 0.1]]) g.moveTo(dx + off, dy + off).lineTo(dx * 0.5 + off, dy * 0.5 + off).lineTo(dx * 0.42, dy * 0.42).lineTo(0, 0).stroke({ color: c, width: wide, join: 'round' }); }
       a.box.addChild(g);
     }
-    d.sprite.forEach(layer);
+    if (t.extra?.la) for (const s of t.extra.la) any = add(s) || any; else d.sprite.forEach(layer);
     if (d.door) add(`${d.sprite[0].rsi}#welded`, { id: 'weld' });
-    if (t.extra?.ov) add(t.extra.ov, { glow: true });
+    if (t.extra?.ov) add(t.extra.ov, { glow: true }); for (const s of t.extra?.lit ?? []) add(s, { glow: true });
     if (t.extra?.bp) for (const s of t.extra.bp) add(`Objects/Specific/Robotics/cyborg_parts.rsi#${s}+o`);
     for (const l of t.extra?.al ?? []) add(`Structures/Hydroponics/overlays.rsi#${l}`, { glow: true });
     if (t.extra?.pl) add(`${t.extra.pl[0]}#${t.extra.pl[1]}`, {});
@@ -367,7 +376,7 @@ export class View {
       const mine = t.id === st.me && !st.floating, [x, y] = mine ? self : t.path.length > 1 || t.human ? st.at(t, now) : [t.x, t.y];
       let a = this.actors.get(t.id);
       if (!a) { a = new Actor(t); this.actors.set(t.id, a); this.things.addChild(a.box); this.bright.addChild(a.glow); a.alpha = t.human && t.born < st.tick - 0 ? 0 : 1; }
-      const on = x > x0 - 1.5 && x < x1 + 1.5 && y > y0 - 1.5 && y < y1 + 2;
+      const on = x > x0 - 1.5 - a.reach && x < x1 + 1.5 + a.reach && y > y0 - 1.5 - a.reach && y < y1 + 2 + a.reach; if (on && !this.reduce) a.rings.forEach((g, i) => { g.rotation = (now / 1000) * [2.6, -1.7, 1.1][i]; });
       a.box.visible = a.glow.visible = on;
       if (!on) { this.dropLamp(a); a.at = [x, y]; continue; }
       if (a.ver !== t.extraVer) { this.dress(a, t, st); a.state = -1; }

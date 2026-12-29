@@ -220,7 +220,7 @@ export function build(b: Blueprint, rng = new Rng(20260101), slots: Record<strin
   const smes = spotsOf(/^SMES/), subs = spotsOf(/^Substation/), ame = spotsOf(/^AmeController/);
   // The engine feeds each SMES from the front; the station is fed from the wall behind it.
   const apcs = entities.filter((e) => e.p === 'APCBasic');
-  const inNet = ame.length && smes.length ? tree(HV, ame[0], [...smes.map((k) => k + W), ...spotsOf(/^(SolarPanel|RadiationCollector)/)], 'The engine cable', new Set(smes)) : undefined;
+  const inNet = ame.length && smes.length ? tree(HV, ame[0], [...smes.map((k) => k + W), ...spotsOf(/^(SolarPanel|RadiationCollector|TeslaCoil)/)], 'The engine cable', new Set(smes)) : undefined;
   if (!ame.length) say('There is no engine. Batteries will run flat within the shift.');
   if (!smes.length) say('There is no SMES to store and pass on power, so the lights will go out.');
   if (!subs.length) say('There is no substation, so no room will get power.');
@@ -238,6 +238,8 @@ export function build(b: Blueprint, rng = new Rng(20260101), slots: Record<strin
       if (!route(LV, net, goal, others, own)) say('The low voltage cable cannot reach this spot', g);
     }
   }
+  // What stands outside on open framework is fed by whichever room's box is nearest.
+  for (const e of entities) { if (!rooms[e.area! - 1]?.open || !PROTOS[e.p].power || !apcs.length) continue; const k = at(e.x, e.y); let n = 0, best = 1e9; lv.forEach((net, i) => { for (const q of net) { const d = Math.hypot((q % W) - e.x, Math.floor(q / W) - e.y); if (d < best) { best = d; n = i; } } }); if (best > 2 && !route(LV, lv[n], k, new Set(lv.flatMap((s, i) => (i === n ? [] : [...s]))))) say('The low voltage cable cannot reach this spot', k); }
   const miners = spotsOf(/^GasMiner/), outlet = spotsOf(/^GasOutlet/);
   const ducts = (p: string) => entities.filter((e) => e.p === p && !rooms[e.area! - 1].shuttle).map((e) => at(e.x, e.y));
   if (miners.length) tree(SUPPLY, miners[0], [...miners.slice(1), ...ducts('GasVentPump')], 'The air pipe'); else say('There are no gas miners, so lost air is never replaced.');

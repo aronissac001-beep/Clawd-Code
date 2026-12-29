@@ -21,6 +21,8 @@ const VOICES: Record<string, [number, number, Voice]> = { // seconds, low-pass 0
   groan2: [1.1, 0.26, (t, n) => { const e = Math.min(1, t / 0.2) * Math.exp(-Math.max(0, t - 0.5) / 0.22), f = 104 - 32 * t; return e * (saw(f * t) * 0.8 + n() * 0.7) * (0.55 + 0.45 * Math.sin(t * 61 + 2 * Math.sin(t * 9))); }],
   groan3: [1.5, 0.18, (t, n) => { const e = Math.sin(Math.min(1, t / 1.5) * Math.PI) ** 0.7, f = 66 + 22 * Math.sin(t * 2.2); return e * (saw(f * t) * 1 + saw(f * 2.02 * t) * 0.2 + n() * 0.6) * (0.6 + 0.4 * Math.sin(t * 35)); }],
   flash: [0.5, 0.9, (t, n) => env(t, 0.001, 0.02) * n() * 0.9 + env(t, 0.004, 0.16) * Math.sin(2 * Math.PI * (2600 + 1800 * t) * t) * 0.12],
+  stomp: [0.34, 0.16, (t, n) => env(t, 0.002, 0.05) * (Math.sin(2 * Math.PI * (74 - 60 * t) * t) * 1.3 + n() * 0.5) + env(Math.max(0, t - 0.1), 0.01, 0.05) * (t > 0.1 ? 1 : 0) * n() * 0.35],
+  hydraulic: [0.7, 0.3, (t, n) => Math.sin(Math.min(1, t / 0.7) * Math.PI) ** 0.6 * (saw((90 + 160 * t) * t) * 0.18 + Math.sin(2 * Math.PI * (380 + 420 * t) * t) * 0.12 + n() * 0.25)],
   clunk: [0.16, 0.35, (t, n) => env(t, 0.001, 0.012) * n() * 0.7 + env(Math.max(0, t - 0.06), 0.001, 0.02) * (t > 0.06 ? 1 : 0) * (Math.sin(t * 1100) * 0.5 + n() * 0.4)],
   pickup: [0.12, 0.25, (t, n) => env(t, 0.02, 0.025) * n() * 0.6],
   rustle1: [0.26, 0.4, (t, n) => env(t, 0.05, 0.06) * n() * (0.4 + 0.4 * Math.sin(t * 95))],

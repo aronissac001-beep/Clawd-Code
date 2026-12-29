@@ -57,7 +57,7 @@ test('a casualty behind a door the medics cannot open is called in, and brought 
 }, 60_000);
 
 // ---- who they are ------------------------------------------------------------------
-const FEEL: Feel = { x: 40.5, y: 45.5, hp: 0, tired: 0, state: 0, down: false, alerts: [], foe: '', busy: false, seat: 0, inside: 0, pulling: 0, power: 100, active: 0, music: false, combat: false, cuffed: false, free: 0, zombie: false, gifts: [], juice: 0, forms: [], guise: '', up: 0, hands: [null, null], worn: {}, channels: ['Common', 'Engineering'], offer: null, pin: null };
+const FEEL: Feel = { x: 40.5, y: 45.5, hp: 0, tired: 0, state: 0, down: false, alerts: [], foe: '', busy: false, seat: 0, inside: 0, suit: '', pulling: 0, power: 100, active: 0, music: false, combat: false, cuffed: false, free: 0, zombie: false, gifts: [], juice: 0, forms: [], guise: '', up: 0, hands: [null, null], worn: {}, channels: ['Common', 'Engineering'], offer: null, pin: null };
 function someone(job: string, set: Partial<Record<Trait, number>>, feel: Partial<Feel> = {}) {
   const body: Body = { id: 7, name: 'Test Person', job, access: [], kind: '', laws: () => [], sense: () => ({ people: [], beasts: [], things: [], gone: [], tiles: [], fire: [], events: [], lit: true }), feel: () => ({ ...FEEL, ...feel }), pos: () => [40.5, 45.5], act: () => true, walk: () => {}, door: () => 0, examine: () => '', open: () => null, panel: () => null, answerOffer: () => true, orders: () => null, short: false, crew: () => [{ n: 'Test Person', j: job }, { n: 'Ada Quill', j: 'Captain' }, { n: 'Bo Reed', j: 'Chef' }] };
   const m = new Mind(body, planOf(MAP), 5); for (const t of TRAITS) m.nature.trait[t] = set[t] ?? 50; m.nature.quirks.length = 0; m.nature.fear = 'needles'; m.tick(400); m.cool.clear(); m.halt(); return m;
@@ -137,6 +137,6 @@ test('and when things go wrong: a casualty, a hull breach, a blackout and a fire
 }, 120_000);
 test('with every head of staff dead, the AI sends for the shuttle', () => {
   const r = room({ seed: 9, threat: 'calm', solo: true }), w = r.w; new Phone(r, 'a').join('Ann Teller', 'Passenger'); run(r, 100); r.round.events!.next = 1e9; const ai = r.crewMinds.find((q) => q.mind.body.kind === 'ai')!; expect(ai).toBeTruthy();
-  r.round.mode = 'short'; let n = 0; for (const q of r.crewMinds) if (/^(Captain|HeadOfPersonnel|HeadOfSecurity|Botanist|Janitor|Chef)$/.test(q.job)) { n++; hurtBody(w, w.get(q.id)!, { Blunt: 400 }, { armour: false }); ai.mind.mem.note('dead', { who: q.name, src: 'heard' }); } expect(n).toBeGreaterThan(2);
+  r.round.mode = 'short'; let n = 0; for (const q of r.crewMinds) if (/^(Captain|HeadOfPersonnel|HeadOfSecurity|Botanist|Janitor|Chef)$/.test(q.job)) { n++; hurtBody(w, w.get(q.id)!, { Blunt: 400 }, { armour: false }); /* past any medic */ w.get(q.id)!.body!.ash = true; ai.mind.mem.note('dead', { who: q.name, src: 'heard' }); } expect(n).toBeGreaterThan(2);
   run(r, 20 * 60 * 22); expect(r.round.ship).not.toBe('idle');
 });

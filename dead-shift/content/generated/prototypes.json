@@ -73310,6 +73310,44 @@
    "Circuitboard"
   ]
  },
+ "ContainmentField": {
+  "id": "ContainmentField",
+  "name": "containment field",
+  "desc": "A containment field that repels gravitational singularities.",
+  "sprite": [
+   {
+    "rsi": "Structures/Power/Generation/Singularity/containment_field.rsi",
+    "state": "field"
+   }
+  ],
+  "layers": [
+   "GlassLayer"
+  ]
+ },
+ "ContainmentFieldGenerator": {
+  "id": "ContainmentFieldGenerator",
+  "name": "containment field generator",
+  "desc": "A machine that generates a containment field when powered by an emitter. Keeps the Singularity docile.",
+  "sprite": [
+   {
+    "rsi": "Structures/Power/Generation/Singularity/containment.rsi",
+    "state": "icon"
+   }
+  ],
+  "layers": [
+   "WallLayer"
+  ],
+  "light": {
+   "radius": 32,
+   "energy": 2,
+   "color": "#4080FF",
+   "toggle": false,
+   "on": false
+  },
+  "tags": [
+   "Structure"
+  ]
+ },
  "ContainmentFieldGeneratorFlatpack": {
   "id": "ContainmentFieldGeneratorFlatpack",
   "name": "containment field generator flatpack",
@@ -77194,6 +77232,105 @@
    "id": "MetalFoamGrenade",
    "min": 5,
    "max": 5
+  },
+  "reader": [
+   [
+    "Engineering"
+   ]
+  ],
+  "lock": {
+   "locked": true
+  },
+  "graph": {
+   "id": "CrateSecure",
+   "node": "cratesecure"
+  },
+  "price": 300,
+  "hp": {
+   "n": 60,
+   "mod": "PlasteelMod",
+   "sound": "MetalBreak"
+  },
+  "layers": [
+   "MachineLayer"
+  ],
+  "locker": {
+   "base": "base",
+   "closed": "closed",
+   "open": "open",
+   "capacity": 30
+  },
+  "tags": [
+   "Structure"
+  ]
+ },
+ "CrateEngineeringParticleAccelerator": {
+  "id": "CrateEngineeringParticleAccelerator",
+  "name": "PA board crate",
+  "desc": "Complex to setup, but rewarding as fuck. Contains boards for all particle accelerator components.",
+  "sprite": [
+   {
+    "rsi": "Structures/Storage/Crates/engicrate_secure.rsi",
+    "state": "base"
+   },
+   {
+    "rsi": "Structures/Storage/Crates/engicrate_secure.rsi",
+    "state": "closed",
+    "key": "StorageVisualLayers.Door"
+   },
+   {
+    "rsi": "Structures/Storage/Crates/engicrate_secure.rsi",
+    "state": "locked",
+    "glow": true,
+    "key": "LockVisualLayers.Lock"
+   }
+  ],
+  "fill": {
+   "type": "all",
+   "children": [
+    {
+     "type": "item",
+     "id": "MachineParticleAcceleratorEndCapCircuitboard",
+     "min": 1,
+     "max": 1
+    },
+    {
+     "type": "item",
+     "id": "MachineParticleAcceleratorEmitterStarboardCircuitboard",
+     "min": 1,
+     "max": 1
+    },
+    {
+     "type": "item",
+     "id": "MachineParticleAcceleratorEmitterForeCircuitboard",
+     "min": 1,
+     "max": 1
+    },
+    {
+     "type": "item",
+     "id": "MachineParticleAcceleratorEmitterPortCircuitboard",
+     "min": 1,
+     "max": 1
+    },
+    {
+     "type": "item",
+     "id": "MachineParticleAcceleratorFuelChamberCircuitboard",
+     "min": 1,
+     "max": 1
+    },
+    {
+     "type": "item",
+     "id": "MachineParticleAcceleratorPowerBoxCircuitboard",
+     "min": 1,
+     "max": 1
+    },
+    {
+     "type": "item",
+     "id": "ParticleAcceleratorComputerCircuitboard",
+     "min": 1,
+     "max": 1
+    }
+   ]
   },
   "reader": [
    [
@@ -138831,6 +138968,209 @@
    "Structure"
   ]
  },
+ "MachineParticleAcceleratorEmitterForeCircuitboard": {
+  "id": "MachineParticleAcceleratorEmitterForeCircuitboard",
+  "name": "PA fore emitter board",
+  "desc": "A machine board for a particle accelerator center emitter.",
+  "sprite": [
+   {
+    "rsi": "Objects/Misc/module.rsi",
+    "state": "engineering"
+   }
+  ],
+  "depth": "Items",
+  "board": {
+   "makes": "ParticleAcceleratorEmitterFore",
+   "stacks": {
+    "Glass": 5,
+    "Steel": 5
+   },
+   "tags": {}
+  },
+  "item": {
+   "size": "Small",
+   "sprite": "Objects/Misc/module.rsi"
+  },
+  "price": 100,
+  "mats": {
+   "Glass": 230
+  },
+  "layers": [],
+  "comps": [
+   "MachineBoard",
+   "Circuitboard"
+  ]
+ },
+ "MachineParticleAcceleratorEmitterPortCircuitboard": {
+  "id": "MachineParticleAcceleratorEmitterPortCircuitboard",
+  "name": "PA port emitter board",
+  "desc": "A machine board for a particle accelerator right emitter.",
+  "sprite": [
+   {
+    "rsi": "Objects/Misc/module.rsi",
+    "state": "engineering"
+   }
+  ],
+  "depth": "Items",
+  "board": {
+   "makes": "ParticleAcceleratorEmitterPort",
+   "stacks": {
+    "Glass": 5,
+    "Steel": 5
+   },
+   "tags": {}
+  },
+  "item": {
+   "size": "Small",
+   "sprite": "Objects/Misc/module.rsi"
+  },
+  "price": 100,
+  "mats": {
+   "Glass": 230
+  },
+  "layers": [],
+  "comps": [
+   "MachineBoard",
+   "Circuitboard"
+  ]
+ },
+ "MachineParticleAcceleratorEmitterStarboardCircuitboard": {
+  "id": "MachineParticleAcceleratorEmitterStarboardCircuitboard",
+  "name": "PA starboard emitter board",
+  "desc": "A machine board for a particle accelerator left emitter.",
+  "sprite": [
+   {
+    "rsi": "Objects/Misc/module.rsi",
+    "state": "engineering"
+   }
+  ],
+  "depth": "Items",
+  "board": {
+   "makes": "ParticleAcceleratorEmitterStarboard",
+   "stacks": {
+    "Glass": 5,
+    "Steel": 5
+   },
+   "tags": {}
+  },
+  "item": {
+   "size": "Small",
+   "sprite": "Objects/Misc/module.rsi"
+  },
+  "price": 100,
+  "mats": {
+   "Glass": 230
+  },
+  "layers": [],
+  "comps": [
+   "MachineBoard",
+   "Circuitboard"
+  ]
+ },
+ "MachineParticleAcceleratorEndCapCircuitboard": {
+  "id": "MachineParticleAcceleratorEndCapCircuitboard",
+  "name": "PA end cap board",
+  "desc": "A machine board for a particle accelerator end cap.",
+  "sprite": [
+   {
+    "rsi": "Objects/Misc/module.rsi",
+    "state": "engineering"
+   }
+  ],
+  "depth": "Items",
+  "board": {
+   "makes": "ParticleAcceleratorEndCap",
+   "stacks": {
+    "Glass": 15,
+    "Steel": 15
+   },
+   "tags": {}
+  },
+  "item": {
+   "size": "Small",
+   "sprite": "Objects/Misc/module.rsi"
+  },
+  "price": 100,
+  "mats": {
+   "Glass": 230
+  },
+  "layers": [],
+  "comps": [
+   "MachineBoard",
+   "Circuitboard"
+  ]
+ },
+ "MachineParticleAcceleratorFuelChamberCircuitboard": {
+  "id": "MachineParticleAcceleratorFuelChamberCircuitboard",
+  "name": "PA fuel chamber board",
+  "desc": "A machine board for a particle accelerator fuel chamber.",
+  "sprite": [
+   {
+    "rsi": "Objects/Misc/module.rsi",
+    "state": "engineering"
+   }
+  ],
+  "depth": "Items",
+  "board": {
+   "makes": "ParticleAcceleratorFuelChamber",
+   "stacks": {
+    "Glass": 10,
+    "Steel": 10
+   },
+   "tags": {
+    "AmeFuelContainer": [
+     1,
+     "AmeJar"
+    ]
+   }
+  },
+  "item": {
+   "size": "Small",
+   "sprite": "Objects/Misc/module.rsi"
+  },
+  "price": 100,
+  "mats": {
+   "Glass": 230
+  },
+  "layers": [],
+  "comps": [
+   "MachineBoard",
+   "Circuitboard"
+  ]
+ },
+ "MachineParticleAcceleratorPowerBoxCircuitboard": {
+  "id": "MachineParticleAcceleratorPowerBoxCircuitboard",
+  "name": "PA power box board",
+  "desc": "A machine board for a particle accelerator power box.",
+  "sprite": [
+   {
+    "rsi": "Objects/Misc/module.rsi",
+    "state": "engineering"
+   }
+  ],
+  "depth": "Items",
+  "board": {
+   "makes": "ParticleAcceleratorPowerBox",
+   "stacks": {
+    "Glass": 5,
+    "Steel": 5
+   },
+   "tags": {}
+  },
+  "item": {
+   "size": "Small",
+   "sprite": "Objects/Misc/module.rsi"
+  },
+  "price": 100,
+  "mats": {
+   "Glass": 230
+  },
+  "layers": [],
+  "comps": [
+   "MachineBoard",
+   "Circuitboard"
+  ]
+ },
  "MacroBombImplanter": {
   "id": "MacroBombImplanter",
   "name": "macro-bomb implanter",
@@ -141968,6 +142308,217 @@
   "comps": [
    "Seed"
   ]
+ },
+ "MechEquipmentGrabber": {
+  "id": "MechEquipmentGrabber",
+  "name": "hydraulic clamp",
+  "desc": "Gives the mech the ability to grab things and drag them around.",
+  "sprite": [
+   {
+    "rsi": "Objects/Specific/Mech/mecha_equipment.rsi",
+    "state": "mecha_clamp"
+   }
+  ],
+  "depth": "Items",
+  "item": {
+   "size": "Ginormous",
+   "shape": [
+    [
+     0,
+     0,
+     4,
+     3
+    ]
+   ],
+   "sprite": "Objects/Specific/Mech/mecha_equipment.rsi"
+  },
+  "layers": []
+ },
+ "MechEquipmentGrabberSmall": {
+  "id": "MechEquipmentGrabberSmall",
+  "name": "small hydraulic clamp",
+  "desc": "Gives the mech the ability to grab things and drag them around.",
+  "sprite": [
+   {
+    "rsi": "Objects/Specific/Mech/mecha_equipment.rsi",
+    "state": "mecha_clamp_small"
+   }
+  ],
+  "depth": "Items",
+  "item": {
+   "size": "Large",
+   "shape": [
+    [
+     0,
+     0,
+     3,
+     2
+    ]
+   ],
+   "sprite": "Objects/Specific/Mech/mecha_equipment.rsi"
+  },
+  "tags": [
+   "SmallMech"
+  ],
+  "layers": []
+ },
+ "MechEquipmentHorn": {
+  "id": "MechEquipmentHorn",
+  "name": "mech horn",
+  "desc": "An enhanced bike horn that plays a hilarious array of sounds for the enjoyment of the crew. HONK!",
+  "sprite": [
+   {
+    "rsi": "Objects/Specific/Mech/mecha_equipment.rsi",
+    "state": "mecha_honker"
+   }
+  ],
+  "depth": "Items",
+  "item": {
+   "size": "Ginormous",
+   "shape": [
+    [
+     0,
+     0,
+     4,
+     3
+    ]
+   ],
+   "sprite": "Objects/Specific/Mech/mecha_equipment.rsi"
+  },
+  "layers": []
+ },
+ "MechHamtr": {
+  "id": "MechHamtr",
+  "name": "HAMTR",
+  "desc": "An experimental mech which uses a brain–computer interface to connect directly to a hamsters brain.",
+  "sprite": [
+   {
+    "rsi": "Objects/Specific/Mech/Mechs/hamtr.rsi",
+    "state": "base",
+    "key": "MechVisualLayers.Base"
+   }
+  ],
+  "depth": "Mobs",
+  "melee": {
+   "damage": {
+    "Blunt": 10
+   },
+   "rate": 0.8,
+   "sound": "MetalThud"
+  },
+  "weldable": {
+   "time": 10
+  },
+  "tags": [
+   "DoorBumpOpener",
+   "FootstepSound"
+  ],
+  "panel": true,
+  "layers": [
+   "MobLayer"
+  ],
+  "light": {
+   "radius": 6,
+   "energy": 1,
+   "color": "#ffffff",
+   "toggle": true,
+   "cone": true,
+   "on": false
+  },
+  "hp": {
+   "n": 275,
+   "mod": "SteelMod",
+   "sound": "MetalBreak"
+  }
+ },
+ "MechHonker": {
+  "id": "MechHonker",
+  "name": "H.O.N.K.",
+  "desc": "Produced by \"Tyranny of Honk, INC\", this exosuit is designed as heavy clown-support. Used to spread the fun and joy of life. HONK!",
+  "sprite": [
+   {
+    "rsi": "Objects/Specific/Mech/Mechs/honker.rsi",
+    "state": "base",
+    "key": "MechVisualLayers.Base"
+   }
+  ],
+  "depth": "Mobs",
+  "weldable": {
+   "time": 10
+  },
+  "melee": {
+   "damage": {
+    "Blunt": 25,
+    "Structural": 9
+   },
+   "rate": 0.75,
+   "sound": "MetalThud"
+  },
+  "tags": [
+   "DoorBumpOpener",
+   "FootstepSound"
+  ],
+  "panel": true,
+  "layers": [
+   "MobLayer"
+  ],
+  "light": {
+   "radius": 6,
+   "energy": 1,
+   "color": "#ffffff",
+   "toggle": true,
+   "cone": true,
+   "on": false
+  },
+  "hp": {
+   "n": 275,
+   "mod": "SteelMod",
+   "sound": "MetalBreak"
+  }
+ },
+ "MechRipley": {
+  "id": "MechRipley",
+  "name": "Ripley APLU",
+  "desc": "Versatile and lightly armored, the Ripley is useful for almost any heavy work scenario. The \"APLU\" stands for Autonomous Power Loading Unit.",
+  "sprite": [
+   {
+    "rsi": "Objects/Specific/Mech/Mechs/ripley.rsi",
+    "state": "base",
+    "key": "MechVisualLayers.Base"
+   }
+  ],
+  "depth": "Mobs",
+  "melee": {
+   "damage": {
+    "Blunt": 14
+   },
+   "rate": 1,
+   "sound": "MetalThud"
+  },
+  "weldable": {
+   "time": 10
+  },
+  "tags": [
+   "DoorBumpOpener",
+   "FootstepSound"
+  ],
+  "panel": true,
+  "layers": [
+   "MobLayer"
+  ],
+  "light": {
+   "radius": 6,
+   "energy": 1,
+   "color": "#ffffff",
+   "toggle": true,
+   "cone": true,
+   "on": false
+  },
+  "hp": {
+   "n": 275,
+   "mod": "SteelMod",
+   "sound": "MetalBreak"
+  }
  },
  "MechVim": {
   "id": "MechVim",
@@ -152508,6 +153059,256 @@
   "hp": {
    "n": 50,
    "mod": "FlimsyMetallic"
+  }
+ },
+ "ParticleAcceleratorComputerCircuitboard": {
+  "id": "ParticleAcceleratorComputerCircuitboard",
+  "name": "PA control box computer board",
+  "desc": "A computer printed circuit board for a particle accelerator control box.",
+  "sprite": [
+   {
+    "rsi": "Objects/Misc/module.rsi",
+    "state": "cpu_engineering"
+   }
+  ],
+  "depth": "Items",
+  "board": {
+   "makes": "ParticleAcceleratorControlBoxUnfinished",
+   "stacks": {},
+   "tags": {},
+   "screen": true
+  },
+  "item": {
+   "size": "Small",
+   "sprite": "Objects/Misc/module.rsi"
+  },
+  "price": 100,
+  "mats": {
+   "Glass": 230
+  },
+  "layers": [],
+  "comps": [
+   "Circuitboard"
+  ]
+ },
+ "ParticleAcceleratorControlBox": {
+  "id": "ParticleAcceleratorControlBox",
+  "name": "PA control computer",
+  "desc": "This controls the density of the particles.",
+  "sprite": [
+   {
+    "rsi": "Structures/Power/Generation/PA/control_box.rsi",
+    "state": "completed",
+    "key": "ParticleAcceleratorVisualLayers.Base"
+   }
+  ],
+  "power": {
+   "load": 250
+  },
+  "graph": {
+   "id": "ParticleAcceleratorControlBox",
+   "node": "completed"
+  },
+  "panel": true,
+  "wires": "ParticleAccelerator",
+  "reader": [
+   [
+    "Engineering"
+   ]
+  ],
+  "layers": [
+   "MachineLayer"
+  ],
+  "hp": {
+   "n": 275,
+   "drops": [
+    {
+     "id": "MachineFrameDestroyed",
+     "min": 1,
+     "max": 1
+    }
+   ],
+   "sound": "MetalGlassBreak"
+  }
+ },
+ "ParticleAcceleratorEmitterFore": {
+  "id": "ParticleAcceleratorEmitterFore",
+  "name": "PA fore containment emitter",
+  "desc": "This launchs the Alpha particles, might not want to stand near this end.",
+  "sprite": [
+   {
+    "rsi": "Structures/Power/Generation/PA/emitter_fore.rsi",
+    "state": "completed",
+    "key": "ParticleAcceleratorVisualLayers.Base"
+   }
+  ],
+  "graph": {
+   "id": "ParticleAcceleratorEmitterFore",
+   "node": "completed"
+  },
+  "layers": [
+   "MachineLayer"
+  ],
+  "hp": {
+   "n": 275,
+   "drops": [
+    {
+     "id": "MachineFrameDestroyed",
+     "min": 1,
+     "max": 1
+    }
+   ],
+   "sound": "MetalGlassBreak"
+  }
+ },
+ "ParticleAcceleratorEmitterPort": {
+  "id": "ParticleAcceleratorEmitterPort",
+  "name": "PA port containment emitter",
+  "desc": "This launchs the Alpha particles, might not want to stand near this end.",
+  "sprite": [
+   {
+    "rsi": "Structures/Power/Generation/PA/emitter_port.rsi",
+    "state": "completed",
+    "key": "ParticleAcceleratorVisualLayers.Base"
+   }
+  ],
+  "graph": {
+   "id": "ParticleAcceleratorEmitterPort",
+   "node": "completed"
+  },
+  "layers": [
+   "MachineLayer"
+  ],
+  "hp": {
+   "n": 275,
+   "drops": [
+    {
+     "id": "MachineFrameDestroyed",
+     "min": 1,
+     "max": 1
+    }
+   ],
+   "sound": "MetalGlassBreak"
+  }
+ },
+ "ParticleAcceleratorEmitterStarboard": {
+  "id": "ParticleAcceleratorEmitterStarboard",
+  "name": "PA starboard containment emitter",
+  "desc": "This launchs the Alpha particles, might not want to stand near this end.",
+  "sprite": [
+   {
+    "rsi": "Structures/Power/Generation/PA/emitter_starboard.rsi",
+    "state": "completed",
+    "key": "ParticleAcceleratorVisualLayers.Base"
+   }
+  ],
+  "graph": {
+   "id": "ParticleAcceleratorEmitterStarboard",
+   "node": "completed"
+  },
+  "layers": [
+   "MachineLayer"
+  ],
+  "hp": {
+   "n": 275,
+   "drops": [
+    {
+     "id": "MachineFrameDestroyed",
+     "min": 1,
+     "max": 1
+    }
+   ],
+   "sound": "MetalGlassBreak"
+  }
+ },
+ "ParticleAcceleratorEndCap": {
+  "id": "ParticleAcceleratorEndCap",
+  "name": "PA end-cap",
+  "desc": "Formally known as the Alpha Particle Generation Array. This is where Alpha particles are generated from [REDACTED].",
+  "sprite": [
+   {
+    "rsi": "Structures/Power/Generation/PA/end_cap.rsi",
+    "state": "completed",
+    "key": "ParticleAcceleratorVisualLayers.Base"
+   }
+  ],
+  "graph": {
+   "id": "ParticleAcceleratorEndCap",
+   "node": "completed"
+  },
+  "layers": [
+   "MachineLayer"
+  ],
+  "hp": {
+   "n": 275,
+   "drops": [
+    {
+     "id": "MachineFrameDestroyed",
+     "min": 1,
+     "max": 1
+    }
+   ],
+   "sound": "MetalGlassBreak"
+  }
+ },
+ "ParticleAcceleratorFuelChamber": {
+  "id": "ParticleAcceleratorFuelChamber",
+  "name": "PA fuel chamber",
+  "desc": "Formally known as the EM Acceleration Chamber. This is where the Alpha particles are accelerated to radical speeds.",
+  "sprite": [
+   {
+    "rsi": "Structures/Power/Generation/PA/fuel_chamber.rsi",
+    "state": "completed",
+    "key": "ParticleAcceleratorVisualLayers.Base"
+   }
+  ],
+  "graph": {
+   "id": "ParticleAcceleratorFuelChamber",
+   "node": "completed"
+  },
+  "layers": [
+   "MachineLayer"
+  ],
+  "hp": {
+   "n": 275,
+   "drops": [
+    {
+     "id": "MachineFrameDestroyed",
+     "min": 1,
+     "max": 1
+    }
+   ],
+   "sound": "MetalGlassBreak"
+  }
+ },
+ "ParticleAcceleratorPowerBox": {
+  "id": "ParticleAcceleratorPowerBox",
+  "name": "PA power box",
+  "desc": "Formally known as the Particle Focusing EM Lens. This uses electromagnetic waves to focus the Alpha-Particles.",
+  "sprite": [
+   {
+    "rsi": "Structures/Power/Generation/PA/power_box.rsi",
+    "state": "completed",
+    "key": "ParticleAcceleratorVisualLayers.Base"
+   }
+  ],
+  "graph": {
+   "id": "ParticleAcceleratorPowerBox",
+   "node": "completed"
+  },
+  "layers": [
+   "MachineLayer"
+  ],
+  "hp": {
+   "n": 275,
+   "drops": [
+    {
+     "id": "MachineFrameDestroyed",
+     "min": 1,
+     "max": 1
+    }
+   ],
+   "sound": "MetalGlassBreak"
   }
  },
  "PassengerIDCard": {
@@ -169077,6 +169878,29 @@
   },
   "unit": 15
  },
+ "Singularity": {
+  "id": "Singularity",
+  "name": "gravitational singularity",
+  "desc": "A mesmerizing swirl of darkness that sucks in everything. If it's moving towards you, run.",
+  "sprite": [
+   {
+    "rsi": "Structures/Power/Generation/Singularity/singularity_1.rsi",
+    "state": "singularity_1",
+    "glow": true,
+    "key": "VisualLevel"
+   }
+  ],
+  "layers": [
+   "SingularityLayer"
+  ],
+  "light": {
+   "radius": 10,
+   "energy": 1,
+   "color": "#ffffff",
+   "toggle": false,
+   "on": true
+  }
+ },
  "SingularityBeacon": {
   "id": "SingularityBeacon",
   "name": "singularity beacon",
@@ -169107,6 +169931,20 @@
    "depts": [],
    "jobs": []
   }
+ },
+ "SingularityGenerator": {
+  "id": "SingularityGenerator",
+  "name": "gravitational singularity generator",
+  "desc": "An Odd Device which produces a Gravitational Singularity when set up. Comes with a temporary shutdown containment failsafe.",
+  "sprite": [
+   {
+    "rsi": "Structures/Power/Generation/Singularity/generator.rsi",
+    "state": "icon"
+   }
+  ],
+  "layers": [
+   "Opaque"
+  ]
  },
  "SingularityGeneratorFlatpack": {
   "id": "SingularityGeneratorFlatpack",
@@ -177370,6 +178208,46 @@
    "PetWearable"
   ]
  },
+ "TeslaCoil": {
+  "id": "TeslaCoil",
+  "name": "tesla coil",
+  "desc": "A machine that converts lightning strikes into an electric current.",
+  "sprite": [
+   {
+    "rsi": "Structures/Power/Generation/Tesla/coil.rsi",
+    "state": "coil",
+    "key": "enabled"
+   }
+  ],
+  "layers": [
+   "MachineLayer"
+  ],
+  "battery": {
+   "max": 5000000,
+   "start": 0
+  },
+  "cell": {
+   "out": 350000,
+   "in": 0
+  },
+  "weldable": {
+   "time": 1
+  },
+  "hp": {
+   "n": 225,
+   "drops": [
+    {
+     "id": "SheetSteel1",
+     "min": 2,
+     "max": 4
+    }
+   ],
+   "sound": "MetalBreak"
+  },
+  "tags": [
+   "Structure"
+  ]
+ },
  "TeslaCoilFlatpack": {
   "id": "TeslaCoilFlatpack",
   "name": "tesla coil flatpack",
@@ -177387,6 +178265,46 @@
   },
   "price": 250,
   "layers": []
+ },
+ "TeslaEnergyBall": {
+  "id": "TeslaEnergyBall",
+  "name": "ball lightning",
+  "desc": "A giant ball of pure energy. The space around it is humming and melting.",
+  "sprite": [
+   {
+    "rsi": "Structures/Power/Generation/Tesla/energy_ball.rsi",
+    "state": "energy_ball",
+    "glow": true
+   }
+  ],
+  "depth": "Effects",
+  "layers": [
+   "GlassLayer"
+  ],
+  "light": {
+   "radius": 10,
+   "energy": 16,
+   "color": "#4080FF",
+   "toggle": false,
+   "on": true
+  }
+ },
+ "TeslaGenerator": {
+  "id": "TeslaGenerator",
+  "name": "tesla generator",
+  "desc": "An Odd Device which produces a powerful Tesla ball when set up. Comes with a temporary shutdown containment failsafe.",
+  "sprite": [
+   {
+    "rsi": "Structures/Power/Generation/Tesla/generator.rsi",
+    "state": "icon"
+   }
+  ],
+  "layers": [
+   "Opaque"
+  ],
+  "tags": [
+   "Structure"
+  ]
  },
  "TeslaGeneratorFlatpack": {
   "id": "TeslaGeneratorFlatpack",
@@ -177406,6 +178324,38 @@
   "price": 250,
   "layers": []
  },
+ "TeslaGroundingRod": {
+  "id": "TeslaGroundingRod",
+  "name": "grounding rod",
+  "desc": "A machine that keeps lightning from striking too far away.",
+  "sprite": [
+   {
+    "rsi": "Structures/Power/Generation/Tesla/coil.rsi",
+    "state": "grounding_rod",
+    "key": "power"
+   }
+  ],
+  "layers": [
+   "MachineLayer"
+  ],
+  "weldable": {
+   "time": 1
+  },
+  "hp": {
+   "n": 300,
+   "drops": [
+    {
+     "id": "SheetSteel1",
+     "min": 2,
+     "max": 4
+    }
+   ],
+   "sound": "MetalBreak"
+  },
+  "tags": [
+   "Structure"
+  ]
+ },
  "TeslaGroundingRodFlatpack": {
   "id": "TeslaGroundingRodFlatpack",
   "name": "grounding rod flatpack",
@@ -177423,6 +178373,29 @@
   },
   "price": 250,
   "layers": []
+ },
+ "TeslaMiniEnergyBall": {
+  "id": "TeslaMiniEnergyBall",
+  "name": "mini ball lightning",
+  "desc": "The cub of a destructive energy cage. Not as dangerous, but still not worth touching with bare hands.",
+  "sprite": [
+   {
+    "rsi": "Structures/Power/Generation/Tesla/energy_miniball.rsi",
+    "state": "tesla_projectile",
+    "glow": true
+   }
+  ],
+  "depth": "Effects",
+  "layers": [
+   "None"
+  ],
+  "light": {
+   "radius": 8,
+   "energy": 2,
+   "color": "#4080FF",
+   "toggle": false,
+   "on": true
+  }
  },
  "TeslaToy": {
   "id": "TeslaToy",

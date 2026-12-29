@@ -606,6 +606,172 @@
    "lit-icon",
    "lit-equipped-MASK",
    "burnt-icon"
+  ],
+  "Structures/Power/Generation/Singularity/containment.rsi": [
+   "icon",
+   "p1",
+   "p3",
+   "p6",
+   "a1",
+   "on"
+  ],
+  "Structures/Power/Generation/Tesla/coil.rsi": [
+   "coil",
+   "coilhit",
+   "grounding_rod"
+  ],
+  "Structures/Power/Generation/PA/control_box.rsi": [
+   "completed",
+   "unlitp",
+   "unlitp0",
+   "unlitp1",
+   "unlitp2",
+   "unlitp3"
+  ],
+  "Structures/Power/Generation/PA/fuel_chamber.rsi": [
+   "completed",
+   "unlitp",
+   "unlitp0",
+   "unlitp1",
+   "unlitp2",
+   "unlitp3"
+  ],
+  "Structures/Power/Generation/PA/power_box.rsi": [
+   "completed",
+   "unlitp",
+   "unlitp0",
+   "unlitp1",
+   "unlitp2",
+   "unlitp3"
+  ],
+  "Structures/Power/Generation/PA/emitter_fore.rsi": [
+   "completed",
+   "unlitp",
+   "unlitp0",
+   "unlitp1",
+   "unlitp2",
+   "unlitp3"
+  ],
+  "Structures/Power/Generation/PA/emitter_port.rsi": [
+   "completed",
+   "unlitp",
+   "unlitp0",
+   "unlitp1",
+   "unlitp2",
+   "unlitp3"
+  ],
+  "Structures/Power/Generation/PA/emitter_starboard.rsi": [
+   "completed",
+   "unlitp",
+   "unlitp0",
+   "unlitp1",
+   "unlitp2",
+   "unlitp3"
+  ],
+  "Objects/Specific/Mech/Mechs/ripley.rsi": [
+   "base",
+   "open",
+   "broken"
+  ],
+  "Objects/Specific/Mech/Construction/ripley_construction.rsi": [
+   "ripley_harness+o",
+   "ripley_l_arm+o",
+   "ripley_r_arm+o",
+   "ripley_l_leg+o",
+   "ripley_r_leg+o",
+   "ripley0",
+   "ripley1",
+   "ripley2",
+   "ripley3",
+   "ripley4",
+   "ripley5",
+   "ripley6",
+   "ripley7",
+   "ripley8",
+   "ripley9",
+   "ripley10",
+   "ripley11",
+   "ripley12",
+   "ripley13",
+   "ripley14",
+   "ripley15",
+   "ripley16",
+   "ripley17",
+   "ripley18",
+   "ripley19"
+  ],
+  "Objects/Specific/Mech/Mechs/honker.rsi": [
+   "base",
+   "open",
+   "broken"
+  ],
+  "Objects/Specific/Mech/Construction/honker_construction.rsi": [
+   "honker_harness+o",
+   "honker_l_arm+o",
+   "honker_r_arm+o",
+   "honker_l_leg+o",
+   "honker_r_leg+o",
+   "honker_head+o",
+   "honker0",
+   "honker1",
+   "honker2",
+   "honker3",
+   "honker4",
+   "honker5",
+   "honker6",
+   "honker7",
+   "honker8",
+   "honker9",
+   "honker10",
+   "honker11",
+   "honker12"
+  ],
+  "Objects/Specific/Mech/Mechs/hamtr.rsi": [
+   "base",
+   "open",
+   "broken"
+  ],
+  "Objects/Specific/Mech/Construction/hamtr_construction.rsi": [
+   "hamtr_harness+o",
+   "hamtr_l_arm+o",
+   "hamtr_r_arm+o",
+   "hamtr_l_leg+o",
+   "hamtr_r_leg+o",
+   "hamtr0",
+   "hamtr1",
+   "hamtr2",
+   "hamtr3",
+   "hamtr4",
+   "hamtr5",
+   "hamtr6",
+   "hamtr7",
+   "hamtr8",
+   "hamtr9",
+   "hamtr10",
+   "hamtr11",
+   "hamtr12",
+   "hamtr13",
+   "hamtr14",
+   "hamtr15",
+   "hamtr16",
+   "hamtr17",
+   "hamtr18",
+   "hamtr19"
+  ],
+  "Objects/Specific/Mech/Mechs/vim.rsi": [
+   "base",
+   "open",
+   "broken"
+  ],
+  "Objects/Specific/Mech/Construction/vim_construction.rsi": [
+   "harness",
+   "left_leg",
+   "right_leg",
+   "helmet",
+   "vim0",
+   "vim1",
+   "vim2",
+   "vim3"
   ]
  },
  "smooth": {

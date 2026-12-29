@@ -1,4 +1,8 @@
 {
+ "TeslaEnergyBall": { "layers": [] }, "TeslaMiniEnergyBall": { "layers": [] },
+ "Singularity": { "layers": [], "depth": "Effects", "light": { "radius": 9, "energy": 2, "color": "#ffb070", "toggle": false, "on": true } },
+ "ContainmentField": { "light": { "radius": 2.5, "energy": 1, "color": "#4aa8ff", "toggle": false, "on": true } },
+ "CrateEngineeringParticleAccelerator": { "desc": "Boards for every part of a particle accelerator. Each one wants a machine frame." },
  "GravityWell": {"id": "GravityWell", "name": "gravity well", "desc": "Do not.", "sprite": [{"rsi": "Structures/Power/Generation/Singularity/singularity_2.rsi", "state": "singularity_2", "glow": true}], "depth": "Effects", "layers": [], "tags": [], "light": {"radius": 5, "energy": 3, "color": "#a060ff", "toggle": false, "on": true}},
  "AirLeak": {"id": "AirLeak", "name": "rush of air", "desc": "It smells of nothing at all.", "sprite": [], "layers": [], "tags": []},
  "MetalFoam": {"id": "MetalFoam", "name": "foamed metal", "desc": "Set hard, and mostly holes. It keeps the air in. It will not keep anybody out for long.", "sprite": [{"rsi": "Effects/foam.rsi", "state": "metal_foam"}], "depth": "Objects", "hp": {"n": 1, "sound": "spark"}, "layers": ["TableLayer"], "tags": []},

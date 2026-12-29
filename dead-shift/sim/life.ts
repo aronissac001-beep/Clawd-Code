@@ -1,5 +1,6 @@
 // What keeps a person alive, and what stops them. Every number is SS14's; the constants
 // below name the prototype or component they come from. Bots and players share all of it.
+import { onSuit, sealed, suitOf } from './exosuit.ts';
 import { heldBy } from './grips.ts';
 import visitors from '../content/ours/visitors.json' with { type: 'json' };
 import { uncover } from './gifts.ts';
@@ -53,6 +54,7 @@ export interface HurtOpt { by?: Ent; armour?: boolean; quiet?: boolean; jolt?: b
 /** The only way anybody gets hurt. Returns the damage that got through. */
 export function hurtBody(w: World, e: Ent, d: Hurt, o: HurtOpt = {}): number {
   const b = e.body!, l = b.life; if (b.wits?.host) { const h = w.get(b.wits.host); return h?.body && !b.inside ? hurtBody(w, h, Object.fromEntries(Object.entries(d).map(([k, v]) => [k, v * SHARE])), { armour: false, by: o.by, quiet: o.quiet }) : 0; } if (b.inside > 0 && shellOf(w.get(b.inside)) === 'decoy' && !o.quiet) unmask(w, w.get(b.inside)!); if (b.beast === 'revenant') return wisp(w, e, d); if (b.beast === 'blob') return 0; if (b.phase && b.phase > w.tick) return 0;
+  { const m = !o.quiet && o.armour !== false && !b.inside ? suitOf(w, e) : undefined; if (m) { d = onSuit(w, m, d, o.by); o = { ...o, stamina: 0 }; } }
   if (o.by?.body?.mild && o.by !== e && !l.zombie) { w.tell(o.by.id, visitors.say.harm, 'warn'); return 0; } if (b.cloak && !o.quiet) uncover(w, e);
   if (b.bones) d = Object.fromEntries(Object.entries(d).map(([k, v]) => [k, v * ((visitors.skeleton.mod as Hurt)[k] ?? 1)]));
   const metal = !!b.chassis; if (metal) d = Object.fromEntries(Object.entries(d).filter(([k]) => METAL.has(k)));
@@ -80,7 +82,7 @@ export function hurtBody(w: World, e: Ent, d: Hurt, o: HurtOpt = {}): number {
 export function heal(w: World, e: Ent, d: Hurt) { const l = e.body!.life; for (const k in d) if (d[k] < 0 && l.dmg[k]) l.dmg[k] = Math.max(0, l.dmg[k] + d[k]); judge(w, e); }
 
 export function tire(w: World, e: Ent, n: number) {
-  const l = e.body!.life; if (l.state) return;
+  const l = e.body!.life; if (l.state || e.body!.slots._mech) return;
   l.stam = Math.min(100, l.stam + n); l.stamAt = w.tick;
   if (l.stam >= 100 && !l.stunned) { l.stunned = true; w.fall(e, 6); w.tell(e.id, 'Your legs give out.', 'warn'); }
 }
@@ -219,12 +221,12 @@ function flag(l: Life, a: string, on: boolean) { const i = l.alerts.indexOf(a); 
 export function live(w: World, e: Ent) {
   const b = e.body!, l = b.life, t = w.tick + e.id * 7;
   if (b.chassis) return; // no lungs, no blood, no stomach: silicon.ts looks after the battery
-  const beast = kindOf(e); if (beast && l.state !== IS_DEAD) {
+  const beast = kindOf(e), snug = sealed(w, e); if (snug) { l.breath = 5; l.choking = false; } if (beast && l.state !== IS_DEAD) {
     if (t % TICK_RATE === 0) {
-      const k = tileOf(w, e); if (!beast.vacuum) { pressure(w, e, w.gas.pressure(k)); warmth(w, e, k); } if (beast.side !== 'fish') flames(w, e, k); if (wounds(e) >= beast.dead) return;
+      const k = tileOf(w, e); if (!beast.vacuum && !snug) { pressure(w, e, w.gas.pressure(k)); warmth(w, e, k); } if (beast.side !== 'fish') flames(w, e, k); if (wounds(e) >= beast.dead) return;
       metabolise(w, e, l, (a, on) => flag(l, a, on)); flag(l, 'fire', l.burning); flag(l, 'nogravity', !beast.flies && w.adrift(e.x, e.y)); l.bleed = Math.max(0, l.bleed - 0.5); if (l.bleed > 0 && t % (3 * TICK_RATE) === 0) spill(w, e.x, e.y, { Blood: Math.min(2, l.bleed) });
     }
-    if (!beast.vacuum && t % (2 * TICK_RATE) === 0) breathe(w, e); if (l.stam > 0 && w.tick - l.stamAt > 3 * TICK_RATE) { l.stam = Math.max(0, l.stam - 3 * DT * (l.stunned ? 5 : 1)); if (!l.stam) l.stunned = false; } return;
+    if (!beast.vacuum && !snug && t % (2 * TICK_RATE) === 0) breathe(w, e); if (l.stam > 0 && w.tick - l.stamAt > 3 * TICK_RATE) { l.stam = Math.max(0, l.stam - 3 * DT * (l.stunned ? 5 : 1)); if (!l.stam) l.stunned = false; } return;
   }
   if (l.stam > 0 && w.tick - l.stamAt > 3 * TICK_RATE) { l.stam = Math.max(0, l.stam - 3 * DT * (l.stunned ? 5 : 1)); if (!l.stam) l.stunned = false; }
   if (l.rot && t % TICK_RATE === 0) { sicken(w, e); if (l.zombie) return; }

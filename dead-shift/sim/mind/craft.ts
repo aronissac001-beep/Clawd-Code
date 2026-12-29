@@ -64,8 +64,11 @@ function* atLathe(m: Mind, f: { p: string; x: number; y: number; k: number }, id
   }
   const near = (q: Known) => q.p === R.p && Math.hypot(q.x - f.x, q.y - f.y) < 2.2; m.look(); const before = new Set(lying(m, /./, near).map((q) => q.id));
   if (!m.body.act({ t: 'set', id: t, do: `make:${id}`, v: n })) return skip(); m.body.act({ t: 'close' }); m.done.push({ act: 'make', t: m.now });
-  for (let i = 0; i < 40; i++) { yield* pause(m, i ? 2 : Math.min(30, R.s * n + 1)); m.look(); const q = lying(m, /./, near).filter((q) => !before.has(q.id)); if (q.length >= n || (q.length && i > 12)) { const got = yield* pick(m, q[0]); if (got && m.quiet(25) && m.dice(0.3)) m.tell(['make.done'], {}); return got; } } return null;
+  for (let i = 0; i < 40; i++) { yield* pause(m, i ? 2 : Math.min(30, R.s * n + 1)); m.look(); if (!PROTOS[R.p].item && m.mem.all(new RegExp(`^${R.p}$`)).some(near)) return null; const q = lying(m, /./, near).filter((q) => !before.has(q.id)); if (q.length >= n || (q.length && i > 12)) { const got = yield* pick(m, q[0]); if (got && m.quiet(25) && m.dice(0.3)) m.tell(['make.done'], {}); return got; } } return null;
 }
+
+/** Prints something too big to be picked up. */
+export function* fabricate(m: Mind, id: string): Task<Item | null> { const f = m.plan.find(LATHE).filter((q) => PROTOS[q.p]?.lathe && !m.missed.has(-q.k - 1e6) && canMake(q.p, m.learnt).includes(id)).sort((a, b) => dist(m, a.x, a.y) - dist(m, b.x, b.y))[0] ?? m.plan.find(/^ExosuitFabricator/)[0]; return f ? yield* atLathe(m, f, id, 1) : null; }
 
 // ---- keeping the shelves filled --------------------------------------------------------
 function shelves(m: Mind, add: Offer, B: BoardView | null | undefined) {

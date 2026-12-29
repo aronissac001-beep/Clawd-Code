@@ -30,7 +30,7 @@ export function* go(m: Mind, x: number, y: number, r = 1.3, run = false): Task {
     if (m.why === 'locked' && m.way.burgle && m.f.gifts.some((g) => /^(gloves|knock)$/.test(g.id))) { const W = m.plan.w, k = m.blockedBy, id = m.f.gifts.some((g) => g.id === 'gloves') ? 'gloves' : 'knock'; for (let j = 0; j < 60; j++) { m.f = m.body.feel(); if (m.f.gifts.find((g) => g.id === id)?.ready) break; yield 5; } m.body.act({ t: 'power', s: id, x: (k % W) + 0.5, y: Math.floor(k / W) + 0.5 }); yield 12; m.way.forget(k); m.way.broken.add(k); continue; }
     if (m.why === 'locked' && m.way.burgle) { const W = m.plan.w, k = m.blockedBy, [dx, dy] = [(k % W) + 0.5, Math.floor(k / W) + 0.5], c = (yield* hold(m, /^SyndicateJawsOfLife/)) ?? (yield* hold(m, /^(Xenoborg)?AccessBreaker/)); if (c && !m.body.kind && /^(raider|pirate)$/.test(m.orders?.side?.k ?? '') === false) for (let j = 0; j < 10 && m.here.some((p) => !p.dead && !p.out); j++) { yield 30; m.look(); } if (c) { const id = yield* doorAt(m, dx, dy); if (id) { m.body.act({ t: 'tap', id }); yield* busy(m); yield 14; m.way.forget(k); m.way.broken.add(k); yield* stow(m, false); } } }
     // Forcing a shutter lets the air out for everybody: only to get out of bad air, or dressed for it.
-    if (m.why === 'dead' || (m.why === 'danger' && (m.f.alerts.some((a) => /lowpress|breath|swelter|fire/.test(a)) || (m.brave && (m.way.mending || dressed(m) || m.mem.has('shuttle', '', '', 1)?.s === 'docked'))))) yield* force(m);
+    if (m.why === 'dead' || (m.why === 'danger' && (m.f.alerts.some((a) => /lowpressure2|breath|swelter|fire/.test(a)) /* thin air is better than whatever is behind a shut firelock */ || (m.brave && (m.way.mending || dressed(m) || m.mem.has('shuttle', '', '', 1)?.s === 'docked'))))) yield* force(m);
     yield 4;
   }
   m.f = m.body.feel(); return dist(m, x, y) <= r + 0.2; } finally { if (moved && m.body.feel().pulling === moved) m.body.act({ t: 'verb', id: moved, v: 'pull' }); }
@@ -65,7 +65,7 @@ export function* goTo(m: Mind, area: string, run = false): Task {
 /** Out of here, by the shortest way to somewhere the air is thought to be good. */
 export function* away(m: Mind): Task {
   for (let i = 0; i < 7; i++) {
-    m.f = m.body.feel(); if (m.routed === m.t) yield 1; m.routed = m.t; const A = m.plan.map.area, ids = m.plan.map.areas, good = (k: number) => { const a = A[k]; return !!a && !m.way.hot.has(a) && !m.way.thin.has(a) && !ids[a - 1].maint && !/^(engine|crystal|solar|pod)/.test(ids[a - 1].id) && m.plan.base[k] === 1 && !m.way.risky(k, m.now); };
+    m.f = m.body.feel(); if (m.routed === m.t) yield 1; m.routed = m.t; const A = m.plan.map.area, ids = m.plan.map.areas, good = (k: number) => { const a = A[k]; return !!a && !m.way.hot.has(a) && !m.way.thin.has(a) && !ids[a - 1].maint && !/^(engine|crystal|solar|yard|pod)/.test(ids[a - 1].id) && m.plan.base[k] === 1 && !m.way.risky(k, m.now); };
     const p = m.way.path(m.f.x, m.f.y, 0, 0, 0, m.now, false, good) ?? m.way.path(m.f.x, m.f.y, 0, 0, 0, m.now, true, good); /* through the flames, if there is no other way */ if (!p) { if (m.area && !m.way.enters(m.area) && !m.body.kind && (yield* letOut(m))) continue; yield* pause(m, 5); return false; }
     m.route = p.concat(); m.run = true; m.arrived = !p.length; while (m.route.length) yield 3; if (!m.arrived) { if (/dead|danger/.test(m.why)) yield* force(m); yield 3; continue; }
     yield 14; m.f = m.body.feel(); if (!m.f.alerts.some((a) => /breath|lowpress|toxin|swelter|bitter/.test(a))) return true; m.look();
@@ -244,13 +244,18 @@ export function* mendTile(m: Mind, k: number): Task {
   return short(m, 'it never came right');
 }
 /** Hardsuit, mask and air: nobody sensible works in a vacuum without them. */
-export function* suitUp(m: Mind): Task {
+export function* suitUp(m: Mind, /** Long enough outside that a closet suit will not do. */ hard = false): Task {
   if (m.body.kind) return true; // nothing in there to burst
-  if (/Hardsuit|SuitEmergency/.test(m.f.worn.outer?.p ?? '')) return m.air() >= 2 || (yield* newTank(m));
-  const suit = yield* fetch(m, /^ClothingOuter(Hardsuit(?!.*(Syndie|Wizard))|SuitEmergency)/, 'a suit'); if (!suit) return false;
+  const real = hard ? /Hardsuit/ : /Hardsuit|SuitEmergency/; if (real.test(m.f.worn.outer?.p ?? '')) return !(yield* helmet(m)) ? false : m.air() >= 2 || (yield* newTank(m));
+  const suit = yield* fetch(m, hard ? /^ClothingOuterHardsuit(?!.*(Syndie|Wizard))/ : /^ClothingOuter(Hardsuit(?!.*(Syndie|Wizard))|SuitEmergency)/, hard ? 'a hardsuit' : 'a suit'); if (!suit) return false;
   m.f = m.body.feel(); if (m.f.worn.outer) { m.body.act({ t: 'move', id: m.f.worn.outer.id, to: { k: 'floor', x: m.f.x, y: m.f.y } }); yield 6; } m.body.act({ t: 'move', id: suit.id, to: { k: 'slot', s: 'outer' } }); yield 6; m.f = m.body.feel();
   if (!m.f.alerts.includes('internals') || m.air() < 2) yield* newTank(m);
-  return /Hardsuit|SuitEmergency/.test(m.body.feel().worn.outer?.p ?? '');
+  yield* helmet(m); return real.test(m.body.feel().worn.outer?.p ?? '');
+}
+/** A suit is no use with a hard hat where its helmet should be. */
+function* helmet(m: Mind): Task {
+  m.f = m.body.feel(); const s = m.f.worn.outer; if (!s || !PROTOS[s.p]?.hood || PROTOS[m.f.worn.head?.p ?? '']?.pressure) return true; if (m.f.worn.head) { if (!m.body.act({ t: 'move', id: m.f.worn.head.id, to: { k: 'floor', x: m.f.x, y: m.f.y } })) return false; yield 4; }
+  m.body.act({ t: 'verb', id: s.id, v: 'hood' }); yield 6; m.f = m.body.feel(); return !!m.f.worn.head;
 }
 /** A full air tank, worn where the mask can reach it. */
 export function* newTank(m: Mind): Task {

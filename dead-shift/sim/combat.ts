@@ -1,4 +1,5 @@
 // Fighting: swings, shots and what they hit. SS14 rules; bots and players use the same calls.
+import { dent, isSuit, SUITS, suitOf } from './exosuit.ts';
 import { soften } from './growth.ts';
 import { coreLost } from './xeno.ts';
 import { hammered, uncover } from './gifts.ts';
@@ -33,6 +34,7 @@ const at = (e: Ent, w: World) => w.at(Math.floor(e.x), Math.floor(e.y));
 /** Anything made for two hands is held in both whenever the other one is free. */
 export function gripOf(w: World, a: Ent) { const b = a.body!; return !b.hands[1 - b.active] && !b.pulling ? w.get(b.hands[b.active])?.def.grip : undefined; }
 export function swingOf(w: World, a: Ent): { damage: Hurt; rate: number; range: number; angle: number; stun: number; item?: Ent; sound: string } {
+  { const m = suitOf(w, a); if (m) return { damage: SUITS[m.p].melee, rate: SUITS[m.p].rate, range: MELEE, angle: 60, stun: 0, sound: 'smash' }; }
   const k = kindOf(a); if (k) return { damage: k.bite, rate: k.rate, range: k.big ? 2 : MELEE, angle: 60, stun: 0, sound: k.bite.Slash ? 'slash' : k.bite.Piercing ? 'bite' : 'punch' };
   if (undead(a)) return { damage: Z.bite, rate: 1, range: Z.range, angle: 60, stun: 0, sound: 'bite' };
   const it = w.get(a.body!.hands[a.body!.active]), m = it?.def.melee, live = it?.on && it.def.lit;
@@ -166,7 +168,7 @@ export function drop(w: World, id: string, n: number, x: number, y: number) {
 }
 export function hurtThing(w: World, e: Ent, d: Hurt, by?: Ent): number {
   if (e.p === 'Decoy') { unmask(w, e); return 0; } if (e.art) { bruise(w, e, d, by); return 0; } if (e.anom) { if (by?.body && Math.hypot(by.x - e.x, by.y - e.y) < 2) touchAnomaly(w, by, e); return 0; }
-  const hp = e.def.hp; if (!hp || (e.def.item && e.p !== 'ToolboxElectricalTurretFilled') || e.rift?.done) return 0;
+  if (isSuit(e)) return dent(w, e, d, by); const hp = e.def.hp; if (!hp || (e.def.item && e.p !== 'ToolboxElectricalTurretFilled') || e.rift?.done) return 0;
   const n = sum(throughArmour(soften(e.p, d), hp.mod)); w.sound(e.def.occluder === false || /Glass|Vending|Computer|light/i.test(e.p) ? 'glass_hit' : 'metal_hit', e.x, e.y, 0.8, 11);
   if (n <= 0) { if (by?.body) w.tell(by.id, 'It does not leave a mark.'); return 0; }
   e.hurt = (e.hurt ?? 0) + n;

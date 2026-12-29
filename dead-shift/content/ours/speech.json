@@ -725,6 +725,24 @@
    "batteries are low, starting the backup generator",
    "running the backup generator until power is good"
   ],
+  "yard.order": [
+   "ive ordered something for the yard. dont ask how much",
+   "put in for a new engine. a proper one",
+   "cargo has my order for the yard. wish me luck"
+  ],
+  "yard.on": [
+   "the big engine is running. nobody touch the emitters",
+   "its alive out there. keep the power on or we all find out",
+   "yard is up. if the lights go, run"
+  ],
+  "yard.ok": [
+   "looked at the yard, its still where i left it",
+   "yard is fine. it hums at you"
+  ],
+  "claim.yard": [
+   "im going out to the yard",
+   "suiting up for the yard, back in a bit"
+  ],
   "sun.on": [
    "solar panels are facing the sun",
    "ive pointed the solars at the sun"
@@ -1862,6 +1880,21 @@
    "has anybody seen {who}?",
    "where is {who}? just a question",
    "anyone seen {who}?"
+  ],
+  "mech.built": [
+   "its standing up on its own. good sign",
+   "one exosuit. no spare screws. well, two",
+   "built a ripley. do not ask me to build the instructions"
+  ],
+  "mech.here": [
+   "left you a ripley in the cargo bay. try not to dent it",
+   "there is an exosuit in cargo now. youre welcome",
+   "ripley's parked in cargo. keys are, well, there are no keys"
+  ],
+  "mech.ride": [
+   "stand back, im taking the big one",
+   "mind your toes",
+   "this beats a trolley"
   ]
  },
  "styles": {

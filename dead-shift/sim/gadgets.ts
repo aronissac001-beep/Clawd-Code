@@ -1,5 +1,6 @@
 // Hand tools that do one clever thing each: the rapid builder, door remotes, projectors, labels, stamps, lights
 // that burn down, smokes, parcels and the hand teleporter. Figures live in content/ours/gadgets.json.
+import { radsAt } from './yard.ts';
 import data from '../content/ours/gadgets.json' with { type: 'json' };
 import { clean } from './actions.ts';
 import { worth } from './cargo.ts';
@@ -97,7 +98,7 @@ function portal(w: World, a: Ent, t: Ent) {
 }
 const clear = (w: World, a: Ent, b: Ent) => { const n = Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) * 2); for (let i = 1; i < n; i++) { const x = Math.floor(a.x + ((b.x - a.x) * i) / n), y = Math.floor(a.y + ((b.y - a.y) * i) / n); if ((x !== Math.floor(b.x) || y !== Math.floor(b.y)) && w.opaque(x, y)) return false; } return true; };
 /** What a counter would tick at here. */
-export function rads(w: World, a: Ent): number { let n = 0; for (const id of w.cores) { const e = w.get(id); if (e?.core) n += e.core.e / 400 / (1 + ((a.x - e.x) ** 2 + (a.y - e.y) ** 2) / 6); } for (const q of w.near(a.x, a.y, 5)) if (/Uranium|^Anomaly(Pyro|Blue|Grav|Elec)/.test(q.p)) n += 0.3 / (1 + (q.x - a.x) ** 2 + (q.y - a.y) ** 2); return n; }
+export function rads(w: World, a: Ent): number { let n = radsAt(w, a.x, a.y); for (const id of w.cores) { const e = w.get(id); if (e?.core) n += e.core.e / 400 / (1 + ((a.x - e.x) ** 2 + (a.y - e.y) ** 2) / 6); } for (const q of w.near(a.x, a.y, 5)) if (/Uranium|^Anomaly(Pyro|Blue|Grav|Elec)/.test(q.p)) n += 0.3 / (1 + (q.x - a.x) ** 2 + (q.y - a.y) ** 2); return n; }
 function under(w: World, a: Ent) { const k = w.at(Math.floor(a.x), Math.floor(a.y)), u = w.under[k], l = ['high-voltage cable', 'medium-voltage cable', 'low-voltage cable', 'an air supply pipe', 'a waste pipe'].filter((_, i) => u & (1 << i)); const s = l.join('+'); if (a.body!.tray === s) return; a.body!.tray = s; tell(w, a, l.length ? `Under the floor: ${l.join(', ')}.` : 'Nothing runs under here.'); }
 
 export function gadgetPanel(w: World, e: Ent): object | null {

@@ -490,5 +490,10 @@
 ],
  "buzzer": [
   "Machines/warning_buzzer_xenoborg.ogg"
-]
+],
+ "stomp": ["own:stomp"],
+ "hydraulic": ["own:hydraulic"],
+ "mech_on": ["Mecha/nominal.ogg"],
+ "mech_off": ["own:hydraulic"],
+ "mech_broken": ["Mecha/critdestr.ogg"]
 }

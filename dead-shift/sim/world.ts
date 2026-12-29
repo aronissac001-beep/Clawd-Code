@@ -1,5 +1,7 @@
 // The whole station: entities, the tile grids they live on, and the containers
 // they can be inside. No browser or Node code is allowed in this folder.
+import { KIT, newYard, YARD } from './yard.ts';
+import type { Hole } from './yard.ts';
 import { ENDING, FITTING } from './map.ts';
 import { newTune } from './pipes.ts';
 import type { Tune } from './pipes.ts';
@@ -85,7 +87,7 @@ export interface Ent {
   /** Rounds left in a magazine or tube. */
   rounds?: number; alert?: number;
   /** What a cup, a meal or a puddle holds, in units. */
-  soln?: Record<string, number>; crop?: Crop; core?: Core; /** The soil of a tray. */ bed?: Bed; /** Seeds, fruit and swabs: the plant they came from and its own numbers. */ gene?: Strain;
+  soln?: Record<string, number>; crop?: Crop; core?: Core; hole?: Hole; /** The soil of a tray. */ bed?: Bed; /** Seeds, fruit and swabs: the plant they came from and its own numbers. */ gene?: Strain;
   /** Held open or shut by the shuttle, no longer asks for an ID, knocked out until, counting down. */
   /** Set by a remote to let anybody through. */ free?: boolean; /** A teleporter's two ends. */ ends?: Eid[]; bolt?: 'open' | 'shut'; /** Hostile code is holding the bolts, and can be told to let go. */ jam?: boolean; /** A firelock right beside another door. */ sill?: boolean; emagged?: boolean; dead?: number; fuse?: Fuse;
   /** Evidence on it, who has opened it, and what a scanner last read. */
@@ -130,6 +132,7 @@ export class World {
   bodies = new Set<Eid>();
   /** Animals and worse, never counted among the crew; tears in space; and fire on its way somewhere. */
   beasts = new Set<Eid>(); rifts = new Set<Eid>(); flames: { x: number; y: number; vx: number; vy: number; at: number; left: number; by: Eid; ball?: boolean }[] = [];
+  /** What stands in the engine yard, and what has come out of it. */ yard = new Set<Eid>();
   jammers = new Set<Eid>(); /** Power sinks; and those whose implants wait for them to die. */ sinks = new Set<Eid>(); wired = new Set<Eid>(); /** Those with gifts, and things that will not be here long. */ gifted = new Set<Eid>(); fleeting = new Map<Eid, number>(); /** Fires with a door on. */ pyres = new Set<Eid>();
   /** Beacons at work on the trade desk; small assistants that are awake. */ hijacks = new Set<Eid>(); /** What sits on the pipes. */ fittings = new Set<Eid>(); pals = new Set<Eid>();
   /** Mines, turrets, leaks and wells; people made to look like things; things hooked to a fulton, and when each goes; those with a guardian in them. */ fields = new Set<Eid>(); hiding = new Set<Eid>(); flights = new Map<Eid, number>(); hosts = new Set<Eid>();
@@ -307,7 +310,7 @@ export class World {
     const def = p === 'Human' ? HUMAN : PROTOS[p];
     if (!def) throw new Error(`unknown prototype ${p}`);
     const e: Ent = { id: this.nextId++, p, def, x, y, dir, holder: 0, slot: '', gx: 0, gy: 0, rot: 0 };
-    this.ents.set(e.id, e); if (p === 'GravityGeneratorMini') this.gravity.add(e.id); if (FAN.test(p)) { const k = this.at(Math.floor(x), Math.floor(y)); this.fans.add(k); this.airtight(k); } if (p === 'PowerSink') this.sinks.add(e.id);
+    this.ents.set(e.id, e); if (p === 'GravityGeneratorMini') this.gravity.add(e.id); if (FAN.test(p)) { const k = this.at(Math.floor(x), Math.floor(y)); this.fans.add(k); this.airtight(k); } if (p === 'PowerSink') this.sinks.add(e.id); if (YARD.test(p)) newYard(this, e);
     if (def.door) { e.door = { state: def.door.firelock ? DOOR.open : DOOR.closed, until: 0, denyUntil: 0 }; this.doors.add(e.id); }
     if (def.locker) { if (def.locker.tray) e.still = true; e.locker = { open: false, locked: def.lock?.locked ?? false }; e.items = []; }
     if (def.storage) e.items = [];
@@ -320,7 +323,7 @@ export class World {
     if (def.tank ?? def.canister) { const t = (def.tank ?? def.canister)!; e.air = mix(t.volume, t.moles, T20); }
     if (def.canister) this.canisters.add(e.id); if (def.heater || /^CryoPod/.test(p)) this.benches.add(e.id); if (/^(ChemMaster|CryoPod)/.test(p) || def.heater) e.items = [];
     if (/^AirAlarm/.test(p)) this.alarms.add(e.id);
-    if (p === 'Crystal') { e.core = newCore(); this.cores.add(e.id); } if (/^GasThermoMachineFreezer/.test(p)) { e.mode = 120; e.on = true; this.freezers.add(e.id); } if (p === 'Emitter') e.on = false; if (isGen(p)) { e.on = false; e.charge = 0; e.mode = 30000; }
+    if (KIT.test(p) && this.tick === 0) e.still = true; if (p === 'Crystal') { e.core = newCore(); this.cores.add(e.id); } if (/^GasThermoMachineFreezer/.test(p)) { e.mode = 120; e.on = true; this.freezers.add(e.id); } if (p === 'Emitter') e.on = false; if (isGen(p)) { e.on = false; e.charge = 0; e.mode = 30000; }
     if (FITTING.test(p) || (ENDING.test(p) && !/Vent(Pump|Scrubber)|Outlet/.test(p))) { this.fittings.add(e.id); e.tune = newTune(p); if (/Heater/.test(p)) { e.mode = 293.15; e.on = false; } }
     if (/^AmeController/.test(p)) { e.charge = 0; e.on = false; e.level = 2; } // the engine is cold until an engineer fuels it, as in SS14
     if (def.battery) e.charge = def.battery.start;
@@ -378,13 +381,14 @@ export class World {
   remove(e: Ent) {
     if (FAN.test(e.p)) { const k = this.at(Math.floor(e.x), Math.floor(e.y)); this.fans.delete(k); this.airtight(k); }
     for (const id of e.items ?? []) { const c = this.ents.get(id); if (c) { c.holder = 0; this.remove(c); } }
+    if (e.body?.slots._mech) { const m = this.ents.get(e.body.slots._mech); if (m) this.toFloor(m, e.x, e.y); }
     if (e.body) for (const id of [...e.body.hands, ...Object.values(e.body.slots)]) { const c = this.ents.get(id); if (c) { c.holder = 0; this.remove(c); } }
     if (e.holder) this.detach(e);
-    this.ents.delete(e.id); this.bodies.delete(e.id); this.beasts.delete(e.id); this.rifts.delete(e.id); this.nukes.delete(e.id); this.doors.delete(e.id); this.moving.delete(e.id); this.fuses.delete(e.id); this.playing.delete(e.id); this.servers.delete(e.id); if (this.machines.delete(e.id)) this.rewire = true;
+    this.ents.delete(e.id); this.bodies.delete(e.id); this.beasts.delete(e.id); this.rifts.delete(e.id); this.nukes.delete(e.id); this.yard.delete(e.id); this.doors.delete(e.id); this.moving.delete(e.id); this.fuses.delete(e.id); this.playing.delete(e.id); this.servers.delete(e.id); if (this.machines.delete(e.id)) this.rewire = true;
     this.track(e);
   }
 
-  moveTo(e: Ent, x: number, y: number) { e.x = x; e.y = y; this.track(e); }
+  moveTo(e: Ent, x: number, y: number) { if (!Number.isFinite(x + y)) return this.log(e.id, 'was sent nowhere'); /* one bad sum must never hang a round */ e.x = x; e.y = y; this.track(e); }
 
   /** Takes an entity out of whatever holds it, without deciding where it goes next. */
   detach(e: Ent) {
@@ -543,7 +547,7 @@ export class World {
   allowed(e: Ent, reader: string[][] | undefined): boolean {
     if (e.body?.chassis && !CHASSIS[e.body.chassis]?.foe) return true;
     if (!reader?.length) return true;
-    const have = new Set(e.body?.chassis ? STRANGE : this.idsOf(e).flatMap((c) => c.access ?? []));
+    const have = new Set(e.body?.chassis ? STRANGE : [...this.idsOf(e).flatMap((c) => c.access ?? []), ...(e.body?.slots._mech ? this.ents.get(e.body.slots._mech)?.def.access ?? [] : [])]);
     return reader.some((set) => set.every((t) => have.has(t)));
   }
 
@@ -555,7 +559,7 @@ export class World {
   }
 
   /** Drops someone where they stand. `keep` leaves things in their hands. */
-  fall(e: Ent, sec: number, keep = false) { knockDown(this, e, sec, keep); }
+  fall(e: Ent, sec: number, keep = false) { if (e.body?.slots._mech && !e.body.life.state) return; /* a ton of steel does not trip */ knockDown(this, e, sec, keep); }
   live(k: number, bit: number) { return liveWire(this, k, bit); }
 
   sound(s: string, x: number, y: number, vol = 1, range = 9) { this.happenings.push({ k: 'sound', s, x, y, vol, range }); }

@@ -425,6 +425,14 @@
    "desc": "3 antimatter jars, for fuelling an antimatter reactor."
   },
   {
+   "id": "EngineParticleAccelerator",
+   "p": "CrateEngineeringParticleAccelerator",
+   "cost": 2000,
+   "cat": "Engineering",
+   "name": "PA board crate",
+   "desc": "Complex to setup, but rewarding as fuck. Contains boards for all particle accelerator components."
+  },
+  {
    "id": "EngineeringFoamGrenade",
    "p": "CrateEngineeringFoamGrenade",
    "cost": 2500,
@@ -2788,7 +2796,6 @@
  ],
  "missing": {
   "wares": [
-   "EngineParticleAccelerator",
    "CrateLockBoxEngineering",
    "CrateLockBoxMedical",
    "CrateLockBoxScience",

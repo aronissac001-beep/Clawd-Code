@@ -1,5 +1,7 @@
 // What a person can do. Players and bots both come through here, and every rule
 // (reach, line of sight, hands, access) is checked here and nowhere else.
+import { isFrame, isSuit, leave, nextStep, suitDesc, mendSuit, suitAct, suitOf, suitTap, suitVerb, suitVerbs, suitWords } from './exosuit.ts';
+import { draggable } from './yard.ts';
 import { aside } from './rng.ts';
 import { fittingLook } from './pipes.ts';
 import { hijack, hijackVerbs, tapped, under, underLook, underUse } from './underhand.ts';
@@ -112,12 +114,14 @@ export function act(w: World, a: Ent, it: Intent): boolean {
   if (it.t === 'combat') { b.combat = it.on === true; if (!b.combat) { b.aim = null; b.queued = null; } return true; }
   if (it.t === 'aim' && it.a == null) { b.aim = null; return true; }
   if (b.beast === 'blob' && /^(hit|swing|tap|tile)$/.test(it.t)) { const o = 'id' in it ? w.get(it.id as number) : undefined, q = it as { x?: number; y?: number }; return urge(w, a, o ? o.x : q.x ?? NaN, o ? o.y : q.y ?? NaN); }
+  if (b.beast && b.slots._mech && it.t === 'resist') return leave(w, a);
   if (b.beast) { if (!/^(aim|hit|swing|tap|point|verb|power)$/.test(it.t) || isDown(w, a)) return false; if (it.t === 'power') return power(w, a, String(it.s), Number(it.x ?? NaN), Number(it.y ?? NaN)); }
   if (it.t === 'power') return false;
   if (b.life.zombie && !/^(aim|hit|swing|tap|point|verb)$/.test(it.t)) return false; // clever things are behind them now
-  if (it.t === 'resist') return b.life.stunned ? false : resist(w, a);
+  if (it.t === 'resist') return b.life.stunned ? false : b.slots._mech ? leave(w, a) : resist(w, a);
   if (it.t === 'free') { const n = b.implants?.FreedomImplant ?? 0; if (!n || !b.cuffs) return false; b.implants!.FreedomImplant = n - 1; loose(w, a); w.log(a.id, 'slipped the cuffs with an implant'); return true; }
   if (isDown(w, a)) return false;
+  { const m = suitOf(w, a); if (m) { const did = suitAct(w, a, m, it as { t: string }); if (did != null) return did; } }
   if (b.chassis) {
     if (it.t === 'eye') return moveEye(w, a, it); if (it.t === 'chassis') return choose(w, a, String(it.s));
     if (it.t === 'laws') { numbered(lawsOf(w, a)).forEach(([n, t], i) => { if (i < 12) say(w, a, it.ch ?? 'local', `${n}. ${t}`); }); return true; }
@@ -164,6 +168,7 @@ export function tap(w: World, a: Ent, t: Ent): boolean {
   if (held && clings(held) && !(t.body && t !== a)) { w.tell(a.id, 'It will not come off your hand. Somebody else has to take it.', 'warn'); return false; }
   if (b.life.zombie) { if (t.door) return w.opens(a, t) && t.powered !== false ? (tryDoor(w, t, a), true) : pry(w, a, t); return t.holder ? false : t.body && !undead(t) || t.locker && !t.locker.open ? attack(w, a, { id: t.id, x: t.x, y: t.y, wide: false }) : false; }
   if (t.body?.beast && t.body.wits!.pal && t.body.wits!.boss === a.id && !held && !t.body.life.state) return order(w, a, t);
+  { const m = t.body && t !== a ? suitOf(w, t) : undefined; if (m) return held && has(held, 'Welding') ? mendSuit(w, a, m) : (w.tell(a.id, `${w.nameOf(t)} is inside the ${m.def.name}, out of reach.`), false); } if (isFrame(t) || isSuit(t)) { const did = suitTap(w, a, t, held); if (did != null) return did; }
   if (t.body && held && (held.def.sticks || held.p === 'ChameleonProjector')) { const did = oddOn(w, a, held, t); if (did != null) return did; }
   if (t.body?.beast) { const did = pet(w, a, t, held); if (did != null) return did; }
   touchMark(w, a, t); if (/^Rune/.test(t.p) && runeVerbs(w, a, t)[0].v === 'invoke') return invoke(w, a, t);
@@ -552,6 +557,7 @@ export function verbsFor(w: World, a: Ent, t: Ent): Verb[] {
   const near = canReach(w, a, t), b = a.body!, held = activeItem(w, a);
   if (!t.holder) out.push({ v: 'point', name: 'Point at' });
   if (!near) return out;
+  { const mine = suitOf(w, a), more = suitVerbs(w, a, t); if (mine) return [...out, ...more, ...(t.door && !forceable(w, t) ? [{ v: 'door', name: t.door.state === DOOR.open ? 'Close' : 'Open' }] : []), ...(canPull(t) && t !== a && t !== mine ? [{ v: 'pull', name: b.pulling === t.id ? 'Let go' : 'Pull' }] : [])]; if (!b.beast) out.push(...more); if (!b.beast && t.body && t !== a && suitOf(w, t)) { if (canPull(t)) out.push({ v: 'pull', name: b.pulling === t.id ? 'Let go' : 'Pull' }); return out; } }
   if (b.beast) { if (t !== a && !t.holder && (t.door || t.body || t.def.food)) out.push({ v: 'paw', name: t.door ? 'Get through' : t.def.food ? 'Eat' : 'Bite' }); return out; }
   if (t.body?.beast) { const l = t.body.life; if (l.state !== IS_DEAD) out.push({ v: 'pat', name: 'Stroke' }); else if (sharp(held)) out.push({ v: 'butcher', name: 'Butcher' }); if (held?.def.heal && l.state !== IS_DEAD) out.push({ v: 'treat', name: `Use ${held.def.name}` }); if (canPull(t)) out.push({ v: 'pull', name: b.pulling === t.id ? 'Let go' : 'Pull' }); return out; }
   if (/^CryoPod/.test(t.p)) out.push({ v: 'climb', name: b.pulling ? 'Put them in' : 'Climb in' });
@@ -595,12 +601,12 @@ export function verbsFor(w: World, a: Ent, t: Ent): Verb[] {
   out.push(...hijackVerbs(w, t)); if (canPull(t) && t !== a) out.push({ v: 'pull', name: b.pulling === t.id ? 'Let go' : 'Pull' });
   return out;
 }
-export const canPull = (t: Ent) => !t.holder && !t.port && !t.nuke?.fixed && !t.body?.eye && (!!t.body || !!t.def.item || !!t.locker || (!!t.def.seat && /Chair|Stool/.test(t.p)) || /Canister|Tank|Crate|NuclearBomb|Scrubber|SpaceHeater|Generator.*Pacman|XenoborgExtractor|PottedPlant/.test(t.p));
+export const canPull = (t: Ent) => !t.holder && !t.port && !t.nuke?.fixed && !t.body?.eye && (!!t.body || !!t.def.item || !!t.locker || (!!t.def.seat && /Chair|Stool/.test(t.p)) || draggable(t) || isSuit(t) || (isFrame(t) && !t.def.item) || /Canister|Tank|Crate|NuclearBomb|Scrubber|SpaceHeater|Generator.*Pacman|XenoborgExtractor|PottedPlant/.test(t.p));
 
 function doVerb(w: World, a: Ent, t: Ent, v: string): boolean {
   if (v === 'ai:follow') return moveEye(w, a, { who: t.body!.name }); if (v.startsWith('ai:')) return aiDo(w, a, t, v);
   const b = a.body!, held = activeItem(w, a);
-  if (!t.holder && v !== 'examine') face(a, t);
+  if (!t.holder && v !== 'examine') face(a, t); if (/^suit/.test(v)) return suitVerb(w, a, t, v);
   switch (v) {
     case 'sensor': if (t.slot !== 'jumpsuit' || t.holder !== a.id || sensorLocked(t)) return false; t.sensor = (sensorOf(w, t) + 1) % SENSOR.length; w.tell(a.id, `Suit sensors: ${SENSOR[t.sensor].toLowerCase()}.`); return true;
     case 'examine': return true; // answered by the room, which knows who asked
@@ -664,7 +670,7 @@ export function describe(w: World, a: Ent, t: Ent): string {
     const b = t.body, n = wounds(t), ai = !!b.eye; return [`This is ${b.name}${t === a ? ', you' : ''}, ${ai ? 'the station AI. The core hums' : `a ${CHASSIS[b.chassis!].name.toLowerCase()} cyborg`}.`, b.life.state === IS_DEAD ? 'It is dark and still. A welder and some cable might bring it back.' : b.life.state !== ALIVE ? 'It is sparking and cannot move.' : flat(t) ? 'Its lights are dim: the battery is flat.' : '', n >= 10 ? `It is ${n >= 90 ? 'a wreck' : n >= 45 ? 'badly dented' : 'scratched'}.` : '', t !== a && b.laws && !ai ? 'Its lights flicker in an odd rhythm.' : ''].filter(Boolean).join(' ');
   }
   if (t.body?.beast) { const k = kindOf(t)!, n = wounds(t) / k.dead, l = t.body.life; return [`This is ${t.body.name === k.name ? called(t) : `${t.body.name}, a ${k.side === 'pet' ? k.key : k.name}`}${t === a ? ': you' : ''}.`, t.text ?? k.desc, l.state === IS_DEAD ? `It is dead.${k.drops.length ? ' A knife would get something off it.' : ''}` : n > 0.6 ? 'It is badly hurt.' : n > 0.25 ? 'It is hurt.' : '', l.burning ? 'It is on fire!' : '', t.body.wits!.smart ? 'It is watching you with understanding.' : ''].filter(Boolean).join('\n'); }
-  if (t.p === 'CyborgEndoskeleton') return `This is ${t.def.name}. ${nextPart(t)}`;
+  if (t.p === 'CyborgEndoskeleton') return `This is ${t.def.name}. ${nextPart(t)}`; if (isFrame(t)) return `${t.def.desc} ${nextStep(t)}`; if (isSuit(t)) return suitDesc(w, t);
   if (t.body) {
     const lines = [`This is ${w.nameOf(t)}${t === a ? ', you' : ''}.`];
     const id = w.wornId(t);

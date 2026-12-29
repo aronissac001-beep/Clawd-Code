@@ -1,5 +1,7 @@
 // One shift and everyone connected to it. Knows nothing about sockets: the Node server
 // and the offline worker both drive it with `tick()` and hand it messages.
+import { isFrame, isSuit, suitLook, suitOf } from './exosuit.ts';
+import { YARD, yardLook } from './yard.ts';
 import { Board } from './board.ts';
 import { Gas } from './gas.ts';
 import { Net } from './power.ts';
@@ -456,8 +458,9 @@ export class Room {
   private extra(e: Ent): string {
     if (!e.body) {
       if (e.parts && e.p === 'CyborgEndoskeleton') return JSON.stringify({ bp: Object.keys(LIMBS).filter((k) => e.parts![k]).map((k) => LIMBS[k]) });
+      if (isSuit(e) || isFrame(e)) return suitLook(e);
       if (e.crop) return JSON.stringify({ pl: [KITCHEN.plants[e.crop.id].rsi, stageOf(e.crop)], ...(lamps(e).length && { al: lamps(e) }) }); if (e.bed && lamps(e).length) return JSON.stringify({ al: lamps(e) });
-      if (/^(Crystal|RadiationCollector)$/.test(e.p)) return e.level ? JSON.stringify({ is: `own#${e.p}${e.level}` }) : ''; if (e.p === 'SolarPanel') return e.mode ? JSON.stringify({ rot: e.mode }) : '';
+      if (/^(Crystal|RadiationCollector)$/.test(e.p)) return e.level ? JSON.stringify({ is: `own#${e.p}${e.level}` }) : ''; if (YARD.test(e.p)) return yardLook(this.w, e); if (/^ParticleAccelerator/.test(e.p)) return e.mode ? JSON.stringify({ ov: `${e.def.sprite![0].rsi}#unlitp${e.mode - 1 || ''}` }) : ''; if (e.p === 'SolarPanel') return e.mode ? JSON.stringify({ rot: e.mode }) : '';
       { const x = glimpse(this.w, e); if (x) return x; }
       if (this.w.freezers.has(e.id)) return JSON.stringify({ is: `Structures/Piping/Atmospherics/thermomachine.rsi#freezer${e.on !== false && e.powered !== false ? 'On' : 'Off'}` }); if (e.p === 'Emitter' && e.on && e.powered !== false) return '{"ov":"Structures/Power/Generation/Singularity/emitter.rsi#beam"}'; if (/^PortableGenerator/.test(e.p) && e.on) return '{"is":"Structures/Power/Generation/portable_generator.rsi#portgen0on"}';
       if (e.nuke) return JSON.stringify({ is: `Objects/Devices/nuke.rsi#nuclearbomb_${e.nuke.armed ? (e.nuke.left <= 10 ? 'exploding' : 'timing') : e.nuke.fixed ? 'deployed' : 'base'}` });
@@ -469,6 +472,7 @@ export class Room {
     }
     const ver = `${e.body.lookVer}`, hit = this.extras.get(e.id);
     if (hit?.ver === ver) return hit.s;
+    { const m = suitOf(this.w, e); if (m) { const s = JSON.stringify({ n: e.body.beast ? e.body.name : this.w.nameOf(e), l: e.body.look, w: {}, h: [], sx: m.def.sprite[0].rsi, ...(m.on && { lit: m.p }) }); this.extras.set(e.id, { ver, s }); return s; } }
     if (e.body.beast) { const s = JSON.stringify({ n: e.body.name, bt: e.body.beast, ...(unseen(this.w, e) && { ck: 1 }), ...(/^(dragon|carp|shark)$/.test(e.body.beast) && { tc: HUES[e.id % HUES.length] }), ...(e.body.life.state && { d: e.body.life.state }) }); this.extras.set(e.id, { ver, s }); return s; }
     const b = e.body, w = this.w, wear: Record<string, string> = {};
     for (const slot of ['jumpsuit', 'shoes', 'gloves', 'outer', 'belt', 'back', 'neck', 'ears', 'eyes', 'mask', 'head', 'id'])

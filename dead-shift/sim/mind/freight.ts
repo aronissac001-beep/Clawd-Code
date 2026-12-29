@@ -1,5 +1,6 @@
 // Cargo's day, and what the other departments want from it. All of it goes through the same consoles,
 // crates and shuttle a player uses.
+import { loader } from './exosuit.ts';
 import rules from '../../content/ours/cargo.json' with { type: 'json' };
 import { PROTOS } from '../content.ts';
 import { duty, postOf } from './jobs.ts';
@@ -21,6 +22,7 @@ export function freight(m: Mind, add: Offer) {
   const s = state(m), old = s ? m.now - s.t : 999, docked = s?.s === 'docked', boss = m.body.job === 'Quartermaster';
   if (old > (docked ? 45 : 75)) add({ id: 'cargodesk', name: 'Run the cargo desk', score: (boss ? 56 : 50) + Math.min(6, old / 60), why: s ? 'orders do not approve themselves' : 'somebody has to know what is on order', cites: [duty(m), s], run: (m) => part(m, 'Run the cargo desk', desk(m)), cool: 40 });
   if (docked && (s!.v ?? 0) > 0 && !m.mem.has('machine', '', 'unloaded', 0)) add({ id: 'unload', name: 'Unload the supply shuttle', score: 60, why: 'people are waiting for these', cites: [duty(m), s], run: (m) => part(m, 'Unload the shuttle', unload(m)), cool: 6 });
+  if (docked && (s!.v ?? 0) > 0 && !m.mem.has('machine', '', 'unloaded', 0)) loader(m, add, (m) => { const t = labelled(m); return !t ? null : { id: t.id, x: t.x, y: t.y, to: m.plan.real(DROP[/\(for [^,]+, (\w+)\)/.exec(m.body.examine(t.id))?.[1] ?? 'Cargo'] ?? 'cargo') }; }, () => m.mem.note('machine', { what: 'unloaded', src: 'saw' }));
   if (docked && m.mem.has('machine', '', 'unloaded', 0)) { const junk = spare(m)[0]; if (junk) add({ id: 'sell', name: 'Load something to sell', score: 45, why: 'Head Office pays for crates, even sad ones', cites: [duty(m), s], run: (m) => part(m, 'Load something to sell', sell(m)), cool: 20 }); }
   const post = lying(m, /^(Letter|Package)Delivery$/, (t) => /^cargo$/.test(m.placeOf(t.x, t.y)))[0]; if (post && m.can('mail')) add({ id: 'mail', name: 'Collect the mail', score: 52, why: 'it has names on it', cites: [duty(m)], run: (m) => part(m, 'Collect the mail', collect(m)), cool: 30 });
   if (has(m, /^(Letter|Package)Delivery$/, (i) => !mine(m)(i)) && m.can('deliver')) add({ id: 'deliver', name: 'Deliver the mail', score: 54, why: 'cargo is paid for every letter opened', cites: [duty(m)], run: (m) => part(m, 'Deliver the mail', round(m)), cool: 25 });
@@ -35,9 +37,9 @@ export function customer(m: Mind, add: Offer) {
 }
 /** Was this noted in the last so many seconds? */
 export const lately = (m: Mind, k: string, who: string, what: string, sec: number) => { const f = m.mem.has(k, who, what, 0); return !!f && m.now - f.t < sec; };
-function* ask(m: Mind): Task {
+export function* ask(m: Mind, item = ''): Task {
   const at = m.plan.find(/^ComputerCargoOrders/).find((f) => m.placeOf(f.x, f.y) === 'cargoLobby') ?? m.plan.find(/^ComputerCargoOrders/)[0]; yield* free(m); const id = yield* reach(m, /^ComputerCargoOrders/, at); if (!id) return false; m.body.act({ t: 'tap', id }); yield 14; const p = m.body.panel(); if (p?.kind !== 'orders') return false;
-  const what = m.r.pick(WANTS[acct(m)]), ok = m.body.act({ t: 'set', id, do: `ask:${what}`, v: 1, s: acct(m) }); yield 6; m.body.act({ t: 'close' }); if (ok) { m.mem.note('asked', { what: 'cargo', src: 'felt' }); m.tell(['cargo.ask'], { dept: acct(m).toLowerCase() }, { ch: 'Common' }); } return ok;
+  const what = item || m.r.pick(WANTS[acct(m)]), ok = m.body.act({ t: 'set', id, do: `ask:${what}`, v: 1, s: acct(m) }); yield 6; m.body.act({ t: 'close' }); if (ok) { m.mem.note('asked', { what: 'cargo', src: 'felt' }); m.tell(['cargo.ask'], { dept: acct(m).toLowerCase() }, { ch: 'Common' }); } return ok;
 }
 const consoleIn = (m: Mind, re: RegExp) => m.plan.find(re).find((f) => /^(cargo|qm)$/.test(m.placeOf(f.x, f.y)));
 /** Approves what can be paid for, then sees to the shuttle. */
@@ -57,8 +59,9 @@ function* drag(m: Mind, t: Known, area: string): Task {
   if (!(yield* go(m, t.x, t.y, 1.3)) || !(yield* free(m))) { m.missed.set(t.id, m.now); return false; } m.body.act({ t: 'verb', id: t.id, v: 'pull' }); yield 3; m.f = m.body.feel(); if (m.f.pulling !== t.id) { m.missed.set(t.id, m.now); return false; }
   const ok = yield* goTo(m, area, true); m.f = m.body.feel(); const still = m.f.pulling === t.id; if (m.f.pulling) m.body.act({ t: 'verb', id: m.f.pulling, v: 'pull' }); yield 3; m.look(); return ok && still;
 }
+const labelled = (m: Mind) => crates(m, /^supplyShuttle$/).find((q) => / \(for /.test(m.body.examine(q.id)));
 function* unload(m: Mind): Task {
-  if (!(yield* goTo(m, DECK))) return false; m.look(); const t = crates(m, /^supplyShuttle$/).find((q) => / \(for /.test(m.body.examine(q.id))); if (!t) { m.mem.note('machine', { what: 'unloaded', src: 'saw' }); return true; }
+  if (!(yield* goTo(m, DECK))) return false; m.look(); const t = labelled(m); if (!t) { m.mem.note('machine', { what: 'unloaded', src: 'saw' }); return true; }
   const tag = /\(for ([^,]+), (\w+)\)/.exec(m.body.examine(t.id)), dept = tag?.[2] ?? 'Cargo', to = m.plan.real(DROP[dept] ?? 'cargo'); if (!(yield* drag(m, t, to))) { if (m.area === DECK) return false; yield* goTo(m, 'cargo'); return false; }
   m.done.push({ act: 'cargo', t: m.now }); m.pride = Math.min(100, m.pride + 4); if (tag && dept !== 'Cargo') m.tell(['cargo.here'], { who: tag[1], where: m.where(to) }, { ch: 'Common' }); return true;
 }

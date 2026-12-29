@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
 import { begin } from '../sim/director.ts';
+import { vine } from '../sim/plants.ts';
 import { diskOf, muster, operatives } from '../sim/ops.ts';
 import { hurtBody } from '../sim/life.ts';
 import { JOBS } from '../sim/content.ts';
@@ -52,3 +53,8 @@ test('one on their own is sent for the bomb in the vault', () => {
 test('the director sends them only when there is a crew to send them to', () => { const r = room({ seed: 3, crew: 24, threat: 'calm' }); expect(begin(r.round, 'nukeops')).toBe(true); expect(begin(r.round, 'loneOp')).toBe(false); });
 import { act as perform } from '../sim/actions.ts';
 const actAs = (r: Room, id: number, i: any) => perform(r.w, r.w.get(id)!, i);
+test('a boat full of weeds is swept, and everybody aboard is somewhere', () => {
+  const r = room({ seed: 5, crew: 24, threat: 'calm' }), w = r.w, m = w.map.raid!; for (const k of m.cells) vine(w, 'Kudzu', k % w.w, Math.floor(k / w.w)); expect(w.vines.size).toBeGreaterThan(20); expect(muster(r.round, true)).toBe(true);
+  for (const e of w.bodies) expect(Number.isFinite(w.get(e)!.x)).toBe(true); expect(m.cells.filter((k) => w.map.area[k] === m.area && w.vines.has(k))).toEqual([]);
+  const e = w.get([...w.bodies][0])!, x = e.x; w.moveTo(e, NaN, 3); expect(e.x).toBe(x);
+});

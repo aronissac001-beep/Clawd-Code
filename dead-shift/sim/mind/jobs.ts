@@ -1,5 +1,7 @@
 // The routines of each job. Every one of these does the real work with the real tools, so if it
 // stops, the station feels it.
+import { mechanic } from './exosuit.ts';
+import { yard } from './yard.ts';
 import { bake, bread, dish, dishName, idea } from './cooking.ts';
 import { letIn, letOut } from './locked.ts';
 import { prowled } from './sides.ts';
@@ -33,7 +35,7 @@ export function duties(m: Mind, add: Offer) {
   const j = m.body.job, d = deptOf(j); shared(m, add);
   if (d === 'Engineering') engineer(m, add, /Atmos/.test(j)); else if (/Medical|Paramedic/.test(j)) medic(m, add); else if (j === 'Chemist') chemist(m, add); else if (j === 'Chef') chef(m, add); else if (j === 'Bartender') bartender(m, add); else if (j === 'Botanist') botanist(m, add); else if (j === 'Janitor') janitor(m, add);
   else if (d === 'Security') security(m, add); else if (j === 'SalvageSpecialist') salvager(m, add); else if (d === 'Cargo') freight(m, add); else if (d === 'Science') scientist(m, add);
-  weeds(m, add); machinist(m, add); if (!m.body.kind) customer(m, add); works(m, add); callings(m, add);
+  weeds(m, add); machinist(m, add); mechanic(m, add); if (d === 'Engineering' && m.can('yard')) yard(m, add); if (!m.body.kind) customer(m, add); works(m, add); callings(m, add);
   post(m, add);
 }
 
@@ -93,9 +95,9 @@ function engineer(m: Mind, add: Offer, atmos: boolean) {
   for (const f of m.mem.of('broken', 30).slice(0, 1)) add({ id: `broken:${f.area}`, name: `Mend the damage in ${m.where(f.area)}`, score: 50, why: 'something is broken there', cites: [f], run: (m) => part(m, 'Mend the wall', mendAll(m, f)), cool: 20 });
   { const k = cutPipe(m); if (k != null) add({ id: 'pipes', name: `Join the pipes in ${m.where(piped(m, k))}`, score: 40 - crowded(m, 'pipes', piped(m, k)), why: 'somebody has cut the air pipes', cites: [duty(m)], run: (m) => part(m, 'Lay the pipe again', rejoin(m)), cool: 60 }); }
   for (const f of m.mem.of('dark', 30).slice(0, 2)) if (sunk(m, f) && !/maint|^solar/.test(f.area)) add({ id: `dark:${f.area}`, name: `Restore power in ${m.where(f.area)}`, score: 62 - crowded(m, 'dark', f.area) * 1.2, why: 'the power is out there', cites: [f, e], run: (m) => part(m, 'Restore the power', repower(m, f)), cool: 70 });
-  const empty = m.mem.of('noair', 25).filter((f) => m.plan.maint(f.area) || !m.plan.find(/^AirAlarm/).some((a) => m.placeOf(a.x, a.y) === f.area)).concat(m.mem.of('noair', 40)).filter((f) => !/^(crystal|solar)$/.test(f.area)); // neither is meant to have air to breathe
+  const empty = m.mem.of('noair', 25).filter((f) => m.plan.maint(f.area) || !m.plan.find(/^AirAlarm/).some((a) => m.placeOf(a.x, a.y) === f.area)).concat(m.mem.of('noair', 40)).filter((f) => !/^(crystal|solar|yard)$/.test(f.area)); // neither is meant to have air to breathe
   if (empty[0] && !m.mem.of('breach', 25).some((f) => m.damage(f.area).length || f.src !== 'saw')) { const f = empty[0]; add({ id: 'leakhunt', name: `Find the hole near ${m.where(f.area)}`, score: 68 + m.trait('bravery') / 6 - crowded(m, 'breach', f.area) - (m.f.hp >= 2 ? 30 : 0), why: 'the air is going somewhere', cites: [f], run: (m) => part(m, 'Find the hole', leakhunt(m, f.area)), cool: 20 }); }
-  const lost = m.mem.of('noair', 30).filter((f) => f.area && !/^(crystal|solar)$/.test(f.area) && !m.damage(f.area).length && m.mem.has('machine', '', `air:${f.area}`)?.s !== 'thin' && m.plan.find(/^AirAlarm/).some((a) => m.placeOf(a.x, a.y) === f.area)); if (m.f.hp < 3) for (const f of lost.slice(0, 3)) add({ id: `air:${f.area}`, name: `See to the air in ${m.where(f.area)}`, score: (atmos ? 76 : 58) - dist(m, f.x || m.f.x, f.y || m.f.y) / 12, why: 'somebody could not breathe there', cites: [f], run: (m) => part(m, 'Put the air right', airfix(m, f.area)), cool: 45 });
+  const lost = m.mem.of('noair', 30).filter((f) => f.area && !/^(crystal|solar|yard)$/.test(f.area) && !m.damage(f.area).length && m.mem.has('machine', '', `air:${f.area}`)?.s !== 'thin' && m.plan.find(/^AirAlarm/).some((a) => m.placeOf(a.x, a.y) === f.area)); if (m.f.hp < 3) for (const f of lost.slice(0, 3)) add({ id: `air:${f.area}`, name: `See to the air in ${m.where(f.area)}`, score: (atmos ? 76 : 58) - dist(m, f.x || m.f.x, f.y || m.f.y) / 12, why: 'somebody could not breathe there', cites: [f], run: (m) => part(m, 'Put the air right', airfix(m, f.area)), cool: 45 });
   if (atmos && m.can('airround')) { const r = m.mem.of('machine', 1).filter((f) => /^air:/.test(f.what)); add({ id: 'airround', name: 'Check the air alarms', score: 46 - (r[0] && m.now - r[0].t < 120 ? 12 : 0), why: 'the air is their job', cites: [duty(m)], run: (m) => part(m, 'Air alarm rounds', airround(m)), cool: 60 }); }
   if (!(has(m, /^SheetSteel/) && has(m, /^PartRodMetal/) && has(m, /^SheetGlass/)) && m.can('stock')) add({ id: 'stock', name: 'Pick up materials', score: 38, why: 'they carry nothing to mend with', cites: [duty(m)], run: (m) => part(m, 'Pick up materials', stock(m, [/^SheetSteel/, /^PartRodMetal/, /^SheetGlass/])), cool: 400 });
 }
@@ -160,7 +162,7 @@ function* leakhunt(m: Mind, first: string): Task {
   claim(m, 'breach', first); m.dress(); m.brave = true; try { yield* stock(m, [/^SheetSteel/, /^PartRodMetal/, /^SheetGlass/]); if (!(yield* part(m, 'Suit up', suitUp(m))) && m.trait('bravery') < 75) return false; } finally { m.brave = false; } if (!m.f.alerts.includes('internals')) yield* breathe(m, true); if (m.air() < 1) return no(m, 'no air to breathe'); m.brave = true;
   try {
     const done = new Set<string>(), empty = new Set(m.mem.of('noair', 20).map((q) => q.area)), todo = [first]; for (let i = 0; i < 11; i++) {
-      const mid = (a: string) => { const [x, y] = m.plan.middle(a); return dist(m, x, y); }, next = todo.shift() ?? [...new Set([...empty].flatMap((a) => [a, ...m.plan.next(a)]))].filter((a) => !done.has(a) && !/^(space|engine|crystal|solar)/.test(a)).sort((p, q) => (m.plan.maint(q) ? 25 : 0) + (empty.has(q) ? 12 : 0) - mid(q) - (m.plan.maint(p) ? 25 : 0) - (empty.has(p) ? 12 : 0) + mid(p))[0]; if (!next) break; done.add(next);
+      const mid = (a: string) => { const [x, y] = m.plan.middle(a); return dist(m, x, y); }, next = todo.shift() ?? [...new Set([...empty].flatMap((a) => [a, ...m.plan.next(a)]))].filter((a) => !done.has(a) && !/^(space|engine|crystal|solar|yard)/.test(a)).sort((p, q) => (m.plan.maint(q) ? 25 : 0) + (empty.has(q) ? 12 : 0) - mid(q) - (m.plan.maint(p) ? 25 : 0) - (empty.has(p) ? 12 : 0) + mid(p))[0]; if (!next) break; done.add(next);
       const tiles = m.plan.tiles.get(next) ?? [], ends = [tiles[0], tiles[tiles.length >> 1], tiles[tiles.length - 1]].filter((k) => k != null).sort((a, b) => dist(m, a % m.plan.w, Math.floor(a / m.plan.w)) - dist(m, b % m.plan.w, Math.floor(b / m.plan.w)));
       for (const k of ends) { if (!(yield* go(m, (k % m.plan.w) + 0.5, Math.floor(k / m.plan.w) + 0.5, 2.5, true))) continue; m.look(); m.f = m.body.feel(); const f = m.mem.of('breach', 20).find((q) => m.damage(q.area).length); if (f) return yield* breach(m, f); if (m.f.hp >= 3) return false; if (m.air() < 2) return no(m, 'the tank is low'); if (m.f.alerts.some((a) => /lowpress/.test(a))) empty.add(m.area); else if (m.area === next) { const q = m.mem.of('noair', 1).find((q) => q.area === next); if (q) m.mem.drop(q); break; } }
     } return no(m, 'found no hole');

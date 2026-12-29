@@ -106,7 +106,7 @@ export class Mind {
   }
   private finish(ok: boolean) {
     const g = this.goal; this.task = null; this.steps.length = 0; this.route = []; this.goal = null; if (!g) return; if (ok) this.count(g.name);
-    this.rest(g.id, ok ? g.cool ?? 15 : g.id === 'evac' ? 2 : g.id.startsWith('treat') ? 20 : Math.max(45, (g.cool ?? 15) * 1.5)); if (g.kind === 'duty') this.pride = Math.max(0, Math.min(100, this.pride + (ok ? 3 : -4)));
+    this.rest(g.id, ok ? g.cool ?? 15 : /^(evac|flee|run|suitout)$/.test(g.id) ? 2 : /* nobody gives up on getting out alive */ g.id.startsWith('treat') ? 20 : Math.max(45, (g.cool ?? 15) * 1.5)); if (g.kind === 'duty') this.pride = Math.max(0, Math.min(100, this.pride + (ok ? 3 : -4)));
   }
   halt() { const t = this.task; this.task = null; this.goal = null; this.route = []; this.steps.length = 0; t?.return(false); }
 

@@ -125,7 +125,7 @@ function* pry(m: Mind, t: Known): Task {
 /** The nearest floor to their berth that a bomb would stand on, out of the way of doors. The same answer for all of them. */
 export function spot(m: Mind): [number, number] | null {
   const P = m.plan, W = P.w, M = P.map, g = M.raid; if (!g) return null; const gx = g.in % W, gy = Math.floor(g.in / W), wall = (k: number) => !!wallKindOf(M.walls[M.wall[k] - 1]); let best: [number, number] | null = null, top = 1e9;
-  for (const [a, ts] of P.tiles) { if (P.maint(a) || /Shuttle$|^(raider|pod|crystal|engine|solar|hall)/.test(a)) continue; for (const k of ts) { const x = k % W, y = Math.floor(k / W), d = Math.hypot(x - gx, y - gy); if (P.base[k] !== 1 || d < 9 || d >= top) continue; let ok = true;
+  for (const [a, ts] of P.tiles) { if (P.maint(a) || /Shuttle$|^(raider|pod|crystal|engine|solar|yard|hall)/.test(a)) continue; for (const k of ts) { const x = k % W, y = Math.floor(k / W), d = Math.hypot(x - gx, y - gy); if (P.base[k] !== 1 || d < 9 || d >= top) continue; let ok = true;
     for (let j = -CLEAR; j <= CLEAR && ok; j++) for (let i = -CLEAR; i <= CLEAR; i++) if (Math.hypot(i, j) <= CLEAR) { const q = (y + j) * W + x + i; if (x + i < 0 || x + i >= W || y + j < 0 || y + j >= P.h || (!M.floor[q] && !wall(q))) { ok = false; break; } }
     if (ok && [1, -1, W, -W].every((o) => P.base[k + o] === 1)) { best = [x + 0.5, y + 0.5]; top = d; } } } return best;
 }
