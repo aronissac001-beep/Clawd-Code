@@ -258,6 +258,8 @@ function chanAt(s, j) {
 }
 /** A finished channel, span or cistern at voxel i: its water does not soak into the ground (fluids2.js soaks). */
 export function holdsWater(s, i) { const id = s.rt.occ ? s.rt.occ[i] : -1, b = id >= 0 ? s.bld[id] : null; return !!b && b.st === 'done' && (CHANNEL.has(b.def) || FLUID_FLOOR.has(b.def)); }
+/** A finished ditch at voxel i, below its brim: its water stays between its banks, and passes only into what holds water too (v0.12.3). */
+const banked = (s, i, dep) => { const id = dep < 7 ? OCC[i] : -1, b = id >= 0 ? s.bld[id] : null; return !!b && b.st === 'done' && b.def === 'ditch'; };
 /** Level of voxel j as the end of a run: -1 when solid, 7 for a source, else its depth. */
 const endLevel = (s, j) => (blk(s, j) ? -1 : (FLU[j] & FL.SOURCE) || surfSource(s, j) ? 7 : FLU[j] & FL.DEPTH);
 /** The voxel channel voxel i runs its water into now, or -1. */
@@ -351,7 +353,7 @@ function onSlope(s, i, dep) {
 /** FLUIDS2 levelling: the nearest voxel of i's pool (same level) lower than dep by >= 2, or -1. */
 function levelTarget(s, i, dep) {
   scratch();
-  const z0 = ((i / PLANE) | 0) * PLANE, want = dep - 2;
+  const z0 = ((i / PLANE) | 0) * PLANE, want = dep - 2, bank = banked(s, i, dep);
   let h = 0, t = 0, seen = 1;
   QU[t++] = i; SEEN[i] = GEN;
   while (h < t) {
@@ -363,7 +365,7 @@ function levelTarget(s, i, dep) {
       if (SEEN[b] === GEN) continue;
       SEEN[b] = GEN;
       const u = FLU[b];
-      if ((u & FL.EMBER) || blk(s, b)) continue;
+      if ((u & FL.EMBER) || blk(s, b) || (bank && !holdsWater(s, b))) continue;
       const d = u & FL.DEPTH;
       if (d <= want) return b;
       if (d && seen < FLU2.levelReach) { QU[t++] = b; seen++; }
@@ -429,12 +431,12 @@ function stepCell2(s, i) {
       if (j >= 0) { const m = moveInto(s, i, v, j, dep); if (m < 0) return; if (m > 0) { v = lessen(s, i, v, m); dep = v & FL.DEPTH; moved = true; } }
     }
     if (!moved && dep) {                                                                       // 2. spread
-      const x = i % W, y = ((i % PLANE) / W) | 0;
+      const x = i % W, y = ((i % PLANE) / W) | 0, bank = !em && banked(s, i, dep);
       for (let k = 0; k < 4 && dep; k++) {
         let j;
         if (k === 0) { if (y === 0) continue; j = i - W; } else if (k === 1) { if (x === 0) continue; j = i - 1; }
         else if (k === 2) { if (x === W - 1) continue; j = i + 1; } else { if (y === H - 1) continue; j = i + W; }
-        if (blk(s, j)) continue;
+        if (blk(s, j) || (bank && !holdsWater(s, j))) continue;
         const u = FLU[j], dj = u & FL.DEPTH;
         if (dj && (u & FL.EMBER) !== (v & FL.EMBER)) { moveInto(s, i, v, j, 1); return; }    // water meets magma
         let amt = 0;

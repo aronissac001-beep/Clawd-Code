@@ -67,7 +67,7 @@ export const DATA = {
     { id: 'lawcodes', name: 'Law codes', era: 'crown', cost: 350, text: 'The court hall and the judge\'s bench; the Order and Labour laws can be written.' },
     { id: 'guildcharters', name: 'Guild charters', era: 'crown', cost: 300, text: 'The guildhall, raised in three tiers, and the apprentice bench. A guildhall counts double for its guild.' },
     { id: 'aqueducts', name: 'Aqueducts', era: 'crown', cost: 450, text: 'The aqueduct span carries water across a gap; the cistern holds it and the channel gate shuts it off.' },
-    { id: 'irrigation', name: 'Irrigation', era: 'crown', cost: 300, text: 'Ditches and sluices: a field within 3 tiles of a wet ditch yields a fifth more and does not wither in a drought.' },
+    { id: 'irrigation', name: 'Irrigation', era: 'crown', cost: 300, text: 'Ditches and sluices: a field within 3 tiles of a wet ditch yields a quarter more and does not wither in a drought.' },
     { id: 'sanitation', name: 'Sanitation', era: 'crown', cost: 350, text: 'The cesspit, the sewer channel and the bathhouse: foul air clears in a room with a sewer, and less sickness spreads.' },
     { id: 'crucible', name: 'Crucible steel', era: 'crown', cost: 600, text: 'The crucible furnace: steel sealed in clay with charcoal becomes crucible steel, harder than any steel before it.' },
     { id: 'lime', name: 'Lime mortar', era: 'crown', cost: 250, text: 'The lime kiln burns limestone or chalk to quicklime; mortared walls stand half again as strong.' },

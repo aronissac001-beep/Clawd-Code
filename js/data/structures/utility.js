@@ -99,7 +99,7 @@ export const DATA = {
     { id: 'channelgate', name: 'Channel gate', cat: 'utility', kind: 'construct', size: [1, 1], cost: { block: 6, 'ingot:iron': 4 }, work: 60, hp: 600, band: 'hold', tech: 'aqueducts',
       flags: ['lockable', 'floodgate'], art: 'gate', stage: '2', text: 'An iron gate across a water channel: it holds the water back until a lever opens it.' },
     { id: 'ditch', name: 'Irrigation ditch', cat: 'utility', kind: 'construct', size: [1, 1], cost: { block: 2 }, work: 45, hp: 200, band: 'hold', tech: 'irrigation',
-      art: 'hoe', stage: '2', text: 'A shallow stone-lined ditch. A field within 3 tiles of a wet one yields a fifth more and does not wither in a drought.' },
+      art: 'hoe', stage: '2', text: 'A shallow stone-lined ditch: water let in at one end runs along all the joined ditches and stays between the banks. A field within 3 tiles of a wet one yields a quarter more and does not wither in a drought.' },
     { id: 'sluice', name: 'Sluice', cat: 'utility', kind: 'construct', size: [1, 1], cost: { wood: 10, 'ingot:iron': 2 }, work: 45, hp: 300, band: 'hold', tech: 'irrigation',
       flags: ['lockable', 'floodgate', 'flammable'], art: 'gate', stage: '2', text: 'A wooden board in a ditch: it lets water into the ditches below it, or shuts them off.' },
     { id: 'cesspit', name: 'Cesspit', cat: 'utility', kind: 'construct', size: [2, 2], cost: { block: 20 }, work: 180, hp: 500, band: 'hold', tech: 'sanitation',

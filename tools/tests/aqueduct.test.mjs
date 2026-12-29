@@ -100,6 +100,27 @@ test('a channel gate and a sluice hold water closed and pass it open; a cistern 
   assert.ok(storedWater(s, c) > 0, 'the cistern fills from the aqueduct');
 });
 
+// v0.12.3: open ground soaks water up now, and a ditch lost all it was given to the field beside it: half of a 12-tile ditch
+// stayed dry however long the pump ran.
+test('a ditch keeps its water between its banks: two hours at a pump wet all of it, and it stays wet', () => {
+  resetBus(); setWorldStage('3'); installWorld();
+  const s = createColony('BANKS', { w: 32, d: 8, zS: ZS }), L = s.L;
+  L.fluid = new Uint8Array(N);
+  for (let i = 0; i < N; i++) { const z = (i / PLANE) | 0; L.terrain[i] = z < ZS ? TER.ROCK : z === ZS ? TER.GRASS : TER.AIR; }
+  initRuntime(s);
+  for (let x = 4; x <= 15; x++) place(s, 'ditch', x, 16, ZS);
+  for (let y = 17; y <= 20; y++) place(s, 'ditch', 15, y, ZS);                    // and round a corner
+  const at = idx(4, 16, ZS), ditch = () => { let n = 0; for (let x = 4; x <= 15; x++) if (dep(s, x, 16, ZS)) n++; for (let y = 17; y <= 20; y++) if (dep(s, 15, y, ZS)) n++; return n; };
+  const land = () => { let n = 0; for (let i = ZS * PLANE; i < (ZS + 1) * PLANE; i++) if (L.fluid[i] & 7) n++; return n - ditch(); };
+  const pump = (strokes) => { for (let k = 0; k < strokes; k++) { const v = L.fluid[at] & 7; if (v < 7) { L.fluid[at] = v + 1; activate(s, at); } step(s, 20); } };
+  pump(60);
+  assert.equal(ditch(), 16, 'wet from end to end'); assert.equal(land(), 0, 'and the field beside it is not under water');
+  step(s, 24 * 600);
+  assert.equal(ditch(), 16, 'a day later it is still wet');
+  pump(200);
+  assert.ok(land() > 0, 'brim full, it spills over');
+});
+
 /** A flat field: 32 x 32 x 3, grass on z 1, all grain at full growth; a ditch at (10, 10) and one at (25, 25) kept dry. */
 function field(wetDitchOn = true) {
   resetBus(); setWorldStage('3'); installWorld();

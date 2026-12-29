@@ -211,7 +211,7 @@ test('C9.2 a repeater pulses at its hours; a water clock pulses only with water'
   assert.equal(flips.rp, 6, 'every 2 hours for 12 hours');
   assert.ok(a === GATE.OPEN || a === GATE.CLOSED, 'it flips to its set mode');
   assert.equal(flips.wc, 0, 'a dry water clock never pulses');
-  s.L.fluid[idx(21, 4, ZS)] = 5;   // water within 2 tiles
+  put(s, 'ditch', 21, 4); s.L.fluid[idx(21, 4, ZS)] = 5;   // a wet ditch within 2 tiles (a puddle on bare grass soaks away, v0.12.3)
   assert.equal(clockWet(s, wc), true);
   for (let h = 0; h < 12; h++) { runHours(s, 1); if (gateMode(s, dw) !== b) { flips.wc++; b = gateMode(s, dw); } }
   assert.ok(flips.wc >= 5, `a wet one pulses every 2 hours (${flips.wc})`);
