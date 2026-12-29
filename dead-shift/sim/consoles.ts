@@ -1,6 +1,7 @@
 // The machines nobody needs until they do: monitors, the jukebox, heaters, mirrors, scanners, sleepers and taps.
 // Every one of them reads or changes the same station everything else does. They all share one plain sort of
 // screen, 'desk': rows to read, switches, steppers and at most one line to type.
+import { chuteTap } from './chute.ts';
 import { cloneTap } from './clone.ts';
 import { dnaTap } from './genes.ts';
 import { analyserTap } from './virus.ts';
@@ -29,7 +30,7 @@ export const lying = (w: World, t: Ent) => [...w.bodies].map((i) => w.get(i)!).f
 
 /** Tapping one. Null when it is not one of these. */
 export function consoleTap(w: World, a: Ent, t: Ent, held?: Ent): boolean | null {
-  const b = a.body!, no = (s: string) => { w.tell(a.id, s, 'warn'); return false; }; { const did = cloneTap(w, a, t, held) ?? (held && !/^(DiseaseSwab|Vaccine)$/.test(held.p) && !/Dna/.test(t.p) ? null : dnaTap(w, a, t) ?? analyserTap(w, a, t, held)); if (did != null) return did; }
+  const b = a.body!, no = (s: string) => { w.tell(a.id, s, 'warn'); return false; }; { const did = chuteTap(w, a, t, held) ?? cloneTap(w, a, t, held) ?? (held && !/^(DiseaseSwab|Vaccine)$/.test(held.p) && !/Dna/.test(t.p) ? null : dnaTap(w, a, t) ?? analyserTap(w, a, t, held)); if (did != null) return did; }
   if (/^WaterCooler/.test(t.p) && !held) { const h = b.hands.indexOf(0); if (h < 0) return no('Your hands are full.'); if ((t.level ??= 25) <= 0) return no('There are no cups left.'); t.level--; const c = w.create('DrinkWaterCup', a.x, a.y); c.soln = { Water: 10 }; w.put(c, a, HANDS[b.hands[b.active] ? h : b.active]); b.invVer++; b.lookVer++; w.sound('splash', t.x, t.y, 0.4, 6); return true; }
   if (/^Sink/.test(t.p) && !held) { const had = !!b.bloody?.length; b.bloody = []; b.lookVer++; w.sound('splash', t.x, t.y, 0.5, 7); w.tell(a.id, had ? 'You wash your hands. The water runs pink, and then it does not.' : 'You wash your hands.'); return true; }
   if (/^CryogenicSleepUnit/.test(t.p)) { if (b.inside === t.id) { b.inside = 0; w.moveTo(a, t.x, t.y + 1); return true; } if (b.pulling) { const q = w.get(b.pulling); if (q?.body) return begin(w, a, `Putting ${w.nameOf(q)} to sleep`, 5, () => { if (b.pulling === q.id) { letGo(w, a); tuck(w, q, t); } }, t.id); } return begin(w, a, 'Climbing in', 2, () => tuck(w, a, t), t.id); }
@@ -101,7 +102,7 @@ export const musicOf = (e: Ent): [string, number] => { const q = data.tunes[e.mo
 export function glimpse(w: World, e: Ent): string {
   const on = !!e.on, is = (s: string) => JSON.stringify({ is: s }), p = e.p, smoke = e.def.sprite[0]?.rsi ?? ''; if (e.tune) return fittingSeen(e);
   if (/^SpaceHeater$/.test(p)) return on ? is(`Structures/Piping/Atmospherics/Portable/portable_sheater.rsi#sheater${e.powered === false ? 'Off' : ['Standby', 'Heat', 'Cool'][e.work ?? 0]}`) : '';
-  if (p === 'PortableScrubber') return on && e.powered !== false ? is('Structures/Piping/Atmospherics/Portable/portable_scrubber.rsi#icon-running') : ''; if (p === 'Jukebox') return on ? is('Structures/Machines/jukebox.rsi#on') : ''; if (p === 'CloningPod') return e.vat?.who ? is('Structures/Machines/cloning.rsi#pod_1') : ''; if (p === 'Vaccinator') return on ? is('Structures/Machines/vaccinator.rsi#running') : ''; if (p === 'MMI') return e.mind ? is('Objects/Specific/Robotics/mmi.rsi#mmi_brain') : ''; if (p === 'MedicalScanner') return lying(w, e) ? is('Structures/Machines/scanner.rsi#occupied') : '';
+  if (p === 'PortableScrubber') return on && e.powered !== false ? is('Structures/Piping/Atmospherics/Portable/portable_scrubber.rsi#icon-running') : ''; if (p === 'Jukebox') return on ? is('Structures/Machines/jukebox.rsi#on') : ''; if (p === 'DisposalUnit' || p === 'MailingUnit') return e.items?.length || e.chute?.at ? '{"ov":"Structures/Piping/disposal.rsi#dispover-full"}' : ''; if (p === 'CloningPod') return e.vat?.who ? is('Structures/Machines/cloning.rsi#pod_1') : ''; if (p === 'Vaccinator') return on ? is('Structures/Machines/vaccinator.rsi#running') : ''; if (p === 'MMI') return e.mind ? is('Objects/Specific/Robotics/mmi.rsi#mmi_brain') : ''; if (p === 'MedicalScanner') return lying(w, e) ? is('Structures/Machines/scanner.rsi#occupied') : '';
   if (p === 'Flare') return on ? '{"ov":"Objects/Misc/flare.rsi#flare_burn"}' : e.level === 0 ? is('Objects/Misc/flare.rsi#flare_spent') : ''; if (/^Glowstick/.test(p)) return on ? '{"ov":"Objects/Misc/glowstick.rsi#glowstick_lit"}' : ''; if (/^Candle/.test(p)) return on ? `{"ov":"Objects/Misc/candles.rsi#fire-${/Small$/.test(p) ? 'small' : 'big'}"}` : '';
   if (p === 'Matchstick') return on ? is('Objects/Tools/matches.rsi#match_lit') : ''; if (on && /Smokeables/.test(smoke)) return is(`${smoke}#lit-icon`); return '';
 }

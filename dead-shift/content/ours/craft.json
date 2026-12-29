@@ -35,6 +35,7 @@
   "panel.shut": ["somebody left this panel open", "who leaves wires hanging out like that"],
   "cell.time": ["how long has it been. be honest", "i want it noted that i am being very good in here", "four walls. i have counted them twice", "is there a complaints form", "at least it is quiet", "does anybody want to tell me what day it is", "ive had worse rooms. i have paid for worse rooms", "somebody scratched 'boo' on the wall. good for them", "hello? still here"],
   "favour.go": ["ill take {dept} their {what}", "{dept} want {what}. ill see to it", "on it, {what} for {dept}", "{what} for {dept}. i have legs, ill go", "leave {dept} to me. they only want {what}"],
+  "favour.post": ["{what} is in the tube, {dept}", "check your mailing unit, {dept}. {what}", "{dept}, {what} coming down the pipe. mind your heads", "posted {what} to {dept}. no refunds", "{what} on its way by tube. it may rattle"],
   "favour.here": ["{what}, as asked", "somebody here wanted {what}", "delivery. {what}. from {dept}, with love", "{what}. sign nothing", "{what} for you people. dont say we never do anything", "{what}. i walked the whole way. remember that", "knock knock. {what}", "{dept} to the rescue. it is {what}"],
   "favour.fail": ["looked all over for {what}. {dept} will have to wait", "cant find {what} anywhere. somebody tell {dept}", "{dept} asked for {what}. {dept} are getting an apology"],
   "favour.thanks": ["thanks {first}, thats decent of you", "{first}, youre a star", "tell {dept} we owe them one"],

@@ -1,0 +1,20 @@
+// Down the disposal chute and through the mail by finger.
+// node tests/e2e/chutes.mjs [WxH]   (add "mouse" for a desktop)
+import { mkdirSync } from 'node:fs';
+import { spawn } from 'node:child_process';
+import { browser, sleep } from './lib.mjs';
+const [W, H] = (process.argv[2] ?? '390x844').split('x').map(Number), pc = process.argv[3] === 'mouse', P = process.env.PORT ?? 8570, shots = process.env.SHOTS; if (shots) mkdirSync(shots, { recursive: true });
+const h = spawn('node', ['tests/e2e/stage.ts', '7'], { env: { ...process.env, PORT: P }, stdio: ['ignore', 'pipe', 'inherit'] }); let bad = 0; const check = (n, ok, more = '') => { if (!ok) bad++; console.log(ok ? 'ok  ' : 'FAIL', n, more); };
+try {
+  await new Promise((o) => h.stdout.once('data', o)); const js = async (v) => (await fetch(`http://localhost:${P}/do?what=js&v=${encodeURIComponent(v)}`)).json();
+  const b = await browser(), c = await b.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1, hasTouch: !pc, isMobile: !pc, serviceWorkers: 'block' }), p = await c.newPage(), err = []; p.setDefaultTimeout(8000); p.on('pageerror', (e) => err.push(e.message)); const shot = (n) => shots && p.screenshot({ path: `${shots}/${W}x${H}-${n}.png` });
+  await p.goto(`http://localhost:${P}/?join=TEST`); await p.waitForSelector('.desk,#menu button'); await p.getByText('Start the shift', { exact: true }).click(); await p.waitForFunction(() => window.deadshift.hud && window.deadshift.st.things.size > 3); await sleep(400); await p.locator('#tip .link').click({ timeout: 800 }).catch(() => {});
+  const press = (q) => (pc ? q.click() : q.tap()), at = async (x, y) => { const s = await p.evaluate(([x, y]) => window.deadshift.view.toScreen(x, y), [x, y]); if (pc) await p.mouse.click(...s); else await p.touchscreen.tap(...s); await sleep(400); }, btn = (n) => p.getByRole('button', { name: n, exact: true });
+  const spot = await js("const t=[...w.ents.values()].find(q=>q.p==='DisposalUnit'&&w.areaAt(q.x,q.y).id==='evac');globalThis.T=t;t.powered=true;b.seat=0;for(const i of b.hands){const q=w.get(i);if(q)w.remove(q)}b.invVer++;w.moveTo(e,t.x,t.y-1);return [t.x,t.y]"); await sleep(900); await shot('1-room');
+  await at(...spot); await p.waitForSelector('#sheet h2'); check('a tap opens the unit', /disposal unit/i.test(await p.locator('#sheet h2').innerText())); await shot('2-panel'); await press(btn('Climb in')); await sleep(2200); check('climbing in', await js('return b.inside===T.id')); await btn('Climb out').waitFor(); await shot('3-inside');
+  await press(btn('Flush')); await sleep(700); await shot('4-tube'); check('the tube takes them', (await js('return w.get(b.inside)?.p??""')) === 'TubeCar'); for (let i = 0; i < 40 && (await js('return b.inside')); i++) await sleep(300); await sleep(500); check('and spits them out in cargo', (await js('return w.areaAt(e.x,e.y)?.id')) === 'cargo'); await shot('5-out');
+  const m = await js("const t=[...w.ents.values()].find(q=>q.p==='MailingUnit'&&w.areaAt(q.x,q.y).id==='cargo');globalThis.M=t;for(const q of w.ents.values())if(q.p==='MailingUnit')q.powered=true;b.downUntil=0;b.life.stam=0;b.life.dmg={};const c=w.create('Crowbar',e.x,e.y);globalThis.C=c;w.put(c,e,`hand${b.active}`);b.invVer++;w.moveTo(e,t.x,t.y+1);return [t.x,t.y]"); await sleep(1500);
+  await at(...m); check('a parcel goes in', await js('return C.holder===M.id')); await at(...m); await p.waitForSelector('#sheet h2'); await shot('6-mail'); await press(btn('Security Reception')); await sleep(300); await press(btn('Flush')); await sleep(9000); check('and comes out where it was sent', (await js('return !C.holder&&w.areaAt(C.x,C.y)?.id')) === 'secLobby');
+  const small = await p.evaluate(() => [...document.querySelectorAll('#sheet button')].filter((q) => { const r = q.getBoundingClientRect(); return r.height && r.height < 43.5; }).length); check('buttons fit a finger', pc || !small, `${small}`); check('no errors', !err.length, err.join(' | ')); await b.close();
+} catch (e) { bad++; console.log('FAIL', e.message.slice(0, 500)); } finally { h.kill(); }
+console.log(bad ? `${bad} bad` : 'all good'); process.exit(bad ? 1 : 0);

@@ -1,5 +1,6 @@
 // The whole station: entities, the tile grids they live on, and the containers
 // they can be inside. No browser or Node code is allowed in this folder.
+import type { Chute, Ride } from './chute.ts';
 import type { Vat } from './clone.ts';
 import type { Page, Spell } from './genes.ts';
 import type { Bug } from './virus.ts';
@@ -99,7 +100,7 @@ export interface Ent {
   soln?: Record<string, number>; crop?: Crop; core?: Core; hole?: Hole; /** The soil of a tray. */ bed?: Bed; /** Seeds, fruit and swabs: the plant they came from and its own numbers. */ gene?: Strain;
   /** Held open or shut by the shuttle, no longer asks for an ID, knocked out until, counting down. */
   /** Set by a remote to let anybody through. */ free?: boolean; /** A teleporter's two ends. */ ends?: Eid[]; bolt?: 'open' | 'shut'; /** Hostile code is holding the bolts, and can be told to let go. */ jam?: boolean; /** A firelock right beside another door. */ sill?: boolean; emagged?: boolean; dead?: number; fuse?: Fuse;
-  /** A cloning pod's tank, the bodies a console keeps, the page of a gene it is showing, whose brain it is, which strain or gene is in it. */ vat?: Vat; copies?: Eid[]; page?: Page; mind?: Eid; strain?: number; kind?: string;
+  /** A cloning pod's tank, the bodies a console keeps, the page of a gene it is showing, whose brain it is, which strain or gene is in it. */ vat?: Vat; /** A disposal unit's workings, and the way its load is going. */ chute?: Chute; ride?: Ride; copies?: Eid[]; page?: Page; mind?: Eid; strain?: number; kind?: string;
   /** Evidence on it, who has opened it, and what a scanner last read. */
   marks?: Marks; uses?: [number, string][]; note?: { of: string; marks: Marks; log?: [number, string][] };
   /** A cell door's sentence. */ timer?: { until: number; who: string }; /** The bomb's insides. */ nuke?: Nuke;
@@ -148,7 +149,7 @@ export class World {
   /** Mines, turrets, leaks and wells; people made to look like things; things hooked to a fulton, and when each goes; those with a guardian in them. */ fields = new Set<Eid>(); hiding = new Set<Eid>(); flights = new Map<Eid, number>(); hosts = new Set<Eid>();
   doors = new Set<Eid>();
   moving = new Set<Eid>(); // thrown or dragged things
-  servers = new Set<Eid>(); /** Illnesses met so far this round, how its genes are spelt, pods growing somebody, analysers making vaccine. */ strains: Bug[] = []; spells = new Map<string, Spell>(); vats = new Set<Eid>(); brewing = new Map<Eid, number>();
+  servers = new Set<Eid>(); /** Illnesses met so far this round, how its genes are spelt, pods growing somebody, analysers making vaccine. */ strains: Bug[] = []; spells = new Map<string, Spell>(); vats = new Set<Eid>(); brewing = new Map<Eid, number>(); /** Disposal units about to go off, and loads on their way. */ bins = new Set<Eid>(); tubes = new Set<Eid>();
   happenings: Happening[] = [];
   /** How many solid things stand on each tile, not counting walls. */
   private solid: Uint8Array;

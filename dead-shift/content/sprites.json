@@ -568,6 +568,12 @@
   "Objects/Specific/Robotics/mmi.rsi": [
    "mmi_brain"
   ],
+  "Structures/Piping/disposal.rsi": [
+   "dispover-full",
+   "dispover-ready",
+   "mailing",
+   "outlet"
+  ],
   "Structures/Machines/jukebox.rsi": [
    "on",
    "off"

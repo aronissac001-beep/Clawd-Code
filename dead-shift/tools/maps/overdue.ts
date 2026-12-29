@@ -13,6 +13,7 @@ export const SIZE: [number, number] = [126, 80];
 
 /** Letters that mean the same thing in every room. */
 export const KEY: Record<string, string | string[]> = {
+  0: 'DisposalUnit', 9: 'MailingUnit',
   T: 'Table', R: 'TableReinforced', G: 'TableGlass', W: 'TableWood', C: 'TableCounterWood', M: 'TableCounterMetal',
   c: 'Chair', o: 'ChairOfficeDark', w: 'ChairWood', q: 'ComfyChair', s: 'StoolBar', b: 'Bed', m: 'MedicalBed', n: 'WoodenBench', k: 'WardrobeMixedFilled',
   K: 'Rack', B: 'Bookshelf', p: 'plant', f: 'FilingCabinet', t: ['Table', 'ToolboxEmergencyFilled'], z: ['TableWood', 'Paper'], e: 'ClosetEmergencyFilledRandom', x: 'ClosetFireFilled', v: 'ClosetMaintenanceFilledRandom', u: 'CrateGenericSteel',
@@ -31,9 +32,9 @@ export const ROOMS: Room[] = [
   { id: 'bar', name: 'The Unpaid Break', dept: 'Service', x: 24, y: 26, floor: wood, sign: 'SignBar', jobs: ['Bartender', 'Musician', 'ServiceWorker'], light: '#ffcf96', rows: [
     'p..........J',
     '..WW..WW....',
-    '.wWWwwWWw...',
+    '.wWWwwWWw..9',
     '............',
-    '.s.s.s.s....',
+    '.s.s.s.s...0',
     'CCGCCCGCC...',
     'DO...o...V..',
     'L..........S',
@@ -62,7 +63,7 @@ export const ROOMS: Room[] = [
     'KKKKKKKKKL',
   ], key: { M: ['Table', 'AcousticGuitarInstrument', 'ViolinInstrument', 'SaxophoneInstrument'], K: 'CarpetPurple', V: 'VendingMachineTheater', L: 'WardrobeMixedFilled' } },
   { id: 'dorms', name: 'Dormitory', dept: 'Civilian', x: 48, y: 26, floor: wood, sign: 'SignCryo', rows: [
-    'bk......kb',
+    'bk....0.kb',
     '..........',
     'bk......kb',
     '..........',
@@ -138,7 +139,7 @@ export const ROOMS: Room[] = [
   { id: 'law', name: 'Legal Office', dept: 'Service', x: 12, y: 38, floor: wood, sign: 'SignLawyer', jobs: ['Lawyer'], rows: ['fBBOBfL', '.......', '..WzW..', '...o...', '.......', '..q.q..', 'p.....p'], key: { O: 'ComputerCriminalRecords', L: 'ClosetLegalFilled' } },
 
   // ---- security
-  { id: 'secLobby', name: 'Security Reception', dept: 'Security', x: 21, y: 16, floor: dark, sign: 'SignSecurity', rows: ['......f', '.oO....', 'RRR...c', '......c', 'c.....p'], key: { O: 'ComputerStationRecords' } },
+  { id: 'secLobby', name: 'Security Reception', dept: 'Security', x: 21, y: 16, floor: dark, sign: 'SignSecurity', rows: ['......f', '.oO....', 'RRR...c', '......c', 'c...90p'], key: { O: 'ComputerStationRecords' } },
   { id: 'secHall', name: 'Brig', dept: 'Security', x: 5, y: 15, floor: dark, sign: 'SignPrison', jobs: ['SecurityOfficer', 'SecurityCadet'], rows: ['...............', '...............'] },
   { id: 'cellA', name: 'Cell A', dept: 'Security', x: 5, y: 18, floor: dark, rows: ['b..t', '....', '....'], key: { t: 'toilet' } },
   { id: 'cellB', name: 'Cell B', dept: 'Security', x: 10, y: 18, floor: dark, rows: ['b..t', '....', '....'], key: { t: 'toilet' } },
@@ -170,7 +171,7 @@ export const ROOMS: Room[] = [
   { id: 'maintStore', name: 'Forgotten Storage', dept: 'Civilian', x: 47, y: 2, floor: plating, maint: true, rows: ['uuv..K', '......', '..W...', '.wW...', 'v....u'] },
 
   // ---- medical
-  { id: 'medLobby', name: 'Medical Reception', dept: 'Medical', x: 57, y: 16, floor: white, sign: 'SignMedical', rows: ['.O.f.p', '.oG...', '......', 'c....B', 'c....V'], key: { O: 'ComputerMedicalRecords', V: 'VendingMachineCoffee', B: 'MedicalBed' } },
+  { id: 'medLobby', name: 'Medical Reception', dept: 'Medical', x: 57, y: 16, floor: white, sign: 'SignMedical', rows: ['.O.f.p', '.oG..9', '......', 'c....B', 'c....V'], key: { O: 'ComputerMedicalRecords', V: 'VendingMachineCoffee', B: 'MedicalBed' } },
   { id: 'chem', name: 'Chemistry', dept: 'Medical', x: 57, y: 8, floor: 'FloorWhiteMini', sign: 'SignChem', jobs: ['Chemist'], rows: ['DYCZ.L', '......', '......', 'H.TG..', '..GB..', '......', 'S....K'], key: { D: 'ChemDispenser', Y: ['TableGlass', 'MachineElectrolysisUnit'], Z: ['TableGlass', 'MachineCentrifuge'], C: 'ChemMaster', L: 'LockerChemistryFilled', S: 'Sink', H: ['TableGlass', 'ChemistryHotplate'], T: ['TableGlass', 'LargeBeaker', 'LargeBeaker', 'Beaker', 'Syringe', 'Syringe', 'ClothingEyesGlassesChemical'], B: ['TableGlass', 'KitchenReagentGrinder'] } },
   { id: 'medbay', name: 'Medbay', dept: 'Medical', x: 64, y: 14, floor: white, sign: 'SignMedical', jobs: ['MedicalDoctor', 'Paramedic', 'MedicalIntern'], rows: [
     'm...LLPF.V.',
@@ -179,7 +180,7 @@ export const ROOMS: Room[] = [
     '...DGK.....',
     'm..........',
     '........R.M',
-    'mXX.....E.M',
+    'mXX.0...E.M',
   ], key: { L: 'LockerMedicalFilled', P: 'LockerParamedicFilled', F: 'SmartFridge', V: 'VendingMachineMedical', Y: 'CryoPod', K: ['TableGlass', 'MedkitFilled', 'HandheldHealthAnalyzer', 'Defibrillator'], D: ['TableGlass', 'MedkitBurnFilled', 'MedkitBruteFilled', 'MedkitToxinFilled', 'Bloodpack', 'Syringe'], M: 'MedicalScanner', E: 'ComputerCrewMonitoring', X: 'StasisBed', R: 'RollerBedOpen' } },
   { id: 'surgery', name: 'Surgery', dept: 'Medical', x: 64, y: 8, floor: 'FloorWhiteMini', sign: 'SignSurgery', rows: ['LGT..S', '......', '...O..', '......', '.X....'], key: { L: 'LockerMedicineFilled', S: 'Sink', O: 'OperatingTable', X: 'StasisBed', T: ['TableGlass', 'Scalpel', 'Retractor', 'Hemostat', 'Cautery', 'Saw'] } },
   { id: 'morgue', name: 'Morgue', dept: 'Medical', x: 71, y: 8, floor: 'FloorFreezer', sign: 'SignMorgue', light: '#bcd8ff', rows: ['D.DD', '....', 'D.DD', '....', '...B'], key: { D: 'Morgue', B: 'BoxBodyBag' } },
@@ -192,7 +193,7 @@ export const ROOMS: Room[] = [
   // ---- science
   { id: 'rnd', name: 'Research and Development', dept: 'Science', x: 75, y: 22, floor: white, sign: 'SignRND', jobs: ['Scientist', 'ResearchAssistant'], rows: ['PC.GGG.L.', '.........', '..o......', '..RGGR...', '.........', '.........', 'LS.GG..OK'], key: { S: ['Rack', 'SheetSteel', 'SheetGlass', 'SheetPlastic10', 'SheetPlasma'], P: 'Protolathe', C: 'CircuitImprinter', L: 'LockerScienceFilled', O: 'ComputerResearchAndDevelopment', R: 'TableGlass' } },
   { id: 'rd', name: "Research Director's Office", dept: 'Science', x: 85, y: 22, floor: 'FloorDarkMini', sign: 'SignHead', jobs: ['ResearchDirector'], rows: ['LORf..p', '.oo....', '.......', '.......', '..GGG..', '...o...', 'p.....B'], key: { L: 'LockerResearchDirectorFilled', O: 'ComputerResearchAndDevelopment', R: 'ComputerRoboticsControl' } },
-  { id: 'sciHall', name: 'Science Lobby', dept: 'Science', x: 75, y: 30, floor: white, sign: 'SignScience', rows: ['p...p', '.....', '.....', '.....', '.....', '.....', 'c...V'], key: { V: 'WaterCooler' } },
+  { id: 'sciHall', name: 'Science Lobby', dept: 'Science', x: 75, y: 30, floor: white, sign: 'SignScience', rows: ['p...p', '.....', '.....', '.....', '.....', '.....', 'c9.0V'], key: { V: 'WaterCooler' } },
   { id: 'robotics', name: 'Robotics', dept: 'Science', x: 81, y: 30, floor: 'FloorSteelMini', sign: 'SignRobo', jobs: ['Scientist', 'Borg'], rows: ['FF.TKN.VG.B', '...........', '...........', '...........', '..LT...B...', '..TT......M', 'S........RE'], key: { L: ['Table', 'SheetSteel', 'SheetSteel', 'SheetGlass', 'SheetGlass', 'IngotGold1', 'IngotGold1'], R: ['Rack', 'SheetSteel', 'SheetSteel', 'SheetGlass', 'SheetGlass', 'SheetPlastic10', 'PartRodMetal10', 'PowerCellMedium'], N: ['Table', 'PositronicBrain', 'Flash', 'Flash', 'CableApcStack10'], M: ['Rack', 'SheetSteel', 'SheetSteel', 'SheetGlass', 'SheetPlastic10'], F: 'ExosuitFabricator', K: ['Table', 'ToolboxElectricalFilled'], V: 'VendingMachineRobotics', G: 'PowerCellRecharger', B: 'BorgCharger', S: 'WardrobeScienceFilled', E: 'CrateGenericSteel' } },
   { id: 'anomaly', name: 'Anomaly Lab', dept: 'Science', x: 75, y: 38, floor: 'FloorDark', sign: 'SignAnomaly', jobs: ['Scientist'], light: '#d8c4ff', rows: ['V......V', '........', '...A....', '........', 'P......P', '........', 'CoGT.e.R'], key: { T: ['TableReinforced', 'WeaponPistolCHIMP', 'WeaponPistolCHIMP', 'AnomalyScanner'], V: 'MachineAnomalyVessel', A: 'MachineArtifactAnalyzer', P: 'MachineAPE', C: 'ComputerAnalysisConsole', R: 'ClosetRadiationSuitFilled' } },
   { id: 'server', name: 'Research Servers', dept: 'Science', x: 84, y: 38, floor: 'FloorGreenCircuit', sign: 'SignServer', light: '#b8ffd0', rows: ['S.S.S.SS', '........', 'S..S..S.', '........', 'S..S..S.', '........', 'Co....KK'], key: { S: 'ResearchAndDevelopmentServer', C: 'ComputerResearchAndDevelopment' } },
@@ -200,7 +201,7 @@ export const ROOMS: Room[] = [
   { id: 'podE', name: 'Escape Pod', dept: 'Civilian', x: 96, y: 29, floor: 'FloorShuttleWhite', shuttle: true, rows: ['cce', '...', 'ccO'], key: { O: 'ComputerRadar' } },
 
   // ---- engineering
-  { id: 'engLobby', name: 'Engineering Reception', dept: 'Engineering', x: 52, y: 46, floor: steel, sign: 'SignEngineering', rows: ['p.....V', '.......', '.......', '..RRR..', 'c..o..c'], key: { V: 'VendingMachineCoffee' } },
+  { id: 'engLobby', name: 'Engineering Reception', dept: 'Engineering', x: 52, y: 46, floor: steel, sign: 'SignEngineering', rows: ['p.....V', '.......', '.......', '..RRR..', 'c9.o..c'], key: { V: 'VendingMachineCoffee' } },
   { id: 'engBay', name: 'Engineering Bay', dept: 'Engineering', x: 60, y: 46, floor: 'FloorSteelMini', sign: 'SignEngineering', jobs: ['StationEngineer', 'TechnicalAssistant'], rows: [
     'LLLLL5...EWVFX',
     '..............',
@@ -208,7 +209,7 @@ export const ROOMS: Room[] = [
     '...RABR.......',
     '...RCDR.......',
     '..............',
-    'O.............',
+    'O............0',
     'P............u',
     '....12..34eHHu',
   ], key: { L: 'LockerEngineerFilled', E: 'LockerElectricalSuppliesFilled', W: 'LockerWeldingSuppliesFilled', V: 'VendingMachineEngivend', F: 'WeldingFuelTankFull', X: 'Autolathe', 5: 'VendingMachineTankDispenserEngineering', A: ['TableReinforced', 'ToolboxElectricalFilled'], B: ['TableReinforced', 'Multitool'], C: ['TableReinforced', 'SheetSteel', 'SheetSteel'], D: ['TableReinforced', 'CableApcStack'], O: 'ComputerAlert', P: 'ComputerPowerMonitoring', 1: ['Rack', 'SheetSteel', 'SheetSteel', 'SheetSteel', 'PartRodMetal', 'PartRodMetal'], 2: ['Rack', 'SheetGlass', 'SheetGlass', 'SheetRGlass'], 3: ['Rack', 'SheetPlasteel', 'CableHVStack', 'CableMVStack', 'CableApcStack'], H: 'SuitStorageEngi', 4: ['Rack', 'ClothingHandsGlovesColorYellow', 'Welder', 'Welder', 'FloorTileItemSteel'] } },
@@ -259,11 +260,11 @@ export const ROOMS: Room[] = [
     '..ccc.....ccc..',
     '...............',
     '...............',
-    'p5.....x......p',
+    'p5.....x..0...p',
   ], key: { 5: 'VendingMachineTankDispenserEVA', V: 'VendingMachineCoffee', S: 'VendingMachineSnack', O: 'ComputerEmergencyShuttle' } },
   { id: 'cargoLobby', name: 'Cargo Reception', dept: 'Cargo', x: 24, y: 46, floor: steel, sign: 'SignCargo', rows: ['p......p', '........', '...RRRRR', '....o...', '...O...f', 'p..C.T..'], key: { O: 'ComputerCargoOrders', C: 'ComputerCargoBounty' } },
   { id: 'cargo', name: 'Cargo Bay', dept: 'Cargo', x: 9, y: 46, floor: 'FloorSteelMini', sign: 'SignCargoDock', jobs: ['CargoTechnician'], rows: [
-    'VDK...ABE...N.',
+    'VDK.9.ABE...N.',
     '..............',
     '..............',
     '...uu...uu....',
@@ -273,8 +274,8 @@ export const ROOMS: Room[] = [
     '...uu...uu....',
     '..............',
     '..............',
-    'KK....K...Z...',
-  ], key: { V: 'VendingMachineCargoDrobe', D: 'Autolathe', A: 'ComputerCargoOrders', B: 'ComputerCargoBounty', E: 'ComputerShuttleCargo', N: 'CargoMailTeleporter', Z: 'Recycler' } },
+    'KK....K..YZ...',
+  ], key: { V: 'VendingMachineCargoDrobe', D: 'Autolathe', A: 'ComputerCargoOrders', B: 'ComputerCargoBounty', E: 'ComputerShuttleCargo', N: 'CargoMailTeleporter', Z: 'Recycler', Y: 'DisposalOutlet' } },
   { id: 'qm', name: "Quartermaster's Office", dept: 'Cargo', x: 24, y: 53, floor: wood, sign: 'SignHead', jobs: ['Quartermaster'], rows: ['LOB.f..p', '.oo.....', '........', '...WzW..', '....o...', 'p......B'], key: { L: 'LockerQuarterMasterFilled', O: 'ComputerCargoOrders', B: 'ComputerCargoBounty' } },
   { id: 'salvage', name: 'Salvage', dept: 'Cargo', x: 9, y: 58, floor: 'FloorSteelMini', sign: 'SignSalvage', jobs: ['SalvageSpecialist'], rows: ['LLL..OKK', '........', '........', 'M.......', 'u....ZPS'], key: { L: 'LockerSalvageSpecialistFilled', O: 'ComputerRadar', M: 'SalvageMagnet', Z: ['Rack', 'OreBag', 'OreBag', 'MiningDrill'], S: 'SuitStorageSalv', P: 'OreProcessor' } },
   { id: 'salvageLock', name: 'Salvage Airlock', dept: 'Cargo', x: 11, y: 64, floor: plating, rows: ['...', '...'], key: {} },

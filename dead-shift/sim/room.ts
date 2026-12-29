@@ -3,6 +3,7 @@
 import { isFrame, isSuit, suitLook, suitOf } from './exosuit.ts';
 import { YARD, yardLook } from './yard.ts';
 import { Board } from './board.ts';
+import { isCar, isUnit } from './chute.ts';
 import { Gas } from './gas.ts';
 import { Net } from './power.ts';
 import { Memory } from './mind/memory.ts';
@@ -424,7 +425,7 @@ export class Room {
   private mine(s: Session, me: Ent) {
     const w = this.w, hd = readout(w, me, (e) => s.view.sees(e)), b = me.body!, l = b.life, n = wounds(me), g = w.get(b.hands[b.active]), gun = g?.def.gun, d = b.doing;
     return {
-      t: 'me', hp: l.state === 2 ? 9 : b.beast ? (l.state ? 5 : Math.min(4, Math.ceil((n / kindOf(me)!.crit) * 4))) : n >= 100 ? 5 + Math.min(3, Math.floor((n - 100) / 25)) : Math.min(4, Math.ceil(n / 25)), st: l.stam >= 100 || l.stunned ? 3 : l.stam >= 60 ? 2 : l.stam >= 25 ? 1 : 0, dead: l.state, ...(b.cuffs && { cuffs: 1, free: b.implants?.FreedomImplant ?? 0 }), ...(b.inside && { shut: 1 }), ...(heldBy(w, me) && { held: 1 }), ...(b.pulling && w.get(b.pulling)?.body && nextGrip(w, me, w.get(b.pulling)!) && { grip: [b.pulling, nextGrip(w, me, w.get(b.pulling)!)] }),
+      t: 'me', hp: l.state === 2 ? 9 : b.beast ? (l.state ? 5 : Math.min(4, Math.ceil((n / kindOf(me)!.crit) * 4))) : n >= 100 ? 5 + Math.min(3, Math.floor((n - 100) / 25)) : Math.min(4, Math.ceil(n / 25)), st: l.stam >= 100 || l.stunned ? 3 : l.stam >= 60 ? 2 : l.stam >= 25 ? 1 : 0, dead: l.state, ...(b.cuffs && { cuffs: 1, free: b.implants?.FreedomImplant ?? 0 }), ...(b.inside && { shut: isCar(w.get(b.inside)) ? 2 : isUnit(w.get(b.inside)) ? 3 : 1 }), ...(heldBy(w, me) && { held: 1 }), ...(b.pulling && w.get(b.pulling)?.body && nextGrip(w, me, w.get(b.pulling)!) && { grip: [b.pulling, nextGrip(w, me, w.get(b.pulling)!)] }),
       al: l.alerts.slice().sort(), pale: l.blood < BLOOD * 0.7 ? 1 : 0, air: l.internals ? 2 : masked(w, me) && tankOf(w, me) ? 1 : 0, combat: b.combat ? 1 : 0, ...(l.foe && w.tick - b.hitAt < 1200 && { foe: l.foe }),
       ...(d && { doing: [d.label, d.from, d.until] }), ...(gun && { gun: [roundsIn(w, g!), gun.cost ? Math.floor((g!.def.battery?.max ?? 0) / gun.cost) : (w.get(g!.items?.[0] ?? 0)?.def.ammo?.cap ?? g!.def.ammo?.cap ?? 0), gun.mode === 'SemiAuto' ? 0 : 1] }),
       ...(g?.def.stack && { make: recipesFor(w, me) }), ...((needle(w, me) ?? pull(w, me)) && { pin: needle(w, me) ?? pull(w, me) }), ...(b.beast && { bt: selfOf(w, me) }), ...(hd && { hd }), ...(b.gifts?.on.night && { nv: 1 }), ...(b.gifts && { gf: giftsOf(w, me) }), ...((b.phase ?? 0) > w.tick && { ph: 1 }), ...(b.cam && { desk: 1 }), ...(b.chassis && { si: b.chassis, bat: Math.ceil(((b.power ?? 0) / CELL) * 20) * 5, ...(b.fresh && { fresh: 1 }) }),
@@ -448,7 +449,7 @@ export class Room {
       if (!was || d.x != null || d.state != null || d.extra != null) { updates.push(d); s.sent.set(e.id, { x, y, state, extra, still: !!e.still, at: now, body: !!e.body, tile: w.at(Math.floor(e.x), Math.floor(e.y)) }); }
     };
     look(me); if (eye !== me) look(eye);
-    for (const k of s.view.tiles) for (const id of w.on(k % w.w, Math.floor(k / w.w))) { const e = w.get(id)!; if (!e.body && (!vanished(w, e) || me.body!.inside === id)) look(e); } // people and beasts only below, where it is asked whether they can be made out
+    for (const k of s.view.tiles) for (const id of w.on(k % w.w, Math.floor(k / w.w))) { const e = w.get(id)!; if (!e.body && e.p !== 'TubeCar' && (!vanished(w, e) || me.body!.inside === id)) look(e); } // people and beasts only below, where it is asked whether they can be made out
     // People half behind a corner: their centre tile may be out of view while a shoulder is not.
     for (const set of [w.bodies, w.beasts]) for (const id of set) { const e = w.get(id)!; if (e === me || e.body!.inside) continue; if (Math.abs(e.x - at.x) < 14 && Math.abs(e.y - at.y) < 14 && s.view.sees(e)) look(e); }
     const all = !((now + s.body) % 3) || w.touched.size > 0; // people vanish at once; the rest of a long memory is checked less often

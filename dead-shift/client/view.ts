@@ -405,7 +405,7 @@ export class View {
       let a = this.actors.get(t.id);
       if (!a) { a = new Actor(t); this.actors.set(t.id, a); this.things.addChild(a.box); this.bright.addChild(a.glow); a.alpha = t.human && t.born < st.tick - 0 ? 0 : 1; }
       const on = x > x0 - 1.5 - a.reach && x < x1 + 1.5 + a.reach && y > y0 - 1.5 - a.reach && y < y1 + 2 + a.reach; if (on && !this.reduce) a.rings.forEach((g, i) => { g.rotation = (now / 1000) * [2.6, -1.7, 1.1][i]; });
-      a.box.visible = a.glow.visible = on;
+      a.box.visible = a.glow.visible = on && !(mine && (st.me2 as any)?.shut > 1);
       if (!on) { this.dropLamp(a); a.at = [x, y]; continue; }
       if (a.ver !== t.extraVer) { this.dress(a, t, st); a.state = -1; }
       const dir = t.def.door ? 0 : mine && !(t.state & (S.down | S.seat)) ? (this.aimAt && !this.aimAt.idle ? dirOf(Math.cos(this.aimAt.a), Math.sin(this.aimAt.a), st.dir) : st.dir) : t.state & 3;

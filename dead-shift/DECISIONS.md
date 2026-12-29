@@ -249,5 +249,8 @@
 - **An illness is made up each round** from signs and cures, so nobody can learn them by heart. It arrives without an announcement. Medics find it by the coughing.
 - **An unread gene is only a number**, dealt afresh each round, and that number is all a client is sent.
 - **Heads other than the first three may call the shuttle** once it is plain that things have gone further than those three acted on. In two of nine test shifts everybody died with nobody having called it.
+- **Disposal tubes are not drawn or laid piece by piece.** The way is worked out from the station's plan, and only a hole in the floor breaks it. Laying bends by finger is slow and nobody would see them.
+- **Hurt crew stop running errands for others, and somebody without a suit keeps out of an airless corridor for five minutes** instead of two. A janitor had walked into the same one three times to deliver soap.
+- **The Tesla feeding test now averages three stations.** One station gave anything from 1.0 to 1.85 times the power, so the old test passed by luck.
 - **A changeling that keeps being killed lies still for longer each time.** One got up seventeen times beside the same fish.
 

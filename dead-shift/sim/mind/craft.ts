@@ -8,7 +8,7 @@ import { MATERIALS, PROTOS, banned } from '../content.ts';
 import { ASKS, SOUR, WARM, reOf, teamOf } from './teams.ts';
 import type { BoardView } from './teams.ts';
 import { MATS, RECIPES, canMake, costOf } from '../recipes.ts';
-import { active, beat, busy, deptOf, dist, fetch, free, go, goTo, has, hold, lying, part, pause, pick, place, seeing, spare, stow, stowAll } from './tasks.ts';
+import { active, beat, busy, deptOf, dist, fetch, free, go, goTo, has, hold, lying, part, pause, pick, place, reach, seeing, spare, stow, stowAll } from './tasks.ts';
 import type { Task } from './tasks.ts';
 import { hand } from './goals.ts';
 import { duty } from './jobs.ts';
@@ -114,9 +114,17 @@ function supplier(m: Mind, p: string): string { for (const f of m.plan.find(LATH
 const lobby = (m: Mind, d: string) => { const re = new RegExp(DROP[d] ?? '^$'); return [...m.plan.tiles.keys()].find((a) => re.test(a) && m.way.enters(a)) ?? ''; };
 
 // ---- between departments ---------------------------------------------------------------
+/** Send what is in their hand down the tubes, when that is shorter than walking. False with the thing still in hand, or at their feet, if it will not go. */
+function* post(m: Mind, re: RegExp, dept: string): Task {
+  const to = m.plan.find(/^MailingUnit/).find((f) => new RegExp(DROP[dept] ?? '^$').test(f.area)), from = m.plan.find(/^MailingUnit/).filter((f) => f !== to).sort((a, b) => dist(m, a.x, a.y) - dist(m, b.x, b.y))[0]; if (!to || !from || dist(m, from.x, from.y) > dist(m, to.x, to.y) * 0.6) return false;
+  const id = yield* reach(m, /^MailingUnit/, from); if (!id || !(yield* hold(m, re))) return false; m.body.act({ t: 'tap', id }); yield 8; if (active(m) && re.test(active(m)!.p)) return false; m.body.act({ t: 'tap', id }); yield 10;
+  const b = (m.body.panel()?.btns as any[] | undefined)?.find((q) => q[0] === 'to' && q[3] === m.plan.nameOf(to.area)); if (b) { m.body.act({ t: 'set', id, do: 'to', v: b[1] }); yield 6; m.body.act({ t: 'set', id, do: 'flush' }); yield 6; }
+  const left = (m.body.panel()?.rows as any[] | undefined)?.find((q) => q[0] === 'Inside')?.[1] !== 'Nothing'; if (left) { m.body.act({ t: 'set', id, do: 'empty' }); yield 8; } m.body.act({ t: 'close' }); return !left;
+}
 function* favour(m: Mind, q: { no: number; id: string; name: string; from: string }): Task {
   if (!m.body.act({ t: 'board', do: 'take', no: q.no })) return false; const slots = { dept: q.from, what: q.name }; if (m.quiet(15)) m.tell(['favour.go'], slots, { ch: m.dept }); const re = reOf(q.id); if (!re) return false;
   const got = yield* fetch(m, re, q.name); if (!got) { if (m.quiet(30)) m.tell(['favour.fail'], slots, { ch: m.dept }); return false; } yield* stow(m, false);
+  if (yield* post(m, re, q.from)) { m.done.push({ act: 'favour', t: m.now }); m.tell(['favour.post'], slots, { ch: m.radio(q.from === 'Cargo' ? 'Supply' : q.from, 'Common') }); return true; } if (!has(m, re) && !(yield* fetch(m, re, q.name))) return false;
   const at = lobby(m, q.from); if (!at || !(yield* goTo(m, at))) return false; m.look(); const mine = deptOf(m.body.job), who = m.here.find((p) => !p.down && !p.dead && teamOf(p.job.replace(/ /g, '')) === q.from && !p.holds.some(Boolean)); if (!(yield* hold(m, re))) return false; m.done.push({ act: 'favour', t: m.now });
   m.tell(['favour.here'], { ...slots, dept: mine }, { quick: true }); if (who && (yield* hand(m, who.name, active(m)!.id))) return true; m.body.act({ t: 'drop' }); yield 5; return true;
 }
@@ -136,7 +144,7 @@ export function works(m: Mind, add: Offer) { if (/^cell/.test(m.area) || trail(m
   if (w) { if (!w.what) add({ id: `survey:${w.area}`, name: `See what is wrecked in ${m.where(w.area)}`, score: 48, why: 'somebody reported it', cites: [w], run: (m) => part(m, 'Look it over', (function* (): Task { if (!(yield* goTo(m, w.area))) return false; m.look(); m.mem.drop(w); gaps(m, w.area); return true; })()), cool: 90 }); else add({ id: `rebuild:${w.area}`, name: `Rebuild the ${nameOf(w.what)} in ${m.where(w.area)}`, score: (eng ? 52 : 40) + t.diligence * 0.08 + (m.goal?.id === `rebuild:${w.area}` ? 14 : 0), why: 'it is gone', cites: [w], run: (m) => part(m, `Rebuild the ${nameOf(w.what)}`, rebuild(m, w)), cool: 120 }); }
   if (B?.keep && !m.has(B.keep) && m.now > 240 + (m.body.id * 31) % 500) { const it = B.keep; add({ id: 'keepsake', about: 'nobody', name: `Find ${/^[aeiou]/i.test(PROTOS[it].name) ? 'an' : 'a'} ${PROTOS[it].name} to take home`, score: 24 + m.bored * 0.2, why: 'something to show for the shift', cites: [duty(m)], kind: 'social', run: (m) => part(m, 'Find a keepsake', (function* (): Task { return !!(yield* fetch(m, new RegExp(`^${it}$`), PROTOS[it].name)) && (yield* stow(m, false)); })()), cool: 420 }); }
   shelves(m, add, B); if (!B?.dept) return; moods(m, add, B);
-  const ask = B.asks.filter((q) => !q.done && q.to === B.dept && (!q.taken || q.taken === m.body.name) && m.can(`favour:${q.no}`))[0]; if (ask) { const tie = B.ties.find((x) => (x.a === ask.from && x.b === B.dept) || (x.b === ask.from && x.a === B.dept))?.n ?? 0; add({ id: `favour:${ask.no}`, about: lobby(m, ask.from), name: `Take ${ask.name} to ${ask.from}`, score: 40 + t.loyalty * 0.1 + tie * 0.18 + (ask.taken === m.body.name ? 12 : 0), why: `${ask.from} asked`, cites: [duty(m)], kind: 'help', run: (m) => part(m, `Help ${ask.from}`, favour(m, ask)), cool: 170 }); }
+  const ask = B.asks.filter((q) => !q.done && q.to === B.dept && (!q.taken || q.taken === m.body.name) && m.can(`favour:${q.no}`))[0]; if (ask && m.f.hp < 2) { const tie = B.ties.find((x) => (x.a === ask.from && x.b === B.dept) || (x.b === ask.from && x.a === B.dept))?.n ?? 0; add({ id: `favour:${ask.no}`, about: lobby(m, ask.from), name: `Take ${ask.name} to ${ask.from}`, score: 40 + t.loyalty * 0.1 + tie * 0.18 + (ask.taken === m.body.name ? 12 : 0), why: `${ask.from} asked`, cites: [duty(m)], kind: 'help', run: (m) => part(m, `Help ${ask.from}`, favour(m, ask)), cool: 170 }); }
   // What does not turn up on its own has to be asked for.
   if (m.can('request') && m.now > 90 + (m.body.id * 53) % 420 && m.stress < 50) { m.rest('request', m.r.range(260, 620)); const l = ASKS.filter((q) => q.to.includes(B.dept) && !B.asks.some((x) => x.id === q.id && (x.from === B.dept || m.now - x.at < 700)) && !lying(m, new RegExp(q.re), (t) => m.plan.dept(m.placeOf(t.x, t.y)) === B.dept).length); if (l.length && m.dice(0.35 + t.diligence / 300)) { const q = m.r.pick(l), to = q.from.map((d) => ({ d, n: (B.ties.find((x) => (x.a === d && x.b === B.dept) || (x.b === d && x.a === B.dept))?.n ?? 0) + m.r.range(0, 40) })).sort((a, b) => b.n - a.n)[0]; m.body.act({ t: 'board', do: 'ask', s: q.id, to: to.d }); } }
 }

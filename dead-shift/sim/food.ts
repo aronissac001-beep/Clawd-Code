@@ -84,7 +84,6 @@ export function useOnThing(w: World, a: Ent, t: Ent, held: Ent | undefined): boo
   if (t.p === 'HydroponicsTray') return tray(w, a, t, held);
   if (t.p === 'SeedExtractor') return extract(w, a, t, held);
   if (held?.def.comps?.includes('Spray') && /Kudzu$/.test(t.p)) { const kill = ['WeedKiller', 'PlantBGone'].find((q) => (held.soln?.[q] ?? 0) >= 5); if (!kill) return no(w, a, 'That does nothing to it.'); put(held.soln!, kill, -5); changed(w, held); w.sound('spray', t.x, t.y, 0.5, 6); w.remove(t); return true; }
-  if (/^DisposalUnit/.test(t.p)) { if (!held) { w.tell(a.id, 'Put rubbish in with something in your hand.'); return false; } return flush(w, a, t, held); }
   if (!held) return null;
   if (/^(Sink|WaterTank|WaterCooler)/.test(t.p)) {
     if (held.def.mop) { held.level = 0; w.sound('slosh', t.x, t.y, 0.5, 6); w.tell(a.id, 'You wring out the mop.'); return true; }
@@ -229,9 +228,4 @@ function mop(w: World, a: Ent, p: Ent, held: Ent): boolean {
     if (volume(p.soln) < 0.5) { if (only) { w.puddles.delete(p.id); w.remove(p); } else { p.soln = { Water: 18 }; w.touch(p); } } // clean, and wet: mind your step
     w.sound('slosh', p.x, p.y, 0.5, 7); w.log(a.id, 'mopped the floor');
   }, p.id);
-}
-function flush(w: World, a: Ent, t: Ent, held: Ent): boolean {
-  const go = held.p === 'TrashBag' && held.items?.length ? held.items.map((i) => w.get(i)!) : [held], out = [...w.ents.values()].find((e) => e.p === 'Recycler');
-  for (const e of go) if (e.def.tags?.includes('Trash') || !out) w.remove(e); else w.toFloor(e, ...w.clear(out.x + w.rng.range(-0.3, 0.3), out.y + 0.8, out.x, out.y));
-  a.body!.invVer++; a.body!.lookVer++; w.sound('flush', t.x, t.y, 0.7, 9); w.log(a.id, `sent ${go.length} thing${go.length > 1 ? 's' : ''} down the chute`); return true;
 }

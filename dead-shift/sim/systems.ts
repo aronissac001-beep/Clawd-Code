@@ -1,4 +1,5 @@
 // Per-tick systems: doors, thrown and dragged things, slipping, and body movement.
+import { chuteTick, climbOut } from './chute.ts';
 import { cloneTick } from './clone.ts';
 import { analyserTick } from './virus.ts';
 import { suitOf, suitPace, stride, suitTick } from './exosuit.ts';
@@ -62,7 +63,7 @@ export function step(w: World) {
   if (w.tick % 5 === 3) kitchenTick(w);
   if (w.tick % TICK_RATE === 17) { growTick(w); puddleTick(w); }
   if (w.tick % (TICK_RATE / 2) === 3) vineTick(w);
-  cargoTick(w); boardTick(w); tableTick(w); wireTick(w); if (w.portals.size) portalTick(w); if (w.layers.size) rpdTick(w); if (w.tick % TICK_RATE === 7) { consoleTick(w); gadgetTick(w); if (w.vats.size) cloneTick(w); if (w.brewing.size) analyserTick(w); } latheTick(w); magnetTick(w); siliconTick(w); anomalyTick(w); artifactTick(w);
+  if (w.bins.size || w.tubes.size) chuteTick(w); cargoTick(w); boardTick(w); tableTick(w); wireTick(w); if (w.portals.size) portalTick(w); if (w.layers.size) rpdTick(w); if (w.tick % TICK_RATE === 7) { consoleTick(w); gadgetTick(w); if (w.vats.size) cloneTick(w); if (w.brewing.size) analyserTick(w); } latheTick(w); magnetTick(w); siliconTick(w); anomalyTick(w); artifactTick(w);
   if (w.fuses.size) fuseTick(w); if (w.fields.size) fieldTick(w); yardTick(w); if (w.hosts.size) allyTick(w); if (w.tick % TICK_RATE === 9) oddTick(w); if (w.tick % TICK_RATE === 11) underTick(w);
   for (const id of w.bodies) bodyTick(w, w.get(id)!);
   for (const id of w.beasts) bodyTick(w, w.get(id)!);
@@ -377,7 +378,7 @@ function burnt(w: World, l: Ent) {
 }
 export function pyreTick(w: World) { for (const id of w.pyres) { const l = w.get(id); if (!l?.pyre) w.pyres.delete(id); else if (w.tick >= l.pyre[0]) burnt(w, l); } }
 function struggle(w: World, e: Ent) {
-  const b = e.body!, l = w.get(b.inside)!; if (l.pyre) return;
+  if (climbOut(w, e) !== null) return; const b = e.body!, l = w.get(b.inside)!; if (l.pyre) return;
   if (!l.locker!.locked) return openLocker(w, l);
   if (!b.resistAt) { b.resistAt = w.ticks(RESIST_SECONDS); w.tell(e.id, `It is locked. Forcing it open will take about ${RESIST_SECONDS / 60} minutes. Shouting may be quicker.`, 'warn'); }
   if (w.tick % (TICK_RATE * 2) === 0) w.sound('locker_bang', l.x, l.y, 0.8, 12);

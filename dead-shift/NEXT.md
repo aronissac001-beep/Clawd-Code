@@ -17,7 +17,7 @@ Hosting must stay free: keep the server inside a tenth of a processor and 512 MB
 - Gas chambers: no bot makes frezon or misuses the valve into the station air, and the editor cannot place chambers.
 - Bots never do genetics, take out brains or look for implants, and use the pipe dispenser only to mend pipe.
 - A patient who wanders off can go unoperated for minutes; the doctor calls them in once and gives up for a while.
-- Escape pods. No bot builds a thermoelectric generator.
+- Escape pods. Disposal tubes cannot be built or rerouted by hand, and no traitor bot uses a disposal unit to hide a body. No bot builds a thermoelectric generator.
 - Every traitor listing is sold. Bots buy only about fifteen.
 - Bot operatives never call reinforcements, and no bot buys chameleon clothes, projectors, turrets, fultons, crushers or livestock.
 - Bots do not mend cut door wires, brew the zombie cure or use the morgue. They print things they lack, carry out other departments' requests and rebuild wrecked machines, but never build a new room or machine nobody asked for.

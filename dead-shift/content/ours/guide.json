@@ -240,6 +240,21 @@
   ]
  },
  {
+  "id": "chutes",
+  "title": "Disposals and mail",
+  "about": [
+   "DisposalUnit",
+   "MailingUnit",
+   "DisposalOutlet"
+  ],
+  "text": [
+   "Tap a disposal unit with something in your hand to put it in. It flushes by itself after a few seconds, or press Flush. Trash is destroyed and everything else lands beside the recycler in the Cargo Bay.",
+   "You can climb in and flush yourself. Drag somebody to a unit and tap it to push them in. They can climb out until it flushes. The landing hurts a little.",
+   "A mailing unit sends things to another mailing unit. Put them in, choose where, and flush. There is one in the bar, the Cargo Bay and most front desks. A department that asked for the thing counts it as delivered.",
+   "The tubes run under the floor. If the floor has gone, whatever is in the tube falls out there. Without power, nothing moves."
+  ]
+ },
+ {
   "id": "chambers",
   "title": "The gas chambers",
   "about": [
