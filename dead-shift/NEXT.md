@@ -14,8 +14,10 @@ Hosting must stay free: keep the server inside a tenth of a processor and 512 MB
 5. The heretic has never been seen to finish, and the thief seldom does.
 
 ## Left out so far
-- Gas chambers: no gas turbine, no breaking glass under pressure, no bot makes frezon or misuses the valve into the station air. Pipes cannot be drawn in the editor.
-- Cyborgs with brains from people, escape pods. No bot builds a thermoelectric generator.
+- Gas chambers: no bot makes frezon or misuses the valve into the station air, and the editor cannot place chambers.
+- Bots never do genetics, take out brains or look for implants, and use the pipe dispenser only to mend pipe.
+- A patient who wanders off can go unoperated for minutes; the doctor calls them in once and gives up for a while.
+- Escape pods. No bot builds a thermoelectric generator.
 - Every traitor listing is sold. Bots buy only about fifteen.
 - Bot operatives never call reinforcements, and no bot buys chameleon clothes, projectors, turrets, fultons, crushers or livestock.
 - Bots do not mend cut door wires, brew the zombie cure or use the morgue. They print things they lack, carry out other departments' requests and rebuild wrecked machines, but never build a new room or machine nobody asked for.

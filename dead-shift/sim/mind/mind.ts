@@ -70,6 +70,7 @@ export class Mind {
     this.appetite = this.r.range(500, 1300); this.thirst = this.r.range(260, 900); this.rested = this.r.range(-200, 100); if (caretaker) this.appetite = this.thirst = Infinity; // they only spend what is not theirs when they must
   }
   /** Back from being put away: whatever they were in the middle of is gone, and what it had them hold to with it. */
+  /** Times they have had to play dead in a row, and when last. */ falls = 0; fellAt = -999;
   revive() { ways(this.nature); this.task = null; this.goal = null; this.steps = []; this.route = []; this.brave = false; this.crafting = 0; this.night = null; this.way.mending = this.way.burgle = this.way.last = false; }
   trait(t: Trait) { return this.nature.trait[t]; }
   dice(p: number) { return this.r.chance(p); }
@@ -86,7 +87,7 @@ export class Mind {
   tick(t: number) {
     this.t = t; this.now = this.mem.now = t / HZ; const beat = t + this.body.id;
     if (!this.f || beat % 10 === 0) {
-      this.f = this.body.feel(); if (this.f.state) { if (!this.f.up && this.f.gifts.some((g) => g.id === 'stasis') && this.dice(0.2)) this.body.act({ t: 'power', s: 'stasis' }); this.halt(); this.here = []; this.beasts = []; return; }
+      this.f = this.body.feel(); if (this.f.state) { if (!this.f.up && this.f.gifts.some((g) => g.id === 'stasis') && this.can('stasis') && this.dice(0.2) && this.body.act({ t: 'power', s: 'stasis' })) { /* whatever killed them last time may still be sniffing about: lie still for longer each time */ this.falls = this.now - this.fellAt < 400 ? this.falls + 1 : 0; this.fellAt = this.now; this.rest('stasis', 45 * 2 ** Math.min(4, this.falls)); } this.halt(); this.here = []; this.beasts = []; return; }
       if (this.first) this.arrive();
       if (beat % 20 === 0 || this.stress > 45 || this.here.length > 1) this.look();
       if (!this.f.zombie && this.reflex()) return;

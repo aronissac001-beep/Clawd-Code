@@ -238,3 +238,16 @@
 - **A door has to have its panel open before a signaller can be tied to it.** Otherwise it would be a key to everything.
 - **Revenant blight is left out** because SS14 has it switched off.
 - **Medics stay with somebody badly poisoned**: a pen first, then dylovene by needle, up to four doses with time between. They used to give one pen and go back to their desk.
+
+## 0.19.0: pipes, pressure and medicine
+- **The game stays under MIT.** You offered tgstation's code; using it would have put the whole game under AGPL, and you chose not to. None of it was read or copied. What SS14 has comes from SS14, and the rest below is written from what such machines do in play.
+- **Pipes have five colours that cross without joining**, as layers do in SS13. A pipe has no direction to choose: it joins neighbours of its own colour, because turning pieces by finger is slow.
+- **The turbine, the tank valve and glass under pressure are ours.** Figures are in `content/ours`.
+- **Surgery is steps with tools, not a menu of cures.** The scalpel opens a list of what can be done, then each tap wants the next tool. Any knife, crowbar or welder will do, worse.
+- **A bone breaks from one heavy blow on somebody already badly bruised**, so a scuffle never cripples. Gauze halves the trouble at once.
+- **Cloning takes an honest dead body or a copy made earlier.** A copy wakes only when the old body is dead, and that body turns to ash, so nobody is ever in two places. Meat comes from the kitchen, which gives Medical a reason to ask.
+- **An illness is made up each round** from signs and cures, so nobody can learn them by heart. It arrives without an announcement. Medics find it by the coughing.
+- **An unread gene is only a number**, dealt afresh each round, and that number is all a client is sent.
+- **Heads other than the first three may call the shuttle** once it is plain that things have gone further than those three acted on. In two of nine test shifts everybody died with nobody having called it.
+- **A changeling that keeps being killed lies still for longer each time.** One got up seventeen times beside the same fish.
+
