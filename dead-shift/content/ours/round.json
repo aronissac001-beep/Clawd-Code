@@ -24,6 +24,7 @@
   "wait": 180,
   "flightMin": 60,
   "flightMax": 180,
+  "tanks": 4,
   "jolt": 5,
   "deadShare": 0.7
  },

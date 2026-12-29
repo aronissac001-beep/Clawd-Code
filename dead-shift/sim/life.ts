@@ -1,5 +1,6 @@
 // What keeps a person alive, and what stops them. Every number is SS14's; the constants
 // below name the prototype or component they come from. Bots and players share all of it.
+import { heldBy } from './grips.ts';
 import visitors from '../content/ours/visitors.json' with { type: 'json' };
 import { uncover } from './gifts.ts';
 import { wisp } from './revenant.ts';
@@ -162,7 +163,7 @@ function breathe(w: World, e: Ent) {
   if (l.choking) {
     hurtBody(w, e, { Asphyxiation: 1 }, { armour: false, quiet: true });
     if (l.state === ALIVE && w.tick >= l.gasp) { l.gasp = w.ticks(8); w.happenings.push({ k: 'emote', who: e.id, name: w.nameOf(e), text: 'gasps!', x: e.x, y: e.y }); if (!was) w.tell(e.id, 'You cannot breathe!', 'warn'); }
-  } else heal(w, e, { Asphyxiation: -1 });
+  } else if (heldBy(w, e)?.body!.grip !== 2) heal(w, e, { Asphyxiation: -1 });
 }
 
 // ---- pressure and heat ----------------------------------------------------------

@@ -1,5 +1,7 @@
 // What a person can do. Players and bots both come through here, and every rule
 // (reach, line of sight, hands, access) is checked here and nowhere else.
+import { text } from './texts.ts';
+import { heldBy, nextGrip, shoveAt, tighten } from './grips.ts';
 import { allyUse, order } from './allies.ts';
 import { clings, moduleIn, oddOn, oddUse, unmask } from './contraband.ts';
 import { gadgetAt, gadgetOn, gadgetUse } from './gadgets.ts';
@@ -46,7 +48,7 @@ export type Intent =
   | { t: 'swap' } | { t: 'hand'; i: 0 | 1 } | { t: 'use' } | { t: 'drop' } | { t: 'throw'; x: number; y: number }
   | { t: 'move'; id: number; to: Place } | { t: 'say'; ch: string; text: string } | { t: 'close' }
   | { t: 'vend'; id: number; item: string } | { t: 'point'; x: number; y: number } | { t: 'write'; id: number; text: string }
-  | { t: 'hit'; id?: number; x: number; y: number } | { t: 'swing'; a: number } | { t: 'aim'; a: number | null; go?: boolean; id?: number; x?: number; y?: number } | { t: 'combat'; on: boolean }
+  | { t: 'hit'; id?: number; x: number; y: number } | { t: 'swing'; a: number } | { t: 'aim'; a: number | null; go?: boolean; id?: number; x?: number; y?: number } | { t: 'combat'; on: boolean } | { t: 'shove'; id?: number; a: number } | /** A line to one person's PDA. */ { t: 'text'; to: string; text: string }
   | { t: 'build'; id: string; x: number; y: number } | { t: 'internals' } | { t: 'roll' } | { t: 'last'; text: string } | { t: 'set'; id: number; do: string; v?: number; s?: string }
   | { t: 'eye'; x?: number; y?: number; who?: string } | { t: 'chassis'; s: string } | { t: 'laws'; ch?: string }
   | { t: 'resist' } | { t: 'free' } | /** The first to carry it stop holding it back. */ { t: 'turn' } | { t: 'strip'; id: number; slot: string } | /** Something for the department board: a request put up, or taken on. */ { t: 'board'; do: 'ask' | 'take' | 'thank' | 'complain'; s?: string; to?: string; no?: number } | { t: 'buy'; id: string };
@@ -100,6 +102,7 @@ export function act(w: World, a: Ent, it: Intent): boolean {
   }
   if (it.t === 'say') return b.life.asleep > w.tick ? false : b.life.mute > w.tick && it.ch !== 'emote' ? (w.tell(a.id, 'No sound comes out.', 'warn'), false) : say(w, a, it.ch, it.text);
   if (it.t === 'board') { const no = b.guest || b.beast ? 'That is for the crew.' : it.do === 'take' ? accept(w, a, Number(it.no)) : it.do === 'thank' || it.do === 'complain' ? word(w, a, String(it.to), it.do === 'thank') : post(w, a, String(it.s), String(it.to)); if (no) w.tell(a.id, no, 'warn'); return !no; }
+  if (it.t === 'text') return b.life.asleep > w.tick || b.cuffs || isDown(w, a) || b.chassis || b.beast || b.life.zombie ? false : text(w, a, String(it.to), it.text);
   if (it.t === 'close') { b.ui = 0; b.scan = 0; return true; }
   if (it.t === 'roll') return roll(w, a);
   if (it.t === 'internals') return toggleInternals(w, a);
@@ -134,6 +137,7 @@ export function act(w: World, a: Ent, it: Intent): boolean {
     case 'write': return write(w, a, it.id, it.text);
     case 'hit': { const t = it.id ? w.get(it.id) : undefined; return attack(w, a, { id: t && !t.holder ? t.id : 0, x: Number(it.x), y: Number(it.y), wide: false }); }
     case 'swing': return attack(w, a, { id: 0, x: a.x + Math.cos(Number(it.a)), y: a.y + Math.sin(Number(it.a)), wide: true });
+    case 'shove': return shoveAt(w, a, Number(it.id) || 0, Number(it.a));
     case 'aim': if (!Number.isFinite(it.a)) return false; b.aim = { a: it.a!, id: Number(it.id) || 0, go: it.go !== false, ...(Number.isFinite(it.x) && Number.isFinite(it.y) ? { x: it.x, y: it.y } : {}) }; return true;
     case 'build': return make(w, a, String(it.id), Number(it.x), Number(it.y));
     case 'set': { const t = w.get(it.id); return !!t && (b.ui === t.id || t.holder === a.id) && canReach(w, a, t) && device(w, a, t, String(it.do), Number(it.v), String(it.s ?? '')); }
@@ -580,6 +584,8 @@ export function verbsFor(w: World, a: Ent, t: Ent): Verb[] {
   if (t.def.seat) out.push({ v: 'sit', name: b.seat === t.id ? 'Get up' : t.def.seat.lying ? 'Lie down' : 'Sit' });
   if (isTable(t.def) && held) out.push({ v: 'place', name: 'Put down here' });
   if (t.body && !t.body.chassis && t !== a && held?.def.food && volume(held.soln)) out.push({ v: 'feed', name: held.def.food.drink ? 'Give a drink' : 'Feed' });
+  if (t.body && t !== a && !t.body.chassis && !isDown(w, t)) out.push({ v: 'shove', name: 'Shove' });
+  { const g = nextGrip(w, a, t); if (g) out.push({ v: 'grip', name: g }); }
   if (t.body && t !== a) { if (held) out.push({ v: 'offer', name: `Offer ${held.def.name}` }); out.push({ v: 'pat', name: isDown(w, t) ? 'Help up' : 'Pat' }); }
   if (forceable(w, t)) out.push({ v: 'force', name: 'Force open' });
   if (t.door && held) { const f = t.def.door!.firelock; if (has(held, 'Prying') && (f || t.powered === false)) out.push({ v: 'work', name: 'Pry' }); if (has(held, 'Welding') && t.door.state === DOOR.closed) out.push({ v: 'work', name: t.welded ? 'Cut weld' : 'Weld shut' }); }
@@ -629,7 +635,7 @@ function doVerb(w: World, a: Ent, t: Ent, v: string): boolean {
     case 'offer': return !!held && offer(w, a, t, held);
     case 'pat': return t.body?.beast ? !!pet(w, a, t, undefined) : pat(w, a, t);
     case 'paw': return paw(w, a, t); case 'butcher': return butcher(w, a, t);
-    case 'pull': return pull(w, a, t);
+    case 'pull': return pull(w, a, t); case 'grip': return tighten(w, a, t); case 'shove': return shoveAt(w, a, t.id, Math.atan2(t.y - a.y, t.x - a.x));
     default: return false;
   }
 }

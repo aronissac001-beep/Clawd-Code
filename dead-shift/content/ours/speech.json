@@ -1590,6 +1590,41 @@
    "AI, could you open the door to {where}",
    "AI, let me in to {where}, i forgot my card"
   ],
+  "text.hello": [
+   "you alive over there",
+   "anything happening your end",
+   "bored. entertain me",
+   "tell me something good",
+   "still on shift? me too, apparently",
+   "are you coming to the bar later",
+   "how is it going",
+   "i have been in {where} for what feels like a year",
+   "did you eat yet",
+   "nothing to report. just checking you are still a person"
+  ],
+  "text.work": [
+   "need a hand with anything",
+   "where did you get to",
+   "are you covering our end or am i",
+   "anything left on the list",
+   "i am in {where} if you need me"
+  ],
+  "text.news": [
+   "did you hear, {news}",
+   "careful. {news}",
+   "{news}. thought you should know",
+   "not a joke: {news}"
+  ],
+  "text.where": [
+   "where are you",
+   "where are you right now",
+   "security here. where are you"
+  ],
+  "text.hurry": [
+   "shuttle is here. where are you",
+   "get on the shuttle, i am not saving you a seat forever",
+   "are you coming? it leaves without you"
+  ],
   "tide.brag": [
    "look at this. do not ask where i got it",
    "one {what}, no questions",

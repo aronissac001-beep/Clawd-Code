@@ -1,4 +1,5 @@
 // Per-tick systems: doors, thrown and dragged things, slipping, and body movement.
+import { heldBy, squeeze, wriggle } from './grips.ts';
 import { giftTick } from './gifts.ts';
 import { beastTick, kindOf, speeds, swallowed } from './beasts.ts';
 import { musicTick } from './office.ts';
@@ -42,7 +43,7 @@ export function step(w: World) {
   w.tick++;
   doors(w);
   thrown(w);
-  dragged(w);
+  dragged(w); squeeze(w);
   air(w);
   shotTick(w);
   if (w.tick % TICK_RATE === 1) powerTick(w);
@@ -175,7 +176,7 @@ function land(w: World, e: Ent) { const by = w.get(e.fly?.by ?? 0); delete e.fly
 
 export function letGo(w: World, e: Ent) {
   const t = w.get(e.body!.pulling);
-  e.body!.pulling = 0;
+  e.body!.pulling = 0; e.body!.grip = 0;
   if (!t) return;
   t.pulledBy = undefined;
   if (t.body || t.def.item) return w.refreshSolid(t);
@@ -218,6 +219,7 @@ export function speedFactor(w: World, e: Ent): number {
   if (b.eye) return b.life.state || flat(e) ? 0 : 1.6;
   if (b.beast) { const k = kindOf(e)!; return isDown(w, e) || b.inside || (!k.flies && w.adrift(e.x, e.y)) ? 0 : (k.big ? 1 : tangle(w, e)) * ((b.slowUntil ?? 0) > w.tick ? 0.5 : 1) * speeds(w, e, k); }
   if (b.inside > 0 && !isDown(w, e)) { const s = shellOf(w.get(b.inside)); if (s && !(s === 'box' && w.get(b.inside)!.locker!.open)) return s === 'box' ? 0.8 : 1; }
+  if (heldBy(w, e)) return 0;
   if (isDown(w, e) || b.seat || b.inside || (!hovers(e) && !b.jet && w.adrift(e.x, e.y))) return 0;
   return (w.floaty && !hovers(e) ? GADGETS.gravity.speed : 1) * tangle(w, e) * ((b.slowUntil ?? 0) > w.tick ? 0.5 : 1) * (b.pulling ? PULL_FACTOR : 1) * (b.chassis ? (flat(e) ? 0.25 : CHASSIS[b.chassis]?.speed ?? 1) : limp(w, e));
 }
@@ -228,6 +230,7 @@ export function walk(w: World, e: Ent, i: MoveInput) {
   if (b.eye) { const [x, y] = wish(i, Math.round(speedFactor(w, e) * 100) / 100); b.eye.x = Math.max(1, Math.min(w.w - 1, b.eye.x + x)); b.eye.y = Math.max(1, Math.min(w.h - 1, b.eye.y + y)); return; }
   const pushing = Math.hypot(i.dx, i.dy) > 20; if (pushing && b.cam) { b.cam = 0; b.ui = 0; return; }
   if (b.inside > 0 && shellOf(w.get(b.inside))) return pushing && !isDown(w, e) ? drive(w, e, w.get(b.inside)!, i, wish) : undefined;
+  if (pushing && heldBy(w, e)) { wriggle(w, e); return; }
   if (pushing && b.inside) return b.inside < 0 || swallowed(w, e) ? undefined : struggle(w, e);
   if (pushing && b.seat && !isDown(w, e)) {
     // Standing up takes a moment, so brushing the stick does not tip you out of a chair.

@@ -180,7 +180,7 @@ function wreck(w: World, e: Ent, by?: Ent) {
   if (e.air) { const k = at(e, w); w.gas.add(k, e.air, Infinity); }
   for (const id of w.bodies) if (w.get(id)!.body!.inside === e.id) w.get(id)!.body!.inside = 0;
   for (const id of [...(e.items ?? [])]) { const c = w.get(id); if (c) w.toFloor(c, ...scatter(w, x, y)); }
-  if (e.pulledBy) { const p = w.get(e.pulledBy); if (p) p.body!.pulling = 0; }
+  if (e.pulledBy) { const p = w.get(e.pulledBy); if (p) p.body!.pulling = p.body!.grip = 0; }
   const k = at(e, w), door = !!e.door; w.remove(e); coreLost(w, e, by); if (door) w.gas.setOpen(k, !w.wallAt(k % w.w, Math.floor(k / w.w)));
   for (const s of e.def.hp?.drops ?? []) if (/^WeaponTurret/.test(s.id)) unfolds(w, w.create(s.id, Math.floor(x) + 0.5, Math.floor(y) + 0.5), by); else drop(w, s.id, s.min + w.rng.int(s.max - s.min + 1), x, y);
 }

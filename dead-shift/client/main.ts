@@ -68,6 +68,7 @@ function message(m: any) {
     case 'lobby': joinCode = m.code; if (!m.solo) history.replaceState(null, '', `?join=${m.code}`); jobs(m, () => { ask({ t: 'join', name: me.name, job: me.job, look: me.look, wish: wishOf(), skip: skipOf() }); }, () => leave()); break;
     case 'welcome': welcome(m); break;
     case 'news': shift.news = m.l; break;
+    case 'texts': hud?.gotTexts(m); break;
     case 'board': shift.board = m; hud?.boardChanged(); break;
     case 'ship': if (!!m.out !== !!shift.ship.out || !!m.sup !== !!shift.ship.sup || !!m.raid !== !!shift.ship.raid) haul(!!m.out, !!m.sup, !!m.raid); shift.ship = m; hud?.watching(m.watch); break;
     case 'role': shift.role = m.goals.length || m.side || m.k ? m : null; hud?.newRole(); break;
@@ -269,7 +270,7 @@ addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   const k = e.code; keys.add(k); if (e.repeat) return;
   if (k === 'KeyX') act({ t: 'swap' }); else if (k === 'KeyZ' || k === 'KeyE') act({ t: 'use' }); else if (k === 'KeyQ') act({ t: 'drop' }); else if (k === 'KeyR') hud.setThrow(!hud.throwing);
-  else if (k === 'KeyF') hud.fight(); else if (k === 'KeyT' || k === 'Enter') { e.preventDefault(); hud.open('chat'); } else if (k === 'KeyB' || k === 'KeyI') $('#b-bag').click(); else if (k === 'KeyM') hud.toggle('pda'); else if (k === 'Escape') { hud.closeRadial(); hud.sheet ? hud.close() : hud.toggle('menu'); }
+  else if (k === 'KeyF') hud.fight(); else if (k === 'KeyV') hud.shove(); else if (k === 'KeyT' || k === 'Enter') { e.preventDefault(); hud.open('chat'); } else if (k === 'KeyB' || k === 'KeyI') $('#b-bag').click(); else if (k === 'KeyM') hud.toggle('pda'); else if (k === 'Escape') { hud.closeRadial(); hud.sheet ? hud.close() : hud.toggle('menu'); }
 });
 addEventListener('keyup', (e) => keys.delete(e.code)); addEventListener('blur', () => { keys.clear(); stick = null; endStrike(); drawStick(); });
 

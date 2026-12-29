@@ -1,4 +1,5 @@
 // Everything on screen during a shift apart from the station itself.
+import { Texts } from './texts.ts';
 import { gamePanel } from './games.ts';
 import { deskPanel } from './desk.ts';
 import { drawBoard } from './board.ts';
@@ -68,7 +69,7 @@ export class Hud {
       h('div', { id: 'cards' }),
       h('div', { id: 'pad' }, h('div', { id: 'gifts' }), h('div', { id: 'quick' }),
         h('div', { id: 'aim', role: 'button', 'aria-label': 'Aim. Gun: push a little to aim, all the way to fire. Otherwise: hold to hit, flick for a wide swing' }, h('i'), h('span')),
-        h('div', { id: 'side' }, h('div', { id: 'acts' }, act('b-use', 'use', 'Use in hand', 'Use', () => send({ t: 'use' })), act('b-throw', 'throw', 'Throw', 'Throw', () => this.setThrow(!this.throwing)), act('b-stow', 'stow', 'Put away', 'Stow', () => this.stow()), act('b-drop', 'drop', 'Drop', 'Drop', () => this.drop())), btn('b-fight', 'fight', 'Combat mode', () => this.fight()))),
+        h('div', { id: 'side' }, h('div', { id: 'acts' }, act('b-use', 'use', 'Use in hand', 'Use', () => send({ t: 'use' })), act('b-throw', 'throw', 'Throw', 'Throw', () => this.setThrow(!this.throwing)), act('b-stow', 'stow', 'Put away', 'Stow', () => this.stow()), act('b-drop', 'drop', 'Drop', 'Drop', () => this.drop()), act('b-shove', 'shove', 'Shove whoever is in front of you', 'Shove', () => this.shove())), btn('b-fight', 'fight', 'Combat mode', () => this.fight()))),
       h('div', { id: 'bar' }, h('button', { id: 'b-bag', class: 'cell', 'data-drop': 'slot:back', 'aria-label': 'Bag and clothes', title: 'Bag and clothes', onclick: () => { if (performance.now() - this.dropped < 60) return; buzz(8); this.openBag(); } }), h('div', { id: 'belt' }), h('div', { id: 'hands' }), h('div', { id: 'pockets' })),
       h('section', { id: 'sheet', hidden: true }), h('div', { id: 'radial', hidden: true }));
     this.drawHands();
@@ -83,6 +84,7 @@ export class Hud {
 
   // ---- how you feel ----------------------------------------------------------------
   combat = false; gun: [number, number, number] | null = null; placing = ''; private felt = ''; private mine: any = {}; private job2: { from: number; until: number } | null = null;
+  shove() { this.send({ t: 'shove', a: [Math.PI / 2, -Math.PI / 2, 0, Math.PI][this.st.dir] }); }
   fight() { this.send({ t: 'combat', on: !this.combat }); }
   /** Waiting for a tap to say where, or at whom. */
   casting = ''; private bar: { b: HTMLElement; at: number; s: HTMLElement }[] = []; private barAt = -1;
@@ -114,7 +116,7 @@ export class Hud {
     $('#aim span').textContent = this.gun ? 'Aim' : 'Hit';
     if (JSON.stringify(was.gun) !== JSON.stringify(m.gun)) this.drawHands();
     if (this.sheet === 'build' && JSON.stringify(was.make) !== JSON.stringify(m.make)) this.refresh();
-    const key = JSON.stringify([m.hp, m.st, m.dead, m.al, m.pale, m.air, !!m.make, m.cuffs, m.free, m.shut, m.si, m.bat, m.fresh, m.pin, m.bt, m.gf]); if (key === this.felt) return; this.felt = key;
+    const key = JSON.stringify([m.hp, m.st, m.dead, m.al, m.pale, m.air, !!m.make, m.cuffs, m.free, m.shut, m.held, m.grip, m.si, m.bat, m.fresh, m.pin, m.bt, m.gf]); if (key === this.felt) return; this.felt = key;
     const A = 'Interface/Alerts/', pic = (k: string) => portrait([{ key: A + k }]), al = new Set<string>(m.al);
     const words = ['Healthy', 'Lightly hurt', 'Hurt', 'Badly hurt', 'Barely standing'];
     $('#health').replaceChildren(pic(m.dead === 2 ? 'human_dead.rsi#dead' : m.dead ? 'human_critical.rsi#critical' : `human_alive.rsi#health${Math.min(4, m.hp)}`)); $('#health').setAttribute('aria-label', m.dead === 2 ? 'Dead' : m.dead ? 'Critical' : words[Math.min(4, m.hp)]);
@@ -122,7 +124,7 @@ export class Hud {
     const list: [string, string, boolean][] = [];
     if (m.dead !== 2) {
       if (al.has('flat')) list.push(['', 'No power', true]); else if (al.has('low')) list.push(['', 'Battery low', true]); if (m.si && m.hp >= 2) list.push(['', m.hp > 3 ? 'Falling apart' : 'Dented', m.hp > 3]);
-      if (m.cuffs) list.push(['', 'Handcuffed', true]);
+      if (m.cuffs) list.push(['', 'Handcuffed', true]); if (m.held) list.push(['', 'Held', true]);
       if (al.has('fire')) list.push(['temperature.rsi#hot3', 'On fire', true]);
       if (al.has('breath')) list.push(['breathing.rsi#not_enough_oxy', "Can't breathe", true]);
       if (al.has('toxin')) list.push(['breathing.rsi#too_much_tox', 'Bad air', true]);
@@ -140,7 +142,7 @@ export class Hud {
     const v = $('#veil'); v.dataset.hp = String(m.dead === 2 ? 9 : m.dead ? 5 + Math.min(3, m.hp - 5) : m.hp); v.classList.toggle('thin', al.has('breath')); v.classList.toggle('white', al.has('dazed') && !m.dead);
     const q = (n: string, fn: () => void, hot = false) => h('button', { class: `pill${hot ? ' hot' : ''}`, onclick: () => { buzz(10); fn(); } }, n), low = al.has('breath') || al.has('toxin') || al.has('lowpressure') || al.has('lowpressure2');
     const pads = () => { // the buttons beside the thumbs
-    $('#quick').replaceChildren(...[(m.cuffs || m.shut) && !m.dead && q(m.cuffs ? 'Struggle free' : 'Break out', () => this.send({ t: 'resist' }), true), m.cuffs && m.free > 0 && !m.dead && q('Use implant', () => this.send({ t: 'free' }), true), al.has('fire') && !m.dead && q('Stop, drop, roll', () => this.send({ t: 'roll' }), true), m.air && !m.dead && q(m.air === 2 ? 'Tank off' : 'Use tank', () => this.send({ t: 'internals' }), m.air === 1 && low), m.make && !m.dead && q('Build', () => this.toggle('build'))].filter(Boolean) as Node[]);
+    $('#quick').replaceChildren(...[(m.cuffs || m.shut || m.held) && !m.dead && q(m.cuffs || m.held ? 'Struggle free' : 'Break out', () => this.send({ t: 'resist' }), true), m.cuffs && m.free > 0 && !m.dead && q('Use implant', () => this.send({ t: 'free' }), true), al.has('fire') && !m.dead && q('Stop, drop, roll', () => this.send({ t: 'roll' }), true), m.air && !m.dead && q(m.air === 2 ? 'Tank off' : 'Use tank', () => this.send({ t: 'internals' }), m.air === 1 && low), m.grip && !m.dead && q(m.grip[1], () => this.send({ t: 'verb', id: m.grip[0], v: 'grip' })), m.make && !m.dead && q('Build', () => this.toggle('build'))].filter(Boolean) as Node[]);
     document.body.classList.toggle('machine', !!m.si); document.body.classList.toggle('core', m.si === 'ai'); document.body.classList.toggle('beast', !!m.bt); if (m.pin && !m.dead) $('#quick').append(needle(m.pin)); if (m.bt && !m.dead) $('#quick').append(...powers(m.bt, (s) => { buzz(10); this.send({ t: 'power', s }); })); document.body.classList.toggle('core', m.si === 'ai');
     if (m.si && m.dead !== 2) $('#quick').prepend(q('Laws', () => this.toggle('laws')), ...(m.si === 'ai' ? [q('Go to', () => this.toggle('watch')), q('Core', () => this.send({ t: 'eye' }))] : []));
     const g = m.gf as Gift | undefined; $('#gifts').replaceChildren(...(g && !m.dead ? this.gifts(g) : m.bt?.rv && !m.dead ? this.spirit(m.bt.rv) : [])); if (!g?.l.some((q) => q[0] === this.casting) && this.casting) this.cast('');
@@ -275,6 +277,10 @@ export class Hud {
     this.card('come', h('div', {}, h('b', {}, 'Come back as'), h('p', {}, 'What you knew before is behind you.'), h('div', { class: 'kinds roles' }, l.map(([k, n, what, c]) => h('button', { onclick: () => { buzz(12); this.card('come'); this.ask({ t: 'take', k }); } }, k === 'borg' || k === 'xeno' || k === 'derelict' ? portrait(personLayers({ n: '', c: k === 'xeno' ? 'xenoborg_heavy' : 'robot', ...(k === 'derelict' && { wn: 1 }) } as Person)) : KIND[k] ? portrait(stranger(k)) : portrait(personLayers({ n: '', bt: k } as Person)), h('b', {}, n[0].toUpperCase() + n.slice(1), c > 1 ? h('i', {}, ` ×${c}`) : null), h('small', {}, what)))), h('button', { class: 'pill', onclick: () => this.card('come') }, 'Not now')));
   }
   watching(name = '') { for (const t of document.querySelectorAll<HTMLElement>('.take')) t.hidden = !this.shift.ship.free?.length; if (this.menuOf && document.querySelector('#come') && this.menuOf !== JSON.stringify(this.shift.ship.free ?? [])) this.come(); const e = document.querySelector('#watched'); if (e) e.textContent = name || 'Your body'; }
+  texts = new Texts();
+  /** The count on the PDA button. */
+  private told() { const n = this.sheet === 'pda' && this.tab === 'Messages' ? this.texts.read() : this.texts.unread(), b = $('#b-pda'); if (n) b.dataset.n = String(n); else delete b.dataset.n; }
+  gotTexts(m: any) { this.texts.set(m); if (this.sheet === 'pda' && this.tab === 'Messages') this.refresh(); this.told(); }
   boardChanged() { if (this.sheet === 'pda' && this.tab === 'Board') this.refresh(); }
   newRole() { $('#b-pda').classList.toggle('secret', !!this.shift.role); if (this.sheet === 'pda' && this.tab === 'Job') this.refresh(); }
   /** The call comes: you are one of them. */
@@ -436,10 +442,11 @@ export class Hud {
   // ---- PDA, menu, guide ----------------------------------------------------------------------
   private tab = 'Map';
   private drawPda() {
-    const tabs = ['Job', 'Board', 'Map', 'Crew', 'News', 'Notes', 'Guide'], body = h('div', { class: 'pda' });
+    const tabs = ['Job', 'Board', 'Messages', 'Map', 'Crew', 'News', 'Notes', 'Guide'], body = h('div', { class: 'pda' });
     const bar = h('div', { class: 'chips' }, tabs.map((t) => h('button', { class: t === this.tab ? 'on' : '', onclick: () => { this.tab = t; this.drawPda(); } }, t)));
     if (this.tab === 'Job') body.append(...(this.shift.drawRole(this.job, this.send, () => this.drawPda()).filter(Boolean) as Node[]));
     if (this.tab === 'Board') body.append(...(drawBoard(this.shift.board, this.name, this.shift.now, (m) => this.send(m as never), () => this.drawPda()).filter(Boolean) as Node[]));
+    if (this.tab === 'Messages') { body.append(...(this.texts.draw(this.crew, this.shift.now, (m) => this.send(m), () => this.drawPda()).filter(Boolean) as Node[])); requestAnimationFrame(() => { const l = body.querySelector('.thread'); if (l) l.scrollTop = l.scrollHeight; }); this.told(); }
     if (this.tab === 'News') body.append(...(this.shift.drawNews() as Node[]));
     if (this.tab === 'Map') body.append(this.map());
     if (this.tab === 'Notes') body.append(h('textarea', { value: store(`notes.${this.code}`, ''), placeholder: 'Notes for yourself. Kept on this device.', 'aria-label': 'Notes', oninput: (e: Event) => keep(`notes.${this.code}`, (e.target as HTMLTextAreaElement).value) }));

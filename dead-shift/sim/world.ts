@@ -1,5 +1,6 @@
 // The whole station: entities, the tile grids they live on, and the containers
 // they can be inside. No browser or Node code is allowed in this folder.
+import type { Text } from './texts.ts';
 import type { Form, Gifts } from './gifts.ts';
 import type { Ghost } from './revenant.ts';
 import type { Nuke } from './ops.ts';
@@ -54,7 +55,7 @@ export interface Body {
   /** What only they can do; not to be seen from afar; out of the world until; the face they wear; cannot do harm; nothing but bones; already eaten. */
   /** Their guardian, the jetpack holding them up, and until when a crusher's mark lasts. */ guard?: Eid; /** Modules a cyborg has been fitted with. */ extra?: string[]; jet?: Eid; dent?: number; /** Whom they last fought, and when. */ foe?: Eid; foeAt?: number;
   gifts?: Gifts; cloak?: boolean; phase?: number; guise?: Form; mild?: boolean; bones?: boolean; eaten?: boolean; /** Cremated. */ ash?: boolean; ghost?: Ghost;
-  downUntil: number; seat: Eid; inside: Eid; pulling: Eid; ui: Eid; wiring?: Eid; resistAt: number; standAt: number; /** Leaning on a crate: which, and since when. */ lean?: { id: Eid; at: number; last: number };
+  downUntil: number; seat: Eid; inside: Eid; pulling: Eid; /** How hard: 1 a hold, 2 by the throat. And when they may next try to wriggle out of one. */ grip?: 0 | 1 | 2; freeAt?: number; ui: Eid; wiring?: Eid; resistAt: number; standAt: number; /** Leaning on a crate: which, and since when. */ lean?: { id: Eid; at: number; last: number };
   slideX: number; slideY: number; slideUntil: number; stepped: number; lookVer: number; invVer: number; nextUse: number;
   /** Handcuffs in place, whose blood is on them, and what is under their skin. */
   cuffs?: string; slowUntil?: number; bloody?: string[]; implants?: Record<string, number>;
@@ -72,7 +73,7 @@ export interface Ent {
   body?: Body; door?: DoorState; rift?: Rift; locker?: { open: boolean; locked: boolean; /** What goes in here comes out of another. */ warp?: boolean };
   /** Built into this body and not to be parted from it; a door the AI has put current through. */ fixed?: Eid; live?: boolean; items?: Eid[]; loom?: Loom; /** A game under way on it, and who the bank has lent chips to. */ game?: Table; lent?: string[]; hidden?: Record<string, number>; parts?: Record<string, number>; reader?: string[][]; stock?: Record<string, number>; busyUntil?: number;
   on?: boolean; broken?: boolean; text?: string; count?: number; idName?: string; idJob?: string; access?: string[];
-  /** What it passes for; a bomb that will not go off any more. */ as?: string; dud?: boolean; fly?: { vx: number; vy: number; left: number; by?: Eid }; pulledBy?: Eid; color?: string; still?: boolean;
+  /** What it passes for; a bomb that will not go off any more. */ as?: string; dud?: boolean; fly?: { vx: number; vy: number; left: number; by?: Eid }; /** What a PDA has sent and been sent. */ texts?: Text[]; textVer?: number; pulledBy?: Eid; color?: string; still?: boolean;
   /** Damage taken so far, and how far along its next building step is. */
   hurt?: number; work?: number; /** Burning until then, and by whose hand. */ pyre?: [number, Eid];
   /** False when a machine that needs power has none. */
@@ -100,6 +101,7 @@ export type Happening =
   | { k: 'swing'; id: Eid; a: number; wide: boolean; p: string }
   | { k: 'shot'; x: number; y: number; a: number; d: number; kind: number }
   | { k: 'sound'; s: string; x: number; y: number; vol: number; range: number }
+  | /** To one PDA: who carries it, or nobody, and whose it is. */ { k: 'text'; from: Eid; name: string; to: Eid; for: string; text: string; x: number; y: number }
   | { k: 'say'; who: Eid; name: string; text: string; ch: string; x: number; y: number }
   | { k: 'emote'; who: Eid; name: string; text: string; x: number; y: number }
   | { k: 'point'; who: Eid; x: number; y: number }
@@ -390,7 +392,7 @@ export class World {
   put(e: Ent, holder: Ent, slot: string) {
     if (e.fixed && holder.id !== e.fixed && holder.fixed !== e.fixed && retract(this, e)) return;
     if (e.holder) this.detach(e);
-    if (e.pulledBy) { const p = this.ents.get(e.pulledBy); if (p?.body) p.body.pulling = 0; e.pulledBy = undefined; }
+    if (e.pulledBy) { const p = this.ents.get(e.pulledBy); if (p?.body) p.body.pulling = p.body.grip = 0; e.pulledBy = undefined; }
     delete e.fly; this.moving.delete(e.id);
     e.holder = holder.id; e.slot = slot;
     if (holder.body) {

@@ -1,5 +1,6 @@
 // Handcuffs, searching people, and what is left behind on things that were touched.
 // SS14: bare hands leave a fingerprint, gloves leave fibres, wounds leave DNA, and soap leaves its own trace.
+import { heldBy, wriggle } from './grips.ts';
 import { clings, emerge, shellOf } from './contraband.ts';
 import { hack } from './silicon.ts';
 import { PROTOS } from './content.ts';
@@ -55,7 +56,7 @@ export function uncuff(w: World, a: Ent, t: Ent): boolean {
 }
 export function loose(w: World, t: Ent) { const b = t.body!, def = PROTOS[b.cuffs ?? '']; if (!def) return; b.cuffs = undefined; b.lookVer++; b.invVer++; if (!def.cuff!.breaks) w.create(def.id, ...scatter(w, t.x, t.y)); w.sound(def.cuff!.breaks ? 'cuff_break' : 'cuff_off', t.x, t.y, 0.8, 9); }
 export function resist(w: World, a: Ent): boolean {
-  const b = a.body!; if (b.cuffs) return uncuff(w, a, a); if (b.inside) { if (shellOf(w.get(b.inside))) return emerge(w, a); const l = w.get(b.inside); if (l?.locker && !l.locker.locked) { openLocker(w, l); return true; } return !!l && begin(w, a, 'Forcing the door', 30, () => { if (l.locker) { l.locker.locked = false; openLocker(w, l); } }, l.id); } return false;
+  const b = a.body!; if (heldBy(w, a)) return wriggle(w, a); if (b.cuffs) return uncuff(w, a, a); if (b.inside) { if (shellOf(w.get(b.inside))) return emerge(w, a); const l = w.get(b.inside); if (l?.locker && !l.locker.locked) { openLocker(w, l); return true; } return !!l && begin(w, a, 'Forcing the door', 30, () => { if (l.locker) { l.locker.locked = false; openLocker(w, l); } }, l.id); } return false;
 }
 
 // ---- searching ------------------------------------------------------------------------

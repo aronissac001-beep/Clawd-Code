@@ -1,0 +1,6 @@
+{
+ "comment": "Shoving is SS14's: MeleeWeapon and CombatMode give 75% misses, SharedStaminaSystem the tiredness. SS14 has no grab beyond pulling, so holding and choking are our own, as in the older game, and kept slow enough to be stopped.",
+ "shove": { "fail": 0.75, "tire": 100, "fling": [1, 1.5] },
+ "hold": { "sec": 1, "free": 0.35, "every": 1 },
+ "choke": { "sec": 2.5, "free": 0.2, "hurt": { "Asphyxiation": 4 } }
+}

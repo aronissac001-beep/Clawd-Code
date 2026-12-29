@@ -17,7 +17,7 @@ import type { Offer } from './jobs.ts';
 import { PROTOS } from '../content.ts';
 import type { Goal, Mind } from './mind.ts';
 import type { Fact } from './memory.ts';
-import { deptOf, active, away, consumeAny, dist, drink, eat, fair, fetch, find, free, go, goTo, has, hold, lying, newTank, nice, part, pause, pick, seat, seeing, sit, stow, stowAll, treatSelf } from './tasks.ts';
+import { deptOf, active, blow, away, consumeAny, dist, drink, eat, fair, fetch, find, free, go, goTo, has, hold, lying, newTank, nice, part, pause, pick, seat, seeing, sit, stow, stowAll, treatSelf } from './tasks.ts';
 import type { Task } from './tasks.ts';
 import { duties, postOf, pourFor } from './jobs.ts';
 import { ITEMS } from './speech.ts';
@@ -32,7 +32,7 @@ const bad = (m: Mind, a: string) => [...m.mem.facts.values()].some((f) => (HOT.t
 /** The shuttle is at the dock. The last minute and a half, or once aboard, is no time for chores: get on, stay on, and keep breathing. */
 export function goals(m: Mind): Goal[] {
   if (m.f.zombie) return wants(m); const all = wants(m), ship = m.mem.has('shuttle', '', '', 5), on = m.area === 'evacShuttle'; if (ship?.s !== 'docked' || m.body.kind === 'ai' || !(on || m.now - ship.t > 85)) return all;
-  return all.filter((g) => /^(aboard|evac|dead|raid|flee|tank|comply|escape|plot|avoid|fight)/.test(g.id) || (!on && /^(slip|bolt|run|carry|drag)/.test(g.id)));
+  return all.filter((g) => /^(aboard|evac|dead|raid|flee|tank|comply|escape|plot|avoid|fight)/.test(g.id) || (!on && /^(slip|bolt|run|carry|drag|locked)/.test(g.id)));
 }
 function wants(m: Mind): Goal[] {
   const out: Goal[] = [], n = m.nature, t = n.trait, al = m.f.alerts, mem = m.mem;
@@ -71,12 +71,12 @@ const ORDERED: Record<string, string> = { start: 'engine', heal: 'treat', clean:
 // ---- staying alive -------------------------------------------------------------------------
 function danger(m: Mind, add: Add, need: Need) {
   const t = m.nature.trait, al = m.f.alerts, sealed = al.includes('internals'); const here = m.mem.of('noair', 40).find((f) => f.area === m.area && m.now - f.t < 12), fire = [0, 1, -1, m.plan.w, -m.plan.w].some((o) => m.way.risky(Math.floor(m.f.y) * m.plan.w + Math.floor(m.f.x) + o, m.now));
-  const bare = (al.includes('lowpressure') || al.includes('lowpressure2') || al.includes('bitter') /* the room, not a chill they brought with them */) && !/Hardsuit|SuitEmergency|SuitSpaceNinja/.test(m.f.worn.outer?.p ?? '');
+  const bare = (al.includes('lowpressure') || al.includes('lowpressure2') || al.includes('bitter') /* the room, not a chill they brought with them */) && (!/Hardsuit|SuitEmergency|SuitSpaceNinja/.test(m.f.worn.outer?.p ?? '') || (al.includes('lowpressure2') && m.f.hp >= 2) /* the suit is not keeping it out */);
   // Heat that is felt, or a blaze across the room, is reason enough to leave; those fighting it stay while they can.
   const near = m.mem.of('fire', 60).find((f) => f.src === 'saw' && f.v >= 4 && m.now - f.t < 4 && Math.hypot(f.x - m.f.x, f.y - m.f.y) < 9), fighting = !!m.goal?.id.startsWith('fire') && m.f.hp < 2;
   if ((al.includes('swelter') || near) && !fighting && !(here && !sealed) && !fire) add({ id: 'flee', name: 'Get out of here', score: 124, why: 'the fire is close', cites: [near ?? m.mem.of('fire', 20)[0] ?? need('too hot')], kind: 'safety', urgent: true, run: (m) => part(m, 'Run for it', flee(m)), cool: 1 });
   // Thin air on the shuttle is no reason to get off it: a mask will do, unless there is no air at all.
-  const ride = m.area === 'evacShuttle' ? m.mem.has('shuttle', '', '', 1)?.s : '', stay = !fire && ((m.brave && m.goal?.id === 'evac' && m.f.hp < 3) || ride === 'left' || (ride === 'docked' && ((!al.includes('lowpressure2') && m.f.hp < 2) || (m.f.hp < 3 && m.now - (m.mem.has('shuttle', '', '', 1)?.t ?? 0) > 110))));
+  const ride = m.area === 'evacShuttle' ? m.mem.has('shuttle', '', '', 1)?.s : '', stay = !fire && ((m.brave && m.goal?.id === 'evac' && (m.f.hp < 3 || m.now - (m.mem.has('shuttle', '', '', 1)?.t ?? 0) > 110)) || ride === 'left' || (ride === 'docked' && ((!al.includes('lowpressure2') && m.f.hp < 2) || m.now - (m.mem.has('shuttle', '', '', 1)?.t ?? 0) > 110)));
   if (((here && !sealed) || fire || bare) && !stay) add({ id: 'flee', name: 'Get out of here', score: fire && fighting ? 30 : bare && m.goal?.id.startsWith('breach') && m.f.hp < 2 ? 40 : 128, why: fire ? 'it is burning' : 'there is no air', cites: [here ?? m.mem.of('fire', 20)[0] ?? need('in danger')], kind: 'safety', urgent: true, run: (m) => part(m, 'Run for it', flee(m)), cool: 1 });
   // Nobody has to be told twice about the crystal, unless they are at the controls and think they can still stop it.
   const boom = m.mem.has('machine', '', 'crystal', 0); if (boom?.s === 'going' && m.now - boom.t < 45 && !m.goal?.id.startsWith('coolcrystal') && hazard(m)) add({ id: 'run', name: 'Get away from the crystal', score: 127, why: 'it is about to go', cites: [boom], kind: 'safety', urgent: true, run: (m) => part(m, 'Run for it', clearOut(m)), cool: 1 });
@@ -100,7 +100,7 @@ function* fight(m: Mind, who: string): Task {
   if (!who) return false; const b = yield* hold(m, /^Stunbaton/); if (b && !b.on) { m.body.act({ t: 'use' }); yield 8; } let lost = 0;
   // Fists are met with fists, and nobody carries on once they are bleeding.
   const bare = !b && seeing(m, who)?.holds.length === 0 && !/Security|Warden|Detective/.test(m.body.job); if (bare) yield* stowAll(m);
-  for (let i = 0; i < 26; i++) { m.look(); const p = seeing(m, who); if (!p) { if (++lost > 4) break; yield 8; continue; } if (p.down || p.dead || m.f.hp >= (bare ? 2 : 4) || (bare && p.bleeding)) break; if (Math.hypot(p.x - m.f.x, p.y - m.f.y) > 1.3) { if (!(yield* go(m, p.x, p.y, 1.15, true))) break; continue; } m.body.act({ t: 'hit', id: p.id, x: p.x + m.r.range(-0.3, 0.3), y: p.y + m.r.range(-0.3, 0.3) }); yield 14 + m.r.int(8); }
+  for (let i = 0; i < 26; i++) { m.look(); const p = seeing(m, who); if (!p) { if (++lost > 4) break; yield 8; continue; } if (p.down || p.dead || m.f.hp >= (bare ? 2 : 4) || (bare && p.bleeding)) break; if (Math.hypot(p.x - m.f.x, p.y - m.f.y) > 1.3) { if (!(yield* go(m, p.x, p.y, 1.15, true))) break; continue; } blow(m, p); yield 14 + m.r.int(8); }
   m.anger = Math.max(0, m.anger - 25); return true;
 }
 /** An empty tank is no use when the air goes. Those who mend the hull mind most. */

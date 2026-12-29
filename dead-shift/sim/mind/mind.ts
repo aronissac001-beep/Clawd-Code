@@ -38,6 +38,7 @@ export class Mind {
   t = 0; now = 0; routed = -1; f!: Feel; here: SeenPerson[] = []; beasts: SeenBeast[] = []; crew: { n: string; j: string }[] = []; area = ''; lit = true;
   route: [number, number][] = []; run = false; arrived = false; brave = false;
   goal: Goal | null = null; task: Task | null = null; private wake = 0; steps: string[] = []; log: Decision[] = []; lastGoals: [string, number][] = [];
+  /** Holes closed on the last job. */ mended = 0;
   cool = new Map<string, number>(); own = new Map<number, Item & { in: number }>(); searched = false; missed = new Map<number, number>();
   /** Since when they have been behind doors that do not open for them. */ shutIn = 0; triedDoor = 0; /** Rock on every side, and no way round it. */ walledIn = false;
   /** Not backing off before this: the others are right beside them. */ bold = -1;
@@ -46,7 +47,7 @@ export class Mind {
   /** What they want, miss and are fed up with: tide.ts. */ tide = freshTide();
   stress = 10; bored = 0; pride = 50; anger = 0; lonely = 0; rested = 0; appetite = 0; thirst = 0;
   /** Which part of the last plan went wrong. */
-  fell = ''; toast = ''; toastAt = -99; saying: { text: string; ch: string; at: number; act: string; ph?: Phrase } | null = null; spoke = -99; heardAt: number[] = []; first: boolean;
+  fell = ''; toast = ''; toastAt = -99; saying: { text: string; ch: string; at: number; act: string; ph?: Phrase; /** Whose PDA it goes to. */ to?: string } | null = null; spoke = -99; heardAt: number[] = []; first: boolean;
   /** Optional outside help with wording. It never decides anything; see server/wit.ts. */
   /** Optional second opinion on words the offline reader could not place. */
   static classify: ((text: string, done: (act: Act) => void) => boolean) | null = null;
@@ -102,7 +103,7 @@ export class Mind {
   }
   private finish(ok: boolean) {
     const g = this.goal; this.task = null; this.steps.length = 0; this.route = []; this.goal = null; if (!g) return; if (ok) this.count(g.name);
-    this.rest(g.id, ok ? g.cool ?? 15 : g.id.startsWith('treat') ? 20 : Math.max(45, (g.cool ?? 15) * 1.5)); if (g.kind === 'duty') this.pride = Math.max(0, Math.min(100, this.pride + (ok ? 3 : -4)));
+    this.rest(g.id, ok ? g.cool ?? 15 : g.id === 'evac' ? 2 : g.id.startsWith('treat') ? 20 : Math.max(45, (g.cool ?? 15) * 1.5)); if (g.kind === 'duty') this.pride = Math.max(0, Math.min(100, this.pride + (ok ? 3 : -4)));
   }
   halt() { const t = this.task; this.task = null; this.goal = null; this.route = []; this.steps.length = 0; t?.return(false); }
 
@@ -150,7 +151,7 @@ export class Mind {
     for (const [a, v] of darkIn) if (a) { const f = m.of('dark', 1).find((q) => q.area === a); if (v === 1) { const [px, py] = this.plan.middle(a), n = m.note('dark', { area: a, x: px, y: py, src: 'saw' }); if (n.n === 1) this.shock(6); } else if (f) m.drop(f); }
     for (const id of p.gone) { const t = m.things.get(id); if (t && PROTOS[t.p]?.item) vanished(this, t); if (t && !PROTOS[t.p]?.item) vacated(this, t); if (t && !PROTOS[t.p]?.item) this.way.forget(Math.floor(t.y) * this.plan.w + Math.floor(t.x)); m.lose(id); }
     for (const t of p.tiles) this.fabric(t);
-    this.way.hot.clear(); this.way.thin.clear(); for (const q of ['fire', 'heat', 'noair', 'breach']) for (const f of this.mem.of(q, q === 'fire' ? 30 : 25)) if (f.area && this.now - f.t < (q === 'fire' || q === 'heat' ? 120 : 540)) ((q === 'breach' && /^(told|heard)$/.test(f.src) && this.now - f.t > 120) || (q === 'noair' && (f.s === 'thin' || (!this.plan.maint(f.area) && (this.now - f.t > 120 || (!f.s && f.src !== 'felt'))))) ? this.way.thin : this.way.hot).add(this.plan.map.areas.findIndex((a) => a.id === f.area) + 1);
+    this.way.hot.clear(); this.way.thin.clear(); for (const q of ['fire', 'heat', 'noair', 'breach']) for (const f of this.mem.of(q, q === 'fire' ? 30 : 25)) if (f.area && this.now - f.t < (q === 'fire' || q === 'heat' ? 120 : 540)) ((q === 'breach' && /^(told|heard)$/.test(f.src) && this.now - f.t > 240) || (q === 'noair' && (f.s === 'thin' || (!this.plan.maint(f.area) && (this.now - f.t > 120 || (!f.s && f.src !== 'felt'))))) ? this.way.thin : this.way.hot).add(this.plan.map.areas.findIndex((a) => a.id === f.area) + 1);
     if (!ready(this)) for (const f of this.mem.of('beast', 40)) if (f.area && f.s !== 'dead' && /^(dragon|ratKing|bear)$/.test(f.who) && this.now - f.t < 150) this.way.hot.add(this.plan.map.areas.findIndex((a) => a.id === f.area) + 1);
     if (p.fire.length) { for (const k of p.fire) for (const o of [0, 1, -1, this.plan.w, -this.plan.w]) this.way.hazard.set(k + o, this.now + 9); const k = p.fire[0], fx = (k % this.plan.w) + 0.5, fy = Math.floor(k / this.plan.w) + 0.5, f = m.note('fire', { x: fx, y: fy, area: this.placeOf(fx, fy), src: 'saw', v: p.fire.length }); if (f.n === 1) this.shock(25); }
     else { const f = m.of('fire', 1).find((q) => q.area === this.area && this.now - q.t > 6); if (f && Math.hypot(f.x - x, f.y - y) < 6 && this.lit) m.drop(f); }
@@ -200,7 +201,7 @@ export class Mind {
     if (al.includes('swelter')) { const n = this.mem.note('heat', { area: this.area, x: f.x, y: f.y, src: 'felt' }); n.t = this.now; } else { const n = this.mem.of('heat', 1).find((q) => q.area === this.area && this.now - q.t > 3); if (n) this.mem.drop(n); }
     const air = al.includes('breath') || al.includes('toxin') || al.includes('lowpressure') || al.includes('lowpressure2');
     if (air) {
-      const n = this.mem.note('noair', { area: this.area, x: f.x, y: f.y, src: 'felt' }); n.s = al.includes('lowpressure2') || al.includes('toxin') ? 'bad' : 'thin'; if (n.n === 1) this.shock(20);
+      const n = this.mem.note('noair', { area: this.area, x: f.x, y: f.y, src: 'felt' }); if (al.includes('lowpressure2') || al.includes('toxin')) { n.s = 'bad'; n.v = this.now; } else if (n.s !== 'bad' || this.now - n.v > 90) n.s = 'thin'; /* the last breath on the way out does not make it better */ if (n.n === 1) this.shock(20);
       if (!al.includes('internals') && this.now - this.maskAt > 12) { this.maskAt = this.now; this.dress(); }
       if (n.n > 1 && this.now - n.t > 1) n.t = this.now;
     } else if (al.includes('internals') && !this.brave && this.orders?.k !== 'ninja' && this.now - this.maskAt > 25 && !/^(breach|air|fire)/.test(this.goal?.id ?? '')) { this.maskAt = this.now; this.body.act({ t: 'internals' }); }
@@ -213,6 +214,7 @@ export class Mind {
     }
     if (this.nature.has('clumsy') && this.route.length > 4 && (this.run || this.stress > 40) && f.hands[f.active] && this.dice(0.012)) { this.body.act({ t: 'drop' }); if (this.quiet(10)) this.tell(['oops']); this.halt(); }
     // Shout for help once, in the words of whatever is wrong.
+    if (f.alerts.includes('held') && !f.down && this.t % HZ === 0 && !(f.cuffed && !f.foe)) this.body.act({ t: 'resist' });
     if ((air || f.foe) && this.now - this.calledAt > 45) { this.calledAt = this.now; const where = this.where(); this.tell(f.foe ? ['attack.me'] : ['noair'], { who: f.foe, where }, { ch: this.radio('Common'), quick: true }); }
     return false;
   }
@@ -252,7 +254,7 @@ export class Mind {
     // Something is in the way. What they were just told says what.
     const q = Math.floor(gy) * this.plan.w + Math.floor(gx), said = this.now - this.toastAt < 4 ? this.toast : ''; for (const e of this.body.sense().events) if (e.k === 'told') { this.toast = e.text; this.toastAt = this.now; }
     const why = said || (this.now - this.toastAt < 4 ? this.toast : ''); this.blockedBy = q; this.why = /denied|bolted/.test(why) ? 'locked' : /No power/.test(why) ? 'dead' : /Danger/.test(why) ? 'danger' : /welded/.test(why) ? 'welded' : 'stuck';
-    this.way.learn(q, 0, this.now + (this.why === 'locked' ? (this.way.burgle ? 1 : 1e9) : this.why === 'welded' ? 300 : this.why === 'stuck' ? 12 : 40)); this.route = []; this.arrived = false; this.wake = this.t;
+    this.way.learn(q, 0, this.now + (this.why === 'locked' ? (this.way.burgle ? 1 : /bolted/.test(why) ? 60 : 1e9) : this.why === 'welded' ? 300 : this.why === 'stuck' ? 12 : 40)); if (/dead|danger/.test(this.why)) this.way.sealed.set(q, this.now + 240); this.route = []; this.arrived = false; this.wake = this.t;
   }
 
   // ---- choosing ----------------------------------------------------------------------
@@ -284,11 +286,11 @@ export class Mind {
     const s = { ...slots, first, me: this.body.name, job: (this.crew.find((c) => c.n === this.body.name)?.j ?? this.body.job).replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase() };
     this.voice.self = !this.caretaker && !this.body.kind; const line = this.voice.line(acts, s, o.extra); if (!line) return false;
     const text = this.body.kind ? line : this.voice.style(line, this.stress / 100, [slots.who, slots.whom, slots.where, first, this.body.name].filter(Boolean) as string[]);
-    if (o.to) this.toldAt.set(o.to, this.now); return this.utter(text, o.ch ?? 'local', acts[0] ?? 'small', o.quick ? 0.4 : 0.8 + (o.pause ?? 0) + text.length * 0.05 + this.r.range(0, 1.2), { act: acts[0] ?? 'small', slots: s, facts: o.facts ?? [], mood: this.mood(), style: this.voice.self ? `${this.nature.style}; ${this.nature.character.name.toLowerCase()}` : this.nature.style, to: first, line });
+    if (o.to) this.toldAt.set(o.to, this.now); return this.utter(text, o.ch ?? 'local', acts[0] ?? 'small', o.quick ? 0.4 : 0.8 + (o.pause ?? 0) + text.length * 0.05 + this.r.range(0, 1.2), { act: acts[0] ?? 'small', slots: s, facts: o.facts ?? [], mood: this.mood(), style: this.voice.self ? `${this.nature.style}; ${this.nature.character.name.toLowerCase()}` : this.nature.style, to: first, line }, o.to);
   }
-  utter(text: string, ch: string, act: string, delay: number, ph?: Phrase) { text = text.replace(/\b(the) the\b/gi, '$1'); this.saying = { text, ch, at: this.t + Math.round(delay * HZ), act, ph }; const s = this.saying; if (ph && Mind.phrase && delay > 0.6) { s.at += HZ * 2; Mind.phrase(ph, (x) => { if (this.saying === s) { if (x) s.text = x; s.at = Math.min(s.at, this.t + 10); } }); } return true; }
+  utter(text: string, ch: string, act: string, delay: number, ph?: Phrase, to?: string) { text = text.replace(/\b(the) the\b/gi, '$1'); this.saying = { text, ch, at: this.t + Math.round(delay * HZ), act, ph, to }; const s = this.saying; if (ph && Mind.phrase && delay > 0.6) { s.at += HZ * 2; Mind.phrase(ph, (x) => { if (this.saying === s) { if (x) s.text = x; s.at = Math.min(s.at, this.t + 10); } }); } return true; }
   private speak() {
-    const s = this.saying!; this.saying = null; this.spoke = this.now; this.lonely = Math.max(0, this.lonely - 12); let ch = s.ch; if (ch !== 'local' && ch !== 'whisper' && ch !== 'emote' && !this.f.channels.includes(ch)) ch = 'local'; if (this.body.kind === 'ai' && ch === 'local') ch = this.radio('Common');
+    const s = this.saying!; this.saying = null; this.spoke = this.now; this.lonely = Math.max(0, this.lonely - 12); let ch = s.ch; if (ch === 'pda') { if (s.to) this.body.act({ t: 'text', to: s.to, text: s.text.replace(/\*/g, '') }); return; } if (ch !== 'local' && ch !== 'whisper' && ch !== 'emote' && !this.f.channels.includes(ch)) ch = 'local'; if (this.body.kind === 'ai' && ch === 'local') ch = this.radio('Common');
     if (this.body.job === 'Mime') { this.body.act({ t: 'say', ch: 'emote', text: this.r.pick(['nods slowly.', 'shrugs.', 'waves with both hands.', 'leans on an invisible wall.', 'points, very urgently.', 'pretends to be stuck in a box.']) }); return; }
     if (s.text.startsWith('*')) { this.body.act({ t: 'say', ch: 'emote', text: s.text.replace(/\*/g, '') }); return; }
     if (!this.body.act({ t: 'say', ch, text: s.text }) && ch !== 'local') this.body.act({ t: 'say', ch: 'local', text: s.text });

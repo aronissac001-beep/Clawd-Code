@@ -183,7 +183,6 @@ These exist in the source data and have no behaviour in this build yet.
 | IgnitionSource | 26 |
 | RandomSprite | 25 |
 | UIRequiresLock | 25 |
-| DisarmMalus | 24 |
 | Execution | 24 |
 | UIPowerState | 24 |
 | EmitSoundOnUIOpen | 24 |
@@ -213,7 +212,6 @@ These exist in the source data and have no behaviour in this build yet.
 | Perishable | 20 |
 | CombatMode | 20 |
 | Stamp | 19 |
-| ComponentToggler | 19 |
 | ThrowingAngle | 19 |
 | VendingMachineVisuals | 19 |
 | ItemToggleSize | 19 |

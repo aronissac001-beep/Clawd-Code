@@ -1,5 +1,6 @@
 // Conversation: what they make of what they hear, what they answer, and what they bring up
 // themselves. Every claim about the station made here comes out of the speaker's own memory.
+import { texting } from './texts.ts';
 import { gigHeard, gigIn } from './gather.ts';
 import { mate } from './sides.ts';
 import { hushed, machineHears, machineTalk, obeys } from './silicon.ts';
@@ -47,7 +48,7 @@ function reply(m: Mind, u: Meant, h: Heard, who: string, radio: boolean) {
 function forMe(m: Mind, u: Meant, h: Heard, radio: boolean): boolean {
   if (u.named) return true; const other = m.crew.some((c) => c.n !== m.body.name && c.n !== h.name && new RegExp(`(^|[ ,])${c.n.split(' ')[0]}([ ,?!]|$)`, 'i').test(h.text) && !/where|seen|who|did it|opinion|think/i.test(h.text)); if (other) return false;
   if (m.body.kind === 'ai' && !u.named && !/\bA\.?I\b/i.test(h.text)) return u.act === 'whereperson' && !!factFor(m, u) && m.dice(0.7); if (m.body.kind === 'ai') return true;
-  if (radio) { if (u.act === 'whereperson' || u.act === 'whodid') return !!factFor(m, u) && m.dice(0.35); if (u.act === 'greet') return m.dice(m.trait('sociability') / 900); return false; }
+  if (h.ch === 'pda') return true; if (radio) { if (u.act === 'whereperson' || u.act === 'whodid') return !!factFor(m, u) && m.dice(0.35); if (u.act === 'greet') return m.dice(m.trait('sociability') / 900); return false; }
   if (m.mem.of_(h.name).talked > m.now - 14 && h.near) return true; if (!h.near) return false;
   const p = seeing(m, h.name); if (!p) return true; const mine = Math.hypot(p.x - m.f.x, p.y - m.f.y); if (m.here.some((q) => q.name !== h.name && !q.down && Math.hypot(q.x - p.x, q.y - p.y) < mine - 0.2)) return u.act === 'greet' && m.dice(m.trait('sociability') / 300); return true;
 }
@@ -190,13 +191,13 @@ function command(m: Mind, u: Meant, who: string, say: Say) {
 export function tale(m: Mind, f: Fact): string {
   const w = m.where(f.area), who = f.who.split(' ')[0], old = m.now - f.t > 100; const s = f.k === 'dead' ? `${who} is dead. ${w}` : f.k === 'attack' ? `${who || 'somebody'} attacked ${f.what === m.body.name ? 'me' : f.what.split(' ')[0] || 'someone'} in ${w}` : f.k === 'fire' ? `there was a fire in ${w}` : f.k === 'breach' ? `${old ? 'there was a ' : ''}hull breach in ${w}` : f.k === 'dark' ? `the power ${old ? 'was' : 'is'} out in ${w}` : f.k === 'hurt' ? `${who} got hurt in ${w}` : f.k === 'accuse' ? `${who} is hiding something` : f.k === 'machine' ? (f.s === 'running' ? 'the engine is running' : 'the engine is cold') : ''; return f.src === 'heard' || f.src === 'told' ? `heard ${s}` : s;
 }
-const news = (m: Mind, to: string) => ['dead', 'attack', 'breach', 'fire', 'hurt', 'accuse', 'dark'].flatMap((k) => m.mem.of(k)).filter((f) => f.by !== to && f.who !== to && f.what !== to && tale(m, f)).sort((a, b) => a.told - b.told || b.t - a.t)[0];
+export const news = (m: Mind, to: string) => ['dead', 'attack', 'breach', 'fire', 'hurt', 'accuse', 'dark'].flatMap((k) => m.mem.of(k)).filter((f) => f.by !== to && f.who !== to && f.what !== to && tale(m, f)).sort((a, b) => a.told - b.told || b.t - a.t)[0];
 
 /** Called every second or so: urgent reports first, then handovers, then small talk. */
 export function pipeUp(m: Mind) {
   if (/^(raider|pirate)$/.test(m.orders?.side?.k ?? '')) return; // they did not come to talk
   if (m.f.state || m.f.down || m.speaking) return; if (m.f.offer) return offered(m); if (m.caretaker) return; if (!hushed(m) && alarm(m)) return; if (m.body.kind) return machineTalk(m); if (lead(m)) return;
-  if (m.stress > 65 || m.goal?.urgent) return; if (tideTalk(m)) return; settleBets(m); if (dread(m)) return; meet(m); idle(m);
+  if (m.stress > 65 || m.goal?.urgent) return; if (tideTalk(m)) return; settleBets(m); if (dread(m) || texting(m)) return; meet(m); idle(m);
 }
 const PROPER: Record<string, string> = { ratKing: 'rat king', dragon: 'space dragon', carp: 'space carp' };
 const KINDS: [string, string[], string[]][] = [['undead', ['zombie'], ['Common']], ['beast', ['beast'], ['Security', 'Common']], ['fire', ['fire'], ['Engineering', 'Common']], ['breach', ['breach'], ['Engineering', 'Common']], ['dead', ['dead'], ['Common']], ['attack', ['attack'], ['Security', 'Common']], ['hurt', ['hurt'], ['Medical', 'Common']], ['dark', ['dark'], ['Engineering', 'Common']]];

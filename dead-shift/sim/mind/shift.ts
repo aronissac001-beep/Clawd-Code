@@ -73,9 +73,9 @@ function home(m: Mind, add: Add) {
 }
 /** By the halls if they can; masked and through the bad air only when there is no other way and time is short. */
 function* board(m: Mind): Task {
-  m.brave = false; if (yield* goTo(m, 'evacShuttle', true)) return true; if (sly(m) && (yield* slipOut(m)) && (yield* goTo(m, 'evacShuttle', true))) return true; const f = m.mem.has('shuttle', '', '', 1); if (!f || m.now - f.t < (dressed(m) ? 45 : 100)) { yield* pause(m, 3); return false; }
+  m.brave = false; if (yield* goTo(m, 'evacShuttle', true)) return true; if (sly(m) && (yield* slipOut(m)) && (yield* goTo(m, 'evacShuttle', true))) return true; const f = m.mem.has('shuttle', '', '', 1); if (!f || m.now - f.t < 20) { yield* pause(m, 3); return false; }
   // No way through that is safe, so go through what is not, with air on and something to force the doors.
-  if (!has(m, /^(Crowbar|JawsOfLife)/) && m.now - f.t < 70) yield* fetch(m, /^Crowbar/, 'a crowbar'); m.dress(); yield 20; m.brave = true; /* hold your breath and run */ try { return yield* goTo(m, 'evacShuttle', true); } finally { m.brave = false; }
+  const bar = () => has(m, /^(Crowbar|JawsOfLife)/); if (!bar() && m.now - f.t < 50 && !m.fails.get('bar')) { m.fails.set('bar', 1); yield* fetch(m, /^Crowbar/, 'a crowbar'); } m.dress(); yield 20; m.f = m.body.feel(); const [ex, ey] = m.plan.middle('evacShuttle'), need = Math.hypot(ex - m.f.x, ey - m.f.y) / 2.5 + (bar() ? 38 : 54); /* late enough not to sit in it, early enough to get there */ if (m.now - f.t < (dressed(m) ? 45 : 180 - need)) { yield* pause(m, 3); return false; } m.brave = m.way.last = true; /* hold your breath and run */ try { return yield* goTo(m, 'evacShuttle', true); } finally { m.brave = m.way.last = false; }
 }
 function* aboard(m: Mind): Task { if (m.f.alerts.some((a) => /breath|lowpress/.test(a)) && !m.f.alerts.includes('internals')) { m.dress(); yield 20; } if (!m.f.seat) yield* sit(m, /^evacShuttle$/); yield* pause(m, 25); return true; }
 

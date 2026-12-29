@@ -1,6 +1,7 @@
 // One round from first bell to last: who is secretly working for whom, what they are after, the
 // evacuation shuttle, the criminal records, and the story told at the end. Everything here is
 // server knowledge. Room decides which part of it each player may be told.
+import { mix } from './gas.ts';
 import { delivered, sold } from './contraband.ts';
 import type { Growth } from './growth.ts';
 import { growthOutcome, growthTick } from './growth.ts';
@@ -53,6 +54,8 @@ export interface Team { id: Eid; name: string; job: string; k: Side; first: bool
 export type Status = 'none' | 'suspected' | 'wanted' | 'detained' | 'paroled' | 'discharged';
 export interface RecordCard { status: Status; why: string; by: string; at: number; notes: string[] }
 export interface Moment { t: number; text: string; big: boolean }
+/** An air canister, and the mixture in it: SS14's AirCanister. */
+const AIR = 581.56 + 2187.79, OXY = 581.56 / AIR;
 export type Ship = 'idle' | 'called' | 'docked' | 'flight' | 'done';
 export interface Ending {
   time: number; aboard: number; left: number; dead: number; mode: Mode;
@@ -86,7 +89,7 @@ export class Round {
   tick() {
     if (this.w.tick % TICK_RATE !== 7 || this.over) return; const now = this.now;
     direct(this); if (this.over) return; raidTick(this); hiveTick(this); lootTick(this); rogueTick(this); if (this.over) return; riteTick(this); if (this.over) return; growthTick(this); if (this.over) return; outbreak(this); uprising(this); if (this.over) return;
-    eventTick(this.w, this); deskTick(this.w, this); this.shuttle(now);
+    eventTick(this.w, this); deskTick(this.w, this); this.shuttle(now); this.cabin();
   }
 
   // ---- hidden roles ---------------------------------------------------------------
@@ -210,6 +213,13 @@ export class Round {
     }
     if (now < this.due) return;
     if (this.ship === 'called') this.dock(); else if (this.ship === 'docked') this.depart(); else if (this.ship === 'flight') this.finish();
+  }
+  /** What is left in the shuttle's own canisters. */
+  private tanks = S.tanks * AIR;
+  /** The shuttle brings its own air, let out only once its door is shut: until then it would all go overboard. */
+  private cabin() {
+    if (this.ship !== 'flight' || this.tanks <= 0) return; const w = this.w, l: number[] = []; for (let k = 0; k < w.wall.length; k++) if (w.map.areas[w.map.area[k] - 1]?.id === 'evacShuttle' && w.gas.open[k] && !w.gas.space[k] && w.gas.pressure(k) < 90) l.push(k);
+    const each = Math.min(12, this.tanks / Math.max(1, l.length)); for (const k of l) { w.gas.add(k, mix(1, { Oxygen: each * OXY, Nitrogen: each * (1 - OXY) }), each); this.tanks -= each; }
   }
   private pair() { const m = this.w.map.dock!, door = (k: number) => this.w.doorAt(k % this.w.w, Math.floor(k / this.w.w)); return { gate: door(m.gate), ship: door(m.ship + m.off) ?? door(m.ship) }; }
   private dock() {

@@ -36,7 +36,10 @@ export function* go(m: Mind, x: number, y: number, r = 1.3, run = false): Task {
 }
 /** Whatever door they were just stopped by, with a crowbar if they have one and by hand if not. */
 function* force(m: Mind): Task<void> {
-  const W = m.plan.w, k = m.blockedBy; if (m.plan.base[k] !== 3 && !m.plan.shutters.has(k)) return; const c = yield* hold(m, /^(Crowbar|JawsOfLife)/); m.way.forget(k); const id = yield* doorAt(m, (k % W) + 0.5, Math.floor(k / W) + 0.5); if (id) { if (c || m.body.access.includes('Engineering') || !m.body.act({ t: 'verb', id, v: 'force' })) m.body.act({ t: 'tap', id }); yield* busy(m, 420); yield 12; }
+  const W = m.plan.w, k = m.blockedBy; if (m.plan.base[k] !== 3 && !m.plan.shutters.has(k)) return; const c = yield* hold(m, /^(Crowbar|JawsOfLife)/), id = yield* doorAt(m, (k % W) + 0.5, Math.floor(k / W) + 0.5); if (!id) return m.way.forget(k);
+  // With power on it and nothing to lever it with it will never give, so remember that and look for another way while there is time.
+  if (!c && !m.body.access.includes('Engineering')) { if (m.body.act({ t: 'verb', id, v: 'force' })) { m.way.forget(k); yield* busy(m, 420); yield 12; } else m.way.sealed.delete(k); return; }
+  m.way.forget(k); m.body.act({ t: 'tap', id }); yield* busy(m, 420); yield 12;
 }
 /** Hemmed in by a crate: lean on it until it moves. */
 function* shoulder(m: Mind): Task {
@@ -124,6 +127,8 @@ export function* fetch(m: Mind, re: RegExp, name: string, o: { ok?: Test; near?:
 function* fetching(m: Mind, re: RegExp, o: { ok?: Test; near?: (t: Known) => boolean; shops?: RegExp }): Task<Item | null> {
   const got = yield* hold(m, re, o.ok); if (got) return got;
   for (const t of lying(m, re, (t) => (o.ok?.(t) ?? true) && (o.near?.(t) ?? true) && fair(m, t.x, t.y)).slice(0, 3)) { if (dist(m, t.x, t.y) > 45) break; const i = yield* pick(m, t); if (i) return i; }
+  // Rods and tiles are two bends in a sheet of steel: with some in the bag there is nothing to look for.
+  if (!o.shops && ['PartRodMetal', 'FloorTileItemSteel'].some((p) => re.test(p)) && has(m, /^SheetSteel/)) { const i = yield* craft(m, re, o.ok); if (i) return i; }
   const open = (f: { p: string; k: number }) => { const r = PROTOS[f.p]?.reader; return !r?.length || r.some((s) => s.every((a) => m.body.access.includes(a))); };
   const src = m.plan.sources(re).filter((f) => open(f) && !m.missed.has(-f.k) && (!o.shops || o.shops.test(f.p)) && fair(m, f.x, f.y)).sort((a, b) => dist(m, a.x, a.y) - dist(m, b.x, b.y));
   for (const f of src.slice(0, 4)) { const i = yield* part(m, `Look in the ${PROTOS[f.p].name}`, search(m, f, re, o.ok)); if (i) return i; m.missed.set(-f.k, m.now); }
@@ -254,3 +259,8 @@ export function* fireproof(m: Mind): Task {
   m.f = m.body.feel(); if (m.f.worn.outer) { m.body.act({ t: 'move', id: m.f.worn.outer.id, to: { k: 'floor', x: m.f.x, y: m.f.y } }); yield 6; } m.body.act({ t: 'move', id: suit.id, to: { k: 'slot', s: 'outer' } }); yield 6; return on();
 }
 export function* breathe(m: Mind, on: boolean): Task { m.f = m.body.feel(); if (m.f.alerts.includes('internals') === on) return true; if (on) { m.dress(); } else m.body.act({ t: 'internals' }); yield 22; m.f = m.body.feel(); return m.f.alerts.includes('internals') === on; }
+/** Bare hands against somebody: a punch, or an open hand when they hold something nobody wants to be hit with. */
+export function blow(m: Mind, p: { id: number; x: number; y: number; name: string; holds?: string[] }) {
+  const armed = !!p.holds?.some((q) => q && (PROTOS[q]?.gun || (PROTOS[q]?.melee && Object.values(PROTOS[q].melee!.damage).reduce((a, b) => a + b, 0) >= 8))), bare = !m.f.hands[m.f.active]; if (bare && !m.body.kind && m.dice(armed ? 0.5 : 0.15) && m.body.act({ t: 'shove', id: p.id, a: Math.atan2(p.y - m.f.y, p.x - m.f.x) })) return;
+  m.body.act({ t: 'hit', id: p.id, x: p.x, y: p.y });
+}

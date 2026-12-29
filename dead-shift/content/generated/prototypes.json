@@ -19995,6 +19995,7 @@
   "tags": [
    "CaneBlade"
   ],
+  "shove": 0.3,
   "tool": [
    "Slicing"
   ],
@@ -20248,6 +20249,7 @@
   "tags": [
    "CaptainSabre"
   ],
+  "shove": 0.3,
   "tool": [
    "Slicing"
   ],
@@ -20356,6 +20358,7 @@
    "sprite": "Objects/Fun/card_sword.rsi"
   },
   "layers": [],
+  "shove": -0.3,
   "stun": 8
  },
  "CargoBountyComputerCircuitboard": {
@@ -22046,6 +22049,7 @@
    ],
    "sprite": "Objects/Weapons/Melee/chainsaw.rsi"
   },
+  "shove": 0.3,
   "layers": []
  },
  "Chair": {
@@ -26973,6 +26977,7 @@
    "sprite": "Objects/Weapons/Melee/claymore.rsi",
    "quickEquip": true
   },
+  "shove": 0.3,
   "tool": [
    "Slicing"
   ],
@@ -71796,6 +71801,7 @@
    "size": "Small",
    "sprite": "Objects/Weapons/Melee/combat_knife.rsi"
   },
+  "shove": 0.225,
   "layers": [],
   "tool": [
    "Slicing"
@@ -73645,6 +73651,7 @@
    },
    "sound": "/Audio/Weapons/Guns/Hits/energy_meat1.ogg"
   },
+  "shoveOn": 0.6,
   "melee": {
    "damage": {
     "Blunt": 5
@@ -100485,6 +100492,7 @@
    "sprite": "Objects/Weapons/Melee/cult_blade.rsi",
    "quickEquip": true
   },
+  "shove": 0.3,
   "layers": []
  },
  "ElectricGrillMachineCircuitboard": {
@@ -101559,6 +101567,7 @@
    "off": "/Audio/Weapons/ebladeoff.ogg",
    "tap": true
   },
+  "shoveOn": 0.6,
   "light": {
    "radius": 2,
    "energy": 2,
@@ -101602,6 +101611,7 @@
    },
    "sound": "/Audio/Weapons/eblade1.ogg"
   },
+  "shoveOn": 0.4,
   "item": {
    "size": "Tiny",
    "sprite": "Objects/Weapons/Melee/e_dagger.rsi"
@@ -101676,6 +101686,7 @@
    },
    "sound": "/Audio/Weapons/eblade1.ogg"
   },
+  "shoveOn": 0.4,
   "melee": {
    "damage": {
     "Blunt": 1
@@ -101743,6 +101754,7 @@
    "depts": [],
    "jobs": []
   },
+  "shove": 0.3,
   "tool": [
    "Slicing"
   ],
@@ -101767,6 +101779,7 @@
    "off": "/Audio/Weapons/ebladeoff.ogg",
    "tap": true
   },
+  "shoveOn": 0.6,
   "item": {
    "size": "Small",
    "heldPrefix": "eshield",
@@ -101819,6 +101832,7 @@
    "off": "/Audio/Weapons/ebladeoff.ogg",
    "tap": true
   },
+  "shoveOn": 0.6,
   "light": {
    "radius": 2,
    "energy": 2,
@@ -103640,6 +103654,7 @@
    "sprite": "Objects/Fun/Foam/foam_blade.rsi"
   },
   "layers": [],
+  "shove": -0.3,
   "stun": 8
  },
  "FoamCrossbow": {
@@ -103711,6 +103726,7 @@
    "sprite": "Objects/Weapons/Melee/cutlass.rsi"
   },
   "layers": [],
+  "shove": -0.3,
   "stun": 8
  },
  "FoodAloe": {
@@ -131722,6 +131738,7 @@
   "thrown": {
    "Slash": 10
   },
+  "shove": 0.225,
   "layers": [],
   "tool": [
    "Slicing"
@@ -137814,6 +137831,7 @@
    ],
    "sprite": "Objects/Weapons/Melee/machete.rsi"
   },
+  "shove": 0.3,
   "tool": [
    "Slicing"
   ],
@@ -163497,6 +163515,7 @@
    "sprite": "Objects/Weapons/Melee/cult_dagger.rsi",
    "quickEquip": true
   },
+  "shove": 0.3,
   "layers": []
  },
  "RnDPDA": {
@@ -167168,6 +167187,7 @@
    "size": "Small",
    "sprite": "Objects/Weapons/Melee/shiv.rsi"
   },
+  "shove": 0.225,
   "layers": [],
   "tool": [
    "Slicing"
@@ -171874,6 +171894,7 @@
    "sprite": "Objects/Weapons/Melee/stunbaton.rsi",
    "quickEquip": false
   },
+  "shove": 0.225,
   "price": 80,
   "bomb": {
    "type": "Default",
@@ -173128,6 +173149,7 @@
   "thrown": {
    "Slash": 10
   },
+  "shove": 0.225,
   "layers": [],
   "tool": [
    "Slicing"
@@ -176408,6 +176430,7 @@
    "off": "/Audio/Weapons/telescopicoff.ogg",
    "tap": true
   },
+  "shoveOn": 0.6,
   "item": {
    "size": "Normal",
    "heldPrefix": "teleriot",
@@ -176643,6 +176666,7 @@
    ],
    "sprite": "Objects/Weapons/Melee/Throngler-in-hand.rsi"
   },
+  "shove": 0.3,
   "tool": [
    "Slicing"
   ],
@@ -179358,6 +179382,7 @@
    "sound": "RubberHammer"
   },
   "layers": [],
+  "shove": -0.3,
   "stun": 8
  },
  "ToyIan": {
@@ -179747,6 +179772,7 @@
    "sound": "/Audio/Weapons/eblade1.ogg"
   },
   "layers": [],
+  "shove": -0.3,
   "stun": 8
  },
  "TrackingImplanter": {
@@ -180397,6 +180423,7 @@
    "sprite": "Objects/Weapons/Melee/truncheon.rsi",
    "quickEquip": false
   },
+  "shove": 0.225,
   "price": 80,
   "layers": [],
   "contraband": {
@@ -185103,6 +185130,7 @@
    "rate": 1.5,
    "sound": "/Audio/Weapons/bladeslice.ogg"
   },
+  "shove": 0.3,
   "slice": [
    {
     "id": "FoodBreadBaguetteSlice",
@@ -185368,6 +185396,7 @@
    },
    "must": true
   },
+  "shove": 0.3,
   "pry": {
    "speed": 1,
    "force": false
@@ -185415,6 +185444,7 @@
   "thrown": {
    "Slash": 10
   },
+  "shove": 0.225,
   "layers": [],
   "tags": [
    "Knife"
@@ -185506,6 +185536,7 @@
    },
    "must": true
   },
+  "shove": 0.3,
   "pry": {
    "speed": 1,
    "force": false
@@ -189516,6 +189547,7 @@
    },
    "sound": "/Audio/Weapons/Guns/Hits/energy_meat1.ogg"
   },
+  "shoveOn": 0.6,
   "melee": {
    "damage": {
     "Blunt": 5
@@ -189580,6 +189612,7 @@
    },
    "sound": "/Audio/Weapons/Guns/Hits/energy_meat1.ogg"
   },
+  "shoveOn": 0.6,
   "melee": {
    "damage": {
     "Blunt": 5
@@ -189625,6 +189658,7 @@
    },
    "sound": "/Audio/Weapons/Guns/Hits/energy_meat1.ogg"
   },
+  "shoveOn": 0.6,
   "melee": {
    "damage": {
     "Blunt": 5
@@ -189680,6 +189714,7 @@
    },
    "sound": "/Audio/Weapons/Guns/Hits/energy_meat1.ogg"
   },
+  "shoveOn": 0.6,
   "melee": {
    "damage": {
     "Blunt": 5
@@ -189739,6 +189774,7 @@
    },
    "sound": "/Audio/Weapons/Guns/Hits/energy_meat1.ogg"
   },
+  "shoveOn": 0.6,
   "melee": {
    "damage": {
     "Blunt": 5

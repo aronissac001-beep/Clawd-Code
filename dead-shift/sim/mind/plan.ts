@@ -85,13 +85,15 @@ export class Way {
   /** Standing where the way out opens without a card. */ inside = -1;
   thin = new Set<number>(); // rooms with too little air to breathe, but enough to cross in a mask
   hot = new Set<number>(); // rooms known to be burning or airless: go round if there is another way
+  /** Running for the shuttle: whatever is behind a door, they are going through it. */ last = false;
+  /** Doors that would not open for the air behind them, or for want of power: a crowbar gets through. */ sealed = new Map<number, number>();
   hazard = new Map<number, number>(); // tile -> until when to keep away
   private mine = new Map<number, boolean>();
   constructor(plan: Plan, access: string[]) { this.plan = plan; this.ver = plan.ver; this.access = new Set(access); }
   /** A card was changed, lost or found. */
   regrant(access: string[]) { this.access = new Set(access); this.mine.clear(); }
   learn(k: number, c: number, until: number) { this.over.set(k, { c, until }); }
-  forget(k: number) { this.over.delete(k); }
+  forget(k: number) { this.over.delete(k); this.sealed.delete(k); }
   tile(t: SeenTile) { const c = !t.floor || t.floor === 'Lattice' ? 0 : wallKindOf(t.wall || undefined) ? 0 : 1; this.over.set(t.k, { c, until: Infinity }); }
   /** Is there a way into this room their card would open? */
   enters(area: string) { const W = this.plan.w, doors = new Set<number>(); for (const t of this.plan.tiles.get(area) ?? []) for (const k of [t, t + 1, t - 1, t + W, t - W]) if (this.plan.base[k] === 3 && !this.plan.shutters.has(k)) doors.add(k); return !doors.size || [...doors].some((k) => this.opens(k)); }
@@ -121,9 +123,9 @@ export class Way {
       const f = COST[0], k = pop(), kx = k % W, ky = Math.floor(k / W); if (f > G[k] + H(k) + 0.001) continue;
       if (goal ? goal(k) : Math.hypot(kx + 0.5 - gx, ky + 0.5 - gy) <= r && (k === s || this.plan.base[k] !== 3) && (r < 0.8 || this.clear(kx + 0.5, ky + 0.5, gx, gy))) { const out: [number, number][] = []; for (let c = k; c !== s && c >= 0; c = FROM[c]) out.push([(c % W) + 0.5, Math.floor(c / W) + 0.5]); return out.reverse(); }
       for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
-        if (!dx && !dy) continue; const m = k + dy * W + dx; if (m < 0 || m >= n) continue; let c = this.cost(m, now); if (!c) continue;
+        if (!dx && !dy) continue; const m = k + dy * W + dx; if (m < 0 || m >= n) continue; let c = this.cost(m, now); if (!c && this.last && now < (this.sealed.get(m) ?? 0)) c = 7; if (!c) continue;
         if (dx && dy && (c !== 1 || this.cost(k + dx, now) !== 1 || this.cost(k + dy * W, now) !== 1)) continue;
-        if (this.risky(m, now)) { if (!brave) continue; c += 4; } else if (!brave && this.hot.size && this.hot.has(this.plan.map.area[m])) { if (!inHot && !this.hot.has(this.plan.map.area[k])) continue; c += 8; } else if (this.thin.size && this.thin.has(this.plan.map.area[m])) c += 2;
+        if (this.risky(m, now)) { if (!brave) continue; c += 4; } else if (!brave && this.hot.size && this.hot.has(this.plan.map.area[m])) { if (!inHot && !this.hot.has(this.plan.map.area[k])) continue; c += this.plan.map.area[m] === this.plan.map.area[s] ? 8 : 60; } else if (this.thin.size && this.thin.has(this.plan.map.area[m])) c += 2;
         const g = G[k] + c * (dx && dy ? 1.414 : 1); if (STAMP[m] === id && g >= G[m]) continue; G[m] = g; STAMP[m] = id; FROM[m] = k; push(m, g + H(m));
       }
     }

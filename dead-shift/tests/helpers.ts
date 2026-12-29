@@ -31,7 +31,7 @@ export class Phone {
       if (u.proto != null) e.p = u.proto === HUMAN_INDEX ? 'Human' : PROTO_IDS[u.proto];
       if (u.x != null) { e.x = u.x / 256; e.y = u.y! / 256; }
       if (u.state != null) e.state = u.state;
-      if (u.extra != null) e.extra = JSON.parse(u.extra);
+      if (u.extra != null) e.extra = u.extra ? JSON.parse(u.extra) : null;
       this.ents.set(u.id, e);
     }
     for (const id of p.removed) this.ents.delete(id);

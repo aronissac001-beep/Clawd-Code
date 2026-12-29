@@ -1,5 +1,7 @@
 // One shift and everyone connected to it. Knows nothing about sockets: the Node server
 // and the offline worker both drive it with `tick()` and hand it messages.
+import { heldBy, nextGrip } from './grips.ts';
+import { ownerOf, pdaOf, screen } from './texts.ts';
 import { seem, vanished } from './contraband.ts';
 import { glimpse } from './consoles.ts';
 import { creed, progress, pull } from './rites.ts';
@@ -63,7 +65,7 @@ class Session {
   lostAt = 0; stand: Senses | null = null; missed: string[] = []; chat: object[] = [];
   /** Would like to be a traitor; what they were last told of their orders and the shuttle; whom they watch once dead; done with the ending. */
   lawSent = ''; coverSent = '';
-  wish: 0 | 1 | 2 = 1; roleSent = ''; /** A new part to be told about. */ hail = false; shipSent = ''; newsSent = -1; boardSent = ''; watch = 0; ready = false;
+  wish: 0 | 1 | 2 = 1; roleSent = ''; /** A new part to be told about. */ hail = false; shipSent = ''; newsSent = -1; boardSent = ''; textSent = ''; watch = 0; ready = false;
   bucket = 12; chatBucket = 4; muted = new Set<string>();
   constructor(token: string) { this.token = token; }
 }
@@ -215,7 +217,7 @@ export class Room {
   }
 
   private welcome(s: Session, back: object | null) {
-    s.sent.clear(); s.invVer = -1; s.uiDirty = true; s.uiSent = 0; s.offered = 0; s.crewVer = -1; s.newsSent = -1; s.roleSent = s.boardSent = s.shipSent = s.lawSent = s.coverSent = ''; s.tiles.clear(); s.tileVer = -1; s.air.clear(); s.mine = '';
+    s.sent.clear(); s.invVer = -1; s.uiDirty = true; s.uiSent = 0; s.offered = 0; s.crewVer = -1; s.newsSent = -1; s.roleSent = s.textSent = s.boardSent = s.shipSent = s.lawSent = s.coverSent = ''; s.tiles.clear(); s.tileVer = -1; s.air.clear(); s.mine = '';
     const b = this.w.get(s.body)!;
     this.send(s, { t: 'welcome', id: s.body, code: this.opt.code, room: this.opt.name, tick: this.w.tick, job: b.body!.job, name: b.body!.name, host: this.host === s.token, solo: this.opt.solo, back, log: s.chat });
   }
@@ -277,6 +279,7 @@ export class Room {
         // The dead talk only to the dead.
         if (dead) { if (m.i.text) for (const o of this.sessions.values()) if (o.conn && this.w.get(o.body)?.body?.life.state === 2 && !o.muted.has(me.body!.name)) this.send(o, { t: 'chat', ch: 'dead', n: me.body!.name, x: m.i.text, at: Math.floor(this.w.seconds) }); return; }
       }
+      if (m.i.t === 'text') { if (s.chatBucket < 1) return this.send(s, { t: 'toast', text: 'Slow down a little.' }); s.chatBucket--; m.i.text = mask(clean(m.i.text)); this.opt.said?.(me.body!.name, m.i.text); }
       if (m.i.t === 'say') this.opt.said?.(me.body!.name, m.i.text);
       if (m.i.t === 'last') m.i.text = mask(clean(m.i.text));
       if (m.i.t === 'set' && m.i.s != null) m.i.s = mask(String(m.i.s).slice(0, m.i.do === 'publish' ? 2100 : 260));
@@ -359,6 +362,7 @@ export class Room {
     const b = me.body!;
     if (s.invVer !== b.invVer) { s.invVer = b.invVer; this.send(s, this.inventory(me)); }
     if (s.newsSent !== w.newsVer) { s.newsSent = w.newsVer; if (w.news.length) this.send(s, { t: 'news', l: w.news }); }
+    if (w.tick % 5 === 3 && b.life.state !== 2) { const p = b.beast ? undefined : pdaOf(w, me), key = p ? `${p.id}:${p.textVer ?? 0}:${ownerOf(w, p)}` : '-'; if (key !== s.textSent) { s.textSent = key; this.send(s, screen(w, me)); } }
     if (w.tick % 20 === 13 && !b.beast) { const l = JSON.stringify({ t: 'board', ...viewOf(w, me) }); if (l !== s.boardSent) { s.boardSent = l; s.conn!.send(l); } }
     if (s.crewVer !== this.crewVer + this.w.crewVer && w.tick % 10 === 0) { s.crewVer = this.crewVer + this.w.crewVer; this.send(s, { t: 'crew', list: this.crew(), open: this.opt.code }); }
     if (b.ui !== s.uiSent || (b.ui && (w.touched.has(b.ui) || s.uiDirty)) || (b.ui && w.tick % 5 === 0)) this.panel(s, me);
@@ -397,7 +401,7 @@ export class Room {
   private mine(me: Ent) {
     const w = this.w, b = me.body!, l = b.life, n = wounds(me), g = w.get(b.hands[b.active]), gun = g?.def.gun, d = b.doing;
     return {
-      t: 'me', hp: l.state === 2 ? 9 : b.beast ? (l.state ? 5 : Math.min(4, Math.ceil((n / kindOf(me)!.crit) * 4))) : n >= 100 ? 5 + Math.min(3, Math.floor((n - 100) / 25)) : Math.min(4, Math.ceil(n / 25)), st: l.stam >= 100 || l.stunned ? 3 : l.stam >= 60 ? 2 : l.stam >= 25 ? 1 : 0, dead: l.state, ...(b.cuffs && { cuffs: 1, free: b.implants?.FreedomImplant ?? 0 }), ...(b.inside && { shut: 1 }),
+      t: 'me', hp: l.state === 2 ? 9 : b.beast ? (l.state ? 5 : Math.min(4, Math.ceil((n / kindOf(me)!.crit) * 4))) : n >= 100 ? 5 + Math.min(3, Math.floor((n - 100) / 25)) : Math.min(4, Math.ceil(n / 25)), st: l.stam >= 100 || l.stunned ? 3 : l.stam >= 60 ? 2 : l.stam >= 25 ? 1 : 0, dead: l.state, ...(b.cuffs && { cuffs: 1, free: b.implants?.FreedomImplant ?? 0 }), ...(b.inside && { shut: 1 }), ...(heldBy(w, me) && { held: 1 }), ...(b.pulling && w.get(b.pulling)?.body && nextGrip(w, me, w.get(b.pulling)!) && { grip: [b.pulling, nextGrip(w, me, w.get(b.pulling)!)] }),
       al: l.alerts.slice().sort(), pale: l.blood < BLOOD * 0.7 ? 1 : 0, air: l.internals ? 2 : masked(w, me) && tankOf(w, me) ? 1 : 0, combat: b.combat ? 1 : 0, ...(l.foe && w.tick - b.hitAt < 1200 && { foe: l.foe }),
       ...(d && { doing: [d.label, d.from, d.until] }), ...(gun && { gun: [roundsIn(w, g!), gun.cost ? Math.floor((g!.def.battery?.max ?? 0) / gun.cost) : (w.get(g!.items?.[0] ?? 0)?.def.ammo?.cap ?? g!.def.ammo?.cap ?? 0), gun.mode === 'SemiAuto' ? 0 : 1] }),
       ...(g?.def.stack && { make: recipesFor(w, me) }), ...((needle(w, me) ?? pull(w, me)) && { pin: needle(w, me) ?? pull(w, me) }), ...(b.beast && { bt: selfOf(w, me) }), ...(b.gifts && { gf: giftsOf(w, me) }), ...((b.phase ?? 0) > w.tick && { ph: 1 }), ...(b.cam && { desk: 1 }), ...(b.chassis && { si: b.chassis, bat: Math.ceil(((b.power ?? 0) / CELL) * 20) * 5, ...(b.fresh && { fresh: 1 }) }),
@@ -540,6 +544,7 @@ export class Room {
       else if (h.k === 'offer') { for (const s of live) if (w.get(s.body)!.body!.life.state === 2) this.send(s, { t: 'toast', text: h.kind === 'raider' ? 'You could be an operative. Tap Come back as.' : h.kind === 'derelict' ? 'You could be a cyborg from a wreck. Tap Come back as.' : KIND[h.kind] ? `You could be the ${KIND[h.kind].title.toLowerCase()}. Tap Come back as.` : `You could be the ${KINDS[h.kind].name}. Tap Come back as.` }); }
       else if (h.k === 'rose') this.rose(h.who, byBody.get(h.who));
       else if (h.k === 'glare') { for (const s of live) if (s.view.tile(Math.floor(h.x), Math.floor(h.y))) { if (!seen.has(s)) seen.set(s, []); seen.get(s)!.push(['f', Math.round(h.x * 10) / 10, Math.round(h.y * 10) / 10]); } }
+      else if (h.k === 'text') { const s = byBody.get(h.to); if (s?.conn && !s.muted.has(w.get(h.from)?.body?.name ?? '')) this.send(s, { t: 'toast', text: `${h.name}${h.for === w.get(h.to)?.body?.name ? '' : ` to ${h.for}`}: ${h.text}`, tone: 'pda' }); }
       else if (h.k === 'took' || h.k === 'board' || h.k === 'game') continue;
       else if (h.k === 'point') { for (const s of live) if (s.view.sees(w.get(h.who)!)) this.send(s, { t: 'point', x: h.x, y: h.y }); }
       else this.speech(h, live, byBody);
@@ -577,6 +582,7 @@ export class Room {
     else if (h.k === 'board') for (const m of minds) { const d = teamOf(w.get(m.id)!.body!.job); if (d === h.from || d === h.to) m.aware({ k: 'board', from: h.from, to: h.to, what: h.what, how: h.how, by: h.by }); }
     else if (h.k === 'news') { for (const m of minds) if (m.id !== h.who && !w.get(m.id)!.body!.life.state) for (const line of h.text.split(/[.\n]+/).filter((q) => q.trim()).slice(0, 6)) m.read({ from: h.who, name: h.name, text: line.trim(), ch: 'news', near: false }); }
     else if (h.k === 'glare') { if (h.who && h.by) { const v = w.get(h.who), a = w.get(h.by); if (v?.body && a?.body) for (const m of minds) if (m.id !== a.id && m.id !== v.id) m.notice({ k: 'hit', who: w.nameOf(v), id: v.id, by: w.nameOf(a), how: 'Flash' }, h.x, h.y, 9); } }
+    else if (h.k === 'text') { const b = minds.find((m) => m.id === h.to); if (b && w.get(b.id)?.body?.name === h.for) b.hear({ from: h.from, name: h.name, text: h.text, ch: 'pda', near: true }); }
     else if (h.k === 'role') minds.find((m) => m.id === h.to)?.aware({ k: 'orders' });
     else if (h.k === 'record') { for (const m of minds) if (channelsFor(w, w.get(m.id)!).includes('Security')) m.aware({ k: 'record', name: h.name, status: h.status, why: h.why, by: h.by }); }
     else if (h.k === 'took') { const e = w.get(h.who), v = w.get(h.from); if (e?.body && v?.body) for (const m of minds) if (m.id !== h.who) m.notice({ k: 'took', id: e.id, by: w.nameOf(e), who: w.nameOf(v), item: h.item }, e.x, e.y, 9); }
