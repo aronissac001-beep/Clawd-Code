@@ -146,7 +146,7 @@ test('the Room page lists like pieces once, with their number', () => {
 });
 
 test('an order nobody can follow says why', () => {
-  const s = scene(1), c = s.col[0]; putAt(s, { k: 'wood', n: 5, m: 'oak', q: 0 }, v(18, 12));
+  const s = scene(2), c = s.col[0]; putAt(s, { k: 'wood', n: 5, m: 'oak', q: 0 }, v(18, 12));
   const it = s.items.find((q) => q && q.k === 'wood');
   const go = () => applyCommand(s, { t: 'prioritise', colId: c.id, target: { id: it.id, kind: 'item' }, work: 'haul' });
   assert.equal(go().reason, 'no stockpile in reach takes it, or none has room');
@@ -157,5 +157,8 @@ test('an order nobody can follow says why', () => {
   const rock = s.items.find((q) => q && q.k === 'stone');
   assert.equal(HAUL_GIVER.candidates(s, c, 9).some((t) => t.id === rock.id), false, 'a stone lies until it is needed');
   assert.equal(applyCommand(s, { t: 'prioritise', colId: c.id, target: { id: rock.id, kind: 'item' }, work: 'haul' }).reason, undefined, 'but one you point at is carried');
+  assert.equal(applyCommand(s, { t: 'prioritise', colId: s.col[1].id, target: { id: rock.id, kind: 'item' }, work: 'haul' }).reason, 'somebody is on the way to it already');
+  rock.f = true;
+  assert.equal(applyCommand(s, { t: 'prioritise', colId: s.col[1].id, target: { id: rock.id, kind: 'item' }, work: 'haul' }).reason, 'it is forbidden: allow it first');
   assert.equal(applyCommand(s, { t: 'prioritise', colId: c.id, target: { x: 5, y: 5, z: Z }, work: 'chop' }).reason, 'no tree to fell there');
 });

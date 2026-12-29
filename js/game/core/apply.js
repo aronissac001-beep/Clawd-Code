@@ -28,7 +28,7 @@ import { footprint } from '../world/pass.js';
 import { layoutRoom, SIDES } from './roomlayout.js';
 import { isTreeCode, plantDef } from '../world/defs.js';
 import { lampField } from '../world/plants.js';   // v0.11 COLD
-import { spawn as spawnItem, setForbidden, withZoneEdit, stackAt } from '../work/items.js';
+import { spawn as spawnItem, setForbidden, withZoneEdit, stackAt, freeCount } from '../work/items.js';
 import { endJobsOn } from '../work/reserve.js';
 import { keyBld } from '../work/jobs.js';
 import { holdCentre } from '../colony/centre.js';
@@ -803,6 +803,8 @@ const NOTHING = Object.freeze({ build: 'nothing to build or mend there', mine: '
 function whyNothing(s, c) {
   const it = c.work === 'haul' && c.target && c.target.kind === 'item' ? s.items[c.target.id] : null;
   if (!it) return NOTHING[c.work] || 'no such work there';
+  if (it.f) return 'it is forbidden: allow it first';
+  if (freeCount(s, it.id, c.colId) <= 0) return 'somebody is on the way to it already';
   const id = s.L.zone[gidx(it.x, it.y, it.z | 0)], z = id ? s.zones.find((q) => q.id === id) : null;
   return z && z.type === 'stockpile' ? 'it is in a stockpile already' : 'no stockpile in reach takes it, or none has room';
 }
