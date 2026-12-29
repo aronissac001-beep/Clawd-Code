@@ -11,10 +11,11 @@ import { applyCommand } from '../../js/game/core/commands.js';
 import { putAt } from '../../js/game/work/items.js';
 import { newColonist, WORK_IDS } from '../../js/game/core/schema.js';
 import { TICKS_PER_HOUR, TPS } from '../../js/game/core/time.js';
-import { idx, ctrW, TER, DESIG } from '../../js/game/core/grid.js';
+import { idx, ctrW, TER, DESIG, setBit } from '../../js/game/core/grid.js';
 import { attachPristine, buildPristine } from '../../js/game/save/pristine.js';
 import { WORLD_KIND } from '../../js/game/save/codec.js';
 import { tick } from '../../js/game/core/sim.js';
+import { stampPlan, wallGaps } from '../../js/game/tools/stamp.js';
 import { HAUL_GIVER } from '../../js/game/work/givers/haul.js';
 import { completeBuilding } from '../../js/game/work/construct.js';
 import { CLEAN_GIVER } from '../../js/game/work/givers/clean.js';
@@ -161,4 +162,12 @@ test('an order nobody can follow says why', () => {
   rock.f = true;
   assert.equal(applyCommand(s, { t: 'prioritise', colId: s.col[1].id, target: { id: rock.id, kind: 'item' }, work: 'haul' }).reason, 'it is forbidden: allow it first');
   assert.equal(applyCommand(s, { t: 'prioritise', colId: c.id, target: { x: 5, y: 5, z: Z }, work: 'chop' }).reason, 'no tree to fell there');
+});
+
+test('a room plan names the wall tiles it cannot build on', () => {
+  const s = scene(1), plan = () => stampPlan(s, { kind: 'bedroom', rect: { x0: 10, y0: 10, x1: 14, y1: 14, z: Z }, furnish: true, doorSide: 'S', layout: 'sym' });
+  s.L.fog.fill(255);
+  assert.equal(wallGaps(plan()), null, 'open ground: no gap');
+  for (const y of [11, 12, 13]) setBit(s.L.fog, v(14, y), 0);
+  assert.deepEqual(wallGaps(plan()), { n: 3, why: 'unexplored ground' });
 });

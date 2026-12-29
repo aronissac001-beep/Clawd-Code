@@ -1282,7 +1282,7 @@ export function mountShell(root, api) {
 
   let backupDue = null;   // a backup card that waits for a free map
   const CARD_WAIT = 2500;   // ms without a tap before a prompt card opens: it came up under the finger (v0.12.3)
-  const cardFree = () => !mapBusy('prompts') && sinceTap() > CARD_WAIT;
+  const cardFree = () => !mapBusy('prompts') && sinceTap() > CARD_WAIT && !intros.hints().pending.length;   // a hint for right now goes first
   const showBackup = () => { if (backupDue && cardFree()) { prompts.showBackup(backupDue); backupDue = null; } };
   function uiSecond() {
     // the fall: A's checkFall saves the final state once and fires 'ec2:fallen' (idempotent)

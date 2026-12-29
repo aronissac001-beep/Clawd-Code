@@ -2119,6 +2119,7 @@ export const EN = Object.freeze({
   'toolbar.doorBlocked': 'No door there: {v1}',
   'toolbar.doneBuildsThisRoom': 'Done builds this room. Drag elsewhere for another.',
   'toolbar.overStock': 'Part of it lies on your stockpile',
+  'toolbar.wallGaps': { one: 'This room will not close: {n} wall tile is blocked ({why})', other: 'This room will not close: {n} wall tiles are blocked ({why})' },
   'toolbar.woodShort': 'The hold has {n} wood: chop more trees',
   'toolbar.dragARectangleAt': '{name}: tap where it goes, or drag a rectangle',
   'toolbar.rotate': 'Rotate',

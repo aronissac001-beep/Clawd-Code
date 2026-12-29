@@ -208,6 +208,13 @@ export function stampCommand(o, plan) {
 
 const SIDE_NAME = { N: 'north', E: 'east', S: 'south', W: 'west' };
 /** "Bedroom 5 x 4: 12 walls, a door, 6 floor tiles, bed" for the hint and the loupe. */
+/** The wall tiles of a plan nothing can be built on: { n, why } with the reason most of them have, or null (v0.12.3: the room stays open there). */
+export function wallGaps(plan) {
+  const by = new Map();
+  let n = 0;
+  for (const w of plan.walls) if (w.st === 'blocked') { n++; by.set(w.why, (by.get(w.why) || 0) + 1); }
+  return n ? { n, why: [...by.entries()].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))[0][0] } : null;
+}
 export function stampLabel(o, plan) {
   const sd = def('stamp', o.kind);
   const name = sd ? sd.name : 'Room';

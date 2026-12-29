@@ -886,7 +886,12 @@ async function runViewport(vp) {
     await page.evaluate(() => window.__ecUI.shell.prompts.showA2HS());
     await screen('a2hs');
     await page.evaluate(() => { window.__ecUI.shell.prompts.hide(); window.dispatchEvent(new CustomEvent('ec2:backup', { detail: { id: window.__ec.state.id, reason: 'stale' } })); });
-    try { await page.waitForSelector('.ec-prompt [data-act=backup-now]', { timeout: 6000 }); } catch (_) { /* the picture shows it */ }   // it waits for a still finger
+    // it waits for a still finger, and for a hint or a letter that came by chance: those are put away
+    for (let w = 0; w < 120 && !(await page.evaluate(() => !!document.querySelector('.ec-prompt [data-act=backup-now]'))); w++) {
+      if (await page.evaluate(() => { const x = document.querySelector('[data-act=hint-hide]'); return !!(x && x.getClientRects().length); })) await tap(page, '[data-act=hint-hide]');
+      await page.evaluate(() => { const c = window.__ecUI.shell.ctx; if (c.ui.sheet) c.closeSheet(); });
+      await page.waitForTimeout(250);
+    }
     await screen('backup');
     // 10: a prompt card steps aside for what the player picks, and is there again afterwards
     const promptUp = () => page.evaluate(() => { const e = document.querySelector('.ec-prompt'); return !!e && !e.hidden && e.getClientRects().length > 0; });
@@ -976,7 +981,7 @@ async function runOmenClock(vp) {
   const plan = await page.evaluate(() => {
     const s = window.__ec.state, W = s.w, H = s.h, o = (s.zS | 0) * W * H;
     const hb = (s.colony.centre ? { x: s.colony.centre.x - 1, y: s.colony.centre.y - 1, z: s.colony.centre.z } : s.bld[s.colony.hearth.id]), hx = hb.x + 1, hy = hb.y + 1;
-    const open = (w, h, d0) => { for (let r = d0; r < 40; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue; const x = hx + dx, y = hy + dy; let ok = x > 1 && y > 1 && x + w < W - 1 && y + h < H - 1; for (let yy = y - 1; yy <= y + h && ok; yy++) for (let xx = x - 1; xx <= x + w && ok; xx++) { const i = o + yy * W + xx; if (![1, 2, 3].includes(s.L.terrain[i]) || s.rt.occ[i] >= 0 || s.L.plant[i] || s.L.zone[i] || s.rt.itemAt[i] >= 0) ok = false; } if (ok) return { x0: x, y0: y, x1: x + w - 1, y1: y + h - 1 }; } return null; };
+    const open = (w, h, d0) => { for (let r = d0; r < 40; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue; const x = hx + dx, y = hy + dy; let ok = x > 1 && y > 1 && x + w < W - 1 && y + h < H - 1; for (let yy = y - 1; yy <= y + h && ok; yy++) for (let xx = x - 1; xx <= x + w && ok; xx++) { const i = o + yy * W + xx; if (![1, 2, 3].includes(s.L.terrain[i]) || !((s.L.fog[i >> 3] >> (i & 7)) & 1) || s.rt.occ[i] >= 0 || s.L.plant[i] || s.L.zone[i] || s.rt.itemAt[i] >= 0) ok = false; } if (ok) return { x0: x, y0: y, x1: x + w - 1, y1: y + h - 1 }; } return null; };
     let rock = null, bd = 1e9;
     for (let y = 2; y < H - 11; y++) for (let x = 2; x < W - 11; x++) { const d = Math.abs(x + 4 - hx) + Math.abs(y + 4 - hy); if (d >= bd) continue; let ok = true; for (let yy = y; yy < y + 9 && ok; yy++) for (let xx = x; xx < x + 9 && ok; xx++) if (s.L.terrain[o + yy * W + xx] !== 9) ok = false; if (ok) { bd = d; rock = { x0: x, y0: y, x1: x + 8, y1: y + 8 }; } }
     const chop = { x0: hx - 5, y0: hy - 5, x1: hx + 5, y1: hy + 5 };
@@ -2157,7 +2162,7 @@ async function runCoach(vp) {
       if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
       const x = hx + dx, y = hy + dy;
       let ok = x > 2 && y > 2 && x + w < W - 2 && y + h < H - 2 && !clash(x, y);
-      for (let yy = y - 1; yy <= y + h && ok; yy++) for (let xx = x - 1; xx <= x + w && ok; xx++) { const i = o + yy * W + xx; if (![1, 2, 3].includes(s.L.terrain[i]) || s.rt.occ[i] >= 0 || s.L.plant[i] || s.L.zone[i] || s.rt.itemAt[i] >= 0) ok = false; }
+      for (let yy = y - 1; yy <= y + h && ok; yy++) for (let xx = x - 1; xx <= x + w && ok; xx++) { const i = o + yy * W + xx; if (![1, 2, 3].includes(s.L.terrain[i]) || !((s.L.fog[i >> 3] >> (i & 7)) & 1) || s.rt.occ[i] >= 0 || s.L.plant[i] || s.L.zone[i] || s.rt.itemAt[i] >= 0) ok = false; }
       if (ok) return { x0: x, y0: y, x1: x + w - 1, y1: y + h - 1 };
     }
     return null;
@@ -2182,6 +2187,8 @@ async function runCoach(vp) {
       if (t === 'place:brazier') {   // inside the bedroom: the tile beside the bed
         const r = await ev(() => { const s = window.__ec.state, b = s.bld.find((q) => q && q.def === 'bed'), z = b.z | 0, at = (x, y) => s.bld.some((q) => q && (q.z | 0) === z && !String(q.def).startsWith('f_') && ((q.x === x && q.y === y) || (q.def === 'bed' && Math.abs(q.x - x) + Math.abs(q.y - y) === 1 && (q.rot & 1 ? q.y === y : q.x === x)))), door = (x, y) => s.bld.some((q) => q && (q.z | 0) === z && /door/.test(q.def) && Math.abs(q.x - x) + Math.abs(q.y - y) === 1); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1], [2, 0], [2, 1], [-2, 0], [-2, 1]]) if (!at(b.x + dx, b.y + dy) && !door(b.x + dx, b.y + dy)) return [b.x + dx, b.y + dy]; return null; });
         if (r) await tapTile(r[0], r[1]);
+        const miss = await ev((r) => { const s = window.__ec.state; if (r && s.bld.some((q) => q && q.def === 'brazier' && q.x === r[0] && q.y === r[1])) return null; return JSON.stringify({ r, bed: s.bld.filter((q) => q && q.def === 'bed').map((q) => [q.x, q.y, q.rot, q.st]), braziers: s.bld.filter((q) => q && q.def === 'brazier').map((q) => [q.x, q.y, q.z]), toast: (document.querySelector('.ec-toast') || {}).textContent }); }, r);
+        if (miss) log.push(`brazier not placed: ${miss}`);
       } else { const r = await openRect(t === 'place:carpenter' ? 2 : 1, t === 'place:bed' ? 2 : 1); if (!r) return; spots.push(r); await tapTile(r.x0, r.y0); }
       await endTool();
     }
@@ -2231,7 +2238,9 @@ async function runCoach(vp) {
   await ev(() => { for (const b of window.__ec.state.bld) if (b && b.fuel) b.fuel = 0; });
   const noHelp = async () => { if (await ev(() => { const x = document.querySelector('[data-act=hint-fix]'); return !!(x && x.getClientRects().length); })) await tap(page, '[data-act=hint-fix]'); if (await ev(() => { const x = document.querySelector('[data-act=a2hs-later]'); return !!(x && x.getClientRects().length); })) await tap(page, '[data-act=a2hs-later]'); };   // cards come one at a time: close a help card in the way, as a player would
   let hint = null;
-  for (let w = 0; w < 30 && !hint; w++) { await noHelp(); await page.waitForTimeout(250); hint = await ev(() => { const e = document.querySelector('.ec-intro.ec-needhint'); return e && !e.hidden ? { text: e.textContent, h: Math.round(e.getBoundingClientRect().height), go: !!e.querySelector('[data-act=hint-go]') } : null; }); }
+  const upThen = [];   // what was on screen while the hint was waited for
+  for (let w = 0; w < 30 && !hint; w++) { const up = await ev(() => [...document.querySelectorAll('aside, .ec-sheet, .ec-peek, .ec-ledger, .ec-letter')].filter((e) => !e.hidden && e.getClientRects().length).map((e) => e.className.split(' ').slice(0, 3).join('.')).join('+') + JSON.stringify(window.__ecUI.shell.intros ? window.__ecUI.shell.intros.hints().pending : '')); if (up !== upThen[upThen.length - 1]) upThen.push(up); await noHelp(); await ev(() => { const c = window.__ecUI.shell.ctx; if (c.ui.sheet) c.closeSheet(); });   // a letter that came by chance is put away
+    await page.waitForTimeout(250); hint = await ev(() => { const e = document.querySelector('.ec-intro.ec-needhint'); return e && !e.hidden ? { text: e.textContent, h: Math.round(e.getBoundingClientRect().height), go: !!e.querySelector('[data-act=hint-go]') } : null; }); }
   if (hint) await screen('hint');
   if (hint && hint.go) await tap(page, '[data-act=hint-go]');
   await page.waitForTimeout(200);
@@ -2244,7 +2253,7 @@ async function runCoach(vp) {
   await page.waitForTimeout(1300);
   const again = await ev(() => { const e = document.querySelector('.ec-intro.ec-needhint'); return !!(e && !e.hidden); });
   flow('C4', 'the first night without a fire shows its hint once, with Show me', !early && hint && /fire and keep it fed/.test(hint.text) && hint.go && (sel === 'brazier' || sel === 'campfire' || sel === 'hearth' || toolNow === 'place:hearth') && rec.includes('night') && !again,
-    hint ? `"${hint.text.slice(0, 60)}" (${hint.h} pt); Show me selected ${sel || 'nothing'}, tool ${toolNow || 'none'}; recorded ${rec.join(', ')}; shown again ${again}` : 'no hint by 21:00 on day 1');
+    hint ? `"${hint.text.slice(0, 60)}" (${hint.h} pt); Show me selected ${sel || 'nothing'}, tool ${toolNow || 'none'}; recorded ${rec.join(', ')}; shown again ${again}` : `no hint by 21:00 on day 1; on screen then: ${upThen.join(' > ')}`);
   // C7: the city hints by need, each once (the state is set by hand: a petition, a sitting Moot, a held type)
   const blocked = [];   // what was up when no hint came
   const cityHint = async (id, on, off) => {
