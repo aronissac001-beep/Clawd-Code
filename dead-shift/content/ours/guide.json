@@ -144,14 +144,16 @@
    "Substation",
    "Cable",
    "AmeController",
-   "Generator"
+   "Generator",
+   "Teg"
   ],
   "text": [
    "The engine feeds thick orange cable, storage units hold the charge, substations step it down, and an APC on the wall runs each set of rooms.",
    "Lights out in one room means its APC. Lights out in a whole wing means a substation or a cut cable. Lights out everywhere means the engine.",
    "Cables run under the floor. Pry up the tile, look for the gap, and use the same colour of cable on it. Cutting a live wire without insulated gloves is educational.",
    "Three more sources back the engine up: solar panels, portable generators and the crystal. Each has its own page or paragraph below.",
-   "Solar panels stand outside and make the most when they face the sun, which moves all shift. The solar console shows where it is and turns them. A portable generator burns sheets: load it, then pull the cord. It does not always start first time."
+   "Solar panels stand outside and make the most when they face the sun, which moves all shift. The solar console shows where it is and turns them. A portable generator burns sheets: load it, then pull the cord. It does not always start first time.",
+   "A thermoelectric generator makes power from the difference between a hot pipe and a cold one: the generator in the middle, a circulator on each side, and gas moving through both."
   ]
  },
  {
@@ -252,7 +254,8 @@
    "It waits three minutes at the dock beside the Evacuation Lounge. The clock at the top of your screen counts down. Be aboard before it leaves, or be left behind.",
    "Nobody called it? Head Office sends one at two hours, or as soon as seven in ten of the crew are dead.",
    "A Short Shift halves the long waits: accidents, traitors waking up, and the automatic shuttle. Everything else is the same.",
-   "Afterwards you find out who was lying."
+   "Afterwards you find out who was lying.",
+   "Once the shuttle has docked, three heads can agree at a console to leave early. It goes ten seconds after the third."
   ]
  },
  {
@@ -570,12 +573,18 @@
    "Syringe",
    "Hypospray",
    "CryoPod",
-   "Cryo"
+   "Cryo",
+   "RollerBed",
+   "BodyBag",
+   "ComputerCrewMonitoring",
+   "ClothingEyesHud"
   ],
   "text": [
    "Scan first. The analyzer says what kind of harm it is, and the kind decides the medicine: bicaridine for wounds, dermaline for burns, dylovene for poison.",
    "A syringe draws from a beaker and takes a few seconds to go into somebody. They can feel you trying. A hypospray is instant.",
-   "The cryo pod chills whoever is inside and drips a beaker into them. Cryoxadone works only in the cold, so set the pod, then wait."
+   "The cryo pod chills whoever is inside and drips a beaker into them. Cryoxadone works only in the cold, so set the pod, then wait.",
+   "Unfold a roller bed, drag the patient onto it, then pull the bed. Tap it to help them off, and hold it to fold it up again. Body bags work the same way for those past helping.",
+   "The crew monitor maps everybody whose uniform reports where they are. Change your own from your bag, or somebody else's by searching them. Medical glasses show health over heads, security glasses show jobs and warrants."
   ]
  },
  {
@@ -817,7 +826,8 @@
    "Tap a chessboard, draughts board, backgammon board, pack of cards or bag of dice and sit in. The crew play too, by the same rules, and they do not see your cards.",
    "Poker is played with the money you carry, and what you win is real. With nothing in your pockets the bank lends you 100, once.",
    "Put a board down on any table to start a game. Darts are thrown at the board on the wall: hold them, aim and throw.",
-   "Listen to the radio. Somebody may be throwing a party, an auction, a quiz, a cook-off or a wake. Walk in and join."
+   "Listen to the radio. Somebody may be throwing a party, an auction, a quiz, a cook-off or a wake. Walk in and join.",
+   "Backgammon runs by the full rules: hits, the bar, doubles played four times, and bearing off once all of yours are home."
   ]
  },
  {
@@ -831,13 +841,15 @@
    "LightReplacer",
    "DoorRemote",
    "SpaceHeater",
-   "Jukebox"
+   "Jukebox",
+   "RemoteSignaller"
   ],
   "text": [
    "Tap most gadgets in your hand to choose what they do, then tap the place or thing to use them on.",
    "The rapid builder makes walls, floors, windows and doors from its own supply. Refill it with a matter cartridge.",
    "A holofan holds air in a doorway while you mend the hole behind it. A hand teleporter opens two ends of the same short-lived door.",
-   "Wall and floor machines open a screen when tapped: heaters, scrubbers, the jukebox, mirrors, intercoms, and the monitors for power, air and health."
+   "Wall and floor machines open a screen when tapped: heaters, scrubbers, the jukebox, mirrors, intercoms, and the monitors for power, air and health.",
+   "A signaller sets off what it is tied to. Tie it to a door whose panel is open, or to another device, then send from a distance."
   ]
  },
  {

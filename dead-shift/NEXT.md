@@ -5,21 +5,20 @@ Milestones 1 to 6 are finished in emulated phones. None has been tried on a **ph
 Hosting must stay free: keep the server inside a tenth of a processor and 512 MB (`tests/e2e/load.mjs`).
 
 ## Milestone 7, "Polish and balance"
-1. **Deaths are down but still uneven.** 0.13.0 over 24 shifts (seeds 1 to 24, 24 crew): 9.3 dead a shift, from 0 to 25, against 11.7 for 0.12.0 on other seeds. The worst shifts are carp (seed 4), adders from the vents (seed 20) and people. Patients poisoned by snakes are shocked back to life with the venom still in them, and die again: a medic needs to deal with poison before reaching for the defibrillator.
+1. **Deaths are down but still uneven.** 0.13.0 over 24 shifts (seeds 1 to 24, 24 crew): 9.3 dead a shift, from 0 to 25, against 11.7 for 0.12.0 on other seeds. The worst shifts are carp (seed 4), adders from the vents (seed 20) and people. Medics now stay with a poisoned patient and give dylovene by needle (0.16.0).
 2. **Traitors finished every order in 19 of 62 cases (31%)**, at the bottom of the target of 30 to 55%. One set of 24 shifts can read anywhere from 16% to 40%. 30 of the 62 died on the station and 15 were left behind or missed the shuttle, so living long enough to leave is what holds them back.
 3. **One-sided kinds of shift.** In 70 bot-only shifts nobody beat zombies or an outbreak (7 of 7 lost), operatives won all 6, the growth won 2 of 2 before it was weakened (now about 6 of 8). The cult and hostile cyborgs won none of 4, the lone operative none of 2.
 4. **200 shifts of each kind**, as the plan asks. Only 70 in all have been run: 28 kinds, two to six each, no crashes. Use `node tests/modes.ts <threat> <rounds>`.
 5. The heretic has never been seen to finish, and the thief seldom does.
 
 ## Left out so far
-- The thermoelectric generator. Cyborg cell swapping and brains from people.
+- Cyborg cell swapping, brains from people, escape pods. No bot builds a thermoelectric generator.
 - Every traitor listing is sold. Bots buy only about fifteen.
 - Bot operatives never call reinforcements, and no bot buys chameleon clothes, projectors, turrets, fultons, crushers or livestock.
-- Crew monitors have no map, and nobody can change another person's suit sensors.
-- Bots do not repair hacked doors, close wire panels, brew the zombie cure or use the morgue. They print things they lack, carry out other departments' requests and rebuild wrecked machines, but never build a new room or machine nobody asked for.
-- Some lathe recipes and technologies lead to things this game has no use for (`unused` in `content/ours/gadgets.json`): signallers, body bags, stretchers. They are taken off every shelf. To add one, build it and take its name off that list.
+- Bots do not mend cut door wires, brew the zombie cure or use the morgue. They print things they lack, carry out other departments' requests and rebuild wrecked machines, but never build a new room or machine nobody asked for.
+- Some lathe recipes and technologies lead to things this game has no use for (`unused` in `content/ours/gadgets.json`). They are taken off every shelf. To add one, build it and take its name off that list.
 - No gravity only slows people down.
-- Backgammon and parchís boards are ornaments.
+- The parchís board is an ornament.
 - The rest is in `PARITY.md`, row by row.
 
 ## Testing notes

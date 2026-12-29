@@ -222,3 +222,8 @@
 - **Bots no longer die at firelocks as they did.** One that failed to flee once was barred from trying again for 45 seconds, and thin air was reason enough to force a door into none at all. Now they keep trying, and force one only when the air they stand in is already hurting them.
 - **Balance over 24 simulated shifts:** 10.5 deaths a shift and 28% of traitors finishing, against 9.3 and 31% before. That is within chance (the runs differ by about that much from one to the next), but traitors sit at the bottom of the range and creatures' venom is the biggest killer.
 - **Raiders' boats are swept before use.** Kudzu once filled one, a lone operative had nowhere to stand, and the round hung. Things no longer sprout there, and nobody can be moved to a place that is not a number.
+- **Three heads sign for an early launch**, as in SS14, and the shuttle leaves ten seconds after the third. Any of them can take it back until then.
+- **Backgammon has no doubling cube.** Everything else follows the standard rules, for people and crew alike.
+- **A door has to have its panel open before a signaller can be tied to it.** Otherwise it would be a key to everything.
+- **Revenant blight is left out** because SS14 has it switched off.
+- **Medics stay with somebody badly poisoned**: a pen first, then dylovene by needle, up to four doses with time between. They used to give one pen and go back to their desk.
