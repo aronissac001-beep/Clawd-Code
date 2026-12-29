@@ -1,4 +1,5 @@
 // Everything on screen during a shift apart from the station itself.
+import { plan } from './chart.ts';
 import { Texts } from './texts.ts';
 import { gamePanel } from './games.ts';
 import { deskPanel } from './desk.ts';
@@ -521,12 +522,7 @@ export class Hud {
     this.frame(h('span', {}, this.name, h('small', {}, JOB[this.job]?.name ?? '')), bar, body);
   }
   private map() {
-    const rows = MAP.dock?.rows ?? MAP.h, k = 6, c = h('canvas', { width: MAP.w * k, height: rows * k, class: 'map' }), g = c.getContext('2d')!;
-    for (let i = 0; i < MAP.w * rows; i++) if (MAP.floor[i]) {
-      const x = i % MAP.w, y = Math.floor(i / MAP.w), a = MAP.area[i] ? MAP.areas[MAP.area[i] - 1] : null, d = a && DEPARTMENTS[a.dept];
-      g.globalAlpha = 1; g.fillStyle = MAP.wall[i] ? '#d9d5c7' : a?.maint ? '#2b3231' : '#3a4342'; g.fillRect(x * k, y * k, k, k);
-      if (!MAP.wall[i] && d && a.dept !== 'Civilian' && !a.maint) { g.globalAlpha = 0.45; g.fillStyle = d.color.slice(0, 7); g.fillRect(x * k, y * k, k, k); }
-    }
+    const { c, g, k, rows } = plan();
     g.globalAlpha = 1; g.fillStyle = '#ff5a3c'; g.beginPath(); g.arc(this.st.x * k, this.st.y * k, 9, 0, 7); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 3; g.stroke();
     const box = h('div', { class: 'mapbox' }, c, ...['Security', 'Command', 'Medical', 'Science', 'Engineering', 'Cargo', 'Service'].map((d) => {
       const own = MAP.areas.map((a, i) => ({ a, i: i + 1 })).filter((o) => o.a.dept === d && !o.a.maint); let sx = 0, sy = 0, n = 0;

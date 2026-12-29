@@ -10,6 +10,7 @@ import { HV, LV, MV, PLAIN, SUPPLY, WASTE } from './map.ts';
 import { CELL, CELL_MOLES, G, GASES, N2, O2, R, T20, mix, pour, pressureOf, total } from './gas.ts';
 import type { Mix } from './gas.ts';
 import { TICK_RATE } from './move.ts';
+import { tegRun } from './teg.ts';
 import { catchOf, genRun, isGen, sunTick } from './engines.ts';
 import { DOOR } from './world.ts';
 import type { Ent, World } from './world.ts';
@@ -61,7 +62,7 @@ function rewire(w: World, g: Grid) {
   for (const id of w.machines) {
     const e = w.get(id)!; if (e.broken && !/light/i.test(e.p)) { e.powered = false; continue; }
     if (/^SMES/.test(e.p)) g.smes.push(e); else if (/^Substation/.test(e.p)) g.subs.push(e); else if (/^APC/.test(e.p)) g.apcs.push(e); else if (/^AmeController/.test(e.p)) g.engines.push(e);
-    if (/^SolarPanel/.test(e.p)) g.solars.push(e); else if (isGen(e.p) || /^(RadiationCollector|TeslaCoil)/.test(e.p)) g.others.push(e);
+    if (/^SolarPanel/.test(e.p)) g.solars.push(e); else if (isGen(e.p) || /^(RadiationCollector|TeslaCoil|TegCenter)/.test(e.p)) g.others.push(e);
     if (/^GasVent/.test(e.p)) g.vents.push(e); if (/^GasMiner/.test(e.p)) g.miners.push(e); if (/^GasOutlet/.test(e.p) && !w.fittings.has(id)) g.outlets.push(e); if (/Recharger/.test(e.p)) g.chargers.push(e);
     if (!e.def.power || /^(SMES|Substation|APC|AmeC)/.test(e.p)) continue;
     if ([w.map.dock?.area, w.map.supply?.area, w.map.raid?.area].includes(w.map.area[at(w, e)]) && w.map.area[at(w, e)]) { setPower(w, e, true); continue; } // the shuttle runs on its own cells
@@ -110,7 +111,7 @@ export function powerTick(w: World) {
   for (const s of g.subs) add(needHv, g.hv.id[at(w, s)], wants(s)); const leech = rigs(w); for (const e of leech) { const n = g.hv.id[at(w, e)]; if (n) add(needHv, n, RIG_DRAW); } const swallow = sinks(w); for (const e of swallow) { const n = g.hv.id[at(w, e)]; if (n) add(needHv, n, SINK.draw); }
   // Everything that makes power puts it on the cable it stands on: what is asked for there first, then into store.
   const made = new Map<number, number>(); sunTick(w, g.solars); for (const e of g.solars) add(made, g.hv.id[at(w, e)], e.work ?? 0);
-  for (const e of g.others) { const n = g.hv.id[at(w, e)], p = isGen(e.p) ? genRun(w, e) : catchOf(w, e) + yardPower(w, e); e.work = p; add(made, n, p); const lit = p > 0 ? 1 : 0; if (/^Rad/.test(e.p) && e.level !== lit) { e.level = lit; w.touch(e); } }
+  for (const e of g.others) { const n = g.hv.id[at(w, e)], p = e.p === 'TegCenter' ? tegRun(w, g, e) : isGen(e.p) ? genRun(w, e) : catchOf(w, e) + yardPower(w, e); e.work = p; add(made, n, p); const lit = p > 0 ? 1 : 0; if (/^Rad/.test(e.p) && e.level !== lit) { e.level = lit; w.touch(e); } }
   for (const e of g.engines) { add(made, g.hv.id[at(w, e)], enginePower(e)); if (e.on && (e.charge ?? 0) > 0) { e.charge = Math.max(0, e.charge! - (e.level ?? 0) / 10); if (!e.charge) w.sound('power_off', e.x, e.y, 1, 14); } }
   const direct = new Map<number, number>(); for (const [n, need] of needHv) { const d = Math.min(need, made.get(n) ?? 0); if (d > 0) { made.set(n, made.get(n)! - d); needHv.set(n, need - d); direct.set(n, d / need); } }
   const hvFrac = share(needHv, group(g.smes, (e) => g.hv.id[at(w, e) - w.w]));

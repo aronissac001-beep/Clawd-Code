@@ -3,6 +3,7 @@
 import { KIT, newYard, YARD } from './yard.ts';
 import type { Hole } from './yard.ts';
 import { ENDING, FITTING } from './map.ts';
+import type { Teg } from './teg.ts';
 import { newTune } from './pipes.ts';
 import type { Tune } from './pipes.ts';
 import type { Pal } from './underhand.ts';
@@ -98,7 +99,7 @@ export interface Ent {
   /** Extra radio keys in a headset. */
   keys?: string[];
   /** How hot what it holds is, what is written on the label, and who last mixed in it. */
-  /** Somebody small who lives in it. */ pal?: Pal; /** How a pump, filter or mixer is set, and the port a canister is fastened to. */ tune?: Tune; port?: Eid; temp?: number; label?: string; /** A bounty label's number, and whose name is on the envelope. */ bounty?: number; post?: string; shop?: Shop; anom?: Anomaly; art?: Artifact; /** The anomaly a scanner or vessel is following. */ link?: Eid; /** Which particle an emitter fires. */ particle?: string; born?: number; lit?: boolean; touchedBy?: Eid;
+  /** Somebody small who lives in it. */ pal?: Pal; /** How a pump, filter or mixer is set, and the port a canister is fastened to. */ tune?: Tune; /** What a signaller sets off, and a thermoelectric generator's insides. */ tied?: Eid[]; teg?: Teg; port?: Eid; temp?: number; label?: string; /** A bounty label's number, and whose name is on the envelope. */ bounty?: number; post?: string; shop?: Shop; anom?: Anomaly; art?: Artifact; /** The anomaly a scanner or vessel is following. */ link?: Eid; /** Which particle an emitter fires. */ particle?: string; born?: number; lit?: boolean; touchedBy?: Eid;
 }
 /** One tile's hidden state: what is built on it and under it. */
 export interface Tile { f: number; w: number; g: number; u: number; c: number }

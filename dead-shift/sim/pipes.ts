@@ -26,7 +26,7 @@ const at = (w: World, e: Ent) => w.at(Math.floor(e.x), Math.floor(e.y));
 /** The body of gas in whichever pipe runs under a tile. */
 export function pipeAt(w: World, g: Grid, k: number, prefer = 0): Mix | undefined { for (const bit of prefer ? [prefer, ...ORDER] : ORDER) if (w.under[k] & bit) { const m = g.pipes.get(keyOf(g, bit, k)); if (m?.v) return m; } return undefined; }
 /** The tiles behind, ahead and beside. SS14 draws the flipped kinds running the other way. */
-function ends(w: World, e: Ent): [number, number, number] {
+export function ends(w: World, e: Ent): [number, number, number] {
   const flip = FLIPPED.test(e.p), [dx, dy] = DIRS[e.dir & 3], f = flip ? -1 : 1, k = at(w, e), step = (x: number, y: number) => k + x + y * w.w;
   return [step(-dx * f, -dy * f), step(dx * f, dy * f), step(-dy, dx)]; // facing down, the side is on the left
 }
@@ -35,7 +35,7 @@ const mouths = (e: Ent) => { const d = e.dir & 3, [dx, dy] = DIRS[d], bit = (x: 
 /** Moles that would bring `b` up to a pressure, given what `a` is like. */
 const upTo = (a: Mix, b: Mix, kpa: number) => { const want = kpa * b.v / R - total(b.m) * b.t; return want <= 0 || a.t <= 0 ? 0 : want / a.t; };
 /** Moles that make two pressures one. */
-const even = (a: Mix, b: Mix) => { const d = pressureOf(a) - pressureOf(b); return d <= 0 ? 0 : d / ((R * a.t) / a.v + (R * a.t) / b.v); };
+export const even = (a: Mix, b: Mix) => { const d = pressureOf(a) - pressureOf(b); return d <= 0 ? 0 : d / ((R * a.t) / a.v + (R * a.t) / b.v); };
 
 function move(w: World, g: Grid, e: Ent, dt: number) {
   const t = e.tune!, [ka, kb, kc] = ends(w, e), a = pipeAt(w, g, ka), b = pipeAt(w, g, kb); t.n = 0; if (!a || !b || a === b || e.broken) return; const pa = pressureOf(a), pb = pressureOf(b), na = total(a.m);
@@ -124,10 +124,11 @@ export function fittingRun(w: World, a: Ent, t: Ent, what: string, v: number): b
 }
 
 // ---- building ---------------------------------------------------------------------------------------
-export const pipeRecipes = () => [...LAID.map(([id, name]) => ({ id, name, icon: 'GasPipeFourway', cost: [['Steel', 1]] as [string, number][], time: 1, tile: true })), ...P.make.filter((p) => PROTOS[p]).map((p) => ({ id: `fit-${p}`, name: PROTOS[p].name, icon: p, cost: [['Steel', 2]] as [string, number][], time: 1, tile: true }))];
+const price = (p: string) => (P.cost as Record<string, number>)[p] ?? 2;
+export const pipeRecipes = () => [...LAID.map(([id, name]) => ({ id, name, icon: 'GasPipeFourway', cost: [['Steel', 1]] as [string, number][], time: 1, tile: true })), ...P.make.filter((p) => PROTOS[p]).map((p) => ({ id: `fit-${p}`, name: PROTOS[p].name, icon: p, cost: [['Steel', price(p)]] as [string, number][], time: 1, tile: true }))];
 /** Null when the recipe is none of these. */
 export function plumb(w: World, a: Ent, id: string, k: number): boolean | null {
-  const l = LAID.find((q) => q[0] === id), p = id.startsWith('fit-') && P.make.includes(id.slice(4)) ? id.slice(4) : ''; if (!l && !p) return null; const no = (s: string) => tell(w, a, s, true), x = (k % w.w) + 0.5, y = Math.floor(k / w.w) + 0.5, need = l ? 1 : 2, inline = FITTING.test(p);
+  const l = LAID.find((q) => q[0] === id), p = id.startsWith('fit-') && P.make.includes(id.slice(4)) ? id.slice(4) : ''; if (!l && !p) return null; const no = (s: string) => tell(w, a, s, true), x = (k % w.w) + 0.5, y = Math.floor(k / w.w) + 0.5, need = l ? 1 : price(p), inline = FITTING.test(p);
   const steel = () => a.body!.hands.map((h) => w.get(h)).find((i) => i?.def.stack?.type === 'Steel' && (i.count ?? 1) >= need);
   const free = () => { const f = w.floorId(k); if (!f || w.wallId(k)) return 'It needs a floor.'; if ((l || inline) && !/^(Plating|Lattice)/.test(f)) return 'Pry up the floor tile first.'; const there = [...w.on(k % w.w, Math.floor(k / w.w))].map((i) => w.get(i)!); if (there.some((q) => w.fittings.has(q.id) && (p || FITTING.test(q.p))) || (p && there.some((q) => /^Gas(Vent|Miner|Outlet)/.test(q.p)))) return 'There is something on the pipes here already.'; if (l && w.under[k] & l[2]) return 'There is already one of those here.'; if (p && !inline && !(w.under[k] & (SUPPLY | WASTE | PLAIN))) return 'It goes on top of a pipe.'; return ''; };
   const bad = free(); if (bad) return no(bad); if (!steel()) return no(`That takes ${need} steel.`);

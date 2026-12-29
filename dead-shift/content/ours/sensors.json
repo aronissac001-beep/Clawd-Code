@@ -4,5 +4,6 @@
  "locked": "Prisoner",
  "always": "Prisoner|JacketMonkey",
  "never": "Syndicate|NukeOps|Tacticool|Chameleon|Pirate|Ninja|CentCom|ERT",
+ "time": 1.75,
  "names": ["Off", "Alive or dead", "Health", "Health and place"]
 }

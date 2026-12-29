@@ -1,8 +1,49 @@
 {
  "comment": "Figures are SS14's: 200 L a pipe, 4500 kPa the most a pump will push to, 200 L a second the most it will move, 1000 for a filter, both times its pump speed-up of eight, steel and seconds from its building graphs. Which pictures and words go with what is ours.",
- "max": 4500, "top": 9000, "rate": 200, "speed": 8, "filter": 1000, "low": 0.01, "heat": 5000, "cp": 0.9, "coldest": 73.15, "hottest": 593.15,
- "lay": [["pipe-air", "Air supply pipe", 8], ["pipe-waste", "Waste pipe", 16], ["pipe-gas", "Gas pipe", 32]],
- "make": ["GasPressurePump", "GasVolumePump", "GasPassiveGate", "GasValve", "GasPressureRegulator", "GasFilter", "GasMixer", "PressureControlledValve", "GasPort", "GasPassiveVent", "GasVentPump", "GasVentScrubber", "GasOutletInjector"],
+ "max": 4500,
+ "top": 9000,
+ "rate": 200,
+ "speed": 8,
+ "filter": 1000,
+ "low": 0.01,
+ "heat": 5000,
+ "cp": 0.9,
+ "coldest": 73.15,
+ "hottest": 593.15,
+ "lay": [
+  [
+   "pipe-air",
+   "Air supply pipe",
+   8
+  ],
+  [
+   "pipe-waste",
+   "Waste pipe",
+   16
+  ],
+  [
+   "pipe-gas",
+   "Gas pipe",
+   32
+  ]
+ ],
+ "make": [
+  "GasPressurePump",
+  "GasVolumePump",
+  "GasPassiveGate",
+  "GasValve",
+  "GasPressureRegulator",
+  "GasFilter",
+  "GasMixer",
+  "PressureControlledValve",
+  "GasPort",
+  "GasPassiveVent",
+  "GasVentPump",
+  "GasVentScrubber",
+  "GasOutletInjector",
+  "TegCenter",
+  "TegCirculator"
+ ],
  "note": {
   "GasPressurePump": "Pushes gas along until the far pipe is at the pressure you set. Needs power.",
   "GasVolumePump": "Moves so many litres a second, up to 9000 kPa. Needs power.",
@@ -18,7 +59,8 @@
   "GasPassiveVent": "An open end. The pipe and the room share their air.",
   "GasOutletInjector": "Blows what is in the pipe out into the room, whatever the pressure.",
   "GasThermoMachineHeater": "Heats the pipe it stands on.",
-  "GasThermoMachineFreezer": "Cools the pipe it stands on."
+  "GasThermoMachineFreezer": "Cools the pipe it stands on.",
+  "TegCirculator": "Passes gas from the pipe behind to the pipe in front."
  },
  "look": {
   "GasPressurePump": "pump.rsi#pumpPressureOn",
@@ -31,5 +73,13 @@
   "GasMixer": "gasmixer.rsi#gasMixerOn",
   "GasMixerFlipped": "gasmixer.rsi#gasMixerFOn",
   "GasThermoMachineHeater": "thermomachine.rsi#heaterOn"
+ },
+ "cost": {
+  "TegCenter": 20,
+  "TegCirculator": 10
+ },
+ "teg": {
+  "efficiency": 0.65,
+  "spread": 20
  }
 }

@@ -11,7 +11,7 @@ import { allyUse, order } from './allies.ts';
 import { clings, moduleIn, oddOn, oddUse, unmask } from './contraband.ts';
 import { gadgetAt, gadgetOn, gadgetUse } from './gadgets.ts';
 import { characterOf } from './mind/nature.ts';
-import { SENSOR, sensorLocked, sensorOf } from './sensors.ts';
+import { SENSOR, sensorLocked, sensorOf, setSensors } from './sensors.ts';
 import { settle } from './implants.ts';
 import { urge } from './growth.ts';
 import { exorcise, inCult, invoke, runeVerbs, scrub } from './rites.ts';
@@ -22,6 +22,8 @@ import { use } from './gifts.ts';
 import { tucked } from './morph.ts';
 import { garble } from './spells.ts';
 import { milk } from './flesh.ts';
+import { bedTap, carryUse, fold, foldable, isBed, tie } from './carry.ts';
+import { tegSays } from './teg.ts';
 import { jammed } from './blast.ts';
 import { butcher, called, kindOf, noise, paw, power, wild } from './beasts.ts';
 import threats from '../content/ours/threats.json' with { type: 'json' };
@@ -150,7 +152,7 @@ export function act(w: World, a: Ent, it: Intent): boolean {
     case 'shove': return shoveAt(w, a, Number(it.id) || 0, Number(it.a));
     case 'aim': if (!Number.isFinite(it.a)) return false; b.aim = { a: it.a!, id: Number(it.id) || 0, go: it.go !== false, ...(Number.isFinite(it.x) && Number.isFinite(it.y) ? { x: it.x, y: it.y } : {}) }; return true;
     case 'build': return make(w, a, String(it.id), Number(it.x), Number(it.y));
-    case 'set': { const t = w.get(it.id); return !!t && (b.ui === t.id || t.holder === a.id) && canReach(w, a, t) && device(w, a, t, String(it.do), Number(it.v), String(it.s ?? '')); }
+    case 'set': { const t = w.get(it.id), m = /^sensor([0-3])$/.exec(String(it.do)); if (m && t?.body) return b.ui === t.id && t !== a && canReach(w, a, t) && setSensors(w, a, t, +m[1]); return !!t && (b.ui === t.id || t.holder === a.id) && canReach(w, a, t) && device(w, a, t, String(it.do), Number(it.v), String(it.s ?? '')); }
     case 'strip': { const t = w.get(it.id); return !!t?.body && b.ui === t.id && canReach(w, a, t) && strip(w, a, t, String(it.slot)); }
     case 'buy': { const no = w.round?.buy(a, String(it.id)); if (no) w.tell(a.id, no, 'warn'); return no === ''; }
     default: return false;
@@ -172,6 +174,7 @@ export function tap(w: World, a: Ent, t: Ent): boolean {
   if (b.life.zombie) { if (t.door) return w.opens(a, t) && t.powered !== false ? (tryDoor(w, t, a), true) : pry(w, a, t); return t.holder ? false : t.body && !undead(t) || t.locker && !t.locker.open ? attack(w, a, { id: t.id, x: t.x, y: t.y, wide: false }) : false; }
   if (t.body?.beast && t.body.wits!.pal && t.body.wits!.boss === a.id && !held && !t.body.life.state) return order(w, a, t);
   { const m = t.body && t !== a ? suitOf(w, t) : undefined; if (m) return held && has(held, 'Welding') ? mendSuit(w, a, m) : (w.tell(a.id, `${w.nameOf(t)} is inside the ${m.def.name}, out of reach.`), false); } if (isFrame(t) || isSuit(t)) { const did = suitTap(w, a, t, held); if (did != null) return did; }
+  if (held && /^RemoteSignaller/.test(held.p)) { const did = tie(w, a, held, t); if (did != null) return did; } if (/^Teg/.test(t.p) && !held) { w.tell(a.id, t.p === 'TegCenter' ? tegSays(w, t) : t.on ? 'Gas is going through it.' : 'Nothing is going through it.'); return true; }
   if (t.body && held && (held.def.sticks || held.p === 'ChameleonProjector')) { const did = oddOn(w, a, held, t); if (did != null) return did; }
   if (t.body?.beast) { const did = pet(w, a, t, held); if (did != null) return did; }
   touchMark(w, a, t); if (/^Rune/.test(t.p) && runeVerbs(w, a, t)[0].v === 'invoke') return invoke(w, a, t);
@@ -204,7 +207,7 @@ export function tap(w: World, a: Ent, t: Ent): boolean {
   if (held) { const did = useOnThing(w, a, t, held); return did ?? useOn(w, a, held, t); }
   if (t.p === 'FultonBeacon' && t.still) { t.still = false; w.touch(t); } if (t.def.mine && t.on && t.def.item) { t.on = false; w.fields.delete(t.id); }
   if (t.def.item) return pickUp(w, a, t);
-  if (t.def.seat) return sit(w, a, t);
+  { const did = bedTap(w, a, t); if (did != null) return did; } if (t.def.seat) return sit(w, a, t);
   if (b.pulling === t.id) { letGo(w, a); return true; }
   w.tell(a.id, describe(w, a, t));
   return true;
@@ -487,7 +490,7 @@ function useInHand(w: World, a: Ent, t: Ent): boolean {
   a.body!.nextUse = w.ticks(0.4);
   if (/^WeaponPistolCHIMP/.test(t.p)) { const i = PARTICLES.indexOf((t.particle || 'Delta') as 'Delta'); t.particle = PARTICLES[(i + 1) % 4]; a.body!.invVer++; w.tell(a.id, `Now firing ${t.particle} particles.`); w.sound('click', a.x, a.y, 0.5, 4); return true; }
   if (/^(d\d+Dice|PercentileDie|DiceBag)$/.test(t.p)) return rollDie(w, a, t);
-  { const did = allyUse(w, a, t) ?? underUse(w, a, t) ?? oddUse(w, a, t) ?? gadgetUse(w, a, t); if (did != null) return did; }
+  { const did = carryUse(w, a, t) ?? allyUse(w, a, t) ?? underUse(w, a, t) ?? oddUse(w, a, t) ?? gadgetUse(w, a, t); if (did != null) return did; }
   const how = t.def.toggle;
   if (t.p === 'BoxMouthSwab') { if (!t.rounds) { w.tell(a.id, 'It is empty.'); return false; } t.rounds--; handOver(w, a, w.create('DiseaseSwab', a.x, a.y)); a.body!.invVer++; w.sound('rustle', a.x, a.y, 0.4, 5); return true; }
   if (t.post) return openMail(w, a, t);
@@ -593,6 +596,7 @@ export function verbsFor(w: World, a: Ent, t: Ent): Verb[] {
   if (t.slot === 'jumpsuit' && t.holder === a.id && !sensorLocked(t)) out.push({ v: 'sensor', name: `Sensors: ${SENSOR[sensorOf(w, t)]}` });
   if (t.def.hood && t.slot === 'outer' && t.holder === a.id) out.push({ v: 'hood', name: b.slots.head ? 'Lower helmet' : 'Raise helmet' });
   if (t.body && held) { if (held.def.heal) out.push({ v: 'treat', name: `Use ${held.def.name}` }); if (held.def.scanner === 'health') out.push({ v: 'treat', name: 'Scan' }); if (held.def.defib) out.push({ v: 'treat', name: 'Defibrillate' }); }
+  if (foldable(w, t)) out.push({ v: 'foldup', name: 'Fold it up' });
   if (t.def.seat) out.push({ v: 'sit', name: b.seat === t.id ? 'Get up' : t.def.seat.lying ? 'Lie down' : 'Sit' });
   if (isTable(t.def) && held) out.push({ v: 'place', name: 'Put down here' });
   if (t.body && !t.body.chassis && t !== a && held?.def.food && volume(held.soln)) out.push({ v: 'feed', name: held.def.food.drink ? 'Give a drink' : 'Feed' });
@@ -604,7 +608,7 @@ export function verbsFor(w: World, a: Ent, t: Ent): Verb[] {
   out.push(...hijackVerbs(w, t)); if (canPull(t) && t !== a) out.push({ v: 'pull', name: b.pulling === t.id ? 'Let go' : 'Pull' });
   return out;
 }
-export const canPull = (t: Ent) => !t.holder && !t.port && !t.nuke?.fixed && !t.body?.eye && (!!t.body || !!t.def.item || !!t.locker || (!!t.def.seat && /Chair|Stool/.test(t.p)) || draggable(t) || isSuit(t) || (isFrame(t) && !t.def.item) || /Canister|Tank|Crate|NuclearBomb|Scrubber|SpaceHeater|Generator.*Pacman|XenoborgExtractor|PottedPlant/.test(t.p));
+export const canPull = (t: Ent) => !t.holder && !t.port && !t.nuke?.fixed && !t.body?.eye && (!!t.body || !!t.def.item || !!t.locker || (!!t.def.seat && (/Chair|Stool/.test(t.p) || isBed(t))) || draggable(t) || isSuit(t) || (isFrame(t) && !t.def.item) || /Canister|Tank|Crate|NuclearBomb|Scrubber|SpaceHeater|Generator.*Pacman|XenoborgExtractor|PottedPlant/.test(t.p));
 
 function doVerb(w: World, a: Ent, t: Ent, v: string): boolean {
   if (v === 'ai:follow') return moveEye(w, a, { who: t.body!.name }); if (v.startsWith('ai:')) return aiDo(w, a, t, v);
@@ -626,6 +630,7 @@ function doVerb(w: World, a: Ent, t: Ent, v: string): boolean {
     case 'climb': return /^CryoPod/.test(t.p) && intoPod(w, a, t);
     case 'treat': return !!held && !!treat(w, a, t, held);
     case 'hood': { const h = w.get(b.slots.head); if (!h) hood(w, a, t, 'outer'); else if (h.mode === 7) w.remove(h); else { w.tell(a.id, 'Take off what is on your head first.'); return false; } w.sound('equip', a.x, a.y, 0.4, 6); return true; }
+    case 'foldup': return fold(w, a, t);
     case 'search': b.ui = t.id; touchMark(w, a, t); return true;
     case 'cell': b.ui = t.id; return true; case 'drain': return drain(w, a, t); case 'invoke': return invoke(w, a, t); case 'scrub': return scrub(w, a, t);
     case 'cuff': return !!held?.def.cuff && cuff(w, a, t, held);

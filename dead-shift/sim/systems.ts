@@ -5,6 +5,7 @@ import { underTick } from './underhand.ts';
 import { heldBy, squeeze, wriggle } from './grips.ts';
 import { giftTick } from './gifts.ts';
 import { tucked } from './morph.ts';
+import { isBed, wheel } from './carry.ts';
 import { curseTick, wandTick } from './spells.ts';
 import { fleshTick } from './flesh.ts';
 import { beastTick, kindOf, speeds, swallowed } from './beasts.ts';
@@ -185,7 +186,7 @@ export function letGo(w: World, e: Ent) {
   e.body!.pulling = 0; e.body!.grip = 0;
   if (!t) return;
   t.pulledBy = undefined;
-  if (t.body || t.def.item) return w.refreshSolid(t);
+  if (t.body || t.def.item || isBed(t)) return w.refreshSolid(t);
   // Crates and lockers settle onto the nearest free tile so nobody is walled in by half a crate.
   let best: [number, number] | null = null, bd = 9;
   for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
@@ -211,7 +212,7 @@ function dragged(w: World) {
       const s = Math.min(d - 0.95, C.runSpeed * DT * 1.2) / d;
       const m = { x: t.x, y: t.y };
       slide(m, dx * s, dy * s, w.blocked);
-      w.moveTo(t, m.x, m.y);
+      w.moveTo(t, m.x, m.y); wheel(w, t);
     }
   }
 }
@@ -228,7 +229,7 @@ export function speedFactor(w: World, e: Ent): number {
   if (b.inside > 0 && !isDown(w, e)) { const s = shellOf(w.get(b.inside)); if (s && !(s === 'box' && w.get(b.inside)!.locker!.open)) return s === 'box' ? 0.8 : 1; }
   if (heldBy(w, e)) return 0;
   if (isDown(w, e) || b.seat || b.inside || (!hovers(e) && !b.jet && w.adrift(e.x, e.y))) return 0;
-  return (w.floaty && !hovers(e) ? GADGETS.gravity.speed : 1) * tangle(w, e) * ((b.slowUntil ?? 0) > w.tick ? 0.5 : 1) * (b.pulling ? PULL_FACTOR : 1) * (b.chassis ? (flat(e) ? 0.25 : CHASSIS[b.chassis]?.speed ?? 1) : limp(w, e));
+  return (w.floaty && !hovers(e) ? GADGETS.gravity.speed : 1) * tangle(w, e) * ((b.slowUntil ?? 0) > w.tick ? 0.5 : 1) * (b.pulling && !isBed(w.get(b.pulling)) ? PULL_FACTOR : 1) * (b.chassis ? (flat(e) ? 0.25 : CHASSIS[b.chassis]?.speed ?? 1) : limp(w, e));
 }
 
 /** One movement step. Runs only on the authority; the client predicts with the same `slide`. */
@@ -346,7 +347,7 @@ function warp(w: World, l: Ent) {
 export function closeLocker(w: World, l: Ent) {
   l.locker!.open = false;
   let room = (l.def.locker!.capacity ?? 30) - l.items!.length;
-  const tray = l.def.locker!.tray ?? 0, tx = Math.floor(l.x), ty = Math.floor(l.y + tray), found = [...w.on(tx, ty)]; if (tray) found.sort((a, b) => +!!w.get(b)!.body - +!!w.get(a)!.body);
+  const tray = l.def.locker!.tray ?? 0, tx = Math.floor(l.x), ty = Math.floor(l.y + tray), found = [...w.on(tx, ty)]; if (l.p === 'BodyBag') { const flat = (i: number) => { const q = w.get(i)!; return q.body ? (isDown(w, q) ? 2 : 1) : 0; }; found.sort((a, b) => flat(b) - flat(a)); } if (tray) found.sort((a, b) => +!!w.get(b)!.body - +!!w.get(a)!.body);
   for (const id of found) {
     const e = w.get(id)!;
     if (e === l || room <= 0) continue;

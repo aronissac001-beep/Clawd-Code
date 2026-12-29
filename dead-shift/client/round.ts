@@ -1,4 +1,5 @@
 // The shape of the shift on screen: the shuttle clock, announcements, a hidden job and its shop, handcuffs, records, and how it ended.
+import { chart } from './chart.ts';
 import { boardEnd } from './board.ts';
 import type { BoardView } from '../sim/board.ts';
 import visitors from '../content/ours/visitors.json' with { type: 'json' };
@@ -86,7 +87,7 @@ export class Shift {
     if (u.kind === 'strip') {
       const names: Record<string, string> = { hand0: 'Left hand', hand1: 'Right hand', jumpsuit: 'Uniform', outer: 'Suit', pocket1: 'Pocket', pocket2: 'Pocket', id: 'ID', suit: 'Suit slot' };
       const l = u.l.filter((i: any) => i.n); frame(u.n, h('p', { class: 'hint' }, u.cuffed ? 'In handcuffs. Taking things takes a few seconds, and they will notice.' : 'Taking things takes a few seconds, and they will notice.'),
-        l.length ? h('div', { class: 'wares' }, l.map((i: any) => h('div', {}, i.p ? icon(i.p) : h('span', { class: 'what' }, '?'), h('div', {}, h('b', {}, i.n), h('p', {}, names[i.slot] ?? i.slot[0].toUpperCase() + i.slot.slice(1))), h('button', { class: 'pill', onclick: () => { buzz(10); send({ t: 'strip', id: u.id, slot: i.slot }); } }, 'Take')))) : h('p', {}, 'They have nothing on them.')); return true;
+        l.length ? h('div', { class: 'wares' }, l.map((i: any) => h('div', {}, i.p ? icon(i.p) : h('span', { class: 'what' }, '?'), h('div', {}, h('b', {}, i.n), h('p', {}, names[i.slot] ?? i.slot[0].toUpperCase() + i.slot.slice(1))), h('button', { class: 'pill', onclick: () => { buzz(10); send({ t: 'strip', id: u.id, slot: i.slot }); } }, 'Take')))) : h('p', {}, 'They have nothing on them.'), u.sen == null ? null : h('div', { class: 'row sensors' }, h('span', {}, 'Suit sensors'), ...(u.sen < 0 ? [h('b', {}, 'Locked on')] : ['Off', 'Alive or dead', 'How hurt', 'Everything'].map((n, i) => h('button', { class: `pill${u.sen === i ? ' hot' : ''}`, disabled: u.sen === i, onclick: set(`sensor${i}`) }, n))))); return true;
     }
     if (u.kind === 'comms') {
       const left = Math.max(0, Math.round(this.ship.due - now)), st = { idle: 'The shuttle is at Head Office.', called: `The shuttle arrives in ${mmss(left)}.`, docked: `The shuttle is here. It leaves in ${mmss(left)}.`, flight: 'The shuttle has left.', done: 'The shift is over.' }[u.state as string] ?? '';
@@ -120,7 +121,7 @@ export class Shift {
     }
     if (u.kind === 'crew') {
       const S: Record<string, string> = { alive: 'Alive', ok: 'Fine', hurt: 'Hurt', bad: 'Badly hurt', out: 'Dying', dead: 'Dead' };
-      frame(u.n, h('p', { class: 'hint' }, 'Uniforms only tell what they are set to. Open your bag and tap your uniform to change yours.'), h('ul', { class: 'crew mon' }, u.l.map((i: any) => h('li', {}, h('b', {}, i.n), h('span', {}, i.j), h('em', { class: i.s }, S[i.s]), h('small', {}, i.w || 'Place not sent'))))); return true;
+      frame(u.n, h('p', { class: 'hint' }, 'Uniforms only tell what they are set to. Open your bag and tap your uniform to change yours, or search somebody to change theirs.'), chart(u.l.filter((i: any) => i.x != null).map((i: any) => [i.x, i.y, i.s, i.n])), h('ul', { class: 'crew mon' }, u.l.map((i: any) => h('li', {}, h('b', {}, i.n), h('span', {}, i.j), h('em', { class: i.s }, S[i.s]), h('small', {}, i.w || 'Place not sent'))))); return true;
     }
     if (u.kind === 'cell') {
       const who = h('input', { maxLength: 40, placeholder: 'Who is in there?', 'aria-label': 'Prisoner', value: this.said, oninput: () => { this.said = who.value; } });
