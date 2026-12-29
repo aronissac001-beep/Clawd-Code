@@ -19,7 +19,7 @@ import { isDown, letGo } from './systems.ts';
 import { HANDS } from './world.ts';
 import type { Ent, World } from './world.ts';
 
-export interface Desk { kind: 'desk'; title?: string; note?: string; rows?: [string, string, number?][]; btns?: [string, number, string, string, number?][]; steps?: [string, string, string, number, number][]; ask?: { do: string; label: string; go: string; max: number }; map?: 1 }
+export interface Desk { kind: 'desk'; title?: string; note?: string; rows?: [string, string, number?][]; btns?: [string, number, string, string, number?][]; steps?: [string, string, string, number, number][]; ask?: { do: string; label: string; go: string; max: number }; map?: 1; /** Letters that must stand in columns. */ mono?: 1 }
 const HT = data.heater, SC = data.scrub, at = (w: World, e: Ent) => w.at(Math.floor(e.x), Math.floor(e.y)), kw = (n: number) => (n >= 1000 ? `${(n / 1000).toFixed(1)} kW` : `${Math.round(n)} W`);
 const WORKS = /^(ComputerPowerMonitoring|ComputerAtmosMonitoring|ComputerAlert|ComputerChambers|ComputerMedicalRecords|ComputerRadar|Jukebox|SpaceHeater|PortableScrubber|Mirror|MedicalScanner|GravityGeneratorMini|RadiationCollector|StationMap|Intercom)/;
 const areaName = (w: World, k: number) => { const a = w.map.area[k]; return a ? w.map.areas[a - 1].name : 'Outside'; };
@@ -101,7 +101,7 @@ export const musicOf = (e: Ent): [string, number] => { const q = data.tunes[e.mo
 export function glimpse(w: World, e: Ent): string {
   const on = !!e.on, is = (s: string) => JSON.stringify({ is: s }), p = e.p, smoke = e.def.sprite[0]?.rsi ?? ''; if (e.tune) return fittingSeen(e);
   if (/^SpaceHeater$/.test(p)) return on ? is(`Structures/Piping/Atmospherics/Portable/portable_sheater.rsi#sheater${e.powered === false ? 'Off' : ['Standby', 'Heat', 'Cool'][e.work ?? 0]}`) : '';
-  if (p === 'PortableScrubber') return on && e.powered !== false ? is('Structures/Piping/Atmospherics/Portable/portable_scrubber.rsi#icon-running') : ''; if (p === 'Jukebox') return on ? is('Structures/Machines/jukebox.rsi#on') : ''; if (p === 'MedicalScanner') return lying(w, e) ? is('Structures/Machines/scanner.rsi#occupied') : '';
+  if (p === 'PortableScrubber') return on && e.powered !== false ? is('Structures/Piping/Atmospherics/Portable/portable_scrubber.rsi#icon-running') : ''; if (p === 'Jukebox') return on ? is('Structures/Machines/jukebox.rsi#on') : ''; if (p === 'CloningPod') return e.vat?.who ? is('Structures/Machines/cloning.rsi#pod_1') : ''; if (p === 'Vaccinator') return on ? is('Structures/Machines/vaccinator.rsi#running') : ''; if (p === 'MMI') return e.mind ? is('Objects/Specific/Robotics/mmi.rsi#mmi_brain') : ''; if (p === 'MedicalScanner') return lying(w, e) ? is('Structures/Machines/scanner.rsi#occupied') : '';
   if (p === 'Flare') return on ? '{"ov":"Objects/Misc/flare.rsi#flare_burn"}' : e.level === 0 ? is('Objects/Misc/flare.rsi#flare_spent') : ''; if (/^Glowstick/.test(p)) return on ? '{"ov":"Objects/Misc/glowstick.rsi#glowstick_lit"}' : ''; if (/^Candle/.test(p)) return on ? `{"ov":"Objects/Misc/candles.rsi#fire-${/Small$/.test(p) ? 'small' : 'big'}"}` : '';
   if (p === 'Matchstick') return on ? is('Objects/Tools/matches.rsi#match_lit') : ''; if (on && /Smokeables/.test(smoke)) return is(`${smoke}#lit-icon`); return '';
 }

@@ -21,7 +21,7 @@ export function clonePanel(w: World, e: Ent, a?: Ent): Desk | null {
   if (e.p !== 'ComputerCloningConsole') return null; if (e.powered === false) return { kind: 'desk', note: 'It has no power.' }; if (a && !w.opens(a, e, [['Medical']])) return { kind: 'desk', note: 'Medical staff only.' };
   const s = scannerBy(w, e), p = near(w, e, 'CloningPod'), q = s && lying(w, s), v = p && vat(p), on = v?.who ? w.get(v.who) : undefined, kept = (e.copies ?? []).map((i) => w.get(i)).filter((t) => t?.body) as Ent[];
   return { kind: 'desk', note: !s ? 'No scanner close enough.' : !p ? 'No cloning pod close enough.' : on ? '' : 'Lay somebody in the scanner and copy them. A copy can be grown once they are dead.',
-    rows: [['In the scanner', q ? w.nameOf(q) : 'Nobody', 0], ['Pod', !p ? 'None' : p.powered === false ? 'No power' : on ? `Growing ${on.body!.name}, ${Math.ceil(v!.left)} s` : 'Ready', p?.powered === false ? 1 : 0], ['Meat', v ? `${Math.round(v.kg)} of ${C.mass} kg needed` : 'None', !v || v.kg < C.mass ? 1 : 0]],
+    rows: [['In the scanner', q ? w.nameOf(q) : 'Nobody', 0], ['Pod', !p ? 'None' : p.powered === false ? 'No power' : on ? `Growing ${on.body!.name}, ${Math.ceil(v!.left)} s` : 'Ready', p?.powered === false ? 1 : 0], ['Meat', v ? `${Math.round(v.kg)} kg. Needs ${C.mass}` : 'None', !v || v.kg < C.mass ? 1 : 0]],
     btns: [...(q ? [['copy', 0, '', 'Copy whoever is in the scanner', 1] as [string, number, string, string, number]] : []), ...(p && !on ? kept.map((t) => ['grow', t.id, '', `Grow ${t.body!.name}`, 0] as [string, number, string, string, number]) : [])] };
 }
 export function cloneRun(w: World, a: Ent, e: Ent, what: string, v: number): boolean | null {

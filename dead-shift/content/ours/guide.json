@@ -219,8 +219,46 @@
    "Cutting a pipe lets what was in it out into the room. Know what that is first."
   ]
  },
-  {"id": "rpd", "title": "Rapid pipe dispenser", "about": ["RPD", "GasTurbine", "GasRecycler", "GasCondenser", "HeatExchanger", "TankValve"], "text": ["Use a rapid pipe dispenser in your hand to choose, then tap the station. It lays pipe through floors and under walls and needs no steel. While you hold it you can see every pipe under the floor.", "Pipe comes in five colours, and colours never mix, so grey, amber and green can cross. Set a machine to join one colour and the others run on beneath it. Switch on Lay as I walk to leave pipe behind you.", "To move gas, put a gas pump between two pipes, pointing the way it should go. Tap the pump, switch it on and set the pressure to push to. A volume pump moves litres and keeps going at any pressure.", "The gas turbine beside the burn chamber turns a fire into power. Light the burn, then open the intake. Shut it before the rotor passes 12,000 rpm, or it will tear itself apart.", "A radiator trades heat with the room, or loses it to space. A recycler turns hot, high-pressure carbon dioxide into oxygen. A condenser turns gas to liquid for a beaker.", "Ordinary glass gives way at about ten times normal pressure, and reinforced glass at a hundred and fifty. A gas tank vents at fifteen and bursts past twenty. Two tanks on a transfer valve become one when it opens, so mind what is in them."]},
-  {"id": "chambers", "title": "The gas chambers", "about": ["ComputerChambers", "GasMiner", "GasOutletInjector", "GasPassiveVent", "ChamberIgniter", "BlastDoor"], "text": ["Nine glass-fronted chambers stand behind Atmospherics. Two hold the nitrogen and oxygen the station breathes, mixed 79 to 21. Stop the mixer, or cut its pipe, and every vent aboard runs dry.", "Scrubbers send bad air down the red waste pipe. Filters pull out plasma, carbon dioxide, nitrous oxide and tritium, each into its own chamber. Whatever is left goes to Mixed Waste, which has a door to space.", "The gas chamber console works all of it. Tap a chamber to see its valves. Let out puts a gas into the gas line, and Take in draws from that line. A canister on a port in the room fills from the same line.", "For a burn: let out plenty of oxygen and a little plasma, and take both in at the burn chamber. Shut everything, then switch on the igniter. Twenty or more parts oxygen to one of plasma is what makes tritium. Pump the rest out afterwards.", "The cold chamber turns tritium into frezon at 73 degrees above absolute zero. It wants oxygen, some nitrogen and patience.", "One valve joins the gas line to the station's air. Look at what is in the line before you open it."]},
+ {
+  "id": "rpd",
+  "title": "Rapid pipe dispenser",
+  "about": [
+   "RPD",
+   "GasTurbine",
+   "GasRecycler",
+   "GasCondenser",
+   "HeatExchanger",
+   "TankValve"
+  ],
+  "text": [
+   "Use a rapid pipe dispenser in your hand to choose, then tap the station. It lays pipe through floors and under walls and needs no steel. While you hold it you can see every pipe under the floor.",
+   "Pipe comes in five colours, and colours never mix, so grey, amber and green can cross. Set a machine to join one colour and the others run on beneath it. Switch on Lay as I walk to leave pipe behind you.",
+   "To move gas, put a gas pump between two pipes, pointing the way it should go. Tap the pump, switch it on and set the pressure to push to. A volume pump moves litres and keeps going at any pressure.",
+   "The gas turbine beside the burn chamber turns a fire into power. Light the burn, then open the intake. Shut it before the rotor passes 12,000 rpm, or it will tear itself apart.",
+   "A radiator trades heat with the room, or loses it to space. A recycler turns hot, high-pressure carbon dioxide into oxygen. A condenser turns gas to liquid for a beaker.",
+   "Ordinary glass gives way at about ten times normal pressure, and reinforced glass at a hundred and fifty. A gas tank vents at fifteen and bursts past twenty. Two tanks on a transfer valve become one when it opens, so mind what is in them."
+  ]
+ },
+ {
+  "id": "chambers",
+  "title": "The gas chambers",
+  "about": [
+   "ComputerChambers",
+   "GasMiner",
+   "GasOutletInjector",
+   "GasPassiveVent",
+   "ChamberIgniter",
+   "BlastDoor"
+  ],
+  "text": [
+   "Nine glass-fronted chambers stand behind Atmospherics. Two hold the nitrogen and oxygen the station breathes, mixed 79 to 21. Stop the mixer, or cut its pipe, and every vent aboard runs dry.",
+   "Scrubbers send bad air down the red waste pipe. Filters pull out plasma, carbon dioxide, nitrous oxide and tritium, each into its own chamber. Whatever is left goes to Mixed Waste, which has a door to space.",
+   "The gas chamber console works all of it. Tap a chamber to see its valves. Let out puts a gas into the gas line, and Take in draws from that line. A canister on a port in the room fills from the same line.",
+   "For a burn: let out plenty of oxygen and a little plasma, and take both in at the burn chamber. Shut everything, then switch on the igniter. Twenty or more parts oxygen to one of plasma is what makes tritium. Pump the rest out afterwards.",
+   "The cold chamber turns tritium into frezon at 73 degrees above absolute zero. It wants oxygen, some nitrogen and patience.",
+   "One valve joins the gas line to the station's air. Look at what is in the line before you open it."
+  ]
+ },
  {
   "id": "fight",
   "title": "Fighting",
@@ -587,6 +625,69 @@
    "The cryo pod chills whoever is inside and drips a beaker into them. Cryoxadone works only in the cold, so set the pod, then wait.",
    "Unfold a roller bed, drag the patient onto it, then pull the bed. Tap it to help them off, and hold it to fold it up again. Body bags work the same way for those past helping.",
    "The crew monitor maps everybody whose uniform reports where they are. Change your own from your bag, or somebody else's by searching them. Medical glasses show health over heads, security glasses show jobs and warrants."
+  ]
+ },
+ {
+  "id": "surgery",
+  "title": "Broken bones and surgery",
+  "about": [
+   "Scalpel",
+   "Retractor",
+   "Hemostat",
+   "Saw",
+   "Cautery",
+   "OperatingTable"
+  ],
+  "text": [
+   "Hard blows break bones. A broken leg limps, a broken arm fumbles, broken ribs hurt to breathe with. Gauze on it makes a splint, which halves the trouble until somebody operates.",
+   "Deep cuts can go on bleeding inside, where gauze does nothing. An analyzer names both.",
+   "Lay the patient on the operating table, hold a scalpel and tap them. Pick the operation. After that, look at the patient to see which tool comes next, take it in hand and tap again.",
+   "A knife, a crowbar, wirecutters or a welder will do in place of the proper tools, slowly and with more slips. So will the floor in place of the table. Somebody awake will not hold still, so put them under first.",
+   "The same knife looks for implants, repairs deep wounds, and takes the brain out of the dead. A brain in a man-machine interface can go into a cyborg."
+  ]
+ },
+ {
+  "id": "cloning",
+  "title": "Cloning",
+  "about": [
+   "CloningPod",
+   "ComputerCloning",
+   "MedicalScanner"
+  ],
+  "text": [
+   "When the paddles say there is nobody left to wake, take the body to Genetics. Drag it to the scanner and tap the scanner to lay it in.",
+   "Copy whoever is in the scanner at the cloning console. The copy keeps, so the careful get copied at the start of the shift.",
+   "The pod grows them back out of raw meat. The kitchen has some. Tap the pod with it, then tell the console whom to grow. It takes two and a half minutes and all the power staying on.",
+   "They wake up cold, sore and short of blood, with nothing on. The old body is ash by then, and whatever it carried lies next to it."
+  ]
+ },
+ {
+  "id": "illness",
+  "title": "Coughs and what to do about them",
+  "about": [
+   "DiseaseSwab",
+   "Vaccin",
+   "ClothingMaskSterile"
+  ],
+  "text": [
+   "Now and then somebody comes aboard with something. It starts with a cough, and passes to whoever stands close. A sterile, gas or breath mask stops most of it.",
+   "Swab somebody ill, then put the swab in the pathogen analyser in Virology. It gives the illness a name, the signs to look for, and which medicines clear it.",
+   "It also makes a vaccine, three doses at a time. One cures the ill and keeps the well from catching it.",
+   "Left alone it passes in time, and those who had it will not have it again. Some are worse than others: do not wait with those who run a fever."
+  ]
+ },
+ {
+  "id": "genes",
+  "title": "Genetics",
+  "about": [
+   "ComputerDna",
+   "DnaInjector"
+  ],
+  "text": [
+   "Everybody has a few genes asleep in them, some useful and some not. Lay a living volunteer in the scanner and open the genetics console.",
+   "A gene is a strand of pairs with letters missing. A goes with T, and C with G. Where a whole pair is missing you have to guess, and a wrong strand burns the volunteer a little.",
+   "Finish the strand and the gene wakes. Everybody then knows what it does, and the console can put it to sleep or print it in an injector.",
+   "Too many at once make a body ill. The strain row says how close they are."
   ]
  },
  {

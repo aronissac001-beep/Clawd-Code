@@ -559,6 +559,15 @@
    "icon",
    "icon-running"
   ],
+  "Structures/Machines/cloning.rsi": [
+   "pod_1"
+  ],
+  "Structures/Machines/vaccinator.rsi": [
+   "running"
+  ],
+  "Objects/Specific/Robotics/mmi.rsi": [
+   "mmi_brain"
+  ],
   "Structures/Machines/jukebox.rsi": [
    "on",
    "off"
