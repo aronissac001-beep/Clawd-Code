@@ -231,6 +231,9 @@ export const GUIDE = Object.freeze({
     { id: 'rule.hospital', title: 'The hospital and quarantine', kind: 'rule', aliases: ['hospital', 'quarantine', 'sick room', 'contagion', 'diagnosis', 'medicine chest'],
       text: 'An infirmary with two infirmary beds, a surgery table and a medicine chest is a hospital. Doctors tend better there and patients heal much faster.\n\nA sickness is only known once a doctor has tended it; until then the sheet says Sick (unknown). When a known illness can spread, a letter warns the hold. Illness spreads by sharing a sleeping room, by touch in a chat, by wading in marsh water, and by bad food. Most wait a day or two before they show.\n\nHold > Overview > Hospital sets a room as the quarantine: the contagious sick are given beds there, and inside it only the doctors can catch what they have.',
       see: ['rule.medicine', 'rule.illness', 'room.infirmary', 'structure.medchest'] },
+    { id: 'rule.festivals', title: 'Festivals and feast days', kind: 'rule', aliases: ['festival', 'feast', 'feast day', 'holiday', 'First Thaw', 'Harvest Home', 'Longest Night', 'founding day', 'Tavern Night'],
+      text: 'Festivals keep themselves: First Thaw on Thaw 3, Harvest Home on Ashfall 6, Longest Night on Deepcold 5, and the day the hold was founded. Each creed has a day of its own. At noon the hold gathers, and the better the food, the drink, the music and the hall, the longer people remember it. Your stores are looked at, not eaten.\n\nA feast day you call yourself, once a season: tap a dining hall and open Room. It needs a stove, a Master cook (Cooking 15) and a cooked meal for everybody. The next evening at 18:00 they all sit down and eat, the best meals first. People who sat side by side like each other a little more.\n\nAn open tavern can hold a Tavern Night, also once a season.',
+      see: ['room.dining', 'structure.stove', 'rule.music', 'rule.mood'] },
     { id: 'rule.gems', title: 'Gems and settings', kind: 'rule', aliases: ['gem', 'gems', 'jewel', 'setting', 'set a gem', 'cut gem', 'rich vein', 'pocket'],
       text: 'Amber, garnet, sapphire, emerald, ruby and heartstone lie in veins deep in the rock. A jeweller cuts rough stones into cut gems.\n\nAt the jeweller, the Set a gem bill puts a cut gem into a fine piece: a weapon, armour, furniture or jewellery. A setting adds three times the gem\'s worth to the piece. Most goods take one setting; a crown or a throne takes three. A set piece never stacks with plain ones.\n\nNow and then a miner strikes a rich vein: a small pocket of ore or gems that yields three times as much. A letter names it and the map marks it.',
       see: ['item.cutgem', 'structure.jeweller', 'rule.digging', 'rule.magma'] },
@@ -378,7 +381,7 @@ export const GUIDE = Object.freeze({
     wall_lights: 'ov.light', bridges: 'ov.reach', talk: 'pop', engrave: 'carve', prospect: 'search', fishing: 'ov.water', earlyfood: 'hunger',
     areas: 'zones', stockfilter: 'crate', childhood: 'pop', turningyear: 'deepcold', guests2: 'door', combat2: 'sword', battlereports: 'sword',
     workshops2: 'hammer', goals2: 'trophy', economy: 'gold', water2: 'ov.water', heat2: 'ov.heat', overlays2: 'eye', items097: 'crate', ores: 'pick',
-    rebuild: 'rotate',
+    rebuild: 'rotate', festivals: 'trophy',
   }),
   panels: Object.freeze({
     Build: 'rule.build', Orders: 'rule.orders', Zones: 'rule.zones', 'Mark: Orders, Zones': 'rule.zones', Mark: 'rule.zones',
