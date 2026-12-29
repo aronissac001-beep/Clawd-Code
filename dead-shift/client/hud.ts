@@ -175,7 +175,8 @@ export class Hud {
   }
   private drawBuild() {
     const list = (this.mine.make ?? []) as { id: string; name: string; icon: string; cost: [string, number][]; time: number; tile: boolean }[];
-    this.frame('Build', list.length ? h('div', { class: 'vend' }, list.map((r) => h('button', { onclick: () => { buzz(10); if (r.tile) { this.close(); this.place2(r.id); } else this.send({ t: 'build', id: r.id, x: this.st.x, y: this.st.y }); } }, icon(r.icon), h('span', {}, r.name), h('em', {}, r.cost.map(([n, c]) => `${c} ${n.toLowerCase()}`).join(', '))))) : null,
+    const pipe = (r: { id: string }) => /^(pipe|fit)-/.test(r.id), all = (l: typeof list) => h('div', { class: 'vend' }, l.map((r) => h('button', { onclick: () => { buzz(10); if (r.tile) { this.close(); this.place2(r.id); } else this.send({ t: 'build', id: r.id, x: this.st.x, y: this.st.y }); } }, icon(r.icon), h('span', {}, r.name), h('em', {}, r.cost.map(([n, c]) => `${c} ${n.toLowerCase()}`).join(', ')))));
+    this.frame('Build', list.length ? h('div', {}, all(list.filter((r) => !pipe(r))), list.some(pipe) ? h('h3', {}, 'Pipes and what goes on them') : null, all(list.filter(pipe))) : null,
       h('p', { class: 'hint' }, list.length ? 'To take something apart or mend it, hold the right tool and tap it.' : 'Hold steel, rods or glass to see what you can make.'));
   }
 

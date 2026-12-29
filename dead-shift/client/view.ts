@@ -91,6 +91,8 @@ class Actor {
   clear() { for (const p of this.pics) p.sp.destroy(); this.pics = []; }
 }
 
+/** Pipes under the floor: which kind, its colour, and how far off the middle of the tile it runs. */
+const PIPES: [number, number, number][] = [[8, 0x3f6f9c, -0.17], [16, 0x9a4b45, 0.17], [32, 0x8d949c, 0]];
 export class View {
   app = new Application();
   world = new Container(); private floors = new Container(); private things = new Container({ sortableChildren: true }); private lights = new Container(); private bright = new Container({ sortableChildren: true });
@@ -159,7 +161,7 @@ export class View {
       // Pipes and cables show wherever the floor tile is missing.
       if (/^Plating|^Lattice/.test(floor ?? '') && fabric.under[k] && wallAt(tx, ty) !== 1) {
         const joins = (bit: number) => (fabric.under[k - W] & bit ? 1 : 0) | (fabric.under[k + W] & bit ? 2 : 0) | (fabric.under[k + 1] & bit ? 4 : 0) | (fabric.under[k - 1] & bit ? 8 : 0);
-        for (const [bit, color, off] of [[8, 0x3f6f9c, -0.17], [16, 0x9a4b45, 0.17], [32, 0x8d949c, 0]]) if (fabric.under[k] & bit) {
+        for (const [bit, color, off] of PIPES) if (fabric.under[k] & bit) {
           const g = new Graphics(), j = joins(bit), x = tx + 0.5 + off, y = ty + 0.5 + off; for (const [m, dx, dy] of [[1, 0, -1], [2, 0, 1], [4, 1, 0], [8, -1, 0]]) if (j & m) g.moveTo(x, y).lineTo(dx ? tx + (dx + 1) / 2 : x, dy ? ty + (dy + 1) / 2 : y);
           g.stroke({ color: 0x14191a, width: 0.17 }).circle(x, y, 0.09).fill(color); for (const [m, dx, dy] of [[1, 0, -1], [2, 0, 1], [4, 1, 0], [8, -1, 0]]) if (j & m) g.moveTo(x, y).lineTo(dx ? tx + (dx + 1) / 2 : x, dy ? ty + (dy + 1) / 2 : y); g.stroke({ color, width: 0.1 }); c.addChild(g);
         }
@@ -180,7 +182,7 @@ export class View {
   private rebuild(st: State) {
     if (!st.redraw.length) return; const across = Math.ceil(MAP.w / CHUNK), all = st.redraw.includes(-1), set = new Set<number>();
     if (all) this.chunks.forEach((_, i) => set.add(i)); else for (const k of st.redraw) for (const [dx, dy] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]]) { const x = (k % MAP.w) + dx, y = Math.floor(k / MAP.w) + dy; if (inside(x, y)) set.add(Math.floor(y / CHUNK) * across + Math.floor(x / CHUNK)); }
-    for (const i of set) this.buildChunk(i); st.redraw.length = 0;
+    for (const i of set) this.buildChunk(i); if (set.size) for (const [id, a] of this.actors) if (st.things.get(id)?.extra?.mouths) a.ver = -1; st.redraw.length = 0;
   }
 
   // ---- fire, gas and blows ---------------------------------------------------------------
@@ -292,6 +294,10 @@ export class View {
       const col = l.color ?? (l.glow ? undefined : t.extra?.col ?? d.tint);
       any = add(`${l.rsi}#${state}`, { color: col, ox: l.offset?.[0], oy: l.offset ? -l.offset[1] : 0, glow: l.glow, id }) || any;
     };
+    if (t.extra?.mouths) { // the pipes on either side of it, run up to where it stands
+      const g = new Graphics(), k = Math.floor(t.y) * MAP.w + Math.floor(t.x); for (const [m, dx, dy] of [[1, 0, -1], [2, 0, 1], [4, 1, 0], [8, -1, 0]]) if (t.extra.mouths & m) { const u = fabric.under[k + dx + dy * MAP.w], [, color, off] = PIPES.find(([b]) => u & b && b === 32) ?? PIPES.find(([b]) => u & b) ?? [0, 0, 0]; if (color) for (const [c, wide] of [[0x14191a, 0.17], [color, 0.1]]) g.moveTo(dx + off, dy + off).lineTo(dx * 0.5 + off, dy * 0.5 + off).lineTo(dx * 0.42, dy * 0.42).lineTo(0, 0).stroke({ color: c, width: wide, join: 'round' }); }
+      a.box.addChild(g);
+    }
     d.sprite.forEach(layer);
     if (d.door) add(`${d.sprite[0].rsi}#welded`, { id: 'weld' });
     if (t.extra?.ov) add(t.extra.ov, { glow: true });
