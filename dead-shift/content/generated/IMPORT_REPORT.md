@@ -2,10 +2,10 @@
 
 Source commit `0dda6d2266d54c45aa5137e77d93f23666045f3d` (2218 files, 22132 prototypes read).
 
-- Imported entities: 3835
+- Imported entities: 3846
 - Imported jobs: 38
 - Imported tiles: 29
-- Entities in the source not imported yet: 7335
+- Entities in the source not imported yet: 7324
 
 ## Warnings
 - plant mutation left out: Sentient
@@ -15,37 +15,37 @@ These exist in the source data and have no behaviour in this build yet.
 
 | Component | Entities |
 |---|---|
-| Clickable | 3817 |
-| InteractionOutline | 3713 |
-| Pullable | 3706 |
-| GravityAffected | 3606 |
-| Animateable | 3420 |
-| Rotatable | 3291 |
-| DamageOnHighSpeedImpact | 3132 |
-| MovedByPressure | 3131 |
-| CollisionWake | 3091 |
-| EmitSoundOnLand | 3075 |
-| DamageExaminable | 3075 |
-| EmitSoundOnCollide | 3074 |
-| FlavorProfile | 1269 |
-| Injurable | 1117 |
-| SpaceGarbage | 628 |
-| RefillableSolution | 594 |
-| InjectableSolution | 583 |
-| Anchorable | 580 |
-| UseDelay | 408 |
-| DeviceNetwork | 356 |
-| WirelessNetwork | 333 |
-| GuideHelp | 325 |
+| Clickable | 3828 |
+| InteractionOutline | 3724 |
+| Pullable | 3717 |
+| GravityAffected | 3617 |
+| Animateable | 3431 |
+| Rotatable | 3301 |
+| DamageOnHighSpeedImpact | 3142 |
+| MovedByPressure | 3141 |
+| CollisionWake | 3101 |
+| EmitSoundOnLand | 3086 |
+| DamageExaminable | 3086 |
+| EmitSoundOnCollide | 3084 |
+| FlavorProfile | 1271 |
+| Injurable | 1118 |
+| SpaceGarbage | 632 |
+| RefillableSolution | 599 |
+| InjectableSolution | 584 |
+| Anchorable | 582 |
+| UseDelay | 412 |
+| DeviceNetwork | 357 |
+| WirelessNetwork | 334 |
+| GuideHelp | 326 |
 | PaperLabel | 301 |
-| ActivatableUI | 291 |
+| ActivatableUI | 292 |
 | Spillable | 270 |
 | Paintable | 269 |
 | Weldable | 268 |
 | ExaminableSolution | 259 |
-| DamageOnLand | 258 |
-| Speech | 256 |
-| RequireProjectileTarget | 252 |
+| DamageOnLand | 259 |
+| Speech | 257 |
+| RequireProjectileTarget | 253 |
 | PlaceableSurface | 234 |
 | DrainableSolution | 232 |
 | DrawableSolution | 232 |
@@ -53,11 +53,11 @@ These exist in the source data and have no behaviour in this build yet.
 | ContainerAir | 228 |
 | ResistLocker | 196 |
 | DnaSubstanceTrace | 196 |
+| LightningTarget | 191 |
 | MixableSolution | 191 |
 | SolutionItemStatus | 191 |
-| LightningTarget | 190 |
 | SolutionAppearance | 187 |
-| ExtensionCableReceiver | 180 |
+| ExtensionCableReceiver | 181 |
 | SolutionContainerVisuals | 178 |
 | TrashOnSolutionEmpty | 176 |
 | MeleeSound | 170 |
@@ -65,7 +65,7 @@ These exist in the source data and have no behaviour in this build yet.
 | GroupExamine | 152 |
 | FoodSequenceElement | 150 |
 | WiresVisuals | 150 |
-| DeviceLinkSink | 148 |
+| DeviceLinkSink | 149 |
 | StationLimitedNetwork | 145 |
 | StationTracker | 145 |
 | SuitSensor | 144 |
@@ -86,8 +86,8 @@ These exist in the source data and have no behaviour in this build yet.
 | PressurizedSolution | 94 |
 | Sealable | 94 |
 | PlacementReplacement | 91 |
+| Input | 91 |
 | Airtight | 90 |
-| Input | 90 |
 | MagazineVisuals | 90 |
 | StructureAlignerPylon | 88 |
 | BlockWeather | 88 |
@@ -95,19 +95,19 @@ These exist in the source data and have no behaviour in this build yet.
 | ToolRefinableSolution | 87 |
 | RadiationBlocker | 85 |
 | RCDDeconstructable | 83 |
+| HeldSpeedModifier | 83 |
 | TileFrictionModifier | 83 |
-| HeldSpeedModifier | 82 |
 | LockVisuals | 80 |
 | Produce | 80 |
 | PotencyVisuals | 80 |
 | WallMount | 78 |
 | DeviceLinkSource | 78 |
 | Reactive | 78 |
-| TypingIndicator | 76 |
+| TypingIndicator | 77 |
+| ToggleableVisuals | 74 |
 | NavMapDoor | 71 |
 | WiresPanelSecurity | 71 |
 | StructureAligner | 71 |
-| ToggleableVisuals | 70 |
 | PryUnpowered | 70 |
 | Airlock | 70 |
 | DoorBolt | 70 |
@@ -126,13 +126,13 @@ These exist in the source data and have no behaviour in this build yet.
 | SolutionManager | 65 |
 | IngestionBlocker | 63 |
 | SpeakOnTrigger | 62 |
+| Instrument | 58 |
 | ZombificationResistance | 57 |
 | DamageOnInteractProtection | 57 |
 | FoldableClothing | 57 |
-| Instrument | 57 |
 | TimedDespawn | 57 |
+| MultiHandedItem | 55 |
 | LitOnPowered | 55 |
-| MultiHandedItem | 54 |
 | AmbientSound | 54 |
 | AmmoCounter | 53 |
 | TemperatureDamage | 53 |
@@ -140,13 +140,14 @@ These exist in the source data and have no behaviour in this build yet.
 | Temperature | 53 |
 | PowerCellSlot | 52 |
 | ExtinguishableSetCollisionWake | 52 |
-| Machine | 50 |
-| DoAfter | 50 |
-| BlockMovement | 49 |
-| Actions | 49 |
+| Machine | 51 |
+| DoAfter | 51 |
+| BlockMovement | 50 |
+| Actions | 50 |
 | Reflective | 48 |
 | FlyBySound | 48 |
-| Examiner | 44 |
+| ItemToggleExaminableStatus | 46 |
+| Examiner | 45 |
 | BadFood | 44 |
 | StationRecordKeyStorage | 43 |
 | PdaBorderColor | 42 |
@@ -156,53 +157,54 @@ These exist in the source data and have no behaviour in this build yet.
 | CartridgeLoader | 42 |
 | RemoteStore | 42 |
 | ItemMapper | 42 |
-| ItemToggleExaminableStatus | 42 |
 | PaperVisuals | 41 |
 | AtmosDevice | 40 |
-| PowerState | 39 |
+| PowerState | 40 |
 | LightBehaviour | 37 |
 | InternalTemperature | 37 |
 | NodeContainer | 36 |
 | Flammable | 36 |
-| BurnStateVisuals | 35 |
+| BurnStateVisuals | 36 |
 | FireVisuals | 34 |
 | Smokable | 34 |
 | SpriteFade | 33 |
 | EncryptionKeyHolder | 33 |
+| ActiveRadio | 33 |
 | AmbientOnPowered | 33 |
-| ActiveRadio | 32 |
 | Cigar | 32 |
+| ActionGrant | 31 |
+| IgnitionSource | 31 |
 | SpentAmmoVisuals | 31 |
-| ActionGrant | 30 |
+| IntrinsicRadioReceiver | 29 |
 | ChameleonClothing | 29 |
 | StepTrigger | 28 |
 | MaxPressureVisuals | 28 |
 | Utensil | 28 |
-| IntrinsicRadioReceiver | 28 |
 | Eye | 26 |
-| IgnitionSource | 26 |
 | RandomSprite | 25 |
 | UIRequiresLock | 25 |
+| IntrinsicRadioTransmitter | 25 |
 | Execution | 24 |
 | UIPowerState | 24 |
 | EmitSoundOnUIOpen | 24 |
-| IntrinsicRadioTransmitter | 24 |
 | Dumpable | 24 |
 | GunWieldBonus | 24 |
 | TriggerOnUse | 24 |
 | LimitedCharges | 23 |
 | InputMover | 23 |
 | Computer | 23 |
+| ItemToggleSize | 23 |
+| MobState | 23 |
 | MovementSpeedModifier | 22 |
 | Vocalizer | 22 |
 | VocalizerRequiresPower | 22 |
 | SpookySpeaker | 22 |
-| MobState | 22 |
 | ExplodeOnTrigger | 22 |
 | FootstepModifier | 21 |
 | SolutionSpiker | 21 |
 | VendingMachineEject | 21 |
 | VendingMachineDispenseOnHit | 21 |
+| ItemToggleHot | 21 |
 | DeleteOnTrigger | 21 |
 | TrayScanReveal | 20 |
 | EmbeddableProjectile | 20 |
@@ -214,7 +216,6 @@ These exist in the source data and have no behaviour in this build yet.
 | Stamp | 19 |
 | ThrowingAngle | 19 |
 | VendingMachineVisuals | 19 |
-| ItemToggleSize | 19 |
 | Alerts | 19 |
 | NpcFactionMember | 19 |
 | RangedDamageSound | 18 |
@@ -232,7 +233,7 @@ These exist in the source data and have no behaviour in this build yet.
 | Geiger | 17 |
 | RadiationReceiver | 17 |
 | SpeakOnUIClosed | 17 |
-| ItemToggleHot | 17 |
+| Welder | 17 |
 | MobCollision | 17 |
 | LagCompensation | 17 |
 | GhostRole | 17 |
@@ -264,7 +265,9 @@ These exist in the source data and have no behaviour in this build yet.
 | Wall | 14 |
 | InteractionPopup | 14 |
 | EyeProtection | 14 |
+| Matchbox | 14 |
 | FaxableObject | 14 |
+| ItemCounter | 14 |
 | Satiation | 14 |
 | MobPrice | 14 |
 | ThermalRegulator | 14 |
@@ -274,11 +277,8 @@ These exist in the source data and have no behaviour in this build yet.
 | Flatpack | 14 |
 | IsRoof | 13 |
 | SunShadowCast | 13 |
-| Matchbox | 13 |
 | ChamberMagazineAmmoProvider | 13 |
 | AntiRottingContainer | 13 |
-| Welder | 13 |
-| ItemCounter | 13 |
 | BorgModuleIcon | 13 |
 | BorgModule | 13 |
 | SelectableBorgModule | 13 |
@@ -288,6 +288,7 @@ These exist in the source data and have no behaviour in this build yet.
 | Riggable | 12 |
 | AnomalyCore | 12 |
 | SiliconLawProvider | 12 |
+| Vocal | 12 |
 | Ammo | 12 |
 | GhostTakeoverAvailable | 12 |
 | RandomMetadata | 11 |
@@ -297,7 +298,6 @@ These exist in the source data and have no behaviour in this build yet.
 | ToolTileCompatible | 11 |
 | ItemToggleActiveSound | 11 |
 | SwappableInstrument | 11 |
-| Vocal | 11 |
 | FloatingVisuals | 11 |
 | Internals | 11 |
 | Respirator | 11 |
@@ -305,6 +305,7 @@ These exist in the source data and have no behaviour in this build yet.
 | PowerCell | 11 |
 | StorageFillVisualizer | 10 |
 | ResearchClient | 10 |
+| RadarConsole | 10 |
 | LightBulb | 10 |
 | CustomSpriteAmmoCounter | 10 |
 | Cash | 10 |
@@ -319,7 +320,7 @@ These exist in the source data and have no behaviour in this build yet.
 | Dice | 9 |
 | ToggleClothing | 9 |
 | TechnologyDatabase | 9 |
-| RadarConsole | 9 |
+| EmptyOnMachineDeconstruct | 9 |
 | DamageOnInteract | 9 |
 | MiningScannerViewable | 9 |
 | SubFloorHide | 9 |
@@ -336,7 +337,6 @@ These exist in the source data and have no behaviour in this build yet.
 | HitscanReflect | 9 |
 | HitscanBasicEffects | 9 |
 | ReactionMixer | 8 |
-| EmptyOnMachineDeconstruct | 8 |
 | PowerMonitoringDevice | 8 |
 | SurveillanceCamera | 8 |
 | SlimPoweredLight | 8 |
@@ -356,6 +356,7 @@ These exist in the source data and have no behaviour in this build yet.
 | Prayable | 7 |
 | DeviceList | 7 |
 | AtmosMonitoringConsoleDevice | 7 |
+| StationMap | 7 |
 | StaminaDamageOnCollide | 7 |
 | SolutionInjectOnEmbed | 7 |
 | EmitSoundOnSpawn | 7 |
@@ -374,11 +375,11 @@ These exist in the source data and have no behaviour in this build yet.
 | PipeColorVisuals | 6 |
 | AtmosPipeColor | 6 |
 | PipeRestrictOverlap | 6 |
-| StationMap | 6 |
 | RequiresEyeProtection | 6 |
 | Anomaly | 6 |
 | DamageOnAttacked | 6 |
 | SecretDataAnomaly | 6 |
+| ChangeVoiceInContainer | 6 |
 | RotInto | 6 |
 | AutoRecharge | 6 |
 | GhostRoleMobSpawner | 6 |
@@ -393,6 +394,7 @@ These exist in the source data and have no behaviour in this build yet.
 | HealOnBuckle | 5 |
 | ReagentTank | 5 |
 | PowerSwitch | 5 |
+| DamageOnHit | 5 |
 | BatteryWeaponFireModes | 5 |
 | HolidayVisuals | 5 |
 | ExaminableBattery | 5 |
@@ -405,8 +407,9 @@ These exist in the source data and have no behaviour in this build yet.
 | PreventableStepTrigger | 5 |
 | EnergySword | 5 |
 | PartAssembly | 5 |
-| ChangeVoiceInContainer | 5 |
+| ToggleableGhostRole | 5 |
 | Inventory | 5 |
+| Store | 5 |
 | Blocking | 5 |
 | Catchable | 5 |
 | Cartridge | 5 |
@@ -418,20 +421,18 @@ These exist in the source data and have no behaviour in this build yet.
 | ShowHealthBars | 4 |
 | DirectionalArrowIndicator | 4 |
 | AmbientMusicMarkerEngineering | 4 |
-| DamageOnHit | 4 |
 | EmagLatheRecipes | 4 |
 | WarpPoint | 4 |
 | Charger | 4 |
 | Shovel | 4 |
 | ActivatableUIRequiresPowerCell | 4 |
-| ToggleableGhostRole | 4 |
 | ItemActionGrant | 4 |
 | SmokeOnTrigger | 4 |
 | Puller | 4 |
+| PAI | 4 |
 | LockedStorage | 4 |
 | MultipleTool | 4 |
 | AccessStealer | 4 |
-| Store | 4 |
 | BasicEntityAmmoProvider | 4 |
 | ProximityBeeper | 4 |
 | ProximityDetector | 4 |
@@ -482,7 +483,6 @@ These exist in the source data and have no behaviour in this build yet.
 | Defusable | 3 |
 | MobilityAid | 3 |
 | SolutionAmmoProvider | 3 |
-| PAI | 3 |
 | SignalOnTrigger | 3 |
 | CursorOffsetRequiresWield | 3 |
 | EyeCursorOffset | 3 |
@@ -588,6 +588,7 @@ These exist in the source data and have no behaviour in this build yet.
 | HandheldGrinder | 2 |
 | FoodSequenceStartPoint | 2 |
 | ShowAccessReaderSettings | 2 |
+| Matchstick | 2 |
 | StunOnCollide | 2 |
 | SpeedModifiedOnWield | 2 |
 | GuardianCreator | 2 |
@@ -761,6 +762,7 @@ These exist in the source data and have no behaviour in this build yet.
 | ShowElectrocutionHUD | 1 |
 | AnchorOnlyOnStation | 1 |
 | SpawnOnBatteryFull | 1 |
+| HijackBeacon | 1 |
 | AltFireMelee | 1 |
 | HolidayRsiSwap | 1 |
 | PowerSink | 1 |
@@ -854,7 +856,6 @@ These exist in the source data and have no behaviour in this build yet.
 | ThermalSight | 1 |
 | ClusterGrenadeVisuals | 1 |
 | SprayPainterAmmo | 1 |
-| Matchstick | 1 |
 | AnomalousParticle | 1 |
 | ItemToggleRequiresLock | 1 |
 | MagazineAmmoProvider | 1 |

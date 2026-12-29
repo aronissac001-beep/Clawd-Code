@@ -138,7 +138,13 @@
  "groups": {
   "steal": 1,
   "kill": 1,
-  "social": 1
+  "social": 1,
+  "other": 1
+ },
+ "other": {
+  "hijack": {
+   "hard": 3
+  }
  },
  "kill": {
   "any": {

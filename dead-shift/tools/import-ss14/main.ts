@@ -142,7 +142,8 @@ const translators: Record<string, Translate> = {
   Edible: (c, p) => { if (c.solution !== 'puddle' && !c.requiresSpecialDigestion) p.food = { drink: c.edible === 'Drink', bite: Number(c.transferAmount ?? 5), delay: Number(c.delay ?? 1), keep: c.destroyOnEmpty === false, trash: (c.trash ?? []).map(need) }; },
   ToolRefinable: (c, p) => { if (c.qualityNeeded === 'Slicing') p.slice = (c.refineResult ?? []).map((r: Raw) => ({ id: need(r.id), n: r.amount ?? 1 })); },
   Seed: (c, p) => { p.seed = c.plantId; plantsWanted.add(c.plantId); },
-  Microwave: (c, p) => { p.oven = { cap: c.capacity ?? 10 }; },
+  Microwave: (c, p) => { p.oven = { ...p.oven, cap: c.capacity ?? 10, ...(c.cookTimeMultiplier && c.cookTimeMultiplier !== 1 ? { quick: Number(c.cookTimeMultiplier) } : {}) }; },
+  FoodRecipeProvider: (c, p) => { p.oven = { cap: 10, ...p.oven, book: c.providedRecipes ?? [] }; },
   // Single-use pens empty themselves in one go; the rest can be filled again.
   Injector: (c, p) => { const m = P.get('injectorMode', c.activeModeProtoId) ?? {}, t = (m.transferAmounts ?? [1, 5, 10, 15]).map(Number); if (c.activeModeProtoId === 'HyposprayInjectMode') p.inject = true; else p.needle = { take: t, wait: Number(m.mobTime ?? 5), per: Number(m.delayPerVolume ?? 0.1) }; },
   FlashImmunity: (_c, p) => { p.flashproof = true; },
@@ -485,7 +486,8 @@ const mutations = Object.fromEntries([['random', 'RandomPlantMutations'], ['farm
   if (t === 'PlantMutateChemicals') return [{ ...n, chems: ((e.randomChemTables as string[]).flatMap((q) => (P.get('weightedRandomFillSolution', q)!.fills as Raw[]).map((f) => { const from = (f.reagents as string[]).filter((r) => { reagent(r); return reagents[r]; }); return [Number(f.quantity), Number(f.weight), from]; }))) }];
   const what = ({ PlantMutateSpeciesChange: 'species', PlantMutateExudeGases: 'breathes', PlantMutateConsumeGases: 'eats', PlantMutateHarvest: 'again', Slipify: 'slip' } as Record<string, string>)[t]; if (!what) warnings.push(`plant mutation left out: ${m.name}`); return what ? [{ ...n, does: what }] : [];
 })]));
-const cookable = P.ids('microwaveMealRecipe').map((id) => P.get('microwaveMealRecipe', id)!).filter((r) => !r.secretRecipe && !/Moth|Medicine/i.test(r.group ?? ''));
+const books = new Set(P.ids('entity').flatMap((id) => (want.entities.covert as string[]).includes(id) ? (P.get('entity', id)!.components as Raw)?.FoodRecipeProvider?.providedRecipes ?? [] : []));
+const cookable = P.ids('microwaveMealRecipe').map((id) => P.get('microwaveMealRecipe', id)!).filter((r) => (!r.secretRecipe || books.has(r.id)) && !/Moth|Medicine/i.test(r.group ?? ''));
 const mixes = P.ids('reaction').map((id) => ({ ...P.get('reaction', id)!, id })) as Raw[];
 for (let again = true; again;) {
   again = false; const add = (id: string) => { if (id && P.get('entity', id) && !out[id]) { need(id); while (queue.length) importEntity(queue.shift()!); again = true; } };
@@ -499,7 +501,7 @@ for (let again = true; again;) {
     for (const q of pd.productPrototypes ?? []) add(q); again = true;
   }
   for (const r of cookable) if (!recipes.some((q) => q.id === r.id) && Object.keys(r.solids ?? {}).every((k) => out[k]) && Object.keys(r.reagents ?? {}).every((k) => reagents[k])) {
-    recipes.push({ id: r.id, to: r.result, time: Number(r.time ?? 5), solids: r.solids ?? {}, reagents: Object.fromEntries(Object.entries(r.reagents ?? {}).map(([k, v]) => [k, Number(v)])) }); add(r.result); again = true;
+    recipes.push({ id: r.id, to: r.result, time: Number(r.time ?? 5), ...(r.secretRecipe && { only: true }), ...(r.stacks && { stacks: r.stacks }), solids: r.solids ?? {}, reagents: Object.fromEntries(Object.entries(r.reagents ?? {}).map(([k, v]) => [k, Number(v)])) }); add(r.result); again = true;
   }
   for (const r of mixes) if (!reactions.some((q) => q.id === r.id)) {
     const from = Object.fromEntries(Object.entries(r.reactants ?? {}).map(([k, v]: any) => [k, Number(v.amount ?? v)])), to = Object.fromEntries(Object.entries(r.products ?? {}).map(([k, v]) => [k, Number(v)]));
@@ -562,7 +564,7 @@ save('prototypes.json', sorted(out));
   const listing = (id: string) => { const q = P.get('listing', id)!, item = P.get('entity', q.productEntity); const o = out[q.productEntity], cond = (q.conditions ?? []) as Raw[];
     const jobs = cond.filter((k) => /BuyerJobCondition/.test(k.$type)).flatMap((k) => k.whitelist ?? []), depts = cond.filter((k) => /BuyerDepartmentCondition/.test(k.$type)).flatMap((k) => k.whitelist ?? []);
     const stock = cond.find((k) => /LimitedStock/.test(k.$type))?.stock; void item; const tag = cond.find((k) => /StoreWhitelistCondition/.test(k.$type)), ops = JSON.stringify(tag?.whitelist ?? '').includes('NukeOpsUplink') ? 1 : JSON.stringify(tag?.blacklist ?? '').includes('NukeOpsUplink') ? -1 : 0;
-    return { id, item: q.productEntity, name: rebrand(L.get(q.name) ?? o?.name ?? id), desc: rebrand(L.get(q.description) ?? o?.desc ?? ''), cost: Number(q.cost?.Telecrystal ?? 0), cat: cats[(q.categories ?? [])[0]] ?? 'Other', ...(stock ? { stock: Number(stock) } : {}), ...(jobs.length ? { jobs } : {}), ...(depts.length ? { depts } : {}), ...(ops ? { ops } : {}) }; };
+    return { id, item: q.productEntity, name: rebrand(L.get(q.name) ?? o?.name ?? id), desc: rebrand(L.get(q.description) ?? o?.desc ?? ''), cost: Number(q.cost?.Telecrystal ?? 0), cat: cats[(q.categories ?? [])[0]] ?? 'Other', ...(stock ? { stock: Number(stock) } : {}), ...(jobs.length ? { jobs } : {}), ...(depts.length ? { depts } : {}), ...(ops ? { ops } : {}), ...((g) => (g ? { goal: g } : {}))(/HijackTradeStation/.test(JSON.stringify(cond)) ? 'hijack' : /DieCondition/.test(JSON.stringify(cond)) ? 'die' : '') }; };
   const mine = (want.uplink as string[]).filter((id) => { if (P.get('listing', id)) return true; warnings.push(`missing listing ${id}`); return false; }).map(listing);
   const rest = P.ids('listing').filter((id) => id.toLowerCase().startsWith('uplink') && !want.uplink.includes(id)).map((id) => rebrand(L.get(P.get('listing', id)!.name) ?? id));
   save('uplink.json', { items: mine, missing: rest });

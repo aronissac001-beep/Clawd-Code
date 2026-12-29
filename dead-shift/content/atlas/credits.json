@@ -854,6 +854,17 @@
  },
  {
   "licence": "CC-BY-SA-3.0",
+  "by": "Sprites Created by Smugman",
+  "files": [
+   "Objects/Tools/Lighters/cybersun.rsi",
+   "Objects/Tools/Lighters/donkco.rsi",
+   "Objects/Tools/Lighters/interdyne.rsi",
+   "Objects/Tools/Lighters/nanotrasen.rsi",
+   "Objects/Tools/Lighters/waffleco.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
   "by": "Made by TheShuEd (github) for ss14",
   "files": [
    "Objects/Fun/Darts/dart_red.rsi",
@@ -1581,14 +1592,6 @@
  },
  {
   "licence": "CC-BY-SA-3.0",
-  "by": "Sprites Created by Smugman",
-  "files": [
-   "Objects/Tools/Lighters/donkco.rsi",
-   "Objects/Tools/Lighters/nanotrasen.rsi"
-  ]
- },
- {
-  "licence": "CC-BY-SA-3.0",
   "by": "Github #DrMelon. Inhands by Tiniest Shark (Github)",
   "files": [
    "Objects/Consumable/Drinks/beer_can.rsi",
@@ -1657,6 +1660,14 @@
   "files": [
    "Objects/Storage/Happyhonk/clown.rsi",
    "Objects/Storage/Happyhonk/nukie.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
+  "by": "Taken from tgstation at commit https://github.com/tgstation/tgstation/commit/bfc9c6ba8126ee8c41564d68c4bfb9ce37faa8f8 and modified by Swept, modified again my Smugman",
+  "files": [
+   "Objects/Tools/Lighters/gorlex.rsi",
+   "Objects/Tools/Lighters/gorlexmatch.rsi"
   ]
  },
  {
@@ -5873,6 +5884,13 @@
  },
  {
   "licence": "CC-BY-SA-3.0",
+  "by": "Taken from https://github.com/austation/austation/commit/e2a4fefd01e702f48d3d4cc8d6a2686d54d104fa and edited by TheShuEd. Recolored by alexalexmax",
+  "files": [
+   "Objects/Tools/hijack_beacon.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
   "by": "Taken from tgstation at https://github.com/tgstation/tgstation/commit/40d89d11ea4a5cb81d61dc1018b46f4e7d32c62a, inhands by TiniestShark (GitHub)",
   "files": [
    "Objects/Devices/Holoprojectors/atmos.rsi"
@@ -7192,6 +7210,20 @@
   "by": "Taken from https://github.com/tgstation/tgstation/blob/fed8ed6d62de3003260303d021f6138bb90a60ce/icons/obj/assemblies/assemblies.dmi",
   "files": [
    "Structures/Machines/bomb.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
+  "by": "Sprites Created by JustAnOrange",
+  "files": [
+   "Objects/Tools/Lighters/syndielighter.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
+  "by": "Taken from /tg/station at commit 9065b811726ae52be5d1889f436c01a24efbf47a, edited by github user @Flareguy for Space Station 14, modified by Vermidia, inhands by BoskiYourk (GitHub)",
+  "files": [
+   "Structures/Machines/microwave_syndie.rsi"
   ]
  },
  {

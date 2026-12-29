@@ -7839,6 +7839,9 @@
    "id": "RecipeClownTearsSoup",
    "to": "FoodSoupClown",
    "time": 10,
+   "stacks": {
+    "Bananium": 1
+   },
    "solids": {
     "FoodBowlBig": 1,
     "FoodBanana": 1,
@@ -8490,6 +8493,28 @@
    }
   },
   {
+   "id": "RecipeCroissant",
+   "to": "FoodBakedCroissant",
+   "time": 5,
+   "solids": {
+    "FoodCroissantRaw": 1,
+    "FoodButterSlice": 1
+   },
+   "reagents": {}
+  },
+  {
+   "id": "RecipeThrowingCroissant",
+   "to": "WeaponCroissant",
+   "time": 5,
+   "only": true,
+   "solids": {
+    "FoodCroissantRaw": 1,
+    "FoodButterSlice": 1,
+    "ShardGlass": 1
+   },
+   "reagents": {}
+  },
+  {
    "id": "RecipeAloeCream",
    "to": "AloeCream",
    "time": 10,
@@ -8502,6 +8527,10 @@
    "id": "RecipeMedicatedSuture",
    "to": "MedicatedSuture",
    "time": 10,
+   "stacks": {
+    "Brutepack": 10,
+    "Cloth": 1
+   },
    "solids": {
     "FoodPoppy": 1
    },
@@ -8514,6 +8543,10 @@
    "id": "RecipeRegenerativeMesh",
    "to": "RegenerativeMesh",
    "time": 10,
+   "stacks": {
+    "Ointment": 10,
+    "Cloth": 1
+   },
    "solids": {
     "FoodAloe": 1
    },
@@ -8629,6 +8662,9 @@
    "id": "RecipeEmpoweredBurger",
    "to": "FoodBurgerEmpowered",
    "time": 10,
+   "stacks": {
+    "Plasma": 2
+   },
    "solids": {
     "FoodBreadBun": 1
    },
@@ -8915,6 +8951,22 @@
    "id": "RecipeBaguette",
    "to": "FoodBreadBaguette",
    "time": 15,
+   "solids": {
+    "FoodDough": 1
+   },
+   "reagents": {
+    "TableSalt": 1,
+    "Blackpepper": 1
+   }
+  },
+  {
+   "id": "RecipeBaguetteSword",
+   "to": "WeaponBaguette",
+   "time": 15,
+   "only": true,
+   "stacks": {
+    "MetalRod": 1
+   },
    "solids": {
     "FoodDough": 1
    },

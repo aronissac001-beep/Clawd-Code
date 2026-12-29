@@ -618,6 +618,11 @@
    "operatives! {where}! real guns!",
    "stay out of {where}, there are operatives"
   ],
+  "heist.on": [
+   "found it, switching it off",
+   "some box in cargo. turning it off now",
+   "got the thing at the trade desk"
+  ],
   "bomb.on": [
    "im at the bomb in {where}. keep them off me",
    "disarming it now. cover me",

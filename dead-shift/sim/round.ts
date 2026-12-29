@@ -1,6 +1,8 @@
 // One round from first bell to last: who is secretly working for whom, what they are after, the
 // evacuation shuttle, the criminal records, and the story told at the end. Everything here is
 // server knowledge. Room decides which part of it each player may be told.
+import U from '../content/ours/underhand.json' with { type: 'json' };
+import { line } from './underhand.ts';
 import { mix } from './gas.ts';
 import { delivered, sold } from './contraband.ts';
 import type { Growth } from './growth.ts';
@@ -42,7 +44,7 @@ import type { Events } from './events.ts';
 import data from '../content/ours/round.json' with { type: 'json' };
 
 export type Mode = 'classic' | 'short';
-export type Goal = { k: 'steal'; item: string; text: string; hard: number } | { k: 'kill' | 'head' | 'keep' | 'help'; who: Eid; name: string; text: string; hard: number } | { k: 'escape' | 'die' | 'live' | 'chaos'; text: string; hard: number }
+export type Goal = { k: 'steal'; item: string; text: string; hard: number } | { k: 'kill' | 'head' | 'keep' | 'help'; who: Eid; name: string; text: string; hard: number } | { k: 'escape' | 'die' | 'live' | 'chaos' | 'hijack'; text: string; hard: number }
   /** What people from elsewhere want: things kept, somebody's pet, something done a number of times, few enough killed, or to leave as somebody else. */
   | { k: 'take'; item: string; n: number; text: string; hard: number } | { k: 'pet' | 'face'; who: Eid; name: string; text: string; hard: number } | { k: 'tally'; what: string; n: number; at?: string; text: string; hard: number } | { k: 'spare'; n: number; text: string; hard: number };
 export interface Role { id: Eid; name: string; job: string; tc: number; goals: Goal[]; words: string[]; bought: [string, number][]; stock: Record<string, number>; at: number; /** What has been counted so far, and where they keep their takings. */ tally: Record<string, number>; beacon?: Eid; /** Whoever shares these orders. */ with?: Eid[]; /** An operative's account: a shop, and no private orders. Or somebody from sim/visitors.ts. */ k?: 'ops' | Kind }
@@ -145,6 +147,9 @@ export class Round {
         const k = r.weighted(['any', 'head'] as const, (q) => D.kill[q].weight), t = D.kill[k]; if (t.hard > left) continue;
         const list = others.filter((q) => !taken.has(q.id) && !team.includes(q.id) && (k === 'any' || JOB[q.body!.job]?.head)); if (!list.length) continue; const v = r.pick(list), n = v.body!.name, j = JOB[v.body!.job].name; taken.add(v.id); left -= t.hard;
         out.push(k === 'head' ? { k: 'head', who: v.id, name: n, hard: t.hard, text: `See to it that ${n}, the ${j}, is dead when the shift ends.` } : { k: 'kill', who: v.id, name: n, hard: t.hard, text: `Kill ${n}, the ${j}, or make sure they miss the shuttle.` });
+      } else if (g === 'other') {
+        // One trade desk, so one of these a round, as on SS14.
+        const t = D.other.hijack; if (t.hard > left || !this.w.map.areas.some((q) => q.id === U.hijack.area) || out.some((q) => q.k === 'hijack') || [...this.roles.values()].some((q) => q.goals.some((o) => o.k === 'hijack'))) continue; left -= t.hard; out.push({ k: 'hijack', hard: t.hard, text: 'Empty the station\'s accounts. The shop will give you one hijack beacon for it: switch it on in the cargo bay, and keep it running until it is done.' });
       } else {
         const k = r.weighted(['keep', 'help'] as const, (q) => D.social[q].weight), t = D.social[k]; if (t.hard > left) continue; const list = others.filter((q) => team.includes(q.id) && !taken.has(q.id)); if (!list.length) continue; const v = r.pick(list), n = v.body!.name; taken.add(v.id); left -= t.hard;
         out.push(k === 'keep' ? { k: 'keep', who: v.id, name: n, hard: t.hard, text: `${n} is one of ours. Make sure they live to the end of the shift.` } : { k: 'help', who: v.id, name: n, hard: t.hard, text: `${n} is one of ours. Help them finish at least half of their orders.` });
@@ -165,6 +170,7 @@ export class Round {
     switch (g.k) {
       case 'steal': return [r.id, ...(r.with ?? [])].some((i) => { const e = w.get(i); return !!e && this.carries(e, g.item); });
       case 'escape': return gone && [r.id, ...(r.with ?? [])].every((i) => { const e = w.get(i); return !!e && e.body!.life.state !== IS_DEAD && !e.body!.cuffs && this.away(e); });
+      case 'hijack': return !!w.cargo.robbed;
       case 'die': return !me || me.body!.life.state === IS_DEAD;
       case 'keep': { const t = w.get(g.who); return !!t && t.body!.life.state !== IS_DEAD; }
       case 'help': { const o = this.roles.get(g.who); if (!o || deep) return false; const n = o.goals.filter((q) => this.done(o, q, 1)).length; return n * 2 >= o.goals.length; }
@@ -182,9 +188,9 @@ export class Round {
   }
 
   // ---- the hidden shop --------------------------------------------------------------
-  shop(r: Role): (Listing & { left: number })[] { if (r.k && r.k !== 'ops') return stockOf(r); const j = r.job, dept = JOB[j]?.department; return UPLINK.items.filter((i) => sold(i) && (r.k ? (i.ops ?? 0) >= 0 : (i.ops ?? 0) <= 0) && (!i.jobs || i.jobs.includes(j)) && (!i.depts || i.depts.includes(dept))).map((i) => ({ ...i, left: i.stock == null ? -1 : i.stock - (r.stock[i.id] ?? 0) })); }
+  shop(r: Role): (Listing & { left: number })[] { if (r.k && r.k !== 'ops') return stockOf(r); const j = r.job, dept = JOB[j]?.department; return UPLINK.items.filter((i) => sold(i) && (!i.goal || r.goals.some((g) => g.k === i.goal)) && (r.k ? (i.ops ?? 0) >= 0 : (i.ops ?? 0) <= 0) && (!i.jobs || i.jobs.includes(j)) && (!i.depts || i.depts.includes(dept))).map((i) => ({ ...i, left: i.stock == null ? -1 : i.stock - (r.stock[i.id] ?? 0) })); }
   buy(me: Ent, id: string): string {
-    const r = this.roles.get(me.id), i = r && this.shop(r).find((q) => q.id === id); if (!r || !i) return 'Nobody answers.'; if (i.cost > r.tc) return r.k && r.k !== 'ops' ? `Not enough ${KIND[r.k].coin[1] ?? KIND[r.k].coin[0]}.` : 'Not enough telecrystals.'; if (i.left === 0) return 'They have no more of those.';
+    const r = this.roles.get(me.id), i = r && this.shop(r).find((q) => q.id === id); if (!r || !i) return 'Nobody answers.'; if (!r.k && !line(this.w, me)) return 'You reach them through a PDA, and you do not have one on you.'; if (i.cost > r.tc) return r.k && r.k !== 'ops' ? `Not enough ${KIND[r.k].coin[1] ?? KIND[r.k].coin[0]}.` : 'Not enough telecrystals.'; if (i.left === 0) return 'They have no more of those.';
     r.tc -= i.cost; r.stock[id] = (r.stock[id] ?? 0) + 1; r.bought.push([i.name, i.cost]); if (r.k && r.k !== 'ops') { deliver(this.w, me, r.k, id); this.w.log(me.id, `chose ${i.name} for ${i.cost}`); return ''; } const w = this.w, b = me.body!, it = w.create(i.item, me.x, me.y), hand = b.hands[b.active] ? (b.hands[1 - b.active] ? -1 : 1 - b.active) : b.active;
     const bag = w.get(b.slots.back); if (delivered(w, me, it)) void 0; else if (hand >= 0) w.put(it, me, `hand${hand}`); else if (!(bag && w.store(it, bag))) w.toFloor(it, me.x, me.y);
     w.sound('pickup', me.x, me.y, 0.25, 3); w.log(me.id, `bought ${i.name} for ${i.cost}`); return '';

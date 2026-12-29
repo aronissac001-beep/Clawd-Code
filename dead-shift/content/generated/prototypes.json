@@ -91729,6 +91729,55 @@
    "jobs": []
   }
  },
+ "CybersunFlippo": {
+  "id": "CybersunFlippo",
+  "name": "CyberSun Flippo",
+  "desc": "A sleek black and magenta flippo lighter, bearing the logo and iconography of CyberSun Industries.",
+  "sprite": [
+   {
+    "rsi": "Objects/Tools/Lighters/cybersun.rsi",
+    "state": "icon",
+    "key": "base"
+   }
+  ],
+  "depth": "Items",
+  "item": {
+   "size": "Tiny",
+   "sprite": "Objects/Tools/Lighters/cybersun.rsi"
+  },
+  "light": {
+   "radius": 1.5,
+   "energy": 1,
+   "color": "magenta",
+   "toggle": true,
+   "on": false
+  },
+  "toggle": {
+   "on": "/Audio/Items/Lighters/zippo_open.ogg",
+   "off": "/Audio/Items/Lighters/zippo_close.ogg",
+   "tap": true
+  },
+  "lit": {
+   "damage": {
+    "Heat": 1
+   }
+  },
+  "melee": {
+   "damage": {
+    "Blunt": 0
+   },
+   "rate": 1
+  },
+  "layers": [],
+  "contraband": {
+   "level": "Syndicate",
+   "depts": [],
+   "jobs": []
+  },
+  "comps": [
+   "Welder"
+  ]
+ },
  "CyborgEndoskeleton": {
   "id": "CyborgEndoskeleton",
   "name": "cyborg endoskeleton",
@@ -104321,6 +104370,56 @@
   },
   "price": 0
  },
+ "FoodBakedCroissant": {
+  "id": "FoodBakedCroissant",
+  "name": "croissant",
+  "desc": "Buttery, flaky goodness.",
+  "sprite": [
+   {
+    "rsi": "Objects/Consumable/Food/Baked/misc.rsi",
+    "state": "croissant"
+   }
+  ],
+  "depth": "Items",
+  "item": {
+   "size": "Small",
+   "shape": [
+    [
+     0,
+     0,
+     1,
+     0
+    ],
+    [
+     0,
+     1,
+     0,
+     1
+    ]
+   ],
+   "sprite": "Objects/Consumable/Food/Baked/misc.rsi"
+  },
+  "soln": {
+   "max": 22.5,
+   "has": {
+    "Nutriment": 20,
+    "Butter": 2.5
+   }
+  },
+  "tags": [
+   "Bread",
+   "FinishedMeal"
+  ],
+  "layers": [],
+  "food": {
+   "drink": false,
+   "bite": 5,
+   "delay": 1,
+   "keep": false,
+   "trash": []
+  },
+  "price": 0
+ },
  "FoodBakedDumplings": {
   "id": "FoodBakedDumplings",
   "name": "dumplings",
@@ -110831,6 +110930,54 @@
    }
   },
   "layers": []
+ },
+ "FoodCroissantRaw": {
+  "id": "FoodCroissantRaw",
+  "name": "raw croissant",
+  "desc": "Buttery, flaky goodness waiting to happen.",
+  "sprite": [
+   {
+    "rsi": "Objects/Consumable/Food/ingredients.rsi",
+    "state": "croissant-raw"
+   }
+  ],
+  "depth": "Items",
+  "item": {
+   "size": "Small",
+   "shape": [
+    [
+     0,
+     0,
+     1,
+     0
+    ],
+    [
+     0,
+     1,
+     0,
+     1
+    ]
+   ],
+   "sprite": "Objects/Consumable/Food/ingredients.rsi"
+  },
+  "soln": {
+   "max": 15,
+   "has": {
+    "Nutriment": 15
+   }
+  },
+  "tags": [
+   "Ingredient"
+  ],
+  "layers": [],
+  "food": {
+   "drink": false,
+   "bite": 5,
+   "delay": 1,
+   "keep": false,
+   "trash": []
+  },
+  "price": 0
  },
  "FoodDonkpocket": {
   "id": "FoodDonkpocket",
@@ -126188,6 +126335,87 @@
    "StationMap"
   ]
  },
+ "GorlexMatchbox": {
+  "id": "GorlexMatchbox",
+  "name": "Gallows Row match box",
+  "desc": "A pneumatic match box styled after the Gallows Row Marauders' equipment. Contains 24 matches.",
+  "sprite": [
+   {
+    "rsi": "Objects/Tools/Lighters/gorlex.rsi",
+    "state": "matchbox"
+   },
+   {
+    "rsi": "Objects/Tools/Lighters/gorlex.rsi",
+    "state": "matchbox-open",
+    "key": "openLayer"
+   }
+  ],
+  "depth": "Items",
+  "item": {
+   "size": "Small",
+   "heldPrefix": "matchbox",
+   "sprite": "Objects/Tools/Lighters/gorlex.rsi"
+  },
+  "storage": {
+   "grid": [
+    [
+     0,
+     0,
+     11,
+     1
+    ]
+   ]
+  },
+  "fill": {
+   "type": "item",
+   "id": "GorlexMatchstick",
+   "min": 24,
+   "max": 24
+  },
+  "tags": [
+   "Trash"
+  ],
+  "layers": [],
+  "contraband": {
+   "level": "Syndicate",
+   "depts": [],
+   "jobs": []
+  }
+ },
+ "GorlexMatchstick": {
+  "id": "GorlexMatchstick",
+  "name": "match stick",
+  "desc": "A military grade match stick, used for lighting fine smokables and noncombatants alike.",
+  "sprite": [
+   {
+    "rsi": "Objects/Tools/Lighters/gorlexmatch.rsi",
+    "state": "match_unlit"
+   }
+  ],
+  "depth": "Items",
+  "item": {
+   "size": "Tiny",
+   "heldPrefix": "unlit",
+   "sprite": "Objects/Tools/Lighters/gorlexmatch.rsi"
+  },
+  "light": {
+   "radius": 3,
+   "energy": 1,
+   "color": "green",
+   "toggle": false,
+   "on": false
+  },
+  "tags": [
+   "Matchstick",
+   "Trash"
+  ],
+  "layers": [],
+  "contraband": {
+   "level": "Syndicate",
+   "depts": [],
+   "jobs": []
+  }
+ },
  "GrapeSeeds": {
   "id": "GrapeSeeds",
   "name": "packet of grape seeds",
@@ -127645,6 +127873,30 @@
   "panel": true,
   "occluder": true,
   "price": 150
+ },
+ "HijackBeacon": {
+  "id": "HijackBeacon",
+  "name": "hijack beacon",
+  "desc": "A device that bypasses the firewall on Brightwell-brand Automated Trade Stations.",
+  "sprite": [
+   {
+    "rsi": "Objects/Tools/hijack_beacon.rsi",
+    "state": "extraction_point"
+   }
+  ],
+  "depth": "Items",
+  "item": {
+   "size": "Normal",
+   "sprite": "Objects/Tools/hijack_beacon.rsi"
+  },
+  "layers": [
+   "MachineLayer"
+  ],
+  "contraband": {
+   "level": "Syndicate",
+   "depts": [],
+   "jobs": []
+  }
  },
  "HoPIDCard": {
   "id": "HoPIDCard",
@@ -129312,6 +129564,55 @@
   "layers": [],
   "comps": [
    "Circuitboard"
+  ]
+ },
+ "InterdyneFlippo": {
+  "id": "InterdyneFlippo",
+  "name": "Marrowfield Flippo",
+  "desc": "A deep blue flippo lighter, decorated with the logo of Marrowfield Pharmaceuticals' 'Gene Clean' clinics. Become the master of your own cigarette.",
+  "sprite": [
+   {
+    "rsi": "Objects/Tools/Lighters/interdyne.rsi",
+    "state": "icon",
+    "key": "base"
+   }
+  ],
+  "depth": "Items",
+  "item": {
+   "size": "Tiny",
+   "sprite": "Objects/Tools/Lighters/interdyne.rsi"
+  },
+  "lit": {
+   "damage": {
+    "Radiation": 1
+   }
+  },
+  "light": {
+   "radius": 1.5,
+   "energy": 1,
+   "color": "cyan",
+   "toggle": true,
+   "on": false
+  },
+  "toggle": {
+   "on": "/Audio/Items/Lighters/zippo_open.ogg",
+   "off": "/Audio/Items/Lighters/zippo_close.ogg",
+   "tap": true
+  },
+  "melee": {
+   "damage": {
+    "Blunt": 0
+   },
+   "rate": 1
+  },
+  "layers": [],
+  "contraband": {
+   "level": "Syndicate",
+   "depts": [],
+   "jobs": []
+  },
+  "comps": [
+   "Welder"
   ]
  },
  "JanitorIDCard": {
@@ -173709,6 +174010,55 @@
    "Paper"
   ]
  },
+ "SyndicateFlippo": {
+  "id": "SyndicateFlippo",
+  "name": "Blood-red flippo",
+  "desc": "A 'Valid' choice in lighters. Contains no copper.",
+  "sprite": [
+   {
+    "rsi": "Objects/Tools/Lighters/syndielighter.rsi",
+    "state": "icon",
+    "key": "base"
+   }
+  ],
+  "depth": "Items",
+  "item": {
+   "size": "Tiny",
+   "sprite": "Objects/Tools/Lighters/syndielighter.rsi"
+  },
+  "light": {
+   "radius": 1.5,
+   "energy": 1,
+   "color": "green",
+   "toggle": true,
+   "on": false
+  },
+  "toggle": {
+   "on": "/Audio/Items/Lighters/zippo_open.ogg",
+   "off": "/Audio/Items/Lighters/zippo_close.ogg",
+   "tap": true
+  },
+  "lit": {
+   "damage": {
+    "Heat": 1
+   }
+  },
+  "melee": {
+   "damage": {
+    "Blunt": 0
+   },
+   "rate": 1
+  },
+  "layers": [],
+  "contraband": {
+   "level": "Syndicate",
+   "depts": [],
+   "jobs": []
+  },
+  "comps": [
+   "Welder"
+  ]
+ },
  "SyndicateIDCardAdaptive": {
   "id": "SyndicateIDCardAdaptive",
   "name": "Undersigned ID card",
@@ -173880,6 +174230,78 @@
    "Prying"
   ]
  },
+ "SyndicateMicrowave": {
+  "id": "SyndicateMicrowave",
+  "name": "donk co. microwave",
+  "desc": "So advanced, it can cook donk-pockets in a mere 2.5 seconds!",
+  "sprite": [
+   {
+    "rsi": "Structures/Machines/microwave_syndie.rsi",
+    "state": "mw0",
+    "key": "MicrowaveVisualizerLayers.Base"
+   },
+   {
+    "rsi": "Structures/Machines/microwave_syndie.rsi",
+    "state": "mw_unlit",
+    "glow": true,
+    "key": "MicrowaveVisualizerLayers.BaseUnlit"
+   }
+  ],
+  "offset": [
+   0,
+   0.2
+  ],
+  "depth": "SmallObjects",
+  "oven": {
+   "cap": 10,
+   "quick": 0.5,
+   "book": [
+    "RecipeBaguetteSword",
+    "RecipeThrowingCroissant"
+   ]
+  },
+  "melee": {
+   "damage": {
+    "Blunt": 30,
+    "Shock": 5
+   },
+   "rate": 0.75,
+   "sound": "MetalBreak"
+  },
+  "thrown": {
+   "Blunt": 15
+  },
+  "layers": [
+   "TabletopMachineLayer"
+  ],
+  "hp": {
+   "n": 100,
+   "mod": "GlassMod",
+   "sound": "MetalGlassBreak"
+  },
+  "bomb": {
+   "type": "Default",
+   "total": 5,
+   "slope": 5,
+   "max": 10,
+   "vacuum": false
+  },
+  "power": {
+   "load": 5
+  },
+  "tags": [
+   "Structure"
+  ],
+  "graph": {
+   "id": "Machine",
+   "node": "machine"
+  },
+  "contraband": {
+   "level": "Syndicate",
+   "depts": [],
+   "jobs": []
+  }
+ },
  "SyndicateMicrowaveFlatpack": {
   "id": "SyndicateMicrowaveFlatpack",
   "name": "donk co. microwave flatpack",
@@ -173912,6 +174334,42 @@
    "depts": [],
    "jobs": []
   }
+ },
+ "SyndicatePersonalAI": {
+  "id": "SyndicatePersonalAI",
+  "name": "Undersigned personal ai device",
+  "desc": "Your Undersigned pal who's fun to be with!",
+  "sprite": [
+   {
+    "rsi": "Objects/Fun/pai.rsi",
+    "state": "pai-base"
+   },
+   {
+    "rsi": "Objects/Fun/pai.rsi",
+    "state": "syndicate-pai-off-overlay",
+    "glow": true,
+    "key": "screen"
+   }
+  ],
+  "depth": "Items",
+  "price": 500,
+  "item": {
+   "size": "Small",
+   "sprite": "Objects/Fun/pai.rsi"
+  },
+  "tags": [
+   "SiliconEmotes"
+  ],
+  "layers": [],
+  "contraband": {
+   "level": "Syndicate",
+   "depts": [],
+   "jobs": []
+  },
+  "comps": [
+   "Instrument",
+   "StationMap"
+  ]
  },
  "SyndicateSponge": {
   "id": "SyndicateSponge",
@@ -183974,6 +184432,55 @@
    "VoiceTrigger"
   ],
   "layers": []
+ },
+ "WaffleCoFlippo": {
+  "id": "WaffleCoFlippo",
+  "name": "Crumpet Co. flippo",
+  "desc": "A robust mass produced lighter. The Crumpet Co. logo turns the spark wheel when pushed up, minimising risk of lighter burns for even the most inept user.",
+  "sprite": [
+   {
+    "rsi": "Objects/Tools/Lighters/waffleco.rsi",
+    "state": "icon",
+    "key": "base"
+   }
+  ],
+  "depth": "Items",
+  "item": {
+   "size": "Tiny",
+   "sprite": "Objects/Tools/Lighters/waffleco.rsi"
+  },
+  "light": {
+   "radius": 1.5,
+   "energy": 1,
+   "color": "brown",
+   "toggle": true,
+   "on": false
+  },
+  "toggle": {
+   "on": "/Audio/Items/Lighters/zippo_open.ogg",
+   "off": "/Audio/Items/Lighters/zippo_close.ogg",
+   "tap": true
+  },
+  "lit": {
+   "damage": {
+    "Heat": 1
+   }
+  },
+  "melee": {
+   "damage": {
+    "Blunt": 0
+   },
+   "rate": 1
+  },
+  "layers": [],
+  "contraband": {
+   "level": "Syndicate",
+   "depts": [],
+   "jobs": []
+  },
+  "comps": [
+   "Welder"
+  ]
  },
  "WallForce": {
   "id": "WallForce",

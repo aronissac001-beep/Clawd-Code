@@ -788,7 +788,16 @@
    "ClothingHeadsetSyndicateCovert",
    "ClothingShoesBootsSyndieFilled",
    "ClothingEyesGlassesHiddenSecurity",
-   "ChemistryBottleMuteToxin"
+   "ChemistryBottleMuteToxin",
+   "SyndicateMicrowave",
+   "FoodCroissantRaw",
+   "SyndicatePersonalAI",
+   "HijackBeacon",
+   "CybersunFlippo",
+   "InterdyneFlippo",
+   "WaffleCoFlippo",
+   "GorlexMatchbox",
+   "SyndicateFlippo"
   ]
  },
  "graphs": {
@@ -979,7 +988,9 @@
   "UplinkHardsuitCarp",
   "UplinkClothingOuterArmorRaid",
   "UplinkClothingEyesHudSyndicate",
-  "UplinkBackpackSyndicate"
+  "UplinkBackpackSyndicate",
+  "UplinkSyndicatePersonalAI",
+  "UplinkHijackBeacon"
  ],
  "beasts": {
   "mouse": "MobMouse",

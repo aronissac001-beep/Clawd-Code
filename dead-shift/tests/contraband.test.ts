@@ -23,9 +23,9 @@ const has = (r: Room, p: string) => [...r.w.ents.values()].filter((e) => e.p ===
 
 test('everything the shop offers can be bought, and what is used up in the hand does something', () => {
   const { r, a, w } = two(); for (const i of UPLINK.items.filter(sold)) {
-    expect(PROTOS[i.item], i.item).toBeTruthy(); const o = r.round.roles.get(a.id)!; o.tc = 200; if ((i.ops ?? 0) > 0 || i.jobs || i.depts) continue; const said = r.round.buy(a.me, i.id); expect(said, i.id).toBe(''); const t = [...w.ents.values()].filter((e) => e.p === i.item).at(-1)!; expect(t, i.item).toBeTruthy(); w.remove(t);
+    expect(PROTOS[i.item], i.item).toBeTruthy(); const o = r.round.roles.get(a.id)!; o.tc = 200; o.goals = [{ k: (i.goal ?? 'live') as 'live', hard: 0, text: 'x' }]; if ((i.ops ?? 0) > 0 || i.jobs || i.depts) continue; const said = r.round.buy(a.me, i.id); expect(said, i.id).toBe(''); const t = [...w.ents.values()].filter((e) => e.p === i.item).at(-1)!; expect(t, i.item).toBeTruthy(); w.remove(t);
   }
-  expect(UPLINK.items.filter((i) => !sold(i)).map((i) => i.item).sort()).toEqual(['ClothingBackpackSatchelSmugglerUnanchored', 'CombatBakeryKit', 'SingularityBeacon', 'SingularityBeacon', 'UplinkImplanter', 'UplinkLighterBox']);
+  expect(UPLINK.items.filter((i) => !sold(i)).map((i) => i.item).sort()).toEqual(['SingularityBeacon', 'SingularityBeacon']);
 });
 test('grenades scatter, blind, foam, breathe out and pull', () => {
   const { r, a, b, w } = two(), [x, y] = [a.me.x, a.me.y], pop = (id: string, dx = 0) => goOff(w, w.create(id, x + dx, y), 0);

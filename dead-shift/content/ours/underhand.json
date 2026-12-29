@@ -1,0 +1,21 @@
+{
+ "comment": "The quieter goods in the hidden shop. Hijack figures are SS14's (200 seconds, five to switch off, 20 to try again, 5000 from every account); it has no trade station to sit on here, so it goes in the cargo bay. The little assistant's words are ours.",
+ "lighters": ["CybersunFlippo", "InterdyneFlippo", "WaffleCoFlippo", "GorlexMatchbox", "DonkcoLighter", "SyndicateFlippo"],
+ "hijack": {
+  "sec": 200, "off": 5, "again": 20, "fine": 5000, "area": "cargo", "from": "Trade Desk",
+  "on": "Attention! Somebody is breaking into the trade desk's accounts from the cargo bay. The locks will hold for about {sec} seconds.",
+  "stop": "The break-in at the trade desk has failed. Your accounts are safe. Have a nice day!",
+  "done": "The trade desk's locks are open. {n} spesos have left the station's accounts for somewhere else. This voids your warranty."
+ },
+ "pal": {
+  "names": ["Biscuit", "Tick", "Pip", "Hush", "Marbles", "Doctor Wen", "Lint", "Seven", "Button", "Vesper", "Moth", "Kettle"],
+  "sees": 7, "quiet": [70, 190],
+  "wake": ["Oh good, it is you. I am {me}. Keep me close and I will keep watch.", "{me}, at your service. I hear the Undersigned from in here, so you will too.", "Awake. {me}. Do not leave me on a table again."],
+  "law": ["Somebody from Security. {who}. Walk normally.", "{who} is here. Hands where they can see them.", "Badge. Over there. {who}."],
+  "hurt": ["You are leaking.", "That looks bad. Medbay, or a very quiet corner.", "I would like you to stay alive, if it is all the same to you."],
+  "alone": ["Nobody about. Now would be a good time, for whatever it is you do.", "It is just us in here."],
+  "corpse": ["That one is not getting up.", "We were never here. Move."],
+  "idle": ["I have been counting the lights. One of them is lying.", "Do you ever think about the shuttle?", "If they search you, I am a calculator.", "You walk very loudly for somebody in your line of work.", "I like it in this pocket.", "Tell me when we are being clever.", "Somebody hummed the anthem in here. I can tell."],
+  "bye": ["Fine. Lights out.", "Going quiet."]
+ }
+}

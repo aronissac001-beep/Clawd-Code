@@ -1,5 +1,6 @@
 // What a person can do. Players and bots both come through here, and every rule
 // (reach, line of sight, hands, access) is checked here and nowhere else.
+import { hijack, hijackVerbs, tapped, under, underLook, underUse } from './underhand.ts';
 import { text } from './texts.ts';
 import { heldBy, nextGrip, shoveAt, tighten } from './grips.ts';
 import { allyUse, order } from './allies.ts';
@@ -130,8 +131,8 @@ export function act(w: World, a: Ent, it: Intent): boolean {
     case 'throw': return throwItem(w, a, it.x, it.y);
     case 'tile': return tapTile(w, a, it.x, it.y);
     case 'point': return point(w, a, it.x, it.y);
-    case 'tap': { const t = w.get(it.id); return t ? tap(w, a, t) : false; }
-    case 'verb': { const t = w.get(it.id); return !!t && verbsFor(w, a, t).some((v) => v.v === it.v) && doVerb(w, a, t, it.v); }
+    case 'tap': { const t = w.get(it.id); return t && !under(w, t) ? tap(w, a, t) : false; }
+    case 'verb': { const t = w.get(it.id); return !!t && !under(w, t) && verbsFor(w, a, t).some((v) => v.v === it.v) && doVerb(w, a, t, it.v); }
     case 'move': { const t = w.get(it.id); return t ? moveItem(w, a, t, it.to) : false; }
     case 'vend': { const t = w.get(it.id); return t ? vend(w, a, t, it.item) : false; }
     case 'write': return write(w, a, it.id, it.text);
@@ -234,7 +235,7 @@ function putIn(w: World, a: Ent, item: Ent, bag: Ent): boolean {
 function pickUp(w: World, a: Ent, t: Ent, hand = freeHand(a)): boolean {
   if (hand == null) { w.tell(a.id, 'Your hands are full.'); return false; }
   if (t.fly) return false;
-  if (t.still && t.fuse) { w.tell(a.id, 'It will not come off.', 'warn'); return false; }
+  if (t.still && (t.fuse || w.hijacks.has(t.id))) { w.tell(a.id, 'It will not come off.', 'warn'); return false; }
   const from = w.owner(t);
   if (from.body && from !== a) return false;
   w.put(t, a, HANDS[hand]);
@@ -476,7 +477,7 @@ function useInHand(w: World, a: Ent, t: Ent): boolean {
   a.body!.nextUse = w.ticks(0.4);
   if (/^WeaponPistolCHIMP/.test(t.p)) { const i = PARTICLES.indexOf((t.particle || 'Delta') as 'Delta'); t.particle = PARTICLES[(i + 1) % 4]; a.body!.invVer++; w.tell(a.id, `Now firing ${t.particle} particles.`); w.sound('click', a.x, a.y, 0.5, 4); return true; }
   if (/^(d\d+Dice|PercentileDie|DiceBag)$/.test(t.p)) return rollDie(w, a, t);
-  { const did = allyUse(w, a, t) ?? oddUse(w, a, t) ?? gadgetUse(w, a, t); if (did != null) return did; }
+  { const did = allyUse(w, a, t) ?? underUse(w, a, t) ?? oddUse(w, a, t) ?? gadgetUse(w, a, t); if (did != null) return did; }
   const how = t.def.toggle;
   if (t.p === 'BoxMouthSwab') { if (!t.rounds) { w.tell(a.id, 'It is empty.'); return false; } t.rounds--; handOver(w, a, w.create('DiseaseSwab', a.x, a.y)); a.body!.invVer++; w.sound('rustle', a.x, a.y, 0.4, 5); return true; }
   if (t.post) return openMail(w, a, t);
@@ -589,7 +590,7 @@ export function verbsFor(w: World, a: Ent, t: Ent): Verb[] {
   if (t.body && t !== a) { if (held) out.push({ v: 'offer', name: `Offer ${held.def.name}` }); out.push({ v: 'pat', name: isDown(w, t) ? 'Help up' : 'Pat' }); }
   if (forceable(w, t)) out.push({ v: 'force', name: 'Force open' });
   if (t.door && held) { const f = t.def.door!.firelock; if (has(held, 'Prying') && (f || t.powered === false)) out.push({ v: 'work', name: 'Pry' }); if (has(held, 'Welding') && t.door.state === DOOR.closed) out.push({ v: 'work', name: t.welded ? 'Cut weld' : 'Weld shut' }); }
-  if (canPull(t) && t !== a) out.push({ v: 'pull', name: b.pulling === t.id ? 'Let go' : 'Pull' });
+  out.push(...hijackVerbs(w, t)); if (canPull(t) && t !== a) out.push({ v: 'pull', name: b.pulling === t.id ? 'Let go' : 'Pull' });
   return out;
 }
 export const canPull = (t: Ent) => !t.holder && !t.nuke?.fixed && !t.body?.eye && (!!t.body || !!t.def.item || !!t.locker || (!!t.def.seat && /Chair|Stool/.test(t.p)) || /Canister|Tank|Crate|NuclearBomb|Scrubber|SpaceHeater|Generator.*Pacman|XenoborgExtractor|PottedPlant/.test(t.p));
@@ -629,6 +630,7 @@ function doVerb(w: World, a: Ent, t: Ent, v: string): boolean {
     case 'lock':
       if (!w.opens(a, t)) { w.sound('deny', t.x, t.y, 0.5); w.tell(a.id, 'Your ID does not work on it.', 'warn'); return false; }
       t.locker!.locked = !t.locker!.locked; w.sound(t.locker!.locked ? 'lock_on' : 'lock_off', t.x, t.y, 0.5); return true;
+    case 'hijack': case 'unhijack': return hijack(w, a, t, v === 'hijack');
     case 'hide': w.moveTo(a, t.x, t.y + (t.def.locker!.tray ?? 0)); closeLocker(w, t); return true; case 'cremate': return cremate(w, a, t); case 'convert': return convert(w, a, t);
     case 'sit': return sit(w, a, t);
     case 'place': return !!held && dropItem(w, a, held, t.x + w.rng.range(-0.2, 0.2), t.y + w.rng.range(-0.2, 0.1));
@@ -694,6 +696,7 @@ export function describe(w: World, a: Ent, t: Ent): string {
   if (t.hurt && t.def.hp) lines.push(t.hurt > t.def.hp.n * 0.6 ? 'It is nearly wrecked.' : t.hurt > t.def.hp.n * 0.25 ? 'It is badly damaged.' : 'It is scratched and dented.');
   if (t.def.melee) { const d = Object.entries(t.on && t.def.lit ? t.def.lit.damage : t.def.melee.damage).filter(([, v]) => v); if (d.length) lines.push(`Hits for ${d.map(([k, v]) => `${v} ${k.toLowerCase()}`).join(', ')}.`); }
   if (t.def.grip) lines.push(t.def.grip.must ? 'It takes both hands to use.' : 'It works best in both hands: keep the other one empty.');
+  { const s = underLook(w, t); if (s) lines.push(s); }
   if (t.def.item) lines.push(`Size: ${t.def.item.size.toLowerCase()}.`);
   if (t.idJob) lines.push(`Job: ${JOB[t.idJob]?.name ?? t.idJob}.`);
   if (t.locker) lines.push(t.locker.open ? 'It is open.' : t.locker.locked ? 'It is locked.' : 'It is closed.');
@@ -715,7 +718,7 @@ export function clean(s: unknown, max = MAX_SAY, lines = false): string {
   return [...t.trim()].slice(0, max).join('');
 }
 export const channelsFor = (w: World, a: Ent): string[] => (inCult(w, a) && !a.body!.beast ? [...tuned(w, a), 'Murmur'] : tuned(w, a));
-function tuned(w: World, a: Ent): string[] { const l = heard(w, a); return a.body!.implants?.RadioImplant && !l.includes('Syndicate') ? [...l, 'Syndicate'] : l; }
+function tuned(w: World, a: Ent): string[] { const l = heard(w, a); return (a.body!.implants?.RadioImplant || (w.pals.size && tapped(w, a))) && !l.includes('Syndicate') ? [...l, 'Syndicate'] : l; }
 function heard(w: World, a: Ent): string[] { if (a.body!.beast) return []; if (a.body!.chassis) return flat(a) ? [] : maker(a) ? [maker(a) === 'xeno' ? 'Xenoborg' : 'Syndicate'] : a.body!.eye ? Object.keys(CHANNELS).filter((c) => !/^(Syndicate|Xenoborg|Freelance|Murmur)$/.test(c)) : ['Common', ...(CHASSIS[a.body!.chassis]?.radio ? [CHASSIS[a.body!.chassis].radio!] : []), 'Science', 'Binary']; const h = w.get(a.body!.slots.ears); return !h || (h.dead ?? 0) > w.tick ? [] : h.keys ? [...(h.def.headset ?? []), ...h.keys] : h.def.headset ?? []; }
 /** A department's channel only works while a telecoms server is running it. */
 export const channelUp = (w: World, ch: string) => ch === 'Syndicate' || ch === 'Binary' || ch === 'Xenoborg' || ch === 'Freelance' || ch === 'Murmur' || !w.jammed.has(ch) && [...w.servers].some((id) => { const e = w.get(id)!; return e.powered !== false && e.def.telecom!.includes(ch); });

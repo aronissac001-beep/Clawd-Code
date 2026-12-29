@@ -1138,7 +1138,8 @@
    "name": "Macro Bomb Implanter",
    "desc": "Inject this and on death you'll create a large explosion. Huge team casualty cost, use at own risk. Replaces internal micro bomb.",
    "cost": 13,
-   "cat": "Objective"
+   "cat": "Objective",
+   "goal": "die"
   },
   {
    "id": "UplinkSingarityBeaconDie",
@@ -1146,7 +1147,8 @@
    "name": "Singularity Beacon",
    "desc": "A device that attracts singularities. Has to be anchored and powered. Causes singularities to grow when consumed.",
    "cost": 12,
-   "cat": "Objective"
+   "cat": "Objective",
+   "goal": "die"
   },
   {
    "id": "UplinkBarberScissors",
@@ -1353,10 +1355,26 @@
    "desc": "A lightweight expanded backpack with explosion proofing for holding various traitor goods.",
    "cost": 2,
    "cat": "Wearables"
+  },
+  {
+   "id": "UplinkSyndicatePersonalAI",
+   "item": "SyndicatePersonalAI",
+   "name": "Undersigned personal ai device",
+   "desc": "An Undersigned variant of the pAI with access to the Undersigned radio channel. We do not guarantee their usefulness.",
+   "cost": 1,
+   "cat": "Allies",
+   "stock": 1
+  },
+  {
+   "id": "UplinkHijackBeacon",
+   "item": "HijackBeacon",
+   "name": "Hijack Beacon",
+   "desc": "An Undersigned-brand hijack beacon designed to get around the firewalls of Brightwell-brand Automated Trade Stations. They take 200 seconds to work and Trade Stations will announce they are being hacked, so prepare accordingly.",
+   "cost": 0,
+   "cat": "Objective",
+   "stock": 1,
+   "goal": "hijack"
   }
  ],
- "missing": [
-  "Undersigned personal ai device",
-  "Hijack Beacon"
- ]
+ "missing": []
 }

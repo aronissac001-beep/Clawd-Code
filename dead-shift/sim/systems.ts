@@ -1,4 +1,5 @@
 // Per-tick systems: doors, thrown and dragged things, slipping, and body movement.
+import { underTick } from './underhand.ts';
 import { heldBy, squeeze, wriggle } from './grips.ts';
 import { giftTick } from './gifts.ts';
 import { beastTick, kindOf, speeds, swallowed } from './beasts.ts';
@@ -53,7 +54,7 @@ export function step(w: World) {
   if (w.tick % TICK_RATE === 17) { growTick(w); puddleTick(w); }
   if (w.tick % (TICK_RATE / 2) === 3) vineTick(w);
   cargoTick(w); boardTick(w); tableTick(w); wireTick(w); if (w.portals.size) portalTick(w); if (w.tick % TICK_RATE === 7) { consoleTick(w); gadgetTick(w); } latheTick(w); magnetTick(w); siliconTick(w); anomalyTick(w); artifactTick(w);
-  if (w.fuses.size) fuseTick(w); if (w.fields.size) fieldTick(w); if (w.hosts.size) allyTick(w); if (w.tick % TICK_RATE === 9) oddTick(w);
+  if (w.fuses.size) fuseTick(w); if (w.fields.size) fieldTick(w); if (w.hosts.size) allyTick(w); if (w.tick % TICK_RATE === 9) oddTick(w); if (w.tick % TICK_RATE === 11) underTick(w);
   for (const id of w.bodies) bodyTick(w, w.get(id)!);
   for (const id of w.beasts) bodyTick(w, w.get(id)!);
   if (w.beasts.size || w.rifts.size || w.flames.length) beastTick(w);

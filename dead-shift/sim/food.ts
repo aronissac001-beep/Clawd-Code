@@ -114,11 +114,12 @@ export function tip(w: World, a: Ent, e: Ent): boolean { if (!volume(e.soln)) re
 // ---- microwave and grinder -------------------------------------------------------------
 const inside = (w: World, m: Ent) => (m.items ?? []).map((i) => w.get(i)!).filter(Boolean);
 /** The biggest meal that fits what is in there, and how many of it. */
-export function cookable(items: { p: string; soln?: Soln }[]): { r: Cooking; n: number } | null {
-  const have: Record<string, number> = {}, mix: Soln = {}; for (const i of items) { have[i.p] = (have[i.p] ?? 0) + 1; for (const k in i.soln) mix[k] = (mix[k] ?? 0) + i.soln[k]; }
+export function cookable(items: { p: string; soln?: Soln; count?: number }[], book: string[] = []): { r: Cooking; n: number } | null {
+  const have: Record<string, number> = {}, mix: Soln = {}, piles: Record<string, number> = {}; for (const i of items) { const s = PROTOS[i.p]?.stack; if (s) piles[s.type] = (piles[s.type] ?? 0) + (i.count ?? 1); } for (const i of items) { have[i.p] = (have[i.p] ?? 0) + 1; for (const k in i.soln) mix[k] = (mix[k] ?? 0) + i.soln[k]; }
   let best: { r: Cooking; n: number } | null = null, size = 0;
   for (const r of KITCHEN.recipes) {
-    let n = Infinity, k = 0; for (const s in r.solids) { n = Math.min(n, Math.floor((have[s] ?? 0) / r.solids[s])); k += r.solids[s]; if (!n) break; } if (n) for (const s in r.reagents) { n = Math.min(n, Math.floor((mix[s] ?? 0) / r.reagents[s] + 1e-6)); k++; if (!n) break; }
+    if (r.only && !book.includes(r.id)) continue;
+    let n = Infinity, k = 0; for (const s in r.stacks) { n = Math.min(n, Math.floor((piles[s] ?? 0) / r.stacks[s])); k += r.stacks[s]; } if (!n) continue; for (const s in r.solids) { n = Math.min(n, Math.floor((have[s] ?? 0) / r.solids[s])); k += r.solids[s]; if (!n) break; } if (n) for (const s in r.reagents) { n = Math.min(n, Math.floor((mix[s] ?? 0) / r.reagents[s] + 1e-6)); k++; if (!n) break; }
     if (n > 0 && n < Infinity && k > size) { best = { r, n }; size = k; }
   }
   return best;
@@ -142,7 +143,7 @@ export function runAppliance(w: World, a: Ent, t: Ent, what: string): boolean {
   if (t.powered === false) return no(w, a, 'It has no power.');
   const items = inside(w, t); if (!items.length) return no(w, a, 'There is nothing in it.');
   if (t.def.oven && what === 'start') {
-    const c = cookable(items), sec = Math.min(30, c ? c.r.time * c.n : 10); t.busyUntil = w.ticks(sec); t.on = true; w.sound('microwave', t.x, t.y, 0.6, 9); w.machinesOn.add(t.id); w.touch(t); w.log(a.id, `started the microwave${c ? ` (${nameOf(c.r.to)})` : ''}`); return true;
+    const c = cookable(items, t.def.oven.book), sec = Math.min(30, c ? c.r.time * c.n : 10) * (t.def.oven.quick ?? 1); t.busyUntil = w.ticks(sec); t.on = true; w.sound('microwave', t.x, t.y, 0.6, 9); w.machinesOn.add(t.id); w.touch(t); w.log(a.id, `started the microwave${c ? ` (${nameOf(c.r.to)})` : ''}`); return true;
   }
   if (spins(t) && what === 'start') { t.busyUntil = w.ticks(10); t.on = true; w.sound('grinder', t.x, t.y, 0.4, 7); w.machinesOn.add(t.id); w.touch(t); return true; }
   if (!t.def.oven && !spins(t) && (what === 'grind' || what === 'juice')) {
@@ -157,8 +158,9 @@ const spot = (w: World, t: Ent): [number, number] => [t.x + w.rng.range(-0.3, 0.
 function finish(w: World, t: Ent) {
   t.on = false; const items = inside(w, t);
   if (t.def.oven) {
-    const c = cookable(items);
+    const c = cookable(items, t.def.oven.book);
     if (c) {
+      for (const s in c.r.stacks) { let n = c.r.stacks[s] * c.n; for (const e of items) if (n && e.def.stack?.type === s) { const q = Math.min(n, e.count ?? 1); n -= q; if ((e.count ?? 1) > q) e.count = (e.count ?? 1) - q; else w.remove(e); } }
       for (const s in c.r.solids) { let n = c.r.solids[s] * c.n; for (const e of items) if (n && e.p === s) { w.remove(e); n--; } }
       for (const s in c.r.reagents) { let n = c.r.reagents[s] * c.n; for (const e of inside(w, t)) { const q = Math.min(n, e.soln?.[s] ?? 0); if (q) { put(e.soln!, s, -q); n -= q; } } }
       for (let i = 0; i < c.n; i++) w.create(c.r.to, ...spot(w, t));

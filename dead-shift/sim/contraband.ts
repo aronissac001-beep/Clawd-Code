@@ -16,6 +16,7 @@ import type { MoveInput } from './move.ts';
 import { blind } from './revolt.ts';
 import { CHASSIS, isBorg, restock } from './silicon.ts';
 import { knockDown, letGo, openLocker, scatter, tryDoor } from './systems.ts';
+import { under } from './underhand.ts';
 import { HANDS, SLOTS } from './world.ts';
 import type { Eid, Ent, Shot, World } from './world.ts';
 
@@ -142,7 +143,7 @@ function lift(w: World, a: Ent, it: Ent, t: Ent): boolean | null {
 /** Whether this is something a person walks about inside of. */
 export const shellOf = (e: Ent | undefined) => (e?.p === 'StealthBox' ? 'box' : e?.p === 'Decoy' ? 'decoy' : '');
 /** A box nobody has looked into, that has not moved for a moment, is not there. */
-export const vanished = (w: World, e: Ent) => e.p === 'StealthBox' && !e.locker!.open && (e.busyUntil ?? 0) > 0 && w.tick - e.busyUntil! > D.box.still * 20;
+export const vanished = (w: World, e: Ent) => e.p === 'StealthBox' && !e.locker!.open && (e.busyUntil ?? 0) > 0 && w.tick - e.busyUntil! > D.box.still * 20 || under(w, e);
 /** Walks along inside it. */
 export function drive(w: World, a: Ent, l: Ent, i: MoveInput, step: (i: MoveInput, f: number) => [number, number]) {
   const [vx, vy] = step(i, l.p === 'StealthBox' ? 0.8 : 1), m = { x: l.x, y: l.y }; if (!vx && !vy) return; if (slide(m, vx, vy, w.blocked)) { const d = w.doorAt(Math.floor(l.x + Math.sign(i.dx)), Math.floor(l.y)) ?? w.doorAt(Math.floor(l.x), Math.floor(l.y + Math.sign(i.dy))); if (d) tryDoor(w, d, a); }

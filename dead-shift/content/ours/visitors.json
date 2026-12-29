@@ -1650,6 +1650,7 @@
   "GuardianImplant": {"gift": "guardian", "n": 1, "said": "Something has moved in. Call it with Guardian, and send it home the same way. What hurts it hurts you."},
   "StorageImplant": {"gift": "pouch", "n": 1, "said": "There is a pocket under your skin now. Nobody who searches you will find it."},
   "VoiceMaskImplant": {"gift": "mask", "n": 1, "said": "You can sound like anybody, and pass for them, as long as nobody compares you with your ID."},
+  "UplinkImplant": {"n": 1, "said": "The shop is under your skin now. You no longer need a PDA to reach it, and no search will find it."},
   "RadioImplant": {"n": 1, "said": "A second voice under your own: you hear the Undersigned channel without a headset."},
   "FakeMindShieldImplant": {"n": 1, "said": "To a security display, you are as loyal as they come."},
   "DeathRattleImplant": {"n": 1, "said": "If you go down, the rest of them will hear where."},

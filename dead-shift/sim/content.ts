@@ -59,7 +59,7 @@ export interface Proto {
   /** Shows what is dissolved in things, a pill, and how fast a plate heats. */ reads?: boolean; pill?: boolean; heater?: number; flashproof?: boolean;
   /** What it makes for itself, a second. */ refill?: { charge?: number; soln?: Record<string, number> };
   soln?: { max: number; has: Record<string, number> }; food?: { drink: boolean; bite: number; delay: number; keep: boolean; trash: string[] };
-  slice?: { id: string; n: number }[]; cook?: string; seed?: string; oven?: { cap: number }; mop?: { pick: number; hold: number }; grind?: { juice?: Record<string, number> };
+  slice?: { id: string; n: number }[]; cook?: string; seed?: string; oven?: { cap: number; quick?: number; /** Recipes no other oven knows. */ book?: string[] }; mop?: { pick: number; hold: number }; grind?: { juice?: Record<string, number> };
   /** Not to be carried about: how serious, and whose departments and jobs may. */
   contraband?: { level: string; depts: string[]; jobs: string[] };
   bomb?: { type: string; total: number; slope: number; max: number; vacuum: boolean }; emp?: { range: number; drain: number; sec: number }; fuse?: { sec: number; beep: number; sound?: string; options?: number[]; stick?: number }; primeSound?: string; /** Goes off when it lands. */ impact?: boolean;
@@ -102,7 +102,7 @@ export const C = miscJson.constants;
 export const BLASTS = miscJson.blasts as unknown as Record<string, { damage: Hurt; chance: number[]; at: number[]; reroll: number }>;
 export const WORDS: string[] = Object.values(miscJson.names as unknown as { Adjectives: string[]; Verbs: string[] }).flat();
 /** Something the uplink sells. */
-export interface Listing { id: string; item: string; name: string; desc: string; cost: number; cat: string; stock?: number; jobs?: string[]; depts?: string[]; /** 1 only for operatives, -1 for anybody but. */ ops?: number }
+export interface Listing { id: string; item: string; name: string; desc: string; cost: number; cat: string; stock?: number; jobs?: string[]; depts?: string[]; /** Only for those with this sort of order. */ goal?: string; /** 1 only for operatives, -1 for anybody but. */ ops?: number }
 export const UPLINK = uplinkJson as unknown as { items: Listing[]; missing: string[] };
 /** Whether somebody in this job may not have this thing, and how serious that is. */
 export function banned(p: string, job: string): string { const c = PROTOS[p]?.contraband, j = JOB[job]; if (!c || c.jobs.includes(job) || c.depts.includes(j?.department ?? '') || (j?.head && c.depts.includes('Command'))) return ''; return c.level; }
@@ -111,7 +111,7 @@ export interface Reagent { name: string; color: string; hunger?: number; thirst?
 /** One thing a drug does each second: `d` is wounds, otherwise `k` says what and `v` how much. The rest are conditions. */
 export interface Fx { d?: Record<string, number>; /** Shared out among whichever wounds of a kind they have. */ g?: Record<string, number>; k?: string; v?: number; to?: string; say?: string | string[]; out?: boolean; p?: number; min?: number; max?: number; crit?: true; temp?: [number, number]; with?: [string, number, number][] }
 export interface Reaction { id: string; /** Only in a machine that does this. */ mix?: string; from: Record<string, number>; to: Record<string, number>; cat?: string[]; min?: number; max?: number; rank?: number; spawn?: string; cloud?: string; secs?: number; gas?: string; mult?: number; flash?: 1; emp?: 1; warm?: number; boom?: { type: string; per: number; slope: number; max: number; total: number } }
-export interface Cooking { id: string; to: string; time: number; solids: Record<string, number>; reagents: Record<string, number> }
+export interface Cooking { id: string; to: string; time: number; /** Only ovens that say so know it. */ only?: boolean; /** Sheets, rods and the like, by kind. */ stacks?: Record<string, number>; solids: Record<string, number>; reagents: Record<string, number> }
 export interface Plant { name: string; rsi: string; life: number; mature: number; produce: number; yield: number; stages: number; water: number; food: number; /** 0 once, 1 again and again, 2 drops by itself. */ again: number; gives: string; or?: string[]; packet: string; turns: string[]; potency: number; end: number; tox: number; cold: number; hot: number; thin: number; thick: number; weed: number; pest: number; traits: string[]; eats: Record<string, number>; breathes: Record<string, number>; chems: Record<string, [number, number, number]> }
 export interface Mutation { odds: number; stat?: string; min?: number; max?: number; up?: number; down?: number; trait?: string; does?: string; chems?: [number, number, string[]][] }
 interface Need { rate: number; max: number; steps: number[]; slow: number[]; start: number[] }

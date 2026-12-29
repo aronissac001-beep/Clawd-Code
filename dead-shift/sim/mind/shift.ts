@@ -1,5 +1,6 @@
 // The parts of a shift that are not the job: news over the speakers, things that look wrong,
 // secret orders, the law, and going home. Suspicion comes only from what somebody saw or was told.
+import { hijacking } from './heist.ts';
 import { heardBoard } from './craft.ts';
 import { confiscate, covetIn } from './tide.ts';
 import { cast, choices, errands, feast, gift } from './visitors.ts';
@@ -183,7 +184,7 @@ function plot(m: Mind, add: Add) {
   const o = m.orders!; if (m.now < m.plotAt || !o.goals.length) return; const cite = m.mem.note('orders', { what: 'orders', src: 'read', by: 'the uplink', sure: 100 }), todo = o.goals.filter((g) => !g.done); if (m.now - m.checked > 6) { m.checked = m.now; m.orders = m.body.orders(); }
   if (m.f.alerts.length > 3 || m.f.hp >= 3) return; const late = !!m.mem.has('shuttle', '', '', 1) && m.mem.has('shuttle', '', '', 1)!.s !== 'recalled', nerve = m.trait('bravery') * 0.1 + (late ? 22 : 0) + Math.min(18, (m.now - m.plotAt) / 90);
   const wish = list(m); if (wish.length && !m.f.cuffed) add({ id: 'plot:shop', name: 'See to a private matter', about: 'nobody', score: 60 + nerve, why: 'orders', cites: [cite], kind: 'plot', run: (m) => part(m, 'Collect a delivery', shopping(m)), cool: 20 });
-  if (o.k) errands(m, add, nerve, late);
+  if (o.k) errands(m, add, nerve, late); hijacking(m, add, nerve, late, cite);
   for (const g of todo) {
     if (g.k === 'steal' && m.stash?.item === g.item) { if (late && (m.fails.get('dig') ?? 0) < 4) add({ id: 'plot:dig', name: 'See to a private matter', about: 'nobody', score: 84 + nerve, why: 'orders', cites: [cite], kind: 'plot', urgent: true, run: (m) => part(m, 'Fetch something', unearth(m)), cool: 6 }); continue; }
     if (g.k === 'steal' && !m.has(g.item)) add({ id: `plot:steal:${g.item}`, name: 'See to a private matter', about: 'nobody', score: 58 + nerve - Math.min(4, m.fails.get(g.item) ?? 0) * 5, why: 'orders', cites: [cite], kind: 'plot', run: (m) => part(m, 'Fetch something', (m.fails.get(g.item) ?? 0) >= 3 && keeperOf(m, g.item) ? mug(m, keeperOf(m, g.item)!, g.item, late) : steal(m, g.item)), cool: 40 });
@@ -195,7 +196,7 @@ function plot(m: Mind, add: Add) {
 /** What is worth buying for these orders and this temperament. Nobody buys the same way twice. */
 function list(m: Mind): string[] {
   const own = choices(m); if (own) return own;
-  const o = m.orders!, out: string[] = [], want = (re: RegExp, n = 1) => { if (out.length < 6 && [...m.got].filter((p) => re.test(p)).length < n) { const s = o.shop.find((i) => re.test(i.item) && i.left !== 0 && i.cost <= left && !out.includes(i.id)); if (s) { out.push(s.id); left -= s.cost; } } }; let left = o.tc; const kill = o.goals.some((g) => /kill|head|die/.test(g.k)), take = o.goals.some((g) => g.k === 'steal'), bold = m.trait('bravery') > 58;
+  const o = m.orders!, out: string[] = [], want = (re: RegExp, n = 1) => { if (out.length < 6 && [...m.got].filter((p) => re.test(p)).length < n) { const s = o.shop.find((i) => re.test(i.item) && i.left !== 0 && i.cost <= left && !out.includes(i.id)); if (s) { out.push(s.id); left -= s.cost; } } }; let left = o.tc; const kill = o.goals.some((g) => /kill|head|die/.test(g.k)), take = o.goals.some((g) => g.k === 'steal'), bold = m.trait('bravery') > 58; if (o.goals.some((g) => g.k === 'hijack' && !g.done)) { want(/^HijackBeacon$/); if (!m.way.enters('cargo')) want(/^AccessBreaker$/); if (!kill) want(bold ? /^EnergySword$/ : /^EnergyDaggerBox$/); } if (m.trait('sociability') > 72 && m.body.id % 4 === 0) want(/^SyndicatePersonalAI$/); if (/^(Chef|Mime)$/.test(m.body.job) && kill && m.body.id % 2) want(/^CombatBakeryKit$/); if (take && m.body.id % 7 === 2) want(/^UplinkImplanter$/);
   if (kill && m.body.id % 5 === 3) want(/^BoxHoloparasite$/); if (kill) { want(bold && m.body.id % 2 ? /^EnergySword$/ : m.trait('bravery') > 40 ? /^WeaponPistolViper$/ : /^EnergyDaggerBox$/); if (left > 14) want(/^EnergyDaggerBox$/); want(/^AccessBreaker$/); /* half the station is behind somebody else's door */ } if (take) want(/^AccessBreaker$/);
   if (take || kill) want(/^FreedomImplanter$/); if (take && !kill && o.goals.some((g) => g.k === 'steal' && !g.done && m.stash?.item !== g.item)) return out; /* keep some back: a breaker can be taken off them */ if (kill && m.body.id % 5 === 2) want(m.trait('sociability') > 60 ? /^ReinforcementRadioSyndicate$/ : /^ReinforcementRadioSyndicateAncestor$/); want(/^SoapSyndie$/); if (kill) want(/^MagazinePistolHighCapacity$/, 1); if (m.trait('paranoia') > 55) want(/^Stimpack$/); if (m.trait('paranoia') > 45 || m.body.id % 3 === 0) want(/^ScramImplanter$/); if (kill && bold && m.body.id % 5 === 1) want(/^ThrowingKnivesKit$/); if (o.goals.some((g) => g.k === 'die')) want(/^SyndieMiniBomb$/); return out;
 }
@@ -205,6 +206,7 @@ function* shopping(m: Mind): Task {
   if (!(yield* alone(m))) return false; yield* makeRoom(m); for (const id of list(m)) { if (eyes(m, '').length && !(yield* alone(m))) break; const i = m.orders!.shop.find((q) => q.id === id)!; yield* free(m); if (!m.body.act({ t: 'buy', id })) continue; m.got.push(i.item); m.got.push(id); yield 14; m.f = m.body.feel(); const it = active(m) ?? m.f.hands.find(Boolean); if (!it) continue;
     if (it.p === 'BoxHoloparasite') { const inj = m.body.open(it.id)?.find((q) => /Injector$/.test(q.p)); yield* hold(m, it.id); m.body.act({ t: 'drop' }); yield 4; if (inj) { m.body.act({ t: 'move', id: inj.id, to: { k: 'hand', i: m.f.active } }); yield 6; m.body.act({ t: 'use' }); yield 4; yield* busy(m); } continue; }
     if (/^ReinforcementRadio/.test(it.p)) { yield* hold(m, it.id); m.body.act({ t: 'use' }); yield 4; const p = m.body.panel(), b = (p?.btns as unknown[][] | undefined) ?? []; if (b.length) m.body.act({ t: 'set', id: it.id, do: 'ask', v: 0, s: String(m.r.pick(b)[2]) }); yield 6; continue; }
+    if (it.p === 'SyndicatePersonalAI') { yield* hold(m, it.id); m.body.act({ t: 'use' }); yield 6; m.f = m.body.feel(); }
     if (PROTOS[it.p]?.unwrap || PROTOS[it.p]?.implant) { yield* hold(m, it.id); m.body.act({ t: 'use' }); yield 4; yield* busy(m); m.f = m.body.feel(); if (/Implanter$/.test(active(m)?.p ?? '')) { m.body.act({ t: 'drop' }); yield 3; m.f = m.body.feel(); } } if (active(m) && !(yield* stow(m, false)) && active(m)) { yield* makeRoom(m); if (!(yield* hold(m, it.id)) || !(yield* stow(m, false))) yield 1; } yield 6; }
   m.orders = m.body.orders(); m.searched = false; return true;
 }

@@ -1,5 +1,6 @@
 // The whole station: entities, the tile grids they live on, and the containers
 // they can be inside. No browser or Node code is allowed in this folder.
+import type { Pal } from './underhand.ts';
 import type { Text } from './texts.ts';
 import type { Form, Gifts } from './gifts.ts';
 import type { Ghost } from './revenant.ts';
@@ -90,7 +91,7 @@ export interface Ent {
   /** Extra radio keys in a headset. */
   keys?: string[];
   /** How hot what it holds is, what is written on the label, and who last mixed in it. */
-  temp?: number; label?: string; /** A bounty label's number, and whose name is on the envelope. */ bounty?: number; post?: string; shop?: Shop; anom?: Anomaly; art?: Artifact; /** The anomaly a scanner or vessel is following. */ link?: Eid; /** Which particle an emitter fires. */ particle?: string; born?: number; lit?: boolean; touchedBy?: Eid;
+  /** Somebody small who lives in it. */ pal?: Pal; temp?: number; label?: string; /** A bounty label's number, and whose name is on the envelope. */ bounty?: number; post?: string; shop?: Shop; anom?: Anomaly; art?: Artifact; /** The anomaly a scanner or vessel is following. */ link?: Eid; /** Which particle an emitter fires. */ particle?: string; born?: number; lit?: boolean; touchedBy?: Eid;
 }
 /** One tile's hidden state: what is built on it and under it. */
 export interface Tile { f: number; w: number; g: number; u: number; c: number }
@@ -127,6 +128,7 @@ export class World {
   /** Animals and worse, never counted among the crew; tears in space; and fire on its way somewhere. */
   beasts = new Set<Eid>(); rifts = new Set<Eid>(); flames: { x: number; y: number; vx: number; vy: number; at: number; left: number; by: Eid; ball?: boolean }[] = [];
   jammers = new Set<Eid>(); /** Power sinks; and those whose implants wait for them to die. */ sinks = new Set<Eid>(); wired = new Set<Eid>(); /** Those with gifts, and things that will not be here long. */ gifted = new Set<Eid>(); fleeting = new Map<Eid, number>(); /** Fires with a door on. */ pyres = new Set<Eid>();
+  /** Beacons at work on the trade desk; small assistants that are awake. */ hijacks = new Set<Eid>(); pals = new Set<Eid>();
   /** Mines, turrets, leaks and wells; people made to look like things; things hooked to a fulton, and when each goes; those with a guardian in them. */ fields = new Set<Eid>(); hiding = new Set<Eid>(); flights = new Map<Eid, number>(); hosts = new Set<Eid>();
   doors = new Set<Eid>();
   moving = new Set<Eid>(); // thrown or dragged things
@@ -522,7 +524,7 @@ export class World {
   }
   wornId(e: Ent): Ent | undefined { const it = this.get(e.body!.slots.id); return it?.def.idCard ? it : it?.items?.map((i) => this.get(i)!).find((c) => c.def.idCard); }
   /** What onlookers call someone: their face, or their ID when the face is covered. */
-  nameOf(e: Ent): string {
+  nameOf(e: Ent): string { if (e.pal) return e.pal.name;
     const b = e.body!; if (b.chassis || b.beast) return b.name;
     const hidden = ['mask', 'head'].some((s) => { const c = this.get(b.slots[s])?.def.hidesFace; return c === 'full'; }) ||
       (['mask', 'head', 'eyes'].map((s) => this.get(b.slots[s])?.def.hidesFace).filter((c) => c && c !== 'none').length > 1);

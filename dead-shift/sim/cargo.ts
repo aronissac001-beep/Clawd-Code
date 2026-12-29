@@ -16,7 +16,7 @@ export interface Bounty { id: string; pay: number; why: string; want: Want[] }
 export const WARES = new Map((data.wares as Ware[]).filter((q) => { if (UNUSED.test(q.p)) return false; const f = PROTOS[q.p]?.fill as { children?: unknown[] } | undefined; return !f?.children || f.children.length > 0; }).map((q) => [q.id, q])), BOUNTIES = new Map((data.bounties as Bounty[]).map((q) => [q.id, q]));
 export type Account = keyof typeof rules.start;
 export interface Order { no: number; ware: string; n: number; by: string; acct: Account; ok: boolean }
-export interface Cargo { bank: Record<string, number>; orders: Order[]; ship: 'away' | 'coming' | 'docked' | 'going' | 'depot'; due: number; jobs: { no: number; id: string }[]; next: number; pay: number; mail: number; sold: string; got: number }
+export interface Cargo { bank: Record<string, number>; /** Somebody has emptied it. */ robbed?: boolean; orders: Order[]; ship: 'away' | 'coming' | 'docked' | 'going' | 'depot'; due: number; jobs: { no: number; id: string }[]; next: number; pay: number; mail: number; sold: string; got: number }
 export const newCargo = (w: World): Cargo => { const c: Cargo = { bank: { ...rules.start }, orders: [], ship: 'away', due: 0, jobs: [], next: 100 + w.rng.int(400), pay: rules.every, mail: w.rng.range(60, rules.mailMin), sold: '', got: 0 }; while (c.jobs.length < rules.bounties) addJob(w, c); return c; };
 function addJob(w: World, c: Cargo) { const left = [...BOUNTIES.keys()].filter((id) => !c.jobs.some((j) => j.id === id)); if (left.length) c.jobs.push({ no: c.next++, id: w.rng.pick(left) }); }
 const no = (w: World, a: Ent, t: string) => { w.sound('deny', a.x, a.y, 0.4); w.tell(a.id, t, 'warn'); return false; };

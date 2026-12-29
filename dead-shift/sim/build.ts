@@ -1,5 +1,6 @@
 // Building, taking apart and mending. The steps come from SS14's construction graphs in
 // content/generated/misc.json; this file only knows how to carry a step out.
+import { bare as lifted, tuck } from './underhand.ts';
 import { FRAMES, nextFor, workFrame } from './frame.ts';
 import { workPanel } from './wires.ts';
 import { GRAPHS, MATERIALS, PROTOS } from './content.ts';
@@ -124,7 +125,7 @@ export function workFloor(w: World, a: Ent, it: Ent, k: number): boolean | null 
     const c = CABLES.find(([b]) => w.under[k] & b); if (!c) return null;
     return begin(w, a, 'Cutting cable', 1, () => { if (!(w.under[k] & c[0]) || shock(w, a, k, c[0])) return; w.setTile(k, { under: w.under[k] & ~c[0] }); drop(w, c[2], 1, x, y); w.sound('wirecutter', x, y, 0.7); w.log(a.id, `cut a cable at ${k % w.w},${Math.floor(k / w.w)}`); }, 0, 'wirecutter');
   }
-  if (has(it, 'Prying') && f && !bare) return begin(w, a, 'Prying up the floor', 1, () => { if (w.floorId(k) !== f) return; w.setTile(k, { floor: 'Plating' }); drop(w, 'FloorTileItemSteel', 1, x, y); w.sound('crowbar', x, y, 0.6); }, 0, 'crowbar');
+  if (has(it, 'Prying') && f && !bare) return begin(w, a, 'Prying up the floor', 1, () => { if (w.floorId(k) !== f) return; w.setTile(k, { floor: 'Plating' }); lifted(w, k); drop(w, 'FloorTileItemSteel', 1, x, y); w.sound('crowbar', x, y, 0.6); }, 0, 'crowbar');
   if (it.def.stack?.type === 'FloorTileSteel' && (f === 'Plating' || f === 'Lattice')) return layFloor(w, a, it, k);
   if (it.def.stack?.type === 'MetalRod' && !f) return layFloor(w, a, it, k);
   return null;
@@ -133,7 +134,7 @@ function layFloor(w: World, a: Ent, it: Ent, k: number): boolean {
   const f = w.floorId(k), rod = it.def.stack?.type === 'MetalRod';
   if (rod && f) { w.tell(a.id, 'Lattice goes over open space.'); return false; }
   if (!take(w, a, it, 1)) return false;
-  w.setTile(k, { floor: rod ? 'Lattice' : f === 'Lattice' ? 'Plating' : 'FloorSteel' }); w.sound('deconstruct', (k % w.w) + 0.5, Math.floor(k / w.w) + 0.5, 0.5, 8); return true;
+  w.setTile(k, { floor: rod ? 'Lattice' : f === 'Lattice' ? 'Plating' : 'FloorSteel' }); if (!rod && f !== 'Lattice') tuck(w, k); w.sound('deconstruct', (k % w.w) + 0.5, Math.floor(k / w.w) + 0.5, 0.5, 8); return true;
 }
 
 /** SS14: a door without power can be forced bare-handed, ten times slower than with a crowbar. A firelock on a doorstep gives way too, so that nobody is shut in an airless room for want of a tool. */
