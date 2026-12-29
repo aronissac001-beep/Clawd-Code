@@ -27,6 +27,7 @@ import { legendRecords, parseLegend } from '../game/colony/legends.js';
 import {
   tavRec, locsOf, locById, locRoom, defineWhy, ruleOf, perfCap, postOf, locView, roomWhy, rentedRooms, tierNeed,
 } from '../game/colony/tavern.js';
+import { nightWhy } from '../game/colony/festivals.js';
 import { worksOf, workById, workKey, workSubjectName, isKnown } from '../game/colony/works.js';
 import { sceneOf } from '../game/people/perform.js';
 import { colBand } from '../game/people/drink.js';
@@ -171,7 +172,9 @@ function tavernSub(el, ctx, loc) {
   el.append(swRow('tav-perform', t('tav.mayPerform'), t('tav.mayPerformHelp'), ruleOf(loc, 'perform') === 1, (on) => rule(ctx, loc, 'perform', on ? 1 : 0, false)));
   el.append(swRow('tav-drunk', t('tav.serveDrunk'), t('tav.serveDrunkHelp'), ruleOf(loc, 'drunk') === 1, (on) => rule(ctx, loc, 'drunk', on ? 1 : 0, false)));
   el.append(rowBtn('tav-rooms', [main(t('tav.rent', { n: v.rooms })), help(t('tav.rentHelp', { beds: v.beds, cap: v.guestCap }))], () => openRooms(ctx, loc)));
-  if ('tavNight' in COMMANDS) {
+  const nw = nightWhy(ctx.s, loc.id);   // v0.12.3: once called, it says when, not a button that refuses
+  if (nw === 'season') el.append(h('p.ec-note', { text: loc.night > dayOf(ctx.s.tick) ? t('tav.nightTomorrow') : t('tav.nightDone') }));
+  else if ('tavNight' in COMMANDS && !nw) {
     const b = h('button.ec-btn', { type: 'button', 'data-act': 'tav-night', style: { minHeight: '44px', width: '100%', marginTop: '10px' } }, h('span.ec-btn-label', { text: t('tav.night') }));
     onTap(b, () => { ctx.send({ t: 'tavNight', loc: loc.id }, t('tav.nightSet')); ctx.refreshSheet(); });
     el.append(b);

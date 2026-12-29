@@ -9,6 +9,8 @@ import { W, H, TILE, PLANE, TER, ROOF, getBit, zS } from '../core/grid.js';
 import { isMount } from '../colony/verbs/lightnet.js';
 
 export const PICK = Object.freeze({ colonistPt: 22, pipHitPt: 44, strategicZoom: 0.5 });
+/** While the drafted are given orders: only a tap on the body itself (`body` tiles from its centre) chooses a person, at any zoom; the ground beside a friend is a place to go. */
+export const PICK_ORDER = Object.freeze({ ...PICK, body: 0.45 });
 
 /**
  * Nearest colonist to the world point within the hit radius, or null.
@@ -18,7 +20,7 @@ export const PICK = Object.freeze({ colonistPt: 22, pipHitPt: 44, strategicZoom:
  */
 export function pickColonist(cols, wx, wy, zoom, opt = PICK, z = null) {
   const rPt = zoom < opt.strategicZoom ? opt.pipHitPt / 2 : opt.colonistPt;
-  const r = rPt / zoom;               // pt -> world units
+  const r = opt.body ? opt.body * TILE : rPt / zoom;               // pt -> world units
   let best = null, bd = r * r;
   for (const c of cols) {
     if (z !== null && (c.z | 0) !== z) continue;

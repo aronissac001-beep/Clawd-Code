@@ -34,6 +34,7 @@ export const RETIRED_RECIPES = Object.freeze({
   mg_cut_glassbowl: 'mg_blow_glassfigurine', make_glowlantern: 'blow_glassfigurine', mg_make_glowlantern: 'mg_blow_glassfigurine',
   make_glass_lantern: 'blow_glassfigurine', mg_make_glass_lantern: 'mg_blow_glassfigurine', make_handlamp: null, seal_firejar: null,
   engrave_bar: null, wrap_seedbundle: null, felt_saddlecloth: 'full_felt',
+  make_splints: 'dip_candles', make_rushlights: 'dip_candles',   // v0.12.3: no lamp ever burned them
 });
 /** v0.9.7 ITM: a row list without the retired rows while RETIRE_ITEMS is on (frozen, as before). */
 const keptRows = (rows) => Object.freeze(RETIRE_ITEMS ? rows.filter((d) => !Object.hasOwn(RETIRED_RECIPES, d.id)) : rows);
@@ -300,6 +301,12 @@ export const DATA = {
       skill: 'woodcraft', work: 50, minSkill: 0, quality: true, tech: 'carpentry', xp: 500, stage: '2' },
     { id: 'make_cradle', name: 'Cradle', bench: ['carpenter'], in: [{ k: 'wood', n: 25 }], out: [{ k: 'cradle', n: 1, matFrom: 0 }],
       skill: 'woodcraft', work: 70, minSkill: 4, quality: true, tech: 'carpentry', xp: 700, stage: '2' },
+    // v0.12.3: matched sets (the carpenter's Matched sets, a Master carpenter): a room's furniture in one bill, every piece as good
+    // as the best of them (js/game/work/bills.js spawnProducts), and less waste than piece by piece
+    { id: 'make_bedroom_set', name: 'Bedroom set', bench: ['carpenter'], in: [{ k: 'wood', n: 80 }], out: [{ k: 'bed', n: 1, matFrom: 0 }, { k: 'endtable', n: 1, matFrom: 0 }, { k: 'wardrobe', n: 1, matFrom: 0 }],
+      skill: 'woodcraft', work: 240, minSkill: 0, quality: true, tech: 'carpentry', addon: 'matched_sets', xp: 2400, stage: '2', text: 'A bed, an end table and a wardrobe, every piece as good as the best of them.' },
+    { id: 'make_dining_set', name: 'Dining set', bench: ['carpenter'], in: [{ k: 'wood', n: 75 }], out: [{ k: 'table', n: 1, matFrom: 0 }, { k: 'chair', n: 4, matFrom: 0 }],
+      skill: 'woodcraft', work: 240, minSkill: 0, quality: true, tech: 'carpentry', addon: 'matched_sets', xp: 2400, stage: '2', text: 'A table and four chairs, every piece as good as the best of them.' },
     { id: 'make_medbed', name: 'Infirmary bed', bench: ['carpenter'], in: [{ k: 'wood', n: 40 }, { k: 'cloth', n: 10 }], out: [{ k: 'medbed', n: 1, matFrom: 0 }],
       skill: 'woodcraft', work: 150, minSkill: 3, quality: true, tech: 'carpentry', xp: 1500, stage: '2' },
     { id: 'make_club', name: 'Club', bench: ['carpenter'], in: [{ k: 'wood', n: 10 }], out: [{ k: 'club', n: 1, matFrom: 0 }],
@@ -477,7 +484,7 @@ export const DATA = {
     { id: 'make_draught', name: 'Sleeping draught', bench: ['apothecary'], in: [{ k: 'herbs', n: 6 }, { k: 'ale', n: 1 }], out: [{ k: 'draught', n: 2 }],
       skill: 'medicine', work: 60, minSkill: 6, quality: false, tech: 'medicine2', xp: 600, stage: '2' },
     { id: 'make_candles', name: 'Candles', bench: ['apothecary'], in: [{ k: 'tallow', n: 4 }], out: [{ k: 'candle', n: 6 }],
-      skill: 'cooking', work: 20, minSkill: 0, quality: false, tech: 'herbalism', xp: 200, stage: '2', text: 'Wax candles, a steady ware for trade.' },
+      skill: 'cooking', work: 20, minSkill: 0, quality: false, tech: 'herbalism', xp: 200, stage: '2', text: 'Tallow candles, a steady ware for trade.' },
     { id: 'make_candles_wax', name: 'Wax candles', bench: ['apothecary'], in: [{ k: 'beeswax', n: 4 }], out: [{ k: 'candle', n: 6 }],
       skill: 'cooking', work: 20, minSkill: 0, quality: false, tech: 'herbalism', xp: 200, stage: '2' },
     { id: 'make_glass', name: 'Glass', bench: ['glassworks'], in: [{ k: 'sand', n: 10 }, { k: 'charcoal', n: 2 }], out: [{ k: 'glass', n: 6 }],
@@ -526,8 +533,9 @@ export const DATA = {
       skill: 'medicine', work: 30, minSkill: 4, quality: false, tech: 'herbalism', addon: 'herbalist', xp: 300, stage: '3' },
     { id: 'make_burial_urn', name: 'Burial urn', bench: ['potter', 'kiln'], in: [{ k: 'clay', n: 10 }, { cat: 'fuel', n: 1 }], out: [{ k: 'burialurn', n: 1 }],
       skill: 'masonry', work: 90, minSkill: 6, quality: true, tech: 'pottery', addon: 'glazing_kiln', xp: 900, stage: '3' },
-    { id: 'fire_keystones', name: 'Keystone bricks', bench: ['kiln'], in: [{ k: 'clay', n: 12 }, { cat: 'fuel', n: 1 }], out: [{ k: 'keystone', n: 16, mat: 'brick' }],
-      skill: 'masonry', work: 70, minSkill: 6, quality: false, tech: 'pottery', addon: 'vault_kiln', xp: 700, stage: '3', text: 'Wedge bricks for a brick vault.' },
+    // v0.12.3: the vault kiln burns bricks by the stack (its wedge bricks were for a vault nobody could build)
+    { id: 'fire_keystones', name: 'Bricks by the stack', bench: ['kiln'], in: [{ k: 'clay', n: 20 }, { cat: 'fuel', n: 1 }], out: [{ k: 'brick', n: 48, mat: 'brick' }],
+      skill: 'masonry', work: 60, minSkill: 4, quality: false, tech: 'pottery', addon: 'vault_kiln', xp: 700, stage: '3', text: 'A great arched kiln: twenty clay make forty-eight bricks on the fuel of one small firing.' },
     // ---- Z2 switch (append only): the fungus brews, shell crafts and the forge, tannery and loom add-on recipes ----
     { id: 'carve_shellcraft', name: 'Shell craft', bench: ['carpenter'], in: [{ k: 'shell', n: 4 }], out: [{ k: 'bonecraft', n: 3 }],
       skill: 'art', work: 60, minSkill: 4, quality: true, xp: 600, stage: '3', text: 'Inlay and beads of shellback shell.' },
@@ -584,7 +592,7 @@ export const DATA = {
     { id: 'render_bones', name: 'Render tallow', bench: ['chandler'], in: [{ k: 'bone', n: 8 }], out: [{ k: 'tallow', n: 2 }],
       skill: 'cooking', work: 30, minSkill: 0, quality: false, tech: 'herbalism', xp: 300, stage: '2', text: 'Bones boiled for their fat.' },
     { id: 'dip_candles', name: 'Tallow candles', bench: ['chandler'], in: [{ k: 'tallow', n: 3 }], out: [{ k: 'candle', n: 6 }],
-      skill: 'cooking', work: 20, minSkill: 0, quality: false, tech: 'herbalism', xp: 200, stage: '2', text: 'Wax candles, a third cheaper than the apothecary\'s.' },
+      skill: 'cooking', work: 20, minSkill: 0, quality: false, tech: 'herbalism', xp: 200, stage: '2', text: 'Tallow candles, a quarter cheaper than the apothecary\'s.' },
     { id: 'pour_wax_candles', name: 'Wax candles', bench: ['chandler'], in: [{ k: 'beeswax', n: 3 }], out: [{ k: 'candle', n: 6 }],
       skill: 'cooking', work: 20, minSkill: 0, quality: false, tech: 'herbalism', xp: 200, stage: '2' },
     { id: 'make_splints', name: 'Pine splints', bench: ['chandler'], in: [{ k: 'wood', n: 3 }], out: [{ k: 'rushlight', n: 4 }],

@@ -12,7 +12,7 @@
 // Engrave giver has no target (requested of G and I in the Stage 2.9b PERKS report). A rock face marked
 // Smooth waits (a smoothed wall face needs its own mark on the map, Stage Z).
 
-import { DESIG, TER } from '../../core/grid.js';
+import { DESIG, TER, idx } from '../../core/grid.js';
 import { TICKS_PER_MIN } from '../../core/time.js';
 import { floorIdOf } from '../../core/apply.js';
 import { setFloor } from '../../world/terrain.js';
@@ -48,7 +48,7 @@ function giver({ id, work, desig, ok, min, sk, fx }) {
     valid(s, col, t) { return !!target(s, col, t.i, ok); },
     make(s, col, t) { const key = keyTile(t.i); return { job: makeJob(id, key, [T.goto(t.i), T.work(min * TICKS_PER_MIN, { sk, fx, key })]), claims: [[key, 0]] }; },
     keyOf: (t) => t.key,
-    fromTarget(s, col, tg) { if (!tg || tg.x === undefined) return null; return target(s, col, tg.y * s.w + tg.x, ok); },
+    fromTarget(s, col, tg) { if (!tg || tg.x === undefined) return null; return target(s, col, idx(tg.x, tg.y, tg.z | 0), ok); },
   });
 }
 export const SMOOTH_GIVER = giver({ id: 'smooth', work: 'craft', desig: 'smooth', ok: smoothable, min: STONE.smoothMin, sk: 'masonry', fx: 'smooth' });

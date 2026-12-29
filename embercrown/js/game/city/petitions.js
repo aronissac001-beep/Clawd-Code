@@ -39,6 +39,8 @@ import { roomInfo } from '../world/rooms.js';
 import { roomTiers } from '../world/defs.js';
 import { shrinesBuilt } from '../people/creed.js';
 import { extraNeeds, XNEED_BASE, NEED_MAX } from '../people/needs.js';
+import { addThought } from '../people/mood.js';
+import { colById } from '../core/state.js';
 import { sendLetter, onChoice, letterById, fillText } from '../threat/letters.js';
 import { petitionPct } from './unrest.js';
 
@@ -300,6 +302,7 @@ export function answerPetition(s, pid, choice, bySteward = false) {
   const c = circleById(s, p.c);
   if (!c) { pet.list.splice(pet.list.indexOf(p), 1); return null; }
   const day = dayOf(s.tick);
+  if (choice !== 1) feel(s, p.c, choice === 2 ? 'petition_refused' : 'petition_granted');   // v0.12.3 (a promise is judged when it falls due)
   if (choice === 2) {
     addStanding(s, p.c, -p.w);
     pet.list.splice(pet.list.indexOf(p), 1);
@@ -320,12 +323,16 @@ function bumpHeard(s, pet) {
   pet.heard++;
 }
 
+/** v0.12.3: every member of circle `c` takes the thought. */
+function feel(s, c, id) { for (const k of membersOf(s, c)) { const col = colById(s, k); if (col && !col.hp.dead) addThought(s, col, id); } }
+
 // ---- judging -----------------------------------------------------------------------------------------------------
 function close(s, pet, p, met) {
   pet.list.splice(pet.list.indexOf(p), 1);
   const c = circleById(s, p.c);
   if (!c) return;
   const name = circleName(s, c);
+  feel(s, p.c, met ? 'petition_granted' : 'promise_broken');
   if (met) { if (s.st) sendLetter(s, 'minor', { title: fillText(TEXT.title, { circle: name }), text: fillText(TEXT.met, { circle: name, what: what(s, p) }), data: { k: 'plea' } }); return; }
   const d = -p.w * (p.st === 'promise' ? (RULES.promiseBreakMult | 0 || 2) : 1);
   addStanding(s, p.c, d);

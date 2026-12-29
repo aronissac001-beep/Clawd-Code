@@ -28,7 +28,7 @@ import { footprint } from '../world/pass.js';
 import { layoutRoom, SIDES } from './roomlayout.js';
 import { isTreeCode, plantDef } from '../world/defs.js';
 import { lampField } from '../world/plants.js';   // v0.11 COLD
-import { spawn as spawnItem, setForbidden, withZoneEdit, stackAt } from '../work/items.js';
+import { spawn as spawnItem, setForbidden, withZoneEdit, stackAt, freeCount } from '../work/items.js';
 import { endJobsOn } from '../work/reserve.js';
 import { keyBld } from '../work/jobs.js';
 import { holdCentre } from '../colony/centre.js';
@@ -562,7 +562,7 @@ function carve(s, c) {
     for (const [x, y] of borderOf(ring)) if (inB(x, y) && s.L.terrain[idx(x, y)] === TER.ROCK) { const i = idx(x, y); writeDesig(s, i, s.L.desig[i] | DESIG.SMOOTH); }
     for (const i of natural) writeDesig(s, i, s.L.desig[i] | DESIG.SMOOTH);
   }
-  const plan = { id: nextId(s, 'tmpl'), kind: 'carve', rect: q, pattern: c.pattern, pillars: pillars.slice(), natural: natural.slice(), built: built.slice(), tick: s.tick };
+  const plan = { id: nextId(s, 'tmpl'), kind: 'carve', rect: q, ...(AZ ? { z: AZ } : {}), pattern: c.pattern, pillars: pillars.slice(), natural: natural.slice(), built: built.slice(), tick: s.tick };
   s.colony.plans.push(plan);
   if (s.colony.plans.length > MAX_PLANS) s.colony.plans.splice(0, s.colony.plans.length - MAX_PLANS);
   return { ok: true, mined, pillars, natural, built, planId: plan.id };
@@ -797,11 +797,22 @@ function forbid(s, c) {
   else forRect(c.rect, (i) => { const it = stackAt(s, i); if (it) one(it.id); });
   return n ? { ok: true, n } : fail(c.on ? 'nothing to forbid there' : 'nothing to allow there');
 }
+/** Why nobody can do that work there, in plain words (v0.12.3: it said "nothing for haul there"). */
+const NOTHING = Object.freeze({ build: 'nothing to build or mend there', mine: 'nothing to dig there', chop: 'no tree to fell there', grow: 'nothing to sow or harvest there',
+  cook: 'nothing to cook there', care: 'nobody to care for there', animals: 'no animal to handle there' });
+function whyNothing(s, c) {
+  const it = c.work === 'haul' && c.target && c.target.kind === 'item' ? s.items[c.target.id] : null;
+  if (!it) return NOTHING[c.work] || 'no such work there';
+  if (it.f) return 'it is forbidden: allow it first';
+  if (freeCount(s, it.id, c.colId) <= 0) return 'somebody is on the way to it already';
+  const id = s.L.zone[gidx(it.x, it.y, it.z | 0)], z = id ? s.zones.find((q) => q.id === id) : null;
+  return z && z.type === 'stockpile' ? 'it is in a stockpile already' : 'no stockpile in reach takes it, or none has room';
+}
 function prioritise(s, c) {
   const col = colById(s, c.colId);
   if (col.drafted) return fail('drafted colonists take orders instead');
   const r = firstHook(BUS.prioritise, s, col, c.target, c.work);
-  return r ? { ok: true } : fail(`nothing for ${c.work} there`);
+  return r ? { ok: true } : fail(whyNothing(s, c));
 }
 
 // the appliers that act on a level run with AZ set to the command's level (owners who wrap them, as E's

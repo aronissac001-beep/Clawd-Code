@@ -289,7 +289,7 @@ export const WARE_ITEM_KEYS = Object.freeze(Object.keys(ITEM_ART).filter((k) => 
 /** [id, base, tint, w, h] as keys.js registers them (struct.<id>). */
 export const WARE_STRUCTS = Object.freeze([['bonecarver', 'wareshop', 'wood', 2, 1], ['distillery', 'wareshop', 'stone', 2, 2], ['toymaker', 'wareshop', 'wood', 2, 1],
   ['fountain', 'waredecor', 'stone', 2, 2], ['displaycase', 'waredecor', 'wood', 1, 1], ['rug', 'waredecor', 'wood', 1, 1], ['gamingtable', 'waredecor', 'wood', 2, 1],
-  ['bust', 'waredecor', 'stone', 1, 1], ['obelisk', 'waredecor', 'stone', 1, 1],
+  ['bust', 'waredecor', 'stone', 1, 1], ['burialurn', 'waredecor', 'stone', 1, 1], ['obelisk', 'waredecor', 'stone', 1, 1],
   ['fishery', 'wareshop', 'wood', 2, 2]]);   // v0.9.0 W7-SHIP: the Fishery's own picture (its data art 'farm' is an icon)
 const kOf = (o) => (o.key || '').replace(/^(item|struct)\./, '');
 /** A workbench top: a plank board w wide at y with legs, lit edge. */
@@ -386,6 +386,14 @@ export const WARE_PARTS = Object.freeze({
       p.rect(3, Hh - 10, 10, 9, r[1]); p.hl(3, Hh - 10, 10, r[3]); p.vl(12, Hh - 9, 8, r[0]);
       p.ellipse(8, Hh - 12, 5, 2.5, r[1]); p.rect(7, Hh - 16, 2, 4, r[1]);
       p.ellipse(8, Hh - 20, 3.5, 4.5, r[2]); p.px(7, Hh - 20, r[0]); p.px(9, Hh - 20, r[0]); p.px(8, Hh - 18, r[0]); p.hl(5, Hh - 24, 6, r[3]);
+      return;
+    }
+    if (k === 'burialurn') {   // v0.12.3: a glazed urn with a gold band on a low stone
+      p.shadow(8, Hh - 2, 6, 2, 6);
+      p.rect(3, Hh - 5, 10, 4, r[1]); p.hl(3, Hh - 5, 10, r[3]); p.hl(3, Hh - 2, 10, r[0]);
+      p.ellipse(8, Hh - 11, 5, 5.5, P.deep); p.ellipse(7, Hh - 12, 3.5, 4, P.water); p.vl(5, Hh - 14, 4, P.mist);
+      p.hl(4, Hh - 11, 9, GOLD[2]); p.hl(4, Hh - 10, 9, GOLD[1]);
+      p.rect(6, Hh - 18, 4, 2, P.deep); p.hl(5, Hh - 18, 6, GOLD[1]); p.hl(6, Hh - 19, 4, P.water); p.px(8, Hh - 20, GOLD[2]);
       return;
     }
     // obelisk

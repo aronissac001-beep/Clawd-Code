@@ -34,6 +34,7 @@ export const CROP_SEASONS = Object.freeze({
   woad: Object.freeze({ seasons: [0, 1] }),
   madder: Object.freeze({ seasons: [1], biomes: ['greenvale', 'ruins', 'ashlands', 'saltflat', 'redscar', 'shore'] }),
   hops: Object.freeze({ seasons: [0, 1] }),
+  apple: Object.freeze({ seasons: [0, 1] }),
   seakale: Object.freeze({ seasons: [0, 1, 2], biomes: ['shore', 'saltflat', 'fen'] }),
   reedmace: Object.freeze({ seasons: [0, 1], biomes: ['fen', 'shore', 'moor'] }),
 });

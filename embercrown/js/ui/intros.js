@@ -326,6 +326,8 @@ export const DECK = Object.freeze([
   { id: 'fixes120', set: 'v0120', when: () => true },
   { id: 'roofs121', set: 'v0121', when: () => true },
   { id: 'stone122', set: 'v0122', when: () => true }, { id: 'clear122', set: 'v0122', when: () => true },
+  { id: 'feast123', set: 'v0123', when: () => true }, { id: 'works123', set: 'v0123', when: () => true }, { id: 'ward123', set: 'v0123', when: () => true }, { id: 'level123', set: 'v0123', when: () => true },
+  { id: 'flood123', set: 'v0123', when: () => true },
 ]);
 /** A hold played before the new shell: past the coach's days, or a Stage 2 hold given depth. */
 export const olderHold = (s) => s.tick >= COACH_END_TICK || migratedHold(s);
@@ -445,7 +447,7 @@ export function mountIntros(root, ctx, opts) {
     hints: () => ({ seen: hintSeen.slice(), pending: pending.slice() }),
     check() {
       // hints: note each one's moment when it comes (it waits for a free moment, once per hold)
-      if (SHELL2_ON) for (const it of HINTS) if (!hintDone(it) && !pending.includes(it.id) && due(it)) pending.push(it.id);
+      if (SHELL2_ON) for (const it of HINTS) if (!hintDone(it) && !pending.includes(it.id) && !(cur && cur.id === it.id) && due(it)) pending.push(it.id);
       if (cur && cur.kind === 'hint') { if (now() - lastShow > HINT_MS) hide(true); return; }
       if (cur && cur.kind === 'deck') return;
       // a card whose subject is gone (the break passed) folds away; it counts as seen after 8 s on screen

@@ -13,7 +13,7 @@
 //              deadfall linked to a pressure plate drops when the plate fires (B's mechanisms).
 // Foes are checked in s.foes order on their tile (rt.occ); downed foes and the Rift trigger nothing.
 
-import { W, H, idx } from '../core/grid.js';
+import { W, H, idx, tx, ty } from '../core/grid.js';
 import { TPS } from '../core/time.js';
 import { bldById } from '../core/state.js';
 import { springDeadfall, onTrapFire } from '../world/mechanisms.js';
@@ -41,7 +41,7 @@ export function trapsSystem(s) {
     if (b.fuel < 2) { b.fuel = 1; continue; }
     if (s.tick % TPS !== 0) continue;
     const i = idx(b.x, b.y, b.z | 0);
-    for (const f of s.foes.slice()) { const j = foeTile(f); if (!(f.st && f.st.down) && Math.max(Math.abs((j % W) - b.x), Math.abs(((j / W) | 0) - b.y)) <= (s.rt.walkCost[i] === 0 ? 1 : 0)) damageFoe(s, f, TRAP.pitDmg, 'fire', { kind: 'trap', id: b.id }); }
+    for (const f of s.foes.slice()) { const j = foeTile(f); if (!(f.st && f.st.down) && (f.z | 0) === (b.z | 0) && Math.max(Math.abs(tx(j) - b.x), Math.abs(ty(j) - b.y)) <= (s.rt.walkCost[i] === 0 ? 1 : 0)) damageFoe(s, f, TRAP.pitDmg, 'fire', { kind: 'trap', id: b.id }); }
     if (s.tick % (3 * TPS) === 0) ignite(s, i);
   }
   if (!s.foes.length) return;
@@ -50,9 +50,9 @@ export function trapsSystem(s) {
   if (!traps.length) return;
   for (const f of s.foes.slice()) {
     if (f.st && f.st.down) continue;
-    const i = foeTile(f), fx = i % W, fy = (i / W) | 0;
+    const i = foeTile(f), fx = tx(i), fy = ty(i), fz = f.z | 0;
     for (const b of traps) {
-      if (!armed(b)) continue;
+      if (!armed(b) || (b.z | 0) !== fz) continue;
       // on the trap's tile; or beside it while the trap blocks the way (B's pass.js has traps as
       // blocking constructs until they are walkable furniture: then only the tile itself counts)
       const ti = idx(b.x, b.y, b.z | 0), d = Math.max(Math.abs(fx - b.x), Math.abs(fy - b.y));

@@ -259,6 +259,7 @@ export function holdFestival(s, f) {
   let opened = null;
   if (raw.venue !== undefined && f.on !== 'creed') { const w = bestWork(s); if (w) { onFestival(s, w.id); opened = w.id; } }
   if (th) for (const c of who) addThought(s, c, th);
+  if (f.on === 'founding') for (const c of who) addThought(s, c, 'our_history');   // v0.12.3: the founders' names are read
   let pts = 0;
   if (f.renown && renownInstalled()) {
     const dom = measureDomain(f.renown.measure);

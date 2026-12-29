@@ -19,6 +19,7 @@ import { sendLetter, fillText } from '../threat/letters.js';
 import { realmRec } from './factions.js';
 import { VISIT } from './trade.js';
 import { EV_FLAG, rowYear } from '../realm/tick.js';
+import { addThought, addThoughtAll } from '../people/mood.js';
 
 export const NEWS = Object.freeze({ lines: 3, staleYears: 1 });
 export const NEWS_WORDS = Object.freeze({
@@ -60,6 +61,18 @@ function title(s, R, tr) {
   return site ? fillText(NEWS_WORDS.caravan, { site }) : NEWS_WORDS.caravanAny;
 }
 
+// v0.12.3: how the hold takes the news. The peoples of a realm that fell, or that lost a town, mourn it (the slot of the row that
+// names the loser); a war or a peace is felt by all. One letter leaves at most one of each.
+const LOSER = Object.freeze({ 'civ.fell': 2, 'site.taken': 3, 'site.razed': 3, 'site.hollowed': 2, 'beast.razed': 3 });
+const PEACE = Object.freeze(['war.treaty', 'civ.pact']);
+function takeNews(s, R, rows) {
+  const keys = rows.map((r) => (EVENT_TYPES[r[1]] || {}).key);
+  if (keys.includes('war.declared')) addThoughtAll(s, 'news_war');
+  if (keys.some((k) => PEACE.includes(k))) addThoughtAll(s, 'news_peace');
+  const lost = new Set();
+  rows.forEach((r, i) => { const c = LOSER[keys[i]] ? R.tables.civs[r[LOSER[keys[i]]]] : null; if (c) lost.add(c.people); });
+  if (lost.size) for (const c of s.col) if (!c.hp.dead && lost.has(c.anc)) addThought(s, c, 'news_kin_fell');
+}
 /** Hourly (slot 'colony', after the arrivals): a present traveller delivers the rumours older than its arrival. Returns the letter or null. */
 export function newsSystem(s) {
   if (!s.realm || s.tick % TICKS_PER_HOUR !== 0 || !Array.isArray(s.realm.ev)) return null;
@@ -76,6 +89,7 @@ export function newsSystem(s) {
   const R = realmRec(s), take = R ? due.slice(0, NEWS.lines) : due;
   for (const p of take) p.row[6] |= EV_FLAG.delivered;
   const lines = R ? take.map((p) => rumourLine(s, R, p.row)).filter(Boolean) : [];
+  if (R) takeNews(s, R, take.map((p) => p.row));
   const text = lines.length ? lines.map((l) => l.text).join(' ') : NEWS_WORDS.lost;
   return sendLetter(s, 'minor', { title: title(s, R, tr), text, data: { k: 'news', from: tr.kind, rows: take.map((p) => p.k), links: lines.flatMap((l) => l.links) } });
 }

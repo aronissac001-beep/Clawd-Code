@@ -75,6 +75,7 @@ const FALLBACK = Object.freeze({
   chron_research: 'The scholars learned {name}.',
   chron_tamed: '{tamer} tamed a {kind}.',
   chron_deed: 'Deed done: {deed}.',
+  chron_feast: 'The whole hold sat down to a feast, {n} at the table.',
   chron_trade: 'Traded with the {trader}.',
   chron_envoy: 'An envoy of the {faction} came asking for {what}.',
   chron_born: 'A {kind} was born in the pens.',

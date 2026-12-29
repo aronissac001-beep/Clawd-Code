@@ -40,7 +40,7 @@ export const DATA = {
     { id: 'stonehouse', name: 'Stone house', cat: 'housing', kind: 'construct', size: [4, 4], cost: { block: 160 }, work: 720, hp: 1600, band: 'village', tech: 'masonry2',
       flags: ['shell'], art: 'house', stage: '2', text: 'Stone walls and a slate roof: it does not burn.' },
     { id: 'cradle', name: 'Cradle', cat: 'housing', kind: 'furniture', size: [1, 1], band: 'village', comfort: 50, flags: ['flammable'], art: 'bed', stage: '2',
-      text: 'For the children of the hold, when births are on (a later setting).' },
+      text: 'For the children of the hold, when births are switched on.' },
     // ---- W6.3 (EMBERCROWN-WORLD.md 5 P2 row 14): furniture. Built in place (constructs), so no item or recipe is needed.
     // The bathing pool (flag 'bath') refills the damp need of whoever stands in or beside it (B rooms.js bathAt), and a
     // room with one is a Bathhouse (role 'bath', civic.js). An icon stands in as art until D registers struct.<id>. ----

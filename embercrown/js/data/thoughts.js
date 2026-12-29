@@ -71,7 +71,6 @@ export const DATA = {
     { id: 'among_trees', label: 'Among growing things', value: 4, durationH: 0, tags: ['ancestry'] },
     { id: 'rock_and_hearth', label: 'Rock and hearth', value: 3, durationH: 0, tags: ['ancestry'], text: 'Deepforge: a carved room feels like home.' },
     { id: 'underground', label: 'Under the mountain', value: -2, durationH: 0, tags: ['environment'] },
-    { id: 'open_sky', label: 'Missing the open sky', value: -1, durationH: 0, tags: ['environment'] },
     { id: 'near_fire', label: 'Warmth of the flame', value: 8, durationH: 0, tags: ['trait'] },
     { id: 'hearth_too_warm', label: 'The fire feels too warm', value: -4, durationH: 0, tags: ['trait'] },
     { id: 'night_owl_day', label: 'Working in daylight', value: -6, durationH: 0, tags: ['trait'] },
@@ -85,7 +84,7 @@ export const DATA = {
     { id: 'tainted', label: 'The grey in my veins', value: -8, durationH: 0, tags: ['health'] },
     { id: 'ill', label: 'Ill', value: -5, durationH: 0, tags: ['health'] },
     { id: 'tended', label: 'Wounds tended', value: 2, durationH: 12, tags: ['health'] },
-    { id: 'lost_limb', label: 'Lost a limb', value: -12, durationH: 240, tags: ['health'] },
+    { id: 'lost_limb', label: 'Lost a limb', value: -12, durationH: 240, tags: ['health'], text: 'It will not grow back.' },
     // social and grief
     { id: 'chat_good', label: 'A good talk', value: 2, durationH: 6, stack: { max: 3, decay: 50 }, tags: ['social'] },
     { id: 'insulted', label: 'Insulted', value: -5, durationH: 24, stack: { max: 3, decay: 50 }, tags: ['social'] },
@@ -102,11 +101,11 @@ export const DATA = {
     { id: 'buried_someone', label: 'Laid someone to rest', value: 2, durationH: 24, tags: ['event'] },
     { id: 'laid_to_rest', label: 'My friend was laid to rest', value: 2, durationH: 72, tags: ['event'] },
     { id: 'unburied', label: 'The dead lie unburied', value: -4, durationH: 0, tags: ['event', 'reverence'] },
-    { id: 'saw_rise', label: 'Saw the dead rise', value: -10, durationH: 72, tags: ['event', 'dark'] },
     { id: 'turned', label: 'One of us turned', value: -10, durationH: 120, tags: ['event', 'dark'] },
     // breaks and inspirations
     { id: 'insult_spree_done', label: 'Said cruel things', value: -2, durationH: 24, tags: ['break'] },
     { id: 'talked_down', label: 'Talked down', value: 4, durationH: 24, tags: ['break'] },
+    { id: 'calming_tea', label: 'A cup of calming tea', value: 4, durationH: 12, tags: ['break'], text: 'Somebody noticed, and brought them tea.' },
     { id: 'arrested', label: 'Arrested', value: -6, durationH: 48, tags: ['break', 'v_order'], text: 'Held to their bed for a day by the watch.' },
     { id: 'inspired', label: 'Inspired', value: 6, durationH: 48, tags: ['inspiration'] },
     // Ember-touched
@@ -121,14 +120,15 @@ export const DATA = {
     { id: 'sparred', label: 'A good bout', value: 2, durationH: 8, tags: ['joy'] },
     { id: 'by_the_hearth', label: 'Sat by the fire', value: 2, durationH: 8, tags: ['joy'] },
     { id: 'warmed_up', label: 'Warmed through', value: 2, durationH: 6, tags: ['need'] },
-    { id: 'fine_table', label: 'Sat at a fine table', value: 2, durationH: 6, tags: ['food'] },
+    { id: 'fine_table', label: 'Sat at a fine table', value: 2, durationH: 6, tags: ['food'], text: 'A table of Fine make or better.' },
+    { id: 'wears_jewel', label: 'Wearing a jewel', value: 2, durationH: 0, tags: ['beauty'], text: 'A ring, an amulet or another trinket of their own.' },
     { id: 'ate_fine_meal', label: 'A fine meal', value: 4, durationH: 8, tags: ['food'] },
     { id: 'ate_feast', label: 'Ate at a feast', value: 6, durationH: 12, tags: ['food'] },
     { id: 'drank_alone', label: 'Drank alone', value: -1, durationH: 6, tags: ['joy', 'trait'] },
     // colony events (timed)
     { id: 'festival', label: 'A festival', value: 8, durationH: 24, tags: ['event'] },
     { id: 'feast', label: 'A feast', value: 8, durationH: 24, tags: ['food', 'event'] },
-    { id: 'our_history', label: 'Our history', value: 3, durationH: 24, tags: ['event'] },
+    { id: 'our_history', label: 'Our history', value: 3, durationH: 24, tags: ['event'], text: 'The founders\' names were read out.' },
     // a great beast slain (3.12): the whole hold for 10 days; the one who struck the last blow more
     { id: 'slew_beast', label: 'A great beast is slain', value: 10, durationH: 240, tags: ['event', 'v_valour'] },
     { id: 'slew_beast_blow', label: 'I struck down a great beast', value: 15, durationH: 240, tags: ['event', 'v_valour'] },
@@ -217,7 +217,6 @@ export const DATA = {
     { id: 'news_war', label: 'War in the world', value: -2, durationH: 72, tags: ['news'] },
     { id: 'news_peace', label: 'Peace in the world', value: 2, durationH: 72, tags: ['news'] },
     { id: 'news_kin_fell', label: 'Kin fell far away', value: -4, durationH: 96, tags: ['news', 'v_kin'] },
-    { id: 'news_renown', label: 'Our name is spoken abroad', value: 3, durationH: 96, tags: ['news', 'v_valour'] },
     // festivals (W6 rows; the thoughts land now)
     { id: 'festival_fine', label: 'A fine festival', value: 6, durationH: 72, tags: ['event', 'joy'] },
     { id: 'festival_grand', label: 'A festival to remember', value: 10, durationH: 120, tags: ['event', 'joy'] },
@@ -232,7 +231,7 @@ export const DATA = {
     { id: 'rain_on_roof', label: 'Rain on the roof', value: 1, durationH: 0, tags: ['weather', 'comfort'], text: 'Dry indoors while it pours outside.' },
     { id: 'warm_in_blizzard', label: 'Warm by the fire in a blizzard', value: 4, durationH: 0, tags: ['weather', 'comfort'] },
     { id: 'wind_bitter', label: 'A bitter wind', value: -2, durationH: 0, tags: ['weather', 'environment'] },
-    { id: 'mud_trudge', label: 'Trudging through mud', value: -1, durationH: 0, tags: ['weather', 'environment'] },
+    { id: 'mud_trudge', label: 'Trudging through mud', value: -1, durationH: 0, tags: ['weather', 'environment'], text: 'The ground is soaked. A road or a floor stays firm.' },
     { id: 'fog_bound', label: 'Lost in the fog', value: -2, durationH: 12, tags: ['weather', 'environment'] },
     { id: 'fog_comfort', label: 'The fog is like home', value: 3, durationH: 12, tags: ['weather', 'trait'], text: 'Fog-born: mist is a blanket.' },
     { id: 'heat_wilt', label: 'Wilting in the heat', value: -3, durationH: 0, tags: ['weather', 'environment'] },
@@ -245,7 +244,6 @@ export const DATA = {
     { id: 'ash_on_the_wind', label: 'Ash on the wind', value: -2, durationH: 12, tags: ['weather', 'environment'] },
     { id: 'hail_on_the_fields', label: 'Hail took the crop', value: -3, durationH: 48, tags: ['weather', 'event'] },
     // air (condition, 6.3)
-    { id: 'smoky_air', label: 'Smoky air', value: -2, durationH: 0, tags: ['air', 'environment'] },
     { id: 'choking_smoke', label: 'Choking on smoke', value: -6, durationH: 0, tags: ['air', 'environment'], text: 'Thick smoke: get a chimney or a vent in.' },
     { id: 'foul_air', label: 'Foul air', value: -4, durationH: 0, tags: ['air', 'environment'] },
     { id: 'fresh_air', label: 'Fresh air at last', value: 3, durationH: 6, tags: ['air', 'environment'], text: 'Out of the smoke and into clean air.' },

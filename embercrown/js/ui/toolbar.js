@@ -32,7 +32,7 @@ import { def, all, structDef, sizeOf } from '../game/core/content.js';
 import { rectOf, rectLabel, strokeCommand, undoCommand, RECT_TOOLS } from '../game/tools/rect.js';
 import { linePath, rectPath, lineLabel } from '../game/tools/line.js';
 import { ghost, placeShape, anchorFor, nextRot, turnOf, matChoices, floorChoices, costText, needsText, NEEDS_FLOOR, BLOCKS_DOOR } from '../game/tools/place.js';
-import { stampPlan, stampCommand, stampLabel, snapDoor, benchDefs, doorSpotOk, sideOfDoor } from '../game/tools/stamp.js';
+import { stampPlan, stampCommand, stampLabel, wallGaps, snapDoor, benchDefs, doorSpotOk, sideOfDoor } from '../game/tools/stamp.js';
 import { carvePlan, carveCommand, carveLabel, CARVE_PATTERNS } from '../game/tools/carve.js';
 import { pastePlan, pasteCommand, pasteAnchor, templateById } from '../game/tools/copy.js';
 import { shaftTurn } from '../game/world/power.js';
@@ -345,7 +345,8 @@ export function createTool(spec, ctx) {
     t.hintText = () => {
       if (!t.pending) return $t('toolbar.dragARectangleAt', { name: t.name });
       const p = t.pending.plan;
-      const wood = p.need.wood | 0, have = wood ? haveOf(s, { k: 'wood' }) : 0;
+      const wood = p.need.wood | 0, have = wood ? haveOf(s, { k: 'wood' }) : 0, gap = p.ok ? wallGaps(p) : null;
+      if (gap) return $t('toolbar.wallGaps', gap);   // v0.12.3: first of all
       return p.ok ? `${stampLabel(opts(t.pending.rect, t.pending.door), p)}${Object.keys(p.need).length ? '. ' + needsText(p.need) : ''}${wood > have ? '. ' + $t('toolbar.woodShort', { n: have }) : ''}${overStock(p.q) ? '. ' + $t('toolbar.overStock') : ''}` : stampLabel(opts(t.pending.rect), p);
     };
     return t;
@@ -541,9 +542,10 @@ export function createTool(spec, ctx) {
     t.chips = () => [];
     const target = (tile) => {
       const wx = (tile.x + 0.5) * T, wy = (tile.y + 0.5) * T;
-      if (t.id === 'haul') { const i = s.rt.itemAt ? s.rt.itemAt[idx(tile.x, tile.y)] : -1; const it = i >= 0 ? s.items[i] : null; return it && !it.f ? { id: it.id, kind: 'item', at: [wx, wy], name: (def('item', it.k) || { name: it.k }).name } : null; }
+      if (t.id === 'haul') { const i = s.rt.itemAt ? s.rt.itemAt[idx(tile.x, tile.y, zv())] : -1; const it = i >= 0 ? s.items[i] : null; return it && !it.f ? { id: it.id, kind: 'item', at: [wx, wy], name: (def('item', it.k) || { name: it.k }).name } : null; }
       let best = null, bd = (1.4 * T) ** 2;
       for (const a of s.anim) {
+        if (deep && (a.z | 0) !== zv()) continue;   // v0.12.3: one on the level on screen
         if (t.id === 'tame' && a.tame) continue;
         if (t.id === 'hunt' && a.tame) continue;
         const d = (a.x - wx) ** 2 + (a.y - wy) ** 2; if (d < bd) { bd = d; best = a; }

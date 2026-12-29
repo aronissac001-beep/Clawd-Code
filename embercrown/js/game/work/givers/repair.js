@@ -10,7 +10,7 @@
 // A repair finished while a raid is live (or begun in one) counts the builder's `raid_repairs` deed; a Siege
 // Engineer (hasGrant 'siege_engineer') repairs twice as fast while a raid is live.
 
-import { tileOfW, cheb } from '../../core/grid.js';
+import { tileOfW, cheb, idx, tx, ty, tz } from '../../core/grid.js';
 import { bldById, raidLive } from '../../core/state.js';
 import { structDef } from '../../core/content.js';
 import { compOf } from '../../world/terrain.js';
@@ -62,12 +62,12 @@ function damaged(s) {
 /** A foe on the builder's side of the wall, close to the stand spot (the builder waits for it to go). */
 function foeNear(s, i) {
   if (!s.foes.length) return false;
-  const x = i % s.w, y = (i / s.w) | 0, comp = compOf(s, i, 0);
+  const x = tx(i), y = ty(i), z = tz(i), comp = compOf(s, i, 0);   // v0.12.3: on the wall's own level
   for (const f of s.foes) {
-    if (f.st && f.st.down) continue;
+    if ((f.st && f.st.down) || (f.z | 0) !== z) continue;
     const fx = tileOfW(f.x), fy = tileOfW(f.y);
     if (cheb(x, y, fx, fy) > REPAIR.foeR) continue;
-    if (compOf(s, fy * s.w + fx, 0) === comp) return true;
+    if (compOf(s, idx(fx, fy, z), 0) === comp) return true;
   }
   return false;
 }
@@ -83,8 +83,8 @@ export const REPAIR_GIVER = Object.freeze({
   candidates(s, col, k) {
     const ids = damaged(s);
     if (!ids.length) return [];
-    const ci = colTile(col), x = ci % s.w, y = (ci / s.w) | 0;
-    const near = ids.map((id) => { const b = s.bld[id]; return [cheb(x, y, b.x, b.y), id]; }).sort((a, b) => a[0] - b[0] || a[1] - b[1]).slice(0, REPAIR.scan);
+    const ci = colTile(col), x = tx(ci), y = ty(ci), z = tz(ci);
+    const near = ids.map((id) => { const b = s.bld[id]; return [cheb(x, y, b.x, b.y) + 8 * Math.abs((b.z | 0) - z), id]; }).sort((a, b) => a[0] - b[0] || a[1] - b[1]).slice(0, REPAIR.scan);
     const out = [];
     for (const [, id] of near) { const t = target(s, col, bldById(s, id)); if (t) out.push(t); }
     out.sort((a, b) => a.d - b.d || a.key - b.key);

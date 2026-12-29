@@ -14,7 +14,7 @@ import { registerApplier, COMMANDS } from '../core/commands.js';
 import { colById } from '../core/state.js';
 import { emit, EVENTS } from '../core/events.js';
 import { registerSystem, tickSystems } from '../core/bus.js';
-import { W, H, TER } from '../core/grid.js';
+import { W, H, TER, tx, ty } from '../core/grid.js';
 import { all, def, stage2 } from './defs.js';
 import { level } from './skills.js';
 import { hasGrant } from './perkrules.js';
@@ -180,14 +180,19 @@ function seamFollower(s, i, colId, ore) {
   if (!ore || colId === null || colId === undefined) return;
   const col = colById(s, colId);
   if (!col || !hasGrant(col, 'seamFollower')) return;
+  for (const j of veinFrom(s, i, ore)) if (j !== i) setKnown(s, j, true);
+}
+/** Tile i and the tiles of the same ore joined to it on its level (at most 400), the nearest first. */
+export function veinFrom(s, i, ore) {
   const seen = new Set([i]), q = [i];
   for (let h = 0; h < q.length && q.length < 400; h++) {
-    const c = q[h], x = c % W, y = (c / W) | 0;
+    const c = q[h], x = tx(c), y = ty(c);   // v0.12.3: the row on its level (above level 0 it never went south)
     for (const j of [x > 0 ? c - 1 : -1, x < W - 1 ? c + 1 : -1, y > 0 ? c - W : -1, y < H - 1 ? c + W : -1]) {
       if (j < 0 || seen.has(j) || s.L.ore[j] !== ore || s.L.terrain[j] !== TER.ROCK) continue;
-      seen.add(j); q.push(j); setKnown(s, j, true);
+      seen.add(j); q.push(j);
     }
   }
+  return q;
 }
 /** Every rule and toil id the 33 perks name, with where its code lives (validate-data and the perk card). */
 export const PERK_HOOKS = Object.freeze({

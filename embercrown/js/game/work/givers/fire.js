@@ -23,7 +23,7 @@ import { able } from '../../people/health.js';
 
 export const FIRE_R = 25, BEAT_TICKS = 20, FIGHT_TICKS = 900;
 const HAUL = WORK_IDS.indexOf('haul');
-const CARE_JOBS = new Set(['rescue', 'tend', 'feed', 'talkdown']);
+const CARE_JOBS = new Set(['rescue', 'tend', 'feed', 'talkdown', 'givetea']);
 
 /** Is tile i in the home area? */
 export function inHome(s, i) {

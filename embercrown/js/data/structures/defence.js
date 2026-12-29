@@ -18,7 +18,7 @@ export const DATA = {
       text: 'A torch beside a wall: light 2 within 4 tiles. Tunnels need it.' },
     { id: 'brazier', name: 'Brazier', cat: 'defence', kind: 'construct', size: [1, 1], cost: { wood: 10, stone: 1 }, work: 20, hp: 150, band: 'camp',
       light: { lvl: 3, r: 5, fuel: { k: 'wood', perDay: 6 } }, heat: 60, flags: ['light'], art: 'struct.brazier', stage: '1b',
-      text: 'Bright light. The Hollow take more damage in it.' },
+      text: 'A fire in an iron basket: the brightest of the small lights, and it takes the chill off a corner. What crawls out of the deep Hollow is hurt worse in its light.' },
     { id: 'spiketrap', name: 'Spike trap', cat: 'defence', tags: ['defence'], kind: 'construct', size: [1, 1], cost: { wood: 15 }, work: 30, hp: 60, band: 'camp',
       flags: ['trap'], art: 'struct.spiketrap', stage: '2', text: 'Strikes the first hostile to step on it for 35; a hauler rearms it.' },
     // ---- Stage 2 ----

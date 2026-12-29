@@ -31,9 +31,9 @@ export const stoneMode = (s) => (s.colony && s.colony.stoneHaul) || 'needed';
 const isStone = (it) => categoryOf(it.k) === 'stone';
 
 /** Could col haul stack `it` now (before choosing a destination)? */
-export function haulable(s, col, it) {
+export function haulable(s, col, it, told = false) {
   if (!it || it.f) return false;
-  if (isStone(it) && stoneMode(s) !== 'always') return false;
+  if (!told && isStone(it) && stoneMode(s) !== 'always') return false;   // v0.12.3: a stone the player points at is carried
   // (PERF) inside a haul giver's scan, a kind, material and quality already found to need no haul from the ground
   // needs none anywhere (see scanHauls): the scan's 1,500 unstorable ground stacks of a full hold stop here
   const m = scanMemo ? memoGet(it) : undefined;
@@ -128,9 +128,9 @@ function hoistDrop(s, area, it) {
 }
 
 /** Haul candidate for the givers' collect(): { key, d, id } or null. */
-export function haulCandidate(s, col, id) {
+export function haulCandidate(s, col, id, told = false) {
   const it = getItem(s, id);
-  if (!haulable(s, col, it)) return null;
+  if (!haulable(s, col, it, told)) return null;
   return { key: keyItem(id), id, d: distTo(s, col, idx(it.x, it.y, it.z | 0)) };
 }
 

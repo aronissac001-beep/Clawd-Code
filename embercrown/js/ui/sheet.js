@@ -11,13 +11,14 @@
 import { h, clear, onTap, icon } from './kit.js';
 import { t as tx } from './strings.js';   // aliased: openSubjectSheet has a local t (the terrain)
 import { def, structDef } from '../game/core/content.js';
-import { TER_NAMES, TILE } from '../game/core/grid.js';
+import { TER_NAMES, TILE, idx } from '../game/core/grid.js';
 import { colonistHeader, colonistTab, tabsFor } from './colonistui.js';
 import { billsTab, benchRecipes } from './billsui.js';
 import { zoneSheet } from './zonesui.js';
 import { buildingStatus } from './peek.js';
 import { openColony as colonySheet, COLONY_TABS as TABS } from './holdui.js';
 import { roomInfo } from '../game/world/rooms.js';
+import { feastWhy, mealsFree, mouths } from '../game/colony/feastday.js';
 import { FIX } from '../game/core/schema.js';
 import { secHead, tiles, pill, irow, heroCard, meter, empty, guideLink, openGuideAt, stripEdges } from './widgets.js';
 import { defThumb, itemThumb, colonistThumb } from './thumbs.js';
@@ -265,6 +266,8 @@ export function createSheets(el, hooks = {}) {
   };
 }
 
+/** The room building b stands in, on its own level (v0.12.3: it looked on the lowest one, so no Room page ever showed), or 0. */
+export const roomOfBld = (s, b) => (s.rt.room ? s.rt.room[idx(b.x, b.y, b.z | 0)] : 0);
 /** Open the sheet of a selection. tab: the tab to show first (colonists, workbenches). */
 export function openSubjectSheet(ctx, sel, tab = null) {
   const s = ctx.s;
@@ -286,7 +289,7 @@ export function openSubjectSheet(ctx, sel, tab = null) {
     const d = structDef(b.def) || { name: b.def };
     const ui = { more: new Set() };
     const bench = !!(d.workbench && benchRecipes(b).length);
-    const rid = s.rt.room ? s.rt.room[b.y * s.w + b.x] : 0;
+    const rid = roomOfBld(s, b);
     const tabs = [bench ? tx('sheet.bills') : null, tx('sheet.info'), rid ? tx('sheet.room') : null].filter(Boolean);
     const unbuilt = b.st === 'bp' || b.st === 'frame';   // v0.9.9: a frame opens on Info (its materials and what it waits for)
     ctx.openSheet(d.name, (el, t) => (t === 'Bills' ? billsTab(el, ctx, b, ui) : t === 'Room' ? roomTab(el, ctx, rid) : buildingInfo(el, ctx, b, d)), { tabs: tabs.length > 1 ? tabs : null, tab: tab || (unbuilt ? tx('sheet.info') : tabs[0]), subject: sel, guide: 'structure.' + b.def });
@@ -338,11 +341,21 @@ export function roomTab(el, ctx, rid) {
   row(tx('sheet.clean'), inf.stats.clean + '%');
   row(tx('sheet.light'), inf.stats.light + '%');
   el.append(facts, h('p.ec-note', { text: tx('sheet.wealthBeautySpaceAnd', { v1: role.text ? role.text + ' ' : '' }) }));
+  if (inf.role === 'dining') feastSection(el, ctx, rid);   // v0.12.3
   roofRoomSection(el, ctx, rid);   // v0.12.1: what is over it, and taking it off
   wsh2RoomSection(el, ctx, rid);   // v0.9 WSH: the room's furniture by quality
   w10RoomSection(el, ctx, rid);    // v0.9.7: the room's temperature and air, and why
 }
 
+/** v0.12.3: a feast in this dining hall: call one, or read what is still missing. */
+function feastSection(el, ctx, rid) {
+  const why = feastWhy(ctx.s, rid), n = { have: mealsFree(ctx.s), need: mouths(ctx.s) };
+  el.append(h('h3.ec-sub', { text: tx('feast.title') }), h('p.ec-note', { text: tx('feast.what') }));
+  if (why) { el.append(h('p.ec-note', { 'data-feast': why, text: why === 'cook' ? tx('feast.cook') : why === 'food' ? tx('feast.food', n) : why === 'called' ? tx('feast.called') : tx('feast.season') })); return; }
+  const b = h('button.ec-btn', { type: 'button', 'data-act': 'feast', style: { minHeight: '44px', width: '100%' } }, h('span.ec-btn-label', { text: tx('feast.call') }));
+  onTap(b, () => { ctx.send({ t: 'feast', roomId: rid }, tx('feast.called')); ctx.refreshSheet(); });
+  el.append(b);
+}
 /** An animal: kind, tame or wild, its pen, health. */
 function animalInfo(el, ctx, a, d) {
   const s = ctx.s;

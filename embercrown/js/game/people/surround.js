@@ -18,7 +18,7 @@
 //     the bedroom slept in (owner only; Greedy and Ascetic rules; shared bedroom; barracks) and the dining
 //     hall eaten in (7.11).
 
-import { TICKS_PER_DAY, phaseOf } from '../core/time.js';
+import { TICKS_PER_DAY, DAYS_PER_SEASON, phaseOf, seasonOf, dayOf } from '../core/time.js';
 import { W, H, PLANE, ROOF, idx, tx, ty, tz } from '../core/grid.js';
 import { bldById } from '../core/state.js';
 import { structDef, hasFlag } from '../core/content.js';
@@ -27,7 +27,7 @@ import { curToil } from '../work/jobs.js';
 import { isBurning } from '../world/fuel.js';
 import { roomInfoAt } from '../world/rooms.js';
 import { blightNear } from '../world/blight.js';
-import { weatherKind, windChill, skyOpen } from '../world/weather.js';
+import { weatherKind, windChill, skyOpen, wetLevel, FR } from '../world/weather.js';
 import { PEOPLE, traitFlag, stage2 } from './defs.js';
 import { addThought, hasThought, removeThought } from './mood.js';
 import { peopleRec, getKey } from './peoplerec.js';
@@ -45,7 +45,7 @@ function setCond(s, col, id, on) {
  * bitter wind; indoors a fire in a blizzard, cool rock in a heat wave, rain on the roof. Storm-fearful folk are afraid
  * anywhere, Water-shy ones feel the rain twice as much, Sky-sick ones dislike open ground.
  */
-const WEATHER_FEEL = Object.freeze(['storm_fear', 'storm_outside', 'soaked', 'soaked_shy', 'heat_wilt', 'wind_bitter', 'warm_in_blizzard', 'cool_cellar', 'rain_on_roof']);
+const WEATHER_FEEL = Object.freeze(['storm_fear', 'storm_outside', 'soaked', 'soaked_shy', 'heat_wilt', 'wind_bitter', 'warm_in_blizzard', 'cool_cellar', 'rain_on_roof', 'mud_trudge']);
 function weatherFeel(s, col, i, info) {
   const kind = weatherKind(s), out = skyOpen(s, i), wet = kind === 'rain' || kind === 'storm';
   let is = null;
@@ -56,6 +56,8 @@ function weatherFeel(s, col, i, info) {
     else if (wet && !cloak) is = shy ? 'soaked_shy' : 'soaked';
     else if (kind === 'heatwave') is = 'heat_wilt';
     else if (windChill(s) > 0) is = 'wind_bitter';
+    else if (wetLevel(s) > FR.mud[0] && s.L.floor[i] === 0) is = 'mud_trudge';   // v0.12.3: a road or a floor is firm
+    if ((kind === 'snow' || kind === 'blizzard') && seasonOf(s.tick) === 3 && dayOf(s.tick) % DAYS_PER_SEASON < 3 && !hasThought(col, 'first_snow')) addThought(s, col, 'first_snow');   // v0.12.3
   } else if (kind === 'blizzard' && info && fireNear(s, i, 6)) is = 'warm_in_blizzard';
   else if (kind === 'heatwave' && s.L.roof[i] !== ROOF.BUILT) is = 'cool_cellar';
   else if (wet && info && s.L.roof[i] === ROOF.BUILT) is = 'rain_on_roof';
@@ -100,6 +102,7 @@ function artifactIn(s, id) {
 export function surroundings(s, col) {
   if (!stage2()) return;
   const i = colTile(col), info = roomInfoAt(s, i);
+  setCond(s, col, 'wears_jewel', !!(col.gear && col.gear.slots && col.gear.slots.trinket) && !traitFlag(col, 'thought.ascetic'));   // v0.12.3
   // beauty
   let bAvg = info ? info.beautyAvg : 0;
   if (traitFlag(col, 'beauty.lover')) bAvg *= 2;
@@ -188,8 +191,17 @@ export function roomThoughtsAfterSleep(s, col, bedId) {
   if (!shared && traitFlag(col, 'mood.loner')) addThought(s, col, 'own_room_alone');
 }
 /** Dining hall tier thought after a meal at a table on tile i (7.11; Stage 2). */
+/** v0.12.3: the table at tile i or beside it is of Fine make or better. */
+function fineTable(s, i) {
+  for (const j of [i, i - 1, i + 1, i - W, i + W]) {
+    const k = j >= 0 && j < s.rt.occ.length ? s.rt.occ[j] : -1, b = k >= 0 ? bldById(s, k) : null;
+    if (b && b.st === 'done' && (b.q | 0) >= 2 && hasFlag(structDef(b.def), 'table')) return true;
+  }
+  return false;
+}
 export function roomThoughtsAfterMeal(s, col, i) {
   if (!stage2() || i < 0) return;
+  if (!traitFlag(col, 'thought.ascetic') && fineTable(s, i)) addThought(s, col, 'fine_table');
   const info = roomInfoAt(s, i);
   if (!info || info.role !== 'dining') return;
   if (!traitFlag(col, 'thought.ascetic') && info.tierIdx !== 1) addThought(s, col, `dining_t${info.tierIdx}`);

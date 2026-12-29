@@ -7,7 +7,7 @@
 // taking BALLISTA.pierceDmg. A hit rolls the operator's Archery (55% + 3% a level); the operator gains
 // Archery XP. Nothing is saved but the building: the cadence is (tick + 7 x building id) % every.
 
-import { W, tileOfW, cheb } from '../core/grid.js';
+import { tileOfW, cheb, tx, ty } from '../core/grid.js';
 import { nextU32 } from '../core/rand.js';
 import { SIDE, footprint } from '../world/pass.js';
 import { losClear } from '../systems/pathing.js';
@@ -26,10 +26,10 @@ const live = (s, f) => { if (f.st && f.st.down) return false; const r = raidById
 export function operatorOf(s, b) {
   const fp = footprint(s, b);
   for (const c of s.col) {
-    if (!c.drafted || c.hp.dead || c.hp.down) continue;
+    if (!c.drafted || c.hp.dead || c.hp.down || (c.z | 0) !== (b.z | 0)) continue;
     if (crewHook && !crewHook(s, b, c)) continue;   // v0.8 MIL: with a defence plan, only its station crew
     const x = tileOfW(c.x), y = tileOfW(c.y);
-    if (fp.some((i) => cheb(x, y, i % W, (i / W) | 0) <= 1)) return c;
+    if (fp.some((i) => cheb(x, y, tx(i), ty(i)) <= 1)) return c;
   }
   return null;
 }

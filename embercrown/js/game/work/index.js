@@ -31,7 +31,7 @@ import { CRAFT_GIVER } from './givers/craft.js';
 import { GIVER as COOK_GIVER } from './givers/cook.js';
 import { GIVER as SMITH_GIVER } from './givers/smith.js';
 import { GROW_GIVER, HARVEST_GIVER } from './givers/grow.js';
-import { CARE_GIVER, TEND_GIVER, TALK_GIVER, FEED_GIVER, CARE_BENCH_GIVER } from './givers/care.js';
+import { CARE_GIVER, TEND_GIVER, TEA_GIVER, TALK_GIVER, FEED_GIVER, CARE_BENCH_GIVER } from './givers/care.js';
 import { REFUEL_GIVER } from './givers/refuel.js';
 import { GIVER as TAILOR_GIVER } from './givers/tailor.js';
 import { GIVER as ART_GIVER } from './givers/art.js';
@@ -109,7 +109,7 @@ export const FIRST_NIGHT_GIVERS = Object.freeze([COOK_GIVER, GROW_GIVER, HARVEST
  * plays exactly as before.
  */
 const stage2Only = (g) => Object.freeze({ ...g, candidates: (s, c, k) => (worldStage2() ? g.candidates(s, c, k) : []) });
-export const HOLD_GIVERS = Object.freeze([TAILOR_GIVER, ART_GIVER, STUDY_GIVER, LORE_BENCH_GIVER, TEND_GIVER, TALK_GIVER, FEED_GIVER, CARE_BENCH_GIVER,
+export const HOLD_GIVERS = Object.freeze([TAILOR_GIVER, ART_GIVER, STUDY_GIVER, LORE_BENCH_GIVER, TEND_GIVER, TEA_GIVER, TALK_GIVER, FEED_GIVER, CARE_BENCH_GIVER,
   FISH_GIVER, QUARRY_GIVER, CLEAN_GIVER, FIRE_GIVER, REPAIR_GIVER, TABLET_GIVER, DOC_GIVER, SMOOTH_GIVER, ENGRAVE_GIVER, PUMP_GIVER, BAIL_GIVER].map(stage2Only));
 /**
  * Stage Z1 (E5): the vertical work givers, Stairs / Ramp / Channel (Mine) and the built floor and stairs

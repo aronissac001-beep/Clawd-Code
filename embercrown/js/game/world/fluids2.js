@@ -7,6 +7,8 @@
 //     dries one step when its depth <= FLU2.evap.maxDepth, in Highsun or a drought or heat wave, never in rain, with
 //     chance FLU2.evap.pct (hash32 of voxel and hour: no RNG stream is drawn, so nothing else shifts);
 //     gains one step when it rains or storms and its depth <= FLU2.rain.maxDepth, chance FLU2.rain.pct.
+//   v0.12.3: natural open ground at the surface soaks water up (soaks(), FLU2.soak): one step an hour in any weather but
+//     rain, and rain leaves only a puddle at that level. A flood used to stand until a drought came, and each rain deepened it.
 //   Drain orders (the flu2 command): s.colony.world.flu2 = { drain: [[z, x0, y0, x1, y1]] } (lazily; dropped again when
 //   the last mark goes). v0.9.8: a hauler bails each mark (work/givers/bail.js), one step every FLU2.drain.every ticks
 //   from the deepest voxel of the mark (first in index order; never a source or magma); a mark with no water left
@@ -14,16 +16,16 @@
 //   Read-outs (pure, for the UI and atmos): waterAt(s, i), activeFloods(s), floodWarning(s), drainInfo(s), steamEvents
 //   (fluids.js). Off (FLUIDS2 false): the system returns at once, the command refuses, no record is made.
 
-import { W, H, N, D, PLANE, DX4, DY4 } from '../core/grid.js';
+import { W, H, N, D, PLANE, DX4, DY4, TER, TER_COUNT, zS } from '../core/grid.js';
 import { registerSystem, tickSystems } from '../core/bus.js';
 import { registerApplier, hasApplier } from '../core/commands.js';
 import { TICKS_PER_HOUR, seasonOf } from '../core/time.js';
 import { hash32 } from '../core/rand.js';
 import { FL, setFluid } from './pass.js';
 import { worldRec, ensureWorld } from './worldrec.js';
-import { weatherKind, skyOpen } from './weather.js';
+import { weatherKind, skyOpen, surgeOn } from './weather.js';
 import { FLU2 } from '../../data/fluids2.js';
-import { fluids2On, fluidRec, activateAround, fallsAt, fluidBlocked, sourceAt, FLOW } from './fluids.js';
+import { fluids2On, fluidRec, activateAround, fallsAt, fluidBlocked, sourceAt, holdsWater, FLOW } from './fluids.js';
 import { isPump, pumpIntake, pumpOutlet, pumpState } from './pumps.js';
 
 export { steamEvents } from './fluids.js';
@@ -38,16 +40,34 @@ export function skyMode(s) {
   if (seasonOf(s.tick) === 1 || FLU2.evap.kinds.includes(k)) return 'evap';
   return null;
 }
-/** Sweep level z once (evaporation or rain); returns voxels written. */
+const SOAKS = new Uint8Array(TER_COUNT);
+for (const k of ['GRASS', 'MEADOW', 'DIRT', 'SAND', 'RICH', 'TILLED', 'MOSS', 'MARSH', 'SHALLOW', 'DEEP', 'ICE']) SOAKS[TER[k]] = 1;
+for (const k of ['ROUGH', 'RAMP', 'STAIR_U']) SOAKS[TER[k]] = 2;
+/** At the surface natural ground takes water in, under a roof too, and an open stone yard runs dry; on a laid floor and on
+ *  stone under a roof only a film (depth 1) dries, so a room filled on purpose stays full. A ditch, a span and a cistern
+ *  hold their water, and so does any pit below. */
+const soaks = (s, i, d) => {
+  const k = SOAKS[s.L.terrain[i]];
+  return k > 0 && (d === 1 || (!(s.L.floor && s.L.floor[i]) && (k === 1 || skyOpen(s, i)))) && !holdsWater(s, i);
+};
+/** Sweep level z once (soaking in, evaporation or rain); returns voxels written. */
 export function skySweep(s, z, mode = skyMode(s)) {
   const fl = s.L.fluid;
-  if (!fl || !mode || z < 0 || z >= D) return 0;
-  const hour = Math.floor(s.tick / TICKS_PER_HOUR);
-  const pct = mode === 'rain' ? FLU2.rain.pct : FLU2.evap.pct, maxD = mode === 'rain' ? FLU2.rain.maxDepth : FLU2.evap.maxDepth;
+  if (!fl || (!mode && z < zS) || z < 0 || z >= D) return 0;
+  const hour = Math.floor(s.tick / TICKS_PER_HOUR), risen = z >= zS && surgeOn(s), wet = mode === 'rain';
+  const pct = mode === 'rain' ? FLU2.rain.pct : FLU2.evap.pct, maxD = wet ? (z >= zS ? FLU2.soak.puddle - 1 : FLU2.rain.maxDepth) : FLU2.evap.maxDepth;
   let n = 0;
   for (let i = z * PLANE, e = i + PLANE; i < e; i++) {
     const v = fl[i], d = v & FL.DEPTH;
-    if (!d || d > maxD || (v & (FL.EMBER | FL.SOURCE))) continue;
+    if (!d || (v & (FL.EMBER | FL.SOURCE))) continue;
+    if (z >= zS && soaks(s, i, d) && (!wet || d >= FLU2.soak.puddle)) {   // the ground takes it in; in rain it keeps its puddle
+      if (risen || (wet && d === FLU2.soak.puddle) || hash32(i, hour, 'soak') % 100 >= FLU2.soak.pct) continue;
+      setFluid(s, i, d > 1 ? v - 1 : 0);
+      activateAround(s, i);
+      n++;
+      continue;
+    }
+    if (!mode || d > maxD) continue;
     if (!skyOpen(s, i) || hash32(i, hour, mode) % 100 >= pct) continue;
     setFluid(s, i, mode === 'rain' ? v + 1 : d > 1 ? v - 1 : 0);
     activateAround(s, i);
