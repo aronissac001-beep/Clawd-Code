@@ -252,6 +252,8 @@
 - **Disposal tubes are not drawn or laid piece by piece.** The way is worked out from the station's plan, and only a hole in the floor breaks it. Laying bends by finger is slow and nobody would see them.
 - **Hurt crew stop running errands for others, and somebody without a suit keeps out of an airless corridor for five minutes** instead of two. A janitor had walked into the same one three times to deliver soap.
 - **Every breaker box now feeds one room.** Eleven pairs of rooms had shared a circuit because their cables touched, so a breaker could be off with the lights still on. A test guards it.
+- **Traitors told to empty the accounts wait less for an empty cargo bay.** In fourteen test shifts that order succeeded 3 times in 12, against 13 of 17 for killings, and half the beacons were never switched on. The beacon itself is unchanged.
+- **Longer sheltering from a dragon was tried and taken out.** Over twelve staged attacks it saved nobody: 10.9 deaths either way.
 - **The Tesla feeding test now averages three stations.** One station gave anything from 1.0 to 1.85 times the power, so the old test passed by luck.
 - **A changeling that keeps being killed lies still for longer each time.** One got up seventeen times beside the same fish.
 

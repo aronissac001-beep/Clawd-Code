@@ -39,6 +39,7 @@ Hosting must stay free: keep the server inside a tenth of a processor and 512 MB
 - One shift with 12 moving players and 24 bots used 6.4 s of processor in about 65 s on the build machine: right at the free limit of a tenth. It has not been measured again inside a container held to that limit.
 
 ## Known weak spots in the crew
+- A space dragon kills 10.9 of the crew on average in twelve staged attacks (`tests/dragon.ts`), and the crew kill it in five of the twelve. Security tend to reach it one at a time. Hiding for longer made no difference.
 - Petty theft, strikes, brawls and quizzes (`sim/mind/tide.ts`) are new and uneven: a quiet shift may have five thefts and no brawl. Most complaints in a calm shift are about food. Only eight kinds of thing are missed when they go.
 - Security often cannot find a petty thief. They ask on the radio, and give up for a while if nobody answers.
 - The quiz has twelve questions.

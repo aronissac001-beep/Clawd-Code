@@ -1,7 +1,7 @@
 // One bot's mind: senses in, memory, needs, a choice of what to do, a plan to do it, and
 // reflexes that interrupt all of that. It can reach nothing but its Body (see types.ts).
 import { freshTide, notice, ringside, vanished } from './tide.ts';
-import { hostile, menace, ready } from './sides.ts';
+import { hostile, ready } from './sides.ts';
 import { PROTOS, isSolid } from '../content.ts';
 import rules from '../../content/ours/round.json' with { type: 'json' };
 import { wallKindOf } from '../map.ts';
@@ -266,7 +266,7 @@ export class Mind {
   private think() {
     if (!this.f.zombie) pipeUp(this);
     if (this.task && this.t % 40 < 20 && this.stress < 40 && !this.beasts.some((b) => b.wild && !b.dead)) return; // busy people look up less often
-    let list = goals(this); if (this.f.hp >= 3 && !this.body.kind) list = list.filter((g) => g.urgent || !/^(duty|help)$/.test(g.kind)); /* nobody reads a gauge holding their insides in */ if (!this.body.kind && menace(this)) list = list.filter((g) => !/^(rest|social|look)$/.test(g.kind) || g.urgent); /* nor strolls about while a dragon is loose */ if (!list.length) return; const cur = this.goal; for (const g of list) if (!g.urgent) g.score += this.r.range(-2, 2) * (1.2 - this.trait('competence') / 100);
+    let list = goals(this); if (this.f.hp >= 3 && !this.body.kind) list = list.filter((g) => g.urgent || !/^(duty|help)$/.test(g.kind)); /* nobody reads a gauge holding their insides in */ if (!list.length) return; const cur = this.goal; for (const g of list) if (!g.urgent) g.score += this.r.range(-2, 2) * (1.2 - this.trait('competence') / 100);
     list.sort((a, b) => b.score - a.score); this.lastGoals = list.slice(0, 6).map((g) => [g.name, Math.round(g.score)]);
     const best = list[0], same = cur && list.find((g) => g.id === cur.id); if (same) cur!.score = same.score; else if (cur) cur.score *= 0.985;
     if (cur && (best.id === cur.id || (best.score < cur.score * 1.2 + 8 && !((best.id === 'flee' || /^dead:(fight|run)$/.test(best.id)) && cur.score < 110)))) return;

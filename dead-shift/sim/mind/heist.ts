@@ -19,7 +19,7 @@ export function hijacking(m: Mind, add: Add, nerve: number, late: boolean, cite:
   if (on) { add({ id: 'plot:guard', name: 'Stay near the trade desk', about: 'nobody', score: 119, why: 'orders', cites: [cite], kind: 'plot', urgent: true, run: (m) => part(m, 'Keep people off it', keyed(m, () => guard(m, late))), cool: 0 }); return; }
   const loose = lying(m, BEACON)[0]; if (!has(m, BEACON) && !loose) return; const bad = m.fails.get('hijack') ?? 0; if (bad > 6 || !m.can('hijack')) return;
   // It takes longer than anybody takes to walk there. Best done when they are all looking at the shuttle; the bold ones bring a blade and do not wait.
-  if (!late && m.now - m.plotAt < (m.trait('bravery') > 58 && has(m, ARMS) ? 420 : 1000)) return;
+  if (!late && m.now - m.plotAt < (m.trait('bravery') > 58 && has(m, ARMS) ? 420 : 720)) return;
   add({ id: 'plot:hijack', name: 'See to a private matter', about: 'nobody', score: 60 + nerve - Math.min(4, bad) * 3, why: 'orders', cites: [cite], kind: 'plot', urgent: late, run: (m) => part(m, 'Set something down', keyed(m, () => plant(m, late))), cool: 45 });
 }
 /** Through doors that are somebody else's, if they have the means. */
@@ -30,7 +30,7 @@ function* plant(m: Mind, late: boolean): Task {
   const no = () => { m.fails.set('hijack', (m.fails.get('hijack') ?? 0) + 1); return false; };
   if (!has(m, BEACON)) { const t = lying(m, BEACON)[0]; if (!t || !(yield* pick(m, t))) return no(); }
   if (!(yield* into(m))) return no();
-  for (let i = 0; i < 6; i++) { m.look(); if (!m.here.some((p) => !p.dead && !p.out && !mate(m, p.name)) || (late && (m.fails.get('hijack') ?? 0) > 1) || (m.fails.get('hijack') ?? 0) > 3) break; if (i === 5) return no(); yield* pause(m, 6); }
+  for (let i = 0; i < 6; i++) { m.look(); if (!m.here.some((p) => !p.dead && !p.out && !mate(m, p.name)) || (m.fails.get('hijack') ?? 0) > 1 /* the bay is never empty for long */) break; if (i === 5) return no(); yield* pause(m, 6); }
   // Behind something, away from the door, where nobody trips over it.
   const spots = [...(m.plan.tiles.get(BAY) ?? [])].filter((k) => !m.mem.all(/./).some((t) => Math.floor(t.x) === k % m.plan.w && Math.floor(t.y) === Math.floor(k / m.plan.w))).sort((a, b) => dist(m, (a % m.plan.w) + 0.5, Math.floor(a / m.plan.w) + 0.5) - dist(m, (b % m.plan.w) + 0.5, Math.floor(b / m.plan.w) + 0.5)).slice(0, 12);
   for (let i = 0; i < 3 && spots.length; i++) {
