@@ -198,7 +198,7 @@ function wits(w: World, e: Ent, k: Kind) {
     if (w.tick >= s.think) { s.think = w.tick + 12 + g.int(8); const p = route(w, e, k, prey.x, prey.y, 1.1); if (p) s.way = p; else if (!s.way.length) { s.prey = 0; s.calm = w.ticks(5); } } follow(w, e, k, true); return; } }
   if (w.tick >= s.think) {
     s.think = w.tick + 10 + g.int(10);
-    if (!(s.calm && s.calm > w.tick) && ((k.way !== 'servant' && !s.pal) || s.order === 'kill' || s.order === 'loose' || (boss && (w.tick - boss.body!.hitAt < 100 || w.tick - (boss.body!.foeAt ?? -999) < 100)))) { const t = look(w, e, k); if (t && !(k.way === 'king' && b.life.food > K.army * 2 && !w.get(s.grudge) && far(e, t) > 6)) { s.prey = t.id; s.until = w.ticks(6); s.way = []; if (g.chance(0.4)) noise(w, e); return; } }
+    if (!(s.calm && s.calm > w.tick) && ((k.way !== 'servant' && !s.pal) || s.order === 'kill' || s.order === 'loose' || (boss && (w.tick - boss.body!.hitAt < 100 || (s.pal && w.tick - (boss.body!.foeAt ?? -999) < 100))))) { const t = look(w, e, k); if (t && !(k.way === 'king' && b.life.food > K.army * 2 && !w.get(s.grudge) && far(e, t) > 6)) { s.prey = t.id; s.until = w.ticks(6); s.way = []; if (g.chance(0.4)) noise(w, e); return; } }
     if (k.way === 'dragon' && rove(w, e, k)) return; if (k.way === 'king' && reign(w, e, k)) return;
     if ((k.way === 'servant' || s.pal) && boss && s.order !== 'loose' && boss.body!.life.state !== IS_DEAD) { if (s.order === 'stay') return; if (far(e, boss) > 3 && !s.way.length) { const p = route(w, e, k, boss.x, boss.y, 1.8, 400); if (p) s.way = p; } if (s.way.length) return; }
     if (k.side === 'vermin') { // out of the way of feet

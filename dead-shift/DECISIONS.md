@@ -186,3 +186,4 @@
 - **Reinforcements share the caller's orders** and count as help, not as another traitor in the statistics.
 - **Engine crates stay off the cargo list** until the singularity and Tesla engines are built.
 - **Creature pictures** are now taken from the creature list itself when the atlas is built, and a test looks each one up.
+- **No gas leak starts once the shuttle can no longer be recalled.** SS14 has no such rule. In one test shift plasma leaked at the dock ten seconds before the shuttle arrived, was sealed in with everybody and burnt fourteen of them.

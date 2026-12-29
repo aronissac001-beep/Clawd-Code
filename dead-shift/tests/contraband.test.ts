@@ -101,3 +101,6 @@ test('every creature and every bought thing has a picture', () => {
   const atlas = JSON.parse(readFileSync(new URL('../content/atlas/atlas.json', import.meta.url), 'utf8')).states, look = (k: string) => k in atlas;
   for (const [k, v] of Object.entries(KINDS)) for (const [key] of [...v.pics, ...v.deadPics, ...(v.moving ? [[v.moving, 0] as [string, number]] : [])]) expect(look(key), `${k} ${key}`).toBe(true);
 });
+test('a rat servant does not join in just because its king bit somebody', () => {
+  const { r, a, b, w } = two(), king = spawnBeast(w, 'ratKing', a.me.x, a.me.y), rat = spawnBeast(w, 'rat', a.me.x, a.me.y, { boss: king.id }); rat.body!.wits!.order = 'follow'; king.body!.wits!.calm = 1e9; king.body!.hitAt = -999; king.body!.foe = b.id; for (let i = 0; i < 40; i++) { king.body!.foeAt = w.tick; r.tick(); } expect(rat.body!.wits!.prey).toBeFalsy();
+});

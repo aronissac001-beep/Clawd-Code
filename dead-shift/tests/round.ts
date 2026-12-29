@@ -16,7 +16,7 @@ for (let i = 0; i < shifts; i++) {
   const ship = w.round!.ship, r = w.round!, end = r.over ?? r.finish(), min = (w.tick / 1200).toFixed(0);
   console.log(`\nseed ${seed}: ${min} min (${((Date.now() - t0) / 1000).toFixed(0)} s), shuttle ${ship}; ${end.dead} dead, ${end.aboard} home, ${end.left} left behind; ${end.facts.join(' ')}`);
   if (end.head) console.log(`  ${end.threat}: ${end.head}. ${end.text} ${end.sides.map((s) => `${s.name} (${s.k}${s.n ? ` ${s.n}` : ''}, ${s.fate})`).join('; ')}`);
-  for (const c of end.traitors) { const real = !(c as any).k; if (real) { sly++; if (c.won) won++; } for (const g of real ? c.goals : []) { all++; if (g.done) done++; const k = g.text.split(' ')[0], b = (by[k] ??= [0, 0]); b[0]++; if (g.done) b[1]++; } const m = room.crewMinds.find((m: any) => m.name === c.name); console.log(`  ${c.name} (${c.job}) ${c.fate}; ${c.goals.map((g) => `${g.done ? 'YES' : 'no'} ${g.text}`).join(' | ')}; bought ${c.bought.join(', ')}; "${m?.account() ?? ''}"`); }
+  for (const c of end.traitors) { const real = !(c as any).k && !/^(Reinforcement)$/.test(c.job); if (real) { sly++; if (c.won) won++; } for (const g of real ? c.goals : []) { all++; if (g.done) done++; const k = g.text.split(' ')[0], b = (by[k] ??= [0, 0]); b[0]++; if (g.done) b[1]++; } const m = room.crewMinds.find((m: any) => m.name === c.name); console.log(`  ${c.name} (${c.job}) ${c.fate}; ${c.goals.map((g) => `${g.done ? 'YES' : 'no'} ${g.text}`).join(' | ')}; bought ${c.bought.join(', ')}; "${m?.account() ?? ''}"`); }
   for (const f of fates) console.log('    dead:', f);
   for (const m of end.moments) console.log('   ', JSON.stringify(m)); if (loud) for (const l of [...plots, ...law].sort((a, b) => parseFloat(a) - parseFloat(b))) console.log('     ', l);
 }

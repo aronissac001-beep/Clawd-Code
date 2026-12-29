@@ -42,7 +42,7 @@ export function eventTick(w: World, r: Round) {
   for (const q of [...ev.running]) { if (now >= q.until) { stop(w, r, q); ev.running = ev.running.filter((o) => o !== q); } else run(w, r, q); }
 }
 function pickOne(w: World, r: Round, list: Def[], crew: number) {
-  const ev = r.events, now = w.seconds, may = list.filter((e) => crew >= e.crew && now >= e.from * 60 * ev.scale && !ev.running.some((q) => q.def.id === e.id) && now - (ev.last.get(e.id) ?? -Infinity) >= e.again * 60);
+  const ev = r.events, now = w.seconds, may = list.filter((e) => crew >= e.crew && now >= e.from * 60 * ev.scale && !(e.id === 'leak' && r.ship !== 'idle' && !r.canRecall) && !ev.running.some((q) => q.def.id === e.id) && now - (ev.last.get(e.id) ?? -Infinity) >= e.again * 60);
   if (may.length && r.ship !== 'docked' && r.ship !== 'flight') startEvent(w, r, r.rng.weighted(may, (e) => e.weight).id);
 }
 export function startEvent(w: World, r: Round, id: string): boolean {

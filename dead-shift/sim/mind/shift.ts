@@ -185,7 +185,7 @@ function plot(m: Mind, add: Add) {
   const wish = list(m); if (wish.length && !m.f.cuffed) add({ id: 'plot:shop', name: 'See to a private matter', about: 'nobody', score: 60 + nerve, why: 'orders', cites: [cite], kind: 'plot', run: (m) => part(m, 'Collect a delivery', shopping(m)), cool: 20 });
   if (o.k) errands(m, add, nerve, late);
   for (const g of todo) {
-    if (g.k === 'steal' && m.stash?.item === g.item) { if (late) add({ id: 'plot:dig', name: 'See to a private matter', about: 'nobody', score: 84 + nerve, why: 'orders', cites: [cite], kind: 'plot', urgent: true, run: (m) => part(m, 'Fetch something', unearth(m)), cool: 6 }); continue; }
+    if (g.k === 'steal' && m.stash?.item === g.item) { if (late && (m.fails.get('dig') ?? 0) < 4) add({ id: 'plot:dig', name: 'See to a private matter', about: 'nobody', score: 84 + nerve, why: 'orders', cites: [cite], kind: 'plot', urgent: true, run: (m) => part(m, 'Fetch something', unearth(m)), cool: 6 }); continue; }
     if (g.k === 'steal' && !m.has(g.item)) add({ id: `plot:steal:${g.item}`, name: 'See to a private matter', about: 'nobody', score: 58 + nerve - Math.min(4, m.fails.get(g.item) ?? 0) * 5, why: 'orders', cites: [cite], kind: 'plot', run: (m) => part(m, 'Fetch something', (m.fails.get(g.item) ?? 0) >= 3 && keeperOf(m, g.item) ? mug(m, keeperOf(m, g.item)!, g.item, late) : steal(m, g.item)), cool: 40 });
     if ((g.k === 'kill' || g.k === 'head') && g.who) add({ id: `plot:kill:${g.who}`, name: 'See to a private matter', about: 'nobody', score: 57 + nerve - Math.min(3, m.fails.get(g.who) ?? 0) * 5, why: 'orders', cites: [cite, m.mem.has('person', g.who)], kind: 'plot', run: (m) => part(m, 'Find somebody', murder(m, g.who, late)), cool: 30 });
     if (g.k === 'die' && (todo.length === 1 ? late || m.now - m.plotAt > 1500 : /docked|left/.test(m.mem.has('shuttle', '', '', 1)?.s ?? ''))) add({ id: 'plot:die', name: 'Go out in style', about: 'nobody', score: 96, why: 'orders', cites: [cite], kind: 'plot', run: (m) => part(m, 'Go out in style', rampage(m)), cool: 5 });
@@ -229,7 +229,7 @@ function* bury(m: Mind, item: string): Task {
     if (!(box.s & 1)) { m.body.act({ t: 'verb', id: box.id, v: 'locker' }); yield 8; } if (!(yield* hold(m, re))) return false; m.body.act({ t: 'tap', id: box.id }); yield 8; m.body.act({ t: 'verb', id: box.id, v: 'locker' }); yield 8; m.rummage(); if (m.has(item)) return false; m.stash = { item, x: box.x, y: box.y, area: f.area }; return true; } return false;
 }
 function* unearth(m: Mind): Task {
-  const s = m.stash!, re = new RegExp(/[\^$|(]/.test(s.item) ? s.item : `^${s.item}$`); if (!(yield* go(m, s.x, s.y, 1.2, true))) return false; m.look(); const box = m.mem.all(/^Closet/).find((t) => Math.hypot(t.x - s.x, t.y - s.y) < 1.2);
+  const s = m.stash!, re = new RegExp(/[\^$|(]/.test(s.item) ? s.item : `^${s.item}$`); if (!(yield* go(m, s.x, s.y, 1.2, true))) { m.fails.set('dig', (m.fails.get('dig') ?? 0) + 1); return false; } m.look(); const box = m.mem.all(/^Closet/).find((t) => Math.hypot(t.x - s.x, t.y - s.y) < 1.2);
   if (box && !(box.s & 1)) { m.body.act({ t: 'verb', id: box.id, v: 'locker' }); yield 8; m.look(); } m.stash = null; const hit = lying(m, re)[0]; if (!hit || !(yield* pick(m, hit))) return no(m, 'somebody has had it'); yield* stow(m, false); m.orders = m.body.orders(); return true;
 }
 /** The door may have shut behind them: whoever broke in can break out. */
