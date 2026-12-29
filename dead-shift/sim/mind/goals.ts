@@ -11,7 +11,7 @@ import { scheming, smash } from './rogue.ts';
 import { alien, swarm } from './xeno.ts';
 import { instinct, lodger } from './visitors.ts';
 import { defuse, raid } from './raid.ts';
-import { horde, sides } from './sides.ts';
+import { horde, shy, sides } from './sides.ts';
 import { level } from './duties.ts';
 import { chassis, overhead } from './silicon.ts';
 import type { Offer } from './jobs.ts';
@@ -56,7 +56,7 @@ function wants(m: Mind): Goal[] {
   if (m.orders?.side?.k === 'raider') { raid(m, add as Offer); return out; } if (m.orders?.side?.k === 'pirate') { swag(m, add as Offer); return out; }
   instinct(m); if (/^(Wizard|Ninja|Skeleton|Stranger)$/.test(m.body.job)) { danger(m, add, need); if (m.f.hp >= 2 || al.includes('bleed')) heal(m, add, need); shift(m, add); lodger(m, add as Offer); return out; }
   if (m.body.kind === 'ai') { if (m.orders?.k === 'rogue') scheming(m, add as Offer); overhead(m, add as Offer); return out; }
-  danger(m, add, need); if (m.body.kind) { chassis(m, add as Offer); shift(m, add); if (m.caretaker) return out; orders(m, add); duties(m, add); return out; }
+  danger(m, add, need); if (m.body.kind) { shy(m, add as Offer); chassis(m, add as Offer); shift(m, add); if (m.caretaker) return out; orders(m, add); duties(m, add); return out; }
   if (m.f.hp >= 2 || al.includes('bleed') || al.includes('bleeding')) heal(m, add, need);
   // Hunger and thirst come from the body; an appetite comes from the clock on the wall.
   const starving = al.includes('starving'), peckish = al.includes('peckish') || starving, parched = al.includes('parched'), thirsty = al.includes('thirsty') || parched;

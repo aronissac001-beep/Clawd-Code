@@ -2,6 +2,7 @@
 // stops, the station feels it.
 import { bake, bread, dish, dishName, idea } from './cooking.ts';
 import { letIn, letOut } from './locked.ts';
+import { prowled } from './sides.ts';
 import { reactor } from './reactor.ts';
 import { callings, level } from './duties.ts';
 import { machinist } from './silicon.ts';
@@ -42,7 +43,7 @@ const oven = (m: Mind, area: string) => !!area && ['fire', 'heat'].some((k) => m
 function shared(m: Mind, add: Offer) {
   for (const f of m.mem.of('shut', 40).slice(0, 2)) if (f.who !== m.body.name && sunk(m, f) && !oven(m, f.area) && m.now - f.t < 120 && m.way.enters(f.area)) add({ id: `carry:${f.who}`, name: `Get ${f.who} to medbay`, score: 58 + m.mem.of_(f.who).like / 6 + m.trait('loyalty') / 10 - crowded(m, 'carry', f.area), why: 'the medics cannot get in, and their card works', cites: [f], run: (m) => part(m, `Drag ${f.who} to medbay`, carry(m, f.who)), cool: 40 });
   for (const f of m.mem.of('hurt', 30).slice(0, 2)) {
-    if (f.who === m.body.name || m.nature.has('squeamish') && f.s === 'bleeding' || f.s !== 'out' || oven(m, f.area)) continue; const med = deptOf(m.body.job) === 'Medical'; if (med || m.goal?.id === `treat:${f.who}`) continue;
+    if (f.who === m.body.name || m.nature.has('squeamish') && f.s === 'bleeding' || f.s !== 'out' || oven(m, f.area) || prowled(m, f.area)) continue; const med = deptOf(m.body.job) === 'Medical'; if (med || m.goal?.id === `treat:${f.who}`) continue;
     const near = f.src === 'saw' && Math.hypot(f.x - m.f.x, f.y - m.f.y) < 14; if (!near) continue; const o = m.mem.of_(f.who);
     add({ id: `carry:${f.who}`, name: `Get ${f.who} to medbay`, score: 40 + o.like / 4 + m.trait('bravery') / 5 + m.trait('loyalty') / 8, why: 'they will die there', cites: [f, m.mem.has('person', f.who)], run: (m) => part(m, `Drag ${f.who} to medbay`, carry(m, f.who)), cool: 60 });
   }
@@ -178,7 +179,7 @@ function medic(m: Mind, add: Offer) {
   if (m.can('monitor') && (m.area === 'medbay' || has(m, /^HandheldCrewMonitor/)) && !m.mem.of('hurt', 15).length) add({ id: 'monitor', name: 'Check the crew monitor', score: 58, why: 'somebody may be lying somewhere', cites: [duty(m)], run: (m) => part(m, 'Read it', monitor(m)), cool: 150 });
   const short = MEDS.filter(([re]) => !has(m, re)); if (short.length > 1 && m.can('meds')) add({ id: 'meds', name: 'Stock up on medicine', score: 60, why: `no ${short[0][1]} on them`, cites: [duty(m)], run: (m) => part(m, 'Stock up', medstock(m)), cool: 240 });
   for (const f of [...m.mem.of('hurt', 15), ...m.mem.of('dead', 40)].slice(0, 5)) {
-    if (f.who === m.body.name || !f.who || oven(m, f.area) || (f.k === 'dead' && (!m.can(`treat:${f.who}`) || m.now - f.first > 900))) continue; const o = m.mem.of_(f.who), near = Math.hypot(f.x - m.f.x, f.y - m.f.y) < 12 || !f.x;
+    if (f.who === m.body.name || !f.who || oven(m, f.area) || prowled(m, f.area) || (f.k === 'dead' && (!m.can(`treat:${f.who}`) || m.now - f.first > 900))) continue; const o = m.mem.of_(f.who), near = Math.hypot(f.x - m.f.x, f.y - m.f.y) < 12 || !f.x;
     add({ id: `treat:${f.who}`, name: `Treat ${f.who}`, score: (f.s === 'out' ? 92 : f.k === 'dead' ? 74 : 70) + (near ? 6 : 0) + (o.like - 50) / 8 - (taken(m, 'hurt') && m.mem.has('claim', '', 'hurt')?.s === f.who ? 18 : 0), why: f.k === 'dead' ? 'dead, but perhaps not for long' : `hurt, ${f.src === 'saw' ? 'saw it' : `heard from ${f.by || 'the radio'}`}`, cites: [f], run: (m) => part(m, `Treat ${f.who}`, treat(m, f)), cool: 12 });
   }
   if (!/^med/.test(m.area)) add({ id: 'medpost', name: 'Go back to medbay', score: 30, why: 'patients come to medbay', cites: [duty(m)], run: (m) => goTo(m, 'medbay'), cool: 40 });
