@@ -1,5 +1,6 @@
 // How a pirate works a station: straight for whatever fetches a price, back to the boat with it, and
 // away before anybody organised turns up. And what those in charge do when the message comes.
+import { aside } from '../rng.ts';
 import { PROTOS } from '../content.ts';
 import type { Offer } from './jobs.ts';
 import type { Mind } from './mind.ts';
@@ -11,7 +12,7 @@ import type { Task } from './tasks.ts';
 /** Cupboards worth the trouble, whatever is in them. */
 const CHEST = /^Locker(Captain|HeadOf|Chief|Research|Quarter|Warden|Chem|Atmos|Engineer|Security|Medic|Paramedic|Salvage|Detective|Booze|Botanist|Science)/, FINE = /^(Weapon(Rifle|Shotgun|Laser|SubMachine|Sniper)|Medkit|AmeJar|SheetGold|SheetSilver|IngotGold|IngotSilver|MaterialDiamond|SheetPlasma)/;
 interface Plan { from: number; drained: number; tried: Set<number>; gone: boolean; home: number }
-const PLANS = new WeakMap<Mind, Plan>();
+const PLANS = aside<Mind, Plan>('pirates.PLANS');
 const planned = (m: Mind): Plan => { let p = PLANS.get(m); if (!p) PLANS.set(m, (p = { from: m.now, drained: 0, tried: new Set(), gone: false, home: 0 })); return p; };
 const berthed = (m: Mind) => { const g = m.plan.map.raid; return !!g && m.plan.gates.has(g.gate); };
 const mates = (m: Mind) => (m.orders?.side?.mates ?? []).filter((n) => !m.mem.has('dead', n, '', 5));

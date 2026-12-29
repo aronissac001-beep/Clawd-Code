@@ -1,5 +1,14 @@
 // One shift and everyone connected to it. Knows nothing about sockets: the Node server
 // and the offline worker both drive it with `tick()` and hand it messages.
+import { Board } from './board.ts';
+import { Gas } from './gas.ts';
+import { Net } from './power.ts';
+import { Memory } from './mind/memory.ts';
+import { Mind } from './mind/mind.ts';
+import { Plan, Way } from './mind/plan.ts';
+import { Voice } from './mind/speech.ts';
+import { freeze, thaw } from './save.ts';
+import type { Kind } from './save.ts';
 import { heldBy, nextGrip } from './grips.ts';
 import { ownerOf, pdaOf, screen } from './texts.ts';
 import { seem, vanished } from './contraband.ts';
@@ -101,6 +110,11 @@ export class Room {
     this.w.round = new Round(this.w, seed, this.opt.mode, this.opt.threat); this.w.round.certain = this.opt.solo;
     stock(this.w, new Rng(seed ^ 0x2c1b3c6d)); for (const job of crewJobs(this.map.slots, this.opt.crew, this.rng)) this.addBot(job);
   }
+  /** The shift as it stands, to go on with another time. `tag` is the build: no other can read it. */
+  put(tag: string): string { return freeze(this, WHOLE, tag); }
+  static take(text: string, tag: string): Room | null { return thaw<Room>(text, WHOLE, tag); }
+  /** Back from being put away. Nobody is on the line yet, and no time has gone by. */
+  private revive() { this.writer = new Writer(); this.extras.clear(); for (const s of this.sessions.values()) { s.conn = null; s.lostAt = this.w.tick; s.queue = []; } }
   get round() { return this.w.round!; }
   /** Everybody back to the lobby, and the bell rings again. */
   newRound(seed = this.rng.u32()) {
@@ -669,3 +683,8 @@ export class Room {
 }
 export type { Session };
 void HANDS; void PROTOS; void isDown;
+
+const WHOLE: Kind[] = [
+  { is: Room, skip: ['writer', 'extras'], back: (r) => { r.extras = new Map(); r.revive(); } }, { is: Session, skip: ['conn'] }, { is: World, back: (w) => w.revive() }, { is: Gas, back: (g) => { g.onRush = () => {}; } }, { is: Mind, skip: ['task', 'goal'], back: (m) => m.revive() },
+  { is: Senses }, { is: View }, { is: Sound }, { is: Round }, { is: Board }, { is: Rng }, { is: Net }, { is: Memory }, { is: Voice }, { is: Way }, { is: Plan },
+];

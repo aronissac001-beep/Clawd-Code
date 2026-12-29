@@ -9,7 +9,7 @@ import { guidebook } from './guide.ts';
 import { applySettings, buzz, glyph, h, settings } from './dom.ts';
 import { portrait } from './atlas.ts';
 import { personLayers } from './view.ts';
-import { hasServer, keep, store } from './net.ts';
+import { hasServer, keep, store, waiting } from './net.ts';
 import { savedText, saves } from './editor.ts';
 import { wishOf } from './round.ts';
 import { play, setVolume, wakeAudio } from './audio.ts';
@@ -37,18 +37,20 @@ export function gearOf(job: string, body: 'm' | 'f') {
 }
 const picture = (c: Character, dir = 0) => (c.job === 'StationAi' || c.job === 'Borg') ? portrait(personLayers({ n: '', l: c.look, w: {}, h: [], c: c.job === 'Borg' ? 'robot' : 'ai' })) : portrait(personLayers({ n: '', l: c.look, w: gearOf(c.job, c.look.body), h: [] }), dir);
 
-export interface Go { solo(plan: string, mode: string): void; edit(): void; join(code: string): void; host(o: { public: boolean; name: string; station?: string; mode?: string; threat?: string }): Promise<void> }
+export interface Go { solo(plan: string, mode: string, again?: boolean): void; edit(): void; join(code: string): void; host(o: { public: boolean; name: string; station?: string; mode?: string; threat?: string }): Promise<void> }
 let go: Go;
 export function setGo(g: Go) { go = g; }
 
+addEventListener('kept', () => { if (box().querySelector('.sign') && !box().hidden && !box().querySelector('.note')) title(); });
 export function title(note = '') {
   const code = h('input', { maxLength: 4, placeholder: 'CODE', autocomplete: 'off', autocapitalize: 'characters', spellcheck: false, 'aria-label': 'Room code', oninput: () => { code.value = code.value.toUpperCase().replace(/[^A-Z]/g, ''); } });
-  const rooms = h('div', { id: 'rooms' });
+  const rooms = h('div', { id: 'rooms' }), kept = waiting();
   screen('title', null, '',
     h('div', { class: 'sign' }, h('h1', {}, BRAND.game), h('p', {}, `${BRAND.station}, a ${BRAND.company} workplace`)),
     note ? h('p', { class: 'note' }, note) : null,
     h('button', { class: 'who', onclick: () => { buzz(6); character(() => title()); } }, picture(me), h('span', {}, h('b', {}, me.name), h('small', {}, 'Change how you look'))),
-    btn('Play alone', () => { if (saves().length) soloScreen(); else go.solo('', `${store('mode', 'classic')}:${kindOf()}`); }, 'wide main'),
+    kept ? btn(`Go on as ${kept.name}`, () => { wakeAudio(); go.solo('', '', true); }, 'wide main') : null, kept ? h('p', { class: 'hint' }, `${JOB[kept.job]?.name ?? 'Crew'} on ${kept.station}, ${Math.max(1, Math.floor(kept.clock / 60))} min in`) : null,
+    btn(kept ? 'Start a new shift' : 'Play alone', () => { if (saves().length) soloScreen(); else go.solo('', `${store('mode', 'classic')}:${kindOf()}`); }, kept ? 'wide' : 'wide main'),
     saves().length ? null : h('button', { class: 'link', onclick: () => { buzz(6); soloScreen(); } }, `${KINDS.find(([id]) => id === kindOf())![1]}, ${store<string>('mode', 'classic') === 'short' ? 'Short Shift' : 'Classic'}. Change`),
     hasServer ? btn('Host a shift', () => hostScreen()) : null,
     hasServer ? h('form', { class: 'join', onsubmit: (e: Event) => { e.preventDefault(); if (code.value.length === 4) { wakeAudio(); go.join(code.value); } } }, code, h('button', { class: 'wide' }, 'Join')) : h('p', { class: 'hint' }, 'This copy plays alone with a full stand-in crew. To play with friends, run the online host; the project notes say how.'),

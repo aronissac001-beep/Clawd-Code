@@ -1,6 +1,7 @@
 // The station's AI, its cyborgs and the laws they are given. Both are ordinary bodies with a `chassis`: they talk,
 // use machines and get hurt through the same rules as everybody else, and this file holds only what is different
 // about being made of metal. Laws are data that anyone with the right board, or bad weather, can change.
+import { aside } from './rng.ts';
 import { fitted } from './contraband.ts';
 import { canDraw, draw } from './rogue.ts';
 import data from '../content/ours/laws.json' with { type: 'json' };
@@ -129,7 +130,7 @@ export function assemble(w: World, a: Ent, t: Ent, it: Ent): boolean | null {
 // ---- what the AI can see and touch ----------------------------------------------------------------------
 const RANGE = 7.5, RAYS = 200, COS = Float64Array.from({ length: RAYS }, (_, i) => Math.cos((i / RAYS) * Math.PI * 2 + 1e-4)), SIN = Float64Array.from({ length: RAYS }, (_, i) => Math.sin((i / RAYS) * Math.PI * 2 + 1e-4));
 interface Lens { e: Ent; x: number; y: number; ver: number; at: number; tiles: Set<number> }
-const lenses = new WeakMap<World, Map<number, Lens>>();
+const lenses = aside<World, Map<number, Lens>>('silicon.lenses');
 export function cameras(w: World): Ent[] { return [...lens(w).values()].map((l) => l.e).filter((e) => w.get(e.id)); }
 function lens(w: World) { let m = lenses.get(w); if (!m) { m = new Map(); for (const e of w.ents.values()) if (/^SurveillanceCamera/.test(e.p) && !e.def.item) add(w, m, e); lenses.set(w, m); } return m; }
 function add(w: World, m: Map<number, Lens>, e: Ent) { const k = frontOf(w, e); m.set(e.id, { e, x: (k % w.w) + 0.5, y: Math.floor(k / w.w) + 0.5, ver: -1, at: -99, tiles: new Set() }); }
@@ -146,7 +147,7 @@ export function covered(w: World, core: Ent, x: number, y: number, r: number, f:
   if (flat(core)) return; for (const l of lens(w).values()) if (Math.abs(l.x - x) < r + RANGE && Math.abs(l.y - y) < r + RANGE && works(w, l.e)) for (const k of scan(w, l)) f(k);
   if (Math.abs(core.x - x) < r + RANGE && Math.abs(core.y - y) < r + RANGE) { let l = own.get(core); if (!l) own.set(core, (l = { e: core, x: Math.floor(core.x) + 0.5, y: Math.floor(core.y) + 0.5, ver: -1, at: -99, tiles: new Set() })); for (const k of scan(w, l)) f(k); }
 }
-const own = new WeakMap<Ent, Lens>();
+const own = aside<Ent, Lens>('silicon.own');
 export function onCamera(w: World, x: number, y: number): boolean { const k = w.at(Math.floor(x), Math.floor(y)); for (const l of lens(w).values()) if (Math.abs(l.x - x) < RANGE + 1 && Math.abs(l.y - y) < RANGE + 1 && works(w, l.e) && scan(w, l).has(k)) return true; return false; }
 const WIRED = /^(APC|SMES|Substation|AirAlarm|FireAlarm|Computer|SurveillanceCamera|Intercom)/;
 /** Can the AI work this from where it is? On camera, wired up, and with nobody having cut its line. */

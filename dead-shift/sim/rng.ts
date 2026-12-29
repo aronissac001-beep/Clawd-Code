@@ -26,3 +26,7 @@ export class Rng {
     return list[list.length - 1];
   }
 }
+
+/** What is remembered about somebody or something without being written on it. Kept by name, so a shift that is put away takes it along. */
+export const ASIDES = new Map<string, WeakMap<object, unknown>>();
+export function aside<K extends object, V>(name: string): WeakMap<K, V> { const m = new WeakMap<K, V>(); ASIDES.set(name, m as unknown as WeakMap<object, unknown>); return m; }

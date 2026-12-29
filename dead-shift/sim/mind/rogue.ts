@@ -1,5 +1,6 @@
 // The AI that has stopped listening, when a stand-in runs it: a breaker box now and then between the
 // usual rounds, and something worse once it can afford it. And the crew who go and unplug it.
+import { aside } from '../rng.ts';
 import { PROTOS } from '../content.ts';
 import type { Offer } from './jobs.ts';
 import type { Mind } from './mind.ts';
@@ -11,7 +12,7 @@ import { cast, gift } from './visitors.ts';
 
 /** What it saves up for, in order. */
 const WISH = [['rogueLockdown', 'rogueDoom', 'rogueMend'], ['rogueMend', 'rogueOverload', 'rogueDoom'], ['rogueOverload', 'rogueLockdown', 'rogueDoom']];
-const at = new WeakMap<Mind, number>();
+const at = aside<Mind, number>('rogue.at');
 export function scheming(m: Mind, add: Offer) {
   const o = m.orders!; if (m.now < m.plotAt || !m.f.power) return; if (m.now - m.checked > 6) { m.checked = m.now; m.orders = m.body.orders(); } if (!at.has(m)) at.set(m, m.now); const age = m.now - at.get(m)!, cite = m.mem.note('orders', { what: 'orders', src: 'read', by: 'nobody else', sure: 100 });
   const go_ = (id: string, score: number, run: (m: Mind) => Task, cool: number) => add({ id: `plot:${id}`, name: 'Think about something else', about: 'nobody', score, why: 'orders', cites: [cite], kind: 'plot', run: (m) => part(m, 'Think', run(m)), cool });

@@ -1,5 +1,6 @@
 // Circles on the floor, when stand-ins draw them: the cult and its one long errand, the reader and
 // their list, and the crew who find a circle and fetch a mop. They know what their own page says.
+import { aside } from '../rng.ts';
 import type { Offer } from './jobs.ts';
 import type { Mind } from './mind.ts';
 import { GUARDED, foes, mate } from './sides.ts';
@@ -13,7 +14,7 @@ import { cast, gift } from './visitors.ts';
 const HEAD = /^(Captain|HeadOf|Chief|ResearchDirector|Quartermaster|Detective|Warden|Security|StationAi|Borg)/;
 const jobOf = (m: Mind, who: string) => (m.crew.find((c) => c.n === who)?.j ?? m.mem.of_(who).job).replace(/ /g, '');
 const xy = (m: Mind, k: number): [number, number] => [(k % m.plan.w) + 0.5, Math.floor(k / m.plan.w) + 0.5];
-const given = new WeakMap<Mind, Set<string>>();
+const given = aside<Mind, Set<string>>('rites.given');
 const had = (m: Mind) => { let s = given.get(m); if (!s) given.set(m, (s = new Set())); return s; };
 
 /** Ready, and in it together. Everybody on a side does the next thing the side needs. */
@@ -57,7 +58,7 @@ function* stand(m: Mind, id: number, den: string, x: number, y: number): Task {
 }
 
 // ---- the reader --------------------------------------------------------------------------------------
-const holes = new WeakMap<Mind, Map<string, number>>();
+const holes = aside<Mind, Map<string, number>>('rites.holes');
 export function pages(m: Mind, add: (id: string, score: number, run: () => Task, cool?: number) => void, late: boolean) {
   const o = m.orders!, gave = !o.goals.find((g) => g.item === 'gave')?.done, risen = !!o.goals.find((g) => g.item === 'risen')?.done; let bad = holes.get(m); if (!bad) holes.set(m, (bad = new Map())); if (risen) return;
   const h = o.hole, key = h ? `${h[0]},${h[1]}` : ''; if (h && (bad.get(key) ?? 0) < 2) add('read', 60, function* (): Task { bad!.set(key, (bad!.get(key) ?? 0) + 1); if (!(yield* go(m, h[0], h[1], 0.8)) && !((yield* goTo(m, m.plan.areaAt(h[0], h[1]))) && (yield* go(m, h[0], h[1], 0.8)))) return false; for (let i = 0; i < 12; i++) { m.look(); if (m.here.filter((p) => !p.dead).length < (late ? 9 : 2)) break; yield* pause(m, 4); } yield* free(m); if (!m.body.act({ t: 'power', s: 'reach' })) return false; yield 2; yield* busy(m); bad!.delete(key); return true; }, 12);

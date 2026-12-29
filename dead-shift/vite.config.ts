@@ -1,6 +1,7 @@
 import { defineConfig } from 'vite';
 import type { Plugin } from 'vite';
 import { createHash } from 'node:crypto';
+import { readFileSync, readdirSync } from 'node:fs';
 
 /** Writes the service worker with the list of files this build needs, so the game opens with no signal. */
 const offline = (): Plugin => ({
@@ -15,7 +16,10 @@ addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!
 if(e.request.mode==='navigate')e.respondWith(fetch(e.request).catch(()=>caches.match('./')));else e.respondWith(caches.match(e.request,{ignoreSearch:true}).then(r=>r||fetch(e.request)));});` });
   },
 });
+/** Changes whenever the rules or the content do. A shift that was put away can only be opened by the build that did it. */
+const build = () => { const h = createHash('sha1'), walk = (d: string) => { for (const f of readdirSync(d, { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : 1))) if (f.isDirectory()) { if (f.name !== 'atlas') walk(`${d}/${f.name}`); } else h.update(f.name).update(readFileSync(`${d}/${f.name}`)); }; for (const d of ['sim', 'content']) walk(new URL(d, import.meta.url).pathname); return h.digest('hex').slice(0, 12); };
 export default defineConfig({
+  define: { __BUILD__: JSON.stringify(build()) },
   root: 'client', base: './', plugins: [offline()],
   worker: { format: 'es' },
   json: { stringify: true },

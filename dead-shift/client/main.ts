@@ -50,7 +50,7 @@ function connect(make: (ev: any) => Link) {
 }
 function screenWait(text: string) { const m = $('#menu'); m.hidden = false; m.className = 'wait'; m.replaceChildren(h('p', {}, text)); }
 function leave(note = '') {
-  if (link && !note) link.send('{"t":"leave"}');
+  if (link && !note && !hud?.solo) link.send('{"t":"leave"}'); // a shift played alone waits for them instead
   link?.close(); link = null; shift.clear(); haul(false); hud = null; playing = false; lost = false; $('#hud').replaceChildren(); $('#hud').hidden = true;
   view.shiftY = view.shiftX = 0; history.replaceState(null, '', location.pathname); home();
   if (drawing) { edit(note); return; } title(note);
@@ -320,7 +320,7 @@ async function start() {
   await Promise.all([view.start($('#game')), document.fonts.load('600 20px "Barlow Condensed"')]);
   listen(view.canvas); $('#hud').addEventListener('pointerdown', (e) => { if ((e.target as HTMLElement).closest('#bar')) handTouched = true; wakeAudio(); });
   setGo({
-    solo: (plan, mode) => connect((ev) => solo(ev, plan, mode)), edit: () => edit(),
+    solo: (plan, mode, again) => connect((ev) => solo(ev, plan, mode, again)), edit: () => edit(),
     join: (c) => connect((ev) => online(c, ev, () => stationId)),
     host: async (o) => { const r = await fetch('/api/rooms', { method: 'POST', body: JSON.stringify(o) }).catch(() => { throw new Error('No online host is answering here.'); }); const m = await r.json().catch(() => ({ error: 'No online host is answering here.' })); if (!m.code) throw new Error(m.error); connect((ev) => online(m.code, ev, () => stationId)); },
   });

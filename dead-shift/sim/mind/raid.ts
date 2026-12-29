@@ -1,5 +1,6 @@
 // How an operative thinks: gear up, wait for the others, follow the needle to the disk, stand the bomb
 // somewhere it will fit, and get clear. And what the crew do once the bomb is counting.
+import { aside } from '../rng.ts';
 import { PROTOS } from '../content.ts';
 import { wallKindOf } from '../map.ts';
 import type { Offer } from './jobs.ts';
@@ -15,7 +16,7 @@ export const BOAT = 'raider';
 const CLEAR = 5, DISK = /^NukeDisk$/, LONG = /^Weapon(SubMachineGunC20r|ShotgunBulldog|RifleEstoc)$/;
 /** What one of them has worked out so far. Nothing here came from anywhere but their own eyes. */
 interface Plot { code: string; read: number; bought: boolean; clues: { x: number; y: number; a: number; d: number; t: number }[]; armed: number; spot: [number, number] | null; tried: Map<number, number>; declared: boolean; from: number; /** When the disk was last known to be in the bomb, or with one of them. */ slotted: number; carried: number }
-const PLOTS = new WeakMap<Mind, Plot>();
+const PLOTS = aside<Mind, Plot>('raid.PLOTS');
 const plot = (m: Mind): Plot => { let p = PLOTS.get(m); if (!p) PLOTS.set(m, (p = { code: '', read: 0, bought: false, clues: [], armed: 0, spot: null, tried: new Map(), declared: false, from: m.now, slotted: -999, carried: -999 })); return p; };
 const bomb = (m: Mind): Known | undefined => m.mem.all(/^NuclearBomb$/).sort((a, b) => dist(m, a.x, a.y) - dist(m, b.x, b.y)).find((t) => alone(m) || m.placeOf(t.x, t.y) !== 'vault');
 const alone = (m: Mind) => !(m.orders?.side?.mates.length);

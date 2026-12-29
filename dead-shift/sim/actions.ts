@@ -1,5 +1,6 @@
 // What a person can do. Players and bots both come through here, and every rule
 // (reach, line of sight, hands, access) is checked here and nowhere else.
+import { aside } from './rng.ts';
 import { fittingLook } from './pipes.ts';
 import { hijack, hijackVerbs, tapped, under, underLook, underUse } from './underhand.ts';
 import { text } from './texts.ts';
@@ -388,7 +389,7 @@ function pat(w: World, a: Ent, t: Ent): boolean {
 
 // ---- handing things over -------------------------------------------------------
 const OFFER_SECONDS = 12;
-export const offers = new WeakMap<World, Map<number, { from: number; item: number; until: number }>>();
+export const offers = aside<World, Map<number, { from: number; item: number; until: number }>>('actions.offers');
 const offerBook = (w: World) => { let m = offers.get(w); if (!m) offers.set(w, (m = new Map())); return m; };
 export function offerTo(w: World, id: number) {
   const o = offerBook(w).get(id);

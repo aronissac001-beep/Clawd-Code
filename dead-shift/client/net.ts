@@ -1,4 +1,5 @@
 // The line to a shift: a socket to a server, or a worker on this device. Both look the same to the game.
+import type { Kept } from './worker.ts';
 export interface Link { send(d: string | Uint8Array): void; close(): void }
 export type LineState = 'open' | 'lost' | 'refused';
 export interface Events { data(d: string | Uint8Array): void; state(s: LineState, why?: string): void }
@@ -55,18 +56,21 @@ export function online(code: string, ev: Events, have: () => string): Link {
   };
 }
 
-export function solo(ev: Events, plan = '', mode = 'classic'): Link {
-  let push: (d: string | Uint8Array) => void = () => {}, stop = () => {}, up = false, minds: ((d: string) => void) | null = null;
-  const data = (d: string | Uint8Array) => { if (import.meta.env.DEV && minds && typeof d === 'string' && d.startsWith('{"t":"minds"')) minds(d); else ev.data(d); };
+export const waiting = (): Kept | null => { const k = store<Kept | null>('shift', null); return k?.build === __BUILD__ ? k : null; };
+export function solo(ev: Events, plan = '', mode = 'classic', again = false): Link {
+  let push: (d: string | Uint8Array) => void = () => {}, stop = () => {}, up = false, minds: ((d: string) => void) | null = null, ended = false; const ask = { plan, mode, again };
+  const data = (d: string | Uint8Array) => { if (import.meta.env.DEV && minds && typeof d === 'string' && d.startsWith('{"t":"minds"')) minds(d);
+    else if (typeof d === 'string' && d.startsWith('{"t":"kept"')) { keep('shift', JSON.parse(d).one ?? null); dispatchEvent(new Event('kept')); } else if (d === '{"t":"done"}') stop();
+    else if (ended) return; else if (typeof d === 'string' && d.startsWith('{"t":"refused"')) { keep('shift', null); ev.state('refused', JSON.parse(d).why); } else ev.data(d); };
   const hello = JSON.stringify({ t: 'hello', token: token() });
   const start = (p: typeof push, s: () => void) => { if (up) return; up = true; push = p; stop = s; ev.state('open'); push(hello); if (import.meta.env.DEV) void import('./dev.ts').then((d) => (minds = d.mindView((x) => push(x)))); };
-  const onPage = async () => { const { soloHost } = await import('./worker.ts'); const h = soloHost((d) => queueMicrotask(() => data(d)), plan, mode); start((d) => h.receive(d), h.stop); };
+  const onPage = async () => { const { soloHost } = await import('./worker.ts'); const h = soloHost((d) => queueMicrotask(() => data(d)), ask); start((d) => h.receive(d), h.stop); };
   try {
     const w = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
-    w.onmessage = (e) => { if (e.data === 'ready') { w.postMessage({ plan, mode }); start((d) => w.postMessage(d), () => w.terminate()); } else data(e.data); };
+    w.onmessage = (e) => { if (e.data === 'ready') { w.postMessage(ask); start((d) => w.postMessage(d), () => w.terminate()); } else data(e.data); };
     w.onerror = () => { if (!up) { w.terminate(); void onPage(); } };
   } catch { void onPage(); }
   const hide = () => push(document.hidden ? 'pause' : 'play');
   document.addEventListener('visibilitychange', hide);
-  return { send: (d) => push(d), close: () => { document.removeEventListener('visibilitychange', hide); stop(); } };
+  return { send: (d) => push(d), close: () => { document.removeEventListener('visibilitychange', hide); if (ended) return; ended = true; push('keep'); setTimeout(stop, 6000); } }; // the shift is put away first
 }

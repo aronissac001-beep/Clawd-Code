@@ -206,7 +206,7 @@ export class World {
   wallAt(tx: number, ty: number) { return this.inside(tx, ty) ? this.wallKind[this.at(tx, ty)] : 0; }
   areaAt(x: number, y: number) { const a = this.inside(x | 0, y | 0) ? this.map.area[this.at(x | 0, y | 0)] : 0; return a ? this.map.areas[a - 1] : null; }
   /** Walls, furniture, closed doors and the edge of the map. Open space does not stop anyone. */
-  blocked = (tx: number, ty: number): boolean => tx < 1 || ty < 1 || tx >= this.w - 1 || ty >= this.h - 1 || this.wallKind[this.at(tx, ty)] > 0 || this.solid[this.at(tx, ty)] > 0;
+  blocked = this.stops();
   /** Everybody who works here, dead or alive. Uninvited guests are nobody's crew. */
   crew(): Ent[] { const l: Ent[] = []; for (const i of this.bodies) { const e = this.ents.get(i)!; if (!e.body!.guest) l.push(e); } return l; }
   wallId(k: number): string | undefined { return this.map.walls[this.wall[k] - 1]; }
@@ -256,7 +256,11 @@ export class World {
     return undefined;
   }
   /** Stops sight: solid walls, and closed doors without glass. */
-  opaque = (tx: number, ty: number): boolean => this.inside(tx, ty) && this.dark[this.at(tx, ty)] > 0;
+  opaque = this.hides();
+  private stops() { return (tx: number, ty: number): boolean => tx < 1 || ty < 1 || tx >= this.w - 1 || ty >= this.h - 1 || this.wallKind[this.at(tx, ty)] > 0 || this.solid[this.at(tx, ty)] > 0; }
+  private hides() { return (tx: number, ty: number): boolean => this.inside(tx, ty) && this.dark[this.at(tx, ty)] > 0; }
+  /** Back from being put away. */
+  revive() { this.blocked = this.stops(); this.opaque = this.hides(); for (const e of this.ents.values()) if (e.body) e.body.doing = null; }
   private dark!: Uint8Array;
   /** Smoke, by tile: how many clouds of it. */ private fog = new Map<number, number>();
   haze(k: number, n: number) { const v = (this.fog.get(k) ?? 0) + n; if (v > 0) this.fog.set(k, v); else this.fog.delete(k); this.relight(k); }
@@ -567,7 +571,7 @@ export class World {
 /** A bullet in flight. */
 export interface Shot { /** Whose doing it was, when it can hit them too. */ own?: Eid; fire?: number; boom?: { type: string; total: number; slope: number; max: number; vacuum: boolean }; shell?: string; digs?: boolean; dent?: boolean; x: number; y: number; vx: number; vy: number; left: number; by: Eid; lag: number; at: Eid; damage: Record<string, number>; stamina: number; /** An anomalous particle. */ part?: string }
 
-const HUMAN: Proto = { id: 'Human', name: 'person', desc: '', sprite: [] };
+export const HUMAN: Proto = { id: 'Human', name: 'person', desc: '', sprite: [] };
 
 /** Cells a shape covers after turning it by `rot` quarter turns, moved back to start at 0,0. */
 export function cells(shape: number[][], rot: number): [number, number][] {

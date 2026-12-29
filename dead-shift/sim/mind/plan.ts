@@ -1,6 +1,7 @@
 // What every employee knows about the building: the station plan in their PDA. It says where
 // walls, rooms, doors and fixtures should be. It never changes; what a mind sees for itself is
 // laid over the top in `Way`.
+import { aside } from '../rng.ts';
 import { PROTOS, isSolid } from '../content.ts';
 import type { FillTable } from '../content.ts';
 import { wallKindOf } from '../map.ts';
@@ -70,7 +71,7 @@ export function holds(p: string, deep = 0): string[] {
   const walk = (t: FillTable) => { if (t.prob != null && t.prob < 0.5) return; if ('children' in t) t.children.forEach(walk); else if (t.type === 'item') { out.push(t.id); if (deep < 2) out.push(...holds(t.id, deep + 1)); } };
   if (d?.fill && !d.soln) walk(d.fill); if (deep === 0) contents.set(p, out); return out;
 }
-const plans = new WeakMap<StationMap, Plan>();
+const plans = aside<StationMap, Plan>('plans');
 export const planOf = (m: StationMap) => { let p = plans.get(m); if (!p) plans.set(m, (p = new Plan(m))); return p; };
 
 // ---- finding the way -------------------------------------------------------------

@@ -1,5 +1,6 @@
 // Electricity and air pipes. Both are networks traced over what lies under the floor, so
 // cutting a cable, losing a machine or draining a battery has exactly the effect it should.
+import { aside } from './rng.ts';
 import { fittingTick, pipeAt } from './pipes.ts';
 import { SINK, sinkGets, sinks } from './implants.ts';
 import { RIG_DRAW, rigGets, rigs } from './xeno.ts';
@@ -34,7 +35,7 @@ export interface Grid {
   pipes: Map<number, Mix>;
   ver: number;
 }
-const grids = new WeakMap<World, Grid>();
+const grids = aside<World, Grid>('power.grids');
 /** Which network a kind of pipe belongs to on a tile, as `pipes` knows it. */
 export const keyOf = (g: Grid, bit: number, k: number) => (bit === SUPPLY ? g.supply.id[k] * 3 : bit === WASTE ? g.waste.id[k] * 3 + 1 : g.plain.id[k] * 3 + 2);
 const at = (w: World, e: Ent) => w.at(Math.floor(e.x), Math.floor(e.y));
@@ -131,7 +132,7 @@ export function liveWire(w: World, k: number, bit: number): boolean {
 // ---- vents, scrubbers and alarms ----------------------------------------------------
 export const FILTER = 0, REFILL = 1, SIPHON = 2, OFF = 3;
 export const alarmMode = (w: World, area: number) => modes.get(w)?.get(area) ?? FILTER;
-const modes = new WeakMap<World, Map<number, number>>();
+const modes = aside<World, Map<number, number>>('power.modes');
 export function setAlarm(w: World, area: number, mode: number) { let m = modes.get(w); if (!m) modes.set(w, (m = new Map())); m.set(area, mode); }
 const CLEAN = GASES.map((_, i) => i !== O2 && i !== N2);
 const VENT_TARGET = 101.325, LOCKOUT = 80;

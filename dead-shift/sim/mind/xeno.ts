@@ -1,5 +1,6 @@
 // How a xenoborg thinks: leave together, knock the crew down, drag the dead home, and put the
 // station's own power to work. A stray that was built for war only does the second of those.
+import { aside } from '../rng.ts';
 import { wallKindOf } from '../map.ts';
 import type { Offer } from './jobs.ts';
 import type { Mind } from './mind.ts';
@@ -12,7 +13,7 @@ import { cast, gift } from './visitors.ts';
 import { weld } from './silicon.ts';
 
 interface Drive { from: number; rig: number; at: [number, number] | null; bare: number; fled: number; tried: number; crystals: number }
-const DRIVES = new WeakMap<Mind, Drive>();
+const DRIVES = aside<Mind, Drive>('xeno.DRIVES');
 const drive = (m: Mind): Drive => { let d = DRIVES.get(m); if (!d) DRIVES.set(m, (d = { from: m.now, rig: 0, at: null, bare: -999, fled: -999, tried: 0, crystals: 1 })); return d; };
 const CORE = /^MothershipCore$/, RIG = /^XenoborgExtractor$/, GEM = /^MaterialXenoborgCrystal/;
 export const alien = (m: Mind) => /^(xenoborg_|synd_sec)/.test(m.body.kind);

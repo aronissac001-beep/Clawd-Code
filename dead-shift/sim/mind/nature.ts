@@ -38,14 +38,18 @@ export function born(r: Rng, job: string, name: string): Nature {
   for (const t in character.trait) trait[t as Trait] = Math.max(0, Math.min(100, trait[t as Trait] + character.trait[t as Trait]!));
   const mood = r.next() * 100 + trait.diligence * 0.6;
   const usual = r.pick(STYLES), style = quirks.find((q) => q.style)?.style ?? (character.styles[hash(`${name}.`) % character.styles.length] || usual), attitude = mood > 105 ? 'loves the job' : mood > 50 ? 'does the job' : 'hates the job';
-  const want = r.pick(WANTS), pull = (pursuits.wants as Record<string, { weight?: Record<string, number> }>)[want]?.weight;
-  return {
-    trait, attitude, want, fear: r.pick(FEARS), quirks, style, character,
-    has: (f) => quirks.some((q) => q.flag === f),
-    weight: (g) => { let w = (pull?.[g] ?? 1) * (character.weight?.[g] ?? 1); for (const q of quirks) w *= q.weight?.[g] ?? 1; return g === 'duty' ? w * (attitude === 'loves the job' ? 1.15 : attitude === 'hates the job' ? 0.85 : 1) : w; },
-    shuns: (x) => quirks.some((q) => q.shun && new RegExp(`(^|\\|)(${q.shun})`).test(x)),
-    lines: (when) => quirks.flatMap((q) => q.say?.[when] ?? []),
-  };
+  const want = r.pick(WANTS);
+  return ways({ trait, attitude, want, fear: r.pick(FEARS), quirks, style, character });
+}
+/** What follows from who they are. */
+export function ways(n: Omit<Nature, 'has' | 'weight' | 'shuns' | 'lines'>): Nature {
+  const { quirks, character, attitude, want } = n, pull = (pursuits.wants as Record<string, { weight?: Record<string, number> }>)[want]?.weight;
+  return Object.assign(n, {
+    has: (f: string) => quirks.some((q) => q.flag === f),
+    weight: (g: string) => { let w = (pull?.[g] ?? 1) * (character.weight?.[g] ?? 1); for (const q of quirks) w *= q.weight?.[g] ?? 1; return g === 'duty' ? w * (attitude === 'loves the job' ? 1.15 : attitude === 'hates the job' ? 0.85 : 1) : w; },
+    shuns: (x: string) => quirks.some((q) => q.shun && new RegExp(`(^|\\|)(${q.shun})`).test(x)),
+    lines: (when: string) => quirks.flatMap((q) => q.say?.[when] ?? []),
+  });
 }
 export const hash = (s: string) => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return h >>> 0; };
 /** Who this person already had dealings with before the shift. Both sides agree, because both read the same crew list. */

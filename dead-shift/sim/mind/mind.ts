@@ -14,7 +14,7 @@ import { Way } from './plan.ts';
 import type { Plan } from './plan.ts';
 import { Memory } from './memory.ts';
 import type { Fact } from './memory.ts';
-import { FEELS, born, ties } from './nature.ts';
+import { FEELS, born, ties, ways } from './nature.ts';
 import type { Nature, Trait } from './nature.ts';
 import { Voice, SMALL } from './speech.ts';
 import type { Act } from './speech.ts';
@@ -69,6 +69,8 @@ export class Mind {
     this.cool.set('engine', this.r.range(1, 14) - this.trait('diligence') / 25);
     this.appetite = this.r.range(500, 1300); this.thirst = this.r.range(260, 900); this.rested = this.r.range(-200, 100); if (caretaker) this.appetite = this.thirst = Infinity; // they only spend what is not theirs when they must
   }
+  /** Back from being put away: whatever they were in the middle of is gone, and what it had them hold to with it. */
+  revive() { ways(this.nature); this.task = null; this.goal = null; this.steps = []; this.route = []; this.brave = false; this.crafting = 0; this.night = null; this.way.mending = this.way.burgle = this.way.last = false; }
   trait(t: Trait) { return this.nature.trait[t]; }
   dice(p: number) { return this.r.chance(p); }
   can(id: string) { return this.now >= (this.cool.get(id) ?? 0); }
