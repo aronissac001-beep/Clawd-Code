@@ -239,10 +239,10 @@
  },
  "ms": 727316,
  "rebaselined": {
-  "commit": "7138969",
+  "commit": "a233ce6",
   "dirty": false,
-  "date": "2026-12-28",
-  "note": "v0.12.1: 15 meadow tiles lose the built roof left over from a house that is gone (nothing within reach held it); with that one rule off the replay matches the old record",
+  "date": "2026-12-29",
+  "note": "v0.12.3: a drink alone and a lost limb are felt (thoughts), and stone is cut where it lies beside a cutting yard",
   "hour": {
    "tick": 1732200,
    "hash": "afbcfa65b912c5b7",
@@ -383,11 +383,11 @@
   },
   "day": {
    "tick": 1746000,
-   "hash": "eb019ff3a9dbb2d5"
+   "hash": "47d13754dd8f983a"
   },
   "day2": {
    "tick": 1760400,
-   "hash": "577284919f188107"
+   "hash": "f0a161c1ec557133"
   },
   "checks": {
    "reloadAtHourSameDayHash": true,

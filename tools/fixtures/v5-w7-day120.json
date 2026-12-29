@@ -232,10 +232,10 @@
  },
  "ms": 850327,
  "rebaselined": {
-  "commit": "2874d70",
+  "commit": "a233ce6",
   "dirty": false,
-  "date": "2026-12-27",
-  "note": "v0.12.0: frostbite leaves a limb its last point, and a limb it had taken heals with rest",
+  "date": "2026-12-29",
+  "note": "v0.12.3: rushlights and their orders became candles, stone is cut where it lies beside a cutting yard, new feelings (the hold's past, a fine table)",
   "hour": {
    "tick": 1732200,
    "hash": "9f1c2d6dd9468afb",
@@ -382,11 +382,11 @@
   },
   "day": {
    "tick": 1746000,
-   "hash": "54dff3f124dcf0df"
+   "hash": "1272abd96963b53f"
   },
   "day2": {
    "tick": 1760400,
-   "hash": "682b9e4053b9ffba"
+   "hash": "c34b55d9acb3f1bf"
   },
   "checks": {
    "reloadAtHourSameDayHash": true,
