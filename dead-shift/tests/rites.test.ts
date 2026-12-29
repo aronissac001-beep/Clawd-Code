@@ -50,3 +50,15 @@ test('whoever is offered in the ring comes back, and the last page needs three',
   expect(o.tc).toBe(6); expect(r.round.done(o, o.goals[0])).toBe(true); run(r, 20 * 31); rune(r, a, 'lastpage', data.reader.rise); expect(q.risen).toBe(true); expect(a.me.body!.mark).toBe('heretic'); w.moveTo(b.me, a.me.x + 1, a.me.y); run(r, 60); expect(b.me.body!.life.dmg.Heat ?? 0).toBeGreaterThan(0);
   const was = a.me.body!.life.dmg.Blunt ?? 0; hurtBody(w, a.me, { Blunt: 100 }, { armour: false }); expect((a.me.body!.life.dmg.Blunt ?? 0) - was).toBeCloseTo(35, 0);
 });
+test('the first page of one path shuts the other two', () => {
+  const { r, a } = start('reader'), o = r.round.roles.get(a.id)!; o.tc = 9; const left = (id: string) => r.round.shop(o).find((q) => q.id === id)!.left; expect(left('ashStep')).toBe(1); expect(act(r, a.id, { t: 'buy', id: 'raise' })).toBe(true); expect(left('ashStep')).toBe(0); expect(left('coldStep')).toBe(0); expect(left('feast')).toBe(1); expect(left('knit')).toBe(1); expect(act(r, a.id, { t: 'buy', id: 'coldStep' })).toBeFalsy(); expect(r.round.readers.get(a.id)!.path).toBe('flesh');
+});
+test('one of the dead gets up for the reader, with whoever it was still in there, and one thing answers the ring', () => {
+  const { r, a, b, w } = start('reader'), o = r.round.roles.get(a.id)!, q = r.round.readers.get(a.id)!, body = b.me; o.tc = 9; for (const id of ['raise', 'fleshCall']) act(r, a.id, { t: 'buy', id }); const touch = () => act(r, a.id, { t: 'power', s: 'husk', x: body.x, y: body.y }); expect(touch()).toBeFalsy();
+  hurtBody(w, body, { Slash: 400 }); run(r, 3); expect(touch()).toBe(true); run(r, 20 * data.reader.raise + 5); expect(b.me.body!.beast).toBe('husk'); expect(b.me.body!.wits!.boss).toBe(a.id); hurtBody(w, b.me, { Slash: 200 }); run(r, 5); expect(b.me).toBe(body); expect(body.body!.life.state).toBe(IS_DEAD);
+  expect(act(r, a.id, { t: 'power', s: 'call' })).toBeFalsy(); rune(r, a, 'ashring', data.reader.draw); expect(act(r, a.id, { t: 'power', s: 'call' })).toBe(true); run(r, 20 * data.reader.call + 5); expect(w.get(q.pet!)!.body!.beast).toBe('stitched');
+});
+test('a cold step crosses the room, and snuffing takes the light and the voice', () => {
+  const { r, a, b, w, x, y } = start('reader'), o = r.round.roles.get(a.id)!; o.tc = 9; for (const id of ['coldStep', 'snuff']) act(r, a.id, { t: 'buy', id }); w.moveTo(b.me, x + 2.5, y); const to = [2, 1, 3].map((d) => [x + d, y]).find(([p, q]) => !w.blocked(Math.floor(p), Math.floor(q)))!; expect(act(r, a.id, { t: 'power', s: 'coldstep', x: to[0], y: to[1] })).toBe(true); expect(a.me.x).toBeCloseTo(to[0]); expect(b.me.body!.life.dmg.Cold).toBeGreaterThan(0);
+  expect(act(r, a.id, { t: 'power', s: 'snuff' })).toBe(true); expect(b.me.body!.life.mute).toBeGreaterThan(w.tick);
+});

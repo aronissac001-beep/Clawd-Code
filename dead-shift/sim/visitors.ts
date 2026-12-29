@@ -119,6 +119,8 @@ export function along(r: Round, o: Role, g: Goal): [number, number] | null {
 }
 
 // ---- what they can have ------------------------------------------------------------------------------------------
-export const stockOf = (o: Role): (Listing & { left: number })[] => wares(o.k!).map((i) => ({ id: i.id, item: i.items?.[0] ?? '', name: i.name, desc: i.desc, cost: i.cost, cat: i.cat, ...(i.stock && { stock: i.stock }), left: i.stock == null ? -1 : i.stock - (o.stock[i.id] ?? 0) }));
+/** Pages from one path shut the others. */
+const shut = (o: Role, path?: string) => !!path && wares(o.k!).some((q) => q.path && q.path !== path && (o.stock[q.id] ?? 0) > 0);
+export const stockOf = (o: Role): (Listing & { left: number })[] => wares(o.k!).map((i) => ({ id: i.id, item: i.items?.[0] ?? '', name: i.name, desc: i.desc, cost: i.cost, cat: i.cat, ...(i.stock && { stock: i.stock }), left: shut(o, i.path) ? 0 : i.stock == null ? -1 : i.stock - (o.stock[i.id] ?? 0) }));
 /** Hands over what was paid for. */
-export function deliver(w: World, me: Ent, kind: string, id: string) { const i = wares(kind).find((q) => q.id === id); if (!i) return; if (i.gift) teach(me, i.gift); if (i.items) pack(w, me, i.items); w.sound('pickup', me.x, me.y, 0.25, 3); }
+export function deliver(w: World, me: Ent, kind: string, id: string) { const i = wares(kind).find((q) => q.id === id); if (!i) return; if (i.gift) teach(me, i.gift); { const q = w.round?.readers.get(me.id); if (q && i.path) q.path = i.path as typeof q.path; } if (i.items) pack(w, me, i.items); w.sound('pickup', me.x, me.y, 0.25, 3); }

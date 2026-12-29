@@ -170,7 +170,7 @@ export function drop(w: World, id: string, n: number, x: number, y: number) {
 export function hurtThing(w: World, e: Ent, d: Hurt, by?: Ent): number {
   if (e.p === 'Decoy') { unmask(w, e); return 0; } if (e.art) { bruise(w, e, d, by); return 0; } if (e.anom) { if (by?.body && Math.hypot(by.x - e.x, by.y - e.y) < 2) touchAnomaly(w, by, e); return 0; }
   if (isSuit(e)) return dent(w, e, d, by); const hp = e.def.hp; if (!hp || (e.def.item && e.p !== 'ToolboxElectricalTurretFilled') || e.rift?.done) return 0;
-  const n = sum(throughArmour(soften(e.p, d), hp.mod)); w.sound(e.def.occluder === false || /Glass|Vending|Computer|light/i.test(e.p) ? 'glass_hit' : 'metal_hit', e.x, e.y, 0.8, 11);
+  const n = sum(throughArmour(soften(w, e, d), hp.mod)); w.sound(e.def.occluder === false || /Glass|Vending|Computer|light/i.test(e.p) ? 'glass_hit' : 'metal_hit', e.x, e.y, 0.8, 11);
   if (n <= 0) { if (by?.body) w.tell(by.id, 'It does not leave a mark.'); return 0; }
   e.hurt = (e.hurt ?? 0) + n;
   if (e.hurt >= hp.n) wreck(w, e, by);

@@ -16,7 +16,7 @@ export function cast(m: Mind, id: string, x?: number, y?: number): boolean { con
 const BUILDS: Record<string, string[][]> = {
   thief: [['setSyndie', 'setTools'], ['setSyndie', 'setSleep'], ['setSyndie', 'setSmoke'], ['setTools', 'setChem']],
   wizard: [['fireball', 'jaunt', 'knock', 'slip', 'repulse', 'blink'], ['smite', 'jaunt', 'knock', 'slip', 'repulse'], ['mjollnir', 'fireball', 'jaunt', 'wall', 'knock'], ['swap', 'blink', 'slip', 'repulse', 'knock', 'smoke', 'jaunt'], ['wandCarp', 'cluwne', 'jaunt', 'knock', 'slip'], ['spiderform', 'rodform', 'guardian', 'jaunt', 'knock'], ['animation', 'guns', 'blink', 'jaunt', 'knock', 'repulse'], ['wandLocker', 'magics', 'slip', 'jaunt', 'knock']],
-  reader: [['knit', 'emberRing', 'lastPage'], ['readBlade', 'knit', 'lastPage'], ['ashStep', 'knit', 'lastPage'], ['emberRing', 'ashStep', 'lastPage']],
+  reader: [['knit', 'emberRing', 'lastPage'], ['readBlade', 'knit', 'lastPage'], ['ashStep', 'knit', 'lastPage'], ['emberRing', 'ashStep', 'lastPage'], ['raise', 'fleshCall', 'lastPage'], ['raise', 'feast', 'lastPage'], ['coldStep', 'voidCall', 'lastPage'], ['snuff', 'knit', 'lastPage'], ['ashCall', 'ashStep', 'lastPage']],
   ling: [['armblade', 'mend', 'sting', 'acid'], ['armblade', 'mend', 'hush', 'sting'], ['armblade', 'blind', 'mend', 'sting'], ['horror', 'mend', 'tomb', 'sting'], ['armblade', 'mend', 'lastresort', 'flesh'], ['armblade', 'mend', 'bladesting', 'tomb', 'sense']],
 };
 export const choices = (m: Mind): string[] | null => { const o = m.orders, l = BUILDS[o?.k ?? '']; if (!l) return null; let left = o!.tc; return l[m.body.id % l.length].filter((id) => { const s = o!.shop.find((q) => q.id === id); if (!s || s.left === 0 || s.cost > left || m.got.includes(id)) return false; left -= s.cost; return true; }); };
@@ -24,7 +24,7 @@ export const choices = (m: Mind): string[] | null => { const o = m.orders, l = B
 /** Once a second, before anything is decided: what a hand reaches for by itself. */
 export function instinct(m: Mind) {
   const f = m.f; if (!f.gifts.length || f.down) return; if (gift(m, 'gloves') || gift(m, 'knock')) m.way.burgle = true; if (f.cuffed && cast(m, 'acid')) return;
-  if (f.hp >= 2 && cast(m, 'mend')) return; const foe = f.foe ? seeing(m, f.foe) : undefined;
+  if (f.hp >= 2 && (cast(m, 'mend') || (!!f.foe && cast(m, 'feast')))) return; const foe = f.foe ? seeing(m, f.foe) : undefined;
   if (gift(m, 'cloak')) { const on = gift(m, 'cloak')!.on, folk = m.here.some((p) => !p.dead && near(m, p) < 9); if (!on && folk && f.juice > 80) cast(m, 'cloak'); else if (on && (!folk || f.juice < 25)) m.body.act({ t: 'power', s: 'cloak' }); if (foe && near(m, foe) < 1.8 && !foe.down) cast(m, 'gloves', foe.x, foe.y); else if (foe && !foe.down && near(m, foe) < 6 && f.juice > 60) cast(m, 'star', foe.x, foe.y); return; }
   if (!foe) return; if (f.hp >= 3 && (cast(m, 'horror') || cast(m, 'spiderform'))) return; if (f.hp >= 4 && cast(m, 'lastresort')) return; const d = near(m, foe); if (d < 1.8 && !foe.down && cast(m, 'smite', foe.x, foe.y)) return; if (f.hp >= 2 && (cast(m, 'jaunt') || cast(m, 'smoke'))) return;
   if (d < 4 && m.here.filter((p) => !p.dead && near(m, p) < 4).length > 1 && cast(m, 'repulse')) return; if (d < 9 && !foe.down && cast(m, 'slip', foe.x, foe.y)) return; if (d > 3 && cast(m, 'fireball', foe.x, foe.y)) return; if (d < 1.7 && (cast(m, 'hush', foe.x, foe.y) || cast(m, 'blind', foe.x, foe.y))) return; if (f.hp >= 2) cast(m, 'wall');

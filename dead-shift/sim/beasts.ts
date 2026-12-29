@@ -266,7 +266,7 @@ export function selfOf(w: World, e: Ent): object {
   return { k: k.key, ...(k.key === 'revenant' && { rv: spirit(w, e) }), ...(k.key === 'blob' && { bl: state(w, e) }), pw: POWERS[k.key] ?? [], ...(k.key === 'ratKing' && { food: Math.round(b.life.food / 5) * 5, cost: [K.army, K.domain], order: s.order }), ...(k.key === 'dragon' && { tears, ...(s.wait > 60 && { left: Math.max(0, D.patience - s.wait) }), ...(s.weak > w.tick && { weak: 1 }) }) };
 }
 /** What they are told on the way in. */
-export const brief = (e: Ent) => { const k = kindOf(e)!; return k.key === 'headslug' ? SAY.slug : e.body!.wits!.was ? shapeBrief(e) : k.key === 'dragon' ? SAY.dragon : k.key === 'ratKing' ? SAY.ratKing : k.key === 'revenant' ? SAY.revenant : k.key === 'blob' ? SAY.blob : SAY.beast.replace('{a}', called(e)).replace('{what}', e.body!.wits!.smart ? 'You woke up able to think and talk. What you do with it is up to you.' : k.ghost ?? ''); };
+export const brief = (e: Ent) => { const k = kindOf(e)!; return k.key === 'headslug' ? SAY.slug : k.key === 'husk' ? SAY.husk : e.body!.wits!.was ? shapeBrief(e) : k.key === 'dragon' ? SAY.dragon : k.key === 'ratKing' ? SAY.ratKing : k.key === 'revenant' ? SAY.revenant : k.key === 'blob' ? SAY.blob : SAY.beast.replace('{a}', called(e)).replace('{what}', e.body!.wits!.smart ? 'You woke up able to think and talk. What you do with it is up to you.' : k.ghost ?? ''); };
 /** Whom one of the dead could step into now. */
 export const vacant = (w: World) => [...w.beasts].map((i) => w.get(i)!).filter((e) => { const k = kindOf(e)!; return !e.body!.played && !e.body!.life.state && !!(k.ghost || e.body!.wits!.smart); });
 /** Something in the feed. Says how many woke up. */

@@ -52,7 +52,25 @@
    "Heat": 9
   },
   "hurt": 45,
-  "rest": 20
+  "rest": 20,
+  "calls": {
+   "ash": "cinderling",
+   "flesh": "stitched",
+   "void": "hollow"
+  },
+  "call": 8,
+  "raise": 6,
+  "aura": {
+   "ash": {
+    "Heat": 9
+   },
+   "flesh": {
+    "Slash": 7
+   },
+   "void": {
+    "Cold": 9
+   }
+  }
  },
  "end": {
   "cult": [
@@ -80,6 +98,7 @@
   "woke": "It is awake.",
   "shown": "Their eyes have changed.",
   "back": "You remember lying in a ring of ash, and being read like a book. Then this place.",
-  "rise": "Somebody in the {where} has read to the end. What stands there now is not quite a person, and it is on fire."
+  "rise": "Somebody in the {where} has read to the end. What stands there now is not quite a person, and it is not alone in there.",
+  "path": "Ash, flesh or void: the first page you take from one of them shuts the other two."
  }
 }

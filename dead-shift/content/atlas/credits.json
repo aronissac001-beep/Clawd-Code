@@ -1218,6 +1218,15 @@
  },
  {
   "licence": "CC-BY-SA-3.0",
+  "by": "Made by brainfood1183 (github) for ss14",
+  "files": [
+   "Objects/Specific/Mech/Construction/hamtr_construction.rsi",
+   "Mobs/Demons/hellspawn.rsi",
+   "Mobs/Demons/abomination.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
   "by": "Taken from tgstation at commit https://github.com/tgstation/tgstation/commit/1592a112e3d33eec4a0704b518a138d5a976f455. Integrity stages by Princess-Cheeseballs (Github)",
   "files": [
    "Objects/Tanks/Jetpacks/black.rsi",
@@ -5897,13 +5906,6 @@
  },
  {
   "licence": "CC-BY-SA-3.0",
-  "by": "Made by brainfood1183 (github) for ss14",
-  "files": [
-   "Objects/Specific/Mech/Construction/hamtr_construction.rsi"
-  ]
- },
- {
-  "licence": "CC-BY-SA-3.0",
   "by": "Taken from Frontier Station, created by Tem Armoff https://github.com/new-frontiers-14/frontier-station-14/pull/484/files, Inhand sprites by onesch",
   "files": [
    "Objects/Tools/handheld_mass_scanner.rsi"
@@ -8511,6 +8513,13 @@
   "by": "Made by ketufaispikinut (github)",
   "files": [
    "Mobs/Species/Horror/parts.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
+  "by": "Created by EmoGarbage404 (github) for space-station-14, credit to Aleksh#7552 (discord) for original concepts and designs",
+  "files": [
+   "Mobs/Aliens/flesh.rsi"
   ]
  },
  {

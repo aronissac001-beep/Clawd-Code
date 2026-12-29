@@ -18,8 +18,8 @@ const R = data.rod;
 /** Put away inside something they have become: nothing reaches them there. */
 export const tucked = (w: World, e: Ent) => { const h = e.body!.inside > 0 ? w.get(e.body!.inside) : undefined; return h?.body?.wits?.was?.id === e.id; };
 /** Turns somebody into one of these. Null if they are not in a state for it. */
-export function morph(w: World, e: Ent, key: string, o: { sec?: number; crit?: boolean; harm?: boolean } = {}): Ent | null {
-  const b = e.body!; if (b.beast || b.chassis || b.eye || b.life.state === IS_DEAD || b.inside || b.slots._mech) return null;
+export function morph(w: World, e: Ent, key: string, o: { sec?: number; crit?: boolean; harm?: boolean; dead?: boolean } = {}): Ent | null {
+  const b = e.body!; if (b.beast || b.chassis || b.eye || (b.life.state === IS_DEAD) !== !!o.dead || b.inside || b.slots._mech) return null;
   if (b.pulling) letGo(w, e); if (e.pulledBy) { const p = w.get(e.pulledBy); if (p) letGo(w, p); } b.seat = 0; b.doing = null; b.ui = 0; b.aim = null; b.queued = null; b.trail = [];
   const q = spawnBeast(w, key, e.x, e.y, { name: b.name }), s = q.body!; s.wits!.was = { id: e.id, until: o.sec ? w.ticks(o.sec) : 0, ...(o.crit && { crit: true }), ...(o.harm && { harm: true }) }; s.wits!.boss = e.id; q.dir = e.dir;
   if (o.harm) for (const [k, v] of Object.entries(b.life.dmg)) if (v) s.life.dmg[k] = (v * kindOf(q)!.dead) / DEAD;

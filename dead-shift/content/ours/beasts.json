@@ -5,7 +5,12 @@
   "spore": {"id": "own", "name": "spore", "desc": "A floating thing the size of a football. It has noticed you.", "walk": 2, "run": 2.6, "crit": 22, "dead": 22, "bite": {"Blunt": 4, "Caustic": 3}, "rate": 1, "slow": [], "vacuum": true, "flies": true, "drops": [], "pics": [["own#BlobSpore", 0]], "deadPics": [["own#BlobSporeDead", 0]]},
   "rod": {"id": "own", "name": "immovable rod", "desc": "You can sense that it is hungry. That is usually a bad sign.", "crit": 99999, "dead": 99999, "walk": 1, "run": 1, "bite": {}, "rate": 1, "slow": [], "vacuum": true, "flies": true, "drops": [], "pics": [["Objects/Fun/immovable_rod.rsi#icon", 0]], "deadPics": []},
   "horror": {"id": "own", "name": "shambling abomination", "desc": "There were people in there. There still are.", "crit": 100, "dead": 200, "walk": 2.5, "run": 4.5, "bite": {"Slash": 14, "Piercing": 14, "Caustic": 8, "Structural": 20}, "rate": 1, "slow": [[140, 0.7], [175, 0.5]], "steady": true, "coef": {"Blunt": 0.15, "Slash": 0.15, "Piercing": 0.15, "Radiation": 0.15, "Cold": 0.3, "Heat": 0.3, "Caustic": 0.3, "Shock": 0.3}, "mend": {"Heat": -0.05, "Blunt": -2, "Slash": -2, "Piercing": -2, "Poison": -1}, "always": true, "vacuum": true, "pry": 5, "doors": true, "drops": [], "pics": [["Mobs/Species/Horror/parts.rsi#full", 0]], "deadPics": [["Mobs/Species/Horror/parts.rsi#full", 0]]},
-  "animated": {"id": "own", "name": "living thing", "desc": "It should not be doing that.", "crit": 100, "dead": 100, "walk": 2.5, "run": 4.5, "bite": {"Blunt": 10}, "rate": 1, "slow": [], "steady": true, "vacuum": true, "flies": true, "drops": [], "pics": [], "deadPics": []}
+  "animated": {"id": "own", "name": "living thing", "desc": "It should not be doing that.", "crit": 100, "dead": 100, "walk": 2.5, "run": 4.5, "bite": {"Blunt": 10}, "rate": 1, "slow": [], "steady": true, "vacuum": true, "flies": true, "drops": [], "pics": [], "deadPics": []},
+  "hulk": {"id": "own", "name": "bruiser", "desc": "The growth has worked out what arms are for.", "walk": 2, "run": 3.4, "crit": 160, "dead": 160, "bite": {"Blunt": 16, "Structural": 25}, "rate": 1, "slow": [], "vacuum": true, "steady": true, "drops": [], "pics": [["own#BlobHulk", 0]], "deadPics": [["own#BlobSporeDead", 0]]},
+  "husk": {"id": "own", "name": "husk", "desc": "Somebody you may have known. They do not seem to have known you.", "walk": 2, "run": 3.2, "crit": 90, "dead": 90, "bite": {"Slash": 9}, "rate": 1, "slow": [], "vacuum": true, "steady": true, "pry": 6, "doors": true, "drops": [], "pics": [["Mobs/Aliens/flesh.rsi#lover", 0]], "deadPics": [["Mobs/Aliens/flesh.rsi#dead", 0]]},
+  "cinderling": {"id": "own", "name": "cinderling", "desc": "It is standing in its own light.", "walk": 2.6, "run": 4.6, "crit": 110, "dead": 110, "bite": {"Heat": 10, "Slash": 6}, "rate": 1, "slow": [], "vacuum": true, "drops": [], "pics": [["Mobs/Demons/hellspawn.rsi#alive", 0]], "deadPics": [["Mobs/Demons/hellspawn.rsi#dead", 0]]},
+  "stitched": {"id": "own", "name": "stitched thing", "desc": "Several people went into this, and none of them agreed.", "walk": 2, "run": 3.6, "crit": 190, "dead": 190, "bite": {"Blunt": 10, "Slash": 10}, "rate": 0.9, "slow": [], "vacuum": true, "pry": 4, "doors": true, "drops": [], "pics": [["Mobs/Demons/abomination.rsi#abomination", 0]], "deadPics": [["Mobs/Demons/abomination.rsi#dead", 0]]},
+  "hollow": {"id": "own", "name": "hollow one", "desc": "A shape cut out of the air. The cold comes from inside it.", "walk": 3, "run": 5, "crit": 80, "dead": 80, "bite": {"Cold": 14}, "rate": 1.2, "slow": [], "vacuum": true, "flies": true, "coef": {"Blunt": 0.6, "Slash": 0.6, "Piercing": 0.4, "Cold": 0}, "drops": [], "pics": [["own#HollowOne", 0]], "deadPics": []}
  },
  "kinds": {
   "cow": {"side": "pet", "way": "pet", "says": ["Moo.", "Mooo."], "pet": ["pats {it} on the flank."]},
@@ -72,7 +77,12 @@
   "headslug": {"side": "vermin", "way": "slug", "small": true},
   "rod": {"side": "wild", "way": "rod", "big": true},
   "horror": {"side": "wild", "way": "hunt", "speaks": true, "big": true},
-  "animated": {"side": "wild", "way": "hunt"}
+  "animated": {"side": "wild", "way": "hunt"},
+  "hulk": {"side": "wild", "way": "hunt", "big": true, "speaks": true, "ghost": "The growth has given you arms. Keep people off its heart."},
+  "husk": {"side": "wild", "way": "servant", "speaks": true},
+  "cinderling": {"side": "wild", "way": "servant", "big": false, "speaks": true, "ghost": "You belong to whoever called you. Follow them and see to their enemies."},
+  "stitched": {"side": "wild", "way": "servant", "big": true, "speaks": true, "ghost": "You belong to whoever called you. Follow them and see to their enemies."},
+  "hollow": {"side": "wild", "way": "servant", "big": false, "speaks": true, "ghost": "You belong to whoever called you. Follow them and see to their enemies."}
  },
  "pets": [{"kind": "corgi", "name": "Biscuit", "desc": "The Head of Personnel's dog. Approves most requests.", "home": ["hop", "foyer", "bridge"]}, {"kind": "cat", "name": "Ledger", "desc": "The Quartermaster's cat. Counts mice.", "home": ["cargo", "cargoLobby", "qm"]}, {"kind": "fox", "name": "Regent", "desc": "The Captain's fox. In charge when the Captain is out.", "home": ["captain", "bridge"]}, {"kind": "parrot", "name": "Overtime", "desc": "The Chief Engineer's parrot. Repeats what it hears.", "home": ["ce", "engBay", "engLobby"]}],
  "wreck": {"bear": 1, "kangaroo": 1.2, "spaceSpider": 1.2, "burrower": 1.4, "carp": 2.2},
@@ -115,7 +125,7 @@
   "names": ["Ashmaw", "Cinderwake", "Old Fathom", "Vantascale", "Emberlung"]
  },
  "powers": {
-  "blob": [["auto", "Spread"], ["node", "Second heart"], ["feeder", "Feeder"], ["nest", "Nest"], ["wall", "Thicken"], ["heart", "Go to the heart"]],
+  "blob": [["auto", "Spread"], ["node", "Second heart"], ["feeder", "Feeder"], ["nest", "Nest"], ["wall", "Thicken"], ["hulk", "Bruiser"], ["strain", "Change strain"], ["moveheart", "Move the heart here"], ["heart", "Go to the heart"]],
   "ratKing": [["army", "Raise a rat"], ["domain", "Foul the air"], ["follow", "Follow me"], ["stay", "Stay"], ["kill", "Attack"], ["loose", "Run loose"]],
   "dragon": [["rift", "Open a rift"], ["breath", "Breathe fire"], ["devour", "Devour"]],
   "wizardSpider": [["unshape", "Change back"]],
@@ -132,6 +142,7 @@
   "sentience": "Something in the {why} has given some of the station's animals a mind of their own. Please be polite to them.",
   "why": ["water supply", "last delivery of feed", "air filters", "canteen's leftovers"],
   "shape": "You are {a} for now. What you are underneath has not gone anywhere.",
-  "slug": "You are a slug, and you will not live long like this. Find a dead body and climb in before somebody steps on you."
+  "slug": "You are a slug, and you will not live long like this. Find a dead body and climb in before somebody steps on you.",
+  "husk": "Somebody has put you back on your feet, and it was not a doctor. You do as they do. If this body falls apart you are as dead as you were."
  }
 }

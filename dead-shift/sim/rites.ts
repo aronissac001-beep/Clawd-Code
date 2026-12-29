@@ -6,6 +6,9 @@ import gifts from '../content/ours/visitors.json' with { type: 'json' };
 import { JOB } from './content.ts';
 import type { GiftDef } from './gifts.ts';
 import { endow, teach } from './gifts.ts';
+import { clearLine } from './actions.ts';
+import { spawnBeast } from './beasts.ts';
+import { morph } from './morph.ts';
 import { BLOOD, IS_DEAD, begin, heal, hurtBody, wounds } from './life.ts';
 import { letGo } from './systems.ts';
 import { hurtThing } from './combat.ts';
@@ -18,10 +21,11 @@ import { cast } from './visitors.ts';
 import type { Eid, Ent, World } from './world.ts';
 
 const C = data.cult, R = data.reader, S = data.say;
-const CULT = ['stupor', 'offerrune', 'doorrune', 'greatrune'], READ = ['grasp', 'reach', 'ashring', 'ashstep', 'knit', 'embers', 'lastpage'];
+const CULT = ['stupor', 'offerrune', 'doorrune', 'greatrune'], READ = ['grasp', 'reach', 'ashring', 'ashstep', 'knit', 'embers', 'lastpage', 'call', 'husk', 'feast', 'coldstep', 'snuff'];
 /** Where they meet, who has been given, the great circle while it holds, and how far what came has reached. */
 export interface Cult { den: number; where: string; given: Set<Eid>; rite: { id: Eid; left: number } | null; again: number; woke: { x: number; y: number; r: number } | null; shown: boolean; won: boolean; lost: boolean }
-export interface Reader { holes: [number, number][]; next: number; marks: Eid[]; risen: boolean }
+export interface Reader { holes: [number, number][]; next: number; marks: Eid[]; risen: boolean; /** Ash, flesh or void, once the first page is chosen; what was called up, and who was. */ path?: Path; pet?: Eid; husk?: Eid }
+type Path = keyof typeof R.calls;
 const alive = (e: Ent | undefined): e is Ent => !!e?.body && e.body.life.state !== IS_DEAD && !e.body.life.zombie;
 const up = (w: World, e: Ent) => e.body!.life.state === 0 && e.body!.downUntil <= w.tick;
 export const inCult = (w: World, e: Ent | undefined) => !!e && w.round?.teams.get(e.id)?.k === 'cult';
@@ -75,13 +79,17 @@ function draw(w: World, a: Ent, p: string, sec: number, then?: (e: Ent) => void)
 /** One of these gifts used by hand. False if nothing came of it. */
 export function rite(w: World, a: Ent, key: string, d: GiftDef, x: number, y: number, no: (s: string) => boolean): boolean {
   const r = w.round!, b = a.body!, l = b.life; if (b.cuffs && key !== 'ashstep') return no('Your hands are cuffed.'); if (b.doing) return false;
+  if (d.at === 'spot') { const f = [a.x, a.y] as const, n = Math.hypot(x - f[0], y - f[1]); if (!Number.isFinite(n)) return false; if (n > d.range! + 0.3) return no('Too far.'); if (w.blocked(Math.floor(x), Math.floor(y)) || !w.floorAt(Math.floor(x), Math.floor(y)) || !clearLine(w, f[0], f[1], x, y)) return no('Not there.'); if (b.pulling) letGo(w, a); b.trail = []; w.moveTo(a, x, y); for (const [px, py] of [f, [x, y]]) { w.sound('ethereal', px, py, 0.6, 9); for (const t of [...w.near(px, py, 1.6)]) if (t.body && t !== a && !t.body.inside && !t.body.wits?.pal) { hurtBody(w, t, d.harm!, { by: a }); t.body.slowUntil = w.ticks(4); } } return true; }
   if (d.at === 'touch') {
     if (!Number.isFinite(x) || !Number.isFinite(y)) return false; let t: Ent | undefined, bd = 0.9; for (const q of w.near(x, y, 1)) { if (q === a || !q.body || q.body.inside || q.body.phase || q.body.cloak) continue; const n = Math.hypot(q.x - x, q.y - y); if (n < bd) { bd = n; t = q; } } if (!t) return no('There is nobody there.'); if (Math.hypot(t.x - a.x, t.y - a.y) > 1.7) return no('Too far away.');
-    const p = t.body!; if (p.chassis || p.beast) return no('There is nobody in there to reach.'); if (p.life.state) return no('They are past noticing.');
+    if (key === 'husk') return husk(w, a, t, no); const p = t.body!; if (p.chassis || p.beast) return no('There is nobody in there to reach.'); if (p.life.state) return no('They are past noticing.');
     if (key === 'stupor') { if (inCult(w, t)) return no('They already understand.'); if (shielded(t)) { w.tell(t.id, `${w.nameOf(a)} puts a hand on you, and something in your head pushes back.`, 'warn'); w.log(a.id, `could not reach ${p.name}`); w.tell(a.id, 'Something in them pushes back.', 'warn'); return true; } w.fall(t, C.stun); p.life.mute = Math.max(p.life.mute, w.ticks(C.hush)); if (!p.cuffs) { p.cuffs = C.bind; p.lookVer++; p.invVer++; } hurtBody(w, t, { Blunt: 1 }, { by: a }); w.tell(t.id, 'Your legs stop being yours, and so does your voice.', 'warn'); w.sound('chant', t.x, t.y, 0.4, 5); w.log(a.id, `laid hands on ${p.name}`); return true; }
     w.fall(t, d.sec!); hurtBody(w, t, d.harm!, { by: a, stamina: d.stamina }); w.sound('sear', t.x, t.y, 0.6, 7); return true;
   }
   switch (key) {
+    case 'call': { const q = r.readers.get(a.id), k = q?.path; if (!q || !k) return false; if (alive(w.get(q.pet ?? 0))) return no('It is already here.'); if (!inRing(w, a)) return no('Stand in your ring of ash.'); return begin(w, a, 'Calling it by name', R.call, () => { const e = spawnBeast(w, R.calls[k], a.x, a.y, { boss: a.id }); e.body!.wits!.pal = true; e.body!.wits!.smart = true; q.pet = e.id; w.sound('woke', a.x, a.y, 0.5, 14); w.log(a.id, `called up a ${R.calls[k]}`); r.moment('Something was called up out of a ring of ash.', true); w.happenings.push({ k: 'offer', kind: R.calls[k] }); }); }
+    case 'feast': { let n = 0; for (const t of [...w.near(a.x, a.y, d.range!)]) { const p = t.body; if (!p || t === a || p.beast || p.chassis || p.inside || p.life.state === IS_DEAD || !(p.life.bleed || p.life.state || p.downUntil > w.tick) || Math.hypot(t.x - a.x, t.y - a.y) > d.range!) continue; n++; hurtBody(w, t, d.harm!, { by: a }); w.tell(t.id, 'Something pulls at the edges of the wound.', 'warn'); } if (!n) return no('Nobody here is open.'); heal(w, a, Object.fromEntries(Object.entries(d.heal!).map(([k, z]) => [k, z * n]))); l.bleed = 0; w.sound('devour', a.x, a.y, 0.6, 9); return true; }
+    case 'snuff': { for (const t of [...w.near(a.x, a.y, d.range!)]) { if (/light/i.test(t.p) && !t.def.item && !t.broken && Math.hypot(t.x - a.x, t.y - a.y) < d.range!) hurtThing(w, t, { Blunt: 100 }); else if (t.body && t !== a && !t.body.beast && Math.hypot(t.x - a.x, t.y - a.y) < d.range!) { t.body.life.mute = Math.max(t.body.life.mute, w.ticks(d.sec!)); w.tell(t.id, 'The sound goes out of the room, and takes yours with it.', 'warn'); } } w.sound('ethereal', a.x, a.y, 0.7, 10); return true; }
     case 'offerrune': case 'doorrune': case 'greatrune': {
       if (!inCult(w, a)) return false; if (key === 'greatrune') { const ok = allowed(r); if (ok !== 'ok') return no(ok || 'Not now.'); if (!at(w, a)) return no('Not out here.'); } if (l.blood < BLOOD * 0.6) return no('You have no blood to spare for it.');
       const go = draw(w, a, key === 'offerrune' ? 'RuneOffer' : key === 'doorrune' ? 'RuneDoor' : 'RuneGreat', C.draw * (key === 'greatrune' ? 2 : 1), (e) => { l.blood -= C.blood; if (key === 'greatrune') call(r, e); }); return go;
@@ -91,10 +99,16 @@ export function rite(w: World, a: Ent, key: string, d: GiftDef, x: number, y: nu
     case 'ashstep': if (b.pulling) letGo(w, a); b.phase = w.ticks((d.last as number[])[0]); b.lookVer++; w.sound('ethereal', a.x, a.y, 0.7, 9); return true;
     case 'knit': heal(w, a, d.heal!); l.bleed = 0; w.tell(a.id, 'The edges find each other.'); return true;
     case 'embers': return embers(w, a, d.range!, d.harm!) > 0 || no('There is nobody near enough.');
-    case 'lastpage': { const o = r.roles.get(a.id), q = r.readers.get(a.id); if (!o || !q || q.risen) return false; if ((o.tally.gave ?? 0) < R.want) return no(`You have given ${o.tally.gave ?? 0} of ${R.want}.`); if (![...w.on(Math.floor(a.x), Math.floor(a.y))].some((i) => w.get(i)!.p === 'RuneAsh' && w.get(i)!.touchedBy === a.id)) return no('Stand in your ring of ash.'); w.sound('woke', a.x, a.y, 0.7, 30); return begin(w, a, 'Reading aloud', R.rise, () => { q.risen = true; o.tally.risen = 1; b.shell = R.shell; mark(a, 'heretic'); heal(w, a, Object.fromEntries(Object.keys(l.dmg).map((k) => [k, -500]))); const area = at(w, a); w.announce('Head Office', S.rise.replace('{where}', area?.name ?? 'station'), 'bad', 'rise', area?.id); r.moment(`${b.name} read the last page.`, true); w.log(a.id, 'read the last page'); }); }
+    case 'lastpage': { const o = r.roles.get(a.id), q = r.readers.get(a.id); if (!o || !q || q.risen) return false; if ((o.tally.gave ?? 0) < R.want) return no(`You have given ${o.tally.gave ?? 0} of ${R.want}.`); if (!inRing(w, a)) return no('Stand in your ring of ash.'); w.sound('woke', a.x, a.y, 0.7, 30); return begin(w, a, 'Reading aloud', R.rise, () => { q.risen = true; o.tally.risen = 1; b.shell = R.shell; mark(a, 'heretic'); heal(w, a, Object.fromEntries(Object.keys(l.dmg).map((k) => [k, -500]))); const area = at(w, a); w.announce('Head Office', S.rise.replace('{where}', area?.name ?? 'station'), 'bad', 'rise', area?.id); r.moment(`${b.name} read the last page.`, true); w.log(a.id, 'read the last page'); }); }
   } return false;
 }
-function embers(w: World, a: Ent, range: number, harm: Record<string, number>): number { let n = 0; for (const t of [...w.near(a.x, a.y, range)]) { if (t === a || !t.body || t.body.inside || t.body.phase || t.body.chassis || t.body.life.state === IS_DEAD || Math.hypot(t.x - a.x, t.y - a.y) > range) continue; n++; hurtBody(w, t, harm, { by: a }); t.body.life.fire = Math.min(6, t.body.life.fire + 1.5); t.body.life.burning = true; } if (n) w.sound('sear', a.x, a.y, 0.8, 9); return n; }
+const inRing = (w: World, a: Ent) => [...w.on(Math.floor(a.x), Math.floor(a.y))].some((i) => w.get(i)!.p === 'RuneAsh' && w.get(i)!.touchedBy === a.id);
+/** One of the dead gets up, and it is whoever lay there who gets up. */
+function husk(w: World, a: Ent, t: Ent, no: (s: string) => boolean): boolean {
+  const q = w.round!.readers.get(a.id), p = t.body!; if (!q) return false; if (alive(w.get(q.husk ?? 0))) return no('You can only hold on to one.'); if (p.life.state !== IS_DEAD) return no('They have not finished being alive.'); if (p.chassis || p.beast || p.bones || p.ash || p.life.zombie) return no('There is nothing in there to raise.');
+  return begin(w, a, 'Talking to them', R.raise, () => { if (p.life.state !== IS_DEAD || p.inside || Math.hypot(t.x - a.x, t.y - a.y) > 1.8) return; const e = morph(w, t, 'husk', { dead: true }); if (!e) return; const s = e.body!.wits!; s.boss = a.id; s.pal = true; q.husk = e.id; w.sound('chant', e.x, e.y, 0.6, 9); w.log(a.id, `raised ${p.name}`); w.happenings.push({ k: 'emote', who: e.id, name: p.name, text: 'gets up. It is not the way people get up.', x: e.x, y: e.y }); }, t.id);
+}
+function embers(w: World, a: Ent, range: number, harm: Record<string, number>, path: Path = 'ash'): number { let n = 0; for (const t of [...w.near(a.x, a.y, range)]) { if (t === a || !t.body || t.body.inside || t.body.phase || t.body.chassis || t.body.life.state === IS_DEAD || Math.hypot(t.x - a.x, t.y - a.y) > range || t.body.wits?.boss === a.id) continue; n++; hurtBody(w, t, harm, { by: a }); if (path === 'void') { t.body.slowUntil = w.ticks(3); continue; } if (path === 'flesh') continue; t.body.life.fire = Math.min(6, t.body.life.fire + 1.5); t.body.life.burning = true; } if (n) w.sound('sear', a.x, a.y, 0.8, 9); return n; }
 
 // ---- circles ---------------------------------------------------------------------------------------
 /** What a circle offers whoever is beside it. Whose it is shows only to those who could use it. */
@@ -130,7 +144,7 @@ function call(r: Round, e: Ent) {
 }
 function show(r: Round) { const q = r.cult!; if (q.shown) return; q.shown = true; for (const e of members(r)) { mark(e, 'cultist'); r.w.tell(e.id, 'Your eyes have changed. There is no hiding it now.', 'warn'); r.w.happenings.push({ k: 'emote', who: e.id, name: r.w.nameOf(e), text: 'blinks, and their eyes are red.', x: e.x, y: e.y }); } r.moment('The cult could no longer hide.', true); }
 export function riteTick(r: Round) {
-  const w = r.w; for (const [id, q] of r.readers) { if (r.now >= q.next) { q.next = r.now + R.every; if (q.holes.length < R.holes + 2) tear(r, q); } const e = w.get(id); if (q.risen && alive(e) && e.body!.life.state === 0 && Math.floor(r.now) % 2 === 0) embers(w, e, gifts.gifts.embers.range * 0.75, R.burn); }
+  const w = r.w; for (const [id, q] of r.readers) { if (r.now >= q.next) { q.next = r.now + R.every; if (q.holes.length < R.holes + 2) tear(r, q); } const e = w.get(id); if (q.risen && alive(e) && e.body!.life.state === 0 && Math.floor(r.now) % 2 === 0) embers(w, e, gifts.gifts.embers.range * 0.75, R.aura[q.path ?? 'ash'] as Record<string, number>, q.path); }
   const q = r.cult; if (!q) return; const l = members(r); if (!q.lost && !q.woke && !l.length) { q.lost = true; r.moment('The last of the cult fell.', true); }
   if (q.woke) return spread(r, q); if (!q.shown && l.length >= C.few && l.length / Math.max(1, living(r).length) >= C.show) show(r);
   const c = q.rite; if (!c) return; const e = w.get(c.id);

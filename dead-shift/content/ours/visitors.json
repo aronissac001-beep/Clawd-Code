@@ -737,9 +737,10 @@
    "name": "Ashen step",
    "desc": "For two seconds you are nowhere anybody can touch.",
    "cost": 1,
-   "cat": "Pages",
+   "cat": "Ash",
    "stock": 1,
-   "gift": "ashstep"
+   "gift": "ashstep",
+   "path": "ash"
   },
   {
    "id": "readBlade",
@@ -769,9 +770,87 @@
    "name": "Ring of embers",
    "desc": "Everybody within two steps of you catches fire. You do not.",
    "cost": 2,
-   "cat": "Pages",
+   "cat": "Ash",
    "stock": 1,
-   "gift": "embers"
+   "gift": "embers",
+   "path": "ash"
+  },
+  {
+   "id": "ashCall",
+   "for": "reader",
+   "name": "Call a cinderling",
+   "desc": "In your ring, once at a time. It burns whoever you are fighting.",
+   "cost": 2,
+   "cat": "Ash",
+   "stock": 1,
+   "gift": "call",
+   "path": "ash"
+  },
+  {
+   "id": "raise",
+   "for": "reader",
+   "name": "Husk",
+   "desc": "Kneel by one of the dead and they get up, and they are yours. One at a time.",
+   "cost": 1,
+   "cat": "Flesh",
+   "stock": 1,
+   "gift": "husk",
+   "path": "flesh"
+  },
+  {
+   "id": "feast",
+   "for": "reader",
+   "name": "Feast",
+   "desc": "Take back what you lost from everybody bleeding or down within three steps.",
+   "cost": 2,
+   "cat": "Flesh",
+   "stock": 1,
+   "gift": "feast",
+   "path": "flesh"
+  },
+  {
+   "id": "fleshCall",
+   "for": "reader",
+   "name": "Call a stitched thing",
+   "desc": "In your ring, once at a time. Slow, and very hard to stop.",
+   "cost": 2,
+   "cat": "Flesh",
+   "stock": 1,
+   "gift": "call",
+   "path": "flesh"
+  },
+  {
+   "id": "coldStep",
+   "for": "reader",
+   "name": "Cold step",
+   "desc": "Be somewhere else you can see. Everybody at both ends is chilled.",
+   "cost": 1,
+   "cat": "Void",
+   "stock": 1,
+   "gift": "coldstep",
+   "path": "void"
+  },
+  {
+   "id": "snuff",
+   "for": "reader",
+   "name": "Snuff",
+   "desc": "Put out every light and every voice near you for a while.",
+   "cost": 2,
+   "cat": "Void",
+   "stock": 1,
+   "gift": "snuff",
+   "path": "void"
+  },
+  {
+   "id": "voidCall",
+   "for": "reader",
+   "name": "Call a hollow one",
+   "desc": "In your ring, once at a time. Fast, cold, and hard to hit with anything small.",
+   "cost": 2,
+   "cat": "Void",
+   "stock": 1,
+   "gift": "call",
+   "path": "void"
   },
   {
    "id": "lastPage",
@@ -1672,6 +1751,57 @@
    "cool": [
     1
    ]
+  },
+  "call": {
+   "name": "Call it up",
+   "at": "self",
+   "cool": [
+    120
+   ]
+  },
+  "husk": {
+   "name": "Raise a husk",
+   "at": "touch",
+   "cool": [
+    60
+   ]
+  },
+  "feast": {
+   "name": "Feast",
+   "at": "self",
+   "cool": [
+    40
+   ],
+   "range": 3,
+   "harm": {
+    "Slash": 12
+   },
+   "heal": {
+    "Blunt": -15,
+    "Slash": -15,
+    "Piercing": -15,
+    "Heat": -15
+   }
+  },
+  "coldstep": {
+   "name": "Cold step",
+   "at": "spot",
+   "cool": [
+    20
+   ],
+   "range": 6,
+   "harm": {
+    "Cold": 10
+   }
+  },
+  "snuff": {
+   "name": "Snuff",
+   "at": "self",
+   "cool": [
+    60
+   ],
+   "range": 6,
+   "sec": 15
   }
  },
  "take": [

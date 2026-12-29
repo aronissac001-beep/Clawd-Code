@@ -21,3 +21,15 @@ test('one of the dead steers it, by its rules, and nobody else sees them', () =>
   w.moveTo(m, m.x + 20, m.y); run(r, 8); expect(Math.hypot(m.x - cx, m.y - cy)).toBeLessThan(12); hurtThing(w, w.get(q.core)!, { Heat: 999 }); run(r, 40); expect(m.body!.life.state).toBe(2);
 });
 test('when there is more of it than of the station, that is that', () => { const { r, q, w } = start(); q.goal = 12; q.pts = 200; run(r, 20 * 60); expect(q.won).toBe(true); expect(r.round.over).toBeTruthy(); expect(w.crew().every((e) => e.body!.life.state === 2)).toBe(true); expect(data.end[0][0]).toBe((r.round.over as { head?: string }).head); });
+import { spawnBeast } from '../sim/beasts.ts';
+import { thought } from '../sim/growth.ts';
+test('each strain minds something else, and changing costs', () => {
+  const { r, w, q } = start(), m = w.get(q.mind)!, at = (k: string) => { q.kind = k as never; const e = w.get(q.core)!; e.hurt = 0; const n = hurtThing(w, e, { Heat: 10 }); e.hurt = 0; return n; };
+  expect(at('tangle')).toBeCloseTo(16); expect(at('cinder')).toBeCloseTo(1.5); q.kind = 'tangle'; q.auto = false; q.pts = 100; m.body!.played = true; expect(thought(w, m, 'strain')).toBe(true); expect(q.kind).toBe('cinder'); expect(q.pts).toBe(60); expect(w.get(q.core)!.color).toBeTruthy(); q.pts = 5; expect(thought(w, m, 'strain')).toBe(false); void r;
+});
+test('the heart changes places, and a nest grows arms', () => {
+  const { r, w, q } = start(), m = w.get(q.mind)!; q.auto = true; run(r, 20 * 40); q.auto = false; m.body!.played = true; const core = w.get(q.core)!, tile = () => [...q.tiles].filter(([, i]) => w.get(i)!.p === 'BlobTile').sort(([a], [b]) => Math.hypot((b % w.w) - core.x, Math.floor(b / w.w) - core.y) - Math.hypot((a % w.w) - core.x, Math.floor(a / w.w) - core.y)), stand = (k: number) => w.moveTo(m, (k % w.w) + 0.5, Math.floor(k / w.w) + 0.5);
+  const near = tile().reverse()[0][0]; stand(near); q.pts = 200; expect(thought(w, m, 'nest')).toBe(true); expect(thought(w, m, 'hulk')).toBe(true); expect(q.hulks!.length).toBe(1); expect(w.get(q.hulks![0])!.body!.beast).toBe('hulk');
+  const far = tile().find(([k]) => { stand(k); q.pts = 200; return thought(w, m, 'node'); }); if (!far) return; core.hurt = 77; q.pts = 200; expect(thought(w, m, 'moveheart')).toBe(true); expect(q.tiles.get(far[0])).toBe(q.core); expect(w.get(q.core)!.hurt).toBe(77); run(r, 60); expect(q.lost).toBe(false);
+  hurtThing(w, w.get(q.core)!, { Structural: 9999 }); run(r, 60); expect(w.get(q.hulks![0])?.body?.life.state ?? 2).toBe(2); void spawnBeast;
+});

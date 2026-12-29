@@ -201,4 +201,4 @@ export function hammered(w: World, a: Ent, t: Ent, it: Ent) {
   if (it.p === 'Mjollnir') { shove(w, t, (t.x - a.x) / r, (t.y - a.y) / r, 14, a); knockDown(w, t, 3); w.sound('smite', t.x, t.y, 0.8, 14); }
   else if (it.p === 'SingularityHammer') { for (const q of [...w.near(t.x, t.y, 5)]) { const d = Math.hypot(q.x - t.x, q.y - t.y); if (q === a || q === t || q.holder || d > 5 || d < 0.4 || !(q.body ? !q.body.eye && !q.body.inside : q.def.item)) continue; shove(w, q, (t.x - q.x) / d, (t.y - q.y) / d, d * 2, a); } w.sound('forcewall', t.x, t.y, 0.8, 14); }
 }
-export const wares = (kind: string) => data.wares.filter((q) => q.for === kind) as unknown as { id: string; name: string; desc: string; cost: number; cat: string; stock?: number; items?: string[]; gift?: string }[];
+export const wares = (kind: string) => data.wares.filter((q) => q.for === kind) as unknown as { id: string; name: string; desc: string; cost: number; cat: string; stock?: number; items?: string[]; gift?: string; path?: string }[];
