@@ -2504,5 +2504,159 @@
    ]
   ],
   "deadPics": []
+ },
+ "magicarp": {
+  "id": "MobCarpMagic",
+  "name": "magicarp",
+  "desc": "Looks like some kind of fish. Might be magical.",
+  "crit": 40,
+  "dead": 40,
+  "walk": 2.5,
+  "run": 3.5,
+  "bite": {
+   "Blunt": 5,
+   "Slash": 7,
+   "Structural": 8
+  },
+  "rate": 1,
+  "slow": [
+   [
+    60,
+    0.7
+   ],
+   [
+    80,
+    0.5
+   ]
+  ],
+  "vacuum": true,
+  "flies": true,
+  "doors": true,
+  "drops": [
+   [
+    "FoodMeatFish",
+    2,
+    1
+   ],
+   [
+    "MaterialToothSpaceCarp1",
+    1,
+    1
+   ]
+  ],
+  "pics": [
+   [
+    "Mobs/Aliens/Carps/magic.rsi#alive",
+    0
+   ]
+  ],
+  "deadPics": [
+   [
+    "Mobs/Aliens/Carps/magic.rsi#dead",
+    0
+   ],
+   [
+    "Mobs/Aliens/Carps/magic.rsi#dead_mouth",
+    1
+   ]
+  ]
+ },
+ "wizardSpider": {
+  "id": "MobGiantSpiderWizard",
+  "name": "wizard spider",
+  "desc": "This spider looks a little magical",
+  "crit": 90,
+  "dead": 90,
+  "walk": 4,
+  "run": 4,
+  "bite": {
+   "Piercing": 6
+  },
+  "rate": 1,
+  "slow": [
+   [
+    60,
+    0.7
+   ],
+   [
+    80,
+    0.5
+   ]
+  ],
+  "mend": {
+   "Poison": -0.07,
+   "Blunt": -0.03,
+   "Slash": -0.03,
+   "Piercing": -0.03,
+   "Heat": -0.03,
+   "Cold": -0.03,
+   "Shock": -0.03
+  },
+  "venom": {
+   "what": "Mechanotoxin",
+   "dose": 0.75,
+   "max": 30,
+   "more": 1
+  },
+  "pry": 1.5,
+  "doors": true,
+  "drops": [
+   [
+    "FoodMeatSpider",
+    2,
+    1
+   ]
+  ],
+  "pics": [
+   [
+    "Mobs/Animals/Spiders/tarantulaspider.rsi#idle",
+    0
+   ]
+  ],
+  "moving": "Mobs/Animals/Spiders/tarantulaspider.rsi#moving",
+  "deadPics": [
+   [
+    "Mobs/Animals/Spiders/tarantulaspider.rsi#dead",
+    0
+   ]
+  ]
+ },
+ "headslug": {
+  "id": "MobHeadSlug",
+  "name": "headslug",
+  "desc": "A small, slug-like creature with a large, gaping maw. It's covered in a thick, slimy mucus.",
+  "crit": 25,
+  "dead": 50,
+  "walk": 3,
+  "run": 5,
+  "bite": {
+   "Slash": 2.5,
+   "Piercing": 2.5,
+   "Structural": 6
+  },
+  "rate": 1,
+  "slow": [
+   [
+    60,
+    0.7
+   ],
+   [
+    80,
+    0.5
+   ]
+  ],
+  "drops": [],
+  "pics": [
+   [
+    "Mobs/Animals/headslug.rsi#slug",
+    0
+   ]
+  ],
+  "deadPics": [
+   [
+    "Mobs/Animals/headslug.rsi#slug_dead",
+    0
+   ]
+  ]
  }
 }

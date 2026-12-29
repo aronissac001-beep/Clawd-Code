@@ -770,7 +770,7 @@
    "CaptainSabre",
    "Ectoplasm",
    "Armblade",
-   "SatchelThief"
+   "SatchelThief", "WeaponWandPolymorphDoor", "WeaponWandPolymorphCarp", "WeaponWandPolymorphMonkey", "WeaponWandLocker", "WeaponWandFireball", "WeaponWandCluwne", "WeaponWandDeath", "WeaponStaffHealing", "WeaponStaffPolymorphDoor", "AnimationStaff", "GuardianDeck", "WoodDoor", "ChangelingFleshCocoon", "ClothingShoesCluwne", "ClothingHandsGlovesCluwne", "ClothingMaskCluwne", "ClothingUniformJumpsuitCluwne", "BodyBag", "BodyBagFolded", "RollerBed", "TegCenter", "TegCirculator"
   ],
   "xenoborgs": [
    "MothershipCore",
@@ -1064,7 +1064,7 @@
   "puppy": "MobCorgiPuppy",
   "penguinGrenade": "MobGrenadePenguin",
   "holoparasite": "MobHoloparasiteGuardian",
-  "holoclown": "MobHoloClownGuardian"
+  "holoclown": "MobHoloClownGuardian", "magicarp": "MobCarpMagic", "wizardSpider": "MobGiantSpiderWizard", "headslug": "MobHeadSlug"
  },
  "roles": {
   "Operative": "SyndicateOperativeGearFullNoUplink",

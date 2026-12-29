@@ -8,7 +8,7 @@ export function h<K extends keyof HTMLElementTagNameMap>(tag: K, props: Record<s
     if (v == null || v === false) continue;
     if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
     else if (k === 'class') e.className = v;
-    else if (k === 'style') Object.assign(e.style, v);
+    else if (k === 'style') for (const [a, b] of Object.entries(v as Record<string, string>)) a.startsWith('--') ? e.style.setProperty(a, b) : ((e.style as any)[a] = b);
     else if (k in e && k !== 'list') (e as any)[k] = v;
     else e.setAttribute(k, v === true ? '' : String(v));
   }

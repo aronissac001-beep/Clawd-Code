@@ -4,12 +4,13 @@ import { readings } from './sensors.ts';
 import { demand } from './pirates.ts';
 import { panelOf } from './machines.ts';
 import { BLOOD, wounds } from './life.ts';
-import { JOB, PROTOS } from './content.ts';
+import { JOB, PROTOS, isPart } from './content.ts';
 import { SLOTS } from './world.ts';
 import { HIDDEN, dnaOf, match, printOf } from './crime.ts';
 import type { Ent, World } from './world.ts';
 
 export function sheetOf(w: World, me: Ent, e: Ent): Record<string, any> | null {
+  if (!e.body && isPart(e.p)) return null;
   if (e.body) {
     if (me.body!.scan !== e.id) { // going through somebody's things: pockets only show that there is something
       if (e === me) return null; const b = e.body, one = (id: number, slot: string) => { const t = w.get(id); return t ? { slot, p: HIDDEN.has(slot) ? '' : t.as ?? t.p, n: HIDDEN.has(slot) ? 'Something' : PROTOS[t.as ?? t.p].name } : { slot }; };

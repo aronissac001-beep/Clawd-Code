@@ -5555,6 +5555,31 @@
    "Circuitboard"
   ]
  },
+ "AnimationStaff": {
+  "id": "AnimationStaff",
+  "name": "staff of animation",
+  "desc": "Brings inanimate objects to life!",
+  "sprite": [
+   {
+    "rsi": "Objects/Weapons/Guns/Basic/staves.rsi",
+    "state": "animation"
+   }
+  ],
+  "depth": "Items",
+  "item": {
+   "size": "Normal",
+   "sprite": "Objects/Weapons/Guns/Basic/staves.rsi"
+  },
+  "tags": [
+   "WizardWand"
+  ],
+  "layers": [],
+  "contraband": {
+   "level": "Magical",
+   "depts": [],
+   "jobs": []
+  }
+ },
  "AnomalousParticleDelta": {
   "id": "AnomalousParticleDelta",
   "name": "delta particles",
@@ -8670,6 +8695,40 @@
   "comps": [
    "FitsInDispenser"
   ]
+ },
+ "BodyBag": {
+  "id": "BodyBag",
+  "name": "body bag",
+  "desc": "A plastic bag designed for the storage and transportation of cadavers to stop body decomposition.",
+  "sprite": [
+   {
+    "rsi": "Objects/Specific/Medical/Morgue/bodybags.rsi",
+    "state": "bag",
+    "key": "unfoldedLayer,enum.StorageVisualLayers.Base"
+   },
+   {
+    "rsi": "Objects/Specific/Medical/Morgue/bodybags.rsi",
+    "state": "open_overlay",
+    "key": "StorageVisualLayers.Door"
+   }
+  ],
+  "depth": "SmallObjects",
+  "item": {
+   "size": "Small",
+   "heldPrefix": "bag",
+   "sprite": "Objects/Specific/Medical/Morgue/bodybags.rsi"
+  },
+  "tags": [
+   "BodyBag"
+  ],
+  "layers": [],
+  "locker": {
+   "base": "bag",
+   "closed": "open_overlay",
+   "open": "open_overlay",
+   "capacity": 1
+  },
+  "price": 50
  },
  "BodyBagFolded": {
   "id": "BodyBagFolded",
@@ -22313,6 +22372,36 @@
    "depts": [],
    "jobs": []
   }
+ },
+ "ChangelingFleshCocoon": {
+  "id": "ChangelingFleshCocoon",
+  "name": "flesh cocoon",
+  "desc": "An oozing mass of flesh, encasing a victim and harvesting their body for nutrients.",
+  "sprite": [
+   {
+    "rsi": "Structures/Changeling/cocoon.rsi",
+    "state": "cocoon"
+   }
+  ],
+  "layers": [
+   "MidImpassable",
+   "LowImpassable"
+  ],
+  "soln": {
+   "max": 30,
+   "has": {
+    "LivingTissue": 5,
+    "SulfuricAcid": 25
+   }
+  },
+  "hp": {
+   "n": 10,
+   "sound": "gib"
+  },
+  "price": 75,
+  "tags": [
+   "Structure"
+  ]
  },
  "ChanterelleSeeds": {
   "id": "ChanterelleSeeds",
@@ -40209,6 +40298,62 @@
    "jobs": []
   }
  },
+ "ClothingHandsGlovesCluwne": {
+  "id": "ClothingHandsGlovesCluwne",
+  "name": "cluwne hands",
+  "desc": "A cursed pair of cluwne hands.",
+  "sprite": [
+   {
+    "rsi": "Clothing/Hands/Gloves/Color/color.rsi",
+    "state": "icon",
+    "color": "#EAE8E8"
+   }
+  ],
+  "depth": "Items",
+  "item": {
+   "size": "Small",
+   "sprite": "Clothing/Hands/Gloves/Color/color.rsi"
+  },
+  "clothing": {
+   "slots": [
+    "gloves"
+   ],
+   "sprite": "Clothing/Hands/Gloves/Color/color.rsi",
+   "quickEquip": true,
+   "visuals": {
+    "gloves": [
+     {
+      "state": "equipped-HAND",
+      "color": "#EAE8E8"
+     }
+    ]
+   }
+  },
+  "fibre": "white synthetic",
+  "gloved": true,
+  "slice": [
+   {
+    "id": "MaterialCloth1",
+    "n": 1
+   }
+  ],
+  "mats": {
+   "Cloth": 50
+  },
+  "tags": [
+   "ClothMade",
+   "Recyclable",
+   "WhitelistChameleon"
+  ],
+  "soln": {
+   "max": 15,
+   "has": {
+    "Fiber": 15
+   }
+  },
+  "price": 10,
+  "layers": []
+ },
  "ClothingHandsGlovesColorBlack": {
   "id": "ClothingHandsGlovesColorBlack",
   "name": "black gloves",
@@ -50756,6 +50901,39 @@
    ],
    "jobs": []
   }
+ },
+ "ClothingMaskCluwne": {
+  "id": "ClothingMaskCluwne",
+  "name": "cluwne face and hair",
+  "desc": "Cursed cluwne face and hair.",
+  "sprite": [
+   {
+    "rsi": "Clothing/Mask/cluwne.rsi",
+    "state": "icon",
+    "key": "unfoldedLayer"
+   }
+  ],
+  "depth": "Items",
+  "clothing": {
+   "slots": [
+    "mask"
+   ],
+   "sprite": "Clothing/Mask/cluwne.rsi",
+   "quickEquip": true
+  },
+  "breath": true,
+  "hidesFace": "full",
+  "tags": [
+   "ClownMask",
+   "WhitelistChameleon",
+   "HamsterWearable"
+  ],
+  "item": {
+   "size": "Small",
+   "sprite": "Clothing/Mask/cluwne.rsi"
+  },
+  "price": 25,
+  "layers": []
  },
  "ClothingMaskFox": {
   "id": "ClothingMaskFox",
@@ -62667,6 +62845,50 @@
   "price": 10,
   "layers": []
  },
+ "ClothingShoesCluwne": {
+  "id": "ClothingShoesCluwne",
+  "name": "cluwne shoes",
+  "desc": "Cursed pair of cluwne shoes.",
+  "sprite": [
+   {
+    "rsi": "Clothing/Shoes/Specific/cluwne.rsi",
+    "state": "icon"
+   }
+  ],
+  "depth": "Items",
+  "clothing": {
+   "slots": [
+    "shoes"
+   ],
+   "sprite": "Clothing/Shoes/Specific/cluwne.rsi",
+   "quickEquip": true
+  },
+  "tags": [
+   "ClownShoes",
+   "WhitelistChameleon"
+  ],
+  "slice": [
+   {
+    "id": "MaterialCloth1",
+    "n": 1
+   }
+  ],
+  "mats": {
+   "Cloth": 50
+  },
+  "item": {
+   "size": "Normal",
+   "sprite": "Clothing/Shoes/Specific/cluwne.rsi"
+  },
+  "soln": {
+   "max": 30,
+   "has": {
+    "Fiber": 30
+   }
+  },
+  "price": 10,
+  "layers": []
+ },
  "ClothingShoesColorBlack": {
   "id": "ClothingShoesColorBlack",
   "name": "black shoes",
@@ -67729,6 +67951,50 @@
   "item": {
    "size": "Normal",
    "sprite": "Clothing/Uniforms/Jumpsuits/Service/clown.rsi"
+  },
+  "price": 10,
+  "layers": []
+ },
+ "ClothingUniformJumpsuitCluwne": {
+  "id": "ClothingUniformJumpsuitCluwne",
+  "name": "cluwne suit",
+  "desc": "Cursed cluwne suit.",
+  "sprite": [
+   {
+    "rsi": "Clothing/Uniforms/Jumpsuits/Service/cluwne.rsi",
+    "state": "icon"
+   }
+  ],
+  "depth": "Items",
+  "clothing": {
+   "slots": [
+    "jumpsuit"
+   ],
+   "sprite": "Clothing/Uniforms/Jumpsuits/Service/cluwne.rsi",
+   "quickEquip": true
+  },
+  "tags": [
+   "ClownSuit",
+   "WhitelistChameleon"
+  ],
+  "slice": [
+   {
+    "id": "MaterialCloth1",
+    "n": 3
+   }
+  ],
+  "mats": {
+   "Cloth": 150
+  },
+  "soln": {
+   "max": 30,
+   "has": {
+    "Fiber": 30
+   }
+  },
+  "item": {
+   "size": "Normal",
+   "sprite": "Clothing/Uniforms/Jumpsuits/Service/cluwne.rsi"
   },
   "price": 10,
   "layers": []
@@ -127505,6 +127771,28 @@
   },
   "layers": []
  },
+ "GuardianDeck": {
+  "id": "GuardianDeck",
+  "name": "guardian deck",
+  "desc": "A deck of guardian tarot cards, capable of binding a personal guardian to your body.",
+  "sprite": [
+   {
+    "rsi": "Objects/Magic/deck.rsi",
+    "state": "deck"
+   }
+  ],
+  "depth": "Items",
+  "item": {
+   "size": "Small",
+   "sprite": "Objects/Magic/deck.rsi"
+  },
+  "layers": [],
+  "contraband": {
+   "level": "Magical",
+   "depts": [],
+   "jobs": []
+  }
+ },
  "GunpetInstrument": {
   "id": "GunpetInstrument",
   "name": "gunpet",
@@ -165185,6 +165473,39 @@
    "Instrument"
   ]
  },
+ "RollerBed": {
+  "id": "RollerBed",
+  "name": "rollerbed",
+  "desc": "Used to carry patients around without damaging them.",
+  "sprite": [
+   {
+    "rsi": "Structures/Furniture/rollerbeds.rsi",
+    "state": "rollerbed",
+    "key": "unfoldedLayer"
+   }
+  ],
+  "depth": "Items",
+  "item": {
+   "size": "Normal",
+   "heldPrefix": "rollerbed",
+   "sprite": "Structures/Furniture/rollerbeds.rsi"
+  },
+  "layers": [],
+  "hp": {
+   "n": 50,
+   "drops": [
+    {
+     "id": "SheetSteel1",
+     "min": 1,
+     "max": 1
+    }
+   ]
+  },
+  "seat": {
+   "lying": true
+  },
+  "price": 120
+ },
  "RollerBedSpawnFolded": {
   "id": "RollerBedSpawnFolded",
   "name": "rollerbed",
@@ -177257,6 +177578,93 @@
   "comps": [
    "TechnologyDisk"
   ]
+ },
+ "TegCenter": {
+  "id": "TegCenter",
+  "name": "thermo-electric generator",
+  "desc": "A high efficiency generator that uses energy transfer between hot and cold gases to produce electricity.",
+  "sprite": [
+   {
+    "rsi": "Structures/Power/Generation/teg.rsi",
+    "state": "teg"
+   },
+   {
+    "rsi": "Structures/Power/Generation/teg.rsi",
+    "state": "teg_mid",
+    "glow": true,
+    "key": "PowerDeviceVisualLayers.Powered"
+   }
+  ],
+  "supply": 0,
+  "power": {
+   "load": 1000
+  },
+  "light": {
+   "radius": 1.5,
+   "energy": 1,
+   "color": "#FFAA00",
+   "toggle": false,
+   "on": false
+  },
+  "layers": [
+   "MachineLayer"
+  ],
+  "tags": [
+   "Structure"
+  ],
+  "hp": {
+   "n": 175,
+   "mod": "SteelMod",
+   "drops": [
+    {
+     "id": "MachineFrameDestroyed",
+     "min": 1,
+     "max": 1
+    }
+   ]
+  }
+ },
+ "TegCirculator": {
+  "id": "TegCirculator",
+  "name": "circulator",
+  "desc": "Passes gas through the thermo-electric generator to exchange heat. Has an inlet and outlet port.",
+  "sprite": [
+   {
+    "rsi": "Structures/Power/Generation/teg.rsi",
+    "state": "circ-0",
+    "key": "TegVisualLayers.CirculatorBase"
+   },
+   {
+    "rsi": "Structures/Power/Generation/teg.rsi",
+    "state": "circ-0-light",
+    "glow": true,
+    "key": "TegVisualLayers.CirculatorLight"
+   }
+  ],
+  "light": {
+   "radius": 1.5,
+   "energy": 1,
+   "color": "#CC00FF",
+   "toggle": false,
+   "on": false
+  },
+  "tags": [
+   "Unstackable"
+  ],
+  "layers": [
+   "MachineLayer"
+  ],
+  "hp": {
+   "n": 175,
+   "mod": "SteelMod",
+   "drops": [
+    {
+     "id": "MachineFrameDestroyed",
+     "min": 1,
+     "max": 1
+    }
+   ]
+  }
  },
  "TelecomServerCircuitboard": {
   "id": "TelecomServerCircuitboard",
@@ -190723,6 +191131,76 @@
   },
   "layers": []
  },
+ "WeaponStaffHealing": {
+  "id": "WeaponStaffHealing",
+  "name": "staff of healing",
+  "desc": "You don't foresee having to use this in your quest for carnage too often.",
+  "sprite": [
+   {
+    "rsi": "Objects/Weapons/Guns/Basic/staves.rsi",
+    "state": "healing"
+   }
+  ],
+  "depth": "Items",
+  "item": {
+   "size": "Normal",
+   "heldPrefix": "healing",
+   "sprite": "Objects/Weapons/Guns/Basic/staves.rsi"
+  },
+  "gun": {
+   "rate": 1,
+   "mode": "SemiAuto",
+   "burst": 3,
+   "burstRate": 8,
+   "min": 0,
+   "max": 2,
+   "up": 0.5,
+   "down": 4,
+   "speed": 25,
+   "sound": "/Audio/Weapons/Guns/Gunshots/Magic/staff_healing.ogg"
+  },
+  "layers": [],
+  "contraband": {
+   "level": "Magical",
+   "depts": [],
+   "jobs": []
+  }
+ },
+ "WeaponStaffPolymorphDoor": {
+  "id": "WeaponStaffPolymorphDoor",
+  "name": "staff of entrance",
+  "desc": "For when you need a get-away route.",
+  "sprite": [
+   {
+    "rsi": "Objects/Weapons/Guns/Basic/staves.rsi",
+    "state": "door"
+   }
+  ],
+  "depth": "Items",
+  "item": {
+   "size": "Normal",
+   "heldPrefix": "door",
+   "sprite": "Objects/Weapons/Guns/Basic/staves.rsi"
+  },
+  "gun": {
+   "rate": 1,
+   "mode": "SemiAuto",
+   "burst": 3,
+   "burstRate": 8,
+   "min": 0,
+   "max": 2,
+   "up": 0.5,
+   "down": 4,
+   "speed": 25,
+   "sound": "/Audio/Weapons/Guns/Gunshots/Magic/staff_door.ogg"
+  },
+  "layers": [],
+  "contraband": {
+   "level": "Magical",
+   "depts": [],
+   "jobs": []
+  }
+ },
  "WeaponStickyHand": {
   "id": "WeaponStickyHand",
   "name": "sticky hand",
@@ -191218,6 +191696,308 @@
   "tags": [
    "Structure"
   ]
+ },
+ "WeaponWandCluwne": {
+  "id": "WeaponWandCluwne",
+  "name": "wand of cluwning",
+  "desc": "Make their situation worse by turning them into a cluwne.",
+  "sprite": [
+   {
+    "rsi": "Objects/Weapons/Guns/Basic/wands.rsi",
+    "state": "poly"
+   },
+   {
+    "rsi": "Objects/Weapons/Guns/Basic/wands.rsi",
+    "state": "poly-effect",
+    "key": "effect"
+   }
+  ],
+  "depth": "Items",
+  "gun": {
+   "rate": 0.5,
+   "mode": "SemiAuto",
+   "burst": 3,
+   "burstRate": 8,
+   "min": 0,
+   "max": 2,
+   "up": 0.5,
+   "down": 4,
+   "speed": 25,
+   "sound": "/Audio/Weapons/Guns/Gunshots/Magic/staff_animation.ogg"
+  },
+  "item": {
+   "size": "Normal",
+   "heldPrefix": "wand",
+   "sprite": "Objects/Weapons/Guns/Basic/wands.rsi"
+  },
+  "tags": [
+   "WizardWand"
+  ],
+  "layers": [],
+  "contraband": {
+   "level": "Magical",
+   "depts": [],
+   "jobs": []
+  }
+ },
+ "WeaponWandDeath": {
+  "id": "WeaponWandDeath",
+  "name": "magical wand of instant death",
+  "desc": "Only the best and brightest of the Space Wizards R&D team worked together to create this beauty.",
+  "sprite": [
+   {
+    "rsi": "Objects/Weapons/Guns/Basic/wands.rsi",
+    "state": "death"
+   },
+   {
+    "rsi": "Objects/Weapons/Guns/Basic/wands.rsi",
+    "state": "death-effect",
+    "key": "effect"
+   }
+  ],
+  "depth": "Items",
+  "gun": {
+   "rate": 0.5,
+   "mode": "SemiAuto",
+   "burst": 3,
+   "burstRate": 8,
+   "min": 0,
+   "max": 2,
+   "up": 0.5,
+   "down": 4,
+   "speed": 25,
+   "sound": "/Audio/Weapons/Guns/Gunshots/mateba.ogg"
+  },
+  "item": {
+   "size": "Normal",
+   "heldPrefix": "wand",
+   "sprite": "Objects/Weapons/Guns/Basic/wands.rsi"
+  },
+  "tags": [
+   "WizardWand"
+  ],
+  "layers": [],
+  "contraband": {
+   "level": "Magical",
+   "depts": [],
+   "jobs": []
+  }
+ },
+ "WeaponWandFireball": {
+  "id": "WeaponWandFireball",
+  "name": "wand of fireball",
+  "desc": "Great big balls of fire!",
+  "sprite": [
+   {
+    "rsi": "Objects/Weapons/Guns/Basic/wands.rsi",
+    "state": "fire"
+   },
+   {
+    "rsi": "Objects/Weapons/Guns/Basic/wands.rsi",
+    "state": "fire-effect",
+    "key": "effect"
+   }
+  ],
+  "depth": "Items",
+  "gun": {
+   "rate": 0.25,
+   "mode": "SemiAuto",
+   "burst": 3,
+   "burstRate": 8,
+   "min": 0,
+   "max": 2,
+   "up": 0.5,
+   "down": 4,
+   "speed": 25,
+   "sound": "/Audio/Magic/fireball.ogg"
+  },
+  "item": {
+   "size": "Normal",
+   "heldPrefix": "wand",
+   "sprite": "Objects/Weapons/Guns/Basic/wands.rsi"
+  },
+  "tags": [
+   "WizardWand"
+  ],
+  "layers": [],
+  "contraband": {
+   "level": "Magical",
+   "depts": [],
+   "jobs": []
+  }
+ },
+ "WeaponWandLocker": {
+  "id": "WeaponWandLocker",
+  "name": "wand of the locker",
+  "desc": "Stuff nerds at a distance!",
+  "sprite": [
+   {
+    "rsi": "Objects/Weapons/Guns/Basic/wands.rsi",
+    "state": "locker",
+    "key": "base"
+   },
+   {
+    "rsi": "Objects/Weapons/Guns/Basic/wands.rsi",
+    "state": "locker-effect",
+    "key": "effect"
+   }
+  ],
+  "depth": "Items",
+  "gun": {
+   "rate": 0.5,
+   "mode": "SemiAuto",
+   "burst": 3,
+   "burstRate": 8,
+   "min": 0,
+   "max": 2,
+   "up": 0.5,
+   "down": 4,
+   "speed": 25,
+   "sound": "/Audio/Weapons/Guns/Gunshots/Magic/staff_animation.ogg"
+  },
+  "item": {
+   "size": "Normal",
+   "heldPrefix": "wand",
+   "sprite": "Objects/Weapons/Guns/Basic/wands.rsi"
+  },
+  "tags": [
+   "WizardWand"
+  ],
+  "layers": [],
+  "contraband": {
+   "level": "Magical",
+   "depts": [],
+   "jobs": []
+  }
+ },
+ "WeaponWandPolymorphCarp": {
+  "id": "WeaponWandPolymorphCarp",
+  "name": "wand of carp polymorph",
+  "desc": "For when you need a carp filet quick and the clown is looking juicy.",
+  "sprite": [
+   {
+    "rsi": "Objects/Weapons/Guns/Basic/wands.rsi",
+    "state": "poly"
+   },
+   {
+    "rsi": "Objects/Weapons/Guns/Basic/wands.rsi",
+    "state": "poly-effect",
+    "key": "effect"
+   }
+  ],
+  "depth": "Items",
+  "gun": {
+   "rate": 0.5,
+   "mode": "SemiAuto",
+   "burst": 3,
+   "burstRate": 8,
+   "min": 0,
+   "max": 2,
+   "up": 0.5,
+   "down": 4,
+   "speed": 25,
+   "sound": "/Audio/Weapons/Guns/Gunshots/Magic/staff_animation.ogg"
+  },
+  "item": {
+   "size": "Normal",
+   "heldPrefix": "wand",
+   "sprite": "Objects/Weapons/Guns/Basic/wands.rsi"
+  },
+  "tags": [
+   "WizardWand"
+  ],
+  "layers": [],
+  "contraband": {
+   "level": "Magical",
+   "depts": [],
+   "jobs": []
+  }
+ },
+ "WeaponWandPolymorphDoor": {
+  "id": "WeaponWandPolymorphDoor",
+  "name": "wand of entrance",
+  "desc": "For when you need a get-away route.",
+  "sprite": [
+   {
+    "rsi": "Objects/Weapons/Guns/Basic/wands.rsi",
+    "state": "door"
+   },
+   {
+    "rsi": "Objects/Weapons/Guns/Basic/wands.rsi",
+    "state": "door-effect",
+    "key": "effect"
+   }
+  ],
+  "depth": "Items",
+  "gun": {
+   "rate": 0.5,
+   "mode": "SemiAuto",
+   "burst": 3,
+   "burstRate": 8,
+   "min": 0,
+   "max": 2,
+   "up": 0.5,
+   "down": 4,
+   "speed": 25,
+   "sound": "/Audio/Weapons/Guns/Gunshots/Magic/staff_door.ogg"
+  },
+  "item": {
+   "size": "Normal",
+   "heldPrefix": "wand",
+   "sprite": "Objects/Weapons/Guns/Basic/wands.rsi"
+  },
+  "tags": [
+   "WizardWand"
+  ],
+  "layers": [],
+  "contraband": {
+   "level": "Magical",
+   "depts": [],
+   "jobs": []
+  }
+ },
+ "WeaponWandPolymorphMonkey": {
+  "id": "WeaponWandPolymorphMonkey",
+  "name": "wand of monkey polymorph",
+  "desc": "For when you need a monkey friend.",
+  "sprite": [
+   {
+    "rsi": "Objects/Weapons/Guns/Basic/wands.rsi",
+    "state": "poly"
+   },
+   {
+    "rsi": "Objects/Weapons/Guns/Basic/wands.rsi",
+    "state": "poly-effect",
+    "key": "effect"
+   }
+  ],
+  "depth": "Items",
+  "gun": {
+   "rate": 0.5,
+   "mode": "SemiAuto",
+   "burst": 3,
+   "burstRate": 8,
+   "min": 0,
+   "max": 2,
+   "up": 0.5,
+   "down": 4,
+   "speed": 25,
+   "sound": "/Audio/Weapons/Guns/Gunshots/Magic/staff_animation.ogg"
+  },
+  "item": {
+   "size": "Normal",
+   "heldPrefix": "wand",
+   "sprite": "Objects/Weapons/Guns/Basic/wands.rsi"
+  },
+  "tags": [
+   "WizardWand"
+  ],
+  "layers": [],
+  "contraband": {
+   "level": "Magical",
+   "depts": [],
+   "jobs": []
+  }
  },
  "WeaponWaterBlaster": {
   "id": "WeaponWaterBlaster",
@@ -192145,6 +192925,42 @@
   "layers": [],
   "comps": [
    "BotanySampleTaker"
+  ]
+ },
+ "WoodDoor": {
+  "id": "WoodDoor",
+  "name": "wooden door",
+  "desc": "A door, where will it lead?",
+  "sprite": [
+   {
+    "rsi": "Structures/Doors/MaterialDoors/wood-door.rsi",
+    "state": "closed",
+    "key": "DoorVisualLayers.Base"
+   }
+  ],
+  "door": {},
+  "graph": {
+   "id": "DoorGraph",
+   "node": "woodDoor"
+  },
+  "hp": {
+   "n": 120,
+   "mod": "WoodMod",
+   "drops": [
+    {
+     "id": "MaterialWoodPlank1",
+     "min": 3,
+     "max": 5
+    }
+   ],
+   "sound": "WoodDestroy"
+  },
+  "layers": [
+   "AirlockLayer"
+  ],
+  "occluder": true,
+  "tags": [
+   "Structure"
   ]
  },
  "WoodblockInstrument": {

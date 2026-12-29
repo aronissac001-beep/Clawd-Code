@@ -22,7 +22,7 @@ export function allyUse(w: World, a: Ent, t: Ent): boolean | null {
   if (t.p === 'MobGrenadePenguin') { w.remove(t); a.body!.invVer++; a.body!.lookVer++; const e = spawnBeast(w, 'penguinGrenade', ...scatter(w, a.x, a.y, 0.5), { boss: a.id }); e.body!.wits!.pal = true; e.body!.wits!.order = 'loose'; w.sound('mag_in', a.x, a.y, 0.7, 8); w.log(a.id, 'let a grenade penguin go'); return true; }
   return null;
 }
-export function allyPanel(w: World, e: Ent): object | null { const h = radioOf(e); if (!h) return null; void w; return { kind: 'desk', title: 'Ask for help', note: 'It works once. Somebody will be beside you a moment later.', btns: h.who === 'agent' ? Object.entries(KITS).map(([k, v]) => ['ask', 0, k, v.name, 0]) : h.of!.map((k) => ['ask', 0, k, `A ${k}`, 0]) }; }
+export function allyPanel(w: World, e: Ent): object | null { const h = radioOf(e); if (!h) return null; void w; return { kind: 'desk', title: 'Ask for help', note: 'It works once. Somebody will be beside you a moment later.', btns: h.who === 'agent' ? Object.entries(KITS).map(([k, v]) => ['ask', 0, k, v.name, 0]) : h.of ? h.of.map((k) => ['ask', 0, k, `A ${k}`, 0]) : [['ask', 0, '', 'Call them', 1]] }; }
 export const allyRun = (w: World, a: Ent, t: Ent, what: string, s: string): boolean | null => (what === 'ask' && radioOf(t) ? sworn(w, a) && answer(w, a, t, s) : null);
 /** They step out of nowhere. One of the dead gets the first chance to be them. */
 export function answer(w: World, a: Ent, t: Ent, pick: string): boolean {

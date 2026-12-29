@@ -102,7 +102,7 @@ export function rads(w: World, a: Ent): number { let n = radsAt(w, a.x, a.y); fo
 function under(w: World, a: Ent) { const k = w.at(Math.floor(a.x), Math.floor(a.y)), u = w.under[k], l = ['high-voltage cable', 'medium-voltage cable', 'low-voltage cable', 'an air supply pipe', 'a waste pipe'].filter((_, i) => u & (1 << i)); const s = l.join('+'); if (a.body!.tray === s) return; a.body!.tray = s; tell(w, a, l.length ? `Under the floor: ${l.join(', ')}.` : 'Nothing runs under here.'); }
 
 export function gadgetPanel(w: World, e: Ent): object | null {
-  if (e.p === 'RCD') return { kind: 'desk', title: 'Rapid builder', note: `${e.charge ?? RCD.max} of ${RCD.max} matter. Choose, then tap where it goes.`, btns: RCD.list.map((r, i) => ['pick', i, '', `${r[1]} · ${r[2]}`, (e.mode ?? 0) === i ? 1 : 0]) };
+  if (e.p === 'RCD') return { kind: 'desk', title: 'Rapid builder', note: `${e.charge ?? RCD.max} of ${RCD.max} matter. Choose, then tap where it goes.`, btns: RCD.list.map((r, i) => ['pick', i, '', `${r[1]}\u00a0·\u00a0${r[2]}`, (e.mode ?? 0) === i ? 1 : 0]) };
   if (e.p === 'HandLabeler') return { kind: 'desk', title: 'Labeler', note: e.text ? `Set to "${e.text}". Tap things to label them.` : 'Type a label, then tap things to label them. An empty label peels them off.', ask: { do: 'label', label: 'Label', go: 'Set', max: 24 } };
   if (/^RadioHandheld/.test(e.p)) return { kind: 'desk', title: 'Handheld radio', note: `Speaks on ${/Security/.test(e.p) ? 'Security' : 'Common'}, no headset needed.`, ask: { do: 'speak', label: 'What to say', go: 'Say it', max: 200 } }; void w; return null;
 }

@@ -102,7 +102,7 @@ export function fittingPanel(w: World, t: Ent): Desk | null {
   const step = (label: string, show: string, what: string, v: number, by: number): [string, string, string, number, number] => [label, show, what, v - by, v + by];
   if (ENDING.test(t.p)) {
     const p = pipeAt(w, g, at(w, t)); if (/^GasThermo/.test(t.p)) return d({ rows: [['State', t.powered === false ? 'No power' : t.on ? 'Running' : 'Off', t.on ? 0 : 1], ['Pipe', kpa(p), p ? 0 : 1]], btns: [['on', 0, '', t.on ? 'Switch off' : 'Switch on', t.on ? 1 : 0]], steps: [step('Set to', `${Math.round((t.mode ?? 293.15) - 273.15)} °C`, 'temp', t.mode ?? 293.15, 25)] });
-    return d({ rows: [['Pipe', kpa(p), p ? 0 : 1]], btns: [['on', 0, '', t.on ? 'Switch off' : 'Switch on', t.on ? 1 : 0]] });
+    return d({ rows: [['Pipe', kpa(p), p ? 0 : 1]], btns: /^Gas(Port|PassiveVent)$/.test(t.p) ? [] : [['on', 0, '', t.on ? 'Switch off' : 'Switch on', t.on ? 1 : 0]] });
   }
   const [ka, kb, kc] = ends(w, t), three = THREE.test(t.p), rows: Desk['rows'] = [['Behind', kpa(pipeAt(w, g, ka)), pipeAt(w, g, ka) ? 0 : 1], ['Ahead', kpa(pipeAt(w, g, kb)), pipeAt(w, g, kb) ? 0 : 1]]; if (three) rows.push(['Side', kpa(pipeAt(w, g, kc)), pipeAt(w, g, kc) ? 0 : 1]); if (POWERED.test(t.p) && t.powered === false) rows.push(['State', 'No power', 1]); else if (t.on || t.p === 'GasPassiveGate') rows.push(['Moving', u.n > 0.01 ? `${(u.n * 2).toFixed(1)} mol a second` : 'Nothing']);
   const btns: NonNullable<Desk['btns']> = t.p === 'GasPassiveGate' ? [] : [['on', 0, '', t.p === 'GasValve' ? (t.on ? 'Shut' : 'Open') : t.on ? 'Switch off' : 'Switch on', t.on ? 1 : 0]]; btns.push(['turn', 0, '', 'Turn it']); if (/^Gas(Filter|Mixer)/.test(t.p)) btns.push(['flip', 0, '', 'Other side']);

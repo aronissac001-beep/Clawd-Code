@@ -180,7 +180,7 @@ export const ROOMS: Room[] = [
     'm..........',
     '..........M',
     'mXX.....E.M',
-  ], key: { L: 'LockerMedicalFilled', P: 'LockerParamedicFilled', F: 'SmartFridge', V: 'VendingMachineMedical', Y: 'CryoPod', K: ['TableGlass', 'MedkitFilled', 'HandheldHealthAnalyzer', 'Defibrillator'], D: ['TableGlass', 'MedkitBurnFilled', 'MedkitBruteFilled', 'Bloodpack', 'Syringe'], M: 'MedicalScanner', E: 'ComputerCrewMonitoring', X: 'StasisBed' } },
+  ], key: { L: 'LockerMedicalFilled', P: 'LockerParamedicFilled', F: 'SmartFridge', V: 'VendingMachineMedical', Y: 'CryoPod', K: ['TableGlass', 'MedkitFilled', 'HandheldHealthAnalyzer', 'Defibrillator'], D: ['TableGlass', 'MedkitBurnFilled', 'MedkitBruteFilled', 'MedkitToxinFilled', 'Bloodpack', 'Syringe'], M: 'MedicalScanner', E: 'ComputerCrewMonitoring', X: 'StasisBed' } },
   { id: 'surgery', name: 'Surgery', dept: 'Medical', x: 64, y: 8, floor: 'FloorWhiteMini', sign: 'SignSurgery', rows: ['LGG..S', '......', '...O..', '......', 'C.....'], key: { L: 'LockerMedicineFilled', S: 'Sink', O: 'OperatingTable', C: 'CloningPod' } },
   { id: 'morgue', name: 'Morgue', dept: 'Medical', x: 71, y: 8, floor: 'FloorFreezer', sign: 'SignMorgue', light: '#bcd8ff', rows: ['D.DD', '....', 'D.DD', '....', '....'], key: { D: 'Morgue' } },
   { id: 'psych', name: 'Therapy Room', dept: 'Medical', x: 76, y: 8, floor: wood, sign: 'SignPsychology', jobs: ['Psychologist'], light: '#ffdca8', rows: ['pBBf.p', '......', 'WzW...', '.q....', '...bq.', '......', '.....p'] },

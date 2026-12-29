@@ -94,6 +94,8 @@ export const TILES = miscJson.tiles as unknown as Record<string, TileDef>;
 export const SIZES = miscJson.sizes as unknown as Record<string, { weight: number; shape: number[][] }>;
 export const CHANNELS = { ...miscJson.channels, ...rites.channels } as unknown as Record<string, ChannelDef>;
 export const DEPARTMENTS = miscJson.departments as unknown as Record<string, { id: string; name: string; color: string; weight: number }>;
+/** The insides of a machine, or one still in its box: it is named after the machine but does not work like it. */
+export const isPart = (p: string) => /(Circuitboard|Electronics|Flatpack)$/.test(p) && p !== 'DoorElectronics';
 export const MODS = miscJson.mods as unknown as Record<string, { coef: Hurt; flat: Hurt }>;
 export const GRAPHS = miscJson.graphs as unknown as Record<string, Graph>;
 export const MATERIALS = miscJson.materials as unknown as Record<string, { name: string; max: number; spawn?: string }>;

@@ -2047,6 +2047,10 @@
    "name": "ichor",
    "color": "#f4692e"
   },
+  "LivingTissue": {
+   "name": "living tissue",
+   "color": "#800000"
+  },
   "Nocturine": {
    "rate": 0.5,
    "fx": [
@@ -7104,6 +7108,10 @@
    "name": "syrup",
    "color": "#fb7125",
    "hunger": 12
+  },
+  "Hivarol": {
+   "name": "hivarol",
+   "color": "#96424f"
   },
   "JuiceCherry": {
    "plant": [
@@ -12323,6 +12331,18 @@
    "min": 400
   },
   {
+   "id": "OpporozidoneLivingTissue",
+   "from": {
+    "LivingTissue": 2,
+    "Plasma": 2,
+    "Doxarubixadone": 2
+   },
+   "to": {
+    "Opporozidone": 6
+   },
+   "min": 400
+  },
+  {
    "id": "Arcryox",
    "from": {
     "Lithium": 1,
@@ -12543,6 +12563,19 @@
     "Holywater": 1
    },
    "mix": "Holy"
+  },
+  {
+   "id": "Hivarol",
+   "from": {
+    "LivingTissue": 1,
+    "Histamine": 1,
+    "Impedrezene": 1
+   },
+   "to": {
+    "Hivarol": 1
+   },
+   "mix": "Electrolysis",
+   "min": 370
   },
   {
    "id": "CreateSoapRegular",

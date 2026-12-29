@@ -19,6 +19,7 @@ import type { Status } from './round.ts';
 import { clean } from './actions.ts';
 import { closeDoor } from './systems.ts';
 import { GASES, pour, pressureOf, total } from './gas.ts';
+import { isPart } from './content.ts';
 import { TICK_RATE } from './move.ts';
 import { officePanel, officeRun } from './office.ts';
 import { enginePanel, engineRun, feedGen } from './engines.ts';
@@ -47,6 +48,7 @@ const areaOf = (w: World, e: Ent) => w.map.area[frontOf(w, e)] || w.map.area[at(
 
 /** Tapping a machine. Null when it is not one of these. */
 export function use(w: World, a: Ent, t: Ent, held?: Ent): boolean | null {
+  if (isPart(t.p)) return null;
   const b = a.body!, no = (s: string) => { w.tell(a.id, s, 'warn'); return false; };
   { const did = pipeTap(w, a, t, held) ?? yardTap(w, a, t, held) ?? consoleTap(w, a, t, held); if (did != null) return did; }
   if (t.anom) return touchAnomaly(w, a, t, held); if (t.art) return useArtifact(w, a, t, held); { const did = vessel(w, a, t, held); if (did != null) return did; }
@@ -132,17 +134,19 @@ const borgPanel = (w: World, e: Ent): object | null => (/^ComputerRobotics/.test
 const camPanel = (w: World, e: Ent, a?: Ent): object | null => (/^(ComputerSurveillance|CameraBug)/.test(e.p) ? { kind: 'cams', on: e.powered !== false, now: a?.body?.cam ?? 0, l: cameras(w).filter((c) => works(w, c)).map((c) => { const q = lensAt(w, c.id)!; return [c.id, w.areaAt(q.x, q.y)?.name ?? '?']; }) } : null);
 /** What a machine's sheet shows. Only sent to someone standing at it. */
 export function panelOf(w: World, e: Ent, a?: Ent): object | null {
+  if (isPart(e.p)) return null;
   if (a?.body?.wiring === e.id) { const p = wirePanel(w, e); if (p) return p; } { const p = lockPanel(e) ?? tablePanel(w, e, a) ?? allyPanel(w, e) ?? oddPanel(w, e, a) ?? maskPanel(w, e, a) ?? fittingPanel(w, e) ?? gadgetPanel(w, e) ?? consolePanel(w, e, a); if (p) return p; }
   { const c = lawPanel(w, e) ?? camPanel(w, e, a) ?? borgPanel(w, e) ?? cargoPanel(w, e, a) ?? lathePanel(w, e) ?? magnetPanel(w, e, a) ?? bombPanel(w, e) ?? helmPanel(w, e) ?? corePanel(w, e, a) ?? warPanel(w, e) ?? anomalyPanel(w, e, a) ?? artifactPanel(w, e, a); if (c) return c; }
   if (e.p === 'HydroponicsTray') return plantPanel(e);
   const pct = () => Math.round(((e.charge ?? 0) / e.def.battery!.max) * 100);
   { const p = enginePanel(w, e) ?? suitPanel(w, e, a) ?? yardPanel(w, e) ?? (a ? officePanel(w, e, a) : null); if (p) return p; }
-  if (/^APC/.test(e.p)) return { kind: 'apc', on: e.on !== false, pct: pct(), load: Math.round(e.level ?? 0), main: e.mode ?? 0, area: w.map.areas[areaOf(w, e) - 1]?.name ?? '' };
-  if (/^SMES/.test(e.p)) return { kind: 'smes', in: e.valve !== false, out: e.on !== false, pct: pct(), rate: e.mode ?? 50000, got: Math.round(e.work ?? 0), load: Math.round(e.level ?? 0) };
-  if (/^Substation/.test(e.p)) return { kind: 'sub', pct: pct(), load: Math.round(e.level ?? 0) };
+  const cell = !!e.def.battery; /* the board for one of these has no battery in it */
+  if (cell && /^APC/.test(e.p)) return { kind: 'apc', on: e.on !== false, pct: pct(), load: Math.round(e.level ?? 0), main: e.mode ?? 0, area: w.map.areas[areaOf(w, e) - 1]?.name ?? '' };
+  if (cell && /^SMES/.test(e.p)) return { kind: 'smes', in: e.valve !== false, out: e.on !== false, pct: pct(), rate: e.mode ?? 50000, got: Math.round(e.work ?? 0), load: Math.round(e.level ?? 0) };
+  if (cell && /^Substation/.test(e.p)) return { kind: 'sub', pct: pct(), load: Math.round(e.level ?? 0) };
   if (/^AirAlarm/.test(e.p)) { const area = areaOf(w, e), g = gridOf(w), here = g.vents.filter((v) => w.map.area[at(w, v)] === area); return { kind: 'alarm', area: w.map.areas[area - 1]?.name ?? '', ...readAir(w, frontOf(w, e)), mode: alarmMode(w, area), locked: here.some((v) => v.valve), vents: here.filter((v) => /Pump/.test(v.p)).length, up: here.filter((v) => v.on).length }; }
   if (/^AmeController/.test(e.p)) return { kind: 'ame', on: !!e.on, level: e.level ?? 0, fuel: Math.round((e.charge ?? 0) / 10), power: Math.round(enginePower(e)) };
-  if (e.def.canister) { const n = total(e.air!.m); return { kind: 'can', kpa: Math.round(pressureOf(e.air!)), open: !!e.valve, rate: e.level ?? 101, max: Math.round(e.def.canister!.max), mix: GASES.map((g, i) => [g, Math.round((e.air!.m[i] / (n || 1)) * 100)]).filter(([, v]) => (v as number) > 0) }; }
+  if (e.def.canister) { const n = total(e.air!.m); return { kind: 'can', kpa: Math.round(pressureOf(e.air!)), open: !!e.valve, rate: e.level ?? 101, max: Math.round(e.def.canister!.max), mix: GASES.map((g, i) => [g.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase(), Math.round((e.air!.m[i] / (n || 1)) * 100)]).filter(([, v]) => (v as number) > 0) }; }
   const food = foodPanel(w, e); if (food) return food;
   if (e.def.scanner === 'gas') return { kind: 'gas', ...readAir(w, at(w, w.owner(e))) };
   return null;

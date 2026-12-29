@@ -288,3 +288,6 @@ kbd{display:none;font:600 11px/1.25 var(--font);min-width:16px;padding:1px 4px;b
 .pc #end footer{right:var(--dock);position:sticky;bottom:-100px;width:100%}.pc #end{position:absolute}
 @media (max-width:1240px){.pc .jobs .panel{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .pc #etools nav button{position:relative}.pc #etools kbd{position:absolute;top:3px;right:5px}
+
+.chips.wrap{flex-wrap:wrap;overflow:visible;touch-action:auto}.taps button{overflow-wrap:anywhere}#sheet header h2{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+@media (orientation:landscape) and (max-height:560px){body[data-sheet] #news{left:12px;right:auto;transform:none;max-width:calc(44vw - 24px)}.left[data-sheet] #news{left:auto;right:12px}.felt{min-height:52px;padding:5px 10px}}
