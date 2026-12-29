@@ -887,7 +887,7 @@ async function runViewport(vp) {
     await screen('a2hs');
     await page.evaluate(() => { window.__ecUI.shell.prompts.hide(); window.dispatchEvent(new CustomEvent('ec2:backup', { detail: { id: window.__ec.state.id, reason: 'stale' } })); });
     // it waits for a still finger, and for a hint or a letter that came by chance: those are put away
-    for (let w = 0; w < 120 && !(await page.evaluate(() => !!document.querySelector('.ec-prompt [data-act=backup-now]'))); w++) {
+    for (let w = 0; w < 240 && !(await page.evaluate(() => !!document.querySelector('.ec-prompt [data-act=backup-now]'))); w++) {   // (hints come 20 s apart, and go first)
       if (await page.evaluate(() => { const x = document.querySelector('[data-act=hint-hide]'); return !!(x && x.getClientRects().length); })) await tap(page, '[data-act=hint-hide]');
       await page.evaluate(() => { const c = window.__ecUI.shell.ctx; if (c.ui.sheet) c.closeSheet(); });
       await page.waitForTimeout(250);

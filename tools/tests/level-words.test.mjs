@@ -152,3 +152,26 @@ test('the speed face shows the state; the idle line names the role', () => {
   assert.equal(peekJob(c), 'Idle: no Builder work');
   assert.equal(peekJob({ ...c, job: { type: 'idle' }, role: ['miner', null] }), 'Idle: no Miner work');
 });
+
+// v0.12.3: a hint still true while it was on screen went onto the waiting list a second time and never left it, and the
+// Home Screen and backup cards wait for that list to be empty: neither could open again for as long as the hold was open.
+test('a hint that was shown and put away is off the waiting list', async () => {
+  const { mountIntros } = await import('../../js/ui/intros.js');
+  const s = foundColony({ seed: 'HINT-WAIT', name: 'Hints' }), s0 = globalThis.localStorage, box = new Map();
+  globalThis.localStorage = { getItem: (k) => (box.has(k) ? box.get(k) : null), setItem: (k, v) => box.set(k, String(v)), removeItem: (k) => box.delete(k) };
+  document.querySelector = document.querySelector || (() => null);
+  s.tick = 12 * 600;                                                       // noon: no hint of the night
+  s.colony.trade = { ...(s.colony.trade || {}), envoy: { civ: 0 } };       // an envoy stands at the gate: true for days
+  let busy = true;
+  const intros = mountIntros(new El('div'), { s }, { coachDone: () => false, busy: () => busy });
+  intros.check(); intros.check();
+  assert.ok(intros.hints().pending.includes('envoy'), 'the hint waits for a free moment');
+  busy = false;
+  for (let k = 0; k < 3; k++) intros.check();
+  assert.equal(intros.open && intros.open.id, 'envoy', 'the hint is up');
+  assert.deepEqual(intros.hints().pending, [], 'nothing waits while it is up');
+  intros.hide();
+  for (let k = 0; k < 3; k++) intros.check();
+  assert.deepEqual(intros.hints().pending, [], 'nor once it is put away');
+  globalThis.localStorage = s0;
+});

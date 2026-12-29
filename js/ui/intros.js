@@ -447,7 +447,7 @@ export function mountIntros(root, ctx, opts) {
     hints: () => ({ seen: hintSeen.slice(), pending: pending.slice() }),
     check() {
       // hints: note each one's moment when it comes (it waits for a free moment, once per hold)
-      if (SHELL2_ON) for (const it of HINTS) if (!hintDone(it) && !pending.includes(it.id) && due(it)) pending.push(it.id);
+      if (SHELL2_ON) for (const it of HINTS) if (!hintDone(it) && !pending.includes(it.id) && !(cur && cur.id === it.id) && due(it)) pending.push(it.id);
       if (cur && cur.kind === 'hint') { if (now() - lastShow > HINT_MS) hide(true); return; }
       if (cur && cur.kind === 'deck') return;
       // a card whose subject is gone (the break passed) folds away; it counts as seen after 8 s on screen
