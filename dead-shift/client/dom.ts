@@ -1,4 +1,6 @@
 // Tiny helpers for building menus. Text always goes in as text, never as markup.
+/** How advice is worded. A desktop says click where a phone says tap. */
+export const wording = { say: (s: string) => s };
 type Kid = Node | string | number | null | undefined | false;
 export function h<K extends keyof HTMLElementTagNameMap>(tag: K, props: Record<string, any> = {}, ...kids: (Kid | Kid[])[]): HTMLElementTagNameMap[K] {
   const e = document.createElement(tag);
@@ -10,7 +12,8 @@ export function h<K extends keyof HTMLElementTagNameMap>(tag: K, props: Record<s
     else if (k in e && k !== 'list') (e as any)[k] = v;
     else e.setAttribute(k, v === true ? '' : String(v));
   }
-  for (const c of kids.flat()) if (c != null && c !== false) e.append(c instanceof Node ? c : String(c));
+  const say = props.class === 'hint' ? wording.say : String;
+  for (const c of kids.flat()) if (c != null && c !== false) e.append(c instanceof Node ? c : say(String(c)));
   return e;
 }
 export const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
@@ -32,11 +35,11 @@ export function glyph(n: string): SVGElement {
 export const buzz = (ms: number | number[]) => { if (settings.haptics) try { navigator.vibrate?.(ms); } catch { /* not allowed here */ } };
 
 import { keep, store } from './net.ts';
-export const settings = { text: 1, left: false, reduce: matchMedia('(prefers-reduced-motion: reduce)').matches, haptics: true, saver: false, volume: 0.7, tips: true, ...store('settings', {}) };
+export const settings = { screen: 'auto', text: 1, left: false, reduce: matchMedia('(prefers-reduced-motion: reduce)').matches, haptics: true, saver: false, volume: 0.7, tips: true, ...store('settings', {}) };
 export function applySettings() {
   keep('settings', settings);
   document.documentElement.style.setProperty('--text', String(settings.text));
-  document.body.classList.toggle('left', settings.left); document.body.classList.toggle('calm', settings.reduce);
+  document.body.classList.toggle('calm', settings.reduce); dispatchEvent(new Event('settings'));
 }
 /** Swaps a menu's contents for a fresh copy of the same menu, and leaves it where the reader had it: scrolled, unfolded and half typed. */
 export function redo(box: HTMLElement, ...kids: Node[]) {

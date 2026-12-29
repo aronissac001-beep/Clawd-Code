@@ -198,6 +198,13 @@
 - **The shuttle carries air tanks**, and people cut off by a breach put on what they have and go through it once the shuttle is on its way.
 - **Outbreaks from the vents are answered**: security fetches rifles before going after a pack and goes together, the Captain does it if nobody else is left, everybody else shuts themselves in, and medics wait until the room is clear. Somebody caught by a creature faster than they are turns round and fights. None of the creatures' numbers were changed.
 
+## 0.15.0: the desktop
+- **It changes over by what is used, not by what the machine is.** A mouse in a window of at least 860 by 561 gets the desktop. A finger on the screen brings the thumb controls back, and the next move of the mouse returns the desktop. Settings can hold it on either. The rules are in `client/mouse.ts`; everything else asks `pc` in `client/screen.ts`.
+- **One interface, two arrangements.** The same buttons, panels and messages are used. Desktop adds a column (place, clock, PDA pages, chat), all clothes along the bottom, windows moved by their titles, a list for right-click and a name under the mouse. Nothing about a phone changed.
+- **Fifteen tiles tall, never more than twenty-three wide.** That matches what a desktop player of the original sees. The wheel only looks closer. Everybody's sight is still twelve tiles and is decided by the host, so a big screen learns nothing extra.
+- **The keys follow the original where it has one**: W A S D, Shift to walk, X, Z, Q, E, R, F, T, and the original's letters for departments after a colon. Ctrl and click pulls; as Ctrl and W would shut the tab, the browser asks first while Ctrl is down, and C pulls too.
+- **Advice is reworded, not written twice.** `forMouse` turns tap into click. A test reads the whole guide for leftovers.
+
 ## 0.14.0: the singularity and Tesla engines
 - **The ring is built, the generator is not.** The yard starts with fields, emitters, accelerator, collectors and coils in place. A generator costs 4000 from cargo, so a shift has one only when somebody wants it.
 - **Figures are SS14's** (`content/ours/yard.json` marks the few that are ours: how hard it pulls, how fast coils let their charge go).

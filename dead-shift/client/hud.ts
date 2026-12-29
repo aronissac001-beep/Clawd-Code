@@ -15,12 +15,15 @@ import { personLayers } from './view.ts';
 import { CHASSIS } from '../sim/silicon.ts';
 import { MAP, areaAt } from './state.ts';
 import { icon, portrait } from './atlas.ts';
-import { $, buzz, glyph, h, redo, settings } from './dom.ts';
+import { $, buzz, glyph, h, redo, settings, wording } from './dom.ts';
+import { pc } from './screen.ts';
 import { keep, store } from './net.ts';
 import type { Shift } from './round.ts';
 import { KIND, stranger } from './round.ts';
 import { PAGES as guide, guidebook } from './guide.ts';
-const TOPICS = topicList.topics;
+const TOPICS = topicList.topics, TABS = ['Job', 'Board', 'Messages', 'Map', 'Crew', 'News', 'Notes', 'Guide'];
+/** What a message can begin with to pick where it goes. */
+const AT = Object.fromEntries(Object.values(CHANNELS).filter((c) => c.key.length === 1 && c.key !== ';').map((c) => [c.key, c.id]));
 
 type Send = (m: object) => void;
 interface Inv { active: 0 | 1; hands: (ItemView | null)[]; slots: Record<string, ItemView>; ch: string[]; pull: string | null }
@@ -61,7 +64,7 @@ export class Hud {
     this.shift = shift;
     this.root = root; this.send = send; this.st = st;
     const btn = (id: string, g: string, label: string, fn: () => void) => h('button', { id, class: 'round', 'aria-label': label, title: label, onclick: () => { buzz(8); fn(); } }, glyph(g));
-    const act = (id: string, g: string, label: string, short: string, fn: () => void) => { const b = btn(id, g, label, fn); b.append(h('small', {}, short)); return b; };
+    const act = (id: string, g: string, label: string, short: string, key: string, fn: () => void) => { const b = btn(id, g, label, fn); b.append(h('small', {}, short), h('kbd', {}, key)); return b; };
     root.replaceChildren(
       h('div', { id: 'veil' }), h('div', { id: 'top' }, h('div', { id: 'where' }, h('b', { id: 'area' }), h('span', { id: 'clock' }), h('span', { id: 'ship' }), h('span', { id: 'alert' })), h('div', { class: 'spring' }), btn('b-chat', 'chat', 'Talk', () => this.toggle('chat')), btn('b-pda', 'pda', 'PDA', () => this.toggle('pda')), btn('b-menu', 'menu', 'Menu', () => this.toggle('menu'))),
       h('div', { id: 'state' }, h('div', { id: 'health', role: 'img' }), h('div', { id: 'alerts', role: 'status' })), h('div', { id: 'work', hidden: true }, h('span'), h('i', {}, h('b'))), h('div', { id: 'feed', 'aria-live': 'polite' }), h('div', { id: 'bubbles' }), h('div', { id: 'toasts' }), h('div', { id: 'line', hidden: true }, 'Connection lost. Getting you back in…'),
@@ -69,11 +72,15 @@ export class Hud {
       h('div', { id: 'cards' }),
       h('div', { id: 'pad' }, h('div', { id: 'gifts' }), h('div', { id: 'quick' }),
         h('div', { id: 'aim', role: 'button', 'aria-label': 'Aim. Gun: push a little to aim, all the way to fire. Otherwise: hold to hit, flick for a wide swing' }, h('i'), h('span')),
-        h('div', { id: 'side' }, h('div', { id: 'acts' }, act('b-use', 'use', 'Use in hand', 'Use', () => send({ t: 'use' })), act('b-throw', 'throw', 'Throw', 'Throw', () => this.setThrow(!this.throwing)), act('b-stow', 'stow', 'Put away', 'Stow', () => this.stow()), act('b-drop', 'drop', 'Drop', 'Drop', () => this.drop()), act('b-shove', 'shove', 'Shove whoever is in front of you', 'Shove', () => this.shove())), btn('b-fight', 'fight', 'Combat mode', () => this.fight()))),
-      h('div', { id: 'bar' }, h('button', { id: 'b-bag', class: 'cell', 'data-drop': 'slot:back', 'aria-label': 'Bag and clothes', title: 'Bag and clothes', onclick: () => { if (performance.now() - this.dropped < 60) return; buzz(8); this.openBag(); } }), h('div', { id: 'belt' }), h('div', { id: 'hands' }), h('div', { id: 'pockets' })),
-      h('section', { id: 'sheet', hidden: true }), h('div', { id: 'radial', hidden: true }));
-    this.drawHands();
+        h('div', { id: 'side' }, h('div', { id: 'acts' }, act('b-use', 'use', 'Use in hand', 'Use', 'Z', () => send({ t: 'use' })), act('b-throw', 'throw', 'Throw', 'Throw', 'R', () => this.setThrow(!this.throwing)), act('b-stow', 'stow', 'Put away', 'Stow', 'E', () => this.stow()), act('b-drop', 'drop', 'Drop', 'Drop', 'Q', () => this.drop()), act('b-shove', 'shove', 'Shove whoever is in front of you', 'Shove', 'V', () => this.shove())), act('b-fight', 'fight', 'Combat mode', 'Fight', 'F', () => this.fight()))),
+      h('div', { id: 'bar' }, h('button', { id: 'b-bag', class: 'cell', 'data-drop': 'slot:back', 'aria-label': 'Bag and clothes', title: 'Bag and clothes', onclick: () => { if (performance.now() - this.dropped < 60) return; buzz(8); this.openBag(); } }), h('div', { id: 'belt' }), h('div', { id: 'hands' }), h('div', { id: 'pockets' })), h('div', { id: 'worn' }), h('div', { id: 'name', hidden: true }),
+      h('section', { id: 'sheet', hidden: true }), h('div', { id: 'radial', hidden: true }), this.column());
+    this.drawHands(); this.lay();
     root.addEventListener('pointerdown', (e) => this.grab(e));
+    root.addEventListener('contextmenu', (e) => { const t = e.target as HTMLElement; if (/INPUT|TEXTAREA/.test(t.tagName) || t.closest('#dlog,#log')) return; e.preventDefault(); const el = t.closest<HTMLElement>('[data-item]'); if (el) this.askVerbs(e.clientX, e.clientY, Number(el.dataset.item)); });
+    // A button that keeps the keyboard after a click would be pressed again by the next key.
+    root.addEventListener('click', (e) => { if (pc && e.detail) (e.target as HTMLElement).closest<HTMLElement>('button')?.blur(); });
+    $('#sheet').addEventListener('pointerdown', (e) => this.carry(e));
     // Readings refresh by themselves; hold that while a finger is on a button, or the tap would be lost.
     // A phone cancels the pointer once a scroll begins, so for touches only the finger leaving counts.
     const sheet = $('#sheet'), lift = () => { if (this.pressing) setTimeout(() => { this.pressing = false; }, 60); };
@@ -84,7 +91,7 @@ export class Hud {
 
   // ---- how you feel ----------------------------------------------------------------
   combat = false; gun: [number, number, number] | null = null; placing = ''; private felt = ''; private mine: any = {}; private job2: { from: number; until: number } | null = null;
-  shove() { this.send({ t: 'shove', a: [Math.PI / 2, -Math.PI / 2, 0, Math.PI][this.st.dir] }); }
+  shove(a?: number) { this.send({ t: 'shove', a: a ?? [Math.PI / 2, -Math.PI / 2, 0, Math.PI][this.st.dir] }); }
   fight() { this.send({ t: 'combat', on: !this.combat }); }
   /** Waiting for a tap to say where, or at whom. */
   casting = ''; private bar: { b: HTMLElement; at: number; s: HTMLElement }[] = []; private barAt = -1;
@@ -96,7 +103,7 @@ export class Hud {
   private shapes(f: string[]) { if (f.length < 2) return this.toast('You only have your own shape so far.'); this.card('shapes', h('div', {}, h('b', {}, 'Whose shape?'), h('div', { class: 'row' }, f.map((n) => h('button', { class: 'pill', onclick: () => { buzz(12); this.card('shapes'); this.send({ t: 'power', s: `become:${n}` }); } }, n)), h('button', { class: 'pill', onclick: () => this.card('shapes') }, 'Not now')))); }
   /** Counts the waits down on the buttons themselves. */
   private cooling(tick: number) { const n = Math.floor(tick / 5); if (n === this.barAt) return; this.barAt = n; for (const { b, at, s } of this.bar) { const left = Math.ceil((at - tick) / 20), t = left > 0 && left < 9999 ? String(left) : ''; if (s.textContent !== t) { s.textContent = t; b.classList.toggle('wait', !!t); } } }
-  place2(id: string) { this.placing = id; document.querySelector('#toasts .aim')?.remove(); if (id.startsWith('pipe-')) $('#toasts').append(h('button', { class: 'aim pill', onclick: () => { buzz(8); this.place2(''); } }, 'Tap each tile the pipe runs under. Tap here when done.')); else if (id) this.toast('Tap the spot to build on.', 'aim'); }
+  place2(id: string) { this.placing = id; document.querySelector('#toasts .aim')?.remove(); if (id.startsWith('pipe-')) $('#toasts').append(h('button', { class: 'aim pill', onclick: () => { buzz(8); this.place2(''); } }, wording.say('Tap each tile the pipe runs under. Tap here when done.'))); else if (id) this.toast('Tap the spot to build on.', 'aim'); }
   struck() { buzz(30); const v = $('#veil'); v.classList.remove('hit'); void v.offsetWidth; v.classList.add('hit'); }
   /** How far along the current job is, drawn over your head. */
   progress(tick: number, [x, y]: [number, number]) {
@@ -186,29 +193,31 @@ export class Hud {
     this.inv = m; this.drawHands();
     if (this.throwing && had !== m.hands[m.active]?.id) this.setThrow(false);
     if (this.sheet === 'bag') this.refresh();
-    if (this.sheet === 'chat') this.drawChat(false);
+    if (this.sheet === 'chat') this.drawChat(false); if (pc) this.chips();
   }
   private item(i: ItemView, big = false) { return h('div', { class: `item${big ? ' big' : ''}${this.picked?.id === i.id ? ' picked' : ''}${i.on ? ' lit' : ''}`, 'data-item': i.id, title: i.n }, icon(i.p), i.c ? h('em', {}, i.c) : null); }
-  private cell(s: string, name: string) { const it = this.inv.slots[s]; return h('div', { class: `cell${it && this.ui?.id === it.id ? ' shown' : ''}`, 'data-drop': `slot:${s}`, role: 'button', tabIndex: 0, 'aria-label': `${name}: ${it?.n ?? 'empty'}` }, it ? this.item(it) : glyph(s.replace(/\d/, ''))); }
+  private cell(s: string, name: string) { const it = this.inv.slots[s]; return h('div', { class: `cell${it && this.ui?.id === it.id ? ' shown' : ''}`, 'data-drop': `slot:${s}`, role: 'button', tabIndex: 0, title: it ? '' : name, 'aria-label': `${name}: ${it?.n ?? 'empty'}` }, it ? this.item(it) : glyph(s.replace(/\d/, ''))); }
   private drawHands() {
     const { active, hands, pull, slots } = this.inv, both = !pull && !!PROTOS[hands[active]?.p ?? '']?.grip;
     $('#hands').replaceChildren(h('div', { id: 'held', class: this.gun ? 'gun' : '' }, this.gun ? `${this.gun[0]} of ${this.gun[1]}` : pull ? `Pulling ${pull}` : hands[active]?.n ?? ''),
       ...[1, 0].map((i) => h('div', { class: `cell hand${active === i ? ' active' : both ? ' both' : ''}`, 'data-drop': `hand:${i}`, 'data-hand': i, role: 'button', tabIndex: 0, 'aria-label': `${i ? 'Left' : 'Right'} hand: ${hands[i]?.n ?? 'empty'}` }, hands[i] ? this.item(hands[i]!, true) : h('span', {}, both && active !== i ? 'Both hands' : i ? 'L' : 'R'))));
-    $('#b-bag').replaceChildren(slots.back ? icon(slots.back.p) : glyph('bag')); $('#belt').replaceChildren(this.cell('belt', 'Belt')); $('#pockets').replaceChildren(this.cell('pocket1', 'Left pocket'), this.cell('pocket2', 'Right pocket'));
+    $('#b-bag').replaceChildren(slots.back ? icon(slots.back.p) : glyph('bag')); $('#belt').replaceChildren(this.cell('belt', 'Belt')); $('#pockets').replaceChildren(this.cell('pocket1', 'Left pocket'), this.cell('pocket2', 'Right pocket')); if (pc) $('#worn').replaceChildren(...SLOT_NAMES.filter(([s]) => !/belt|pocket|back/.test(s) && (s !== 'suitstorage' || slots.outer)).map(([s, n]) => this.cell(s, n)));
     const full = !!hands[active], tug = !full && !!pull;
     $('#acts').classList.toggle('none', !full && !tug); for (const b of ['#b-use', '#b-throw', '#b-stow']) $<HTMLButtonElement>(b).disabled = !full;
     $('#b-drop').setAttribute('aria-label', tug ? 'Let go' : 'Drop'); $('#b-stow').hidden = !this.home();
   }
   /** Where things go when put away: the bag, or the belt for want of one. */
   private home() { const { back, belt } = this.inv.slots; return back?.s ? back : belt?.s ? belt : null; }
+  /** E on a keyboard: wear it if it can be worn, put it away if not, or take the last thing out of the bag. */
+  equip() { const i = this.inv.hands[this.inv.active], { slots } = this.inv; if (!i) return this.openBag(); const c = PROTOS[i.p]?.clothing as { slots?: string[]; quickEquip?: boolean } | undefined, free = c?.quickEquip !== false && (c?.slots ?? []).some((s) => (s === 'pocket' ? !slots.pocket1 || !slots.pocket2 : s === 'suitstorage' ? !!slots.outer && !slots[s] : !slots[s])); if (free || !this.home()) this.send({ t: 'verb', id: i.id, v: 'wear' }); else this.stow(); }
   private stow() { const to = this.home(); if (to && this.inv.hands[this.inv.active]) this.send({ t: 'verb', id: to.id, v: 'stash' }); }
   private dropped = -1e9;
   /** A tap on the bar: put on or put in what is in hand, or take out what is there. */
-  private slot(s: string) {
+  slot(s: string) {
     const it = this.inv.slots[s], { hands, active } = this.inv, held = hands[active];
     if (held && it?.s) this.send({ t: 'verb', id: it.id, v: 'stash' }); else if (held && !it) this.send({ t: 'move', id: held.id, to: { k: 'slot', s } });
     else if (it?.s) this.send({ t: 'verb', id: it.id, v: 'openBag' }); else if (it) { const i = !held ? active : !hands[1 - active] ? 1 - active : -1; if (i < 0) this.toast('Both hands are full.'); else this.send({ t: 'move', id: it.id, to: { k: 'hand', i } }); }
-    else this.toast(s === 'belt' ? 'No belt on.' : 'Nothing in that pocket.');
+    else this.toast(s === 'belt' ? 'No belt on.' : /pocket/.test(s) ? 'Nothing in that pocket.' : 'You are not wearing anything there.');
   }
   private drop() { this.send({ t: 'drop' }); }
   setThrow(on: boolean) { this.throwing = on; if (on && this.casting) this.cast(''); $('#b-throw').classList.toggle('on', on); this.onThrow(on); document.querySelector('#toasts .aim')?.remove(); if (on) this.toast('Tap where to throw it.', 'aim'); }
@@ -222,7 +231,7 @@ export class Hud {
   private grab(e: PointerEvent) {
     const el = (e.target as HTMLElement).closest<HTMLElement>('[data-item],[data-drop]'); if (!el || e.button > 0) return;
     const itemEl = (e.target as HTMLElement).closest<HTMLElement>('[data-item]'), it = itemEl ? this.find(Number(itemEl.dataset.item)) : null;
-    e.preventDefault();
+    e.preventDefault(); if (pc && e.shiftKey && it) return this.ask({ t: 'examine', id: it.id });
     const x0 = e.clientX, y0 = e.clientY; let ghost: HTMLElement | null = null, over: Element | null = null, held = false;
     const timer = it ? setTimeout(() => { held = true; buzz(15); this.askVerbs(x0, y0, it.id); }, 420) : 0;
     const spot = (ev: PointerEvent) => { if (ghost) ghost.style.display = 'none'; const t = document.elementFromPoint(ev.clientX, ev.clientY); if (ghost) ghost.style.display = ''; return t; };
@@ -247,7 +256,7 @@ export class Hud {
       const spec = el.closest<HTMLElement>('[data-drop]')?.dataset.drop, hand = el.closest<HTMLElement>('[data-hand]')?.dataset.hand;
       if (this.picked && spec && this.picked.id !== it?.id) { this.dropped = performance.now(); return this.move(this.picked, spec); }
       if (el.closest('#b-bag')) return; buzz(6);
-      if (spec?.startsWith('slot:') && this.sheet !== 'bag' && el.closest('#bar')) return this.slot(spec.slice(5));
+      if (spec?.startsWith('slot:') && this.sheet !== 'bag' && el.closest('#bar,#worn')) return this.slot(spec.slice(5));
       if (hand != null) { if (Number(hand) !== this.inv.active) this.send({ t: 'hand', i: Number(hand) }); else if (it && this.sheet === 'bag') this.pickItem(this.picked?.id === it.id ? null : it); else if (it) this.send({ t: 'use' }); return; }
       if (it) this.pickItem(this.picked?.id === it.id ? null : it);
     };
@@ -258,13 +267,14 @@ export class Hud {
   // ---- sheets --------------------------------------------------------------------------
   toggle(k: string) { if (this.sheet === k) this.close(); else this.open(k); }
   open(k: string) {
+    if (pc && k === 'chat') { this.say(); return; }
     if (this.sheet === 'panel' || this.sheet === 'bag') { if (this.ui) this.send({ t: 'close' }); this.ui = null; }
     this.sheet = k; this.view = ''; this.picked = null; $('#sheet').hidden = false; $('#sheet').className = k; document.body.dataset.sheet = k; this.draw(); this.onSheet($('#sheet').offsetHeight); this.closeRadial();
   }
   close(tell = true) {
     if (!this.sheet) return;
     if (tell && this.ui) this.send({ t: 'close' });
-    this.partner = ''; this.ui = null; this.sheet = ''; this.view = ''; this.pressing = false; this.picked = null; $('#sheet').hidden = true; delete document.body.dataset.sheet; this.onSheet(0); (document.activeElement as HTMLElement)?.blur?.();
+    if (!pc) this.partner = ''; this.ui = null; this.sheet = ''; this.view = ''; this.pressing = false; this.picked = null; $('#sheet').hidden = true; delete document.body.dataset.sheet; this.onSheet(0); (document.activeElement as HTMLElement)?.blur?.();
   }
   /** The dead may look over anybody's shoulder. */
   private ghost() {
@@ -280,10 +290,10 @@ export class Hud {
   watching(name = '') { for (const t of document.querySelectorAll<HTMLElement>('.take')) t.hidden = !this.shift.ship.free?.length; if (this.menuOf && document.querySelector('#come') && this.menuOf !== JSON.stringify(this.shift.ship.free ?? [])) this.come(); const e = document.querySelector('#watched'); if (e) e.textContent = name || 'Your body'; }
   texts = new Texts();
   /** The count on the PDA button. */
-  private told() { const n = this.sheet === 'pda' && this.tab === 'Messages' ? this.texts.read() : this.texts.unread(), b = $('#b-pda'); if (n) b.dataset.n = String(n); else delete b.dataset.n; }
+  private told() { const n = this.sheet === 'pda' && this.tab === 'Messages' ? this.texts.read() : this.texts.unread(); for (const b of [$('#b-pda'), $('#d-Messages')]) if (n) b.dataset.n = String(n); else delete b.dataset.n; }
   gotTexts(m: any) { this.texts.set(m); if (this.sheet === 'pda' && this.tab === 'Messages') this.refresh(); this.told(); }
   boardChanged() { if (this.sheet === 'pda' && this.tab === 'Board') this.refresh(); }
-  newRole() { $('#b-pda').classList.toggle('secret', !!this.shift.role); if (this.sheet === 'pda' && this.tab === 'Job') this.refresh(); }
+  newRole() { for (const b of ['#b-pda', '#d-Job']) $(b).classList.toggle('secret', !!this.shift.role); if (this.sheet === 'pda' && this.tab === 'Job') this.refresh(); }
   /** The call comes: you are one of them. */
   hired() {
     const s = this.shift.role?.side, v = KIND[this.shift.role?.k ?? ''], orders = !!this.shift.role?.goals.length; buzz([30, 80, 30, 80, 200]); this.close(); this.card('ghost-bar');
@@ -295,10 +305,10 @@ export class Hud {
   }
   private draw() { ({ bag: () => this.drawBag(), chat: () => this.drawChat(true), pda: () => this.drawPda(), menu: () => this.drawMenu(), panel: () => this.drawPanel(), guide: () => this.drawGuide(), build: () => this.drawBuild(), laws: () => this.drawLaws(), watch: () => this.drawWatch() } as Record<string, () => void>)[this.sheet]?.(); }
 
-  private openBag() {
+  openBag() {
     if (this.sheet === 'bag') return this.close();
+    const b = this.inv.slots.back ?? this.inv.hands.find((i) => i?.s) ?? this.inv.slots.belt; if (pc && !b?.s && !this.mine.si) return this.toast('You have no bag.');
     this.open('bag');
-    const b = this.inv.slots.back ?? this.inv.hands.find((i) => i?.s) ?? this.inv.slots.belt;
     if (b?.s) this.send({ t: 'verb', id: b.id, v: 'openBag' });
   }
   setPanel(m: any) {
@@ -320,7 +330,7 @@ export class Hud {
   private drawBag() {
     const u = this.ui?.kind === 'bag' ? this.ui : null, kids: (Node | null)[] = [];
     if (u) {
-      const [w, hh] = gridSize(u.grid), wide = Math.min($('#sheet').clientWidth || innerWidth, 460) - 28, c = Math.floor(Math.min(innerHeight < 500 ? Math.max(29, Math.min(36, (innerHeight - 212) / hh)) : innerHeight < 700 ? 34 : 46, wide / w));
+      const [w, hh] = gridSize(u.grid), wide = Math.min($('#sheet').clientWidth || innerWidth, 460) - 28, c = Math.floor(Math.min(pc ? 46 : innerHeight < 500 ? Math.max(29, Math.min(36, (innerHeight - 212) / hh)) : innerHeight < 700 ? 34 : 46, wide / w));
       const grid = h('div', { class: 'grid', 'data-drop': `store:${u.id}`, style: { width: `${w * c}px`, height: `${hh * c}px` } });
       for (const [a, b, x, y] of u.grid) for (let j = b; j <= y; j++) for (let i = a; i <= x; i++) grid.append(h('i', { style: { left: `${i * c}px`, top: `${j * c}px`, width: `${c - 2}px`, height: `${c - 2}px` } }));
       for (const it of u.items as Required<ItemView>[]) {
@@ -334,7 +344,7 @@ export class Hud {
     }
     kids.push(this.actionRow());
     const worn = h('div', { class: 'worn' }, SLOT_NAMES.filter(([s]) => !/belt|pocket/.test(s) && (s !== 'suitstorage' || this.inv.slots.outer)).map(([s, n]) => { const it = this.inv.slots[s]; return h('div', { class: `slot${it && u?.id === it.id ? ' shown' : ''}`, 'data-drop': `slot:${s}`, role: 'button', 'aria-label': `${n}: ${it?.n ?? 'empty'}` }, it ? this.item(it) : glyph(s), h('span', {}, n)); }));
-    if (!this.mine.si) kids.push(worn);
+    if (!this.mine.si && !pc) kids.push(worn);
     this.frame(this.mine.si ? 'Built-in tools' : u ? u.n : 'What you are wearing', ...kids);
   }
   private actionRow() {
@@ -395,6 +405,7 @@ export class Hud {
     m.at = performance.now(); this.lines.push(m); if (this.lines.length > 120) this.lines.shift();
     // Voices too far off to make out stay in the log, not across the view.
     if (m.ch === 'announce' && live) this.shift.announce(m);
+    if (pc) { this.log(m); this.answers(); return; }
     const text = String(m.x ?? ''), lost = (text.match(/~/g)?.length ?? 0) > text.replace(/\s/g, '').length * 0.35;
     if (live && !lost && m.ch !== 'announce') {
       const f = $('#feed'), el = this.chatLine(m); f.append(el); while (f.children.length > 5) f.firstChild!.remove();
@@ -413,11 +424,61 @@ export class Hud {
   /** Who they are talking to, and a few things to bring up, for as long as the panel is open. */
   private inEarshot(name: string) { const [who] = [...this.st.things.values()].filter((t) => t.human && (t.extra as { n?: string }).n === name); return !!who && Math.hypot(who.x - this.st.x, who.y - this.st.y) < 10; }
   private partner = ''; private subjects: string[] = [];
-  private talkTo(name: string) { const l = TOPICS.map((t) => t.name), i = Math.floor(Math.random() * l.length); this.partner = name; this.subjects = [0, 7, 13].map((d) => l[(i + d) % l.length]); this.channel = 'local'; if (this.sheet === 'chat') this.drawChat(true); else this.open('chat'); }
+  private talkTo(name: string) { const l = TOPICS.map((t) => t.name), i = Math.floor(Math.random() * l.length); this.partner = name; this.subjects = [0, 7, 13].map((d) => l[(i + d) % l.length]); this.channel = this.usual = 'local'; if (pc) { this.asking(); this.say(); } else if (this.sheet === 'chat') this.drawChat(true); else this.open('chat'); }
   private draft = '';
+  private asks() { return ['Hello', 'Tell me about yourself', 'What are you doing?', ...this.subjects.map((s) => `What do you think about ${s}?`), 'What are you afraid of?', 'What do you want?', 'Who are your friends?', 'Who do you not like?', 'Do you remember me?', 'How are you?', 'Follow me', 'Thanks']; }
+  /** One of the ready phrases, said to whoever they are talking to. */
+  private quip(p: string) { const to = this.partner.split(' ')[0]; if (to && /^(local|whisper|emote)$/.test(this.channel) && !this.inEarshot(this.partner)) this.toast(`${to} has walked off. They may not hear you.`); this.send({ t: 'say', ch: this.channel === 'emote' ? 'local' : this.channel, text: to ? `${to}, ${p[0].toLowerCase()}${p.slice(1)}` : p }); buzz(8); }
+
+  // ---- the column beside the station, on a desktop -----------------------------------------------
+  /** The channel their messages go to unless a key or a first letter says otherwise. */
+  private usual = 'local'; private said: string[] = []; private back = 0;
+  private column() {
+    const input = h('input', { id: 'dsay', maxLength: 240, placeholder: 'T to talk, Y for radio', autocomplete: 'off', 'aria-label': 'Message', oninput: () => {
+      const v = input.value, m = /^:([a-z]) /i.exec(v), ch = v[0] === ';' ? 'Common' : v[0] === '#' ? 'whisper' : v[0] === '*' ? 'emote' : m ? AT[m[1].toLowerCase()] : ''; if (!ch) return;
+      if (/^(whisper|emote)$/.test(ch) || this.inv.ch.includes(ch)) { this.channel = ch; this.chips(); } else this.toast('Your headset is not on that channel.', 'warn'); input.value = v.slice(m ? 3 : 1).trimStart();
+    }, onkeydown: (e: KeyboardEvent) => {
+      if (e.key === 'Escape') { e.stopPropagation(); this.hush(); } else if (/^Arrow(Up|Down)$/.test(e.key) && this.said.length) { e.preventDefault(); this.back = Math.max(0, Math.min(this.said.length, this.back + (e.key === 'ArrowUp' ? 1 : -1))); input.value = this.back ? this.said[this.said.length - this.back] : ''; }
+    } });
+    return h('aside', { id: 'dock', 'aria-label': 'Talk and shift' }, h('header', { id: 'dhead' }), h('nav', { id: 'dtabs' }, TABS.map((t) => h('button', { id: `d-${t}`, onclick: () => { buzz(6); this.flip(t); this.told(); } }, t))),
+      h('div', { id: 'dlog', 'aria-live': 'polite' }), h('div', { id: 'dask' }, h('div', { class: 'chips' })), h('div', { class: 'chips', id: 'dchan', role: 'tablist' }),
+      h('form', { onsubmit: (e: Event) => { e.preventDefault(); const text = input.value.trim(); if (text) { this.send({ t: 'say', ch: this.channel, text }); this.said.push(text); if (this.said.length > 30) this.said.shift(); } input.value = ''; this.hush(); } }, input, h('button', { class: 'round', 'aria-label': 'Send' }, glyph('send'))));
+  }
+  /** Puts the cursor in the message box, for one message on this channel. */
+  say(ch = '') { if (ch && !/^(local|whisper|emote)$/.test(ch) && !this.inv.ch.includes(ch)) return this.toast('You have no radio for that.', 'warn'); this.channel = ch || this.usual; this.back = 0; this.chips(); $('#dsay').focus(); }
+  private hush() { this.channel = this.usual; this.chips(); $('#dsay').blur(); }
+  private chips() {
+    const l = ['local', 'whisper', ...this.inv.ch, 'emote'], key = [...l, this.channel].join(), box = $('#dchan'); if (!l.includes(this.channel)) this.channel = this.usual = 'local'; if (box.dataset.key === key) return; box.dataset.key = key;
+    box.replaceChildren(...l.map((c) => { const b = h('button', { type: 'button', class: c === this.channel ? 'on' : '', role: 'tab', 'aria-selected': c === this.channel, onclick: () => { this.usual = c; this.say(c); } }, channelName(c)); b.style.setProperty('--c', chColor(c)); return b; })); $('#dsay').style.setProperty('--c', chColor(this.channel));
+  }
+  private log(m: any) { const l = $('#dlog'), end = l.scrollHeight - l.scrollTop - l.clientHeight < 60; l.append(this.chatLine(m)); while (l.children.length > 120) l.firstChild!.remove(); if (end) l.scrollTop = l.scrollHeight; }
+  private asking() {
+    const to = this.partner; $('#dask').replaceChildren(...(to ? [h('p', {}, h('b', {}, `Talk to ${to}`), h('button', { class: 'round flat', 'aria-label': 'Stop talking', onclick: () => { this.partner = ''; this.asking(); } }, glyph('close')))] : []), h('div', { class: 'chips' }, to ? this.asks().map((p) => h('button', { onclick: () => this.quip(p) }, p)) : [])); this.answers();
+  }
+  /** Moves the furniture when the layout changes over. */
+  lay() {
+    this.closeRadial(); const sheet = $('#sheet'); sheet.style.left = sheet.style.top = ''; if (pc) $('#dhead').append($('#where'), $('#b-menu')); else { $('#top').prepend($('#where')); $('#top').append($('#b-menu')); }
+    if (pc) { if (this.sheet === 'chat') this.close(); const l = $('#dlog'); l.replaceChildren(...this.lines.map((m) => this.chatLine(m))); l.scrollTop = l.scrollHeight; this.unread = 0; delete $('#b-chat').dataset.n; $('#feed').replaceChildren(); $('#dchan').dataset.key = ''; this.chips(); this.asking(); } else this.hover('');
+    this.drawHands(); if (this.sheet) this.draw(); this.onSheet(this.sheet ? sheet.offsetHeight : 0);
+  }
+  /** Drags a window about by its title. */
+  private carry(e: PointerEvent) {
+    const t = e.target as HTMLElement, box = $('#sheet'); if (!pc || e.button || !t.closest('header') || t.closest('button')) return; const r = box.getBoundingClientRect(), dx = e.clientX - r.left, dy = e.clientY - r.top, room = $('#hud').clientWidth;
+    const mv = (ev: PointerEvent) => { box.style.left = `${Math.max(0, Math.min(room - r.width, ev.clientX - dx))}px`; box.style.top = `${Math.max(0, Math.min(innerHeight - 90, ev.clientY - dy))}px`; }, up = () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); };
+    addEventListener('pointermove', mv); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+  }
+  /** What the mouse is over. */
+  hover(text: string, x = 0, y = 0) { const el = $('#name'); if (el.hidden !== !text) el.hidden = !text; if (!text) return; if (el.textContent !== text) el.textContent = text; el.style.transform = `translate(${Math.round(Math.min(x + 16, $('#hud').clientWidth - el.offsetWidth - 6))}px,${Math.round(Math.min(y + 18, innerHeight - 34))}px)`; }
+  /** Right-click: a plain list. Things sharing the spot are listed, and opening one shows what can be done with it. */
+  private menuAt(px: number, py: number, list: { t: { id: number; p: string; n: string }; v: { v: string; name: string }[] }[], go: (t: any, v: string) => void) {
+    const r = $('#radial'), box = h('div', { class: 'ctx', role: 'menu' }); let open = 0;
+    const put = () => { box.style.left = `${Math.max(4, Math.min(innerWidth - box.offsetWidth - 4, px))}px`; box.style.top = `${Math.max(4, Math.min(innerHeight - box.offsetHeight - 4, py))}px`; };
+    const draw = () => { box.replaceChildren(...list.flatMap(({ t, v }, i) => [h('button', { class: 'thing', 'aria-expanded': i === open, onclick: () => { open = open === i ? -1 : i; draw(); put(); } }, t.p === 'Human' ? h('i') : icon(t.p), h('b', {}, t.n)), ...(i === open ? v.map((q) => h('button', { role: 'menuitem', onclick: () => go(t, q.v) }, q.name)) : [])])); };
+    draw(); r.replaceChildren(box); r.hidden = false; put(); r.onpointerdown = (e) => { if (e.target === r) this.closeRadial(); };
+  }
   /** Replies to what was just said, ahead of the usual phrases. Left alone while they have not changed, so nothing moves under a thumb. */
   private answers() {
-    const row = $('#sheet .quick'); if (!row) return; const name = (this.st.things.get(this.st.me)?.extra as { n?: string })?.n ?? '', l = replies(this.lines, { id: this.st.me, name }, areaAt(this.st.x, this.st.y)?.name ?? 'here', performance.now()).filter((r) => r.ch === 'local' || this.inv.ch.includes(r.ch));
+    const row = $(pc ? '#dask .chips' : '#sheet .quick'); if (!row) return; const name = (this.st.things.get(this.st.me)?.extra as { n?: string })?.n ?? '', l = replies(this.lines, { id: this.st.me, name }, areaAt(this.st.x, this.st.y)?.name ?? 'here', performance.now()).filter((r) => r.ch === 'local' || this.inv.ch.includes(r.ch));
     const old = [...row.querySelectorAll('.reply')]; if (old.length === l.length && l.every((r, i) => old[i].textContent === r.text)) return; old.forEach((e) => e.remove());
     row.prepend(...l.map((r) => h('button', { class: 'reply', onclick: () => { this.send({ t: 'say', ch: r.ch, text: r.text }); buzz(8); } }, r.text))); if (l.length) row.scrollLeft = 0;
   }
@@ -430,11 +491,10 @@ export class Hud {
     const input = h('input', { id: 'say', maxLength: 240, placeholder: 'Say something', autocomplete: 'off', value: this.draft, enterKeyHint: 'send', 'aria-label': 'Message', oninput: () => { this.draft = input.value; } });
     const go = () => { const text = input.value.trim(); if (!text) return; this.send({ t: 'say', ch: this.channel, text }); input.value = this.draft = ''; buzz(8); };
     const area = areaAt(this.st.x, this.st.y)?.name ?? 'the station', near = this.nearest() || 'someone';
-    const to = this.partner.split(' ')[0], asks = to ? ['Hello', 'Tell me about yourself', 'What are you doing?', ...this.subjects.map((s) => `What do you think about ${s}?`), 'What are you afraid of?', 'What do you want?', 'Who are your friends?', 'Who do you not like?', 'Do you remember me?', 'How are you?', 'Follow me', 'Thanks'] : [];
-    const phrases = to ? asks : ['Hello!', 'Thanks!', 'Yes', 'No', `Follow me, ${near}`, `I am in ${area}`, `Help, ${area}!`, ...(this.mine.foe ? [`${this.mine.foe} attacked me!`] : []), 'Where are you?', 'Open the door please', `Has anyone seen ${near}?`, 'I am fed up with this. Is anybody in charge?'];
+    const to = this.partner.split(' ')[0], phrases = to ? this.asks() : ['Hello!', 'Thanks!', 'Yes', 'No', `Follow me, ${near}`, `I am in ${area}`, `Help, ${area}!`, ...(this.mine.foe ? [`${this.mine.foe} attacked me!`] : []), 'Where are you?', 'Open the door please', `Has anyone seen ${near}?`, 'I am fed up with this. Is anybody in charge?'];
    
     this.frame(to ? `Talk to ${this.partner}` : 'Talk', h('div', { id: 'log' }, this.lines.slice(-60).map((m) => this.chatLine(m))),
-      h('div', { class: 'chips quick' }, phrases.map((p) => h('button', { onclick: () => { if (to && /^(local|whisper|emote)$/.test(this.channel) && !this.inEarshot(this.partner)) this.toast(`${to} has walked off. They may not hear you.`); this.send({ t: 'say', ch: this.channel === 'emote' ? 'local' : this.channel, text: to ? `${to}, ${p[0].toLowerCase()}${p.slice(1)}` : p }); buzz(8); } }, p))), chips,
+      h('div', { class: 'chips quick' }, phrases.map((p) => h('button', { onclick: () => this.quip(p) }, p))), chips,
       h('form', { onsubmit: (e: Event) => { e.preventDefault(); go(); } }, input, h('button', { class: 'round', 'aria-label': 'Send' }, glyph('send'))));
     this.answers(); const l = $('#log'); l.scrollTop = l.scrollHeight;
     if (matchMedia('(pointer:fine)').matches) input.focus();
@@ -443,7 +503,7 @@ export class Hud {
   // ---- PDA, menu, guide ----------------------------------------------------------------------
   private tab = 'Map';
   private drawPda() {
-    const tabs = ['Job', 'Board', 'Messages', 'Map', 'Crew', 'News', 'Notes', 'Guide'], body = h('div', { class: 'pda' });
+    const tabs = TABS, body = h('div', { class: 'pda' }); for (const t of TABS) $(`#d-${t}`).classList.toggle('on', t === this.tab);
     const bar = h('div', { class: 'chips' }, tabs.map((t) => h('button', { class: t === this.tab ? 'on' : '', onclick: () => { this.tab = t; this.drawPda(); } }, t)));
     if (this.tab === 'Job') body.append(...(this.shift.drawRole(this.job, this.send, () => this.drawPda()).filter(Boolean) as Node[]));
     if (this.tab === 'Board') body.append(...(drawBoard(this.shift.board, this.name, this.shift.now, (m) => this.send(m as never), () => this.drawPda()).filter(Boolean) as Node[]));
@@ -478,6 +538,8 @@ export class Hud {
   }
   private guideList() { return guidebook(this.page, this.job); }
   private page = 'start';
+  /** Opens the PDA at a page, or shuts it if that page is up. */
+  flip(tab: string) { if (this.sheet === 'pda' && this.tab === tab) return this.close(); this.tab = tab; if (this.sheet === 'pda') this.drawPda(); else this.open('pda'); }
   openGuide(id: string) { this.page = id; this.tab = 'Guide'; this.open('pda'); }
   private drawGuide() { this.frame('Guide', this.guideList()); }
 
@@ -497,7 +559,7 @@ export class Hud {
   }
 
   // ---- pop-ups --------------------------------------------------------------------------------
-  toast(text: string, tone = '') { const b = $('#toasts'); for (const c of b.children) if (c.textContent === text) c.remove(); const el = h('p', { class: tone }, text); b.append(el); while (b.children.length > 3) (b.querySelector('p:not(.keep,.aim)') ?? b.firstChild!).remove(); setTimeout(() => el.remove(), 2600 + text.length * 35); }
+  toast(text: string, tone = '') { text = wording.say(text); const b = $('#toasts'); for (const c of b.children) if (c.textContent === text) c.remove(); const el = h('p', { class: tone }, text); b.append(el); while (b.children.length > 3) (b.querySelector('p:not(.keep,.aim)') ?? b.firstChild!).remove(); setTimeout(() => el.remove(), 2600 + text.length * 35); }
   card(id: string, ...kids: (Node | string)[]) { const old = document.getElementById(id); if (id === 'come' && old && kids[0]) return redo(old, ...(kids as Node[])); old?.remove(); if (kids.length && kids[0]) $('#cards').append(h('div', { id, class: 'card' }, ...kids)); }
   offer(m: any) {
     if (!m.item) return this.card('offer'); buzz([20, 60, 20]);
@@ -507,20 +569,23 @@ export class Hud {
   vote(m: any) { const say = (yes: boolean) => () => { this.ask({ t: 'vote', yes }); this.card('vote'); }; this.card('vote', h('p', {}, `Remove ${m.name} from the shift?`), h('button', { class: 'pill warn', onclick: say(true) }, 'Remove'), h('button', { class: 'pill', onclick: say(false) }, 'Keep')); setTimeout(() => this.card('vote'), 30000); }
   examine(m: any) {
     const page = guide.find((g) => g.about.some((a) => m.p.includes(a))), [head, ...rest] = String(m.text).split('\n');
-    this.card('look', h('button', { class: 'round flat x', 'aria-label': 'Close', onclick: () => this.card('look') }, glyph('close')), h('div', {}, h('b', {}, head), ...rest.map((l) => h('p', {}, l)), page ? h('button', { class: 'link', onclick: () => { this.card('look'); this.openGuide(page.id); } }, `Guide: ${page.title}`) : ''));
+    this.card('look', h('button', { class: 'round flat x', 'aria-label': 'Close', onclick: () => this.card('look') }, glyph('close')), h('div', {}, h('b', {}, head), ...rest.map((l) => h('p', {}, wording.say(l))), page ? h('button', { class: 'link', onclick: () => { this.card('look'); this.openGuide(page.id); } }, `Guide: ${page.title}`) : ''));
     clearTimeout(this.lookTimer); this.lookTimer = window.setTimeout(() => this.card('look'), 9000 + m.text.length * 30);
   }
   private lookTimer = 0;
 
   closeRadial() { $('#radial').hidden = true; }
+  get choosing() { return !$('#radial').hidden; }
   /** Choices around the finger. When several things share the spot, asks which one first. */
   radial(px: number, py: number, list: { id: number; p: string; n: string; v: { v: string; name: string }[] }[]) {
     const r = $('#radial'); if (!list.length) return this.closeRadial(); r.classList.toggle('held', finger !== null); /* it opened under that finger, which must lift before anything is chosen */
+    const verbs = (t: (typeof list)[number]) => (t.p === 'Human' && t.n !== 'Unknown' && t.v.some((q) => q.name === 'Pat') ? [{ v: 'talk', name: 'Talk' }, ...t.v] : t.v), go = (t: (typeof list)[number], v: string) => { buzz(10); this.closeRadial(); if (v === 'talk') this.talkTo(t.n); else if (v === 'examine') this.ask({ t: 'examine', id: t.id }); else this.send({ t: 'verb', id: t.id, v }); };
+    if (pc) return this.menuAt(px, py, [...list].sort((a, b) => Number(b.p === 'Human') - Number(a.p === 'Human')).map((t) => ({ t, v: verbs(t) })), go);
     const show = (t: (typeof list)[number]) => {
-      const v = t.p === 'Human' && t.n !== 'Unknown' && t.v.some((q) => q.name === 'Pat') ? [{ v: 'talk', name: 'Talk' }, ...t.v] : t.v, n = v.length, big = Math.min(settings.text, 1.25), R = Math.max(80, (n * 66 * big) / (2 * Math.PI)) , pad = R + 36 * big;
+      const v = verbs(t), n = v.length, big = Math.min(settings.text, 1.25), R = Math.max(80, (n * 66 * big) / (2 * Math.PI)) , pad = R + 36 * big;
       const cx = Math.max(pad, Math.min(innerWidth - pad, px)), cy = Math.max(pad + 40, Math.min(innerHeight - pad, py));
       r.replaceChildren(h('div', { class: 'hub', style: { left: `${cx}px`, top: `${cy}px` } }, t.p === 'Human' ? null : icon(t.p), h('span', {}, t.n)),
-        ...v.map((v, i) => { const a = -Math.PI / 2 + (i / n) * Math.PI * 2; return h('button', { style: { left: `${cx + Math.cos(a) * R}px`, top: `${cy + Math.sin(a) * R}px` }, onclick: () => { buzz(10); this.closeRadial(); if (v.v === 'talk') this.talkTo(t.n); else if (v.v === 'examine') this.ask({ t: 'examine', id: t.id }); else this.send({ t: 'verb', id: t.id, v: v.v }); } }, v.name); }));
+        ...v.map((v, i) => { const a = -Math.PI / 2 + (i / n) * Math.PI * 2; return h('button', { style: { left: `${cx + Math.cos(a) * R}px`, top: `${cy + Math.sin(a) * R}px` }, onclick: () => go(t, v.v) }, v.name); }));
     };
     if (list.length === 1) show(list[0]);
     else r.replaceChildren(h('div', { class: 'pick', style: { left: `${Math.max(8, Math.min(innerWidth - 228, px - 110))}px`, top: `${Math.max(60, Math.min(innerHeight - 60 - Math.min(list.length, 7) * 52, py - 60))}px` } }, list.map((t) => h('button', { onclick: () => { buzz(6); show(t); } }, t.p === 'Human' ? h('i') : icon(t.p), h('span', {}, t.n)))));

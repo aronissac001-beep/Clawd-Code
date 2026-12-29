@@ -13,7 +13,7 @@ import { MAP, useMap } from './state.ts';
 import type { State } from './state.ts';
 import type { View } from './view.ts';
 import { icon, tilePic } from './atlas.ts';
-import { buzz, glyph, h, redo } from './dom.ts';
+import { buzz, glyph, h, redo, wording } from './dom.ts';
 import { hasServer, keep, store } from './net.ts';
 
 type Tool = 'look' | 'room' | 'door' | 'window' | 'thing' | 'erase';
@@ -216,6 +216,9 @@ export class Editor {
     });
     p.addEventListener('pointercancel', (e) => { off(e); this.stroke = null; this.box = null; this.stale = true; }); p.addEventListener('contextmenu', (e) => e.preventDefault());
     p.addEventListener('wheel', (e) => { e.preventDefault(); const w = this.at.view.toWorld(e.clientX, e.clientY); this.z = Math.max(5, Math.min(64, this.z * Math.exp(-e.deltaY * 0.0015))); this.x = w[0] - (e.clientX - innerWidth / 2) / this.z; this.y = w[1] - (e.clientY - innerHeight / 2) / this.z; this.bound(); }, { passive: false });
+    // Held keys move the view, and numbers pick a tool.
+    addEventListener('keydown', (e) => { if (!this.on || e.ctrlKey || e.metaKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test((e.target as HTMLElement).tagName)) return; if (/^(Key[WASD]|Arrow(Up|Down|Left|Right))$/.test(e.code)) { e.preventDefault(); this.held.add(e.code); } const t = /^Digit(\d)$/.exec(e.code), pick = t && !e.repeat ? TOOLS[Number(t[1]) - 1] : null; if (pick) this.pick(pick[0]); if (e.key === 'Escape' && !this.sheet.hidden) this.shut(); });
+    addEventListener('keyup', (e) => this.held.delete(e.code)); addEventListener('blur', () => this.held.clear());
     addEventListener('keydown', (e) => { if (!this.on || /INPUT|TEXTAREA/.test((e.target as HTMLElement).tagName) || !(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== 'z') return; e.preventDefault(); if (e.shiftKey) this.redo(); else this.undo(); });
     addEventListener('pagehide', () => { if (this.on) this.flush(); }); document.addEventListener('visibilitychange', () => { if (this.on && document.hidden) this.flush(); });
   }
@@ -226,7 +229,9 @@ export class Editor {
   private tap(x: number, y: number) { const r = this.inb(x, y) ? this.d.area[this.k(x, y)] : 0; this.room = r; this.stale = true; buzz(6); if (r) this.roomSheet(r); else this.strip(); }
 
   // ---- drawing over the picture --------------------------------------------------------------------
+  private held = new Set<string>();
   frame(now: number, dt: number) {
+    if (this.held.size) { const k = (...c: string[]) => (c.some((q) => this.held.has(q)) ? 1 : 0), v = (dt * 620) / this.z; this.x += (k('KeyD', 'ArrowRight') - k('KeyA', 'ArrowLeft')) * v; this.y += (k('KeyS', 'ArrowDown') - k('KeyW', 'ArrowUp')) * v; this.bound(); }
     const v = this.at.view, r = Math.min(devicePixelRatio || 1, 2); v.scale = Math.round(this.z * r) / r; v.shiftX = 0; v.shiftY = 0; v.frame(this.at.st, [this.x, this.y], now, dt);
     if (this.saveAt && now > this.saveAt) this.flush(); if (this.mark && now > this.mark.until) { this.mark = null; this.stale = true; } if (!this.stale && !this.mark) return; this.stale = false;
     const c = this.pad, W = innerWidth, H = innerHeight; if (c.width !== Math.round(W * r) || c.height !== Math.round(H * r)) { c.width = Math.round(W * r); c.height = Math.round(H * r); } const g = c.getContext('2d')!, z = v.scale, d = this.d; g.setTransform(r, 0, 0, r, 0, 0); g.clearRect(0, 0, W, H);
@@ -249,14 +254,14 @@ export class Editor {
 
   // ---- buttons ------------------------------------------------------------------------------------
   private tray = h('div', { id: 'tray' }); private toast = h('p', { id: 'said', role: 'status' }); private sheet = h('div', { id: 'esheet', hidden: true }); private saidT = 0;
-  say(t: string) { this.toast.textContent = t; this.toast.classList.add('up'); clearTimeout(this.saidT); this.saidT = window.setTimeout(() => this.toast.classList.remove('up'), 3400); }
+  say(t: string) { this.toast.textContent = wording.say(t); this.toast.classList.add('up'); clearTimeout(this.saidT); this.saidT = window.setTimeout(() => this.toast.classList.remove('up'), 3400); }
   private bar: HTMLButtonElement[] = [];
   private buttons() { const [u, r] = this.bar; if (u) { u.disabled = !this.past.length; r.disabled = !this.next.length; } const n = this.at.root.querySelector('#ename b'); if (n) n.textContent = this.d.name; }
   draw() {
     const round = (g: string, label: string, fn: () => void, cls = 'round') => h('button', { class: cls, 'aria-label': label, onclick: () => { buzz(6); fn(); } }, glyph(g)) as HTMLButtonElement;
     this.bar = [round('undo', 'Undo', () => this.undo()), round('redo', 'Redo', () => this.redo())];
     this.at.root.replaceChildren(this.pad, h('header', { id: 'ebar' }, round('back', 'Back to the title', () => { this.close(); this.at.leave(); }), h('button', { id: 'ename', onclick: () => { buzz(6); this.stationSheet(); } }, h('b', {}, this.d.name), h('small', {}, 'My stations')), ...this.bar, h('button', { id: 'eplay', onclick: () => { buzz(8); this.checkSheet(); } }, glyph('play'), 'Play')),
-      this.toast, h('footer', { id: 'etools' }, this.tray, h('nav', {}, TOOLS.map(([t, g, label]) => h('button', { 'data-tool': t, class: t === this.tool ? 'on' : '', 'aria-pressed': String(t === this.tool), onclick: () => { buzz(6); this.pick(t); } }, glyph(g), label)))), this.sheet);
+      this.toast, h('footer', { id: 'etools' }, this.tray, h('nav', {}, TOOLS.map(([t, g, label], i) => h('button', { 'data-tool': t, class: t === this.tool ? 'on' : '', 'aria-pressed': String(t === this.tool), onclick: () => { buzz(6); this.pick(t); } }, glyph(g), label, h('kbd', {}, i + 1))))), this.sheet);
     this.shut(); this.buttons(); this.strip(); this.say(HINT[this.tool]); this.stale = true;
   }
   pick(t: Tool) { this.tool = t; this.ghost = null; this.shut(); for (const b of this.at.root.querySelectorAll<HTMLElement>('#etools nav button')) { const on = b.dataset.tool === t; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); } this.strip(); this.say(HINT[t]); this.stale = true; }

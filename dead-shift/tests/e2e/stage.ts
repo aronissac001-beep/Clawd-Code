@@ -4,6 +4,8 @@ import { createServer } from 'node:http';
 import { existsSync, readFileSync } from 'node:fs';
 import { extname, join } from 'node:path';
 import { WebSocketServer } from 'ws';
+import { act } from '../../sim/actions.ts';
+import { spawnBeast } from '../../sim/beasts.ts';
 import { Room } from '../../sim/room.ts';
 import type { Session } from '../../sim/room.ts';
 import type { StationMap } from '../../sim/map.ts';
@@ -14,6 +16,7 @@ const room = new Room(map, { code: 'TEST', seed: Number(process.argv[2] ?? 7), c
 const you = () => { for (const s of room.sessions.values()) if (s.body) return room.w.get(s.body)!; throw new Error('nobody has joined'); };
 const near = (p: RegExp) => { const e = you(); let best = null as any, bd = 1e9; for (const t of room.w.ents.values()) if (p.test(t.p)) { const d = Math.hypot(t.x - e.x, t.y - e.y); if (d < bd) { bd = d; best = t; } } return best; };
 const DO: Record<string, (v: string) => unknown> = {
+  js: (v) => { const e = you(), w = room.w, b = e.body!, give = (p: string) => { const o = w.get(b.hands[b.active]); if (o) w.remove(o); const t = w.create(p, e.x, e.y); w.put(t, e, `hand${b.active}`); b.nextUse = 0; return t; }; return new Function('room', 'w', 'e', 'b', 'give', 'act', 'spawnBeast', v)(room, w, e, b, give, (i: any) => { b.nextUse = 0; return act(w, e, i); }, spawnBeast); },
   skip: (v) => { for (let i = 0; i < Number(v) * 20; i++) room.tick(); },
   traitor: () => { const r = room.round; r.wish.set(you().id, 2); r.certain = true; r.activate(1); return [...r.roles.keys()]; },
   call: () => room.round.call('Reason given: a test.', 'Somebody'),

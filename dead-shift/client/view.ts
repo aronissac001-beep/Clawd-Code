@@ -106,6 +106,8 @@ export class View {
   private actors = new Map<number, Actor>();
   private lampPool: Lamp[] = [];
   private selfLamp = new Lamp();
+  /** On a desktop: how wide the column beside the station is, and how far the wheel has gone in. */
+  column = 0; zoom = 1;
   scale = 40; cx = 0; cy = 0; shiftY = 0; shiftX = 0; private sx = 0; private sy = 0;
   /** For the station editor: bright and flat, at whatever size it asks for. */
   plain = false;
@@ -134,7 +136,8 @@ export class View {
     const { width: w, height: h } = this.app.screen;
     // About nine tiles across the short side, and never more than twenty-three down the long one.
     const r = this.app.renderer.resolution; // whole screen pixels per tile, or seams show between tiles
-    this.scale = Math.round(Math.max(Math.min(w, h) / 9.4, Math.max(w, h) / 23, 26) * r) / r;
+    // A desktop sees fifteen tiles down, and no further across than anybody can see.
+    this.scale = Math.round((this.column ? Math.max(h / 15, (w - this.column) / 23, 26) * this.zoom : Math.max(Math.min(w, h) / 9.4, Math.max(w, h) / 23, 26)) * r) / r;
     this.stars.width = w; this.stars.height = h;
     const k = 7; // light is drawn small and stretched, which also softens it
     const old = this.lightTex;
@@ -212,7 +215,7 @@ export class View {
   private effect(g: Container, life: number, step: (f: number, dt: number) => boolean | void) { this.marks.addChild(g); this.fx.push({ t: 0, life, g, step }); }
   /** Where an attack is pointed: a line for guns, a ring round whoever is picked, and a reload arc. */
   private jolt = 0;
-  aimAt: { a: number; go: boolean; foe: number; gun: boolean } | null = null; private sight = new Graphics(); private coolAt = 0; private coolFor = 1;
+  aimAt: { a: number; go: boolean; foe: number; gun: boolean; idle?: boolean } | null = null; private sight = new Graphics(); private coolAt = 0; private coolFor = 1;
   /** Your own weapon is getting ready again. */
   cooling(ms: number, now: number) { this.coolAt = now; this.coolFor = ms; }
   private aimLine(now: number, me: [number, number]) {
@@ -380,7 +383,7 @@ export class View {
       a.box.visible = a.glow.visible = on;
       if (!on) { this.dropLamp(a); a.at = [x, y]; continue; }
       if (a.ver !== t.extraVer) { this.dress(a, t, st); a.state = -1; }
-      const dir = t.def.door ? 0 : mine && !(t.state & (S.down | S.seat)) ? (this.aimAt ? dirOf(Math.cos(this.aimAt.a), Math.sin(this.aimAt.a), st.dir) : st.dir) : t.state & 3;
+      const dir = t.def.door ? 0 : mine && !(t.state & (S.down | S.seat)) ? (this.aimAt && !this.aimAt.idle ? dirOf(Math.cos(this.aimAt.a), Math.sin(this.aimAt.a), st.dir) : st.dir) : t.state & 3;
       if (a.state !== t.state || a.dir !== dir || a.anim || now - t.stateAt < 1500) { this.pose(a, t, dir, now); a.state = t.state; a.dir = dir; }
       let dy = 0, turn = 0;
       if (t.human) {

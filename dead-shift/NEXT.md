@@ -1,6 +1,6 @@
 # Next
 
-Milestones 1 to 6 are finished in emulated phones. None has been tried on a **physical phone** or a **public host**.
+Milestones 1 to 6 are finished in emulated phones. None has been tried on a **physical phone** or a **public host**, and the desktop version only in an emulated window.
 
 Hosting must stay free: keep the server inside a tenth of a processor and 512 MB (`tests/e2e/load.mjs`).
 
@@ -23,6 +23,7 @@ Hosting must stay free: keep the server inside a tenth of a processor and 512 MB
 - The rest is in `PARITY.md`, row by row.
 
 ## Testing notes
+- `node tests/e2e/mouse.mjs [1280x720]` plays the desktop with a real mouse and keyboard in three window sizes. The desktop column stays last in the page, hidden on phones, or the phone tests find its buttons first.
 - `node tests/e2e/keep.mjs 390x844` reloads the page in the middle of a solo shift. Any new live state must be kept with `aside()` (`sim/rng.ts`) and any new class listed in `WHOLE` (`sim/room.ts`), or a kept shift loses it.
 - Run `npm run build` before the browser tests: `npx vite build` alone leaves the multiplayer server as it was.
 - `tests/e2e/run.mjs` plays a live shift with two phones and fails about one time in four when several copies run at once (9 of 12 passed on this build and on the one before).

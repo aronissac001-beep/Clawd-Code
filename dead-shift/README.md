@@ -1,6 +1,6 @@
 # Dead Shift
 
-A multiplayer space-station game for phone browsers. You take a job on Overdue Station and bots fill the rest of the crew.
+A multiplayer space-station game for phone and desktop browsers. A phone gets thumb controls; a mouse and keyboard bring up the desktop layout by themselves (H lists the keys). You take a job on Overdue Station and bots fill the rest of the crew.
 **Status: milestone 6 of 7, "Full threat list".** Every department has work that matters, and a story director now picks the trouble: traitors, operatives with a bomb, zombies, revolution, wizard, cult, hostile cyborgs, plus some twenty smaller threats that can join a shift. The dead can come back as many of them. Bots play every role by the same rules as people. Balance is rough until milestone 7. See `PARITY.md` for exactly what exists.
 
 **Play alone:** in the Clawd Arcade, `https://aronissac001-beep.github.io/Clawd-Code/dead-shift/`. It is a copy, so refresh it after a milestone: `VITE_SOLO_ONLY=1 OUT=<folder> npx vite build`, leave out `sw.js`, and replace `dead-shift/` on the `gh-pages` branch.
@@ -55,6 +55,7 @@ In development, `npm run dev` and a solo shift show a **Minds** button: what eac
 | `npm run e2e:breach` | The milestone 2 playthrough at the three phone sizes, about two and a half minutes: suit up, smash a window, lose the air, get hurt, mend it, refill the room |
 | `node tools/bench-gas.ts` | Gas cost with the whole station on fire |
 | `node tests/e2e/menus.mjs` | Menus keep their scroll place, open folds and typed words while the station changes them, and a tap counts while buttons are being redrawn |
+| `npm run e2e:mouse` | The desktop with a mouse and keyboard at 900×620, 1280×720 and 1920×1080, and changing over to touch and back |
 | `node tests/e2e/bar.mjs` | The bar along the bottom by touch, at four phone sizes: pockets, belt, bag, stow, dragging, and no control overlapping another |
 | `node tests/vents.ts <first seed> <how many>` | The same outbreak from the vents over many seeds, and how many it kills |
 | `node tests/dragon.ts <seed> <minutes> log` | A space dragon and an ordinary crew: do they hide, gather and break the rift? |

@@ -1,7 +1,7 @@
 {
   "name": "dead-shift",
   "private": true,
-  "version": "0.14.0",
+  "version": "0.15.0",
   "type": "module",
   "engines": {
     "node": ">=22.18"
@@ -26,6 +26,7 @@
     "trouble": "node tests/trouble.ts",
     "e2e:shift": "node tests/e2e/shift.mjs",
     "e2e:edit": "node tests/e2e/edit.mjs",
+    "e2e:mouse": "node tests/e2e/mouse.mjs",
     "e2e:fight": "node tests/e2e/fight.mjs"
   },
   "dependencies": {

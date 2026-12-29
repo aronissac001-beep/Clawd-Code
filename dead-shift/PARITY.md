@@ -14,6 +14,7 @@ What exists compared with Space Station 14. **Done** means finished for its scop
 | Slipping | partial | `SlipperySystem` | Knocks down, no injury |
 | Vending machines | partial | `VendingMachine` inventories | Free. Wires reveal hidden stock, jam or make them spit. No refills |
 | Paper and pens | done | `Paper` | Plain text only, no formatting. Three stamps |
+| Mouse and keyboard | partial | Keys and mouse actions of SS14 and its older relatives | Column of chat, windows, right-click list, hover names, 30 keys. Keys cannot be changed, one window at a time, no dragging one thing in the world onto another |
 | Speech, whisper, radio, emotes | partial | chat ranges | Radio needs its telecoms server powered; the dead talk among themselves. No languages or accents |
 | Sight, darkness, hearing through walls | partial | own system | Sound path is ours |
 | Examine, radial menu, pointing | done | verbs | Only actions that exist |
