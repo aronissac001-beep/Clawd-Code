@@ -1,6 +1,7 @@
 // The machines nobody needs until they do: monitors, the jukebox, heaters, mirrors, scanners, sleepers and taps.
 // Every one of them reads or changes the same station everything else does. They all share one plain sort of
 // screen, 'desk': rows to read, switches, steppers and at most one line to type.
+import { fittingSeen } from './pipes.ts';
 import data from '../content/ours/gadgets.json' with { type: 'json' };
 import looks from '../content/ours/looks.json' with { type: 'json' };
 import { clean } from './actions.ts';
@@ -92,7 +93,7 @@ export const musicOf = (e: Ent): [string, number] => { const q = data.tunes[e.mo
 
 /** What a passer-by can see such a thing is doing, as the change to its picture. '' when nothing. */
 export function glimpse(w: World, e: Ent): string {
-  const on = !!e.on, is = (s: string) => JSON.stringify({ is: s }), p = e.p, smoke = e.def.sprite[0]?.rsi ?? '';
+  const on = !!e.on, is = (s: string) => JSON.stringify({ is: s }), p = e.p, smoke = e.def.sprite[0]?.rsi ?? ''; if (e.tune) return fittingSeen(e);
   if (/^SpaceHeater$/.test(p)) return on ? is(`Structures/Piping/Atmospherics/Portable/portable_sheater.rsi#sheater${e.powered === false ? 'Off' : ['Standby', 'Heat', 'Cool'][e.work ?? 0]}`) : '';
   if (p === 'PortableScrubber') return on && e.powered !== false ? is('Structures/Piping/Atmospherics/Portable/portable_scrubber.rsi#icon-running') : ''; if (p === 'Jukebox') return on ? is('Structures/Machines/jukebox.rsi#on') : ''; if (p === 'MedicalScanner') return lying(w, e) ? is('Structures/Machines/scanner.rsi#occupied') : '';
   if (p === 'Flare') return on ? '{"ov":"Objects/Misc/flare.rsi#flare_burn"}' : e.level === 0 ? is('Objects/Misc/flare.rsi#flare_spent') : ''; if (/^Glowstick/.test(p)) return on ? '{"ov":"Objects/Misc/glowstick.rsi#glowstick_lit"}' : ''; if (/^Candle/.test(p)) return on ? `{"ov":"Objects/Misc/candles.rsi#fire-${/Small$/.test(p) ? 'small' : 'big'}"}` : '';

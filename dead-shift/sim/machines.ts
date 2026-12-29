@@ -1,4 +1,5 @@
 // Machines people can work: breakers, batteries, alarms, canisters, the engine.
+import { fittingPanel, fittingRun, pipeTap } from './pipes.ts';
 import { allyPanel, allyRun } from './allies.ts';
 import { oddPanel, oddRun } from './contraband.ts';
 import { maskPanel, maskRun } from './implants.ts';
@@ -45,7 +46,7 @@ const areaOf = (w: World, e: Ent) => w.map.area[frontOf(w, e)] || w.map.area[at(
 /** Tapping a machine. Null when it is not one of these. */
 export function use(w: World, a: Ent, t: Ent, held?: Ent): boolean | null {
   const b = a.body!, no = (s: string) => { w.tell(a.id, s, 'warn'); return false; };
-  { const did = consoleTap(w, a, t, held); if (did != null) return did; }
+  { const did = pipeTap(w, a, t, held) ?? consoleTap(w, a, t, held); if (did != null) return did; }
   if (t.anom) return touchAnomaly(w, a, t, held); if (t.art) return useArtifact(w, a, t, held); { const did = vessel(w, a, t, held); if (did != null) return did; }
   { const did = useBomb(w, a, t, held) ?? useCore(w, a, t, held); if (did != null) return did; }
   { const did = upload(w, a, t, held); if (did != null) return did; }
@@ -89,7 +90,7 @@ export function use(w: World, a: Ent, t: Ent, held?: Ent): boolean | null {
 export function device(w: World, a: Ent, t: Ent, what: string, v: number, s = ''): boolean {
   const locked = () => { if (w.opens(a, t, t.def.reader?.length ? t.def.reader : [['Engineering'], ['Atmospherics']])) return false; w.sound('deny', t.x, t.y, 0.5); w.tell(a.id, 'Access denied.', 'warn'); return true; };
   const done = (text: string) => { w.touch(t); w.sound('click', t.x, t.y, 0.5, 6); w.log(a.id, `${text} (${t.def.name})`); return true; };
-  { const did = wireRun(w, a, t, what) ?? lockRun(w, a, t, what) ?? (GAMES[t.p] ? tableRun(w, a, t, what, v, s) : null) ?? allyRun(w, a, t, what, s) ?? oddRun(w, a, t, what, v, s) ?? maskRun(w, a, t, what, s) ?? gadgetRun(w, a, t, what, v, s); if (did != null) return did; }
+  { const did = wireRun(w, a, t, what) ?? lockRun(w, a, t, what) ?? (GAMES[t.p] ? tableRun(w, a, t, what, v, s) : null) ?? allyRun(w, a, t, what, s) ?? oddRun(w, a, t, what, v, s) ?? maskRun(w, a, t, what, s) ?? fittingRun(w, a, t, what, v) ?? gadgetRun(w, a, t, what, v, s); if (did != null) return did; }
   if (t.broken) return false;
   if (what === 'halt' && /^ComputerRobotics/.test(t.p)) { if (!w.opens(a, t, [['ResearchDirector']])) { w.sound('deny', t.x, t.y, 0.5); w.tell(a.id, 'Access denied.', 'warn'); return false; } const e = w.get(v); if (!e || !isBorg(e) || e.body!.life.state) return false; w.fall(e, 60); w.tell(e.id, 'You have been switched off from robotics for a minute.', 'warn'); w.sound('power_off', e.x, e.y, 0.8, 10); return done(`switched off ${e.body!.name}`); }
   if (what === 'cam' && /^(ComputerSurveillance|CameraBug)/.test(t.p)) { const c = v ? w.get(v) : undefined; a.body!.cam = c && works(w, c) ? c.id : 0; w.touch(t); return true; }
@@ -129,7 +130,7 @@ const borgPanel = (w: World, e: Ent): object | null => (/^ComputerRobotics/.test
 const camPanel = (w: World, e: Ent, a?: Ent): object | null => (/^(ComputerSurveillance|CameraBug)/.test(e.p) ? { kind: 'cams', on: e.powered !== false, now: a?.body?.cam ?? 0, l: cameras(w).filter((c) => works(w, c)).map((c) => { const q = lensAt(w, c.id)!; return [c.id, w.areaAt(q.x, q.y)?.name ?? '?']; }) } : null);
 /** What a machine's sheet shows. Only sent to someone standing at it. */
 export function panelOf(w: World, e: Ent, a?: Ent): object | null {
-  if (a?.body?.wiring === e.id) { const p = wirePanel(w, e); if (p) return p; } { const p = lockPanel(e) ?? tablePanel(w, e, a) ?? allyPanel(w, e) ?? oddPanel(w, e, a) ?? maskPanel(w, e, a) ?? gadgetPanel(w, e) ?? consolePanel(w, e, a); if (p) return p; }
+  if (a?.body?.wiring === e.id) { const p = wirePanel(w, e); if (p) return p; } { const p = lockPanel(e) ?? tablePanel(w, e, a) ?? allyPanel(w, e) ?? oddPanel(w, e, a) ?? maskPanel(w, e, a) ?? fittingPanel(w, e) ?? gadgetPanel(w, e) ?? consolePanel(w, e, a); if (p) return p; }
   { const c = lawPanel(w, e) ?? camPanel(w, e, a) ?? borgPanel(w, e) ?? cargoPanel(w, e, a) ?? lathePanel(w, e) ?? magnetPanel(w, e, a) ?? bombPanel(w, e) ?? helmPanel(w, e) ?? corePanel(w, e, a) ?? warPanel(w, e) ?? anomalyPanel(w, e, a) ?? artifactPanel(w, e, a); if (c) return c; }
   if (e.p === 'HydroponicsTray') return plantPanel(e);
   const pct = () => Math.round(((e.charge ?? 0) / e.def.battery!.max) * 100);

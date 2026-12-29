@@ -199,7 +199,7 @@ export function takeOut(w: World, a: Ent, t: Ent, p: string): boolean {
 }
 /** What the sheets of these machines show. */
 export function foodPanel(w: World, e: Ent): object | null {
-  if (e.def.oven || APPLIANCE.test(e.p)) return { kind: 'oven', grind: !e.def.oven && !spins(e), spin: spins(e), busy: (e.busyUntil ?? 0) > w.tick ? Math.ceil((e.busyUntil! - w.tick) / TICK_RATE) : 0, power: e.powered !== false, items: inside(w, e).map((i) => i.p), makes: e.def.oven ? (() => { const c = cookable(inside(w, e)); return c ? [c.r.to, c.n] : null; })() : null };
+  if (e.def.oven || APPLIANCE.test(e.p)) return { kind: 'oven', book: e.def.oven?.book, grind: !e.def.oven && !spins(e), spin: spins(e), busy: (e.busyUntil ?? 0) > w.tick ? Math.ceil((e.busyUntil! - w.tick) / TICK_RATE) : 0, power: e.powered !== false, items: inside(w, e).map((i) => i.p), makes: e.def.oven ? (() => { const c = cookable(inside(w, e), e.def.oven!.book); return c ? [c.r.to, c.n] : null; })() : null };
   if (/^SmartFridge/.test(e.p)) { const n: Record<string, number> = {}; for (const i of inside(w, e)) n[stockKey(i)] = (n[stockKey(i)] ?? 0) + 1; return { kind: 'fridge', stock: Object.entries(n).sort() }; }
   { const p = benchPanel(w, e); if (p) return p; }
   if (isMixer(e.p)) return { kind: 'taps', lab: /^Chem/.test(e.p) || undefined, power: e.powered !== false, taps: Object.entries(tapOf(e)).map(([k, v]) => [k, KITCHEN.reagents[k]?.name ?? k, KITCHEN.reagents[k]?.color ?? '#fff', Math.round(v)]) };

@@ -96,7 +96,7 @@ export class Hud {
   private shapes(f: string[]) { if (f.length < 2) return this.toast('You only have your own shape so far.'); this.card('shapes', h('div', {}, h('b', {}, 'Whose shape?'), h('div', { class: 'row' }, f.map((n) => h('button', { class: 'pill', onclick: () => { buzz(12); this.card('shapes'); this.send({ t: 'power', s: `become:${n}` }); } }, n)), h('button', { class: 'pill', onclick: () => this.card('shapes') }, 'Not now')))); }
   /** Counts the waits down on the buttons themselves. */
   private cooling(tick: number) { const n = Math.floor(tick / 5); if (n === this.barAt) return; this.barAt = n; for (const { b, at, s } of this.bar) { const left = Math.ceil((at - tick) / 20), t = left > 0 && left < 9999 ? String(left) : ''; if (s.textContent !== t) { s.textContent = t; b.classList.toggle('wait', !!t); } } }
-  place2(id: string) { this.placing = id; document.querySelector('#toasts .aim')?.remove(); if (id) this.toast('Tap the spot to build on.', 'aim'); }
+  place2(id: string) { this.placing = id; document.querySelector('#toasts .aim')?.remove(); if (id.startsWith('pipe-')) $('#toasts').append(h('button', { class: 'aim pill', onclick: () => { buzz(8); this.place2(''); } }, 'Tap each tile the pipe runs under. Tap here when done.')); else if (id) this.toast('Tap the spot to build on.', 'aim'); }
   struck() { buzz(30); const v = $('#veil'); v.classList.remove('hit'); void v.offsetWidth; v.classList.add('hit'); }
   /** How far along the current job is, drawn over your head. */
   progress(tick: number, [x, y]: [number, number]) {

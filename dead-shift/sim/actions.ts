@@ -1,5 +1,6 @@
 // What a person can do. Players and bots both come through here, and every rule
 // (reach, line of sight, hands, access) is checked here and nowhere else.
+import { fittingLook } from './pipes.ts';
 import { hijack, hijackVerbs, tapped, under, underLook, underUse } from './underhand.ts';
 import { text } from './texts.ts';
 import { heldBy, nextGrip, shoveAt, tighten } from './grips.ts';
@@ -593,7 +594,7 @@ export function verbsFor(w: World, a: Ent, t: Ent): Verb[] {
   out.push(...hijackVerbs(w, t)); if (canPull(t) && t !== a) out.push({ v: 'pull', name: b.pulling === t.id ? 'Let go' : 'Pull' });
   return out;
 }
-export const canPull = (t: Ent) => !t.holder && !t.nuke?.fixed && !t.body?.eye && (!!t.body || !!t.def.item || !!t.locker || (!!t.def.seat && /Chair|Stool/.test(t.p)) || /Canister|Tank|Crate|NuclearBomb|Scrubber|SpaceHeater|Generator.*Pacman|XenoborgExtractor|PottedPlant/.test(t.p));
+export const canPull = (t: Ent) => !t.holder && !t.port && !t.nuke?.fixed && !t.body?.eye && (!!t.body || !!t.def.item || !!t.locker || (!!t.def.seat && /Chair|Stool/.test(t.p)) || /Canister|Tank|Crate|NuclearBomb|Scrubber|SpaceHeater|Generator.*Pacman|XenoborgExtractor|PottedPlant/.test(t.p));
 
 function doVerb(w: World, a: Ent, t: Ent, v: string): boolean {
   if (v === 'ai:follow') return moveEye(w, a, { who: t.body!.name }); if (v.startsWith('ai:')) return aiDo(w, a, t, v);
@@ -696,7 +697,7 @@ export function describe(w: World, a: Ent, t: Ent): string {
   if (t.hurt && t.def.hp) lines.push(t.hurt > t.def.hp.n * 0.6 ? 'It is nearly wrecked.' : t.hurt > t.def.hp.n * 0.25 ? 'It is badly damaged.' : 'It is scratched and dented.');
   if (t.def.melee) { const d = Object.entries(t.on && t.def.lit ? t.def.lit.damage : t.def.melee.damage).filter(([, v]) => v); if (d.length) lines.push(`Hits for ${d.map(([k, v]) => `${v} ${k.toLowerCase()}`).join(', ')}.`); }
   if (t.def.grip) lines.push(t.def.grip.must ? 'It takes both hands to use.' : 'It works best in both hands: keep the other one empty.');
-  { const s = underLook(w, t); if (s) lines.push(s); }
+  { const s = underLook(w, t) || fittingLook(w, t); if (s) lines.push(s); }
   if (t.def.item) lines.push(`Size: ${t.def.item.size.toLowerCase()}.`);
   if (t.idJob) lines.push(`Job: ${JOB[t.idJob]?.name ?? t.idJob}.`);
   if (t.locker) lines.push(t.locker.open ? 'It is open.' : t.locker.locked ? 'It is locked.' : 'It is closed.');

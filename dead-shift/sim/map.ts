@@ -11,7 +11,7 @@ export interface StationMap {
   id: string; name: string; w: number; h: number;
   floors: string[]; walls: string[]; areas: Area[];
   floor: number[]; wall: number[]; area: number[]; // index + 1 into the lists above, 0 for none
-  /** Runs under the floor: 1 high, 2 medium, 4 low voltage; 8 air supply, 16 waste pipe. */
+  /** Runs under the floor: 1 high, 2 medium, 4 low voltage; 8 air supply, 16 waste, 32 any other pipe. */
   under: number[];
   entities: MapEntity[]; spawns: Record<string, [number, number][]>; lateSpawns: [number, number][]; slots: Record<string, number>;
 }
@@ -20,7 +20,7 @@ export const DIRS: [number, number][] = [[0, 1], [0, -1], [1, 0], [-1, 0]];
 export const WINDOW_WALLS = new Set(['Window', 'ReinforcedWindow', 'ShuttleWindow']);
 /** What each kind of wall tile stops: 0 nothing, 1 people, air and sight, 2 people and air, 3 people only. */
 export const wallKindOf = (id: string | undefined): number => (!id || id === 'GrilleBroken' ? 0 : WINDOW_WALLS.has(id) ? 2 : /Grille|Girder/.test(id) ? 3 : 1);
-export const HV = 1, MV = 2, LV = 4, SUPPLY = 8, WASTE = 16;
+export const HV = 1, MV = 2, LV = 4, SUPPLY = 8, WASTE = 16, /** Whatever the crew lay for themselves. */ PLAIN = 32;
 
 export function dirOf(dx: number, dy: number, prev = 0): number {
   if (!dx && !dy) return prev;
@@ -29,3 +29,8 @@ export function dirOf(dx: number, dy: number, prev = 0): number {
   // Exact diagonal: keep facing sideways or up/down as before.
   return prev >= 2 ? (dx > 0 ? 2 : 3) : dy > 0 ? 0 : 1;
 }
+
+/** What joins the pipes on either side of it: two ends, or three. */
+export const FITTING = /^(Gas(PressurePump|VolumePump|PassiveGate|Valve|PressureRegulator|Filter|FilterFlipped|Mixer|MixerFlipped)|PressureControlledValve)$/;
+/** One end, on the pipe that runs under it. */
+export const ENDING = /^Gas(Port|PassiveVent|OutletInjector|VentPump|VentScrubber|ThermoMachine(Heater|Freezer))$/;

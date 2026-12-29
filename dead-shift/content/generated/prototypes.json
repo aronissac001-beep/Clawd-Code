@@ -125452,6 +125452,70 @@
    "GasAnalyzer"
   ]
  },
+ "GasFilter": {
+  "id": "GasFilter",
+  "name": "gas filter",
+  "desc": "Very useful for filtering gases.",
+  "sprite": [
+   {
+    "rsi": "Structures/Piping/Atmospherics/pipe.rsi",
+    "state": "pipeTrinaryConnectors",
+    "key": "PipeVisualLayers.Pipe"
+   },
+   {
+    "rsi": "Structures/Piping/Atmospherics/gasfilter.rsi",
+    "state": "gasFilter",
+    "key": "SubfloorLayers.FirstLayer,enabled"
+   }
+  ],
+  "depth": "ThinPipe",
+  "graph": {
+   "id": "GasTrinary",
+   "node": "filter"
+  },
+  "tags": [
+   "Unstackable"
+  ],
+  "hp": {
+   "n": 100,
+   "mod": "SteelMod",
+   "sound": "MetalBreak"
+  },
+  "price": 30,
+  "layers": []
+ },
+ "GasFilterFlipped": {
+  "id": "GasFilterFlipped",
+  "name": "gas filter",
+  "desc": "Very useful for filtering gases.",
+  "sprite": [
+   {
+    "rsi": "Structures/Piping/Atmospherics/pipe.rsi",
+    "state": "pipeTrinaryConnectors",
+    "key": "PipeVisualLayers.Pipe"
+   },
+   {
+    "rsi": "Structures/Piping/Atmospherics/gasfilter.rsi",
+    "state": "gasFilterF",
+    "key": "SubfloorLayers.FirstLayer,enabled"
+   }
+  ],
+  "depth": "ThinPipe",
+  "graph": {
+   "id": "GasTrinary",
+   "node": "filterflipped"
+  },
+  "tags": [
+   "Unstackable"
+  ],
+  "hp": {
+   "n": 100,
+   "mod": "SteelMod",
+   "sound": "MetalBreak"
+  },
+  "price": 30,
+  "layers": []
+ },
  "GasMinerNitrogenStation": {
   "id": "GasMinerNitrogenStation",
   "name": "N2 gas miner",
@@ -125474,6 +125538,70 @@
     "state": "miner"
    }
   ],
+  "layers": []
+ },
+ "GasMixer": {
+  "id": "GasMixer",
+  "name": "gas mixer",
+  "desc": "Very useful for mixing gases.",
+  "sprite": [
+   {
+    "rsi": "Structures/Piping/Atmospherics/pipe.rsi",
+    "state": "pipeTrinaryConnectors",
+    "key": "PipeVisualLayers.Pipe"
+   },
+   {
+    "rsi": "Structures/Piping/Atmospherics/gasmixer.rsi",
+    "state": "gasMixer",
+    "key": "SubfloorLayers.FirstLayer,enabled"
+   }
+  ],
+  "depth": "ThinPipe",
+  "graph": {
+   "id": "GasTrinary",
+   "node": "mixer"
+  },
+  "tags": [
+   "Unstackable"
+  ],
+  "hp": {
+   "n": 100,
+   "mod": "SteelMod",
+   "sound": "MetalBreak"
+  },
+  "price": 30,
+  "layers": []
+ },
+ "GasMixerFlipped": {
+  "id": "GasMixerFlipped",
+  "name": "gas mixer",
+  "desc": "Very useful for mixing gases.",
+  "sprite": [
+   {
+    "rsi": "Structures/Piping/Atmospherics/pipe.rsi",
+    "state": "pipeTrinaryConnectors",
+    "key": "PipeVisualLayers.Pipe"
+   },
+   {
+    "rsi": "Structures/Piping/Atmospherics/gasmixer.rsi",
+    "state": "gasMixerF",
+    "key": "SubfloorLayers.FirstLayer,enabled"
+   }
+  ],
+  "depth": "ThinPipe",
+  "graph": {
+   "id": "GasTrinary",
+   "node": "mixerflipped"
+  },
+  "tags": [
+   "Unstackable"
+  ],
+  "hp": {
+   "n": 100,
+   "mod": "SteelMod",
+   "sound": "MetalBreak"
+  },
+  "price": 30,
   "layers": []
  },
  "GasOutletInjector": {
@@ -125503,6 +125631,70 @@
   "graph": {
    "id": "GasUnary",
    "node": "outletinjector"
+  },
+  "tags": [
+   "Unstackable"
+  ],
+  "hp": {
+   "n": 100,
+   "mod": "SteelMod",
+   "sound": "MetalBreak"
+  },
+  "price": 30,
+  "layers": []
+ },
+ "GasPassiveGate": {
+  "id": "GasPassiveGate",
+  "name": "passive gate",
+  "desc": "A one-way air valve that does not require power.",
+  "sprite": [
+   {
+    "rsi": "Structures/Piping/Atmospherics/pipe.rsi",
+    "state": "pipeStraight",
+    "key": "PipeVisualLayers.Pipe"
+   },
+   {
+    "rsi": "Structures/Piping/Atmospherics/pump.rsi",
+    "state": "pumpPassiveGate",
+    "key": "SubfloorLayers.FirstLayer"
+   }
+  ],
+  "depth": "ThinPipe",
+  "graph": {
+   "id": "GasBinary",
+   "node": "passivegate"
+  },
+  "tags": [
+   "Unstackable"
+  ],
+  "hp": {
+   "n": 100,
+   "mod": "SteelMod",
+   "sound": "MetalBreak"
+  },
+  "price": 30,
+  "layers": []
+ },
+ "GasPassiveVent": {
+  "id": "GasPassiveVent",
+  "name": "passive vent",
+  "desc": "It's an open vent.",
+  "sprite": [
+   {
+    "rsi": "Structures/Piping/Atmospherics/pipe.rsi",
+    "state": "pipeUnaryConnectors",
+    "key": "PipeVisualLayers.Pipe"
+   },
+   {
+    "rsi": "Structures/Piping/Atmospherics/vent.rsi",
+    "state": "vent_passive",
+    "key": "SubfloorLayers.FirstLayer"
+   }
+  ],
+  "depth": "FloorObjects",
+  "graph": {
+   "id": "GasUnary",
+   "node": "passivevent"
   },
   "tags": [
    "Unstackable"
@@ -125583,6 +125775,105 @@
   "price": 30,
   "layers": []
  },
+ "GasPort": {
+  "id": "GasPort",
+  "name": "connector port",
+  "desc": "For connecting portable devices related to atmospherics control.",
+  "sprite": [
+   {
+    "rsi": "Structures/Piping/Atmospherics/pipe.rsi",
+    "state": "pipeUnaryConnectors",
+    "key": "PipeVisualLayers.Pipe"
+   },
+   {
+    "rsi": "Structures/Piping/Atmospherics/gascanisterport.rsi",
+    "state": "gasCanisterPort",
+    "key": "SubfloorLayers.FirstLayer"
+   }
+  ],
+  "depth": "ThinPipe",
+  "graph": {
+   "id": "GasBinary",
+   "node": "port"
+  },
+  "tags": [
+   "Unstackable"
+  ],
+  "hp": {
+   "n": 100,
+   "mod": "SteelMod",
+   "sound": "MetalBreak"
+  },
+  "price": 30,
+  "layers": []
+ },
+ "GasPressurePump": {
+  "id": "GasPressurePump",
+  "name": "gas pump",
+  "desc": "A pump that moves gas by pressure.",
+  "sprite": [
+   {
+    "rsi": "Structures/Piping/Atmospherics/pipe.rsi",
+    "state": "pipeStraight",
+    "key": "PipeVisualLayers.Pipe"
+   },
+   {
+    "rsi": "Structures/Piping/Atmospherics/pump.rsi",
+    "state": "pumpPressure",
+    "key": "SubfloorLayers.FirstLayer,enabled"
+   }
+  ],
+  "depth": "ThinPipe",
+  "power": {
+   "load": 200
+  },
+  "graph": {
+   "id": "GasBinary",
+   "node": "pressurepump"
+  },
+  "tags": [
+   "Unstackable"
+  ],
+  "hp": {
+   "n": 100,
+   "mod": "SteelMod",
+   "sound": "MetalBreak"
+  },
+  "price": 30,
+  "layers": []
+ },
+ "GasPressureRegulator": {
+  "id": "GasPressureRegulator",
+  "name": "inlet pressure regulator",
+  "desc": "A valve that releases gas when the inlet pressure exceeds a certain threshold.",
+  "sprite": [
+   {
+    "rsi": "Structures/Piping/Atmospherics/pipe.rsi",
+    "state": "pipeStraight",
+    "key": "PipeVisualLayers.Pipe"
+   },
+   {
+    "rsi": "Structures/Piping/Atmospherics/pump.rsi",
+    "state": "pumpPressureRegulator",
+    "key": "SubfloorLayers.FirstLayer,enabled"
+   }
+  ],
+  "depth": "ThinPipe",
+  "graph": {
+   "id": "GasBinary",
+   "node": "pressureregulator"
+  },
+  "tags": [
+   "Unstackable"
+  ],
+  "hp": {
+   "n": 100,
+   "mod": "SteelMod",
+   "sound": "MetalBreak"
+  },
+  "price": 30,
+  "layers": []
+ },
  "GasRecyclerMachineCircuitboard": {
   "id": "GasRecyclerMachineCircuitboard",
   "name": "gas recycler board",
@@ -125653,6 +125944,74 @@
    "becomes": "machineFrame"
   }
  },
+ "GasThermoMachineHeater": {
+  "id": "GasThermoMachineHeater",
+  "name": "heater",
+  "desc": "Heats gas in connected pipes.",
+  "sprite": [
+   {
+    "rsi": "Structures/Piping/Atmospherics/thermomachine.rsi",
+    "state": "heaterOff",
+    "key": "PowerDeviceVisualLayers.Powered"
+   },
+   {
+    "rsi": "Structures/Piping/Atmospherics/thermomachine.rsi",
+    "state": "pipe",
+    "key": "PipeVisualLayers.Pipe"
+   }
+  ],
+  "power": {
+   "load": 1000
+  },
+  "panel": true,
+  "layers": [
+   "MachineLayer"
+  ],
+  "tags": [
+   "Structure"
+  ],
+  "graph": {
+   "id": "Machine",
+   "node": "machine"
+  },
+  "hp": {
+   "n": 175,
+   "mod": "SteelMod",
+   "becomes": "machineFrame"
+  }
+ },
+ "GasValve": {
+  "id": "GasValve",
+  "name": "manual valve",
+  "desc": "A pipe with a valve that can be used to disable the flow of gas through it.",
+  "sprite": [
+   {
+    "rsi": "Structures/Piping/Atmospherics/pipe.rsi",
+    "state": "pipeStraight",
+    "key": "PipeVisualLayers.Pipe"
+   },
+   {
+    "rsi": "Structures/Piping/Atmospherics/pump.rsi",
+    "state": "pumpManualValve",
+    "key": "SubfloorLayers.FirstLayer,enabled"
+   }
+  ],
+  "depth": "ThinPipe",
+  "graph": {
+   "id": "GasBinary",
+   "node": "valve"
+  },
+  "tags": [
+   "Unstackable"
+  ],
+  "hp": {
+   "n": 100,
+   "mod": "SteelMod",
+   "sound": "MetalBreak"
+  },
+  "price": 30,
+  "layers": []
+ },
  "GasVentPump": {
   "id": "GasVentPump",
   "name": "air vent",
@@ -125717,6 +126076,41 @@
    "id": "GasUnary",
    "node": "ventscrubber"
   },
+  "hp": {
+   "n": 100,
+   "mod": "SteelMod",
+   "sound": "MetalBreak"
+  },
+  "price": 30,
+  "layers": []
+ },
+ "GasVolumePump": {
+  "id": "GasVolumePump",
+  "name": "volumetric gas pump",
+  "desc": "A pump that moves gas by volume.",
+  "sprite": [
+   {
+    "rsi": "Structures/Piping/Atmospherics/pipe.rsi",
+    "state": "pipeStraight",
+    "key": "PipeVisualLayers.Pipe"
+   },
+   {
+    "rsi": "Structures/Piping/Atmospherics/pump.rsi",
+    "state": "pumpVolume",
+    "key": "SubfloorLayers.FirstLayer,enabled"
+   }
+  ],
+  "depth": "ThinPipe",
+  "power": {
+   "load": 200
+  },
+  "graph": {
+   "id": "GasBinary",
+   "node": "volumepump"
+  },
+  "tags": [
+   "Unstackable"
+  ],
   "hp": {
    "n": 100,
    "mod": "SteelMod",
@@ -160924,6 +161318,38 @@
    "TabletopMachineLayer"
   ]
  },
+ "PressureControlledValve": {
+  "id": "PressureControlledValve",
+  "name": "pneumatic valve",
+  "desc": "A bidirectional valve controlled by pressure. Opens if the output pipe is lower than the pressure of the control pipe by 101.325 kPa.",
+  "sprite": [
+   {
+    "rsi": "Structures/Piping/Atmospherics/pipe.rsi",
+    "state": "pipeTrinaryConnectors",
+    "key": "PipeVisualLayers.Pipe"
+   },
+   {
+    "rsi": "Structures/Piping/Atmospherics/pneumaticvalve.rsi",
+    "state": "off",
+    "key": "SubfloorLayers.FirstLayer,enabled"
+   }
+  ],
+  "depth": "ThinPipe",
+  "tags": [
+   "Unstackable"
+  ],
+  "graph": {
+   "id": "GasTrinary",
+   "node": "pneumaticvalve"
+  },
+  "hp": {
+   "n": 100,
+   "mod": "SteelMod",
+   "sound": "MetalBreak"
+  },
+  "price": 30,
+  "layers": []
+ },
  "Protolathe": {
   "id": "Protolathe",
   "name": "protolathe",
@@ -177045,6 +177471,43 @@
   "graph": {
    "id": "ThermomachineBoard",
    "node": "freezer"
+  },
+  "item": {
+   "size": "Small",
+   "sprite": "Objects/Misc/module.rsi"
+  },
+  "price": 100,
+  "mats": {
+   "Glass": 230
+  },
+  "layers": [],
+  "comps": [
+   "MachineBoard",
+   "Circuitboard"
+  ]
+ },
+ "ThermomachineHeaterMachineCircuitBoard": {
+  "id": "ThermomachineHeaterMachineCircuitBoard",
+  "name": "heater thermomachine machine board",
+  "desc": "Looks like you could use a screwdriver to change the board type.",
+  "sprite": [
+   {
+    "rsi": "Objects/Misc/module.rsi",
+    "state": "engineering"
+   }
+  ],
+  "depth": "Items",
+  "board": {
+   "makes": "GasThermoMachineHeater",
+   "stacks": {
+    "Manipulator": 4,
+    "Cable": 5
+   },
+   "tags": {}
+  },
+  "graph": {
+   "id": "ThermomachineBoard",
+   "node": "heater"
   },
   "item": {
    "size": "Small",

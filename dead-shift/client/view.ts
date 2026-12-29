@@ -159,7 +159,7 @@ export class View {
       // Pipes and cables show wherever the floor tile is missing.
       if (/^Plating|^Lattice/.test(floor ?? '') && fabric.under[k] && wallAt(tx, ty) !== 1) {
         const joins = (bit: number) => (fabric.under[k - W] & bit ? 1 : 0) | (fabric.under[k + W] & bit ? 2 : 0) | (fabric.under[k + 1] & bit ? 4 : 0) | (fabric.under[k - 1] & bit ? 8 : 0);
-        for (const [bit, color, off] of [[8, 0x3f6f9c, -0.17], [16, 0x9a4b45, 0.17]]) if (fabric.under[k] & bit) {
+        for (const [bit, color, off] of [[8, 0x3f6f9c, -0.17], [16, 0x9a4b45, 0.17], [32, 0x8d949c, 0]]) if (fabric.under[k] & bit) {
           const g = new Graphics(), j = joins(bit), x = tx + 0.5 + off, y = ty + 0.5 + off; for (const [m, dx, dy] of [[1, 0, -1], [2, 0, 1], [4, 1, 0], [8, -1, 0]]) if (j & m) g.moveTo(x, y).lineTo(dx ? tx + (dx + 1) / 2 : x, dy ? ty + (dy + 1) / 2 : y);
           g.stroke({ color: 0x14191a, width: 0.17 }).circle(x, y, 0.09).fill(color); for (const [m, dx, dy] of [[1, 0, -1], [2, 0, 1], [4, 1, 0], [8, -1, 0]]) if (j & m) g.moveTo(x, y).lineTo(dx ? tx + (dx + 1) / 2 : x, dy ? ty + (dy + 1) / 2 : y); g.stroke({ color, width: 0.1 }); c.addChild(g);
         }

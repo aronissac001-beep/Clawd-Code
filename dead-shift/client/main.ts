@@ -251,7 +251,7 @@ function tap(px: number, py: number) {
   const [x, y] = view.toWorld(px, py), held = !!hud.inv.hands[hud.inv.active];
   if (hud.throwing) { act({ t: 'throw', x, y }); hud.setThrow(false); view.ping(x, y); return; }
   if (hud.casting) { const t = target(px, py), p = t?.human && hud.casting !== 'blink' && hud.casting !== 'dash' ? view.place(t.id) : null, s = hud.casting; act({ t: 'power', s, x: p?.[0] ?? x, y: p?.[1] ?? y }); buzz(12); view.ping(p?.[0] ?? x, p?.[1] ?? y, 0xc9a4ff); if (s !== 'star') hud.cast(''); return; }
-  if (hud.placing) { act({ t: 'build', id: hud.placing, x, y }); view.ping(Math.floor(x) + 0.5, Math.floor(y) + 0.5, 0x7fd0c4); hud.place2(''); return; }
+  if (hud.placing) { act({ t: 'build', id: hud.placing, x, y }); view.ping(Math.floor(x) + 0.5, Math.floor(y) + 0.5, 0x7fd0c4); if (!hud.placing.startsWith('pipe-')) hud.place2(''); return; }
   if (hud.sheet && hud.sheet !== 'bag' && innerWidth < innerHeight) { hud.close(); return; }
   if (hud.combat) { hit(px, py); return; }
   const t = view.pick(st, x, y, held);

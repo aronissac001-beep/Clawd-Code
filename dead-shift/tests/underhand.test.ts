@@ -56,7 +56,9 @@ test('the bakery kit bakes swords, and no other oven does', () => {
   const sword: [string, any?][] = [['FoodDough'], ['PartRodMetal1'], ['FoodShakerSalt', { TableSalt: 1, Blackpepper: 1 }]], star: [string, any?][] = [['FoodCroissantRaw'], ['FoodButterSlice'], ['ShardGlass']];
   expect(bake('SyndicateMicrowave', sword)).toEqual([1, 0]); expect(bake('SyndicateMicrowave', star)).toEqual([0, 1]); expect(bake('KitchenMicrowave', sword)).toEqual([0, 0]); expect(bake('KitchenMicrowave', star)).toEqual([0, 0]);
 });
+// With seed 9 the same bot is searched and cuffed before it gets there.
 test('a bot with the order plants the beacon by itself, and the crew come to stop it', () => {
-  const r = room({ seed: 9, threat: 'calm', solo: true }); new Phone(r, 'z').join('Zed Zane'); run(r, 40); const w = r.w, bot = [...w.bodies].map((i) => w.get(i)!).find((e) => e.body!.job === 'Passenger' && e.body!.name !== 'Zed Zane') ?? [...w.bodies].map((i) => w.get(i)!).find((e) => e.body!.job === 'Janitor')!; role(r, bot, [...goal(), { k: 'escape', hard: 1, text: 'x' }]);
+  const r = room({ seed: 13, threat: 'calm', solo: true }); new Phone(r, 'z').join('Zed Zane'); run(r, 40); const w = r.w, bot = [...w.bodies].map((i) => w.get(i)!).find((e) => e.body!.job === 'Passenger' && e.body!.name !== 'Zed Zane') ?? [...w.bodies].map((i) => w.get(i)!).find((e) => e.body!.job === 'Janitor')!; role(r, bot, [...goal(), { k: 'escape', hard: 1, text: 'x' }]);
+  run(r, 60); { const m = (r.crewMinds.find((c: any) => c.id === bot.id) as any)?.mind; expect(m).toBeTruthy(); m.plotAt -= 1100; } // as if most of the shift had gone by
   let on = 0, off = false; for (let i = 0; i < 20 * 60 * 14 && !w.cargo.robbed && !off; i++) { r.tick(); if (w.hijacks.size) on ||= i; else if (on) off = true; } expect(on).toBeGreaterThan(0); expect(w.cargo.robbed || off).toBe(true);
 }, 120_000);

@@ -1664,6 +1664,22 @@
  },
  {
   "licence": "CC-BY-SA-3.0",
+  "by": "Taken from https://github.com/tgstation/tgstation at commit 57cd1d59ca019dd0e7811ac451f0.295f818e573da",
+  "files": [
+   "Structures/Piping/Atmospherics/gasfilter.rsi",
+   "Structures/Piping/Atmospherics/gasmixer.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
+  "by": "Taken from https://github.com/tgstation/tgstation at commit 57cd1d59ca019dd0e7811ac451f295f818e573da",
+  "files": [
+   "Structures/Piping/Atmospherics/gascanisterport.rsi",
+   "Structures/Piping/Atmospherics/scrubber.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
   "by": "Taken from tgstation at commit https://github.com/tgstation/tgstation/commit/bfc9c6ba8126ee8c41564d68c4bfb9ce37faa8f8 and modified by Swept, modified again my Smugman",
   "files": [
    "Objects/Tools/Lighters/gorlex.rsi",
@@ -5716,9 +5732,9 @@
  },
  {
   "licence": "CC-BY-SA-3.0",
-  "by": "Base sprites taken from tgstation, splitted to display on two layers (machinebody/panel) by Menshin, for SS14, edited by chromiumboy",
+  "by": "Taken from https://github.com/tgstation/tgstation at commit 57cd1d59ca019dd0e7811ac451f295f818e573da. Signal valve is a digital valve modified by deltanedas. Manual valve modified by Deerstop at https://github.com/space-wizards/space-station-14/pull/34378. pvalve taken from https://github.com/tgstation/tgstation/commit/584068b59e271c0108557902e8516c70d6ae56f2 and modified by ArtisticRoomba (GitHub), pumpPassiveGate pumpPressure pumpPressureOn pumpPressureRegulator pumpPressureRegulatorOn pumpVolume pumpVolumeBlocked and pumpVolumeOn all modified slightly by war__prophet (GitHub)",
   "files": [
-   "Structures/Piping/Atmospherics/thermomachine.rsi"
+   "Structures/Piping/Atmospherics/pump.rsi"
   ]
  },
  {
@@ -5730,9 +5746,9 @@
  },
  {
   "licence": "CC-BY-SA-3.0",
-  "by": "Taken from https://github.com/tgstation/tgstation at commit 57cd1d59ca019dd0e7811ac451f295f818e573da",
+  "by": "Base sprites taken from tgstation, splitted to display on two layers (machinebody/panel) by Menshin, for SS14, edited by chromiumboy",
   "files": [
-   "Structures/Piping/Atmospherics/scrubber.rsi"
+   "Structures/Piping/Atmospherics/thermomachine.rsi"
   ]
  },
  {
@@ -6804,6 +6820,13 @@
   "by": "modified from https://github.com/tgstation/tgstation at commit ea59fb4b810decbb5996b36d8876614b57c3d189 by KingFroozy (Github)",
   "files": [
    "Objects/Tools/drill.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-4.0",
+  "by": "Kevin Zheng 2022",
+  "files": [
+   "Structures/Piping/Atmospherics/pneumaticvalve.rsi"
   ]
  },
  {

@@ -1,5 +1,6 @@
 // Building, taking apart and mending. The steps come from SS14's construction graphs in
 // content/generated/misc.json; this file only knows how to carry a step out.
+import { pipeRecipes, plumb, unplumb } from './pipes.ts';
 import { bare as lifted, tuck } from './underhand.ts';
 import { FRAMES, nextFor, workFrame } from './frame.ts';
 import { workPanel } from './wires.ts';
@@ -43,6 +44,7 @@ export function recipesFor(w: World, a: Ent): Recipe[] {
   const it = w.get(a.body!.hands[a.body!.active]), t = it?.def.stack?.type; if (!t) return [];
   const list = RECIPES.filter((r) => edgeOf(r).steps.some((s) => s.mat === t)).map((r) => ({ id: r.id, name: PROTOS[makes(r)].name, icon: makes(r), cost: edgeOf(r).steps.map((s) => [MATERIALS[s.mat!]?.name ?? s.mat!, s.n!] as [string, number]), time: edgeOf(r).steps.reduce((n, s) => n + s.time, 0), tile: r.tile }));
   if (t === 'Steel') for (const [k, f] of Object.entries(FRAMES)) list.push({ id: `frame-${k}`, name: PROTOS[f.p].name, icon: f.p, cost: [['Steel', f.n]], time: f.s, tile: true });
+  if (t === 'Steel') list.push(...pipeRecipes());
   if (t === 'MetalRod') list.push({ id: 'lattice', name: 'lattice', icon: 'PartRodMetal', cost: [['Metal rod', 1]], time: 0, tile: true });
   if (t === 'Steel') list.push({ id: 'tiles', name: 'floor tiles (4)', icon: 'FloorTileItemSteel', cost: [['Steel', 1]], time: 0, tile: false });
   return list;
@@ -60,13 +62,14 @@ export function make(w: World, a: Ent, id: string, x: number, y: number): boolea
     return begin(w, a, `Building ${PROTOS[fr.p].name}`, fr.s, () => { const why = free(); if (why) return void no(why); if (!w.get(it.id) || !take(w, a, it, fr.n)) return; const e = w.create(fr.p, tx + 0.5, ty + 0.5); e.still = true; w.refreshSolid(e); w.sound('deconstruct', tx + 0.5, ty + 0.5, 0.7, 10); w.tell(a.id, nextFor(w, e)); }, 0, 'build', true);
   }
   const r = RECIPES.find((q) => q.id === id);
-  if (id !== 'lattice' && !r) return false;
+  if (id !== 'lattice' && !r && !/^(pipe|fit)-/.test(id)) return false;
   if (r && !r.tile) {
     const e = edgeOf(r); if (!e.steps.every((s) => mats(w, a, s))) return no(`That takes ${e.steps.map((s) => `${s.n} ${MATERIALS[s.mat!].name.toLowerCase()}`).join(' and ')}, in your hands.`);
     for (const s of e.steps) take(w, a, mats(w, a, s)!, s.n!); give(w, a, makes(r), e.count ?? 1); w.sound('drop', a.x, a.y, 0.4); return true;
   }
   if (!Number.isFinite(x) || !Number.isFinite(y) || !w.inside(tx, ty) || tx < 2 || ty < 2 || tx > w.w - 3 || ty > w.h - 3) return false;
   if (!near(a, tx + 0.5, ty + 0.5)) return no('Too far away.');
+  { const did = plumb(w, a, id, k); if (did != null) return did; }
   if (id === 'lattice') return it?.def.stack?.type === 'MetalRod' ? layFloor(w, a, it, k) : no('That takes a metal rod, in your active hand.');
   const e = edgeOf(r!), wall = w.wallId(k), glass = r!.graph === 'Window';
   const occupied = () => [...w.near(tx + 0.5, ty + 0.5, 0.9)].some((o) => !o.holder && ((o.body && !o.body.inside && Math.abs(o.x - tx - 0.5) < 0.78 && Math.abs(o.y - ty - 0.5) < 0.78) || (!o.def.item && !o.body && Math.floor(o.x) === tx && Math.floor(o.y) === ty && (o.door || o.locker || o.def.layers?.includes('MachineLayer') || o.def.layers?.includes('TableLayer')))));
@@ -125,6 +128,7 @@ export function workFloor(w: World, a: Ent, it: Ent, k: number): boolean | null 
     const c = CABLES.find(([b]) => w.under[k] & b); if (!c) return null;
     return begin(w, a, 'Cutting cable', 1, () => { if (!(w.under[k] & c[0]) || shock(w, a, k, c[0])) return; w.setTile(k, { under: w.under[k] & ~c[0] }); drop(w, c[2], 1, x, y); w.sound('wirecutter', x, y, 0.7); w.log(a.id, `cut a cable at ${k % w.w},${Math.floor(k / w.w)}`); }, 0, 'wirecutter');
   }
+  { const did = unplumb(w, a, it, k); if (did != null) return did; }
   if (has(it, 'Prying') && f && !bare) return begin(w, a, 'Prying up the floor', 1, () => { if (w.floorId(k) !== f) return; w.setTile(k, { floor: 'Plating' }); lifted(w, k); drop(w, 'FloorTileItemSteel', 1, x, y); w.sound('crowbar', x, y, 0.6); }, 0, 'crowbar');
   if (it.def.stack?.type === 'FloorTileSteel' && (f === 'Plating' || f === 'Lattice')) return layFloor(w, a, it, k);
   if (it.def.stack?.type === 'MetalRod' && !f) return layFloor(w, a, it, k);

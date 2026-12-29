@@ -747,6 +747,11 @@
    "power is back in {where}",
    "{where} has power again"
   ],
+  "fixed.pipes": [
+   "someone cut the pipes in {where}, they are joined up again",
+   "pipes in {where} are whole again",
+   "new pipe down in {where}, leave it be this time"
+  ],
   "fixed.fire": [
    "fire in {where} is out",
    "{where} is out, mind the soot"

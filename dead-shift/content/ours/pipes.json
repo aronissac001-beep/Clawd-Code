@@ -1,0 +1,35 @@
+{
+ "comment": "Figures are SS14's: 200 L a pipe, 4500 kPa the most a pump will push to, 200 L a second the most it will move, 1000 for a filter, both times its pump speed-up of eight, steel and seconds from its building graphs. Which pictures and words go with what is ours.",
+ "max": 4500, "top": 9000, "rate": 200, "speed": 8, "filter": 1000, "low": 0.01, "heat": 5000, "cp": 0.9, "coldest": 73.15, "hottest": 593.15,
+ "lay": [["pipe-air", "Air supply pipe", 8], ["pipe-waste", "Waste pipe", 16], ["pipe-gas", "Gas pipe", 32]],
+ "make": ["GasPressurePump", "GasVolumePump", "GasPassiveGate", "GasValve", "GasPressureRegulator", "GasFilter", "GasMixer", "PressureControlledValve", "GasPort", "GasPassiveVent", "GasVentPump", "GasVentScrubber", "GasOutletInjector"],
+ "note": {
+  "GasPressurePump": "Pushes gas along until the far pipe is at the pressure you set. Needs power.",
+  "GasVolumePump": "Moves so many litres a second, up to 9000 kPa. Needs power.",
+  "GasPassiveGate": "Lets gas through one way, from the fuller side, with no power.",
+  "GasValve": "Open, the two sides are one pipe. Shut, they are not.",
+  "GasPressureRegulator": "Lets gas out of the near side while that is over the pressure you set.",
+  "GasFilter": "Takes one gas out by the side pipe and sends the rest straight on.",
+  "GasFilterFlipped": "Takes one gas out by the side pipe and sends the rest straight on.",
+  "GasMixer": "Mixes what comes from behind with what comes from the side, in the shares you set.",
+  "GasMixerFlipped": "Mixes what comes from behind with what comes from the side, in the shares you set.",
+  "PressureControlledValve": "Opens while the side pipe is over the pressure you set.",
+  "GasPort": "Wrench a canister standing on it to join the two.",
+  "GasPassiveVent": "An open end. The pipe and the room share their air.",
+  "GasOutletInjector": "Blows what is in the pipe out into the room, whatever the pressure.",
+  "GasThermoMachineHeater": "Heats the pipe it stands on.",
+  "GasThermoMachineFreezer": "Cools the pipe it stands on."
+ },
+ "look": {
+  "GasPressurePump": "pump.rsi#pumpPressureOn",
+  "GasVolumePump": "pump.rsi#pumpVolumeOn",
+  "GasPassiveGate": "pump.rsi#pumpPassiveGateOn",
+  "GasValve": "pump.rsi#pumpManualValveOn",
+  "GasPressureRegulator": "pump.rsi#pumpPressureRegulatorOn",
+  "GasFilter": "gasfilter.rsi#gasFilterOn",
+  "GasFilterFlipped": "gasfilter.rsi#gasFilterFOn",
+  "GasMixer": "gasmixer.rsi#gasMixerOn",
+  "GasMixerFlipped": "gasmixer.rsi#gasMixerFOn",
+  "GasThermoMachineHeater": "thermomachine.rsi#heaterOn"
+ }
+}

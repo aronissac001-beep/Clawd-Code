@@ -1,6 +1,7 @@
 // The engines that are not antimatter: solar panels that must follow the sun, portable generators that burn sheets, and
 // the unstable crystal. The crystal knows nothing but the air round it and what the emitters put in. Heat, a crowd of
 // gas or too much energy crack it, and which of them did it decides how it goes.
+import { PLAIN } from './map.ts';
 import numbers from '../content/ours/engines.json' with { type: 'json' };
 import { explode, pulse } from './blast.ts';
 import { CELL, G, GASES, N2, O2, PLASMA, T20, heatCap, mix, total } from './gas.ts';
@@ -83,7 +84,7 @@ export function shatter(w: World, e: Ent) {
 /** A freezer drags the air on and round its own tile towards what it is set to. SS14: it acts as 5,000 J/K at that temperature. */
 export function freezeTick(w: World) {
   for (const f of w.freezers) {
-    const e = w.get(f); if (!e) { w.freezers.delete(f); continue; } const run = e.on !== false && e.powered !== false; if (!!e.broken || !run) continue; const x = Math.floor(e.x), y = Math.floor(e.y); let left = 120000;
+    const e = w.get(f); if (!e) { w.freezers.delete(f); continue; } const run = e.on !== false && e.powered !== false; if (!!e.broken || !run || w.under[w.at(Math.floor(e.x), Math.floor(e.y))] & PLAIN) continue; const x = Math.floor(e.x), y = Math.floor(e.y); let left = 120000;
     for (const [dx, dy] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = w.at(x + dx, y + dy); if (!w.gas.open[k] || w.gas.space[k]) continue; const a = w.gas.at(k), cap = heatCap(a.m); if (cap < 5 || a.t <= e.mode! + 0.5) continue; const to = (a.t * cap + e.mode! * 1000) / (cap + 1000), j = Math.min(left, (a.t - to) * cap); if (j <= 0) continue; a.t -= j / cap; left -= j; w.gas.put(k, a); }
   }
 }

@@ -14,7 +14,7 @@ import { works } from './craft.ts';
 import type { Goal, Mind } from './mind.ts';
 import type { Fact } from './memory.ts';
 import { T } from './types.ts';
-import { wallKindOf } from '../map.ts';
+import { FITTING, wallKindOf } from '../map.ts';
 import { away, monitor, active, beat, breathe, busy, deptOf, dist, dressed, fetch, find, free, go, goTo, has, hold, lying, mendTile, part, pause, pick, place, reach, seat, seeing, sit, stow, stowAll, fireproof, suitUp } from './tasks.ts';
 import type { Task } from './tasks.ts';
 
@@ -90,6 +90,7 @@ function engineer(m: Mind, add: Offer, atmos: boolean) {
   }
   if (m.f.hp < 3) for (const f of m.mem.of('breach', 25).slice(0, 2)) if (sunk(m, f)) add({ id: `breach:${f.area}`, name: `Repair the breach in ${m.where(f.area)}`, score: 72 + m.trait('bravery') / 5 - crowded(m, 'breach', f.area) + (m.goal?.id === `breach:${f.area}` ? 12 : 0) - (m.f.hp >= 2 ? 25 : 0), why: 'air is getting out', cites: [f], run: (m) => part(m, 'Repair the breach', breach(m, f)), cool: 8 });
   for (const f of m.mem.of('broken', 30).slice(0, 1)) add({ id: `broken:${f.area}`, name: `Mend the damage in ${m.where(f.area)}`, score: 50, why: 'something is broken there', cites: [f], run: (m) => part(m, 'Mend the wall', mendAll(m, f)), cool: 20 });
+  { const k = cutPipe(m); if (k != null) add({ id: 'pipes', name: `Join the pipes in ${m.where(piped(m, k))}`, score: 40 - crowded(m, 'pipes', piped(m, k)), why: 'somebody has cut the air pipes', cites: [duty(m)], run: (m) => part(m, 'Lay the pipe again', rejoin(m)), cool: 60 }); }
   for (const f of m.mem.of('dark', 30).slice(0, 2)) if (sunk(m, f) && !/maint|^solar/.test(f.area)) add({ id: `dark:${f.area}`, name: `Restore power in ${m.where(f.area)}`, score: 62 - crowded(m, 'dark', f.area) * 1.2, why: 'the power is out there', cites: [f, e], run: (m) => part(m, 'Restore the power', repower(m, f)), cool: 70 });
   const empty = m.mem.of('noair', 25).filter((f) => m.plan.maint(f.area) || !m.plan.find(/^AirAlarm/).some((a) => m.placeOf(a.x, a.y) === f.area)).concat(m.mem.of('noair', 40)).filter((f) => !/^(crystal|solar)$/.test(f.area)); // neither is meant to have air to breathe
   if (empty[0] && !m.mem.of('breach', 25).some((f) => m.damage(f.area).length || f.src !== 'saw')) { const f = empty[0]; add({ id: 'leakhunt', name: `Find the hole near ${m.where(f.area)}`, score: 68 + m.trait('bravery') / 6 - crowded(m, 'breach', f.area) - (m.f.hp >= 2 ? 30 : 0), why: 'the air is going somewhere', cites: [f], run: (m) => part(m, 'Find the hole', leakhunt(m, f.area)), cool: 20 }); }
@@ -129,6 +130,16 @@ function* mendAll(m: Mind, f: Fact): Task {
   let mended = 0;
   for (let i = 0; i < 14; i++) { const list = m.damage(f.area).filter((k) => !m.missed.has(-1e6 - k)).sort((a, b) => dist(m, a % m.plan.w, Math.floor(a / m.plan.w)) - dist(m, b % m.plan.w, Math.floor(b / m.plan.w))); if (!list.length) break; if (yield* mendTile(m, list[0])) mended++; else m.missed.set(-1e6 - list[0], m.now); }
   const left = m.damage(f.area).length; if (!left) { m.mem.drop(f); m.mended = mended; return true; } return false;
+}
+/** A length of the station's own piping that they have seen is gone. */
+const piped = (m: Mind, k: number) => m.placeOf((k % m.plan.w) + 0.5, Math.floor(k / m.plan.w) + 0.5);
+const cutPipe = (m: Mind): number | undefined => { const W = m.plan.w, fit = new Set(m.mem.all(FITTING).map((t) => Math.floor(t.y) * W + Math.floor(t.x))); let best: number | undefined, d = 1e9; for (const t of m.mem.tiles.values()) if (m.plan.map.under[t.k] & 24 & ~t.under && t.floor && !t.wall && !fit.has(t.k) && !m.missed.has(-2e6 - t.k)) { const q = dist(m, (t.k % W) + 0.5, Math.floor(t.k / W) + 0.5); if (q < d) { d = q; best = t.k; } } return best; };
+function* rejoin(m: Mind): Task {
+  let n = 0, area = ''; const W = m.plan.w; for (let i = 0; i < 12; i++) {
+    const k = cutPipe(m); if (k == null) break; area = piped(m, k); claim(m, 'pipes', area); const x = (k % W) + 0.5, y = Math.floor(k / W) + 0.5, s = yield* fetch(m, STEEL, 'steel'); if (!s || !(yield* go(m, x, y, 1.3)) || !(yield* hold(m, s.id))) { m.missed.set(-2e6 - k, m.now); continue; }
+    const was = m.mem.tiles.get(k)!.under; for (const [bit, id] of [[8, 'pipe-air'], [16, 'pipe-waste']] as [number, string][]) if (m.plan.map.under[k] & bit & ~was) { m.body.act({ t: 'build', id, x, y }); yield 28; } m.look(); if (m.mem.tiles.get(k)?.under === was) m.missed.set(-2e6 - k, m.now); else n++;
+  }
+  if (n) m.tell(['fixed.pipes'], { where: m.where(area) }, { ch: m.dept }); return n > 0;
 }
 /** Why is a room dark? The breaker, the feed behind it, or a cut cable. */
 function* repower(m: Mind, f: Fact): Task {

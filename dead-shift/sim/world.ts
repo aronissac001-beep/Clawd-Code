@@ -1,5 +1,8 @@
 // The whole station: entities, the tile grids they live on, and the containers
 // they can be inside. No browser or Node code is allowed in this folder.
+import { ENDING, FITTING } from './map.ts';
+import { newTune } from './pipes.ts';
+import type { Tune } from './pipes.ts';
 import type { Pal } from './underhand.ts';
 import type { Text } from './texts.ts';
 import type { Form, Gifts } from './gifts.ts';
@@ -91,7 +94,7 @@ export interface Ent {
   /** Extra radio keys in a headset. */
   keys?: string[];
   /** How hot what it holds is, what is written on the label, and who last mixed in it. */
-  /** Somebody small who lives in it. */ pal?: Pal; temp?: number; label?: string; /** A bounty label's number, and whose name is on the envelope. */ bounty?: number; post?: string; shop?: Shop; anom?: Anomaly; art?: Artifact; /** The anomaly a scanner or vessel is following. */ link?: Eid; /** Which particle an emitter fires. */ particle?: string; born?: number; lit?: boolean; touchedBy?: Eid;
+  /** Somebody small who lives in it. */ pal?: Pal; /** How a pump, filter or mixer is set, and the port a canister is fastened to. */ tune?: Tune; port?: Eid; temp?: number; label?: string; /** A bounty label's number, and whose name is on the envelope. */ bounty?: number; post?: string; shop?: Shop; anom?: Anomaly; art?: Artifact; /** The anomaly a scanner or vessel is following. */ link?: Eid; /** Which particle an emitter fires. */ particle?: string; born?: number; lit?: boolean; touchedBy?: Eid;
 }
 /** One tile's hidden state: what is built on it and under it. */
 export interface Tile { f: number; w: number; g: number; u: number; c: number }
@@ -128,7 +131,7 @@ export class World {
   /** Animals and worse, never counted among the crew; tears in space; and fire on its way somewhere. */
   beasts = new Set<Eid>(); rifts = new Set<Eid>(); flames: { x: number; y: number; vx: number; vy: number; at: number; left: number; by: Eid; ball?: boolean }[] = [];
   jammers = new Set<Eid>(); /** Power sinks; and those whose implants wait for them to die. */ sinks = new Set<Eid>(); wired = new Set<Eid>(); /** Those with gifts, and things that will not be here long. */ gifted = new Set<Eid>(); fleeting = new Map<Eid, number>(); /** Fires with a door on. */ pyres = new Set<Eid>();
-  /** Beacons at work on the trade desk; small assistants that are awake. */ hijacks = new Set<Eid>(); pals = new Set<Eid>();
+  /** Beacons at work on the trade desk; small assistants that are awake. */ hijacks = new Set<Eid>(); /** What sits on the pipes. */ fittings = new Set<Eid>(); pals = new Set<Eid>();
   /** Mines, turrets, leaks and wells; people made to look like things; things hooked to a fulton, and when each goes; those with a guardian in them. */ fields = new Set<Eid>(); hiding = new Set<Eid>(); flights = new Map<Eid, number>(); hosts = new Set<Eid>();
   doors = new Set<Eid>();
   moving = new Set<Eid>(); // thrown or dragged things
@@ -314,6 +317,7 @@ export class World {
     if (def.canister) this.canisters.add(e.id); if (def.heater || /^CryoPod/.test(p)) this.benches.add(e.id); if (/^(ChemMaster|CryoPod)/.test(p) || def.heater) e.items = [];
     if (/^AirAlarm/.test(p)) this.alarms.add(e.id);
     if (p === 'Crystal') { e.core = newCore(); this.cores.add(e.id); } if (/^GasThermoMachineFreezer/.test(p)) { e.mode = 120; e.on = true; this.freezers.add(e.id); } if (p === 'Emitter') e.on = false; if (isGen(p)) { e.on = false; e.charge = 0; e.mode = 30000; }
+    if (FITTING.test(p) || (ENDING.test(p) && !/Vent(Pump|Scrubber)|Outlet/.test(p))) { this.fittings.add(e.id); e.tune = newTune(p); if (/Heater/.test(p)) { e.mode = 293.15; e.on = false; } }
     if (/^AmeController/.test(p)) { e.charge = 0; e.on = false; e.level = 2; } // the engine is cold until an engineer fuels it, as in SS14
     if (def.battery) e.charge = def.battery.start;
     if (def.soln && !/^(Booze|Soda|Chem)D/.test(p)) e.soln = { ...def.soln.has };
