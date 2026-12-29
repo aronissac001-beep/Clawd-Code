@@ -190,13 +190,13 @@
   "dummy"
  ],
  "Defusable": [
-  "dummy",
-  "dummy",
-  "dummy",
-  "dummy",
-  "dummy",
-  "dummy",
-  "dummy",
+  "activate",
+  "anchor",
+  "delay",
+  "proceed",
+  "boom",
+  "boom",
+  "boom",
   "dummy",
   "dummy",
   "dummy"

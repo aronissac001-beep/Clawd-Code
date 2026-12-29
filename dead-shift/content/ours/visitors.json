@@ -1,6 +1,7 @@
 {
  "comment": "People who are neither crew nor the Undersigned's: what they are told, what they can buy and what they can do. Costs, cooldowns, ranges and amounts are SS14's (thief.yml, wizard spellbook, ninja.yml, changeling catalogue); names and words are ours. at: self needs no target, spot a place, body somebody, touch something within reach.",
  "kinds": {
+  "helper": {"call": "You were asked for", "you": "You are a reinforcement.", "tag": "Reinforcement", "title": "Reinforcement", "ghost": "Somebody sent by the Undersigned is short of a pair of hands. Be the pair.", "coin": ["", ""], "text": "One of the Undersigned aboard called for help, and you are it. You share their orders: what either of you gets done counts for both."},
   "thief": {
    "call": "You have light fingers",
    "you": "You are a thief.",
@@ -188,6 +189,7 @@
   ]
  },
  "jobs": {
+  "Helper": {"name": "Reinforcement", "equipment": {"jumpsuit": "ClothingUniformJumpsuitOperative", "back": "ClothingBackpackDuffel", "shoes": "ClothingShoesBootsSyndieFilled", "gloves": "ClothingHandsGlovesColorBlack", "ears": "ClothingHeadsetSyndicateCovert", "id": "SyndiCovertPDA", "pocket1": "WeaponPistolViper"}},
   "Wizard": {
    "name": "Wizard",
    "equipment": {
@@ -761,6 +763,13 @@
   }
  ],
  "gifts": {
+  "guardian": {"name": "Guardian", "at": "self", "cool": [2]},
+  "pouch": {"name": "Hidden pocket", "at": "self", "cool": [0]},
+  "mask": {"name": "Other name", "at": "self", "cool": [1]},
+  "glow": {"name": "Glow", "at": "self", "cool": [1]},
+  "honk": {"name": "Honk", "at": "self", "cool": [1]},
+  "trombone": {"name": "Sad trombone", "at": "self", "cool": [2]},
+  "macro": {"name": "Go off, loudly", "at": "self", "cool": [1]},
   "fireball": {
    "name": "Fireball",
    "at": "spot",
@@ -1638,6 +1647,17 @@
   "take": 0.75
  },
  "implants": {
+  "GuardianImplant": {"gift": "guardian", "n": 1, "said": "Something has moved in. Call it with Guardian, and send it home the same way. What hurts it hurts you."},
+  "StorageImplant": {"gift": "pouch", "n": 1, "said": "There is a pocket under your skin now. Nobody who searches you will find it."},
+  "VoiceMaskImplant": {"gift": "mask", "n": 1, "said": "You can sound like anybody, and pass for them, as long as nobody compares you with your ID."},
+  "RadioImplant": {"n": 1, "said": "A second voice under your own: you hear the Undersigned channel without a headset."},
+  "FakeMindShieldImplant": {"n": 1, "said": "To a security display, you are as loyal as they come."},
+  "DeathRattleImplant": {"n": 1, "said": "If you go down, the rest of them will hear where."},
+  "MacroBombImplant": {"gift": "macro", "n": 1, "said": "If you die, seven seconds later so does the room. And the next one."},
+  "LightImplant": {"gift": "glow", "n": 1, "said": "You could read by yourself."},
+  "TrackingImplant": {"n": 1, "said": "A security display can tell who you are now, whatever you wear."},
+  "BikeHornImplant": {"gift": "honk", "n": 1, "said": "Honk."},
+  "SadTromboneImplant": {"gift": "trombone", "n": 1, "said": "For when it all goes wrong."},
   "FreedomImplant": {
    "n": 3,
    "said": "You feel a small, cold confidence. It will open three pairs of cuffs."

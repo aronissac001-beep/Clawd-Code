@@ -1,6 +1,7 @@
 // The station's AI, its cyborgs and the laws they are given. Both are ordinary bodies with a `chassis`: they talk,
 // use machines and get hurt through the same rules as everybody else, and this file holds only what is different
 // about being made of metal. Laws are data that anyone with the right board, or bad weather, can change.
+import { fitted } from './contraband.ts';
 import { canDraw, draw } from './rogue.ts';
 import data from '../content/ours/laws.json' with { type: 'json' };
 import { PROTOS } from './content.ts';
@@ -41,7 +42,7 @@ export const lawsOf = (w: World, e: Ent): Law[] => e.body!.laws ?? w.laws;
 export const numbered = (l: Law[]): [string, string][] => { let n = 0; return l.map((q) => [q.ion ? '?' : String(++n), q.t]); };
 const machines = (w: World) => [...w.bodies].map((i) => w.get(i)!).filter((e) => e.body!.chassis);
 export function lawsChanged(w: World, why: string) { w.lawVer++; for (const e of machines(w)) if (!e.body!.laws) { w.tell(e.id, why, 'warn'); w.happenings.push({ k: 'laws', to: e.id }); } }
-export function setLaws(w: World, id: string, by?: Ent) { w.laws = SETS[id].laws.map((l) => ({ ...l })); w.log(by?.id ?? 0, `gave the machines the ${SETS[id].name} laws`); lawsChanged(w, 'Your laws have been replaced.'); }
+export function setLaws(w: World, id: string, by?: Ent) { w.laws = SETS[id].laws.map((l) => ({ ...l, ...(l.k === 'only' && !l.v && { v: by?.body?.name ?? '' }) })); w.log(by?.id ?? 0, `gave the machines the ${SETS[id].name} laws`); lawsChanged(w, 'Your laws have been replaced.'); }
 /** SS14's odds: the storm may swap the whole set, lose a law, add nonsense in front or over another, and shuffle. */
 export function ionStorm(w: World, r: Rng): boolean {
   const s = data.storm; if (!r.chance(s.chance)) return false; let l = w.laws.map((q) => ({ ...q }));
@@ -78,7 +79,7 @@ function dress(w: World, e: Ent, kind: string) { const bag = w.create('ClothingB
 /** Puts back whatever has been used up or worn out. */
 export function restock(w: World, e: Ent) {
   const b = e.body!, bag = w.get(b.slots.back); if (!bag?.items) return; const have = [...bag.items, ...b.hands].map((i) => w.get(i)!).filter((i) => i?.fixed === e.id);
-  for (const p of CHASSIS[b.chassis!].kit) {
+  for (const p of [...CHASSIS[b.chassis!].kit, ...fitted(e)]) {
     const it = have.find((i) => i.p === p); if (!it) { const n = w.create(p, e.x, e.y); w.store(n, bag, true); n.fixed = e.id; b.invVer++; continue; }
     if (it.def.stack && (it.count ?? 1) < (it.def.stack.count ?? 1)) { it.count = it.def.stack.count; b.invVer++; } if (it.def.battery && it.charge != null) it.charge = it.def.battery.max; if (it.def.soln && volume(it.def.soln.has) && it.soln) it.soln = { ...it.def.soln.has }; if (/^FireExt/.test(it.p)) it.level = 10;
   }

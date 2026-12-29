@@ -3,6 +3,7 @@ import visitors from '../content/ours/visitors.json' with { type: 'json' };
 import { cloud } from './chem.ts';
 import { BLASTS } from './content.ts';
 import { breakTile, hurtThing, hurtTile } from './combat.ts';
+import { burst } from './contraband.ts';
 import { hurtBody } from './life.ts';
 import type { Eid, Ent, World } from './world.ts';
 
@@ -28,7 +29,7 @@ export function goOff(w: World, e: Ent, by: Eid) {
   if (e.p === 'SmokeGrenade') cloud(w, x, y, 'Smoke', {}, 125, 30);
   if (e.p === 'SpiderCharge' && who?.body) { const r = w.round?.roles.get(by), g = r?.goals.find((q) => q.k === 'tally' && q.what === 'charge'); if (r && g?.k === 'tally' && w.areaAt(x, y)?.id === g.at) r.tally.charge = 1; }
   if (d.emp) pulse(w, x, y, d.emp.range, d.emp.drain, d.emp.sec, by);
-  if (d.bomb && d.bomb.total > 0) explode(w, x, y, d.bomb, who);
+  if (d.bomb && d.bomb.total > 0) explode(w, x, y, d.bomb, who); burst(w, e, x, y, by);
 }
 
 /** SS14: intensity spreads from the middle, losing `slope` a tile, held below `max`, until `total` is spent. Walls soak it up. */

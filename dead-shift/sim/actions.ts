@@ -1,5 +1,7 @@
 // What a person can do. Players and bots both come through here, and every rule
 // (reach, line of sight, hands, access) is checked here and nowhere else.
+import { allyUse, order } from './allies.ts';
+import { clings, moduleIn, oddOn, oddUse, unmask } from './contraband.ts';
 import { gadgetAt, gadgetOn, gadgetUse } from './gadgets.ts';
 import { characterOf } from './mind/nature.ts';
 import { SENSOR, sensorLocked, sensorOf } from './sensors.ts';
@@ -54,7 +56,7 @@ export const REACH = C.interactRange;
 export const MAX_SAY = 240;
 
 const the = (e: Ent, w: World) => (e.body ? w.nameOf(e) : `the ${labelOf(e)}`);
-export const labelOf = (e: Ent) => (e.idName ? `${e.idName}'s ID card` : e.def.name) + (e.label ? ` (${e.label})` : '') + (e.count && e.count > 1 ? ` (${e.count})` : '');
+export const labelOf = (e: Ent) => (e.idName ? `${e.idName}'s ID card` : e.as ? PROTOS[e.as].name : e.def.name) + (e.label ? ` (${e.label})` : '') + (e.count && e.count > 1 ? ` (${e.count})` : '');
 
 /** Distance from a person to the nearest part of a thing. Furniture fills its tile; items are points. */
 function gap(from: Ent, e: Ent): number {
@@ -151,14 +153,17 @@ export function tap(w: World, a: Ent, t: Ent): boolean {
   if (b.beast) { if (t === a || t.holder || !canReach(w, a, t)) return false; face(a, t); return paw(w, a, t); }
   if (held && t.door && /^DoorRemote/.test(held.p)) return !!gadgetOn(w, a, held, t);
   if (!canReach(w, a, t)) { if (!t.holder) w.tell(a.id, 'Too far away.'); return false; }
-  if (!t.holder) face(a, t);
+  if (!t.holder) face(a, t); if (t.p === 'Decoy' && b.inside !== t.id) return unmask(w, t);
+  if (held && clings(held) && !(t.body && t !== a)) { w.tell(a.id, 'It will not come off your hand. Somebody else has to take it.', 'warn'); return false; }
   if (b.life.zombie) { if (t.door) return w.opens(a, t) && t.powered !== false ? (tryDoor(w, t, a), true) : pry(w, a, t); return t.holder ? false : t.body && !undead(t) || t.locker && !t.locker.open ? attack(w, a, { id: t.id, x: t.x, y: t.y, wide: false }) : false; }
+  if (t.body?.beast && t.body.wits!.pal && t.body.wits!.boss === a.id && !held && !t.body.life.state) return order(w, a, t);
+  if (t.body && held && (held.def.sticks || held.p === 'ChameleonProjector')) { const did = oddOn(w, a, held, t); if (did != null) return did; }
   if (t.body?.beast) { const did = pet(w, a, t, held); if (did != null) return did; }
   touchMark(w, a, t); if (/^Rune/.test(t.p) && runeVerbs(w, a, t)[0].v === 'invoke') return invoke(w, a, t);
   if (held) {
     if (held.def.emag) { const did = emag(w, a, t, held); if (did != null) return did; }
     if (t.body?.chassis) { const did = mend(w, a, t, held); if (did != null) return did; if (held.def.cuff) { w.tell(a.id, 'It has no wrists.'); return false; } }
-    { const did = assemble(w, a, t, held) ?? gadgetOn(w, a, held, t); if (did != null) return did; }
+    { const did = moduleIn(w, a, held, t) ?? oddOn(w, a, held, t) ?? assemble(w, a, t, held) ?? gadgetOn(w, a, held, t); if (did != null) return did; }
     if (held.def.cuff && t.body) return cuff(w, a, t, held);
     if (held.def.flash && t.body && t !== a) return attack(w, a, { id: t.id, x: t.x, y: t.y, wide: false });
     if (held.def.implant && t.body && t !== a) return inject(w, a, t, held);
@@ -182,6 +187,7 @@ export function tap(w: World, a: Ent, t: Ent): boolean {
   if (t.core) return touchCore(w, a, t, held);
   if (/Kudzu$/.test(t.p) && !held?.def.comps?.includes('Spray')) return attack(w, a, { id: t.id, x: t.x, y: t.y, wide: false });
   if (held) { const did = useOnThing(w, a, t, held); return did ?? useOn(w, a, held, t); }
+  if (t.p === 'FultonBeacon' && t.still) { t.still = false; w.touch(t); } if (t.def.mine && t.on && t.def.item) { t.on = false; w.fields.delete(t.id); }
   if (t.def.item) return pickUp(w, a, t);
   if (t.def.seat) return sit(w, a, t);
   if (b.pulling === t.id) { letGo(w, a); return true; }
@@ -234,7 +240,7 @@ function pickUp(w: World, a: Ent, t: Ent, hand = freeHand(a)): boolean {
 }
 
 export function dropItem(w: World, a: Ent, t: Ent, x: number, y: number): boolean {
-  if (w.owner(t) !== a) return false;
+  if (w.owner(t) !== a) return false; if (clings(t)) { w.tell(a.id, 'It will not leave your hand!', 'warn'); return false; }
   if (a.body!.inside) { const l = w.get(a.body!.inside)!; w.put(t, l, 'store'); return true; }
   const slot = t.holder === a.id ? t.slot : '';
   const d = Math.hypot(x - a.x, y - a.y);
@@ -318,7 +324,7 @@ function spray(w: World, a: Ent, it: Ent, x: number, y: number): boolean {
 
 const THROW_SPEED = 10; // SS14 ThrowForce
 function throwItem(w: World, a: Ent, x: number, y: number): boolean {
-  const t = activeItem(w, a);
+  const t = activeItem(w, a); if (clings(t)) { w.tell(a.id, 'It will not leave your hand!', 'warn'); return false; }
   if (!t || a.body!.inside || !Number.isFinite(x) || !Number.isFinite(y)) return false;
   const dx = x - a.x, dy = y - a.y, d = Math.min(Math.hypot(dx, dy), 9);
   if (d < 0.3) return dropItem(w, a, t, a.x, a.y);
@@ -466,7 +472,7 @@ function useInHand(w: World, a: Ent, t: Ent): boolean {
   a.body!.nextUse = w.ticks(0.4);
   if (/^WeaponPistolCHIMP/.test(t.p)) { const i = PARTICLES.indexOf((t.particle || 'Delta') as 'Delta'); t.particle = PARTICLES[(i + 1) % 4]; a.body!.invVer++; w.tell(a.id, `Now firing ${t.particle} particles.`); w.sound('click', a.x, a.y, 0.5, 4); return true; }
   if (/^(d\d+Dice|PercentileDie|DiceBag)$/.test(t.p)) return rollDie(w, a, t);
-  { const did = gadgetUse(w, a, t); if (did != null) return did; }
+  { const did = allyUse(w, a, t) ?? oddUse(w, a, t) ?? gadgetUse(w, a, t); if (did != null) return did; }
   const how = t.def.toggle;
   if (t.p === 'BoxMouthSwab') { if (!t.rounds) { w.tell(a.id, 'It is empty.'); return false; } t.rounds--; handOver(w, a, w.create('DiseaseSwab', a.x, a.y)); a.body!.invVer++; w.sound('rustle', a.x, a.y, 0.4, 5); return true; }
   if (t.post) return openMail(w, a, t);
@@ -667,6 +673,7 @@ export function describe(w: World, a: Ent, t: Ent): string {
     if (t.body.seat) lines.push('They are sitting down.');
     return lines.join('\n');
   }
+  if (t.p === 'Decoy') { const p = PROTOS[t.as ?? '']; return p ? `${p.name[0].toUpperCase()}${p.name.slice(1)}.\n${p.desc}` : 'Something.'; } if (t.as) { const p = PROTOS[t.as], own = w.owner(t) === a; return [`${p.name[0].toUpperCase()}${p.name.slice(1)}.`, p.desc, own ? `Really: ${t.def.name}.` : ''].filter(Boolean).join('\n'); }
   const lines = [`${labelOf(t)[0].toUpperCase()}${labelOf(t).slice(1)}.`, t.def.desc];
   if (t.p === 'HydroponicsTray') lines.push(trayText(t)); if (t.gene) lines.push(t.p === 'DiseaseSwab' ? 'It has pollen on it.' : seedText(t.gene));
   if (t.soln && t.def.food) { const f = volume(t.soln) / t.def.soln!.max; lines.push(!t.def.food.keep ? (f < 0.95 ? 'Some of it has been eaten.' : '') : f < 0.01 ? 'It is empty.' : `It is ${f > 0.95 ? 'full' : f > 0.6 ? 'more than half full' : f > 0.35 ? 'about half full' : 'nearly empty'}.`); }
@@ -702,7 +709,8 @@ export function clean(s: unknown, max = MAX_SAY, lines = false): string {
   return [...t.trim()].slice(0, max).join('');
 }
 export const channelsFor = (w: World, a: Ent): string[] => (inCult(w, a) && !a.body!.beast ? [...tuned(w, a), 'Murmur'] : tuned(w, a));
-function tuned(w: World, a: Ent): string[] { if (a.body!.beast) return []; if (a.body!.chassis) return flat(a) ? [] : maker(a) ? [maker(a) === 'xeno' ? 'Xenoborg' : 'Syndicate'] : a.body!.eye ? Object.keys(CHANNELS).filter((c) => !/^(Syndicate|Xenoborg|Freelance|Murmur)$/.test(c)) : ['Common', ...(CHASSIS[a.body!.chassis]?.radio ? [CHASSIS[a.body!.chassis].radio!] : []), 'Science', 'Binary']; const h = w.get(a.body!.slots.ears); return !h || (h.dead ?? 0) > w.tick ? [] : h.keys ? [...(h.def.headset ?? []), ...h.keys] : h.def.headset ?? []; }
+function tuned(w: World, a: Ent): string[] { const l = heard(w, a); return a.body!.implants?.RadioImplant && !l.includes('Syndicate') ? [...l, 'Syndicate'] : l; }
+function heard(w: World, a: Ent): string[] { if (a.body!.beast) return []; if (a.body!.chassis) return flat(a) ? [] : maker(a) ? [maker(a) === 'xeno' ? 'Xenoborg' : 'Syndicate'] : a.body!.eye ? Object.keys(CHANNELS).filter((c) => !/^(Syndicate|Xenoborg|Freelance|Murmur)$/.test(c)) : ['Common', ...(CHASSIS[a.body!.chassis]?.radio ? [CHASSIS[a.body!.chassis].radio!] : []), 'Science', 'Binary']; const h = w.get(a.body!.slots.ears); return !h || (h.dead ?? 0) > w.tick ? [] : h.keys ? [...(h.def.headset ?? []), ...h.keys] : h.def.headset ?? []; }
 /** A department's channel only works while a telecoms server is running it. */
 export const channelUp = (w: World, ch: string) => ch === 'Syndicate' || ch === 'Binary' || ch === 'Xenoborg' || ch === 'Freelance' || ch === 'Murmur' || !w.jammed.has(ch) && [...w.servers].some((id) => { const e = w.get(id)!; return e.powered !== false && e.def.telecom!.includes(ch); });
 

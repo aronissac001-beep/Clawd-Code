@@ -28,6 +28,8 @@ const rebrand = (s: unknown) => {
 
 // ---- entity component translators -----------------------------------------
 // One entry per SS14 component we understand. Anything else is counted and skipped.
+/** Creatures by the makers' own names, and those the table being read would let out. */
+const animal: Record<string, string> = Object.fromEntries(Object.entries(want.beasts as Record<string, string>).map(([k, v]) => [v, k])); Object.assign(animal, want.alias); let herd: [string, number][] = [], penned = false;
 const queue: string[] = [], plantsWanted = new Set<string>();
 const need = (id: string) => { if (id && !out[id] && !queue.includes(id)) queue.push(id); return id; };
 
@@ -95,7 +97,16 @@ const translators: Record<string, Translate> = {
   RevolverAmmoProvider: (c, p) => { p.ammo = { cap: c.capacity ?? 6, proto: c.proto ? need(c.proto) : undefined, tags: c.whitelist?.tags ?? [] }; },
   BallisticAmmoProvider: (c, p) => { p.ammo = { cap: c.capacity ?? 30, proto: c.proto ? need(c.proto) : undefined, tags: c.whitelist?.tags ?? [] }; },
   CartridgeAmmo: (c, p) => { p.round = need(c.proto); },
-  Projectile: (c, p, e) => { p.bullet = { damage: hurt(c.damage), stamina: e.components.StaminaDamageOnCollide?.damage }; },
+  Projectile: (c, p, e) => { const k = e.components, x = k.Explosive; p.bullet = { damage: hurt(c.damage), stamina: k.StaminaDamageOnCollide?.damage, ...(k.IgniteOnCollide && { fire: Number(k.IgniteOnCollide.fireStacks ?? 1) }), ...(x && k.ExplodeOnTrigger && { boom: { type: x.explosionType ?? 'Default', total: Number(x.totalIntensity ?? 0), slope: Number(x.intensitySlope ?? 1), max: Number(x.maxIntensity ?? 4), vacuum: x.canCreateVacuum !== false } }) }; },
+  // ---- things that come apart into other things, and animals that wait in crates
+  ScatteringGrenade: (c, p) => { if (c.fillPrototype) p.scatters = { id: need(c.fillPrototype), n: Number(c.capacity ?? 30), after: Number(c.delayBeforeTriggerContents ?? 1) }; },
+  ItemBorgModule: (c, p) => { p.module = (c.hands ?? []).map((h: Raw) => h.item).filter(Boolean).map((i: string) => need(i)); },
+  ProjectileGrenade: (c, p, e) => { if (c.fillPrototype && !e.components.Projectile) p.shrapnel = { id: need(c.fillPrototype), n: Number(c.capacity ?? 30) }; },
+  Rehydratable: (c, p) => { p.hatch = (c.possibleSpawns ?? []).map((id: string) => animal[id]).filter(Boolean); },
+  SurplusBundle: (c, p) => { p.surplus = Number(c.totalPrice ?? 50); }, LandMine: (_c, p) => { p.mine = true; }, HotPotato: (_c, p) => { p.sticks = true; },
+  Jetpack: (c, p) => { p.jet = Number(c.moleUsage ?? 0.012); },
+  VendingMachineRestock: (c, p) => { p.restock = c.canRestock ?? []; },
+  BallisticAmmoSelfRefiller: (c, p) => { if (p.gun && c.powerConsumption) p.gun.cost = Number(c.powerConsumption); },
   ProjectileSpread: (c, p) => { p.spread = { proto: need(c.proto), n: c.count ?? 1, angle: c.spread ?? 5 }; },
   HitscanBasicDamage: (c, p, e) => { p.bullet = { damage: hurt(c.damage), stamina: e.components.HitscanStaminaDamage?.staminaDamage, beam: true }; },
   StaminaDamageOnHit: (c, p) => { p.stun = c.damage ?? 0; },
@@ -156,7 +167,7 @@ const translators: Record<string, Translate> = {
     for (const cat of inv.categories ?? [inv]) for (const [id, n] of Object.entries(cat.startingInventory ?? {})) stock[need(id)] = Number(n);
     for (const [id, n] of Object.entries(inv.startingInventory ?? {})) stock[need(id)] = Number(n);
     const banned: Record<string, number> = {}; for (const cat of [...(inv.categories ?? []), inv]) for (const [id, n] of Object.entries(cat.contrabandInventory ?? {})) banned[need(id)] = Number(n);
-    p.vending = { stock, eject: e.components.VendingMachineEject?.ejectDelay ?? 1.2, ...(Object.keys(banned).length ? { banned } : {}) };
+    p.vending = { pack: c.pack, stock, eject: e.components.VendingMachineEject?.ejectDelay ?? 1.2, ...(Object.keys(banned).length ? { banned } : {}) };
   },
   TelecomServer: (_c, p, e) => { p.telecom = channelsOf(e); },
   IdentityBlocker: (c, p) => { if (c.enabled !== false) p.hidesFace = String(c.coverage ?? 'FULL').toLowerCase(); },
@@ -183,8 +194,9 @@ const translators: Record<string, Translate> = {
   Strap: (c, p) => { p.seat = { lying: c.position === 'Down' }; },
   Material: (_c, p) => { (p as Raw).raw = true; },
   StaticPrice: (c, p) => { p.price = c.price; }, StackPrice: (c, p) => { p.unit = Number(c.price ?? 0); },
-  ContainerFill: (c, p) => {
+  ContainerFill: (c, p, e) => {
     for (const [slot, list] of Object.entries(c.containers ?? {})) {
+      if (slot === 'item' && e.components.ItemSlots?.slots?.item?.name === 'CaneBlade') { p.sheath = need((list as string[])[0]); continue; }
       if (slot === 'key_slots' || slot === 'board') { if (slot === 'key_slots') for (const k of list as string[]) need(k); continue; }
       if (slot !== 'storagebase' && slot !== 'entity_storage') continue;
       p.fill = { type: 'all', children: (list as string[]).map((id) => ({ type: 'item', id: need(id) })) };
@@ -193,9 +205,9 @@ const translators: Record<string, Translate> = {
   StorageFill: (c, p) => {
     p.fill = { type: 'all', children: (c.contents ?? []).map((x: Raw) => ({ type: 'item', id: need(x.id), prob: x.prob, min: x.amount, max: x.maxAmount })) };
   },
-  EntityTableContainerFill: (c, p) => {
+  EntityTableContainerFill: (c, p, e) => {
     const t = c.containers?.storagebase ?? c.containers?.entity_storage;
-    if (t) p.fill = table(t); if (c.containers?.delivery) p.gift = table(c.containers.delivery);
+    herd = []; penned = /^CrateNPC/.test(e.id); if (t) p.fill = table(t); if (herd.length) { p.herd = herd; delete p.fill; } if (c.containers?.delivery) p.gift = table(c.containers.delivery);
   },
   EntityStorageVisuals: () => {}, ComputerVisuals: () => {}, Sprite: () => {}, Icon: () => {}, IconSmooth: () => {},
   ContainerContainer: () => {}, SolutionContainerManager: () => {}, ItemSlots: () => {}, UserInterface: () => {}, Appearance: () => {}, GenericVisualizer: () => {}, Transform: () => {},
@@ -247,8 +259,8 @@ function table(t: Raw): FillTable {
   const kind = t.$type ?? (t.id ? 'EntSelector' : t.tableId ? 'NestedSelector' : 'NoneSelector');
   switch (kind) {
     case 'AllSelector': return { type: 'all', ...base, children: (t.children ?? []).map(table) };
-    case 'GroupSelector': return { type: 'pick', ...base, children: (t.children ?? []).map(table) };
-    case 'EntSelector': { const [min, max] = num(t.amount, 1); return { type: 'item', ...base, id: need(t.id), min, max }; }
+    case 'GroupSelector': if (penned && (t.children ?? []).some((c: Raw) => animal[c.id])) { herd.push([(t.children as Raw[]).filter((c) => animal[c.id]).map((c) => animal[c.id]).join('|'), 1]); return { type: 'none' }; } return { type: 'pick', ...base, children: (t.children ?? []).map(table) };
+    case 'EntSelector': { const [min, max] = num(t.amount, 1); if (penned && animal[t.id]) { herd.push([animal[t.id], min]); return { type: 'none' }; } return { type: 'item', ...base, id: need(t.id), min, max }; }
     case 'NestedSelector': {
       const inner = P.get('entityTable', t.tableId);
       if (!inner) { warnings.push(`missing entityTable ${t.tableId}`); return { type: 'none' }; }
@@ -387,12 +399,12 @@ while (queue.length) importEntity(queue.shift()!);
 // ---- cargo ----------------------------------------------------------------------
 // What can be ordered, what Head Office pays for, and what turns up in the post. Lines that need a system
 // this game does not have yet are left out and named in the report.
-const NOT_YET = /Livestock|Mob|Restock|Singularity|Tesla|Containment|Emitter|Particle|Collector|Instrument|Piano|Church|Minimoog|Lockbox|Anomaly|Borg|Mech|Vehicle|Conveyor|Jetpack|Shuttle|Gyroscope|Thruster|Radiation|Artifact|Bulldog|Exosuit/i;
+const NOT_YET = /Lockbox|LockBox|Conveyor|Shuttle|Gyroscope|Thruster|ArtifactContainer|RandomArtifact|ParticleAccelerator/;
 const wares: Raw[] = [], notYet: string[] = [];
 for (const f of P.ids('cargoProduct')) {
-  const r = P.get('cargoProduct', f)!; if (r.abstract || !r.product) continue; const c = P.get('entity', r.product); if (!c || (r.group && r.group !== 'market')) { notYet.push(f); continue; }
-  if (NOT_YET.test(r.product) || /instrument|livestock|vending|shuttle/i.test(r.category ?? '')) { notYet.push(f); continue; }
-  need(r.product); wares.push({ id: f, p: r.product, cost: Number(r.cost), cat: ((c) => c[0].toUpperCase() + c.slice(1))(String(r.category ?? 'other').split('-').at(-1)!), name: rebrand(c.name ?? f), desc: rebrand(c.description ?? '') });
+  const r = P.get('cargoProduct', f)!; if (r.abstract || !r.product) continue; const c = P.get('entity', r.product); if (!c || (r.group && !/^(market|SalvageJobReward)/.test(r.group))) { notYet.push(f); continue; }
+  if (NOT_YET.test(r.product)) { notYet.push(f); continue; }
+  need(r.product); wares.push({ id: f, p: r.product, cost: Number(r.cost), cat: ((c) => c[0].toUpperCase() + c.slice(1))(String(r.category ?? 'other').split('-').at(-1)!), name: rebrand(c.name ?? f), desc: rebrand(c.description ?? ''), ...(/^SalvageJob/.test(r.group ?? '') && { salvage: Number(/\d/.exec(r.group)?.[0] ?? 4) }) });
 }
 while (queue.length) importEntity(queue.shift()!);
 for (const id of ['MailTeleporter', 'LetterDelivery', 'PackageDelivery', 'PaperCargoBountyManifest', 'SalvageMagnet', 'CrateTrashCart']) if (P.get('entity', id)) need(id); while (queue.length) importEntity(queue.shift()!);
@@ -556,7 +568,7 @@ save('prototypes.json', sorted(out));
 }
 save('jobs.json', jobs); save('roles.json', roles);
 { // Wire looms: what each layout has behind it, with the seconds a pulse lasts, and blanks for the dummies.
-  const name: Record<string, string> = { PowerWireAction: 'power', LogWireAction: 'log', DoorBoltWireAction: 'bolt', DoorBoltLightWireAction: 'boltlight', DoorTimingWireAction: 'timing', DoorSafetyWireAction: 'safety', AiInteractWireAction: 'ai', AccessWireAction: 'access', VendingMachineContrabandWireAction: 'contraband', VendingMachineEjectItemWireAction: 'eject', AirAlarmPanicWire: 'panic', AiVisionWireAction: 'vision' };
+  const name: Record<string, string> = { PowerWireAction: 'power', LogWireAction: 'log', DoorBoltWireAction: 'bolt', DoorBoltLightWireAction: 'boltlight', DoorTimingWireAction: 'timing', DoorSafetyWireAction: 'safety', AiInteractWireAction: 'ai', AccessWireAction: 'access', VendingMachineContrabandWireAction: 'contraband', VendingMachineEjectItemWireAction: 'eject', AirAlarmPanicWire: 'panic', AiVisionWireAction: 'vision', ActivateWireAction: 'activate', BoltWireAction: 'anchor', DelayWireAction: 'delay', ProceedWireAction: 'proceed', BoomWireAction: 'boom' };
   const looms: Record<string, string[]> = {}, wanted = new Set(Object.values(out).flatMap((p) => p.wires ?? [])); for (const id of wanted) { const l = P.get('wireLayout', id); if (!l) continue; looms[id] = [...(l.wires ?? []).map((q: Raw) => { const n = name[String(q.$type)]; return n ? (n === 'power' && q.pulseTimeout ? `power:${q.pulseTimeout}` : n) : 'dummy'; }), ...new Array(Number(l.dummyWires ?? 0)).fill('dummy')]; } save('wires.json', looms);
   save('access.json', P.ids('accessLevel').map((i: string) => P.get('accessLevel', i)!).filter((q: Raw) => q.name && !/CentralCommand|Syndicate|Nuclear|Wizard|Xenoborg|Borg|StationAi|Emergency|Cryo|DV|Deathsquad/i.test(q.id)).map((q: Raw) => [q.id, L.get(q.name) ?? q.id.replace(/([a-z])([A-Z])/g, '$1 $2')])); }
 save('science.json', { recipes: prints, packs, techs, fields, mats, ores, veins, missing: [...new Set(noRecipe)] }); console.log(`science: ${Object.keys(prints).length} recipes, ${techs.length} technologies, ${Object.keys(mats).length} materials; ${new Set(noRecipe).size} recipes not yet`);
@@ -576,6 +588,7 @@ const beasts = Object.fromEntries(Object.entries(want.beasts as Record<string, s
     ...(!c.Barotrauma && { vacuum: true }), ...(c.MovementAlwaysTouching && { flies: true }), ...(c.Prying && { pry: Number(c.Prying.speedModifier ?? 1) }), ...((c.Tag?.tags ?? []).includes('DoorBumpOpener') && { doors: true }), drops: ((c.ToolRefinable?.refineResult ?? []) as Raw[]).filter((d) => out[d.id]).map((d) => [d.id, Number(d.amount ?? 1), Number(d.prob ?? 1)]),
     pics: layers.map(pic), ...(move && { moving: `${sp.sprite}#${move}` }), deadPics: Object.entries(look).filter(([, s]) => s).map(([k, s]) => [`${home}#${s}`, /Unshaded/.test(k) ? 1 : 0]) }]];
 }));
+for (const [k, v] of Object.entries((want.pics ?? {}) as Record<string, Raw>)) Object.assign((beasts as Raw)[k], v);
 save('beasts.json', beasts);
 save('misc.json', { blasts, source: { repo: 'space-wizards/space-station-14', commit, licence: 'MIT' }, constants, tiles, sizes, channels, departments, names, mods, graphs, materials });
 

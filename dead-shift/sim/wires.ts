@@ -2,6 +2,7 @@
 // letters nobody can read in advance. All a wire does is change the machine's own state, so everything that
 // opens, bolts, shocks or sells goes on working through the same rules as before.
 import looms from '../content/generated/wires.json' with { type: 'json' };
+import { goOff, prime } from './blast.ts';
 import { jolt } from './combat.ts';
 import { TICK_RATE } from './move.ts';
 import { DOOR, type Ent, type World } from './world.ts';
@@ -59,7 +60,15 @@ export function wireRun(w: World, a: Ent, t: Ent, what: string): boolean | null 
   if (m[1] === 'pulse') { if (/^(power|timing|safety|access|contraband|panic|speech|listen)$/.test(act)) t.loom.till[act] = w.ticks(sec); }
   if (act === 'bolt' && t.door) { if (m[1] === 'cut' ? live && !t.bolt : m[1] === 'pulse' && (live || !t.bolt)) bolt(w, t, m[1] === 'cut' || !t.bolt); }
   if (act === 'contraband') smuggle(w, t); if (act === 'eject' && m[1] === 'pulse') spit(w, t, false); if (act === 'panic' && m[1] !== 'mend') setAlarm(w, w.map.area[frontOf(w, t)], 2);
+  if (/^(activate|delay|proceed|boom|anchor)$/.test(act)) tamper(w, a, t, act, m[1]);
   if (act === 'power') w.rewire = true; w.touch(t); return true;
+}
+/** The insides of a bomb with a clock. One wire stops it, one lets go of the floor, two change the time, and three are the end of you. */
+function tamper(w: World, a: Ent, t: Ent, act: string, how: string) {
+  const f = t.fuse; if (how === 'mend') return; if (act === 'boom') { if (f) goOff(w, t, a.id); else if (how === 'cut') { t.dud = true; w.tell(a.id, 'Something in there gives up for good.'); } return; }
+  if (act === 'activate') { if (how === 'cut') { if (f) { t.fuse = undefined; w.fuses.delete(t.id); t.dud = true; t.on = false; w.sound('machine_done', t.x, t.y, 0.8, 12); w.tell(a.id, 'The clock stops.'); w.log(a.id, `made a ${t.def.name} safe`); w.round?.count('defused', a.id); w.round?.moment(`${a.body!.name} took a bomb apart with its clock running.`, true); } } else if (f && !t.lit) { t.lit = true; f.at += 600; w.tell(a.id, 'The clock jumps up by thirty seconds.'); } else if (!f && !t.dud) prime(w, t, a, t.mode || t.def.fuse?.options?.[0]); return; }
+  if (act === 'anchor') { t.still = false; w.tell(a.id, 'It comes loose from the floor. It could be dragged now.'); return; } if (!f) return;
+  if (act === 'delay' && how === 'pulse' && (t.level ?? 0) < 2) { t.level = (t.level ?? 0) + 1; f.at += 600; w.tell(a.id, 'The clock jumps up by thirty seconds.'); } if (act === 'proceed') { f.at = Math.max(w.ticks(3), f.at - 300); w.tell(a.id, 'The clock jumps down by fifteen seconds.', 'warn'); }
 }
 /** Bolts go up or down. A door whose bolt wire is cut cannot lift them. */
 /** Drops or raises the bolts. */

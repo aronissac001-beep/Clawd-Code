@@ -1433,5 +1433,1076 @@
    ]
   ],
   "deadPics": []
+ },
+ "cow": {
+  "id": "MobCow",
+  "name": "cow",
+  "desc": "Moo.",
+  "crit": 100,
+  "dead": 200,
+  "walk": 4,
+  "run": 4,
+  "bite": {
+   "Blunt": 5
+  },
+  "rate": 1,
+  "slow": [
+   [
+    60,
+    0.7
+   ],
+   [
+    80,
+    0.5
+   ]
+  ],
+  "doors": true,
+  "drops": [
+   [
+    "FoodMeat",
+    5,
+    1
+   ]
+  ],
+  "pics": [
+   [
+    "Mobs/Animals/Farm/cow.rsi#alive",
+    0
+   ]
+  ],
+  "deadPics": [
+   [
+    "Mobs/Animals/Farm/cow.rsi#dead",
+    0
+   ]
+  ]
+ },
+ "chicken": {
+  "id": "MobChicken",
+  "name": "chicken",
+  "desc": "Comes before an egg, and IS a dinosaur!",
+  "crit": 100,
+  "dead": 200,
+  "walk": 4,
+  "run": 4,
+  "bite": {
+   "Blunt": 5
+  },
+  "rate": 1,
+  "slow": [
+   [
+    60,
+    0.7
+   ],
+   [
+    80,
+    0.5
+   ]
+  ],
+  "doors": true,
+  "drops": [
+   [
+    "FoodMeatChicken",
+    1,
+    1
+   ]
+  ],
+  "pics": [
+   [
+    "Mobs/Animals/Farm/chicken.rsi#chicken-0",
+    0
+   ]
+  ],
+  "moving": "Mobs/Animals/Farm/chicken.rsi#chicken-moving-0",
+  "deadPics": [
+   [
+    "Mobs/Animals/Farm/chicken.rsi#dead-0",
+    0
+   ]
+  ]
+ },
+ "goat": {
+  "id": "MobGoat",
+  "name": "goat",
+  "desc": "Her spine consists of long sharp segments, no wonder she is so grumpy.",
+  "crit": 100,
+  "dead": 200,
+  "walk": 4,
+  "run": 4,
+  "bite": {
+   "Blunt": 5
+  },
+  "rate": 1,
+  "slow": [
+   [
+    60,
+    0.7
+   ],
+   [
+    80,
+    0.5
+   ]
+  ],
+  "doors": true,
+  "drops": [
+   [
+    "FoodMeat",
+    4,
+    1
+   ]
+  ],
+  "pics": [
+   [
+    "Mobs/Animals/Farm/goat.rsi#alive",
+    0
+   ]
+  ],
+  "deadPics": [
+   [
+    "Mobs/Animals/Farm/goat.rsi#dead",
+    0
+   ]
+  ]
+ },
+ "pig": {
+  "id": "MobPig",
+  "name": "pig",
+  "desc": "Oink.",
+  "crit": 100,
+  "dead": 200,
+  "walk": 4,
+  "run": 4,
+  "bite": {
+   "Blunt": 5
+  },
+  "rate": 1,
+  "slow": [
+   [
+    60,
+    0.7
+   ],
+   [
+    80,
+    0.5
+   ]
+  ],
+  "doors": true,
+  "drops": [],
+  "pics": [
+   [
+    "Mobs/Animals/Farm/pig.rsi#alive",
+    0
+   ]
+  ],
+  "deadPics": [
+   [
+    "Mobs/Animals/Farm/pig.rsi#dead",
+    0
+   ]
+  ]
+ },
+ "sheep": {
+  "id": "MobSheep",
+  "name": "sheep",
+  "desc": "An adorable genetically engineered chemical factory producing milk and cotton.",
+  "crit": 100,
+  "dead": 200,
+  "walk": 0.6,
+  "run": 0.8,
+  "bite": {
+   "Blunt": 5
+  },
+  "rate": 1,
+  "slow": [
+   [
+    60,
+    0.7
+   ],
+   [
+    80,
+    0.5
+   ]
+  ],
+  "doors": true,
+  "drops": [
+   [
+    "FoodMeat",
+    4,
+    1
+   ]
+  ],
+  "pics": [
+   [
+    "Mobs/Animals/Farm/sheep.rsi#sheep_bare",
+    0
+   ],
+   [
+    "Mobs/Animals/Farm/sheep.rsi#sheep_wool",
+    0
+   ]
+  ],
+  "deadPics": [
+   [
+    "Mobs/Animals/Farm/sheep.rsi#sheep_dead",
+    0
+   ]
+  ]
+ },
+ "sheepRainbow": {
+  "id": "MobSheepRainbow",
+  "name": "rainbow sheep",
+  "desc": "A sheep; this one seems... glowy.",
+  "crit": 100,
+  "dead": 200,
+  "walk": 0.6,
+  "run": 0.8,
+  "bite": {
+   "Blunt": 5
+  },
+  "rate": 1,
+  "slow": [
+   [
+    60,
+    0.7
+   ],
+   [
+    80,
+    0.5
+   ]
+  ],
+  "doors": true,
+  "drops": [
+   [
+    "FoodMeat",
+    4,
+    1
+   ]
+  ],
+  "pics": [
+   [
+    "Mobs/Animals/Farm/sheep.rsi#sheep_bare",
+    0
+   ],
+   [
+    "Mobs/Animals/Farm/sheep.rsi#sheep_wool",
+    0
+   ]
+  ],
+  "deadPics": [
+   [
+    "Mobs/Animals/Farm/sheep.rsi#sheep_dead",
+    0
+   ]
+  ]
+ },
+ "duck": {
+  "id": "MobDuckMallard",
+  "name": "mallard duck",
+  "desc": "An adorable mallard duck, it's fluffy and soft!",
+  "crit": 100,
+  "dead": 200,
+  "walk": 4,
+  "run": 4,
+  "bite": {
+   "Blunt": 5
+  },
+  "rate": 1,
+  "slow": [
+   [
+    60,
+    0.7
+   ],
+   [
+    80,
+    0.5
+   ]
+  ],
+  "doors": true,
+  "drops": [],
+  "pics": [
+   [
+    "Mobs/Animals/Farm/duck.rsi#duck-0",
+    0
+   ]
+  ],
+  "deadPics": [
+   [
+    "Mobs/Animals/Farm/duck.rsi#dead-0",
+    0
+   ]
+  ]
+ },
+ "duckBrown": {
+  "id": "MobDuckBrown",
+  "name": "brown duck",
+  "desc": "An adorable brown duck, it's fluffy and soft!",
+  "crit": 100,
+  "dead": 200,
+  "walk": 4,
+  "run": 4,
+  "bite": {
+   "Blunt": 5
+  },
+  "rate": 1,
+  "slow": [
+   [
+    60,
+    0.7
+   ],
+   [
+    80,
+    0.5
+   ]
+  ],
+  "doors": true,
+  "drops": [],
+  "pics": [
+   [
+    "Mobs/Animals/Farm/duck.rsi#duck-2",
+    0
+   ]
+  ],
+  "deadPics": [
+   [
+    "Mobs/Animals/Farm/duck.rsi#dead-2",
+    0
+   ]
+  ]
+ },
+ "duckWhite": {
+  "id": "MobDuckWhite",
+  "name": "white duck",
+  "desc": "An adorable white duck, it's fluffy and soft!",
+  "crit": 100,
+  "dead": 200,
+  "walk": 4,
+  "run": 4,
+  "bite": {
+   "Blunt": 5
+  },
+  "rate": 1,
+  "slow": [
+   [
+    60,
+    0.7
+   ],
+   [
+    80,
+    0.5
+   ]
+  ],
+  "doors": true,
+  "drops": [],
+  "pics": [
+   [
+    "Mobs/Animals/Farm/duck.rsi#duck-1",
+    0
+   ]
+  ],
+  "deadPics": [
+   [
+    "Mobs/Animals/Farm/duck.rsi#dead-1",
+    0
+   ]
+  ]
+ },
+ "goose": {
+  "id": "MobGoose",
+  "name": "goose",
+  "desc": "Its stomach and mind are an enigma beyond human comprehension.",
+  "crit": 100,
+  "dead": 200,
+  "walk": 4,
+  "run": 4,
+  "bite": {
+   "Blunt": 5
+  },
+  "rate": 1,
+  "slow": [
+   [
+    60,
+    0.7
+   ],
+   [
+    80,
+    0.5
+   ]
+  ],
+  "doors": true,
+  "drops": [
+   [
+    "FoodMeatChicken",
+    2,
+    1
+   ]
+  ],
+  "pics": [
+   [
+    "Mobs/Animals/goose.rsi#goose",
+    0
+   ]
+  ],
+  "deadPics": [
+   [
+    "Mobs/Animals/goose.rsi#dead",
+    0
+   ]
+  ]
+ },
+ "crab": {
+  "id": "MobCrab",
+  "name": "crab",
+  "desc": "A folk legend goes around that his claw snaps spacemen out of existence over distasteful remarks. Be polite and tolerant for your own safety.",
+  "crit": 100,
+  "dead": 200,
+  "walk": 4,
+  "run": 4,
+  "bite": {
+   "Blunt": 5
+  },
+  "rate": 1,
+  "slow": [
+   [
+    60,
+    0.7
+   ],
+   [
+    80,
+    0.5
+   ]
+  ],
+  "drops": [],
+  "pics": [
+   [
+    "Mobs/Animals/crab.rsi#crab",
+    0
+   ]
+  ],
+  "moving": "undefined#crab-moving",
+  "deadPics": [
+   [
+    "Mobs/Animals/crab.rsi#dead",
+    0
+   ]
+  ]
+ },
+ "gorilla": {
+  "id": "MobGorilla",
+  "name": "gorilla",
+  "desc": "Smashes, roars, looks cool. Don't stand near one.",
+  "crit": 200,
+  "dead": 250,
+  "walk": 4,
+  "run": 4,
+  "bite": {
+   "Blunt": 20
+  },
+  "rate": 1,
+  "slow": [
+   [
+    60,
+    0.7
+   ],
+   [
+    80,
+    0.5
+   ]
+  ],
+  "pry": 1.5,
+  "doors": true,
+  "drops": [
+   [
+    "FoodMeat",
+    4,
+    1
+   ]
+  ],
+  "pics": [
+   [
+    "Mobs/Animals/gorilla.rsi#crawling",
+    0
+   ]
+  ],
+  "deadPics": [
+   [
+    "Mobs/Animals/gorilla.rsi#dead",
+    0
+   ]
+  ]
+ },
+ "monkey": {
+  "id": "MobMonkey",
+  "name": "monkey",
+  "desc": "New church of neo-darwinists actually believe that EVERY animal evolved from a monkey. Tastes like pork, and killing them is both fun and relaxing.",
+  "crit": 100,
+  "dead": 200,
+  "walk": 4,
+  "run": 4,
+  "bite": {
+   "Blunt": 3,
+   "Piercing": 3
+  },
+  "rate": 1,
+  "slow": [
+   [
+    60,
+    0.7
+   ],
+   [
+    80,
+    0.5
+   ]
+  ],
+  "doors": true,
+  "drops": [],
+  "pics": [
+   [
+    "Mobs/Animals/Ancestors/monkey.rsi#monkey",
+    0
+   ]
+  ],
+  "deadPics": []
+ },
+ "kobold": {
+  "id": "MobKobold",
+  "name": "kobold",
+  "desc": "Cousins to the sentient race of lizard people, kobolds blend in with their natural habitat and are as nasty as monkeys; ready to pull out your hair and stab you to death.",
+  "crit": 60,
+  "dead": 125,
+  "walk": 3.5,
+  "run": 5,
+  "bite": {
+   "Slash": 5,
+   "Piercing": 4
+  },
+  "rate": 1,
+  "slow": [
+   [
+    60,
+    0.7
+   ],
+   [
+    80,
+    0.5
+   ]
+  ],
+  "doors": true,
+  "drops": [],
+  "pics": [
+   [
+    "Mobs/Animals/Ancestors/kobold.rsi#kobold",
+    0
+   ],
+   [
+    "Mobs/Animals/Ancestors/kobold.rsi#outline",
+    0
+   ],
+   [
+    "Mobs/Customization/reptilian_parts.rsi#horns_short",
+    0
+   ]
+  ],
+  "deadPics": []
+ },
+ "penguin": {
+  "id": "MobPenguin",
+  "name": "penguin",
+  "desc": "Their lives are constant pain due to their inner-body knees.",
+  "crit": 100,
+  "dead": 200,
+  "walk": 4,
+  "run": 4,
+  "bite": {
+   "Blunt": 5
+  },
+  "rate": 1,
+  "slow": [
+   [
+    60,
+    0.7
+   ],
+   [
+    80,
+    0.5
+   ]
+  ],
+  "drops": [
+   [
+    "FoodMeatPenguin",
+    3,
+    1
+   ]
+  ],
+  "pics": [
+   [
+    "Mobs/Animals/penguin.rsi#penguin",
+    0
+   ]
+  ],
+  "deadPics": [
+   [
+    "Mobs/Animals/penguin.rsi#penguin_dead",
+    0
+   ]
+  ]
+ },
+ "snake": {
+  "id": "MobSnake",
+  "name": "snake",
+  "desc": "Hissss! Bites aren't poisonous.",
+  "crit": 100,
+  "dead": 200,
+  "walk": 4,
+  "run": 4,
+  "bite": {
+   "Blunt": 5
+  },
+  "rate": 1,
+  "slow": [
+   [
+    60,
+    0.7
+   ],
+   [
+    80,
+    0.5
+   ]
+  ],
+  "mod": "Scale",
+  "doors": true,
+  "drops": [
+   [
+    "FoodMeatSnake",
+    1,
+    1
+   ]
+  ],
+  "pics": [
+   [
+    "Mobs/Animals/snake.rsi#snake",
+    0
+   ]
+  ],
+  "deadPics": [
+   [
+    "Mobs/Animals/snake.rsi#dead",
+    0
+   ]
+  ]
+ },
+ "hamster": {
+  "id": "MobHamster",
+  "name": "hamster",
+  "desc": "A cute, fluffy, robust hamster.",
+  "crit": 40,
+  "dead": 60,
+  "walk": 2.5,
+  "run": 4,
+  "bite": {
+   "Piercing": 2
+  },
+  "rate": 1,
+  "slow": [
+   [
+    60,
+    0.7
+   ],
+   [
+    80,
+    0.5
+   ]
+  ],
+  "drops": [
+   [
+    "FoodMeat",
+    1,
+    1
+   ]
+  ],
+  "pics": [
+   [
+    "Mobs/Animals/Rodents/hamster.rsi#hamster-0",
+    0
+   ]
+  ],
+  "moving": "Mobs/Animals/Rodents/hamster.rsi#hamster-moving-0",
+  "deadPics": [
+   [
+    "Mobs/Animals/Rodents/hamster.rsi#splat-0",
+    0
+   ]
+  ]
+ },
+ "lizard": {
+  "id": "MobLizard",
+  "name": "lizard",
+  "desc": "A harmless dragon.",
+  "crit": 100,
+  "dead": 200,
+  "walk": 2,
+  "run": 3,
+  "bite": {
+   "Blunt": 5
+  },
+  "rate": 1,
+  "slow": [
+   [
+    60,
+    0.7
+   ],
+   [
+    80,
+    0.5
+   ]
+  ],
+  "mod": "Scale",
+  "drops": [],
+  "pics": [
+   [
+    "Mobs/Animals/lizard.rsi#lizard",
+    0
+   ]
+  ],
+  "deadPics": [
+   [
+    "Mobs/Animals/lizard.rsi#dead",
+    0
+   ]
+  ]
+ },
+ "butterfly": {
+  "id": "MobButterfly",
+  "name": "butterfly",
+  "desc": "Despite popular misconceptions, it's not actually made of butter.",
+  "crit": 10,
+  "dead": 10,
+  "walk": 3,
+  "run": 6,
+  "bite": {
+   "Blunt": 5
+  },
+  "rate": 1,
+  "slow": [
+   [
+    60,
+    0.7
+   ],
+   [
+    80,
+    0.5
+   ]
+  ],
+  "flies": true,
+  "drops": [],
+  "pics": [
+   [
+    "Mobs/Animals/Insects/butterfly.rsi#butterfly",
+    0
+   ]
+  ],
+  "deadPics": [
+   [
+    "Mobs/Animals/Insects/butterfly.rsi#dead",
+    0
+   ]
+  ]
+ },
+ "bee": {
+  "id": "MobBee",
+  "name": "bee",
+  "desc": "Nice to have, but you can't build a civilization on a foundation of honey alone.",
+  "crit": 10,
+  "dead": 10,
+  "walk": 3,
+  "run": 7,
+  "bite": {
+   "Blunt": 5
+  },
+  "rate": 1,
+  "slow": [
+   [
+    60,
+    0.7
+   ],
+   [
+    80,
+    0.5
+   ]
+  ],
+  "flies": true,
+  "drops": [],
+  "pics": [
+   [
+    "Mobs/Animals/Insects/bee.rsi#0",
+    0
+   ]
+  ],
+  "deadPics": [
+   [
+    "Mobs/Animals/Insects/bee.rsi#dead",
+    0
+   ]
+  ]
+ },
+ "calico": {
+  "id": "MobCatCalico",
+  "name": "calico cat",
+  "desc": "Feline pet, very funny.",
+  "crit": 100,
+  "dead": 200,
+  "walk": 2,
+  "run": 4,
+  "bite": {
+   "Piercing": 5
+  },
+  "rate": 1,
+  "slow": [
+   [
+    60,
+    0.7
+   ],
+   [
+    80,
+    0.5
+   ]
+  ],
+  "drops": [
+   [
+    "FoodMeat",
+    3,
+    1
+   ]
+  ],
+  "pics": [
+   [
+    "Mobs/Pets/cat.rsi#cat2",
+    0
+   ]
+  ],
+  "deadPics": [
+   [
+    "Mobs/Pets/cat.rsi#cat2_dead",
+    0
+   ]
+  ]
+ },
+ "caracal": {
+  "id": "MobCatCaracal",
+  "name": "caracal cat",
+  "desc": "Hilarious.",
+  "crit": 100,
+  "dead": 200,
+  "walk": 2,
+  "run": 4,
+  "bite": {
+   "Piercing": 5
+  },
+  "rate": 1,
+  "slow": [
+   [
+    60,
+    0.7
+   ],
+   [
+    80,
+    0.5
+   ]
+  ],
+  "drops": [
+   [
+    "FoodMeat",
+    3,
+    1
+   ]
+  ],
+  "pics": [
+   [
+    "Mobs/Pets/caracal.rsi#caracal",
+    0
+   ]
+  ],
+  "deadPics": [
+   [
+    "Mobs/Pets/caracal.rsi#caracal_dead",
+    0
+   ]
+  ]
+ },
+ "kitten": {
+  "id": "MobCatKitten",
+  "name": "kitten",
+  "desc": "Small and fluffy.",
+  "crit": 25,
+  "dead": 25,
+  "walk": 2,
+  "run": 4,
+  "bite": {
+   "Piercing": 3
+  },
+  "rate": 1,
+  "slow": [
+   [
+    60,
+    0.7
+   ],
+   [
+    80,
+    0.5
+   ]
+  ],
+  "drops": [
+   [
+    "FoodMeat",
+    1,
+    1
+   ]
+  ],
+  "pics": [
+   [
+    "Mobs/Pets/cat.rsi#kitten",
+    0
+   ]
+  ],
+  "deadPics": [
+   [
+    "Mobs/Pets/cat.rsi#kitten_dead",
+    0
+   ]
+  ]
+ },
+ "puppy": {
+  "id": "MobCorgiPuppy",
+  "name": "corgi puppy",
+  "desc": "A little corgi! Aww...",
+  "crit": 100,
+  "dead": 200,
+  "walk": 4,
+  "run": 4,
+  "bite": {
+   "Blunt": 5
+  },
+  "rate": 1,
+  "slow": [
+   [
+    60,
+    0.7
+   ],
+   [
+    80,
+    0.5
+   ]
+  ],
+  "drops": [
+   [
+    "FoodMeat",
+    2,
+    1
+   ]
+  ],
+  "pics": [
+   [
+    "Mobs/Pets/corgi.rsi#puppy",
+    0
+   ]
+  ],
+  "deadPics": [
+   [
+    "Mobs/Pets/corgi.rsi#puppy_dead",
+    0
+   ]
+  ]
+ },
+ "penguinGrenade": {
+  "id": "MobGrenadePenguin",
+  "name": "grenade penguin",
+  "desc": "A small penguin with a grenade strapped around its neck. Harvested by the Undersigned from icy shit-hole planets.",
+  "crit": 100,
+  "dead": 200,
+  "walk": 3,
+  "run": 5,
+  "bite": {
+   "Piercing": 5
+  },
+  "rate": 1,
+  "slow": [
+   [
+    60,
+    0.7
+   ],
+   [
+    80,
+    0.5
+   ]
+  ],
+  "drops": [
+   [
+    "FoodMeatPenguin",
+    3,
+    1
+   ]
+  ],
+  "pics": [
+   [
+    "Mobs/Animals/grenadepenguin.rsi#penguin",
+    0
+   ]
+  ],
+  "deadPics": [
+   [
+    "Mobs/Animals/grenadepenguin.rsi#dead",
+    0
+   ]
+  ]
+ },
+ "holoparasite": {
+  "id": "MobHoloparasiteGuardian",
+  "name": "Holoparasite",
+  "desc": "A mesmerising whirl of hard-light patterns weaves a marvelous, yet oddly familiar visage. It stands proud, tuning into its owner's life to sustain itself.",
+  "walk": 4,
+  "run": 5.5,
+  "bite": {
+   "Blunt": 20,
+   "Structural": 9
+  },
+  "rate": 1.8,
+  "slow": [],
+  "vacuum": true,
+  "drops": [],
+  "pics": [
+   [
+    "Mobs/Aliens/Guardians/guardians.rsi#tech_base",
+    0
+   ],
+   [
+    "Mobs/Aliens/Guardians/guardians.rsi#tech_flare",
+    1
+   ]
+  ],
+  "deadPics": []
+ },
+ "holoclown": {
+  "id": "MobHoloClownGuardian",
+  "name": "HoloClown",
+  "desc": "A mesmerising whirl of hard-light patterns weaves a blue colored clown of dubious origin.",
+  "walk": 4,
+  "run": 5.5,
+  "bite": {
+   "Blunt": 5
+  },
+  "rate": 1.8,
+  "slow": [],
+  "vacuum": true,
+  "drops": [],
+  "pics": [
+   [
+    "Mobs/Aliens/Guardians/guardians.rsi#holoclown_base",
+    0
+   ],
+   [
+    "Mobs/Aliens/Guardians/guardians.rsi#holoclown_flare",
+    1
+   ]
+  ],
+  "deadPics": []
  }
 }

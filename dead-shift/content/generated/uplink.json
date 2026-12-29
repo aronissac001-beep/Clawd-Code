@@ -578,97 +578,785 @@
    "cost": 0,
    "cat": "Pointless",
    "stock": 1
+  },
+  {
+   "id": "UplinkHoloparaKit",
+   "item": "BoxHoloparasite",
+   "name": "Holoparasite Kit",
+   "desc": "The pride and joy of Palimpsest. Contains an injector that hosts a sentient metaphysical guardian made of hard light which resides in the user's body when not active.",
+   "cost": 12,
+   "cat": "Allies",
+   "ops": -1
+  },
+  {
+   "id": "UplinkReinforcementRadioSyndicate",
+   "item": "ReinforcementRadioSyndicate",
+   "name": "Reinforcement Teleporter",
+   "desc": "Radio in a reinforcement agent of extremely questionable quality. No off button, buy this if you're ready to party. Call in a combat medic, spy, or thief to help you out. Good luck.",
+   "cost": 9,
+   "cat": "Allies",
+   "stock": 2,
+   "ops": -1
+  },
+  {
+   "id": "UplinkReinforcementRadioSyndicateNukeops",
+   "item": "ReinforcementRadioSyndicateNukeops",
+   "name": "Nuclear Operative Teleporter",
+   "desc": "Radio in a nuclear operative of extremely questionable quality. No off button, buy this if you're ready to party. They have basic nuclear operative gear.",
+   "cost": 30,
+   "cat": "Allies",
+   "ops": 1
+  },
+  {
+   "id": "UplinkReinforcementRadioSyndicateCyborgAssault",
+   "item": "ReinforcementRadioSyndicateCyborgAssault",
+   "name": "Undersigned Assault Cyborg Teleporter",
+   "desc": "A lean, mean killing machine with access to an Energy Sword, an L6 SAW with self-replenishing ammo reserves, an EMAG, and a Pinpointer.",
+   "cost": 65,
+   "cat": "Allies",
+   "ops": 1
+  },
+  {
+   "id": "UplinkReinforcementRadioSyndicateAncestor",
+   "item": "ReinforcementRadioSyndicateAncestor",
+   "name": "Genetic Ancestor Reinforcement Teleporter",
+   "desc": "Call in a trained ancestor of your choosing to assist you. Comes with a single Undersigned cigarette and a cool hat.",
+   "cost": 4,
+   "cat": "Allies",
+   "stock": 3,
+   "ops": -1
+  },
+  {
+   "id": "UplinkReinforcementRadioSyndicateAncestorNukeops",
+   "item": "ReinforcementRadioSyndicateAncestorNukeops",
+   "name": "Genetic Ancestor Reinforcement Teleporter",
+   "desc": "Call in a trained ancestor of your choosing to assist you. Comes with a single Undersigned cigarette and a cool hat.",
+   "cost": 6,
+   "cat": "Allies",
+   "ops": 1
+  },
+  {
+   "id": "UplinkCarpDehydrated",
+   "item": "DehydratedSpaceCarp",
+   "name": "Dehydrated Space Carp",
+   "desc": "The power of a space carp in the palm of your hand. Expand with water to unleash a real-life space carp. Pet before use to prevent fishy friendly fire.",
+   "cost": 1,
+   "cat": "Allies",
+   "ops": -1
+  },
+  {
+   "id": "UplinkMobCatMicrobomb",
+   "item": "ReinforcementRadioSyndicateSyndiCat",
+   "name": "SyndiCat Teleporter",
+   "desc": "Call in a handy space-proof cat equipped with a microbomb implant. Explodes when seriously injured. Can bite painfully.",
+   "cost": 6,
+   "cat": "Allies"
+  },
+  {
+   "id": "UplinkEstocAmmo",
+   "item": "MagazineRifle",
+   "name": "Rifle magazine (.20 rifle)",
+   "desc": "A rifle magazine with 25 cartridges. Compatible with the Estoc DMR.",
+   "cost": 2,
+   "cat": "Ammo"
+  },
+  {
+   "id": "UplinkHristovAmmo",
+   "item": "MagazineBoxAntiMateriel",
+   "name": "Ammunition box (.60 antimateriel)",
+   "desc": "A box of 10 cartridges for the Hristov sniper rifle.",
+   "cost": 2,
+   "cat": "Ammo"
+  },
+  {
+   "id": "UplinkAmmoBundle",
+   "item": "ClothingBackpackDuffelSyndicateAmmoFilled",
+   "name": "Ammo Bundle",
+   "desc": "Reloading! Contains 4 magazines for the C-20r, 4 drums for the Bulldog, 3 magazines for the Estoc DMR, and 2 ammo boxes for the L6 SAW.",
+   "cost": 15,
+   "cat": "Ammo",
+   "ops": 1
+  },
+  {
+   "id": "UplinkHypoDart",
+   "item": "HypoDartBox",
+   "name": "Hypodart",
+   "desc": "A seemingly unremarkable dart with a hidden 10u liquid reserve. Instantly injects into a target when thrown and pierces hardsuits.",
+   "cost": 2,
+   "cat": "Chemicals"
+  },
+  {
+   "id": "UplinkZombieBundle",
+   "item": "ClothingBackpackDuffelZombieBundle",
+   "name": "Undersigned Zombie Bundle",
+   "desc": "An all-in-one kit for unleashing the undead upon a station. Ambuzol+ not included!",
+   "cost": 40,
+   "cat": "Chemicals",
+   "ops": 1
+  },
+  {
+   "id": "UplinkCigarettes",
+   "item": "CigPackSyndicate",
+   "name": "Undersigned Smokes Packet",
+   "desc": "Elite cigarettes for elite agents. Infused with omnizine for when you need to do more than calm your nerves.",
+   "cost": 1,
+   "cat": "Chemicals"
+  },
+  {
+   "id": "UplinkSyndicateIDCard",
+   "item": "SyndicateIDCardAdaptive",
+   "name": "Adaptive Undersigned ID Card",
+   "desc": "An adaptive Undersigned ID card, with Undersigned access. Goes great with reconfigured doors. Does not come with access-copying functionality, but can be modified to fool security HUDs and access logs.",
+   "cost": 1,
+   "cat": "Deception"
+  },
+  {
+   "id": "UplinkStealthBox",
+   "item": "StealthBox",
+   "name": "Stealth Box",
+   "desc": "A box outfitted with stealth technology. Sneak around unnoticed, but don't move too fast or you'll be revealed!",
+   "cost": 5,
+   "cat": "Deception"
+  },
+  {
+   "id": "UplinkChameleonProjector",
+   "item": "ChameleonProjector",
+   "name": "Chameleon Projector",
+   "desc": "Disappear in plain sight by creating a hologram of an item around you, disguising you as that object! Do not use this to play the game \"Object Search\".",
+   "cost": 3,
+   "cat": "Deception"
+  },
+  {
+   "id": "UplinkCyberpen",
+   "item": "CyberPen",
+   "name": "Palimpsest Pen",
+   "desc": "A diamond-tipped pen used by Palimpsest Legal. Can be used to modify stamped documents, viciously stab prosecutors and as a screwdriver in a pinch. A staple tool for war-profiteering, this pen is mightier than many swords.",
+   "cost": 1,
+   "cat": "Deception"
+  },
+  {
+   "id": "UplinkSyndicateBombFake",
+   "item": "SyndicateBombFake",
+   "name": "Decoy Undersigned Bomb",
+   "desc": "A training bomb carefully made to look just like the real thing. In all ways similar to an Undersigned bomb, but only creates a tiny explosion.",
+   "cost": 4,
+   "cat": "Deception",
+   "ops": -1
+  },
+  {
+   "id": "UplinkSyndicateBombFakeNukie",
+   "item": "SyndicateBombFake",
+   "name": "Decoy Undersigned Bomb",
+   "desc": "A training bomb carefully made to look just like the real thing. In all ways similar to an Undersigned bomb, but only creates a tiny explosion.",
+   "cost": 4,
+   "cat": "Deception",
+   "ops": 1
+  },
+  {
+   "id": "UplinkTravelCamera",
+   "item": "TravelCamera",
+   "name": "Travel Camera",
+   "desc": "Stun people with your photography skills and the conveniently legal camera flash. Makes you look like a tourist.",
+   "cost": 1,
+   "cat": "Deception"
+  },
+  {
+   "id": "UplinkSmugglerSatchel",
+   "item": "ClothingBackpackSatchelSmugglerUnanchored",
+   "name": "Smuggler's Satchel",
+   "desc": "A handy, suspicious looking satchel. Just flat enough to fit underneath floor tiles.",
+   "cost": 1,
+   "cat": "Deception"
+  },
+  {
+   "id": "UplinkSingularityGrenade",
+   "item": "SingularityGrenade",
+   "name": "Singularity Grenade",
+   "desc": "Grenade that simulates the power of a singularity, generates powerful gravity well.",
+   "cost": 2,
+   "cat": "Disruption"
+  },
+  {
+   "id": "UplinkSyndicateWeaponModule",
+   "item": "BorgModuleSyndicateWeapon",
+   "name": "Weapon Cyborg Module",
+   "desc": "Upgrades a cyborg with both an energy dagger and a Viper pistol with self-replicating ammo reserves.",
+   "cost": 5,
+   "cat": "Disruption"
+  },
+  {
+   "id": "UplinkDisposableTurret",
+   "item": "ToolboxElectricalTurretFilled",
+   "name": "Disposable Ballistic Turret",
+   "desc": "Looks and functions like a normal electrical toolbox. Upon hitting the toolbox it will transform into a ballistic turret, theoretically shooting at anyone except members of the Undersigned. Can be turned back into a toolbox using a screwdriver and repaired using a wrench.",
+   "cost": 4,
+   "cat": "Disruption",
+   "ops": -1
+  },
+  {
+   "id": "UplinkSyndicateMartyrModule",
+   "item": "BorgModuleMartyr",
+   "name": "Martyr Cyborg Module",
+   "desc": "Turn your emagged borg friend into a walking bomb with just this module. Make sure they're loyal to your cause, results may vary.",
+   "cost": 4,
+   "cat": "Disruption"
+  },
+  {
+   "id": "UplinkSlipocalypseClusterSoap",
+   "item": "SlipocalypseClusterSoap",
+   "name": "Slipocalypse Clustersoap",
+   "desc": "Scatters arounds small pieces of Undersigned-brand soap after being thrown, these pieces of soap evaporate after 60 seconds.",
+   "cost": 1,
+   "cat": "Disruption"
+  },
+  {
+   "id": "UplinkSyndimovCircuitKit",
+   "item": "SyndimovCircuitKit",
+   "name": "Syndi Law Circuit Kit",
+   "desc": "A subversive Lawset to use when you want to turn the A.I. to your side, use as much as possible. Comes with an Undersigned ID.",
+   "cost": 8,
+   "cat": "Disruption",
+   "ops": -1
+  },
+  {
+   "id": "UplinkSurplusBundle",
+   "item": "CrateSyndicateSurplusBundle",
+   "name": "Surplus Crate",
+   "desc": "Contains 50 telecrystals worth of completely random Undersigned items. It can be useless junk or really good.",
+   "cost": 20,
+   "cat": "Disruption",
+   "ops": -1
+  },
+  {
+   "id": "UplinkStarterKit",
+   "item": "ClothingBackpackDuffelSyndicateFilledStarterKit",
+   "name": "Basic Operative Bundle",
+   "desc": "Contains 40 telecrystals of basic operative gear. For those operatives who just don't know what they should buy.",
+   "cost": 40,
+   "cat": "Disruption",
+   "ops": 1
+  },
+  {
+   "id": "UplinkSingarityBeacon",
+   "item": "SingularityBeacon",
+   "name": "Singularity Beacon",
+   "desc": "A device that attracts singularities. Has to be anchored and powered. Causes singularities to grow when consumed.",
+   "cost": 12,
+   "cat": "Disruption",
+   "ops": 1
+  },
+  {
+   "id": "UplinkCameraBug",
+   "item": "CameraBug",
+   "name": "Camera bug",
+   "desc": "A portable device that allows you to view the station through the lens of the station's camera systems.",
+   "cost": 2,
+   "cat": "Disruption"
+  },
+  {
+   "id": "UplinkGrenadePenguin",
+   "item": "MobGrenadePenguin",
+   "name": "Grenade Penguin",
+   "desc": "A small, highly-aggressive penguin with a grenade strapped around its neck. Trained to ignore all Undersigned agents and relentlessly pursue a single, random nearby target when released.",
+   "cost": 4,
+   "cat": "Explosives"
+  },
+  {
+   "id": "UplinkExplodingPen",
+   "item": "PenExplodingBox",
+   "name": "Exploding pen",
+   "desc": "A class IV explosive device contained within a standard pen. Comes with a 4 second fuse.",
+   "cost": 4,
+   "cat": "Explosives"
+  },
+  {
+   "id": "UplinkSyndicateBomb",
+   "item": "SyndicateBomb",
+   "name": "Undersigned Bomb",
+   "desc": "A big, anchored bomb that can create a huge explosion if not defused in time. Useful as a distraction. Has an adjustable timer with a minimum setting of 180 seconds.",
+   "cost": 11,
+   "cat": "Explosives",
+   "ops": -1
+  },
+  {
+   "id": "UplinkSyndicateBombNukie",
+   "item": "SyndicateBomb",
+   "name": "Undersigned Bomb",
+   "desc": "A big, anchored bomb that can create a huge explosion if not defused in time. Useful as a distraction. Has an adjustable timer with a minimum setting of 180 seconds.",
+   "cost": 11,
+   "cat": "Explosives",
+   "ops": 1
+  },
+  {
+   "id": "UplinkGrenadeShrapnel",
+   "item": "GrenadeShrapnel",
+   "name": "Shrapnel Grenade",
+   "desc": "Launches a spray of sharp fragments dealing great damage against unarmored targets.",
+   "cost": 4,
+   "cat": "Explosives"
+  },
+  {
+   "id": "UplinkGrenadeIncendiary",
+   "item": "GrenadeIncendiary",
+   "name": "Incendiary Grenade",
+   "desc": "Releases a spray of incendiary fragments, igniting anyone near the detonation area.",
+   "cost": 4,
+   "cat": "Explosives"
+  },
+  {
+   "id": "UplinkStorageImplanter",
+   "item": "StorageImplanter",
+   "name": "Storage Implanter",
+   "desc": "A bluespace marvel capable of hiding two pistols-worth of goodies. Immediately useful for stashing the empty implanter.",
+   "cost": 8,
+   "cat": "Implants",
+   "ops": -1
+  },
+  {
+   "id": "UplinkRadioImplanter",
+   "item": "RadioImplanter",
+   "name": "Radio Implanter",
+   "desc": "Implants an Undersigned radio, allowing covert communication without a headset.",
+   "cost": 2,
+   "cat": "Implants"
+  },
+  {
+   "id": "UplinkMacroBombImplanter",
+   "item": "MacroBombImplanter",
+   "name": "Macro Bomb Implanter",
+   "desc": "Inject this and on death you'll create a large explosion. Huge team casualty cost, use at own risk. Replaces internal micro bomb.",
+   "cost": 13,
+   "cat": "Implants",
+   "ops": 1
+  },
+  {
+   "id": "UplinkUplinkImplanter",
+   "item": "UplinkImplanter",
+   "name": "Uplink Implanter",
+   "desc": "Stealthily order equipment without the need for a PDA. Apply telecrystals directly to the forehead to transfer them to your BitCrystal Wallet!",
+   "cost": 1,
+   "cat": "Implants",
+   "ops": -1
+  },
+  {
+   "id": "UplinkDeathRattle",
+   "item": "BoxDeathRattleImplants",
+   "name": "Box Of Deathrattle Implants",
+   "desc": "A box containing enough deathrattle implants for the whole squad. Relays a message containing your position to the Undersigned channel when you go into a critical state or die.",
+   "cost": 4,
+   "cat": "Implants",
+   "ops": 1
+  },
+  {
+   "id": "UplinkFakeMindshield",
+   "item": "FakeMindShieldImplanter",
+   "name": "Fake Mindshield",
+   "desc": "An implant which can be toggled to trick Heads-up displays into thinking you are mindshielded (Brightwell brand implanter not provided.) The cornerstone of a successful Command or Security disguise.",
+   "cost": 4,
+   "cat": "Implants"
+  },
+  {
+   "id": "UplinkVoiceMaskImplant",
+   "item": "VoiceMaskImplanter",
+   "name": "Identity Mask Implanter",
+   "desc": "Modifies your vocal cords and facial structure to be able to mimic anyone you could imagine. Be sure to set your name before speaking, or else you'll give yourself away.",
+   "cost": 2,
+   "cat": "Implants"
+  },
+  {
+   "id": "UplinkGatfruitSeeds",
+   "item": "GatfruitSeeds",
+   "name": "Packet Of Gatfruit Seeds",
+   "desc": "And who says guns don't grow on trees?",
+   "cost": 6,
+   "cat": "Job",
+   "jobs": [
+    "Botanist"
+   ]
+  },
+  {
+   "id": "UplinkHolyHandGrenade",
+   "item": "HolyHandGrenade",
+   "name": "Holy Hand Grenade",
+   "desc": "O Lord, bless this thy hand grenade, that with it thou mayst blow thine enemies to tiny bits, in thy mercy.",
+   "cost": 20,
+   "cat": "Job",
+   "jobs": [
+    "Chaplain"
+   ]
+  },
+  {
+   "id": "UplinkRevolverCapGunFake",
+   "item": "RevolverCapGunFake",
+   "name": "Fake Cap Gun",
+   "desc": "Fool your enemy! It can use both cap and magnum bullets. Comes loaded with magnum bullets.",
+   "cost": 3,
+   "cat": "Job",
+   "jobs": [
+    "Mime",
+    "Clown"
+   ]
+  },
+  {
+   "id": "UplinkClusterBananaPeel",
+   "item": "ClusterBananaPeel",
+   "name": "Cluster Banana",
+   "desc": "Splits into 6 explosive banana peels after being thrown, the peels detonate automatically after 20 seconds if nobody slips on them.",
+   "cost": 5,
+   "cat": "Job",
+   "jobs": [
+    "Clown"
+   ]
+  },
+  {
+   "id": "UplinkHoloclownKit",
+   "item": "BoxHoloclown",
+   "name": "Holoclown Kit",
+   "desc": "A joint venture between Palimpsest and Honk.co. Contains an injector that hosts a sentient metaphysical clown made of hard light which resides in the user's body when not active.",
+   "cost": 12,
+   "cat": "Job",
+   "jobs": [
+    "Clown"
+   ]
+  },
+  {
+   "id": "UplinkHotPotato",
+   "item": "HotPotato",
+   "name": "Hot Potato",
+   "desc": "Once activated, this time bomb can't be dropped - only passed to someone else!",
+   "cost": 4,
+   "cat": "Job",
+   "jobs": [
+    "Chef",
+    "Botanist",
+    "Clown",
+    "Mime"
+   ]
+  },
+  {
+   "id": "UplinkChimpUpgradeKit",
+   "item": "WeaponPistolCHIMPUpgradeKit",
+   "name": "C.H.I.M.P. Handcannon Upgrade Chip",
+   "desc": "Insert this chip into a standard C.H.I.M.P. handcannon to allow it to fire omega particles. Omega particles inflict severe burns and cause anomalies to go supercritical.",
+   "cost": 4,
+   "cat": "Job",
+   "depts": [
+    "Science"
+   ]
+  },
+  {
+   "id": "UplinkProximityMine",
+   "item": "WetFloorSignMineExplosive",
+   "name": "Proximity Mine",
+   "desc": "A throwable mine disguised as a wet floor sign. Detonates on contact with almost anything, safety always off.",
+   "cost": 5,
+   "cat": "Job",
+   "jobs": [
+    "Janitor"
+   ]
+  },
+  {
+   "id": "UplinkSyndicateSpongeBox",
+   "item": "SyndicateSpongeBox",
+   "name": "Undersigned Sponge Box",
+   "desc": "A box containing 6 Undersigned sponges disguised as monkey cubes, these cubes turn into a variety of angry wildlife after coming into contact with water.",
+   "cost": 4,
+   "cat": "Job",
+   "jobs": [
+    "Scientist",
+    "ResearchDirector",
+    "Chef"
+   ]
+  },
+  {
+   "id": "UplinkCaneBlade",
+   "item": "CaneSheathFilled",
+   "name": "Cane Blade",
+   "desc": "A cane that has a hidden blade that can be unsheathed.",
+   "cost": 3,
+   "cat": "Job",
+   "jobs": [
+    "Librarian"
+   ]
+  },
+  {
+   "id": "UplinkCombatBakery",
+   "item": "CombatBakeryKit",
+   "name": "Combat Bakery Kit",
+   "desc": "A kit of clandestine baked weapons. Contains a baguette sword, a pair of throwing croissants, and an Undersigned microwave board for making more. Once the job is done, eat the evidence.",
+   "cost": 4,
+   "cat": "Job",
+   "jobs": [
+    "Chef",
+    "Mime"
+   ]
+  },
+  {
+   "id": "UplinkAcolyteArmor",
+   "item": "ClothingBackpackDuffelAcolyteBundle",
+   "name": "Acolyte Armor",
+   "desc": "The must have of any self respecting cult leader. An evil looking piece of armor, made of bones, and surprisingly resistant to damage.",
+   "cost": 4,
+   "cat": "Job",
+   "jobs": [
+    "Chaplain"
+   ]
+  },
+  {
+   "id": "UplinkSawAdvanced",
+   "item": "SawAdvanced",
+   "name": "Advanced Circular Saw",
+   "desc": "A bleeding-edge surgical implement designed to cut through flesh and bone alike.",
+   "cost": 2,
+   "cat": "Job",
+   "jobs": [
+    "MedicalDoctor"
+   ]
+  },
+  {
+   "id": "UplinkBriefcaseGun",
+   "item": "WeaponSubMachineGunBriefcase",
+   "name": "Briefcase Gun",
+   "desc": "An indistinct briefcase with a highly compact C-20K mounted inside it. Careful not the grip the handle too tight!",
+   "cost": 14,
+   "cat": "Job",
+   "jobs": [
+    "Lawyer"
+   ]
+  },
+  {
+   "id": "uplinkCHIMP",
+   "item": "ClothingBackpackDuffelSyndicateFilledCHIMP",
+   "name": "Undersigned C.H.I.M.P Handcannon",
+   "desc": "An Undersigned-brand C.H.I.M.P Handcannon kit designed to Supercritical Anomalies. It has a recharging battery, an anomaly scanner, an anomaly locator, and a stack of plasma.",
+   "cost": 3,
+   "cat": "Objective"
+  },
+  {
+   "id": "UplinkMacroBombImplanterDie",
+   "item": "MacroBombImplanter",
+   "name": "Macro Bomb Implanter",
+   "desc": "Inject this and on death you'll create a large explosion. Huge team casualty cost, use at own risk. Replaces internal micro bomb.",
+   "cost": 13,
+   "cat": "Objective"
+  },
+  {
+   "id": "UplinkSingarityBeaconDie",
+   "item": "SingularityBeacon",
+   "name": "Singularity Beacon",
+   "desc": "A device that attracts singularities. Has to be anchored and powered. Causes singularities to grow when consumed.",
+   "cost": 12,
+   "cat": "Objective"
+  },
+  {
+   "id": "UplinkBarberScissors",
+   "item": "BarberScissors",
+   "name": "Barber Scissors",
+   "desc": "A good tool to give your fellow agent a nice haircut, unless you want to give it to yourself.",
+   "cost": 1,
+   "cat": "Pointless"
+  },
+  {
+   "id": "UplinkSnackBox",
+   "item": "HappyHonkNukieSnacks",
+   "name": "Undersigned Snack Box",
+   "desc": "A box of delicious snacks and drinks to eat alone or with your team. Includes 1 toy you didn't want.",
+   "cost": 1,
+   "cat": "Pointless"
+  },
+  {
+   "id": "UplinkRevolverCapGun",
+   "item": "RevolverCapGun",
+   "name": "Cap Gun",
+   "desc": "Looks almost like the real thing! Ages 8 and up.",
+   "cost": 1,
+   "cat": "Pointless"
+  },
+  {
+   "id": "UplinkCostumePyjama",
+   "item": "ClothingBackpackDuffelSyndicatePyjamaBundle",
+   "name": "Undersigned Pyjama Duffel Bag",
+   "desc": "Contains 3 pairs of Undersigned pyjamas and 4 plushies for the ultimate sleepover.",
+   "cost": 2,
+   "cat": "Pointless"
+  },
+  {
+   "id": "UplinkCostumeClown",
+   "item": "ClothingBackpackDuffelSyndicateCostumeClown",
+   "name": "Clown Costume Duffel Bag",
+   "desc": "Contains a complete Clown outfit. Includes PDA and service radio.",
+   "cost": 2,
+   "cat": "Pointless"
+  },
+  {
+   "id": "UplinkCarpSuitBundle",
+   "item": "ClothingBackpackDuffelSyndicateCarpSuit",
+   "name": "Carp Suit Duffel Bag",
+   "desc": "Contains a carp suit and some friends to play with.",
+   "cost": 2,
+   "cat": "Pointless"
+  },
+  {
+   "id": "UplinkOperativeSkirt",
+   "item": "ClothingUniformJumpskirtOperative",
+   "name": "Operative Jumpskirt",
+   "desc": "Tactical uniform worn by the Undersigned's nuclear operatives. No benefits other than looking cool.",
+   "cost": 0,
+   "cat": "Pointless",
+   "stock": 1
+  },
+  {
+   "id": "UplinkSyndicateBusinessCard",
+   "item": "SyndicateBusinessCard",
+   "name": "Undersigned Business Card",
+   "desc": "A business card that you can give to someone to demonstrate your involvement in the Undersigned or leave at the crime scene in order to make fun of the detective. You can buy no more than three of them.",
+   "cost": 0,
+   "cat": "Pointless",
+   "stock": 3
+  },
+  {
+   "id": "UplinkDecoyKit",
+   "item": "ClothingBackpackDuffelSyndicateDecoyKitFilled",
+   "name": "Decoy Kit",
+   "desc": "State-of-the-art distraction technology straight from RND. Comes with five realistic balloons, four decoy grenades, and some snap poppers!",
+   "cost": 1,
+   "cat": "Pointless"
+  },
+  {
+   "id": "UplinkContrabandLighter",
+   "item": "UplinkLighterBox",
+   "name": "Contraband Lighter box",
+   "desc": "A mystery box guaranteed to contain an Undersigned branded lighter. No fuel required",
+   "cost": 1,
+   "cat": "Pointless"
+  },
+  {
+   "id": "UplinkEnergyCrossbow",
+   "item": "WeaponEnergyCrossbow",
+   "name": "Mini Energy Crossbow",
+   "desc": "The go-to sidearm of any operative who prefers their victims not to be moving. Fires regenerating toxic arrows that floors victims in an instant.",
+   "cost": 5,
+   "cat": "Weaponry"
+  },
+  {
+   "id": "UplinkRiggedBoxingGloves",
+   "item": "ClothingHandsGlovesBoxingRiggedBlue",
+   "name": "Rigged Boxing Gloves",
+   "desc": "Float like a butterfly, sting like a bee. Hits harder than you'd expect.",
+   "cost": 10,
+   "cat": "Weaponry"
+  },
+  {
+   "id": "UplinkSniperBundle",
+   "item": "BriefcaseSyndieSniperBundleFilled",
+   "name": "Sniper Bundle",
+   "desc": "An inconspicuous briefcase that contains a Hristov, 10 spare bullets and a convenient disguise. Useful for breaching operations or assassination attempts, assuming the wielder is skilled enough.",
+   "cost": 10,
+   "cat": "Weaponry"
+  },
+  {
+   "id": "UplinkHushpup",
+   "item": "BriefcaseWeaponHushpupFilled",
+   "name": "Hushpup",
+   "desc": "A powerful silenced shotgun with a low magazine capacity. Uses .50 shotgun ammo.",
+   "cost": 10,
+   "cat": "Weaponry"
+  },
+  {
+   "id": "UplinkGrenadeLauncher",
+   "item": "BriefcaseWeaponChinaLakeFilled",
+   "name": "China Lake",
+   "desc": "An old China Lake grenade launcher bundled with 5 rounds of anti-personnel ammo.",
+   "cost": 20,
+   "cat": "Weaponry",
+   "ops": -1
+  },
+  {
+   "id": "UplinkGrenadeLauncherBundle",
+   "item": "ClothingBackpackDuffelSyndicateFilledGrenadeLauncher",
+   "name": "China Lake Bundle",
+   "desc": "An old China Lake grenade launcher bundled with 11 rounds of varying destructive capability.",
+   "cost": 25,
+   "cat": "Weaponry",
+   "ops": 1
+  },
+  {
+   "id": "UplinkL6SawBundle",
+   "item": "ClothingBackpackDuffelSyndicateFilledLMG",
+   "name": "L6 Saw Bundle",
+   "desc": "More dakka: The iconic L6 light machine gun, bundled with 2 box magazines.",
+   "cost": 30,
+   "cat": "Weaponry"
+  },
+  {
+   "id": "UplinkJetpack",
+   "item": "JetpackBlackFilled",
+   "name": "Black Jetpack",
+   "desc": "A black jetpack. It allows you to fly around in space. Refills not included, use your fuel wisely.",
+   "cost": 1,
+   "cat": "Wearables"
+  },
+  {
+   "id": "UplinkChameleon",
+   "item": "ClothingBackpackChameleonFillAgent",
+   "name": "Chameleon Kit",
+   "desc": "A backpack full of items that contain chameleon technology allowing you to disguise as pretty much anyone on the station, and more! Comes with a free Agent ID card! Don't forget that Mindshield implant if attempting to impersonate Security or Command.",
+   "cost": 4,
+   "cat": "Wearables"
+  },
+  {
+   "id": "UplinkClothingOuterVestWebElite",
+   "item": "ClothingOuterVestWebElite",
+   "name": "Energy Web Vest",
+   "desc": "A synthetic armor vest. This one has added webbing with heat and radiation resistant fibers, with the trade-off of weaker ballistic protection.",
+   "cost": 5,
+   "cat": "Wearables"
+  },
+  {
+   "id": "UplinkClothingShoesBootsMagSyndie",
+   "item": "ClothingShoesBootsMagSyndie",
+   "name": "Blood-red Magboots",
+   "desc": "A pair of boots that when turned on prevent slipping and, in zero gravity, allow you to move normally, at the cost of a slight slowdown. Additionally, they have jetpack functionality and come fueled, but don't last for long.",
+   "cost": 2,
+   "cat": "Wearables"
+  },
+  {
+   "id": "UplinkHardsuitCarp",
+   "item": "ClothingOuterHardsuitCarp",
+   "name": "Carp Hardsuit",
+   "desc": "Looks like an ordinary carp suit, except fully spaceproof and tricks space carp into thinking you are one of them.",
+   "cost": 3,
+   "cat": "Wearables"
+  },
+  {
+   "id": "UplinkClothingOuterArmorRaid",
+   "item": "ClothingBackpackSyndicateRaidBundle",
+   "name": "Undersigned Raid Suit",
+   "desc": "A very durable and reasonably flexible suit of blood-red armor, reinforced against all common forms of damage but not capable of space walks. Comes with a sick helmet.",
+   "cost": 8,
+   "cat": "Wearables",
+   "ops": 1
+  },
+  {
+   "id": "UplinkClothingEyesHudSyndicate",
+   "item": "ClothingEyesHudSyndicate",
+   "name": "Undersigned Visor",
+   "desc": "The Undersigned's professional head-up display, designed for better detection of humanoids and their subsequent elimination.",
+   "cost": 2,
+   "cat": "Wearables",
+   "ops": 1
+  },
+  {
+   "id": "UplinkBackpackSyndicate",
+   "item": "ClothingBackpackSyndicate",
+   "name": "Undersigned backpack",
+   "desc": "A lightweight expanded backpack with explosion proofing for holding various traitor goods.",
+   "cost": 2,
+   "cat": "Wearables"
   }
  ],
  "missing": [
-  "Holoparasite Kit",
-  "Reinforcement Teleporter",
-  "Nuclear Operative Teleporter",
-  "Undersigned Assault Cyborg Teleporter",
-  "Genetic Ancestor Reinforcement Teleporter",
-  "Genetic Ancestor Reinforcement Teleporter",
-  "Dehydrated Space Carp",
-  "SyndiCat Teleporter",
   "Undersigned personal ai device",
-  "Rifle magazine (.20 rifle)",
-  "Ammunition box (.60 antimateriel)",
-  "Ammo Bundle",
-  "Hypodart",
-  "Undersigned Zombie Bundle",
-  "Undersigned Smokes Packet",
-  "Adaptive Undersigned ID Card",
-  "Stealth Box",
-  "Chameleon Projector",
-  "Palimpsest Pen",
-  "Decoy Undersigned Bomb",
-  "Decoy Undersigned Bomb",
-  "Travel Camera",
-  "Smuggler's Satchel",
-  "Singularity Grenade",
-  "Weapon Cyborg Module",
-  "Disposable Ballistic Turret",
-  "Martyr Cyborg Module",
-  "Slipocalypse Clustersoap",
-  "Syndi Law Circuit Kit",
-  "Surplus Crate",
-  "Basic Operative Bundle",
-  "Singularity Beacon",
-  "Camera bug",
-  "Grenade Penguin",
-  "Exploding pen",
-  "Undersigned Bomb",
-  "Undersigned Bomb",
-  "Shrapnel Grenade",
-  "Incendiary Grenade",
-  "Storage Implanter",
-  "Radio Implanter",
-  "Macro Bomb Implanter",
-  "Uplink Implanter",
-  "Box Of Deathrattle Implants",
-  "Fake Mindshield",
-  "Identity Mask Implanter",
-  "Packet Of Gatfruit Seeds",
-  "Holy Hand Grenade",
-  "Fake Cap Gun",
-  "Cluster Banana",
-  "Holoclown Kit",
-  "Hot Potato",
-  "C.H.I.M.P. Handcannon Upgrade Chip",
-  "Proximity Mine",
-  "Undersigned Sponge Box",
-  "Cane Blade",
-  "Combat Bakery Kit",
-  "Acolyte Armor",
-  "Advanced Circular Saw",
-  "Briefcase Gun",
-  "Hijack Beacon",
-  "Undersigned C.H.I.M.P Handcannon",
-  "Macro Bomb Implanter",
-  "Singularity Beacon",
-  "Barber Scissors",
-  "Undersigned Snack Box",
-  "Cap Gun",
-  "Undersigned Pyjama Duffel Bag",
-  "Clown Costume Duffel Bag",
-  "Carp Suit Duffel Bag",
-  "Operative Jumpskirt",
-  "Undersigned Business Card",
-  "Decoy Kit",
-  "Contraband Lighter box",
-  "Mini Energy Crossbow",
-  "Rigged Boxing Gloves",
-  "Sniper Bundle",
-  "Hushpup",
-  "China Lake",
-  "China Lake Bundle",
-  "L6 Saw Bundle",
-  "Black Jetpack",
-  "Chameleon Kit",
-  "Energy Web Vest",
-  "Blood-red Magboots",
-  "Carp Hardsuit",
-  "Undersigned Raid Suit",
-  "Undersigned Visor",
-  "Undersigned backpack"
+  "Hijack Beacon"
  ]
 }

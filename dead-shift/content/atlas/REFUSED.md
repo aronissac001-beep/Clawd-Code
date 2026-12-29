@@ -9,6 +9,7 @@ Refused because the licence is not CC0, CC-BY or CC-BY-SA:
 - Objects/Weapons/Melee/chainsaw.rsi: CC-BY-NC-SA-3.0
 - Objects/Misc/chopstick.rsi: CC-BY-NC-SA-3.0
 - Clothing/Eyes/Glasses/noir.rsi: CC-BY-NC-SA-3.0
+- Clothing/Head/Soft/bizarresoft.rsi: CC-BY-NC-SA-3.0
 - Clothing/Head/Misc/virtual-chimera-wig.rsi: CC-BY-NC-4.0
 - Clothing/Head/Misc/virtual-fan-wig.rsi: CC-BY-NC-4.0
 - Clothing/Head/Misc/virtual-foreigner-wig.rsi: CC-BY-NC-4.0
@@ -34,6 +35,7 @@ Refused because the licence is not CC0, CC-BY or CC-BY-SA:
 - Objects/Consumable/Drinks/lube-tube.rsi: CC-BY-NC-SA-4.0
 - Objects/Weapons/Melee/fireaxe.rsi: CC-BY-NC-SA-3.0
 - Objects/Fun/Foam/foam_grenade.rsi: CC-BY-NC-SA-3.0
+- Objects/Misc/guardian_info.rsi: CC-BY-NC-SA-4.0
 - Mobs/Animals/scurret/scurret.rsi: CC-BY-NC-SA-3.0
 - Objects/Tools/omnitool.rsi: CC-BY-NC-SA-3.0
 - Objects/Fun/Plushies/vulp.rsi: CC-BY-NC-SA-3.0

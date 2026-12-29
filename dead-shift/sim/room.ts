@@ -1,5 +1,6 @@
 // One shift and everyone connected to it. Knows nothing about sockets: the Node server
 // and the offline worker both drive it with `tick()` and hand it messages.
+import { seem, vanished } from './contraband.ts';
 import { glimpse } from './consoles.ts';
 import { creed, progress, pull } from './rites.ts';
 import { hiveOrders, strayText } from './xeno.ts';
@@ -411,7 +412,7 @@ export class Room {
       if (!e.body && !e.door && !e.fly && !e.pulledBy && (w.tick + e.id) % 4 && was && !w.touched.has(e.id)) return;
       const x = Math.round(e.x * POS), y = Math.round(e.y * POS), state = stateOf(w, e), extra = this.extra(e);
       const d: Delta = { id: e.id };
-      if (!was) { d.proto = e.body ? HUMAN_INDEX : PROTO_INDEX.get(e.p)!; d.x = x; d.y = y; d.state = state; if (extra) d.extra = extra; }
+      if (!was) { d.proto = e.body ? HUMAN_INDEX : PROTO_INDEX.get(seem(e))!; d.x = x; d.y = y; d.state = state; if (extra) d.extra = extra; }
       else {
         if (was.x !== x || was.y !== y) { d.x = x; d.y = y; }
         if (was.state !== state) d.state = state;
@@ -420,7 +421,7 @@ export class Room {
       if (!was || d.x != null || d.state != null || d.extra != null) { updates.push(d); s.sent.set(e.id, { x, y, state, extra, still: !!e.still, at: now, body: !!e.body, tile: w.at(Math.floor(e.x), Math.floor(e.y)) }); }
     };
     look(me); if (eye !== me) look(eye);
-    for (const k of s.view.tiles) for (const id of w.on(k % w.w, Math.floor(k / w.w))) { const e = w.get(id)!; if (!e.body) look(e); } // people and beasts only below, where it is asked whether they can be made out
+    for (const k of s.view.tiles) for (const id of w.on(k % w.w, Math.floor(k / w.w))) { const e = w.get(id)!; if (!e.body && (!vanished(w, e) || me.body!.inside === id)) look(e); } // people and beasts only below, where it is asked whether they can be made out
     // People half behind a corner: their centre tile may be out of view while a shoulder is not.
     for (const set of [w.bodies, w.beasts]) for (const id of set) { const e = w.get(id)!; if (e === me || e.body!.inside) continue; if (Math.abs(e.x - at.x) < 14 && Math.abs(e.y - at.y) < 14 && s.view.sees(e)) look(e); }
     const all = !((now + s.body) % 3) || w.touched.size > 0; // people vanish at once; the rest of a long memory is checked less often
@@ -453,8 +454,8 @@ export class Room {
     if (e.body.beast) { const s = JSON.stringify({ n: e.body.name, bt: e.body.beast, ...(unseen(this.w, e) && { ck: 1 }), ...(/^(dragon|carp|shark)$/.test(e.body.beast) && { tc: HUES[e.id % HUES.length] }), ...(e.body.life.state && { d: e.body.life.state }) }); this.extras.set(e.id, { ver, s }); return s; }
     const b = e.body, w = this.w, wear: Record<string, string> = {};
     for (const slot of ['jumpsuit', 'shoes', 'gloves', 'outer', 'belt', 'back', 'neck', 'ears', 'eyes', 'mask', 'head', 'id'])
-      if (b.slots[slot]) wear[slot] = w.get(b.slots[slot])!.p;
-    const hold = b.hands.map((h) => { const it = w.get(h); return it ? [it.p, it.on ? 1 : 0] : 0; });
+      if (b.slots[slot]) wear[slot] = seem(w.get(b.slots[slot])!);
+    const hold = b.hands.map((h) => { const it = w.get(h); return it ? [seem(it), it.on ? 1 : 0] : 0; });
     const lit = [...b.hands, ...Object.values(b.slots)].map((id) => w.get(id)).find((i) => i?.on && i.def.light);
     if (b.chassis) { const s = JSON.stringify({ n: b.name, l: b.look, w: {}, h: [], c: b.chassis, ...(b.worn && { wn: 1 }), ...(b.cloak && { ck: 1 }), ...(b.life.state === 2 ? { d: 1 } : flat(e) && { d: 2 }), ...(lit && { lit: lit.p }) }); this.extras.set(e.id, { ver, s }); return s; }
     const s = JSON.stringify({ n: w.nameOf(e), l: b.life.zombie ? { ...b.look, skin: Z.skin, eyes: Z.eyes } : b.guise?.look ?? b.look, ...(b.life.zombie && { z: 1 }), ...(b.mark && { mk: b.mark }), ...(b.bones && { bn: 1 }), ...(b.cloak && { ck: 1 }), ...((b.phase ?? 0) > w.tick && { ck: 1 }), w: wear, h: hold, ...(b.cuffs && { cuf: 1 }), ...(b.bloody?.length && { bl: 1 }), ...(lit && { lit: lit.p }) });
@@ -462,10 +463,10 @@ export class Room {
     return s;
   }
 
-  private item(e: Ent) { return { id: e.id, p: e.p, n: labelOf(e), ...((e.count ?? 1) > 1 && { c: e.count }), ...(e.on && { on: 1 }), ...(e.def.storage && { s: 1 }), ...(e.soln && e.def.food?.keep && { v: Math.ceil((volume(e.soln) / e.def.soln!.max) * 4) }), ...(e.def.food && volume(e.soln) && { eat: e.def.food.drink ? 2 : 1 }) }; }
+  private item(e: Ent) { return { id: e.id, p: seem(e), n: labelOf(e), ...((e.count ?? 1) > 1 && { c: e.count }), ...(e.on && { on: 1 }), ...(e.def.storage && { s: 1 }), ...(e.soln && e.def.food?.keep && { v: Math.ceil((volume(e.soln) / e.def.soln!.max) * 4) }), ...(e.def.food && volume(e.soln) && { eat: e.def.food.drink ? 2 : 1 }) }; }
   private inventory(me: Ent) {
     const b = me.body!, w = this.w, slots: Record<string, object> = {};
-    for (const [k, id] of Object.entries(b.slots)) { const e = w.get(id); if (e) slots[k] = this.item(e); }
+    for (const [k, id] of Object.entries(b.slots)) { if (k[0] === '_') continue; const e = w.get(id); if (e) slots[k] = this.item(e); }
     const p = w.get(b.pulling);
     return { t: 'inv', active: b.active, hands: b.hands.map((h) => (h ? this.item(w.get(h)!) : null)), slots, ch: channelsFor(w, me), pull: p ? (p.body ? w.nameOf(p) : p.def.name) : null };
   }

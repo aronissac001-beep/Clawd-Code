@@ -18,7 +18,7 @@ function fire(w: World, a: Ent, it: Ent, at?: Ent): boolean {
   if ((it.busyUntil ?? 0) > w.tick) return false; if (flashLeft(it) <= 0) { w.tell(a.id, 'The bulb is burnt out.', 'warn'); w.sound('click', a.x, a.y, 0.4, 4); return false; }
   it.level = flashLeft(it) - 1; it.busyUntil = w.ticks(it.def.flash!.wait); w.sound('flash', a.x, a.y, 0.9, 12); w.happenings.push({ k: 'glare', x: a.x, y: a.y, ...(at && { who: at.id, by: a.id }) }); if (!it.level) { w.tell(a.id, 'The bulb burns out with a pop.', 'warn'); it.label = 'burnt out'; } a.body!.invVer++; return true;
 }
-function blind(w: World, t: Ent, sec: number, stun: number): boolean {
+export function blind(w: World, t: Ent, sec: number, stun: number): boolean {
   const b = t.body!; if (b.chassis || b.life.state === IS_DEAD || guarded(w, t)) return false; b.life.dazed = Math.max(b.life.dazed, w.ticks(sec)); if (!b.life.alerts.includes('dazed')) b.life.alerts = [...b.life.alerts, 'dazed']; /* at once, not on the next breath */ if (stun) w.fall(t, stun); w.tell(t.id, 'A white light burns everything away.', 'warn'); return true;
 }
 /** Held up to one face. */

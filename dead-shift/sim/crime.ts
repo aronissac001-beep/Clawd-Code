@@ -1,5 +1,6 @@
 // Handcuffs, searching people, and what is left behind on things that were touched.
 // SS14: bare hands leave a fingerprint, gloves leave fibres, wounds leave DNA, and soap leaves its own trace.
+import { clings, emerge, shellOf } from './contraband.ts';
 import { hack } from './silicon.ts';
 import { PROTOS } from './content.ts';
 import { DOOR, HANDS, SLOTS } from './world.ts';
@@ -54,7 +55,7 @@ export function uncuff(w: World, a: Ent, t: Ent): boolean {
 }
 export function loose(w: World, t: Ent) { const b = t.body!, def = PROTOS[b.cuffs ?? '']; if (!def) return; b.cuffs = undefined; b.lookVer++; b.invVer++; if (!def.cuff!.breaks) w.create(def.id, ...scatter(w, t.x, t.y)); w.sound(def.cuff!.breaks ? 'cuff_break' : 'cuff_off', t.x, t.y, 0.8, 9); }
 export function resist(w: World, a: Ent): boolean {
-  const b = a.body!; if (b.cuffs) return uncuff(w, a, a); if (b.inside) { const l = w.get(b.inside); if (l?.locker && !l.locker.locked) { openLocker(w, l); return true; } return !!l && begin(w, a, 'Forcing the door', 30, () => { if (l.locker) { l.locker.locked = false; openLocker(w, l); } }, l.id); } return false;
+  const b = a.body!; if (b.cuffs) return uncuff(w, a, a); if (b.inside) { if (shellOf(w.get(b.inside))) return emerge(w, a); const l = w.get(b.inside); if (l?.locker && !l.locker.locked) { openLocker(w, l); return true; } return !!l && begin(w, a, 'Forcing the door', 30, () => { if (l.locker) { l.locker.locked = false; openLocker(w, l); } }, l.id); } return false;
 }
 
 // ---- searching ------------------------------------------------------------------------
@@ -62,7 +63,7 @@ const SLOW = new Set(['jumpsuit', 'outer', 'back', 'belt']);
 export const HIDDEN = new Set(['pocket1', 'pocket2']);
 /** Takes something off somebody, or puts what you hold on them. They always notice. */
 export function strip(w: World, a: Ent, t: Ent, slot: string): boolean {
-  const b = t.body, hand = HANDS.indexOf(slot as any); if (!b || t === a || (hand < 0 && !SLOTS.includes(slot as any))) return false; const cur = () => w.get(hand >= 0 ? b.hands[hand] : b.slots[slot] ?? 0), it = cur(), held = w.get(a.body!.hands[a.body!.active]);
+  const b = t.body, hand = HANDS.indexOf(slot as any); if (!b || t === a || (hand < 0 && !SLOTS.includes(slot as any))) return false; if (hand >= 0 && clings(w.get(b.hands[hand]))) { w.tell(a.id, 'It will not come off their hand.', 'warn'); return false; } const cur = () => w.get(hand >= 0 ? b.hands[hand] : b.slots[slot] ?? 0), it = cur(), held = w.get(a.body!.hands[a.body!.active]);
   if (it && held && !w.get(a.body!.hands[1 - a.body!.active]) === false && w.get(a.body!.hands[0]) && w.get(a.body!.hands[1])) { w.tell(a.id, 'Your hands are full.'); return false; }
   if (!it && !held) { if (HIDDEN.has(slot)) w.tell(a.id, 'Nothing there.'); return false; }
   const light = w.round?.roles.get(a.id)?.k === 'thief', sec = (SLOW.has(slot) ? 6 : 3) - (light ? 2 : a.body!.gifts?.kind === 'ninja' ? 1 : 0), sly = light || a.body!.gifts?.kind === 'ninja', name = HIDDEN.has(slot) ? 'something in your pocket' : it?.def.name ?? ''; if (b.life.state !== 2 && !sly) w.tell(t.id, it ? `${w.nameOf(a)} is trying to take ${HIDDEN.has(slot) ? name : `your ${name}`}!` : `${w.nameOf(a)} is trying to put something on you!`, 'warn');

@@ -10,6 +10,8 @@ import { Z, shamble, sicken } from './zombie.ts';
 import type { Hurt } from './content.ts';
 import { digest, hungrySpeed, spill } from './food.ts';
 import { metabolise } from './chem.ts';
+import { SHARE } from './allies.ts';
+import { shellOf, unmask } from './contraband.ts';
 import { clearLine } from './actions.ts';
 import { mourned } from './artifact.ts';
 import { AMMONIA, CO2, G, N2O, O2, PLASMA, R, TRITIUM, CELL, heatCap, pour, mix, pressureOf, total } from './gas.ts';
@@ -49,7 +51,7 @@ const BLEEDS: Hurt = { Blunt: 0.08, Slash: 0.25, Piercing: 0.2, Heat: -0.5 };
 export interface HurtOpt { by?: Ent; armour?: boolean; quiet?: boolean; jolt?: boolean; stamina?: number }
 /** The only way anybody gets hurt. Returns the damage that got through. */
 export function hurtBody(w: World, e: Ent, d: Hurt, o: HurtOpt = {}): number {
-  const b = e.body!, l = b.life; if (b.beast === 'revenant') return wisp(w, e, d); if (b.beast === 'blob') return 0; if (b.phase && b.phase > w.tick) return 0;
+  const b = e.body!, l = b.life; if (b.wits?.host) { const h = w.get(b.wits.host); return h?.body && !b.inside ? hurtBody(w, h, Object.fromEntries(Object.entries(d).map(([k, v]) => [k, v * SHARE])), { armour: false, by: o.by, quiet: o.quiet }) : 0; } if (b.inside > 0 && shellOf(w.get(b.inside)) === 'decoy' && !o.quiet) unmask(w, w.get(b.inside)!); if (b.beast === 'revenant') return wisp(w, e, d); if (b.beast === 'blob') return 0; if (b.phase && b.phase > w.tick) return 0;
   if (o.by?.body?.mild && o.by !== e && !l.zombie) { w.tell(o.by.id, visitors.say.harm, 'warn'); return 0; } if (b.cloak && !o.quiet) uncover(w, e);
   if (b.bones) d = Object.fromEntries(Object.entries(d).map(([k, v]) => [k, v * ((visitors.skeleton.mod as Hurt)[k] ?? 1)]));
   const metal = !!b.chassis; if (metal) d = Object.fromEntries(Object.entries(d).filter(([k]) => METAL.has(k)));
@@ -61,7 +63,7 @@ export function hurtBody(w: World, e: Ent, d: Hurt, o: HurtOpt = {}): number {
     l.dmg[k] = Math.max(0, (l.dmg[k] ?? 0) + v); if (v > 0) { n += v; bleed += metal || l.zombie || b.bones ? 0 : v * (BLEEDS[k] ?? 0); } }
   if (n > 0) {
     l.hurtAt = w.tick;
-    if (o.by?.body && o.by !== e && !o.quiet) { l.byId = o.by.id; if (kindOf(e)) riled(w, e, o.by); else w.round?.count('hurt', o.by.id, n); }
+    if (o.by?.body && o.by !== e && !o.quiet) { l.byId = o.by.id; o.by.body.foe = e.id; o.by.body.foeAt = w.tick; b.foe = o.by.id; b.foeAt = w.tick; if (kindOf(e)) riled(w, e, o.by); else w.round?.count('hurt', o.by.id, n); }
     if (o.by) { l.by = o.by.body ? w.nameOf(o.by) : o.by.def.name; b.hitAt = w.tick; l.foe = o.by.body && Math.hypot(o.by.x - e.x, o.by.y - e.y) < 12 && clearLine(w, e.x, e.y, o.by.x, o.by.y) ? w.nameOf(o.by) : ''; }
     if (l.state !== IS_DEAD && !o.quiet) l.bleed = Math.min(10, Math.max(0, l.bleed + bleed));
     // SS14: a big enough blow can open a wound at once.

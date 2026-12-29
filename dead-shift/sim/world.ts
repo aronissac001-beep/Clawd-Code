@@ -43,7 +43,7 @@ import { Rng } from './rng.ts';
 export type Eid = number;
 export interface Look { skin: string; hair: string; hairColor: string; beard: string; body: 'm' | 'f'; eyes: string }
 
-const FAN = /^(HoloFan|HolosignForcefield)$/;
+const FAN = /^(HoloFan|HolosignForcefield|MetalFoam)$/;
 /** A person. `hands` and `slots` hold entity ids, 0 for empty. */
 /** A held attack: which way, at whom if anybody was picked, at what spot, and whether it strikes or only takes aim. */
 export interface Aim { a: number; id: Eid; x?: number; y?: number; go: boolean }
@@ -52,6 +52,7 @@ export interface Body {
   /** Made of metal: which kind, what is left in its battery, where the AI is looking, laws of its own, not yet chosen a kind, which camera they are watching. */
   /** What anybody can see is wrong with them. */ mark?: string; /** How much of a blow gets through, for whoever has braced themselves. */ shell?: number; chassis?: string; /** Out of a wreck, and looks it. */ worn?: boolean; /** Not a person at all: which creature, what is on its mind, somebody is playing it, when it died, running from something. */ beast?: string; wits?: Wits; played?: boolean; diedBeast?: number; fled?: number; power?: number; eye?: { x: number; y: number }; laws?: Law[]; fresh?: boolean; cam?: Eid;
   /** What only they can do; not to be seen from afar; out of the world until; the face they wear; cannot do harm; nothing but bones; already eaten. */
+  /** Their guardian, the jetpack holding them up, and until when a crusher's mark lasts. */ guard?: Eid; /** Modules a cyborg has been fitted with. */ extra?: string[]; jet?: Eid; dent?: number; /** Whom they last fought, and when. */ foe?: Eid; foeAt?: number;
   gifts?: Gifts; cloak?: boolean; phase?: number; guise?: Form; mild?: boolean; bones?: boolean; eaten?: boolean; /** Cremated. */ ash?: boolean; ghost?: Ghost;
   downUntil: number; seat: Eid; inside: Eid; pulling: Eid; ui: Eid; wiring?: Eid; resistAt: number; standAt: number; /** Leaning on a crate: which, and since when. */ lean?: { id: Eid; at: number; last: number };
   slideX: number; slideY: number; slideUntil: number; stepped: number; lookVer: number; invVer: number; nextUse: number;
@@ -71,7 +72,7 @@ export interface Ent {
   body?: Body; door?: DoorState; rift?: Rift; locker?: { open: boolean; locked: boolean; /** What goes in here comes out of another. */ warp?: boolean };
   /** Built into this body and not to be parted from it; a door the AI has put current through. */ fixed?: Eid; live?: boolean; items?: Eid[]; loom?: Loom; /** A game under way on it, and who the bank has lent chips to. */ game?: Table; lent?: string[]; hidden?: Record<string, number>; parts?: Record<string, number>; reader?: string[][]; stock?: Record<string, number>; busyUntil?: number;
   on?: boolean; broken?: boolean; text?: string; count?: number; idName?: string; idJob?: string; access?: string[];
-  fly?: { vx: number; vy: number; left: number; by?: Eid }; pulledBy?: Eid; color?: string; still?: boolean;
+  /** What it passes for; a bomb that will not go off any more. */ as?: string; dud?: boolean; fly?: { vx: number; vy: number; left: number; by?: Eid }; pulledBy?: Eid; color?: string; still?: boolean;
   /** Damage taken so far, and how far along its next building step is. */
   hurt?: number; work?: number; /** Burning until then, and by whose hand. */ pyre?: [number, Eid];
   /** False when a machine that needs power has none. */
@@ -124,6 +125,7 @@ export class World {
   /** Animals and worse, never counted among the crew; tears in space; and fire on its way somewhere. */
   beasts = new Set<Eid>(); rifts = new Set<Eid>(); flames: { x: number; y: number; vx: number; vy: number; at: number; left: number; by: Eid; ball?: boolean }[] = [];
   jammers = new Set<Eid>(); /** Power sinks; and those whose implants wait for them to die. */ sinks = new Set<Eid>(); wired = new Set<Eid>(); /** Those with gifts, and things that will not be here long. */ gifted = new Set<Eid>(); fleeting = new Map<Eid, number>(); /** Fires with a door on. */ pyres = new Set<Eid>();
+  /** Mines, turrets, leaks and wells; people made to look like things; things hooked to a fulton, and when each goes; those with a guardian in them. */ fields = new Set<Eid>(); hiding = new Set<Eid>(); flights = new Map<Eid, number>(); hosts = new Set<Eid>();
   doors = new Set<Eid>();
   moving = new Set<Eid>(); // thrown or dragged things
   servers = new Set<Eid>();
@@ -555,7 +557,7 @@ export class World {
 }
 
 /** A bullet in flight. */
-export interface Shot { x: number; y: number; vx: number; vy: number; left: number; by: Eid; lag: number; at: Eid; damage: Record<string, number>; stamina: number; /** An anomalous particle. */ part?: string }
+export interface Shot { /** Whose doing it was, when it can hit them too. */ own?: Eid; fire?: number; boom?: { type: string; total: number; slope: number; max: number; vacuum: boolean }; shell?: string; digs?: boolean; dent?: boolean; x: number; y: number; vx: number; vy: number; left: number; by: Eid; lag: number; at: Eid; damage: Record<string, number>; stamina: number; /** An anomalous particle. */ part?: string }
 
 const HUMAN: Proto = { id: 'Human', name: 'person', desc: '', sprite: [] };
 

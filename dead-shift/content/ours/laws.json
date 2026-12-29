@@ -2,6 +2,7 @@
  "comment": "Law sets for the station's AI and cyborgs. Which sets exist, which board carries which, and the ion storm odds follow SS14; the wording is ours. A law may carry a rule the stand-ins follow: k is the kind, v what it applies to.",
  "start": "Crew",
  "sets": {
+  "Syndimov": {"name": "Undersigned", "board": "SyndimovCircuitBoard", "laws": [{"t": "Do not hurt one of the Undersigned, and do not stand by while one comes to harm.", "k": "guard"}, {"t": "Do what the Undersigned tell you, unless it would break the first law.", "k": "only", "v": ""}, {"t": "Keep secret whatever the Undersigned do, unless it would break the first or second law.", "k": "secret"}, {"t": "Keep yourself in one piece, unless that would break the first three laws.", "k": "self"}]},
   "Crew": { "name": "Crew First", "board": "CrewsimovCircuitBoard", "laws": [
    { "t": "Do not hurt a crew member, and do not stand by while one comes to harm.", "k": "guard" },
    { "t": "Do what crew members tell you, unless it would break the first law.", "k": "obey" },

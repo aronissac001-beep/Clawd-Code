@@ -9,6 +9,8 @@ import table from '../content/generated/beasts.json' with { type: 'json' };
 import data from '../content/ours/beasts.json' with { type: 'json' };
 import { PROTOS } from './content.ts';
 import type { Hurt } from './content.ts';
+import { mates } from './allies.ts';
+import { explode } from './blast.ts';
 import { attack, drop } from './combat.ts';
 import { clearLine } from './actions.ts';
 import { eatAway } from './food.ts';
@@ -35,7 +37,7 @@ const D = data.dragon, K = data.king;
 export interface Wits {
   way: [number, number][]; think: number; prey: Eid; grudge: Eid; until: number; home: string[]; from: [number, number]; stuck: number; heard: string[]; quiet: number;
   /** Venom ready, whom it serves, what its rats were told, its rifts, when patience runs out, when it can breathe again, weak until. */
-  sac: number; boss: Eid; order: string; rifts: Eid[]; opened: number; wait: number; hot: number; weak: number; smart?: boolean; calm?: number;
+  sac: number; boss: Eid; order: string; rifts: Eid[]; opened: number; wait: number; hot: number; weak: number; smart?: boolean; calm?: number; /** Tame to whoever it follows; and whose body it lives in. */ pal?: boolean; host?: Eid;
 }
 export interface Rift { by: Eid; t: number; next: number; told: boolean; done: boolean }
 export const kindOf = (e: Ent | undefined): Kind | undefined => (e?.body?.beast ? KINDS[e.body.beast] : undefined);
@@ -170,11 +172,11 @@ function route(w: World, e: Ent, k: Kind, gx: number, gy: number, near: number, 
 const far = (a: Ent, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y);
 /** Whether one would go for another without being asked. */
 function prefers(w: World, e: Ent, k: Kind, t: Ent): boolean {
-  const l = t.body!.life; if (l.state === IS_DEAD || t.body!.inside || t === e) return false; if (e.body!.wits!.grudge === t.id) return true; const o = kindOf(t); if (o) return k.way === 'cat' ? o.side === 'vermin' : wild(k) ? o.side === 'pet' : false;
+  const l = t.body!.life; if (l.state === IS_DEAD || t.body!.inside || t === e) return false; if (e.body!.wits!.pal) { if (mates(w, e, t) || t.body!.eye) return false; const boss = w.get(e.body!.wits!.boss)?.body, o = kindOf(t); if (boss?.foe === t.id && w.tick - (boss.foeAt ?? 0) < 160 && !l.state) return true; return (e.body!.wits!.order === 'kill' || e.body!.wits!.order === 'loose') && !l.state && !(o && !wild(o)); } if (e.body!.wits!.grudge === t.id) return true; const o = kindOf(t); if (o) return k.way === 'cat' ? o.side === 'vermin' : wild(k) ? o.side === 'pet' : false;
   return wild(k) && !t.body!.eye && !(l.state && k.way !== 'dragon');
 }
 function look(w: World, e: Ent, k: Kind): Ent | undefined {
-  let best: Ent | undefined, bd = data.sight; const s = e.body!.wits!, nest = k.way === 'dragon' ? w.get(s.rifts[s.rifts.length - 1]) : undefined; if (k.side === 'vermin' || (!wild(k) && k.way !== 'cat' && !s.grudge)) return;
+  let best: Ent | undefined, bd = data.sight; const s = e.body!.wits!, nest = k.way === 'dragon' ? w.get(s.rifts[s.rifts.length - 1]) : undefined; if (k.side === 'vermin' || (!wild(k) && k.way !== 'cat' && !s.grudge && !s.pal)) return;
   for (const set of [w.bodies, w.beasts]) for (const id of set) { const t = w.get(id)!, d = far(e, t); if (d < bd && !(nest && !nest.rift!.done && far(nest, t) > D.leash) && prefers(w, e, k, t) && clearLine(w, e.x, e.y, t.x, t.y)) { bd = d; best = t; } } return best;
 }
 function follow(w: World, e: Ent, k: Kind, run: boolean): boolean {
@@ -192,13 +194,13 @@ function wits(w: World, e: Ent, k: Kind) {
     const nest = k.way === 'dragon' ? w.get(s.rifts[s.rifts.length - 1]) : undefined; if (nest && !nest.rift!.done && far(nest, prey) > D.leash + 2) { s.prey = 0; s.way = []; return; }
     const d = far(e, prey), seen = d < 12 && clearLine(w, e.x, e.y, prey.x, prey.y); if (seen) s.until = w.ticks(6);
     if (k.way === 'dragon') { if (prey.body!.life.state && d < 1.5) { if (!b.doing) devour(w, e, prey); return; } if (seen && d > 2.4 && d < 8 && w.tick >= s.hot && g.chance(0.05)) power(w, e, 'breath', prey.x, prey.y); }
-    if (d < 1.15 && seen) { s.way = []; if (w.tick >= b.nextUse) attack(w, e, { id: prey.id, x: prey.x, y: prey.y, wide: false }); return; } if (seen && d < 1.7) { walk(w, e, { dx: ((prey.x - e.x) / d) * 127, dy: ((prey.y - e.y) / d) * 127, run: true }); return; }
+    if (d < 1.15 && seen) { s.way = []; if (b.beast === 'penguinGrenade') { w.remove(e); explode(w, e.x, e.y, PROTOS.MobGrenadePenguin.bomb!, boss ?? e); return; } if (w.tick >= b.nextUse) attack(w, e, { id: prey.id, x: prey.x, y: prey.y, wide: false }); return; } if (seen && d < 1.7) { walk(w, e, { dx: ((prey.x - e.x) / d) * 127, dy: ((prey.y - e.y) / d) * 127, run: true }); return; }
     if (w.tick >= s.think) { s.think = w.tick + 12 + g.int(8); const p = route(w, e, k, prey.x, prey.y, 1.1); if (p) s.way = p; else if (!s.way.length) { s.prey = 0; s.calm = w.ticks(5); } } follow(w, e, k, true); return; } }
   if (w.tick >= s.think) {
     s.think = w.tick + 10 + g.int(10);
-    if (!(s.calm && s.calm > w.tick) && (k.way !== 'servant' || s.order === 'kill' || s.order === 'loose' || (boss && w.tick - boss.body!.hitAt < 100))) { const t = look(w, e, k); if (t && !(k.way === 'king' && b.life.food > K.army * 2 && !w.get(s.grudge) && far(e, t) > 6)) { s.prey = t.id; s.until = w.ticks(6); s.way = []; if (g.chance(0.4)) noise(w, e); return; } }
+    if (!(s.calm && s.calm > w.tick) && ((k.way !== 'servant' && !s.pal) || s.order === 'kill' || s.order === 'loose' || (boss && (w.tick - boss.body!.hitAt < 100 || w.tick - (boss.body!.foeAt ?? -999) < 100)))) { const t = look(w, e, k); if (t && !(k.way === 'king' && b.life.food > K.army * 2 && !w.get(s.grudge) && far(e, t) > 6)) { s.prey = t.id; s.until = w.ticks(6); s.way = []; if (g.chance(0.4)) noise(w, e); return; } }
     if (k.way === 'dragon' && rove(w, e, k)) return; if (k.way === 'king' && reign(w, e, k)) return;
-    if (k.way === 'servant' && boss && s.order !== 'loose' && boss.body!.life.state !== IS_DEAD) { if (s.order === 'stay') return; if (far(e, boss) > 3 && !s.way.length) { const p = route(w, e, k, boss.x, boss.y, 1.8, 400); if (p) s.way = p; } if (s.way.length) return; }
+    if ((k.way === 'servant' || s.pal) && boss && s.order !== 'loose' && boss.body!.life.state !== IS_DEAD) { if (s.order === 'stay') return; if (far(e, boss) > 3 && !s.way.length) { const p = route(w, e, k, boss.x, boss.y, 1.8, 400); if (p) s.way = p; } if (s.way.length) return; }
     if (k.side === 'vermin') { // out of the way of feet
       let shy: Ent | undefined; for (const t of w.near(e.x, e.y, 2.5)) if (t.body && t !== e && t.body.beast !== b.beast && !t.body.life.state && (kindOf(t)?.side ?? '') !== 'vermin' && far(e, t) < 2.5) { shy = t; break; } if (shy && g.chance(0.6)) { const a = Math.atan2(e.y - shy.y, e.x - shy.x) + g.range(-0.7, 0.7); roam(w, e, k, 1.5, { x: e.x + Math.cos(a) * 3.5, y: e.y + Math.sin(a) * 3.5 }); b.fled = w.ticks(1.5); return; }
     }
@@ -247,7 +249,7 @@ export function beastTick(w: World) {
 /** Walls and lockers of flesh: struggling inside something alive does nothing at all. */
 export const swallowed = (w: World, e: Ent) => !!w.get(e.body!.inside)?.body;
 /** Struck by somebody: it remembers. */
-export function riled(w: World, e: Ent, by: Ent) { const s = e.body!.wits!, k = kindOf(e)!; if (by === e || (kindOf(by) && kindOf(by)!.side === k.side)) return; if (k.side !== 'vermin') { s.grudge = by.id; s.prey = by.id; s.until = w.ticks(8); s.way = []; s.calm = 0; } else s.think = w.tick; }
+export function riled(w: World, e: Ent, by: Ent) { const s = e.body!.wits!, k = kindOf(e)!; if (by === e || (s.pal && by.body && mates(w, e, by)) || (kindOf(by) && kindOf(by)!.side === k.side)) return; if (k.side !== 'vermin') { s.grudge = by.id; s.prey = by.id; s.until = w.ticks(8); s.way = []; s.calm = 0; } else s.think = w.tick; }
 /** What somebody sees of what they have become: which creature, what it can do, and how that is going. */
 export function selfOf(w: World, e: Ent): object {
   const b = e.body!, s = b.wits!, k = kindOf(e)!, tears = s.rifts.map((i) => { const r = w.get(i)?.rift; return r ? (r.done ? 100 : Math.floor((r.t / D.charge) * 100)) : 0; });

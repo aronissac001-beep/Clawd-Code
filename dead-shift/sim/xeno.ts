@@ -39,7 +39,7 @@ export function hive(r: Round): boolean {
   bolt(w, 'shut'); r.moment('Something without a crew came out of the dark.', true); return true;
 }
 const plain = (r: Round): Look => ({ body: 'm', skin: r.rng.pick(looks.skin), hair: '', hairColor: '', beard: '', eyes: '' });
-function shell(r: Round, kind: string, name: string, job: string, x: number, y: number): Ent { const w = r.w, e = w.spawnBody(name, 'Borg', plain(r), x, y), b = e.body!; b.guest = true; choose(w, e, kind, true); b.job = job; return e; }
+export function shell(r: Round, kind: string, name: string, job: string, x: number, y: number): Ent { const w = r.w, e = w.spawnBody(name, 'Borg', plain(r), x, y), b = e.body!; b.guest = true; choose(w, e, kind, true); b.job = job; return e; }
 /** One more of them. */
 function build(r: Round, kind: string, x: number, y: number): Ent {
   const w = r.w, used = new Set(bodies(w).map((e) => e.body!.name)); let name = ''; do name = `${CHASSIS[kind].name} ${100 + r.rng.int(900)}`; while (used.has(name));

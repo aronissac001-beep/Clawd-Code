@@ -1,6 +1,7 @@
 // One round from first bell to last: who is secretly working for whom, what they are after, the
 // evacuation shuttle, the criminal records, and the story told at the end. Everything here is
 // server knowledge. Room decides which part of it each player may be told.
+import { delivered, sold } from './contraband.ts';
 import type { Growth } from './growth.ts';
 import { growthOutcome, growthTick } from './growth.ts';
 import type { Cult, Reader } from './rites.ts';
@@ -178,11 +179,11 @@ export class Round {
   }
 
   // ---- the hidden shop --------------------------------------------------------------
-  shop(r: Role): (Listing & { left: number })[] { if (r.k && r.k !== 'ops') return stockOf(r); const j = r.job, dept = JOB[j]?.department; return UPLINK.items.filter((i) => PROTOS[i.item] && (r.k ? (i.ops ?? 0) >= 0 : (i.ops ?? 0) <= 0) && (!i.jobs || i.jobs.includes(j)) && (!i.depts || i.depts.includes(dept))).map((i) => ({ ...i, left: i.stock == null ? -1 : i.stock - (r.stock[i.id] ?? 0) })); }
+  shop(r: Role): (Listing & { left: number })[] { if (r.k && r.k !== 'ops') return stockOf(r); const j = r.job, dept = JOB[j]?.department; return UPLINK.items.filter((i) => sold(i) && (r.k ? (i.ops ?? 0) >= 0 : (i.ops ?? 0) <= 0) && (!i.jobs || i.jobs.includes(j)) && (!i.depts || i.depts.includes(dept))).map((i) => ({ ...i, left: i.stock == null ? -1 : i.stock - (r.stock[i.id] ?? 0) })); }
   buy(me: Ent, id: string): string {
     const r = this.roles.get(me.id), i = r && this.shop(r).find((q) => q.id === id); if (!r || !i) return 'Nobody answers.'; if (i.cost > r.tc) return r.k && r.k !== 'ops' ? `Not enough ${KIND[r.k].coin[1] ?? KIND[r.k].coin[0]}.` : 'Not enough telecrystals.'; if (i.left === 0) return 'They have no more of those.';
     r.tc -= i.cost; r.stock[id] = (r.stock[id] ?? 0) + 1; r.bought.push([i.name, i.cost]); if (r.k && r.k !== 'ops') { deliver(this.w, me, r.k, id); this.w.log(me.id, `chose ${i.name} for ${i.cost}`); return ''; } const w = this.w, b = me.body!, it = w.create(i.item, me.x, me.y), hand = b.hands[b.active] ? (b.hands[1 - b.active] ? -1 : 1 - b.active) : b.active;
-    const bag = w.get(b.slots.back); if (hand >= 0) w.put(it, me, `hand${hand}`); else if (!(bag && w.store(it, bag))) w.toFloor(it, me.x, me.y);
+    const bag = w.get(b.slots.back); if (delivered(w, me, it)) void 0; else if (hand >= 0) w.put(it, me, `hand${hand}`); else if (!(bag && w.store(it, bag))) w.toFloor(it, me.x, me.y);
     w.sound('pickup', me.x, me.y, 0.25, 3); w.log(me.id, `bought ${i.name} for ${i.cost}`); return '';
   }
 

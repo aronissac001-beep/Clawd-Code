@@ -17,6 +17,7 @@ import { dirOf, HV, LV, MV } from './map.ts';
 import { bloodMark } from './crime.ts';
 import { hurtBody, setAlight, sum, tire } from './life.ts';
 import { clearLine } from './actions.ts';
+import { crush, dentFor, lands, unfolds, unmask } from './contraband.ts';
 import { scatter } from './systems.ts';
 
 const FIST = { damage: { Blunt: 5 } as Hurt, rate: 1 };
@@ -35,7 +36,7 @@ export function swingOf(w: World, a: Ent): { damage: Hurt; rate: number; range: 
   const k = kindOf(a); if (k) return { damage: k.bite, rate: k.rate, range: k.big ? 2 : MELEE, angle: 60, stun: 0, sound: k.bite.Slash ? 'slash' : k.bite.Piercing ? 'bite' : 'punch' };
   if (undead(a)) return { damage: Z.bite, rate: 1, range: Z.range, angle: 60, stun: 0, sound: 'bite' };
   const it = w.get(a.body!.hands[a.body!.active]), m = it?.def.melee, live = it?.on && it.def.lit;
-  if (!it) return { ...FIST, range: MELEE, angle: 60, stun: 0, sound: 'punch' };
+  if (!it) { const g = w.get(a.body!.slots.gloves)?.def; return { ...FIST, ...(g?.melee && { damage: g.melee.damage, rate: g.melee.rate ?? FIST.rate }), range: MELEE, angle: 60, stun: g?.melee ? g.stun ?? 0 : 0, sound: 'punch' }; }
   const more = gripOf(w, a)?.hurt; let damage = live ? it.def.lit!.damage : m?.damage ?? { Blunt: 1 }; if (more) { damage = { ...damage }; for (const [k, n] of Object.entries(more)) damage[k as keyof Hurt] = (damage[k as keyof Hurt] ?? 0) + n!; }
   return { damage: sum(damage) || live ? damage : { Blunt: 1 }, rate: m?.rate ?? 1, range: m?.range ?? MELEE, angle: m?.angle ?? 60, stun: live && it.def.stun ? it.def.stun : 0, item: it, sound: /slice/.test(m?.sound ?? '') || damage.Slash ? 'slash' : damage.Heat ? 'sear' : sum(damage) > 9 ? 'smash' : 'hit' };
 }
@@ -53,6 +54,7 @@ function strike(w: World, a: Ent, t: Ent, s: ReturnType<typeof swingOf>, f = 1) 
   if (t.body && s.item?.def.flash) { flashAt(w, a, t, s.item); return; }
   if (t.body && undead(a) && undead(t)) return; const ka = kindOf(a), kt = kindOf(t); if (ka && kt && ka.side === kt.side && ka.side !== 'pet') return;
   if (t.body) {
+    { const more = crush(w, a, t, s.item); if (more) for (const k in more) d[k as keyof Hurt] = (d[k as keyof Hurt] ?? 0) + more[k]; }
     const got = hurtBody(w, t, d, { by: a, stamina: s.stun + (d.Blunt ?? 0) * (s.item?.def.melee?.stamina ?? 0.5) });
     if (got > 0) bloodMark(w, a, s.item, t); if (undead(a) && !kt) bitten(w, a, t); if (ka && got > 0) stung(w, a, t);
     if (s.stun && s.item) spend(w, a, s.item, 50); if (s.item && /^(Mjollnir|SingularityHammer)$/.test(s.item.p)) hammered(w, a, t, s.item);
@@ -81,7 +83,7 @@ export function attack(w: World, a: Ent, o: { id: number; x: number; y: number; 
   const ang = Math.atan2(y - a.y, x - a.x), gun = w.get(b.hands[b.active])?.def.gun;
   if (w.tick < b.nextUse) { b.queued = { a: ang, id: t?.id ?? 0, x, y, wide: o.wide, until: b.nextUse + 2 }; return true; }
   b.queued = null;
-  if (gun) return shoot(w, a, ang, t?.id);
+  if (gun && !(/^WeaponCrusher/.test(w.get(b.hands[b.active])!.p) && (o.wide || (t ? closest(a, t) : inReach(w, a, ang) ? 0 : 9) <= MELEE + 0.1))) return shoot(w, a, ang, t?.id);
   if (o.wide) return swing(w, a, ang);
   // Nobody under the finger, or they are too far: hit whoever is in the way in that direction.
   const reach = swingOf(w, a).range;
@@ -95,7 +97,7 @@ function hold(w: World, a: Ent) {
   if (!b.seat) a.dir = dirOf(Math.cos(ang), Math.sin(ang), a.dir);
   if (!m.go || w.tick < b.nextUse) return;
   const g = w.get(b.hands[b.active])?.def.gun;
-  if (g) { shoot(w, a, ang, t?.id); if (g.mode === 'SemiAuto' && g.rate > 4) b.nextUse = Math.max(b.nextUse, w.tick + 5); return; }
+  if (g && !(/^WeaponCrusher/.test(w.get(b.hands[b.active])!.p) && inReach(w, a, ang))) { shoot(w, a, ang, t?.id); if (g.mode === 'SemiAuto' && g.rate > 4) b.nextUse = Math.max(b.nextUse, w.tick + 5); return; }
   const reach = swingOf(w, a).range, foe = t?.body && closest(a, t) <= reach ? t : t && !t.body ? undefined : inReach(w, a, ang);
   if (foe) hit(w, a, foe, foe.x, foe.y);
   else if (t && !t.body && Math.hypot(t.x - a.x, t.y - a.y) - 0.5 <= reach) hit(w, a, t, x, y);
@@ -163,8 +165,8 @@ export function drop(w: World, id: string, n: number, x: number, y: number) {
   for (let i = 0; i < n; i++) w.create(id, ...scatter(w, x, y, 0.4));
 }
 export function hurtThing(w: World, e: Ent, d: Hurt, by?: Ent): number {
-  if (e.art) { bruise(w, e, d, by); return 0; } if (e.anom) { if (by?.body && Math.hypot(by.x - e.x, by.y - e.y) < 2) touchAnomaly(w, by, e); return 0; }
-  const hp = e.def.hp; if (!hp || e.def.item || e.rift?.done) return 0;
+  if (e.p === 'Decoy') { unmask(w, e); return 0; } if (e.art) { bruise(w, e, d, by); return 0; } if (e.anom) { if (by?.body && Math.hypot(by.x - e.x, by.y - e.y) < 2) touchAnomaly(w, by, e); return 0; }
+  const hp = e.def.hp; if (!hp || (e.def.item && e.p !== 'ToolboxElectricalTurretFilled') || e.rift?.done) return 0;
   const n = sum(throughArmour(soften(e.p, d), hp.mod)); w.sound(e.def.occluder === false || /Glass|Vending|Computer|light/i.test(e.p) ? 'glass_hit' : 'metal_hit', e.x, e.y, 0.8, 11);
   if (n <= 0) { if (by?.body) w.tell(by.id, 'It does not leave a mark.'); return 0; }
   e.hurt = (e.hurt ?? 0) + n;
@@ -180,7 +182,7 @@ function wreck(w: World, e: Ent, by?: Ent) {
   for (const id of [...(e.items ?? [])]) { const c = w.get(id); if (c) w.toFloor(c, ...scatter(w, x, y)); }
   if (e.pulledBy) { const p = w.get(e.pulledBy); if (p) p.body!.pulling = 0; }
   const k = at(e, w), door = !!e.door; w.remove(e); coreLost(w, e, by); if (door) w.gas.setOpen(k, !w.wallAt(k % w.w, Math.floor(k / w.w)));
-  for (const s of e.def.hp?.drops ?? []) drop(w, s.id, s.min + w.rng.int(s.max - s.min + 1), x, y);
+  for (const s of e.def.hp?.drops ?? []) if (/^WeaponTurret/.test(s.id)) unfolds(w, w.create(s.id, Math.floor(x) + 0.5, Math.floor(y) + 0.5), by); else drop(w, s.id, s.min + w.rng.int(s.max - s.min + 1), x, y);
 }
 
 /** Touching something live without insulated gloves. SS14 ElectrocutionSystem. */
@@ -218,7 +220,7 @@ export function shoot(w: World, a: Ent, ang: number, target = 0): boolean {
   w.sound(gun.cost ? 'laser' : /Shotgun/.test(g.p) ? 'shotgun' : 'gunshot', a.x, a.y, 1, 18); w.log(a.id, `fired the ${g.def.name}`);
   for (let i = 0; i < n; i++) {
     const d = aim + ((w.rng.next() - 0.5) * cone * Math.PI) / 180 + (n > 1 ? (i / (n - 1) - 0.5) * wide : 0), sp = bullet.beam ? 0 : gun.speed;
-    const s = { x: a.x + Math.cos(d) * 0.4, y: a.y + Math.sin(d) * 0.4, vx: Math.cos(d) * (sp || 400), vy: Math.sin(d) * (sp || 400), left: sp ? 40 : 1, by: a.id, lag: b.lag, at: target, damage: bullet.damage, stamina: bullet.stamina ?? 0, ...(/^AnomalousParticle/.test(proto ?? '') ? { part: g.particle || 'Delta' } : {}) };
+    const s = { x: a.x + Math.cos(d) * 0.4, y: a.y + Math.sin(d) * 0.4, vx: Math.cos(d) * (sp || 400), vy: Math.sin(d) * (sp || 400), left: sp ? bullet.life ?? 40 : 1, by: a.id, lag: b.lag, at: target, damage: bullet.damage, stamina: bullet.stamina ?? 0, ...(/^AnomalousParticle/.test(proto ?? '') ? { part: g.particle || 'Delta', ...(g.level && { damage: { Heat: 20 }, hot: true }) } : {}), ...(bullet.fire && { fire: bullet.fire }), ...(bullet.boom && { boom: bullet.boom }), ...(/^BulletGrenade/.test(proto ?? '') && { shell: proto! }), ...(bullet.digs && { digs: true }), ...(bullet.dent && { dent: true }) };
     if (sp) { w.happenings.push({ k: 'shot', x: s.x, y: s.y, a: d, d: 0, kind: bullet.stamina ? 2 : 1 }); w.shots.push(s); }
     else { const x0 = s.x, y0 = s.y; fly(w, s, 14 / 400); w.happenings.push({ k: 'shot', x: x0, y: y0, a: d, d: Math.hypot(s.x - x0, s.y - y0), kind: 3 }); }
   }
@@ -226,20 +228,21 @@ export function shoot(w: World, a: Ent, ang: number, target = 0): boolean {
 }
 const over = (t: Ent, s: World['shots'][number]) => { const [x, y] = seenAt(t, s.lag); return Math.abs(x - s.x) < 0.32 && Math.abs(y - 0.1 - s.y) < 0.42; };
 /** Moves a shot in small steps so nothing is skipped. True once it has hit something. */
-function fly(w: World, s: World['shots'][number], dt: number): boolean {
+function fly(w: World, s: World['shots'][number], dt: number): boolean { const done = path(w, s, dt); if (done && (s.boom || s.shell)) lands(w, s); return done; }
+function path(w: World, s: World['shots'][number], dt: number): boolean {
   const len = Math.hypot(s.vx, s.vy) * dt, n = Math.ceil(len / 0.15);
   for (let i = 0; i < n; i++) {
     s.x += (s.vx * dt) / n; s.y += (s.vy * dt) / n; const tx = Math.floor(s.x), ty = Math.floor(s.y);
     if (!w.inside(tx, ty)) return true;
     if (w.fleeting.size) for (const q of w.on(tx, ty)) if (w.get(q)!.p === 'WallForce') return true;
     const kind = w.wallAt(tx, ty), k = w.at(tx, ty);
-    if (kind === 1 || kind === 2 || (kind === 3 && w.rng.chance(0.08))) { hurtTile(w, k, s.damage, w.get(s.by)); return true; }
+    if (kind === 1 || kind === 2 || (kind === 3 && w.rng.chance(0.08))) { if (s.digs && /^AsteroidRock/.test(w.wallId(k) ?? '')) hurtTile(w, k, { Structural: 9999 }, w.get(s.by)); else hurtTile(w, k, s.damage, w.get(s.own ?? s.by)); return true; }
     for (const id of w.anomalies) { const q = w.get(id); if (q && s.part && Math.hypot(q.x - s.x, q.y - s.y) < 0.5) { struck(w, q, s.part, w.get(s.by)); return true; } }
     for (const id of w.artifacts) { const q = w.get(id); if (q && Math.hypot(q.x - s.x, q.y - s.y) < 0.45) { if (s.part) poke(w, q, 'particle'); else { if (s.stamina) poke(w, q, 'stamina'); bruise(w, q, s.damage, w.get(s.by), Math.hypot(s.vx, s.vy) > 300); } return true; } }
     const d = w.doorAt(tx, ty); if (d && (d.door!.state === DOOR.closed || d.door!.state === DOOR.closing)) { hurtThing(w, d, s.damage, w.get(s.by)); return true; }
     for (const t of w.near(s.x, s.y, 0.5 + s.lag * 0.25)) if (t.body && t.id !== s.by && over(t, s) && !t.body.inside && !((t.body.phase ?? 0) > w.tick) && t.body.beast !== 'revenant' && t.body.beast !== 'blob' && (t.id === s.at || (t.body.downUntil <= w.tick && t.body.life.state === 0))) {
-      hurtBody(w, t, s.damage, { by: w.get(s.by), stamina: s.stamina }); w.sound(s.stamina ? 'sear' : 'bullet_hit', t.x, t.y, 0.8); w.log(s.by, `shot ${t.body.name}`); return true;
-    } else if (!t.body && !t.holder && !t.def.item && t.locker && !t.locker.open && Math.floor(t.x) === tx && Math.floor(t.y) === ty) { hurtThing(w, t, s.damage, w.get(s.by)); return true; }
+      hurtBody(w, t, s.damage, { by: w.get(s.own ?? s.by), stamina: s.stamina }); if (s.dent) t.body.dent = dentFor(w); if (s.fire) lands(w, { ...s, boom: undefined, shell: undefined }, t); w.sound(s.stamina ? 'sear' : 'bullet_hit', t.x, t.y, 0.8); w.log(s.by, `shot ${t.body.name}`); return true;
+    } else if (!t.body && !t.holder && !t.def.item && ((t.locker && !t.locker.open) || t.p === 'Decoy' || (/^WeaponTurret/.test(t.p) && t.id !== s.by)) && Math.floor(t.x) === tx && Math.floor(t.y) === ty) { hurtThing(w, t, s.damage, w.get(s.by)); return true; }
   }
   return false;
 }

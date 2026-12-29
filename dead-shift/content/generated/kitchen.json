@@ -2063,6 +2063,17 @@
    "name": "nocturine",
    "color": "#128e80"
   },
+  "MuteToxin": {
+   "rate": 0.5,
+   "fx": [
+    {
+     "k": "mute",
+     "v": 10
+    }
+   ],
+   "name": "mute toxin",
+   "color": "#000000"
+  },
   "Stimulants": {
    "rate": 0.5,
    "fx": [
@@ -3542,6 +3553,37 @@
    "name": "dexalin plus",
    "color": "#4da0bd"
   },
+  "Romerol": {
+   "name": "romerol",
+   "color": "#7e916e"
+  },
+  "NuclearCola": {
+   "plant": [
+    [
+     "Nutrition",
+     0.1,
+     1,
+     0
+    ],
+    [
+     "Water",
+     0.1,
+     1,
+     0
+    ],
+    [
+     "Health",
+     -0.1,
+     1,
+     0
+    ]
+   ],
+   "name": "nuclear cola",
+   "color": "#100800",
+   "thirst": 12,
+   "slip": 1,
+   "toxin": 2
+  },
   "Haloperidol": {
    "med": 1,
    "rate": 0.5,
@@ -3649,6 +3691,19 @@
   "Egg": {
    "name": "raw egg",
    "color": "white"
+  },
+  "Ambuzol": {
+   "med": 1,
+   "rate": 0.5,
+   "fx": [
+    {
+     "min": 15,
+     "k": "cure",
+     "v": 1
+    }
+   ],
+   "name": "ambuzol",
+   "color": "#86caf7"
   },
   "PlantBGone": {
    "plant": [
@@ -3812,6 +3867,67 @@
    "name": "stellibinin",
    "color": "#2b2f77"
   },
+  "Phalanximine": {
+   "med": 1,
+   "plant": [
+    [
+     "Toxins",
+     6,
+     1,
+     0
+    ],
+    [
+     "cure:unviable",
+     1,
+     1,
+     4
+    ]
+   ],
+   "rate": 0.1,
+   "fx": [
+    {
+     "d": {
+      "Cellular": -0.3,
+      "Radiation": 0.15,
+      "Caustic": 0.15
+     }
+    },
+    {
+     "min": 11,
+     "d": {
+      "Radiation": 0.2
+     }
+    },
+    {
+     "with": [
+      [
+       "Arithrazine",
+       1,
+       1000000000
+      ]
+     ],
+     "d": {
+      "Caustic": 0.3
+     }
+    }
+   ],
+   "name": "phalanximine",
+   "color": "#c8ff75"
+  },
+  "Arithrazine": {
+   "med": 1,
+   "rate": 0.5,
+   "fx": [
+    {
+     "d": {
+      "Radiation": -3,
+      "Blunt": 1.5
+     }
+    }
+   ],
+   "name": "arithrazine",
+   "color": "#bd5902"
+  },
   "CapsaicinOil": {
    "name": "Capsaicin Oil",
    "color": "#FF0000"
@@ -3893,80 +4009,6 @@
    "color": "#9F3400",
    "thirst": 4,
    "slip": 1
-  },
-  "NuclearCola": {
-   "plant": [
-    [
-     "Nutrition",
-     0.1,
-     1,
-     0
-    ],
-    [
-     "Water",
-     0.1,
-     1,
-     0
-    ],
-    [
-     "Health",
-     -0.1,
-     1,
-     0
-    ]
-   ],
-   "name": "nuclear cola",
-   "color": "#100800",
-   "thirst": 12,
-   "slip": 1,
-   "toxin": 2
-  },
-  "Phalanximine": {
-   "med": 1,
-   "plant": [
-    [
-     "Toxins",
-     6,
-     1,
-     0
-    ],
-    [
-     "cure:unviable",
-     1,
-     1,
-     4
-    ]
-   ],
-   "rate": 0.1,
-   "fx": [
-    {
-     "d": {
-      "Cellular": -0.3,
-      "Radiation": 0.15,
-      "Caustic": 0.15
-     }
-    },
-    {
-     "min": 11,
-     "d": {
-      "Radiation": 0.2
-     }
-    },
-    {
-     "with": [
-      [
-       "Arithrazine",
-       1,
-       1000000000
-      ]
-     ],
-     "d": {
-      "Caustic": 0.3
-     }
-    }
-   ],
-   "name": "phalanximine",
-   "color": "#c8ff75"
   },
   "Sigynate": {
    "med": 1,
@@ -4179,17 +4221,6 @@
    ],
    "name": "ultravasculine",
    "color": "#520e30"
-  },
-  "MuteToxin": {
-   "rate": 0.5,
-   "fx": [
-    {
-     "k": "mute",
-     "v": 10
-    }
-   ],
-   "name": "mute toxin",
-   "color": "#000000"
   },
   "Holywater": {
    "med": 1,
@@ -6731,20 +6762,6 @@
    "name": "caninase",
    "color": "#b87333"
   },
-  "Arithrazine": {
-   "med": 1,
-   "rate": 0.5,
-   "fx": [
-    {
-     "d": {
-      "Radiation": -3,
-      "Blunt": 1.5
-     }
-    }
-   ],
-   "name": "arithrazine",
-   "color": "#bd5902"
-  },
   "Doxarubixadone": {
    "med": 1,
    "rate": 0.5,
@@ -7472,19 +7489,6 @@
    "thirst": 6,
    "drunk": 1,
    "slip": 1
-  },
-  "Ambuzol": {
-   "med": 1,
-   "rate": 0.5,
-   "fx": [
-    {
-     "min": 15,
-     "k": "cure",
-     "v": 1
-    }
-   ],
-   "name": "ambuzol",
-   "color": "#86caf7"
   },
   "B52": {
    "plant": [
@@ -12900,6 +12904,48 @@
   }
  ],
  "plants": {
+  "GatfruitPlants": {
+   "name": "gatfruit tree",
+   "rsi": "Objects/Specific/Hydroponics/gatfruit.rsi",
+   "life": 65,
+   "mature": 25,
+   "produce": 25,
+   "yield": 1,
+   "stages": 2,
+   "water": 0.5,
+   "food": 0.75,
+   "again": 0,
+   "gives": "FoodGatfruit",
+   "packet": "GatfruitSeeds",
+   "turns": [
+    "FakeCapfruitPlants",
+    "RealCapfruitPlants"
+   ],
+   "potency": 10,
+   "end": 100,
+   "tox": 4,
+   "cold": 283,
+   "hot": 313,
+   "thin": 81,
+   "thick": 121,
+   "weed": 5,
+   "pest": 5,
+   "traits": [],
+   "eats": {},
+   "breathes": {},
+   "chems": {
+    "Nutriment": [
+     1,
+     5,
+     20
+    ],
+    "Sulfur": [
+     1,
+     5,
+     20
+    ]
+   }
+  },
   "ApplePlants": {
    "name": "apple tree",
    "rsi": "Objects/Specific/Hydroponics/apple.rsi",
@@ -14664,6 +14710,84 @@
     "Enzyme": [
      5,
      10,
+     20
+    ]
+   }
+  },
+  "FakeCapfruitPlants": {
+   "name": "capfruit tree",
+   "rsi": "Objects/Specific/Hydroponics/capfruit.rsi",
+   "life": 65,
+   "mature": 25,
+   "produce": 25,
+   "yield": 1,
+   "stages": 2,
+   "water": 0.5,
+   "food": 0.75,
+   "again": 0,
+   "gives": "FoodFakeCapfruit",
+   "packet": "FakeCapfruitSeeds",
+   "turns": [],
+   "potency": 10,
+   "end": 100,
+   "tox": 4,
+   "cold": 283,
+   "hot": 313,
+   "thin": 81,
+   "thick": 121,
+   "weed": 5,
+   "pest": 5,
+   "traits": [],
+   "eats": {},
+   "breathes": {},
+   "chems": {
+    "Nutriment": [
+     1,
+     5,
+     20
+    ],
+    "Sulfur": [
+     1,
+     5,
+     20
+    ]
+   }
+  },
+  "RealCapfruitPlants": {
+   "name": "capfruit tree",
+   "rsi": "Objects/Specific/Hydroponics/capfruit.rsi",
+   "life": 65,
+   "mature": 25,
+   "produce": 25,
+   "yield": 1,
+   "stages": 2,
+   "water": 0.5,
+   "food": 0.75,
+   "again": 0,
+   "gives": "FoodRealCapfruit",
+   "packet": "RealCapfruitSeeds",
+   "turns": [],
+   "potency": 10,
+   "end": 100,
+   "tox": 4,
+   "cold": 283,
+   "hot": 313,
+   "thin": 81,
+   "thick": 121,
+   "weed": 5,
+   "pest": 5,
+   "traits": [],
+   "eats": {},
+   "breathes": {},
+   "chems": {
+    "Nutriment": [
+     1,
+     5,
+     20
+    ],
+    "Sulfur": [
+     1,
+     5,
      20
     ]
    }

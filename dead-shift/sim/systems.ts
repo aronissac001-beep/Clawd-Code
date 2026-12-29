@@ -25,6 +25,8 @@ import type { Ent, World } from './world.ts';
 import { hurtBody, IS_DEAD, carryOn, die, limp, live, stopDoing } from './life.ts';
 import { firelocks, pipeTick, powerTick } from './power.ts';
 import { shotTick } from './combat.ts';
+import { allyTick } from './allies.ts';
+import { clings, drive, fieldTick, letOut, oddTick, pricked, shellOf } from './contraband.ts';
 import { PRECIOUS, fuseTick, goOff } from './blast.ts';
 import { alight } from './machines.ts';
 import { kitchenTick, puddleTick, slick } from './food.ts';
@@ -50,7 +52,7 @@ export function step(w: World) {
   if (w.tick % TICK_RATE === 17) { growTick(w); puddleTick(w); }
   if (w.tick % (TICK_RATE / 2) === 3) vineTick(w);
   cargoTick(w); boardTick(w); tableTick(w); wireTick(w); if (w.portals.size) portalTick(w); if (w.tick % TICK_RATE === 7) { consoleTick(w); gadgetTick(w); } latheTick(w); magnetTick(w); siliconTick(w); anomalyTick(w); artifactTick(w);
-  if (w.fuses.size) fuseTick(w);
+  if (w.fuses.size) fuseTick(w); if (w.fields.size) fieldTick(w); if (w.hosts.size) allyTick(w); if (w.tick % TICK_RATE === 9) oddTick(w);
   for (const id of w.bodies) bodyTick(w, w.get(id)!);
   for (const id of w.beasts) bodyTick(w, w.get(id)!);
   if (w.beasts.size || w.rifts.size || w.flames.length) beastTick(w);
@@ -160,7 +162,7 @@ function thrown(w: World) {
     const door = w.doorAt(tx, ty);
     if (!w.inside(tx, ty) || w.wallAt(tx, ty) || (door && door.door!.state !== DOOR.open && door.door!.state !== DOOR.opening)) { land(w, e); continue; }
     w.moveTo(e, nx, ny);
-    if (e.def.thrown) { const hit = [...w.near(nx, ny, 0.55)].find((t) => t.body && t.id !== f.by && !t.body.inside && !t.body.eye && t.body.beast !== 'revenant' && t.body.beast !== 'blob' && t.body.life.state !== IS_DEAD && Math.hypot(t.x - nx, t.y - ny) < 0.5); if (hit) { const by = w.get(f.by ?? 0); hurtBody(w, hit, e.def.thrown, { by }); w.sound('slash', hit.x, hit.y, 0.8, 9); if (by) w.log(by.id, `hit ${hit.body!.name} with a thrown ${e.def.name}`); land(w, e); continue; } }
+    if (e.def.thrown) { const hit = [...w.near(nx, ny, 0.55)].find((t) => t.body && t.id !== f.by && !t.body.inside && !t.body.eye && t.body.beast !== 'revenant' && t.body.beast !== 'blob' && t.body.life.state !== IS_DEAD && Math.hypot(t.x - nx, t.y - ny) < 0.5); if (hit) { const by = w.get(f.by ?? 0); hurtBody(w, hit, e.def.thrown, { by }); pricked(w, e, hit); w.sound('slash', hit.x, hit.y, 0.8, 9); if (by) w.log(by.id, `hit ${hit.body!.name} with a thrown ${e.def.name}`); land(w, e); continue; } }
     if (--f.left <= 0) land(w, e);
   }
 }
@@ -215,7 +217,8 @@ export function speedFactor(w: World, e: Ent): number {
   const b = e.body!;
   if (b.eye) return b.life.state || flat(e) ? 0 : 1.6;
   if (b.beast) { const k = kindOf(e)!; return isDown(w, e) || b.inside || (!k.flies && w.adrift(e.x, e.y)) ? 0 : (k.big ? 1 : tangle(w, e)) * ((b.slowUntil ?? 0) > w.tick ? 0.5 : 1) * speeds(w, e, k); }
-  if (isDown(w, e) || b.seat || b.inside || (!hovers(e) && w.adrift(e.x, e.y))) return 0;
+  if (b.inside > 0 && !isDown(w, e)) { const s = shellOf(w.get(b.inside)); if (s && !(s === 'box' && w.get(b.inside)!.locker!.open)) return s === 'box' ? 0.8 : 1; }
+  if (isDown(w, e) || b.seat || b.inside || (!hovers(e) && !b.jet && w.adrift(e.x, e.y))) return 0;
   return (w.floaty && !hovers(e) ? GADGETS.gravity.speed : 1) * tangle(w, e) * ((b.slowUntil ?? 0) > w.tick ? 0.5 : 1) * (b.pulling ? PULL_FACTOR : 1) * (b.chassis ? (flat(e) ? 0.25 : CHASSIS[b.chassis]?.speed ?? 1) : limp(w, e));
 }
 
@@ -224,6 +227,7 @@ export function walk(w: World, e: Ent, i: MoveInput) {
   const b = e.body!;
   if (b.eye) { const [x, y] = wish(i, Math.round(speedFactor(w, e) * 100) / 100); b.eye.x = Math.max(1, Math.min(w.w - 1, b.eye.x + x)); b.eye.y = Math.max(1, Math.min(w.h - 1, b.eye.y + y)); return; }
   const pushing = Math.hypot(i.dx, i.dy) > 20; if (pushing && b.cam) { b.cam = 0; b.ui = 0; return; }
+  if (b.inside > 0 && shellOf(w.get(b.inside))) return pushing && !isDown(w, e) ? drive(w, e, w.get(b.inside)!, i, wish) : undefined;
   if (pushing && b.inside) return b.inside < 0 || swallowed(w, e) ? undefined : struggle(w, e);
   if (pushing && b.seat && !isDown(w, e)) {
     // Standing up takes a moment, so brushing the stick does not tip you out of a chair.
@@ -269,6 +273,7 @@ function slip(w: World, e: Ent, vx: number, vy: number) {
   for (const o of w.near(e.x, e.y + 0.2, 0.4)) {
     if (!(o.def.slip || o.gene?.g.slip) || o.fly || Math.abs(o.x - e.x) > 0.4 || Math.abs(o.y - e.y - 0.2) > 0.4) continue;
     if (o.p === 'Puddle' && !slick(o)) continue;
+    if (o.def.bomb && !o.holder) { goOff(w, o, o.touchedBy ?? 0); return; }
     const s = o.def.slip ?? { stun: 0.5, down: 1.5, force: 1.5 };
     knockDown(w, e, s.down);
     const len = Math.hypot(vx, vy) || 1;
@@ -286,7 +291,7 @@ export function knockDown(w: World, e: Ent, sec: number, keep = false) {
   b.downUntil = Math.max(b.downUntil, w.ticks(sec));
   if (b.seat) stand(w, e);
   stopDoing(w, e);
-  if (!keep) for (const id of b.hands) { const it = w.get(id); if (it) w.toFloor(it, ...scatter(w, e.x, e.y)); }
+  if (!keep) for (const id of b.hands) { const it = w.get(id); if (it && !clings(it)) w.toFloor(it, ...scatter(w, e.x, e.y)); }
   if (b.pulling) letGo(w, e);
 }
 /** A spot near a point that is not inside a wall. */
@@ -300,7 +305,7 @@ export function stand(w: World, e: Ent) { e.body!.seat = 0; e.body!.standAt = 0;
 function bodyTick(w: World, e: Ent) {
   const b = e.body!;
   live(w, e); carryOn(w, e);
-  if (!b.inside && !b.pulling && !e.pulledBy && !(b.beast && kindOf(e)!.flies) && !hovers(e) && w.adrift(e.x, e.y)) { // no footing and nothing to hold: you keep going
+  if (!b.inside && !b.pulling && !e.pulledBy && !(b.beast && kindOf(e)!.flies) && !hovers(e) && !b.jet && w.adrift(e.x, e.y)) { // no footing and nothing to hold: you keep going
     const m = { x: e.x, y: e.y }; if (slide(m, b.driftX, b.driftY, w.blocked)) { b.driftX *= -0.4; b.driftY *= -0.4; } w.moveTo(e, m.x, m.y);
   }
   if (b.slideUntil > w.tick) {
@@ -319,7 +324,7 @@ export function openLocker(w: World, l: Ent) {
   const list = [...l.items!], cols = Math.ceil(Math.sqrt(list.length)), rows = Math.ceil(list.length / cols), gap = (n: number) => (n > 1 ? Math.min(0.46, 0.9 / n) : 0);
   list.forEach((id, i) => w.toFloor(w.get(id)!, l.x + ((i % cols) - (cols - 1) / 2) * gap(cols), ty + (Math.floor(i / cols) - (rows - 1) / 2) * gap(rows)));
   for (const id of w.bodies) { const b = w.get(id)!; if (b.body!.inside === l.id) { b.body!.inside = 0; b.body!.resistAt = 0; if (ty !== l.y) w.moveTo(b, l.x, ty); } }
-  w.refreshSolid(l);
+  w.refreshSolid(l); letOut(w, l);
   w.sound('locker_open', l.x, l.y, 0.6);
 }
 /** One of those lockers. Everything in it is in another one now, and so is the habit. */

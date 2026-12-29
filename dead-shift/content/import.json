@@ -782,6 +782,13 @@
    "RitualDagger",
    "EldritchBlade",
    "ClothingHeadHatHoodCulthood"
+  ],
+  "covert": [
+   "SyndiCovertPDA",
+   "ClothingHeadsetSyndicateCovert",
+   "ClothingShoesBootsSyndieFilled",
+   "ClothingEyesGlassesHiddenSecurity",
+   "ChemistryBottleMuteToxin"
   ]
  },
  "graphs": {
@@ -885,7 +892,94 @@
   "UplinkOperativeSuit",
   "UplinkScarfSyndieGreen",
   "UplinkGlovesNorthStar",
-  "UplinkSyndicateStamp"
+  "UplinkSyndicateStamp",
+  "UplinkHoloparaKit",
+  "UplinkReinforcementRadioSyndicate",
+  "UplinkReinforcementRadioSyndicateNukeops",
+  "UplinkReinforcementRadioSyndicateCyborgAssault",
+  "UplinkReinforcementRadioSyndicateAncestor",
+  "UplinkReinforcementRadioSyndicateAncestorNukeops",
+  "UplinkCarpDehydrated",
+  "UplinkMobCatMicrobomb",
+  "UplinkEstocAmmo",
+  "UplinkHristovAmmo",
+  "UplinkAmmoBundle",
+  "UplinkHypoDart",
+  "UplinkZombieBundle",
+  "UplinkCigarettes",
+  "UplinkSyndicateIDCard",
+  "UplinkStealthBox",
+  "UplinkChameleonProjector",
+  "UplinkCyberpen",
+  "UplinkSyndicateBombFake",
+  "UplinkSyndicateBombFakeNukie",
+  "UplinkTravelCamera",
+  "UplinkSmugglerSatchel",
+  "UplinkSingularityGrenade",
+  "UplinkSyndicateWeaponModule",
+  "UplinkDisposableTurret",
+  "UplinkSyndicateMartyrModule",
+  "UplinkSlipocalypseClusterSoap",
+  "UplinkSyndimovCircuitKit",
+  "UplinkSurplusBundle",
+  "UplinkStarterKit",
+  "UplinkSingarityBeacon",
+  "UplinkCameraBug",
+  "UplinkGrenadePenguin",
+  "UplinkExplodingPen",
+  "UplinkSyndicateBomb",
+  "UplinkSyndicateBombNukie",
+  "UplinkGrenadeShrapnel",
+  "UplinkGrenadeIncendiary",
+  "UplinkStorageImplanter",
+  "UplinkRadioImplanter",
+  "UplinkMacroBombImplanter",
+  "UplinkUplinkImplanter",
+  "UplinkDeathRattle",
+  "UplinkFakeMindshield",
+  "UplinkVoiceMaskImplant",
+  "UplinkGatfruitSeeds",
+  "UplinkHolyHandGrenade",
+  "UplinkRevolverCapGunFake",
+  "UplinkClusterBananaPeel",
+  "UplinkHoloclownKit",
+  "UplinkHotPotato",
+  "UplinkChimpUpgradeKit",
+  "UplinkProximityMine",
+  "UplinkSyndicateSpongeBox",
+  "UplinkCaneBlade",
+  "UplinkCombatBakery",
+  "UplinkAcolyteArmor",
+  "UplinkSawAdvanced",
+  "UplinkBriefcaseGun",
+  "uplinkCHIMP",
+  "UplinkMacroBombImplanterDie",
+  "UplinkSingarityBeaconDie",
+  "UplinkBarberScissors",
+  "UplinkSnackBox",
+  "UplinkRevolverCapGun",
+  "UplinkCostumePyjama",
+  "UplinkCostumeClown",
+  "UplinkCarpSuitBundle",
+  "UplinkOperativeSkirt",
+  "UplinkSyndicateBusinessCard",
+  "UplinkDecoyKit",
+  "UplinkContrabandLighter",
+  "UplinkEnergyCrossbow",
+  "UplinkRiggedBoxingGloves",
+  "UplinkSniperBundle",
+  "UplinkHushpup",
+  "UplinkGrenadeLauncher",
+  "UplinkGrenadeLauncherBundle",
+  "UplinkL6SawBundle",
+  "UplinkJetpack",
+  "UplinkChameleon",
+  "UplinkClothingOuterVestWebElite",
+  "UplinkClothingShoesBootsMagSyndie",
+  "UplinkHardsuitCarp",
+  "UplinkClothingOuterArmorRaid",
+  "UplinkClothingEyesHudSyndicate",
+  "UplinkBackpackSyndicate"
  ],
  "beasts": {
   "mouse": "MobMouse",
@@ -917,7 +1011,34 @@
   "cat": "MobCatRuntime",
   "fox": "MobFoxRenault",
   "parrot": "MobParrot",
-  "revenant": "MobRevenant"
+  "revenant": "MobRevenant",
+  "cow": "MobCow",
+  "chicken": "MobChicken",
+  "goat": "MobGoat",
+  "pig": "MobPig",
+  "sheep": "MobSheep",
+  "sheepRainbow": "MobSheepRainbow",
+  "duck": "MobDuckMallard",
+  "duckBrown": "MobDuckBrown",
+  "duckWhite": "MobDuckWhite",
+  "goose": "MobGoose",
+  "crab": "MobCrab",
+  "gorilla": "MobGorilla",
+  "monkey": "MobMonkey",
+  "kobold": "MobKobold",
+  "penguin": "MobPenguin",
+  "snake": "MobSnake",
+  "hamster": "MobHamster",
+  "lizard": "MobLizard",
+  "butterfly": "MobButterfly",
+  "bee": "MobBee",
+  "calico": "MobCatCalico",
+  "caracal": "MobCatCaracal",
+  "kitten": "MobCatKitten",
+  "puppy": "MobCorgiPuppy",
+  "penguinGrenade": "MobGrenadePenguin",
+  "holoparasite": "MobHoloparasiteGuardian",
+  "holoclown": "MobHoloClownGuardian"
  },
  "roles": {
   "Operative": "SyndicateOperativeGearFullNoUplink",
@@ -926,5 +1047,40 @@
  },
  "reagents": [
   "Lead"
- ]
+ ],
+ "alias": {
+  "MobCarp": "carp",
+  "MobCat": "cat",
+  "MobKangaroo": "kangaroo",
+  "MobCorgi": "corgi",
+  "MobSheepSpace": "sheep",
+  "MobSlimesPet": "slimeGreen",
+  "MobAdultSlimesYellow": "slimeYellow",
+  "MobAdultSlimesBlue": "slimeBlue",
+  "MobAdultSlimesGreen": "slimeGreen"
+ },
+ "pics": {
+  "bee": {
+   "pics": [
+    [
+     "Mobs/Animals/Insects/bee.rsi#0",
+     0
+    ]
+   ],
+   "deadPics": [
+    [
+     "Mobs/Animals/Insects/bee.rsi#dead",
+     0
+    ]
+   ]
+  },
+  "caracal": {
+   "pics": [
+    [
+     "Mobs/Pets/caracal.rsi#caracal",
+     0
+    ]
+   ]
+  }
+ }
 }

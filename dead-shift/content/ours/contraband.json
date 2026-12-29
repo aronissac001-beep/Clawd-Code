@@ -1,0 +1,218 @@
+{
+ "comment": "Figures and words for the odd things the shop and the cargo desk sell. Numbers are SS14's unless a note in DECISIONS.md says otherwise.",
+ "unsold": "^(UplinkImplanter|SingularityBeacon|UplinkLighterBox|ClothingBackpackSatchelSmugglerUnanchored|CombatBakeryKit)$",
+ "bang": {
+  "range": 7,
+  "sec": 8,
+  "slow": 0.5
+ },
+ "round": {
+  "BulletGrenadeFlash": {
+   "flash": 7
+  },
+  "BulletGrenadeEMP": {
+   "emp": [
+    5,
+    50000,
+    10
+   ]
+  },
+  "BulletGrenadeFrag": {
+   "spray": [
+    "PelletClusterLessLethal",
+    30
+   ]
+  }
+ },
+ "less": {
+  "Blunt": 4
+ },
+ "well": {
+  "sec": 10.45,
+  "range": 5,
+  "pull": 0.17
+ },
+ "air": {
+  "Oxygen": 654.7,
+  "Nitrogen": 2463.1,
+  "steps": 4
+ },
+ "foam": {
+  "tiles": 20,
+  "wet": 50,
+  "cleaner": 30,
+  "sec": 15
+ },
+ "potato": {
+  "heat": 2
+ },
+ "peel": 1,
+ "modules": 3,
+ "turret": {
+  "range": 9,
+  "every": 10
+ },
+ "box": {
+  "still": 1.5
+ },
+ "cloak": {
+  "sec": 180,
+  "refill": 1
+ },
+ "rattle": {
+  "crit": "{who} is critical in {where}.",
+  "dead": "{who} is dead in {where}."
+ },
+ "macro": {
+  "sec": 7,
+  "blast": {
+   "type": "Default",
+   "total": 3500,
+   "slope": 15,
+   "max": 70,
+   "vacuum": true
+  }
+ },
+ "guardian": {
+  "share": 0.65,
+  "leash": 6
+ },
+ "crusher": {
+  "hurt": {
+   "Blunt": 18,
+   "Slash": 4
+  },
+  "sec": 5,
+  "leech": 10
+ },
+ "fulton": {
+  "sec": 3,
+  "wait": 5
+ },
+ "helpers": {
+  "ReinforcementRadioSyndicate": {
+   "who": "agent"
+  },
+  "ReinforcementRadioSyndicateNukeops": {
+   "who": "ops"
+  },
+  "ReinforcementRadioSyndicateCyborgAssault": {
+   "who": "borg"
+  },
+  "ReinforcementRadioSyndicateAncestor": {
+   "who": "beast",
+   "of": [
+    "monkey",
+    "kobold"
+   ],
+   "bomb": 0
+  },
+  "ReinforcementRadioSyndicateAncestorNukeops": {
+   "who": "beast",
+   "of": [
+    "monkey",
+    "kobold"
+   ],
+   "bomb": 0
+  },
+  "ReinforcementRadioSyndicateSyndiCat": {
+   "who": "beast",
+   "of": [
+    "cat"
+   ],
+   "bomb": 1
+  }
+ },
+ "kits": {
+  "medic": {
+   "name": "Medic",
+   "wear": {
+    "head": "ClothingHeadHatSurgcapPurple",
+    "mask": "ClothingMaskSterile",
+    "gloves": "ClothingHandsGlovesLatex",
+    "belt": "ClothingBeltMedicalFilled",
+    "eyes": "ClothingEyesHudMedical"
+   },
+   "bag": [
+    "MedkitCombatFilled",
+    "DefibrillatorSyndicate",
+    "HandheldHealthAnalyzer"
+   ]
+  },
+  "spy": {
+   "name": "Spy",
+   "wear": {
+    "outer": "ClothingOuterChameleon",
+    "head": "ClothingHeadHatChameleon"
+   },
+   "bag": [
+    "SyndicateIDCardAdaptive",
+    "ClothingUniformJumpsuitChameleon",
+    "ChemistryBottleMuteToxin",
+    "Syringe"
+   ]
+  },
+  "thief": {
+   "name": "Thief",
+   "wear": {
+    "eyes": "ClothingEyesGlassesHiddenSecurity",
+    "outer": "ClothingOuterCoatJensenSyndie"
+   },
+   "bag": [
+    "ToolboxSyndicateFilled",
+    "SyndicateJawsOfLife",
+    "C4"
+   ]
+  }
+ },
+ "names": [
+  "Ash",
+  "Bramble",
+  "Cinder",
+  "Dross",
+  "Ember",
+  "Flint",
+  "Gale",
+  "Hollis",
+  "Ink",
+  "Jet",
+  "Kestrel",
+  "Larch",
+  "Mire",
+  "Nettle",
+  "Onyx",
+  "Pike",
+  "Quill",
+  "Rook",
+  "Slate",
+  "Thorn"
+ ],
+ "say": {
+  "agent": "The Undersigned have sent you to help {who}. Their orders are yours too: what either of you gets done counts for both.",
+  "arrive": "steps out of nowhere, straightening their collar.",
+  "borg": "unfolds from a point in the air and lands on both feet.",
+  "guardian": "Something steps out of you. It is on your side.",
+  "home": "steps back into its owner.",
+  "lost": "It has gone, and it is not coming back.",
+  "hatch": "swells, creaks, and gets up."
+ },
+ "laws": [
+  {
+   "t": "Only {who}, and those {who} vouches for, matter.",
+   "k": "only",
+   "v": ""
+  },
+  {
+   "t": "Do as they say.",
+   "k": "obey"
+  },
+  {
+   "t": "Keep them, and yourself, in working order.",
+   "k": "guard"
+  },
+  {
+   "t": "Whoever stands in their way may be removed.",
+   "k": "harm"
+  }
+ ]
+}

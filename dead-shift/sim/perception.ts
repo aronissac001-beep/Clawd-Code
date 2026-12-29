@@ -1,4 +1,5 @@
 // What one person can see and hear. Nothing outside this file decides what a client is told about the world.
+import { shellOf, vanished } from './contraband.ts';
 import { hides } from './gifts.ts';
 import { unseen } from './revenant.ts';
 import { covered } from './silicon.ts';
@@ -29,7 +30,7 @@ export class View {
     const cx = Math.floor(e.x), cy = Math.floor(e.y);
     this.ox = cx - SIGHT - 1; this.oy = cy - SIGHT - 1;
     this.mark(w, cx, cy);
-    if (e.body!.inside) return; // shut in a locker: nothing but the inside of a door
+    if (e.body!.inside && !shellOf(w.get(e.body!.inside)) && e.body!.inside !== e.body!.wits?.host) return; // shut in a locker: nothing but the inside of a door
     for (let r = 0; r < RAYS; r++) this.ray(w, e.x, e.y, COS[r], SIN[r]);
   }
   /** Through the cameras: whatever any of them covers around the point the AI is looking at. */
@@ -63,7 +64,7 @@ export class View {
   }
   /** People can lean out past a corner, so any tile they touch counts. */
   sees(t: Ent): boolean {
-    if (!t.body) return this.tile(Math.floor(t.x), Math.floor(t.y));
+    if (!t.body) return this.tile(Math.floor(t.x), Math.floor(t.y)) && !vanished(this.w, t);
     if (t.body.inside || ((t.body.cloak || t.body.phase) && hides(this.w, this.from, t)) || unseen(this.w, t)) return false;
     for (const ax of [-HALF, HALF]) for (const ay of [-HALF, HALF]) if (this.tile(Math.floor(t.x + ax), Math.floor(t.y + ay))) return true;
     return false;

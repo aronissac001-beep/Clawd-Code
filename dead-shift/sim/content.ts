@@ -37,7 +37,7 @@ export interface Proto {
   tags?: string[]; headset?: string[]; keyChannels?: string[];
   idCard?: { job?: string }; access?: string[]; pda?: { idCard?: string };
   reader?: string[][]; locker?: { base: string; closed: string; open: string; baseOpen?: string; capacity?: number; /** Slides out: what is in it lies this many tiles south, and the thing itself stays in the way. */ tray?: number }; /** Seconds it takes to turn what is inside to ash. */ burns?: number; lock?: { locked: boolean };
-  door?: { firelock?: boolean }; vending?: { stock: Record<string, number>; eject: number; banned?: Record<string, number> }; wires?: string; panel?: boolean; board?: { makes: string; stacks: Record<string, number>; tags: Record<string, [number, string]>; screen?: boolean };
+  door?: { firelock?: boolean }; vending?: { stock: Record<string, number>; eject: number; banned?: Record<string, number>; pack?: string }; wires?: string; panel?: boolean; board?: { makes: string; stacks: Record<string, number>; tags: Record<string, [number, string]>; screen?: boolean };
   light?: { radius: number; energy: number; color: string; toggle: boolean; cone?: boolean; on: boolean };
   useSound?: string; paper?: { text: string }; stack?: { type: string; count: number }; seat?: { lying: boolean };
   price?: number; /** Each, for things in stacks. */ unit?: number; /** Raw material in one of these. */ mats?: Record<string, number>; lathe?: { st: string[]; dy: string[]; time: number; use: number }; takes?: { tags: string[]; only?: string[] }; /** Research points on a disk. */ points?: number; fill?: FillTable; /** What is in an envelope, decided when it is opened. */ gift?: FillTable; comps?: string[];
@@ -50,7 +50,9 @@ export interface Proto {
   gun?: { rate: number; mode: string; burst: number; burstRate: number; min: number; max: number; up: number; down: number; speed: number; sound?: string; mags?: string[]; mag?: string; shot?: string; cost?: number };
   /** What holding it in both hands does: a steadier aim, a harder blow, or being able to fire it at all. */
   grip?: { min?: number; max?: number; up?: number; down?: number; hurt?: Hurt; must?: boolean };
-  ammo?: { cap: number; proto?: string; tags: string[] }; round?: string; bullet?: { damage: Hurt; stamina?: number; beam?: boolean }; spread?: { proto: string; n: number; angle: number };
+  ammo?: { cap: number; proto?: string; tags: string[] }; round?: string; bullet?: { damage: Hurt; stamina?: number; beam?: boolean; /** Sets people alight, goes off where it lands, and how many ticks it flies. */ fire?: number; boom?: { type: string; total: number; slope: number; max: number; vacuum: boolean }; life?: number; /** Breaks rock at a touch; leaves a mark for a crusher. */ digs?: boolean; dent?: boolean };
+  /** Bursts into these, or into pellets; what comes out when it gets wet; telecrystals of junk; goes off underfoot; cannot be put down once lit. */ scatters?: { id: string; n: number; after: number }; shrapnel?: { id: string; n: number }; hatch?: string[]; surplus?: number; mine?: boolean; sticks?: boolean;
+  /** Moles of gas a second it burns to fly; makes of machine it refills; the blade inside; what is penned in it; tools it gives a cyborg. */ jet?: number; restock?: string[]; sheath?: string; herd?: [string, number][]; module?: string[]; spread?: { proto: string; n: number; angle: number };
   /** Liquids and nutrients inside, and what eating it is like. */
   /** A single-use pen. */ inject?: boolean;
   /** A refillable needle: doses it can give, seconds it takes, and more for every unit past five. */ needle?: { take: number[]; wait: number; per: number };

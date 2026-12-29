@@ -113,6 +113,14 @@
    "desc": "A canister that can contain any type of gas. This one is supposed to contain carbon dioxide. It can be attached to connector ports using a wrench."
   },
   {
+   "id": "CrateVendingMachineRestockTankDispenser",
+   "p": "VendingMachineRestockTankDispenser",
+   "cost": 1000,
+   "cat": "Atmospherics",
+   "name": "tank dispenser restock box",
+   "desc": "Capable of replacing tanks in a gas tank dispenser. Handle with care."
+  },
+  {
    "id": "AirGrenade",
    "p": "CrateAirGrenade",
    "cost": 2500,
@@ -153,6 +161,32 @@
    "desc": "All your parcel wrapping needs in one crate, containing three rolls of parcel wrap."
   },
   {
+   "id": "CrateVendingMachineRestockSalvageEquipment",
+   "p": "VendingMachineRestockSalvageEquipment",
+   "cost": 1500,
+   "cat": "Cargo",
+   "name": "Salvage Vendor restock box",
+   "desc": "Strike the earth ere the space carp nip your behind! Slam into a salvage vendor to begin."
+  },
+  {
+   "id": "CargoSeismicCharge",
+   "p": "CrateSeismicCharge",
+   "cost": 1800,
+   "cat": "Cargo",
+   "name": "seismic charge crate",
+   "desc": "Contains 6 seismic charges for use by salvage.",
+   "salvage": 2
+  },
+  {
+   "id": "CargoDoubleEmergencyTank",
+   "p": "CrateDoubleEmergencyTank",
+   "cost": 2400,
+   "cat": "Cargo",
+   "name": "double emergency tank crate",
+   "desc": "Contains 2 double emergency oxygen tanks and 2 double emergency nitrogen tanks",
+   "salvage": 2
+  },
+  {
    "id": "CargoCrusherDagger",
    "p": "CrateCrusherDagger",
    "cost": 2500,
@@ -161,12 +195,66 @@
    "desc": "Contains 4 crusher daggers for use by salvage."
   },
   {
+   "id": "CargoFulton",
+   "p": "CrateFulton",
+   "cost": 3000,
+   "cat": "Cargo",
+   "name": "fulton crate",
+   "desc": "Contains a fulton beacon and 8 fultons.",
+   "salvage": 3
+  },
+  {
+   "id": "CargoVoidJetpack",
+   "p": "JetpackVoidFilled",
+   "cost": 4000,
+   "cat": "Cargo",
+   "name": "void jetpack",
+   "desc": "It's a jetpack. It can hold 5 L of gas.",
+   "salvage": 3
+  },
+  {
+   "id": "CargoCrusher",
+   "p": "CrateCrusher",
+   "cost": 5000,
+   "cat": "Cargo",
+   "name": "crusher crate",
+   "desc": "Contains 2 crushers for use by salvage.",
+   "salvage": 2
+  },
+  {
+   "id": "CargoSalvageHardsuit",
+   "p": "CrateSalvageHardsuit",
+   "cost": 7500,
+   "cat": "Cargo",
+   "name": "mining hardsuit crate",
+   "desc": "Contains a mining hardsuit, breath mask, and one tank of both oxygen and nitrogen.",
+   "salvage": 2
+  },
+  {
+   "id": "CargoCrusherGlaive",
+   "p": "WeaponCrusherGlaive",
+   "cost": 8000,
+   "cat": "Cargo",
+   "name": "crusher glaive",
+   "desc": "An early design of the proto-kinetic accelerator, in glaive form. Provides better healing in exchange for less charged damage.",
+   "salvage": 3
+  },
+  {
    "id": "CargoLuxuryHardsuit",
    "p": "CrateCargoLuxuryHardsuit",
    "cost": 15000,
    "cat": "Cargo",
    "name": "luxury mining hardsuit crate",
    "desc": "Finally, a hardsuit Quartermasters could call their own. Head Office has heard you, now stop asking."
+  },
+  {
+   "id": "CargoSupremeSalvagerCloak",
+   "p": "ClothingNeckCloakSalvagerSupreme",
+   "cost": 25000,
+   "cat": "Cargo",
+   "name": "supereme salvager's cloak",
+   "desc": "Worn by the most skilled salvagers, for one who has mastered space and made the mining asteroid his domain. They don't just hand these things out, y'know?",
+   "salvage": 4
   },
   {
    "id": "EmergencyInflatablewall",
@@ -199,6 +287,14 @@
    "cat": "Emergency",
    "name": "emergency pressure suit crate",
    "desc": "For when the crew needs mass atmospheric protection on a budget. Contains six breath masks, six emergency pressure suits, six oxygen tanks, and six nitrogen tanks."
+  },
+  {
+   "id": "EmergencyRadiation",
+   "p": "CrateEmergencyRadiation",
+   "cost": 1000,
+   "cat": "Emergency",
+   "name": "radiation protection crate",
+   "desc": "Survive the nuclear apocalypse! Or, the nuclear part, anyway. Contains two radiation suits and two Geiger counters."
   },
   {
    "id": "EmergencyFire",
@@ -257,12 +353,36 @@
    "desc": "2 coils each for every cable type."
   },
   {
+   "id": "EngineTeslaGroundingRod",
+   "p": "CrateEngineeringTeslaGroundingRod",
+   "cost": 600,
+   "cat": "Engineering",
+   "name": "tesla grounding rod crate",
+   "desc": "Grounding rod, best for lightning protection."
+  },
+  {
    "id": "EngineeringRCD",
    "p": "CrateRCD",
    "cost": 800,
    "cat": "Engineering",
    "name": "RCD crate",
    "desc": "A crate containing a single rapid construction device."
+  },
+  {
+   "id": "EngineSingularityContainment",
+   "p": "CrateEngineeringSingularityContainment",
+   "cost": 1000,
+   "cat": "Engineering",
+   "name": "containment field generator crate",
+   "desc": "A containment field generator, keeps the singulo in submission."
+  },
+  {
+   "id": "EngineSingularityCollector",
+   "p": "CrateEngineeringSingularityCollector",
+   "cost": 1000,
+   "cat": "Engineering",
+   "name": "radiation collector crate",
+   "desc": "A radiation collector, best used for singularity engines. Plasma is included."
   },
   {
    "id": "AirlockKit",
@@ -273,12 +393,28 @@
    "desc": "A kit for building 6 airlocks, doesn't include tools."
   },
   {
+   "id": "EngineTeslaCoil",
+   "p": "CrateEngineeringTeslaCoil",
+   "cost": 1200,
+   "cat": "Engineering",
+   "name": "tesla coil crate",
+   "desc": "Tesla coil. Attracts lightning and generates energy from it."
+  },
+  {
    "id": "EngineSolar",
    "p": "CrateEngineeringSolar",
    "cost": 1250,
    "cat": "Engineering",
    "name": "solar assembly crate",
    "desc": "A kit with solar flatpacks and glass to construct ten solar panels."
+  },
+  {
+   "id": "EngineSingularityEmitter",
+   "p": "CrateEngineeringSingularityEmitter",
+   "cost": 1500,
+   "cat": "Engineering",
+   "name": "emitter crate",
+   "desc": "An emitter, best used for singularity engines."
   },
   {
    "id": "EngineAmeJar",
@@ -305,12 +441,44 @@
    "desc": "Contains three compressed matter cartridges."
   },
   {
+   "id": "CrateVendingMachineRestockEngineering",
+   "p": "CrateVendingMachineRestockEngineeringFilled",
+   "cost": 3200,
+   "cat": "Engineering",
+   "name": "EngiVend restock crate",
+   "desc": "Contains a restock box for the EngiVend. Also supports the YouTool."
+  },
+  {
+   "id": "EngineSingularityGenerator",
+   "p": "CrateEngineeringSingularityGenerator",
+   "cost": 4000,
+   "cat": "Engineering",
+   "name": "singularity generator crate",
+   "desc": "A singularity generator, the mother of the beast."
+  },
+  {
+   "id": "EngineTeslaGenerator",
+   "p": "CrateEngineeringTeslaGenerator",
+   "cost": 4000,
+   "cat": "Engineering",
+   "name": "tesla generator crate",
+   "desc": "A tesla generator. God save you."
+  },
+  {
    "id": "EngineeringElectricalSupplies",
    "p": "CrateEngineeringElectricalSupplies",
    "cost": 4500,
    "cat": "Engineering",
    "name": "electrical supplies crate",
    "desc": "Brightwell is not responsible for any workplace infighting relating to the insulated gloves included within these crates."
+  },
+  {
+   "id": "EngineeringParticleDecelerators",
+   "p": "CrateParticleDecelerators",
+   "cost": 15000,
+   "cat": "Engineering",
+   "name": "particle decelerators crate",
+   "desc": "A crate containing 3 Particle Decelerators."
   },
   {
    "id": "FoodMRE",
@@ -577,6 +745,182 @@
    "desc": "Any entrepreneuring botanist's dream. Contains many different exotic seeds. Requires Hydroponics access to open."
   },
   {
+   "id": "CrateVendingMachineRestockNutriMax",
+   "p": "CrateVendingMachineRestockNutriMaxFilled",
+   "cost": 2400,
+   "cat": "Hydroponics",
+   "name": "NutriMax restock crate",
+   "desc": "Contains a restock box for the NutriMax vending machine."
+  },
+  {
+   "id": "CrateVendingMachineRestockSeeds",
+   "p": "CrateVendingMachineRestockSeedsFilled",
+   "cost": 4000,
+   "cat": "Hydroponics",
+   "name": "MegaSeed restock crate",
+   "desc": "Contains a restock box for the MegaSeed vending machine."
+  },
+  {
+   "id": "ChurchOrganInstrument",
+   "p": "ChurchOrganInstrument",
+   "cost": 750,
+   "cat": "Instruments",
+   "name": "church organ",
+   "desc": "This thing really blows!"
+  },
+  {
+   "id": "PianoInstrument",
+   "p": "PianoInstrument",
+   "cost": 750,
+   "cat": "Instruments",
+   "name": "piano",
+   "desc": "Play Needles Piano Now."
+  },
+  {
+   "id": "UprightPianoInstrument",
+   "p": "UprightPianoInstrument",
+   "cost": 750,
+   "cat": "Instruments",
+   "name": "upright piano",
+   "desc": "I said Piannie!"
+  },
+  {
+   "id": "VibraphoneInstrument",
+   "p": "VibraphoneInstrument",
+   "cost": 750,
+   "cat": "Instruments",
+   "name": "vibraphone",
+   "desc": "Good vibes all around."
+  },
+  {
+   "id": "MarimbaInstrument",
+   "p": "MarimbaInstrument",
+   "cost": 750,
+   "cat": "Instruments",
+   "name": "marimba",
+   "desc": ""
+  },
+  {
+   "id": "TubaInstrument",
+   "p": "TubaInstrument",
+   "cost": 750,
+   "cat": "Instruments",
+   "name": "tuba",
+   "desc": "The big daddy of the brass family. Standing next to its majesty makes you feel insecure."
+  },
+  {
+   "id": "HarpInstrument",
+   "p": "HarpInstrument",
+   "cost": 750,
+   "cat": "Instruments",
+   "name": "harp",
+   "desc": "Plucking at the strings cuts your fingers, but at least the music is pretty."
+  },
+  {
+   "id": "TimpaniInstrument",
+   "p": "TimpaniInstrument",
+   "cost": 750,
+   "cat": "Instruments",
+   "name": "timpani",
+   "desc": "It goes BOOM BOOM BOOM BOOM!"
+  },
+  {
+   "id": "TaikoInstrument",
+   "p": "TaikoInstrument",
+   "cost": 750,
+   "cat": "Instruments",
+   "name": "taiko",
+   "desc": "A large drum. Looking at it fills you with the urge to slap it."
+  },
+  {
+   "id": "ContrabassInstrument",
+   "p": "ContrabassInstrument",
+   "cost": 750,
+   "cat": "Instruments",
+   "name": "contrabass",
+   "desc": "Perfect for laying down a nice jazzy beat."
+  },
+  {
+   "id": "MinimoogInstrument",
+   "p": "MinimoogInstrument",
+   "cost": 750,
+   "cat": "Instruments",
+   "name": "minimoog",
+   "desc": "This is a minimoog, like a space piano, but more spacey!"
+  },
+  {
+   "id": "TomDrumsInstrument",
+   "p": "TomDrumsInstrument",
+   "cost": 750,
+   "cat": "Instruments",
+   "name": "tom drums",
+   "desc": "Where'd the rest of the kit go?"
+  },
+  {
+   "id": "FunInstrumentsBrass",
+   "p": "CrateFunInstrumentsBrass",
+   "cost": 1000,
+   "cat": "Instruments",
+   "name": "brass instrument ensemble crate",
+   "desc": "Bring some jazz to the station with the brass ensemble. Contains a variety of brass instruments for the whole station to play."
+  },
+  {
+   "id": "BigDrumsInstrument",
+   "p": "BigDrumsInstrument",
+   "cost": 1500,
+   "cat": "Instruments",
+   "name": "drum kit",
+   "desc": "Ba dum tss!"
+  },
+  {
+   "id": "FunInstrumentsVariety",
+   "p": "CrateFunInstrumentsVariety",
+   "cost": 2000,
+   "cat": "Instruments",
+   "name": "variety instrument collection",
+   "desc": "Get your sad station movin' and groovin' with this catch-all variety pack! Contains seven different instruments."
+  },
+  {
+   "id": "FunInstrumentsString",
+   "p": "CrateFunInstrumentsString",
+   "cost": 2000,
+   "cat": "Instruments",
+   "name": "string instrument ensemble crate",
+   "desc": "Pluck or pick, slap or shred! Play a smooth melody or melt peoples' faces with this package of stringed instruments."
+  },
+  {
+   "id": "FunInstrumentsWoodwind",
+   "p": "CrateFunInstrumentsWoodwind",
+   "cost": 2000,
+   "cat": "Instruments",
+   "name": "woodwind instrument ensemble crate",
+   "desc": "If atmos is good at their job, use air to play music with these woodwind instruments! Real wood not guaranteed with every item."
+  },
+  {
+   "id": "FunInstrumentsKeyedPercussion",
+   "p": "CrateFunInstrumentsKeyedPercussion",
+   "cost": 2000,
+   "cat": "Instruments",
+   "name": "keyed/percussion instrument ensemble crate",
+   "desc": "Hit some keys with some sticks or your hands, with this Keyed and Percussion instrument ensemble crate."
+  },
+  {
+   "id": "FunInstrumentsRandom",
+   "p": "CrateFunInstrumentsRandom",
+   "cost": 2000,
+   "cat": "Instruments",
+   "name": "random instrument collection",
+   "desc": "A box containing several randomly curated instruments, hand picked by Head Office's top musicians!"
+  },
+  {
+   "id": "FunInstrumentsSpecial",
+   "p": "CrateFunInstrumentsSpecial",
+   "cost": 2250,
+   "cat": "Instruments",
+   "name": "special instrument collector's crate",
+   "desc": "Create some noise with this special collection of arguably-instruments! Head Office is not responsible for any trauma caused by the contents."
+  },
+  {
    "id": "JanitorialJanitorialTrolley",
    "p": "JanitorialTrolley",
    "cost": 300,
@@ -647,6 +991,206 @@
    "cat": "Janitorial",
    "name": "janitorial bomb suit closet",
    "desc": "It's a storage unit for janitorial explosion-protective suits."
+  },
+  {
+   "id": "LivestockGorilla",
+   "p": "CrateNPCGorilla",
+   "cost": 1100,
+   "cat": "Livestock",
+   "name": "gorilla crate",
+   "desc": "A crate containing a single gorilla."
+  },
+  {
+   "id": "LivestockPig",
+   "p": "CrateNPCPig",
+   "cost": 1100,
+   "cat": "Livestock",
+   "name": "pig crate",
+   "desc": "A crate containing a single pig."
+  },
+  {
+   "id": "LivestockLizard",
+   "p": "CrateNPCLizard",
+   "cost": 1100,
+   "cat": "Livestock",
+   "name": "lizard crate",
+   "desc": "A crate containing a lizard."
+  },
+  {
+   "id": "LivestockCat",
+   "p": "CrateNPCCat",
+   "cost": 1200,
+   "cat": "Livestock",
+   "name": "cat crate",
+   "desc": "A crate containing a single cat."
+  },
+  {
+   "id": "LivestockCorgi",
+   "p": "CrateNPCCorgi",
+   "cost": 1200,
+   "cat": "Livestock",
+   "name": "corgi crate",
+   "desc": "A crate containing a single corgi."
+  },
+  {
+   "id": "LivestockPupCorgi",
+   "p": "CrateNPCPuppyCorgi",
+   "cost": 1200,
+   "cat": "Livestock",
+   "name": "puppy corgi crate",
+   "desc": "A crate containing a single puppy corgi. Awww."
+  },
+  {
+   "id": "LivestockGoat",
+   "p": "CrateNPCGoat",
+   "cost": 1200,
+   "cat": "Livestock",
+   "name": "goat crate",
+   "desc": "A crate containing a single goat."
+  },
+  {
+   "id": "LivestockSheep",
+   "p": "CrateNPCSheep",
+   "cost": 1300,
+   "cat": "Livestock",
+   "name": "sheep crate",
+   "desc": "A crate containing a single sheep."
+  },
+  {
+   "id": "LivestockMonkeyCube",
+   "p": "MonkeyCubeBox",
+   "cost": 2000,
+   "cat": "Livestock",
+   "name": "monkey cube box",
+   "desc": "Drymate® brand monkey cubes. Just add water!"
+  },
+  {
+   "id": "LivestockKoboldCube",
+   "p": "KoboldCubeBox",
+   "cost": 2000,
+   "cat": "Livestock",
+   "name": "kobold cube box",
+   "desc": "Condensed kobolds in a cube. Just add water!"
+  },
+  {
+   "id": "LivestockSlimeCube",
+   "p": "SlimeCubeBox",
+   "cost": 2000,
+   "cat": "Livestock",
+   "name": "slime cube box",
+   "desc": "Condensed slimes in a cube. Just add water! Drymate® is not responsible for undue hostility from inappropriate fluid application."
+  },
+  {
+   "id": "LivestockGoose",
+   "p": "CrateNPCGoose",
+   "cost": 2100,
+   "cat": "Livestock",
+   "name": "goose crate",
+   "desc": "A crate containing two geese."
+  },
+  {
+   "id": "LivestockPenguin",
+   "p": "CrateNPCPenguin",
+   "cost": 2100,
+   "cat": "Livestock",
+   "name": "penguin crate",
+   "desc": "A crate containing two penguins."
+  },
+  {
+   "id": "LivestockHamster",
+   "p": "CrateNPCHamster",
+   "cost": 2800,
+   "cat": "Livestock",
+   "name": "hamster cage",
+   "desc": "A cage containing a single hamster."
+  },
+  {
+   "id": "LivestockKangaroo",
+   "p": "CrateNPCKangaroo",
+   "cost": 2800,
+   "cat": "Livestock",
+   "name": "kangaroo crate",
+   "desc": "A crate containing a kangaroo."
+  },
+  {
+   "id": "LivestockCrab",
+   "p": "CrateNPCCrab",
+   "cost": 3000,
+   "cat": "Livestock",
+   "name": "crab crate",
+   "desc": "A crate containing three huge crabs."
+  },
+  {
+   "id": "LivestockParrot",
+   "p": "CrateNPCParrot",
+   "cost": 3000,
+   "cat": "Livestock",
+   "name": "parrot crate",
+   "desc": "A crate containing three parrots."
+  },
+  {
+   "id": "LivestockSnake",
+   "p": "CrateNPCSnake",
+   "cost": 3000,
+   "cat": "Livestock",
+   "name": "snake crate",
+   "desc": "A crate containing three snakes."
+  },
+  {
+   "id": "LivestockCow",
+   "p": "CrateNPCCow",
+   "cost": 3200,
+   "cat": "Livestock",
+   "name": "cow crate",
+   "desc": "A crate containing a single cow."
+  },
+  {
+   "id": "LivestockChicken",
+   "p": "CrateNPCChicken",
+   "cost": 4000,
+   "cat": "Livestock",
+   "name": "chicken crate",
+   "desc": "A crate containing four fully grown chickens."
+  },
+  {
+   "id": "LivestockDuck",
+   "p": "CrateNPCDuck",
+   "cost": 4000,
+   "cat": "Livestock",
+   "name": "duck crate",
+   "desc": "A crate containing six fully grown ducks."
+  },
+  {
+   "id": "LivestockButterfly",
+   "p": "CrateNPCButterflies",
+   "cost": 4400,
+   "cat": "Livestock",
+   "name": "crate of butterflies",
+   "desc": "A crate containing five butterflies."
+  },
+  {
+   "id": "LivestockMouse",
+   "p": "CrateNPCMouse",
+   "cost": 4400,
+   "cat": "Livestock",
+   "name": "mice crate",
+   "desc": "A crate containing five mice."
+  },
+  {
+   "id": "LivestockMothroach",
+   "p": "CrateNPCMothroach",
+   "cost": 5000,
+   "cat": "Livestock",
+   "name": "crate of mothroaches",
+   "desc": "A crate containing four mothroaches."
+  },
+  {
+   "id": "LivestockBee",
+   "p": "CrateNPCBee",
+   "cost": 7000,
+   "cat": "Livestock",
+   "name": "crate of bees",
+   "desc": "A crate containing a swarm of eight bees."
   },
   {
    "id": "PaperMaterial",
@@ -793,6 +1337,14 @@
    "desc": "Crate filled with a brute treatment kit."
   },
   {
+   "id": "EmergencyRadiationKit",
+   "p": "CrateEmergencyRadiationKit",
+   "cost": 600,
+   "cat": "Medical",
+   "name": "emergency radiation kit",
+   "desc": "Crate filled with a radiation treatment kit."
+  },
+  {
    "id": "EmergencyBurnKit",
    "p": "CrateEmergencyBurnKit",
    "cost": 700,
@@ -857,6 +1409,14 @@
    "desc": "A crate containing assorted laboratory glassware, droppers, syringes, and pill canisters. Chemicals sold separately."
   },
   {
+   "id": "CrateVendingMachineRestockMedical",
+   "p": "CrateVendingMachineRestockMedicalFilled",
+   "cost": 1850,
+   "cat": "Medical",
+   "name": "NanoMed restock crate",
+   "desc": "Contains a restock box, compatible with the NanoMed and NanoMedPlus."
+  },
+  {
    "id": "MedicalSupplies",
    "p": "CrateMedicalSupplies",
    "cost": 2400,
@@ -873,6 +1433,14 @@
    "desc": "Crate filled with 3 MindShield implants."
   },
   {
+   "id": "CrateVendingMachineRestockChemVend",
+   "p": "CrateVendingMachineRestockChemVendFilled",
+   "cost": 3820,
+   "cat": "Medical",
+   "name": "ChemVend restock crate",
+   "desc": "Contains a restock box for the ChemVend."
+  },
+  {
    "id": "FunSpaceGlue",
    "p": "DrinkSpaceGlue",
    "cost": 300,
@@ -887,6 +1455,14 @@
    "cat": "Science",
    "name": "scientist bio suit crate",
    "desc": "Contains 2 biohazard suits to ensure that no disease will distract you from doing science. Requires Science access to open."
+  },
+  {
+   "id": "CrateVendingMachineRestockRobotics",
+   "p": "CrateVendingMachineRestockRoboticsFilled",
+   "cost": 1600,
+   "cat": "Science",
+   "name": "Robotech Deluxe restock crate",
+   "desc": "Contains a restock box for a Robotech Deluxe vending machine."
   },
   {
    "id": "CrewMonitoring",
@@ -945,6 +1521,14 @@
    "desc": "Contains three standard-issue helmets and three bulletproof vests. Requires Security access to open."
   },
   {
+   "id": "CrateVendingMachineRestockSecTech",
+   "p": "CrateVendingMachineRestockSecTechFilled",
+   "cost": 2200,
+   "cat": "Security",
+   "name": "SecTech restock crate",
+   "desc": "Contains a restock box for the SecTech vending machine."
+  },
+  {
    "id": "SecurityNonlethalThrowables",
    "p": "CrateSecNonlethalThrowables",
    "cost": 2500,
@@ -961,6 +1545,14 @@
    "desc": "Contains a mix of disablers, stun batons, and flashes. Requires Security access to open."
   },
   {
+   "id": "CrateVendingMachineRestockCondimentStation",
+   "p": "VendingMachineRestockCondimentStation",
+   "cost": 300,
+   "cat": "Service",
+   "name": "condiment station restock box",
+   "desc": "Refill the condiment station. Mmmm, cold sauce."
+  },
+  {
    "id": "ServiceAnimalCarrier",
    "p": "PetCarrier",
    "cost": 500,
@@ -975,6 +1567,70 @@
    "cat": "Service",
    "name": "candles crate",
    "desc": "Contains 4 boxes of candles, 2 large and 2 small. For atmosphere or something."
+  },
+  {
+   "id": "CrateVendingMachineRestockHotDrinks",
+   "p": "VendingMachineRestockHotDrinks",
+   "cost": 600,
+   "cat": "Service",
+   "name": "Solar's Best restock box",
+   "desc": "Toasty! For use in Solar's Best Hot Drinks or other affiliate vending machines."
+  },
+  {
+   "id": "CrateVendingMachineRestockRobustSoftdrinks",
+   "p": "VendingMachineRestockRobustSoftdrinks",
+   "cost": 600,
+   "cat": "Service",
+   "name": "beverage restock box",
+   "desc": "A cold, clunky container of colliding chilly cylinders. Use only as directed by Overtime Beverages, LLC."
+  },
+  {
+   "id": "CrateVendingMachineRestockSmokes",
+   "p": "VendingMachineRestockSmokes",
+   "cost": 600,
+   "cat": "Service",
+   "name": "ShadyCigs restock box",
+   "desc": "It's hard to see anything under all the Surgeon General warnings, but it mentions loading it into a vending machine."
+  },
+  {
+   "id": "CrateVendingMachineRestockGetmoreChocolateCorp",
+   "p": "VendingMachineRestockGetmoreChocolateCorp",
+   "cost": 600,
+   "cat": "Service",
+   "name": "GetMore Chocolate restock box",
+   "desc": "A box loaded with the finest ersatz cacao. Only to be used in official Getmore Chocolate vending machines."
+  },
+  {
+   "id": "CrateVendingMachineRestockChang",
+   "p": "VendingMachineRestockChang",
+   "cost": 600,
+   "cat": "Service",
+   "name": "Mr. Chang's restock box",
+   "desc": "A box covered in white labels with bold red Chinese characters, ready to be loaded into the nearest Mr. Chang's vending machine."
+  },
+  {
+   "id": "CrateVendingMachineRestockDiscountDans",
+   "p": "VendingMachineRestockDiscountDans",
+   "cost": 600,
+   "cat": "Service",
+   "name": "Discount Dan's restock box",
+   "desc": "A box full of salt and starch. Why suffer Quality when you can have Quantity? Discount Dan's!"
+  },
+  {
+   "id": "CrateVendingMachineRestockDonut",
+   "p": "VendingMachineRestockDonut",
+   "cost": 600,
+   "cat": "Service",
+   "name": "Robust Donuts restock box",
+   "desc": "A box full of toroidal bundles of fried dough for restocking a vending machine. Use only as directed by Overtime Beverages, LLC."
+  },
+  {
+   "id": "CrateVendingMachineRestockChefvend",
+   "p": "VendingMachineRestockChefvend",
+   "cost": 680,
+   "cat": "Service",
+   "name": "ChefVend restock box",
+   "desc": "Refill the ChefVend. Just don't break any more of the eggs."
   },
   {
    "id": "ServiceBarSupply",
@@ -1017,6 +1673,14 @@
    "desc": "Contains refills for booze dispensers."
   },
   {
+   "id": "CrateVendingMachineRestockGames",
+   "p": "VendingMachineRestockGames",
+   "cost": 750,
+   "cat": "Service",
+   "name": "Good Clean Fun restock box",
+   "desc": "It's time to roll for initiative, dice dragons! Load up at the Good Clean Fun vending machine!"
+  },
+  {
    "id": "ServiceSodaDispenser",
    "p": "CrateServiceSodaDispenser",
    "cost": 850,
@@ -1055,6 +1719,30 @@
    "cat": "Service",
    "name": "books crate",
    "desc": "Contains 10 empty books of random appearance."
+  },
+  {
+   "id": "CrateVendingMachineRestockHappyHonk",
+   "p": "VendingMachineRestockHappyHonk",
+   "cost": 1050,
+   "cat": "Service",
+   "name": "Happy Honk restock box",
+   "desc": "Place this box full of fun into the restock slot on the Happy Honk Dispenser to begin."
+  },
+  {
+   "id": "CrateVendingMachineRestockPTech",
+   "p": "VendingMachineRestockPTech",
+   "cost": 1200,
+   "cat": "Service",
+   "name": "PTech restock box",
+   "desc": "All the bureaucracy you can handle, and more! Load into the PTech vending machine to get started."
+  },
+  {
+   "id": "CrateVendingMachineRestockVendomat",
+   "p": "VendingMachineRestockVendomat",
+   "cost": 1200,
+   "cat": "Service",
+   "name": "Vendomat restock box",
+   "desc": "A box full of parts for various machinery. Load it into a Vendomat to begin."
   },
   {
    "id": "ServiceGuidebooks",
@@ -1103,6 +1791,54 @@
    "cat": "Service",
    "name": "cold food cart",
    "desc": "It's the Ice Cream Man! It's the Ice Cream Man!"
+  },
+  {
+   "id": "CrateVendingMachineRestockDinnerware",
+   "p": "VendingMachineRestockDinnerware",
+   "cost": 2000,
+   "cat": "Service",
+   "name": "Plasteel Chef's restock box",
+   "desc": "It's never raw in this kitchen! Drop into the restock slot on the Plasteel Chef to begin."
+  },
+  {
+   "id": "CrateVendingMachineRestockClothes",
+   "p": "VendingMachineRestockClothes",
+   "cost": 2500,
+   "cat": "Service",
+   "name": "wardrobe restock box",
+   "desc": "It's time to step up your fashion! Place inside any clothes vendor restock slot to begin."
+  },
+  {
+   "id": "CrateVendingMachineRestockAutoDrobe",
+   "p": "VendingMachineRestockCostumes",
+   "cost": 2500,
+   "cat": "Service",
+   "name": "AutoDrobe restock box",
+   "desc": "A panoply of Brightwell employees are prancing about a colorful theater in a tragicomedy. You can join them too! Load this into your nearest AutoDrobe vending machine."
+  },
+  {
+   "id": "CrateVendingMachineRestockBooze",
+   "p": "VendingMachineRestockBooze",
+   "cost": 3500,
+   "cat": "Service",
+   "name": "Booze-O-Mat restock box",
+   "desc": "Slot into your Booze-O-Mat to start the party! Not for sale to passengers below the legal age."
+  },
+  {
+   "id": "SpaceMiniJetpack",
+   "p": "CrateSpaceMiniJetpack",
+   "cost": 750,
+   "cat": "Space",
+   "name": "mini jetpack crate",
+   "desc": "Two mini jetpacks for those who want an extra challenge."
+  },
+  {
+   "id": "SpaceJetpack",
+   "p": "CrateSpaceJetpack",
+   "cost": 1000,
+   "cat": "Space",
+   "name": "jetpack crate",
+   "desc": "Two jetpacks for those who don't know how to use fire extinguishers."
   },
   {
    "id": "EvaKit",
@@ -2052,108 +2788,17 @@
  ],
  "missing": {
   "wares": [
-   "EmergencyRadiation",
-   "EngineeringParticleDecelerators",
-   "EngineSingularityGenerator",
-   "EngineSingularityContainment",
-   "EngineSingularityEmitter",
-   "EngineSingularityCollector",
    "EngineParticleAccelerator",
-   "EngineTeslaGenerator",
-   "EngineTeslaCoil",
-   "EngineTeslaGroundingRod",
-   "FunInstrumentsVariety",
-   "FunInstrumentsBrass",
-   "FunInstrumentsString",
-   "FunInstrumentsWoodwind",
-   "FunInstrumentsKeyedPercussion",
-   "FunInstrumentsSpecial",
-   "FunInstrumentsRandom",
-   "ChurchOrganInstrument",
-   "PianoInstrument",
-   "UprightPianoInstrument",
-   "VibraphoneInstrument",
-   "MarimbaInstrument",
-   "TubaInstrument",
-   "HarpInstrument",
-   "TimpaniInstrument",
-   "TaikoInstrument",
-   "ContrabassInstrument",
-   "MinimoogInstrument",
-   "TomDrumsInstrument",
-   "BigDrumsInstrument",
-   "LivestockBee",
-   "LivestockButterfly",
-   "LivestockCat",
-   "LivestockChicken",
-   "LivestockCrab",
-   "LivestockDuck",
-   "LivestockCorgi",
-   "LivestockPupCorgi",
-   "LivestockCow",
-   "LivestockGoat",
-   "LivestockGoose",
-   "LivestockGorilla",
-   "LivestockMonkeyCube",
-   "LivestockKoboldCube",
-   "LivestockSlimeCube",
-   "LivestockMouse",
-   "LivestockParrot",
-   "LivestockPenguin",
-   "LivestockPig",
-   "LivestockSheep",
-   "LivestockSnake",
-   "LivestockHamster",
-   "LivestockLizard",
-   "LivestockKangaroo",
-   "LivestockMothroach",
    "CrateLockBoxEngineering",
    "CrateLockBoxMedical",
    "CrateLockBoxScience",
    "CrateLockBoxSecurity",
    "CrateLockBoxService",
-   "EmergencyRadiationKit",
    "ArtifactContainer",
    "HandheldArtifactContainer",
    "RandomArtifact",
-   "SpaceJetpack",
-   "SpaceMiniJetpack",
    "SpaceGyroscope",
-   "SpaceThruster",
-   "CrateVendingMachineRestockBooze",
-   "CrateVendingMachineRestockChefvend",
-   "CrateVendingMachineRestockClothes",
-   "CrateVendingMachineRestockAutoDrobe",
-   "CrateVendingMachineRestockDinnerware",
-   "CrateVendingMachineRestockCondimentStation",
-   "CrateVendingMachineRestockEngineering",
-   "CrateVendingMachineRestockGames",
-   "CrateVendingMachineRestockHotDrinks",
-   "CrateVendingMachineRestockMedical",
-   "CrateVendingMachineRestockChemVend",
-   "CrateVendingMachineRestockNutriMax",
-   "CrateVendingMachineRestockPTech",
-   "CrateVendingMachineRestockRobustSoftdrinks",
-   "CrateVendingMachineRestockSalvageEquipment",
-   "CrateVendingMachineRestockSecTech",
-   "CrateVendingMachineRestockSeeds",
-   "CrateVendingMachineRestockSmokes",
-   "CrateVendingMachineRestockVendomat",
-   "CrateVendingMachineRestockRobotics",
-   "CrateVendingMachineRestockTankDispenser",
-   "CrateVendingMachineRestockHappyHonk",
-   "CrateVendingMachineRestockGetmoreChocolateCorp",
-   "CrateVendingMachineRestockChang",
-   "CrateVendingMachineRestockDiscountDans",
-   "CrateVendingMachineRestockDonut",
-   "CargoDoubleEmergencyTank",
-   "CargoSeismicCharge",
-   "CargoCrusher",
-   "CargoSalvageHardsuit",
-   "CargoFulton",
-   "CargoVoidJetpack",
-   "CargoCrusherGlaive",
-   "CargoSupremeSalvagerCloak"
+   "SpaceThruster"
   ],
   "bounties": [
    "BountyArtifact",
