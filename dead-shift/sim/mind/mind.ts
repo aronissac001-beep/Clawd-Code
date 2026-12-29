@@ -38,6 +38,7 @@ export class Mind {
   t = 0; now = 0; routed = -1; f!: Feel; here: SeenPerson[] = []; beasts: SeenBeast[] = []; crew: { n: string; j: string }[] = []; area = ''; lit = true;
   route: [number, number][] = []; run = false; arrived = false; brave = false;
   goal: Goal | null = null; task: Task | null = null; private wake = 0; steps: string[] = []; log: Decision[] = []; lastGoals: [string, number][] = [];
+  /** Dishes tried this shift, and the next they have in mind. */ cooked = new Set<string>(); nextDish: unknown = null; ideaAt = 0;
   /** Holes closed on the last job. */ mended = 0;
   cool = new Map<string, number>(); own = new Map<number, Item & { in: number }>(); searched = false; missed = new Map<number, number>();
   /** Since when they have been behind doors that do not open for them. */ shutIn = 0; triedDoor = 0; /** Rock on every side, and no way round it. */ walledIn = false;
@@ -261,7 +262,7 @@ export class Mind {
   private think() {
     if (!this.f.zombie) pipeUp(this);
     if (this.task && this.t % 40 < 20 && this.stress < 40 && !this.beasts.some((b) => b.wild && !b.dead)) return; // busy people look up less often
-    const list = goals(this); if (!list.length) return; const cur = this.goal; for (const g of list) if (!g.urgent) g.score += this.r.range(-2, 2) * (1.2 - this.trait('competence') / 100);
+    let list = goals(this); if (this.f.hp >= 3 && !this.body.kind) list = list.filter((g) => g.urgent || g.kind !== 'duty'); /* nobody reads a gauge holding their insides in */ if (!list.length) return; const cur = this.goal; for (const g of list) if (!g.urgent) g.score += this.r.range(-2, 2) * (1.2 - this.trait('competence') / 100);
     list.sort((a, b) => b.score - a.score); this.lastGoals = list.slice(0, 6).map((g) => [g.name, Math.round(g.score)]);
     const best = list[0], same = cur && list.find((g) => g.id === cur.id); if (same) cur!.score = same.score; else if (cur) cur.score *= 0.985;
     if (cur && (best.id === cur.id || (best.score < cur.score * 1.2 + 8 && !((best.id === 'flee' || /^dead:(fight|run)$/.test(best.id)) && cur.score < 110)))) return;

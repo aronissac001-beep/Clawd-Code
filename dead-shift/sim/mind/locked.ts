@@ -17,7 +17,7 @@ export function locked(m: Mind, add: Offer) {
   if (m.now > m.triedDoor + 20) { m.triedDoor = m.now; if (open(m)) m.shutIn = 0; else m.shutIn ||= m.now; }
   if (!m.shutIn || m.now - m.shutIn < 15) return;
   const cite = m.mem.note('need', { what: 'locked in', area: m.area, src: 'felt' });
-  add({ id: 'locked', name: 'Find a way out of here', about: 'nobody', score: 93, why: 'the door does not open for them', cites: [cite], kind: 'safety', urgent: true, run: (m) => part(m, 'Get out of here', m.now - m.shutIn < 100 ? ask(m) : smash(m)), cool: 5 });
+  add({ id: 'locked', name: 'Find a way out of here', about: 'nobody', score: 93, why: 'the door does not open for them', cites: [cite], kind: 'safety', urgent: true, run: (m) => part(m, 'Get out of here', m.now - m.shutIn < 100 ? letOut(m) : smash(m)), cool: 5 });
 }
 /** Rock that has grown where there was floor, somewhere they can walk up to. */
 function grown(m: Mind): number[] { const W = m.plan.w; return [...m.mem.tiles.values()].filter((t) => m.plan.base[t.k] && /^AsteroidRock/.test(t.wall ?? '') && dist(m, (t.k % W) + 0.5, Math.floor(t.k / W) + 0.5) < 12).map((t) => t.k); }
@@ -34,10 +34,18 @@ function* dig(m: Mind): Task {
 /** Which doors lead somewhere they are allowed to be, rather than deeper in. */
 function out(m: Mind): number[] { const W = m.plan.w, l = doorsOf(m, m.area), good = l.filter((k) => [1, -1, W, -W].some((o) => { const a = m.plan.areaAt(((k + o) % W) + 0.5, Math.floor((k + o) / W) + 0.5); return !!a && a !== m.area && m.way.enters(a); })); return good.length ? good : l; }
 /** The AI can open it, if it hears and if it wants to. */
-function* ask(m: Mind): Task {
+export function* letOut(m: Mind): Task {
   const W = m.plan.w, at = (k: number): [number, number] => [(k % W) + 0.5, Math.floor(k / W) + 0.5], list = out(m).sort((a, b) => dist(m, ...at(a)) - dist(m, ...at(b))); let k = -1; for (const d of list) if (yield* go(m, ...at(d), 1.4)) { k = d; break; } if (k < 0) return false;
-  m.tell(['letout'], { where: m.where(m.area) }, { ch: m.radio('Common'), quick: true });
+  if (m.can('letout')) { m.rest('letout', 15); m.tell(['letout'], { where: m.where(m.area) }, { ch: m.radio('Common'), quick: true }); }
   for (let i = 0; i < 45; i++) { yield 10; for (const d of list) { if (dist(m, ...at(d)) > 6) continue; const id = m.body.door(...at(d)); if (!id || /It is closed/.test(m.body.examine(id))) continue; m.way.learn(d, 1, m.now + 5); if (yield* leave(m)) return true; } }
+  return false;
+}
+/** Work to do behind a door that is not theirs: stand at it, ask the AI for it, say why, and be quick when it moves. */
+export function* letIn(m: Mind, area: string, act: string): Task {
+  const W = m.plan.w, at = (k: number): [number, number] => [(k % W) + 0.5, Math.floor(k / W) + 0.5], doors = doorsOf(m, area).sort((p, q) => dist(m, ...at(p)) - dist(m, ...at(q))), shut = (k: number) => { const id = m.body.door(...at(k)); return !id || /It is closed/.test(m.body.examine(id)); };
+  let by = -1; for (const k of doors.slice(0, 4)) if (yield* go(m, ...at(k), 1.6, true)) { by = k; break; } if (by < 0) return false;
+  if (shut(by)) { if (!m.can('askai') || !m.crew.some((c) => c.j === 'StationAi')) return false; m.rest('askai', 90); m.tell([act], { where: m.where(area) }, { ch: m.radio('Common'), quick: true }); }
+  for (let i = 0; i < 45; i++) { for (const k of doors) { if (dist(m, ...at(k)) > 4 || shut(k)) continue; m.way.learn(k, 1, m.now + 8); for (const o of [1, -1, W, -W]) if (m.plan.areaAt(...at(k + o)) === area && (yield* go(m, ...at(k + o), 0.7, true))) return true; } yield 10; }
   return false;
 }
 function* leave(m: Mind): Task { const l = m.plan.next(m.area), ok = l.filter((a) => m.way.enters(a)); for (const a of ok.length ? ok : l) if (yield* goTo(m, a, true)) { m.shutIn = 0; return true; } return false; }

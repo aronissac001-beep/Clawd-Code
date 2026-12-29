@@ -1,5 +1,6 @@
 // How things are done, from "cook something" down to single taps. Each task is a generator: it
 // yields while it waits, returns true or false, and tries another way when a step fails.
+import { letOut } from './locked.ts';
 import { PROTOS, isTable } from '../content.ts';
 import { wallKindOf } from '../map.ts';
 import type { Mind } from './mind.ts';
@@ -29,7 +30,7 @@ export function* go(m: Mind, x: number, y: number, r = 1.3, run = false): Task {
     if (m.why === 'locked' && m.way.burgle && m.f.gifts.some((g) => /^(gloves|knock)$/.test(g.id))) { const W = m.plan.w, k = m.blockedBy, id = m.f.gifts.some((g) => g.id === 'gloves') ? 'gloves' : 'knock'; for (let j = 0; j < 60; j++) { m.f = m.body.feel(); if (m.f.gifts.find((g) => g.id === id)?.ready) break; yield 5; } m.body.act({ t: 'power', s: id, x: (k % W) + 0.5, y: Math.floor(k / W) + 0.5 }); yield 12; m.way.forget(k); m.way.broken.add(k); continue; }
     if (m.why === 'locked' && m.way.burgle) { const W = m.plan.w, k = m.blockedBy, [dx, dy] = [(k % W) + 0.5, Math.floor(k / W) + 0.5], c = (yield* hold(m, /^SyndicateJawsOfLife/)) ?? (yield* hold(m, /^(Xenoborg)?AccessBreaker/)); if (c && !m.body.kind && /^(raider|pirate)$/.test(m.orders?.side?.k ?? '') === false) for (let j = 0; j < 10 && m.here.some((p) => !p.dead && !p.out); j++) { yield 30; m.look(); } if (c) { const id = yield* doorAt(m, dx, dy); if (id) { m.body.act({ t: 'tap', id }); yield* busy(m); yield 14; m.way.forget(k); m.way.broken.add(k); yield* stow(m, false); } } }
     // Forcing a shutter lets the air out for everybody: only to get out of bad air, or dressed for it.
-    if (m.why === 'dead' || (m.why === 'danger' && (m.f.alerts.some((a) => /lowpress|breath|swelter|fire/.test(a)) || (m.brave && (dressed(m) || m.mem.has('shuttle', '', '', 1)?.s === 'docked'))))) yield* force(m);
+    if (m.why === 'dead' || (m.why === 'danger' && (m.f.alerts.some((a) => /lowpress|breath|swelter|fire/.test(a)) || (m.brave && (m.way.mending || dressed(m) || m.mem.has('shuttle', '', '', 1)?.s === 'docked'))))) yield* force(m);
     yield 4;
   }
   m.f = m.body.feel(); return dist(m, x, y) <= r + 0.2; } finally { if (moved && m.body.feel().pulling === moved) m.body.act({ t: 'verb', id: moved, v: 'pull' }); }
@@ -65,7 +66,7 @@ export function* goTo(m: Mind, area: string, run = false): Task {
 export function* away(m: Mind): Task {
   for (let i = 0; i < 7; i++) {
     m.f = m.body.feel(); if (m.routed === m.t) yield 1; m.routed = m.t; const A = m.plan.map.area, ids = m.plan.map.areas, good = (k: number) => { const a = A[k]; return !!a && !m.way.hot.has(a) && !m.way.thin.has(a) && !ids[a - 1].maint && !/^(engine|crystal|solar|pod)/.test(ids[a - 1].id) && m.plan.base[k] === 1 && !m.way.risky(k, m.now); };
-    const p = m.way.path(m.f.x, m.f.y, 0, 0, 0, m.now, false, good) ?? m.way.path(m.f.x, m.f.y, 0, 0, 0, m.now, true, good); /* through the flames, if there is no other way */ if (!p) { yield* pause(m, 5); return false; }
+    const p = m.way.path(m.f.x, m.f.y, 0, 0, 0, m.now, false, good) ?? m.way.path(m.f.x, m.f.y, 0, 0, 0, m.now, true, good); /* through the flames, if there is no other way */ if (!p) { if (m.area && !m.way.enters(m.area) && !m.body.kind && (yield* letOut(m))) continue; yield* pause(m, 5); return false; }
     m.route = p.concat(); m.run = true; m.arrived = !p.length; while (m.route.length) yield 3; if (!m.arrived) { if (/dead|danger/.test(m.why)) yield* force(m); yield 3; continue; }
     yield 14; m.f = m.body.feel(); if (!m.f.alerts.some((a) => /breath|lowpress|toxin|swelter|bitter/.test(a))) return true; m.look();
   }
@@ -222,6 +223,10 @@ export function seat(m: Mind, area = /./) { const used = m.here.filter((p) => p.
 export function* sit(m: Mind, area = SOCIAL): Task { const s = seat(m, area); if (!s || !(yield* go(m, s.x, s.y, 1.1))) return false; m.look(); const t = m.mem.all(new RegExp(`^${s.p}$`)).find((q) => Math.hypot(q.x - s.x, q.y - s.y) < 0.7); return !!t && m.body.act({ t: 'verb', id: t.id, v: 'sit' }); }
 
 // ---- repairs --------------------------------------------------------------------------------
+/** What they are about to cut in one hand, and the other hand empty to take the pieces. */
+export function* spare(m: Mind, re: RegExp): Task { m.f = m.body.feel(); if (m.f.hands[1 - m.f.active]) { m.body.act({ t: 'hand', i: (1 - m.f.active) as 0 | 1 }); yield 3; yield* stow(m); } return !!(yield* hold(m, re)); }
+/** Why a job stopped, for whoever asks. */
+const short = (m: Mind, why: string) => { m.fell ||= why; return false; };
 /** Puts one tile back the way the plan has it. */
 export function* mendTile(m: Mind, k: number): Task {
   const map = m.plan.map, W = m.plan.w, x = (k % W) + 0.5, y = Math.floor(k / W) + 0.5, want = map.walls[map.wall[k] - 1] ?? '', kind = wallKindOf(want || undefined);
@@ -230,13 +235,13 @@ export function* mendTile(m: Mind, k: number): Task {
     if (map.floor[k] && !floor) { re = /^PartRodMetal/; name = 'metal rods'; build = 'lattice'; } else if (map.floor[k] && floor === 'Lattice') { re = /^FloorTileItemSteel/; name = 'floor tiles'; }
     else if (kind === 1 && wall === 'ReinforcedGirder') { re = /^Wirecutter/; name = 'wirecutters'; } // the heavy plate has to come off before steel will do
     else if (kind === 1 && now !== 1) { re = /^SheetSteel/; name = 'steel'; build = now === 3 && /Girder/.test(wall) ? '' : 'girder'; } else if (kind === 2 && now !== 2) { re = /^Sheet(R)?Glass/; name = 'glass'; build = 'window'; } else return true;
-    if (build === 'girder' && wall) return false;
+    if (build === 'girder' && wall) return short(m, `a ${wall} is in the way`);
     let mat: Item | null = null;
-    if (name === 'floor tiles') { mat = yield* hold(m, re); if (!mat) { const s = yield* fetch(m, /^SheetSteel/, 'steel'); if (!s) return false; m.body.act({ t: 'build', id: 'tiles', x: 0, y: 0 }); yield 5; mat = yield* hold(m, re); } } else mat = yield* fetch(m, re, name, { ok: (q) => q.n >= (name === 'steel' ? 2 : 1) });
-    if (!mat || !((yield* go(m, x, y, 1.35)) || (yield* go(m, x, y, 1.6)))) return false; yield* beat(m); const did = build ? m.body.act({ t: 'build', id: build === 'window' && /^SheetRGlass/.test(mat.p) ? 'rwindow' : build, x, y }) : m.body.act({ t: 'tile', x, y });
-    yield* busy(m); yield 4; m.look(); if (!did && i > 3) return false;
+    if (name === 'floor tiles') { mat = yield* hold(m, re); if (!mat) { const s = yield* fetch(m, /^SheetSteel/, 'steel'); if (!s) return short(m, 'no steel'); if (!(yield* spare(m, /^SheetSteel/))) return short(m, 'hands full'); m.body.act({ t: 'build', id: 'tiles', x: 0, y: 0 }); yield 5; mat = yield* hold(m, re); } } else mat = yield* fetch(m, re, name, { ok: (q) => q.n >= (name === 'steel' ? 2 : 1) });
+    if (!mat) return short(m, `no ${name}`); if (!((yield* go(m, x, y, 1.35)) || (yield* go(m, x, y, 1.6)))) return short(m, `no way to the hole (${m.why})`); yield* beat(m); const did = build ? m.body.act({ t: 'build', id: build === 'window' && /^SheetRGlass/.test(mat.p) ? 'rwindow' : build, x, y }) : m.body.act({ t: 'tile', x, y });
+    yield* busy(m); yield 4; m.look(); if (!did && i > 3) return short(m, `it would not go on: ${m.toast}`);
   }
-  return false;
+  return short(m, 'it never came right');
 }
 /** Hardsuit, mask and air: nobody sensible works in a vacuum without them. */
 export function* suitUp(m: Mind): Task {

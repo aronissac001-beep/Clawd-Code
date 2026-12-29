@@ -8,7 +8,7 @@ import { MATERIALS, PROTOS, banned } from '../content.ts';
 import { ASKS, SOUR, WARM, reOf, teamOf } from './teams.ts';
 import type { BoardView } from './teams.ts';
 import { MATS, RECIPES, canMake, costOf } from '../recipes.ts';
-import { active, beat, busy, deptOf, dist, fetch, free, go, goTo, has, hold, lying, part, pause, pick, place, seeing, stow, stowAll } from './tasks.ts';
+import { active, beat, busy, deptOf, dist, fetch, free, go, goTo, has, hold, lying, part, pause, pick, place, seeing, spare, stow, stowAll } from './tasks.ts';
 import type { Task } from './tasks.ts';
 import { hand } from './goals.ts';
 import { duty } from './jobs.ts';
@@ -46,7 +46,7 @@ const hurried = (m: Mind) => !!m.goal && (!!m.goal.urgent || m.stress > 70 || /^
 /** Makes one, if there is any way they can. The last thing tried when something cannot be found. */
 export function* craft(m: Mind, re: RegExp, ok?: Test, n = 1): Task<Item | null> {
   if (m.body.kind || m.caretaker || m.crafting) return null;
-  for (const [what, id, from, name] of HAND) { if (!what.test(Object.keys(PROTOS).find((p) => fits(re, p) && what.test(p)) ?? '')) continue; m.crafting++; try { const s = yield* fetch(m, from, name); if (!s) break; for (let i = 0; i < 4; i++) { yield* beat(m); if (!m.body.act({ t: 'build', id, x: m.f.x, y: m.f.y })) break; yield 4; } const got = yield* hold(m, re, ok); if (got) return got; } finally { m.crafting--; } }
+  for (const [what, id, from, name] of HAND) { if (!what.test(Object.keys(PROTOS).find((p) => fits(re, p) && what.test(p)) ?? '')) continue; m.crafting++; try { const s = yield* fetch(m, from, name); if (!s || !(yield* spare(m, from))) break; for (let i = 0; i < 4; i++) { yield* beat(m); if (!m.body.act({ t: 'build', id, x: m.f.x, y: m.f.y })) break; yield 4; } const got = yield* hold(m, re, ok); if (got) return got; } finally { m.crafting--; } }
   if (hurried(m)) return null; const l = makers(m, re, ok); if (!l.length || l[0].f && dist(m, l[0].f.x, l[0].f.y) > 70) return null;
   m.crafting++; try { for (const q of l.slice(0, 2)) { const got = yield* part(m, `Make ${nameOf(RECIPES[q.id].p)}`, atLathe(m, q.f, q.id, n)); if (got) return got; } } finally { m.crafting--; } return null;
 }

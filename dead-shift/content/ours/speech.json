@@ -951,6 +951,12 @@
    "feels better already",
    "youre a lifesaver {first}"
   ],
+  "dish.up": [
+   "{what} on the bar, one only, first come",
+   "tried making {what}. it is on the bar",
+   "{what} is up. somebody tell me if it is any good",
+   "there is {what} at the bar if anyone is sick of bread"
+  ],
   "food.up": [
    "bread is on the counter",
    "food is up",
@@ -1584,6 +1590,11 @@
   "ai.letin": [
    "The doors of {where} are open to everyone. Please do not take anything.",
    "I am holding the doors of {where}. Go now, and go together."
+  ],
+  "breach.door": [
+   "AI, open the door to {where}. there is a hole in it and i have the steel",
+   "AI, i need the door to {where} open to patch the hull",
+   "AI, open {where} for me please, door is locked and it is leaking"
   ],
   "tide.ai": [
    "AI, open the door to {where} please",

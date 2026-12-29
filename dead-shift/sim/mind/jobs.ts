@@ -1,5 +1,7 @@
 // The routines of each job. Every one of these does the real work with the real tools, so if it
 // stops, the station feels it.
+import { bake, bread, dish, dishName, idea } from './cooking.ts';
+import { letIn, letOut } from './locked.ts';
 import { reactor } from './reactor.ts';
 import { callings, level } from './duties.ts';
 import { machinist } from './silicon.ts';
@@ -13,7 +15,7 @@ import type { Goal, Mind } from './mind.ts';
 import type { Fact } from './memory.ts';
 import { T } from './types.ts';
 import { wallKindOf } from '../map.ts';
-import { away, monitor, active, beat, breathe, busy, deptOf, dist, fetch, find, free, go, goTo, has, hold, lying, mendTile, part, pause, pick, place, reach, seat, seeing, sit, stow, stowAll, fireproof, suitUp } from './tasks.ts';
+import { away, monitor, active, beat, breathe, busy, deptOf, dist, dressed, fetch, find, free, go, goTo, has, hold, lying, mendTile, part, pause, pick, place, reach, seat, seeing, sit, stow, stowAll, fireproof, suitUp } from './tasks.ts';
 import type { Task } from './tasks.ts';
 
 export type Offer = (g: Omit<Goal, 'kind' | 'cites'> & { cites: (Fact | undefined)[]; kind?: string }) => void;
@@ -113,14 +115,15 @@ export function* engine(m: Mind): Task {
   return true;
 }
 /** What to bring: what the holes they have seen call for, or steel when they have only heard of one. The rest can wait until it is needed. */
-const needs = (m: Mind, area: string): RegExp[] => { const map = m.plan.map, out = new Set<RegExp>(); for (const k of m.damage(area)) { const t = m.mem.tiles.get(k); if (map.floor[k] && !t?.floor) out.add(RODS); else if (wallKindOf(map.walls[map.wall[k] - 1]) === 2) out.add(GLASS); else out.add(STEEL); } return out.size ? [...out] : [STEEL]; };
+const needs = (m: Mind, area: string): RegExp[] => { const map = m.plan.map, out = new Set<RegExp>(); for (const k of m.damage(area)) { const t = m.mem.tiles.get(k); if (map.floor[k] && !t?.floor) { out.add(RODS); out.add(STEEL); } /* rods to bridge it, steel to cut the plating from */ else if (wallKindOf(map.walls[map.wall[k] - 1]) === 2) out.add(GLASS); else out.add(STEEL); } return out.size ? [...out] : [STEEL]; };
 const STEEL = /^SheetSteel/, RODS = /^PartRodMetal/, GLASS = /^SheetGlass/;
 function* breach(m: Mind, f: Fact): Task {
   claim(m, 'breach', f.area); yield* stock(m, needs(m, f.area)); const suited = yield* part(m, 'Suit up', suitUp(m)); if (!suited && m.trait('bravery') < 70 && !m.nature.has('hasty')) { m.tell(['order.scared'], {}, { ch: m.dept }); return false; }
-  if (!m.f.alerts.includes('internals')) yield* breathe(m, true); if (m.air() < 1) return no(m, 'no air to breathe'); m.brave = true; try { const ok = yield* mendAll(m, f); if (ok && !m.mended) return true; if (ok) { m.tell(['fixed.breach'], { where: m.where(f.area) }, { ch: m.radio('Common'), quick: true }); m.pride += 10; for (const q of m.mem.of('noair', 1)) if (q.area === f.area) m.mem.drop(q); yield* airfix(m, f.area); } return ok; } finally { m.brave = false; }
+  if (!m.f.alerts.includes('internals')) yield* breathe(m, true); if (m.air() < 1) return no(m, 'no air to breathe'); m.brave = true; m.way.mending = dressed(m) || !!m.body.kind; try { const ok = yield* mendAll(m, f); if (ok && !m.mended) return true; if (ok) { m.tell(['fixed.breach'], { where: m.where(f.area) }, { ch: m.radio('Common'), quick: true }); m.pride += 10; for (const q of m.mem.of('noair', 1)) if (q.area === f.area) m.mem.drop(q); yield* airfix(m, f.area); } if (m.area && m.area === f.area && !m.way.enters(m.area)) yield* letOut(m); return ok; } finally { m.brave = m.way.mending = false; }
 }
 function* mendAll(m: Mind, f: Fact): Task {
-  if (!(yield* goTo(m, f.area, true))) { if (!f.x || !(yield* go(m, f.x, f.y, 3, true))) return false; } m.look(); if (f.x && !m.damage(f.area).length) { yield* go(m, f.x, f.y, 3); m.look(); }
+  if (f.area && m.area !== f.area && !m.way.enters(f.area) && !(yield* letIn(m, f.area, 'breach.door'))) return no(m, 'nobody opened the door');
+  if (!(yield* goTo(m, f.area, true))) { if (!f.x || !(yield* go(m, f.x, f.y, 3, true))) return no(m, `could not get there (${m.why})`); } m.look(); if (f.x && !m.damage(f.area).length) { yield* go(m, f.x, f.y, 3); m.look(); }
   // A hall is longer than the eye reaches: walk the length of it before saying there is nothing wrong with it.
   if (!m.damage(f.area).length) { const W = m.plan.w, t = m.plan.tiles.get(f.area) ?? [], ends = [0, 0.25, 0.5, 0.75, 1].map((q) => t[Math.round(q * (t.length - 1))]).filter((k) => k != null); while (ends.length && !m.damage(f.area).length) { ends.sort((a, b) => dist(m, a % W, Math.floor(a / W)) - dist(m, b % W, Math.floor(b / W))); const k = ends.shift()!; if (dist(m, (k % W) + 0.5, Math.floor(k / W) + 0.5) < 6) continue; yield* go(m, (k % W) + 0.5, Math.floor(k / W) + 0.5, 3, true); m.look(); m.f = m.body.feel(); if (m.f.hp >= 2 || m.air() < 2) return no(m, 'had to turn back'); } }
   let mended = 0;
@@ -204,25 +207,10 @@ const larder = (m: Mind, area = OUT) => lying(m, FOOD, (t) => t.v > 0 && area.te
 function chef(m: Mind, add: Offer) {
   const n = larder(m, /^bar/), hungry = m.mem.of('want', 30).find((f) => f.what === 'food'), loaf = lying(m, /^FoodBreadPlain$|^FoodMeatCooked$/, (t) => /^kitchen/.test(m.placeOf(t.x, t.y)))[0];
   if (n < 10 && !loaf) add({ id: 'cook', name: 'Cook a meal', score: 58 - n * 2 + (hungry ? 14 : 0), why: n ? `only ${n} portions left in the bar` : 'there is nothing to eat', cites: [duty(m), hungry], run: (m) => part(m, 'Cook', m.dice(0.7) ? bread(m) : steak(m)), cool: 20 });
+  else if (!loaf && m.now > 120) { const r = idea(m); if (r) add({ id: 'dish', name: `Try making ${dishName(r)}`, score: 33 + m.trait('diligence') / 12, why: `there is bread enough, and nobody has had ${dishName(r)} yet`, cites: [duty(m)], run: (m) => part(m, 'Cook something different', dish(m, r)), cool: 100 }); }
   if (loaf) add({ id: 'serve', name: 'Take food out to the bar', score: 66, why: 'food is no use in a kitchen', cites: [duty(m)], run: (m) => part(m, 'Serve food', serveFood(m)), cool: 5 });
 }
-/** Water in a big beaker, flour into it, dough in the oven, a loaf on the side. */
-function* bread(m: Mind): Task {
-  let dough = lying(m, /^FoodDough$/).length + (has(m, /^FoodDough$/) ? 1 : 0);
-  if (!dough) {
-    // Flour first, then a splash of water: three parts to one.
-    const cup = yield* fetch(m, /^(LargeBeaker|Beaker|FoodBowlBig)$/, 'a mixing bowl', { ok: (i) => i.v === 0 }); if (!cup) return false; const max = PROTOS[cup.p].soln?.max ?? 60; if (!(yield* hold(m, cup.id)) || !(yield* place(m, ['kitchen']))) return false; yield 4; m.look();
-    const bowl = m.mem.things.get(cup.id); if (!bowl) return false; let put = 0; for (let k = 0; k < 2 && put < Math.floor((max * 0.75) / 15); k++) { const flour = yield* fetch(m, /Flour/, 'flour', { ok: (i) => i.v > 0 }); if (!flour || !(yield* go(m, bowl.x, bowl.y, 1.25)) || !(yield* hold(m, flour.id))) break; while (put < Math.floor((max * 0.75) / 15)) { yield* beat(m); if (!m.body.act({ t: 'tap', id: bowl.id })) break; put++; } yield* stow(m); }
-    if (!put) return false; if (!(yield* go(m, bowl.x, bowl.y, 1.25))) return false; yield* free(m); m.body.act({ t: 'tap', id: bowl.id }); yield 5; const sink = yield* reach(m, /^Sink/, { x: 34, y: 38 }); if (!sink || !(yield* hold(m, cup.id))) return false; m.body.act({ t: 'tap', id: sink }); yield 6; m.look(); yield* place(m, ['kitchen']); m.look(); dough = lying(m, /^FoodDough$/).length; if (!dough) return false;
-  }
-  return yield* bake(m, /^FoodDough$/, 3);
-}
 function* steak(m: Mind): Task { for (let i = 0; i < 2; i++) { const k = yield* fetch(m, /^FoodMeat$/, 'meat'); if (!k) break; yield* stow(m, false); } return yield* bake(m, /^FoodMeat$/, 2); }
-function* bake(m: Mind, re: RegExp, n: number): Task {
-  let put = 0; for (let i = 0; i < n; i++) { let it = yield* hold(m, re); if (!it) { const t = lying(m, re, (q) => /^kitchen/.test(m.placeOf(q.x, q.y)))[0]; if (t) it = yield* pick(m, t); } if (!it) break; const o = yield* reach(m, /^KitchenMicrowave/); if (!o) return false; yield* hold(m, it.id); if (m.body.act({ t: 'tap', id: o })) put++; yield 6; } if (!put) return false;
-  const o = yield* reach(m, /^KitchenMicrowave/); if (!o) return false; yield* free(m); m.body.act({ t: 'tap', id: o }); yield 5; if (!m.body.act({ t: 'set', id: o, do: 'start' })) return false; m.body.act({ t: 'close' });
-  for (let i = 0; i < 40; i++) { yield 20; m.look(); if (!((m.mem.things.get(o)?.s ?? 0) & T.on)) break; } yield 5; m.look(); m.done.push({ act: 'cook', t: m.now }); return true;
-}
 function* serveFood(m: Mind): Task {
   const knife = yield* fetch(m, /^(KitchenKnife|ButchCleaver)$/, 'a knife'); if (knife) yield* stow(m, false); let n = 0;
   for (let i = 0; i < 3; i++) { const t = lying(m, /^FoodBreadPlain$|^FoodMeatCooked$/, (q) => /^kitchen/.test(m.placeOf(q.x, q.y)))[0]; if (!t) break; const it = yield* pick(m, t); if (!it) break; yield* place(m, ['bar']); yield 4; m.look(); const on = m.mem.things.get(it.id); n++; if (on && PROTOS[on.p]?.slice && /Bread/.test(on.p)) { if (yield* hold(m, /^(KitchenKnife|ButchCleaver)$/)) { m.body.act({ t: 'verb', id: on.id, v: 'slice' }); yield* busy(m); m.look(); yield* stow(m, false); } } }
