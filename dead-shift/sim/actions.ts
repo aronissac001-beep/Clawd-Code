@@ -29,7 +29,7 @@ import { butcher, called, kindOf, noise, paw, power, wild } from './beasts.ts';
 import threats from '../content/ours/threats.json' with { type: 'json' };
 import { pry, turnSelf, undead } from './zombie.ts';
 import { flashAll, shieldGoesIn } from './revolt.ts';
-import { CHASSIS, aiDo, aiVerbs, assemble, choose, flat, hack, lawsOf, mend, moveEye, nextPart, numbered, remote } from './silicon.ts';
+import { CHASSIS, aiDo, aiVerbs, assemble, choose, flat, hack, lawsOf, mend, recell, moveEye, nextPart, numbered, remote } from './silicon.ts';
 import { nextFor } from './frame.ts';
 import { PARTICLES } from './anomaly.ts';
 import { C, CHANNELS, JOB, PROTOS, isTable } from './content.ts';
@@ -180,7 +180,7 @@ export function tap(w: World, a: Ent, t: Ent): boolean {
   touchMark(w, a, t); if (/^Rune/.test(t.p) && runeVerbs(w, a, t)[0].v === 'invoke') return invoke(w, a, t);
   if (held) {
     if (held.def.emag) { const did = emag(w, a, t, held); if (did != null) return did; }
-    if (t.body?.chassis) { const did = mend(w, a, t, held); if (did != null) return did; if (held.def.cuff) { w.tell(a.id, 'It has no wrists.'); return false; } }
+    if (t.body?.chassis) { const did = recell(w, a, t, held) ?? mend(w, a, t, held); if (did != null) return did; if (held.def.cuff) { w.tell(a.id, 'It has no wrists.'); return false; } }
     { const did = moduleIn(w, a, held, t) ?? oddOn(w, a, held, t) ?? assemble(w, a, t, held) ?? gadgetOn(w, a, held, t); if (did != null) return did; }
     if (held.def.cuff && t.body) return cuff(w, a, t, held);
     if (held.def.flash && t.body && t !== a) return attack(w, a, { id: t.id, x: t.x, y: t.y, wide: false });

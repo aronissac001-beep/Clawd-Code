@@ -10,7 +10,7 @@ import { needle } from './ops.ts';
 import { kindOf, wild } from './beasts.ts';
 import { tucked } from './morph.ts';
 import { mayTurn } from './zombie.ts';
-import { CELL, CHASSIS, STRANGE, lawsOf, limits } from './silicon.ts';
+import { CHASSIS, holds, STRANGE, lawsOf, limits } from './silicon.ts';
 import { poke } from './artifact.ts';
 import { ACCESS, PROTOS } from './content.ts';
 import { viewOf } from './board.ts';
@@ -108,7 +108,7 @@ export class Senses implements Body {
     for (const [s, id] of Object.entries(b.slots)) { const t = w.get(id); if (t) worn[s] = item(w, t); }
     return {
       x: this.at.x, y: this.at.y, hp: l.state === 2 ? 9 : n >= 100 ? 5 : Math.min(4, Math.ceil(n / 25)), tired: l.stam >= 100 || l.stunned ? 3 : l.stam >= 60 ? 2 : l.stam >= 25 ? 1 : 0, state: l.state, down: isDown(w, me), alerts: l.alerts.filter((a) => a !== 'internals').concat(heldBy(w, me) ? ['held'] : [], l.internals || b.chassis ? ['internals'] : [], !b.inside && !b.chassis && w.gas.open[w.at(Math.floor(me.x), Math.floor(me.y))] && w.gas.temp[w.at(Math.floor(me.x), Math.floor(me.y))] > 335 && shield(w, me) > 0.3 ? ['swelter'] : [], !b.inside && !b.chassis && w.gas.open[w.at(Math.floor(me.x), Math.floor(me.y))] && w.gas.temp[w.at(Math.floor(me.x), Math.floor(me.y))] < 265 && shield(w, me) > 0.3 ? ['bitter'] : []), foe: w.tick - b.hitAt < 160 && !w.get(l.byId ?? 0)?.body?.beast ? l.foe : '', busy: !!b.doing,
-      seat: b.seat, inside: b.inside, suit: suitOf(w, me)?.p ?? '', pulling: b.pulling, active: b.active, power: b.chassis ? Math.round(((b.power ?? 0) / CELL) * 100) : 100, music: w.playing.size > 0 && music(w, me.x, me.y), combat: b.combat, cuffed: !!b.cuffs, free: b.implants?.FreedomImplant ?? 0, zombie: !!l.zombie, gifts: (b.gifts?.has ?? []).map((id) => ({ id, ready: (b.gifts!.ready[id] ?? 0) <= w.tick, on: !!b.gifts!.on[id] })), juice: b.gifts?.juice ?? 0, forms: b.gifts?.forms.map((q) => q.name) ?? [], guise: b.guise?.name ?? '', up: b.gifts?.stasis ?? 0, hands: b.hands.map((h) => { const t = w.get(h); return t ? item(w, t) : null; }), worn, channels: channelsFor(w, me), offer: o ? { from: w.nameOf(o.from), id: o.from.id, item: item(w, o.item) } : null, pin: needle(w, me),
+      seat: b.seat, inside: b.inside, suit: suitOf(w, me)?.p ?? '', pulling: b.pulling, active: b.active, power: b.chassis ? Math.round(((b.power ?? 0) / holds(me)) * 100) : 100, music: w.playing.size > 0 && music(w, me.x, me.y), combat: b.combat, cuffed: !!b.cuffs, free: b.implants?.FreedomImplant ?? 0, zombie: !!l.zombie, gifts: (b.gifts?.has ?? []).map((id) => ({ id, ready: (b.gifts!.ready[id] ?? 0) <= w.tick, on: !!b.gifts!.on[id] })), juice: b.gifts?.juice ?? 0, forms: b.gifts?.forms.map((q) => q.name) ?? [], guise: b.guise?.name ?? '', up: b.gifts?.stasis ?? 0, hands: b.hands.map((h) => { const t = w.get(h); return t ? item(w, t) : null; }), worn, channels: channelsFor(w, me), offer: o ? { from: w.nameOf(o.from), id: o.from.id, item: item(w, o.item) } : null, pin: needle(w, me),
     };
   }
   pos(): [number, number] { const e = this.at; return [e.x, e.y]; }

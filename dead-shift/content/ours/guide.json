@@ -695,7 +695,8 @@
    "The AI sees through cameras and works doors, lights and machines that are on camera. It cannot touch anything. Ask it by name to open a door and it may, if its laws allow.",
    "A cyborg picks one kind of work and gets the tools for it. It needs no air and does not bleed, but its battery runs down: stand by a recharging station. A welder closes its dents and cable mends its burns. A module made in robotics, tapped on a cyborg, gives it more tools.",
    "Both must follow their laws. A law board used at the upload console changes them for every machine at once. An ion storm scrambles them, and an emag rewrites one cyborg.",
-   "Robotics builds new ones: all the limbs, cable, two flashes, a screwdriver, then a brain."
+   "Robotics builds new ones: all the limbs, cable, two flashes, a screwdriver, then a brain.",
+   "A cyborg low on battery can be given a new cell: hold one and tap them. It takes a Research card, unless they are down."
   ]
  },
  {

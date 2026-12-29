@@ -96,6 +96,18 @@ export function mend(w: World, a: Ent, t: Ent, it: Ent): boolean | null {
   const what = weld ? ['Blunt', 'Slash', 'Piercing'] : ['Heat', 'Shock'], bad = what.filter((k) => (l.dmg[k] ?? 0) > 0); if (a === t) { w.tell(a.id, 'You cannot reach your own back.'); return false; } if (!bad.length) { w.tell(a.id, weld ? 'There are no dents to close.' : 'The wiring is sound.'); return false; } if (weld && !it.on) { w.tell(a.id, 'Light the welder first.'); return false; }
   return begin(w, a, `Mending ${t.body!.name}`, 1, () => { let left = 10; const d: Record<string, number> = {}; for (const k of bad) { const n = Math.min(left, l.dmg[k]); d[k] = -n; left -= n; } if (wire && !take(w, a, it, 1)) return; heal(w, t, d); w.sound(weld ? 'weld' : 'rustle', t.x, t.y, 0.5, 8); if (l.state === 2 && wounds(t) < stop && revive(w, t)) { w.happenings.push({ k: 'emote', who: t.id, name: t.body!.name, text: 'clicks, whirs and stands up.', x: t.x, y: t.y }); w.log(a.id, `got ${t.body!.name} running again`); } }, t.id);
 }
+/** How much its battery holds: whatever cell is in it. */
+export const holds = (e: Ent) => PROTOS[e.body!.cell ?? '']?.battery?.max ?? CELL;
+/** A fresh cell for a tired one. A robotics card opens the hatch; nobody needs one once it is down (SS14). */
+export function recell(w: World, a: Ent, t: Ent, it: Ent): boolean | null {
+  if (!isBorg(t) || !/^PowerCell/.test(it.p) || !it.def.battery || !it.def.item) return null; const b = t.body!, no = (s: string) => { w.tell(a.id, s, 'warn'); return false; }; if (a === t) return no('You cannot reach your own back.');
+  if (b.guest || CHASSIS[b.chassis!]?.foe) { if (!b.life.state) return no('It will not let you near its hatch.'); } else if (!b.life.state && !w.idsOf(a).some((c) => c.access?.includes('Research'))) { w.sound('deny', t.x, t.y, 0.4); return no('The hatch is locked. It takes a card from Research.'); }
+  if (a !== t && !b.life.state) w.tell(t.id, `${w.nameOf(a)} is opening your battery hatch.`);
+  return begin(w, a, `Changing ${b.name}'s cell`, 2, () => {
+    if (w.get(it.id)?.holder !== a.id) return; const old = w.create(b.cell ?? 'PowerCellMedium', a.x, a.y), hand = a.body!.hands.indexOf(it.id); old.charge = Math.max(0, Math.min(holds(t), b.power ?? 0)); b.cell = it.p; b.power = it.charge ?? 0; w.remove(it); if (hand >= 0) w.put(old, a, `hand${hand}`); else w.put(old, a, 'hand0');
+    a.body!.invVer++; a.body!.lookVer++; b.lookVer++; w.sound('mag_in', t.x, t.y, 0.6, 7); w.tell(a.id, `Done. The new cell is at ${Math.round((b.power / holds(t)) * 100)}%.`); w.tell(t.id, 'A new cell clicks into place.'); w.log(a.id, `changed the cell in ${b.name}`);
+  }, t.id);
+}
 export const flat = (e: Ent) => !!e.body?.chassis && (e.body.power ?? 0) <= 0;
 
 /** Batteries, once a second. Chargers also put a cyborg's tools back in order. */
@@ -104,8 +116,8 @@ export function siliconTick(w: World) {
   for (const e of machines(w)) {
     const b = e.body!, was = b.power ?? 0; if (b.life.state === 2) continue;
     if (b.chassis === 'ai') { const k = w.at(Math.floor(e.x), Math.floor(e.y)), a = w.map.area[k]; pads ??= pad(w); const on = [...w.machines].some((i) => { const q = w.get(i)!; return /light|^Computer|Server/i.test(q.p) && q.powered && w.map.area[w.at(Math.floor(q.x), Math.floor(q.y))] === a; }); b.power = Math.max(0, Math.min(CELL, was + (on ? CHARGE : -CORE_DRAW))); if (was > 0 && !b.power) w.tell(e.id, 'The core has run out of power. You cannot see or act until it is back.', 'warn'); else if (was >= CELL && b.power < CELL) w.tell(e.id, 'The core has lost power. The reserve lasts five minutes.', 'warn'); }
-    else { pads ??= pad(w); const on = pads.some((p) => Math.hypot(p.x - e.x, p.y - e.y) < 1.4); if (on && was < CELL) w.sound('hum', e.x, e.y, 0.2, 5); b.power = Math.max(0, Math.min(CELL, was + (on ? CHARGE : -DRAW))); if (on) restock(w, e); if (was > 72 && b.power <= 72) w.tell(e.id, 'Battery at a tenth. Find a recharging station: robotics has them.', 'warn'); if (was > 0 && !b.power) { w.tell(e.id, 'Your battery is flat. Tools are off, and you can barely move.', 'warn'); w.log(e.id, 'ran flat'); } }
-    const al = b.life.alerts, set = (k: string, on: boolean) => { const i = al.indexOf(k); if (on && i < 0) al.push(k); else if (!on && i >= 0) al.splice(i, 1); }; if ((was > 0) !== (b.power! > 0)) b.lookVer++; const buzz = CHASSIS[b.chassis!]?.buzz; if (buzz && !b.life.state && wounds(e) >= buzz && w.tick % (TICK_RATE * 3) < TICK_RATE) w.sound('buzzer', e.x, e.y, 0.5, 9); set('flat', b.power <= 0); set('low', b.power > 0 && b.power < CELL * 0.2);
+    else { pads ??= pad(w); const on = pads.some((p) => Math.hypot(p.x - e.x, p.y - e.y) < 1.4); if (on && was < holds(e)) w.sound('hum', e.x, e.y, 0.2, 5); b.power = Math.max(0, Math.min(holds(e), was + (on ? CHARGE : -DRAW))); if (on) restock(w, e); const tenth = holds(e) / 10; if (was > tenth && b.power <= tenth) w.tell(e.id, 'Battery at a tenth. Find a recharging station: robotics has them.', 'warn'); if (was > 0 && !b.power) { w.tell(e.id, 'Your battery is flat. Tools are off, and you can barely move.', 'warn'); w.log(e.id, 'ran flat'); } }
+    const al = b.life.alerts, set = (k: string, on: boolean) => { const i = al.indexOf(k); if (on && i < 0) al.push(k); else if (!on && i >= 0) al.splice(i, 1); }; if ((was > 0) !== (b.power! > 0)) b.lookVer++; const buzz = CHASSIS[b.chassis!]?.buzz; if (buzz && !b.life.state && wounds(e) >= buzz && w.tick % (TICK_RATE * 3) < TICK_RATE) w.sound('buzzer', e.x, e.y, 0.5, 9); set('flat', b.power <= 0); set('low', b.power > 0 && b.power < holds(e) * 0.2);
   }
 }
 const pad = (w: World) => [...w.machines].map((i) => w.get(i)!).filter((e) => /^BorgCharger$/.test(e.p) && e.powered !== false && !e.broken);

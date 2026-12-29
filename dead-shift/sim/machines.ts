@@ -8,7 +8,7 @@ import { maskPanel, maskRun } from './implants.ts';
 import { payOff } from './pirates.ts';
 import { corePanel, coreRun, useCore } from './xeno.ts';
 import { bombPanel, bombRun, helmPanel, helmRun, useBomb, warPanel, warRun } from './ops.ts';
-import { CELL, CHASSIS, isBorg, cameras, lawPanel, lensAt, upload, works } from './silicon.ts';
+import { CHASSIS, holds, isBorg, cameras, lawPanel, lensAt, upload, works } from './silicon.ts';
 import { lockPanel, lockRun } from './frame.ts';
 import { wirePanel, wireRun } from './wires.ts';
 import { HANDS } from './world.ts';
@@ -130,7 +130,7 @@ export function device(w: World, a: Ent, t: Ent, what: string, v: number, s = ''
   return false;
 }
 
-const borgPanel = (w: World, e: Ent): object | null => (/^ComputerRobotics/.test(e.p) ? { kind: 'borgs', l: [...w.bodies].map((i) => w.get(i)!).filter((q) => isBorg(q) && !q.body!.guest).map((q) => [q.id, q.body!.name, CHASSIS[q.body!.chassis!].name, Math.round(((q.body!.power ?? 0) / CELL) * 100), q.body!.life.state, w.areaAt(q.x, q.y)?.name ?? '?', q.body!.laws ? 1 : 0]) } : null);
+const borgPanel = (w: World, e: Ent): object | null => (/^ComputerRobotics/.test(e.p) ? { kind: 'borgs', l: [...w.bodies].map((i) => w.get(i)!).filter((q) => isBorg(q) && !q.body!.guest).map((q) => [q.id, q.body!.name, CHASSIS[q.body!.chassis!].name, Math.round(((q.body!.power ?? 0) / holds(q)) * 100), q.body!.life.state, w.areaAt(q.x, q.y)?.name ?? '?', q.body!.laws ? 1 : 0]) } : null);
 /** The camera desk: every camera that still answers. */
 const camPanel = (w: World, e: Ent, a?: Ent): object | null => (/^(ComputerSurveillance|CameraBug)/.test(e.p) ? { kind: 'cams', on: e.powered !== false, now: a?.body?.cam ?? 0, l: cameras(w).filter((c) => works(w, c)).map((c) => { const q = lensAt(w, c.id)!; return [c.id, w.areaAt(q.x, q.y)?.name ?? '?']; }) } : null);
 /** What a machine's sheet shows. Only sent to someone standing at it. */
