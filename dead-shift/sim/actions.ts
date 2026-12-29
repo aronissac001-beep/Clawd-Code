@@ -263,7 +263,7 @@ function pickUp(w: World, a: Ent, t: Ent, hand = freeHand(a)): boolean {
 
 export function dropItem(w: World, a: Ent, t: Ent, x: number, y: number): boolean {
   if (w.owner(t) !== a) return false; if (clings(t)) { w.tell(a.id, 'It will not leave your hand!', 'warn'); return false; }
-  if (a.body!.inside) { const l = w.get(a.body!.inside)!; w.put(t, l, 'store'); return true; }
+  if (a.body!.inside) { const l = w.get(a.body!.inside); if (l?.items) { w.put(t, l, 'store'); return true; } x = a.x; y = a.y; } // a sleeping pod or a disguise holds nothing: it lands beside them
   const slot = t.holder === a.id ? t.slot : '';
   const d = Math.hypot(x - a.x, y - a.y);
   if (d > REACH + 0.5 || w.wallAt(Math.floor(x), Math.floor(y)) || !clearLine(w, a.x, a.y, x, y)) { x = a.x; y = a.y; }

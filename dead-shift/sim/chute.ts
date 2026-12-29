@@ -30,7 +30,7 @@ export function tubeTo(w: World, a: Ent, b: Ent): number[] {
 const say = (w: World, a: Ent, s: string) => { w.tell(a.id, s, 'warn'); return false; };
 const full = (w: World, e: Ent) => (e.items?.length ?? 0) + ridersOf(w, e).length * 5 >= data.most;
 const arm = (w: World, e: Ent) => { const c = set(e); c.at ??= w.ticks(data.wait); w.bins.add(e.id); w.touch(e); };
-export function stuff(w: World, t: Ent, e: Ent) { const b = e.body!; if (b.pulling) letGo(w, e); if (e.pulledBy) { const p = w.get(e.pulledBy); if (p) letGo(w, p); } b.seat = 0; b.inside = t.id; b.resistAt = 0; b.trail = []; w.moveTo(e, t.x, t.y); w.sound('locker_close', t.x, t.y, 0.6); }
+export function stuff(w: World, t: Ent, e: Ent) { const b = e.body!; if (b.pulling) letGo(w, e); if (e.pulledBy) { const p = w.get(e.pulledBy); if (p) letGo(w, p); } b.seat = 0; bag(t); b.inside = t.id; b.resistAt = 0; b.trail = []; w.moveTo(e, t.x, t.y); w.sound('locker_close', t.x, t.y, 0.6); }
 export function chuteTap(w: World, a: Ent, t: Ent, held?: Ent): boolean | null {
   if (!isUnit(t)) return null; const b = a.body!; if (b.inside === t.id) { b.ui = t.id; return true; } const q = b.pulling ? w.get(b.pulling) : undefined;
   if (q && (q.body || q.def.item)) { if (full(w, t)) return say(w, a, 'It is full.'); if (!q.body) { letGo(w, a); w.put(q, bag(t), 'store'); arm(w, t); return true; } if (mail(t)) return say(w, a, 'It is too narrow for anybody.'); if (q.body.chassis || q.body.beast === 'dragon') return say(w, a, 'That will not fit.');
