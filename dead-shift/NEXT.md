@@ -23,7 +23,7 @@ Hosting must stay free: keep the server inside a tenth of a processor and 512 MB
 
 ## Testing notes
 - Run `npm run build` before the browser tests: `npx vite build` alone leaves the multiplayer server as it was.
-- `tests/e2e/run.mjs` plays a live shift with two phones and fails about one time in four when several copies run at once (9 of 12 passed on this build and on the one before). The welcome-back note can be pushed off the screen by chatter.
+- `tests/e2e/run.mjs` plays a live shift with two phones and fails about one time in four when several copies run at once (9 of 12 passed on this build and on the one before).
 - `node tests/e2e/desks.mjs [folder]` opens every small-machine screen and table game with made-up contents, both ways up. Add a new panel there.
 - `node tests/vents.ts <first seed> <how many> [minutes after] [minute it starts] [log]` stages an outbreak, `node tests/dragon.ts <seed> <minutes> log` a dragon.
 - `LOUD=1 node tests/round.ts 1 <seed> classic 140` shows one shift; `tests/e2e/stage.ts` shows every role on screen; `node tests/fuzz.ts <seed> <steps>` looks for crashes.

@@ -4,6 +4,7 @@ import { PROTOS, UNUSED } from '../sim/content.ts';
 import { RECIPES, TECHS } from '../sim/recipes.ts';
 import { act } from '../sim/actions.ts';
 import { panelOf } from '../sim/machines.ts';
+import { breakTile, drop } from '../sim/combat.ts';
 import { music } from '../sim/office.ts';
 import { room, run } from './helpers.ts';
 import type { Ent } from '../sim/world.ts';
@@ -42,6 +43,16 @@ describe('machines on the wall and floor', () => {
   });
   it('gravity can be stopped, and comes back', () => { const { w, a, put, set, tap, sec } = open(); const g = [...w.gravity].map((i: number) => w.get(i))[0] ?? put('GravityGeneratorMini'); w.moveTo(a, g.x, g.y + 1); w.allowed = () => true; tap(g); expect(set(g, 'gravity')).toBe(true); sec(2); expect(w.floaty).toBe(true); set(g, 'gravity'); sec(15); expect(w.floaty).toBe(false); });
 });
+describe('nothing ends up inside a wall', () => {
+  const inWall = (w: any) => [...w.ents.values()].filter((e: Ent) => e.def.item && !e.holder && w.buried(Math.floor(e.x), Math.floor(e.y))).map((e: Ent) => e.p);
+  it('not what a wrecked machine, a smashed wall or a new wall leaves lying', () => {
+    const { w, a, x, y } = open(); const W = w.map.w, solid = [...w.map.wall.keys()].filter((k: number) => w.wallAt(k % W, Math.floor(k / W)) && w.floorAt(k % W, Math.floor(k / W) + 1) && !w.wallAt(k % W, Math.floor(k / W) + 1)); expect(inWall(w)).toEqual([]);
+    for (const k of solid.slice(0, 40)) drop(w, 'SheetSteel1', 1, (k % W) + 0.5, Math.floor(k / W) + 0.5); expect(inWall(w)).toEqual([]);
+    for (const k of solid.slice(40, 60)) breakTile(w, k, a); expect(inWall(w)).toEqual([]);
+    const glass = [...w.map.wall.keys()].find((q: number) => /Window/.test(w.wallId(q) ?? '') && w.floorAt(q % W, Math.floor(q / W)))!; const old = new Set(w.ents.keys()); breakTile(w, glass, a); const bits = ([...w.ents.values()] as Ent[]).filter((q) => /^Shard/.test(q.p) && !old.has(q.id)); expect(bits.length).toBeGreaterThan(0); expect(bits.every((q: Ent) => w.at(Math.floor(q.x), Math.floor(q.y)) === glass)).toBe(true); // not at the feet of whoever broke it
+    const e = w.create('Wrench', x + 1, y), k = w.at(Math.floor(e.x), Math.floor(e.y)); w.setTile(k, { wall: 'WallSolid' }); expect(inWall(w)).toEqual([]); expect(Math.hypot(e.x - x - 1, e.y - y)).toBeLessThan(2.3);
+  });
+});
 describe('music', () => {
   it('stops when the instrument or jukebox is destroyed, and nobody chokes on the silence', () => {
     const { w, a, x, y, give, use, put } = open(); const g = give('AcousticGuitarInstrument'); use(); expect(music(w, x, y)).toBe(true);
@@ -66,5 +77,10 @@ describe('things in the hand', () => {
   it('a door remote opens only its own doors', () => {
     const { w, a, give, use, tap } = open(); const d = [...w.doors].map((i: number) => w.get(i)).find((e: any) => !e.def.door.firelock && e.def.reader?.some((s: string[]) => s.length === 1 && s[0] === 'Cargo')) as any; const r = give('DoorRemoteCargo'); const spot = [[0, 2], [0, -2], [2, 0], [-2, 0]].find(([p, q]) => w.floorAt(Math.floor(d.x + p), Math.floor(d.y + q)) && !w.blocked(Math.floor(d.x + p), Math.floor(d.y + q)) && !w.opaque(Math.floor(d.x + p / 2), Math.floor(d.y + q / 2)))!; w.moveTo(a, d.x + spot[0], d.y + spot[1]); d.powered = true; expect(tap(d)).toBe(true); expect(d.door.state).not.toBe(0); void r; use(); void PROTOS;
     const e = [...w.doors].map((i: number) => w.get(i)).find((e: any) => e.def.reader?.some((s: string[]) => s.length === 1 && s[0] === 'Armory')) as any; if (e) { w.moveTo(a, e.x, e.y + 2); e.powered = true; expect(tap(e)).toBe(false); }
+  });
+});
+describe('names', () => {
+  it('nothing a player can read carries a name from the original', () => {
+    const bad = Object.entries(PROTOS).filter(([, d]: any) => /syndicate|syndie|nano ?trasen|cent ?com|\bNT\b/i.test([d.name, d.desc, d.text].join(' '))).map(([k]) => k); expect(bad).toEqual([]);
   });
 });

@@ -11364,7 +11364,7 @@
  "BorgModuleFireExtinguisher": {
   "id": "BorgModuleFireExtinguisher",
   "name": "thruster cyborg module",
-  "desc": "NT assigned a team to design a jetpack for cyborg units, but they ran out of funding and just made a bigger fire extinguisher. It comes with a integrated GPS and mass scanner though!",
+  "desc": "Brightwell assigned a team to design a jetpack for cyborg units, but they ran out of funding and just made a bigger fire extinguisher. It comes with a integrated GPS and mass scanner though!",
   "sprite": [
    {
     "rsi": "Objects/Specific/Robotics/borgmodule.rsi",
@@ -72951,7 +72951,7 @@
  "CrateEngineeringElectricalSupplies": {
   "id": "CrateEngineeringElectricalSupplies",
   "name": "electrical supplies crate",
-  "desc": "NT is not responsible for any workplace infighting relating to the insulated gloves included within these crates.",
+  "desc": "Brightwell is not responsible for any workplace infighting relating to the insulated gloves included within these crates.",
   "sprite": [
    {
     "rsi": "Structures/Storage/Crates/electrical.rsi",
@@ -74157,7 +74157,7 @@
  "CrateFunLizardPlushieBulk": {
   "id": "CrateFunLizardPlushieBulk",
   "name": "bulk lizard plushie crate",
-  "desc": "A buncha soft lizard plushies. Throw them around and then wonder how you're gonna explain this purchase to NT.",
+  "desc": "A buncha soft lizard plushies. Throw them around and then wonder how you're gonna explain this purchase to Brightwell.",
   "sprite": [
    {
     "rsi": "Structures/Storage/Crates/generic.rsi",
@@ -74718,7 +74718,7 @@
  "CrateFunPlushie": {
   "id": "CrateFunPlushie",
   "name": "plushie crate",
-  "desc": "A buncha soft plushies. Throw them around and then wonder how you're gonna explain this purchase to NT.",
+  "desc": "A buncha soft plushies. Throw them around and then wonder how you're gonna explain this purchase to Brightwell.",
   "sprite": [
    {
     "rsi": "Structures/Storage/Crates/generic.rsi",
@@ -135393,7 +135393,7 @@
  },
  "NTDefaultCircuitBoard": {
   "id": "NTDefaultCircuitBoard",
-  "name": "law board (NT Default)",
+  "name": "law board (Brightwell Default)",
   "desc": "An electronics board containing the Brightwell Default lawset.",
   "sprite": [
    {

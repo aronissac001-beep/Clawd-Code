@@ -107,7 +107,7 @@ function welcome(m: any) {
   hud.onLeave = () => leave(); hud.onSettings = () => { settingsScreen(hideMenu); };
   hud.onSheet = (tall) => { const side = innerWidth > innerHeight; view.shiftY = tall && !side ? ($('#sheet').getBoundingClientRect().top + 60 - innerHeight) / 2 : 0; view.shiftX = tall && side ? (settings.left ? 1 : -1) * $('#sheet').offsetWidth / 2 : 0; };
   hud.now = () => st.tick / 20; hud.nearest = () => { let best = '', bd = 7; for (const t of st.things.values()) if (t.human && t.id !== st.me) { const d = Math.hypot(t.x - st.x, t.y - st.y); if (d < bd) { bd = d; best = (t.extra as Person).n; } } return best.split(' ')[0]; };
-  if (m.back) { const b = m.back; hud.toast(`Welcome back. You were away ${b.away < 90 ? `${b.away} seconds` : `${Math.round(b.away / 60)} minutes`}.${b.stood ? ` A stand-in kept you safe in ${b.where}.` : ''}`); for (const l of b.missed) hud.toast(l); }
+  if (m.back) { const b = m.back; hud.toast(`Welcome back. You were away ${b.away < 90 ? `${b.away} seconds` : `${Math.round(b.away / 60)} minutes`}.${b.stood ? ` A stand-in kept you safe in ${b.where}.` : ''}`, 'keep'); for (const l of b.missed) hud.toast(l); }
   st.tick = m.tick; tips();
   if (navigator.wakeLock) navigator.wakeLock.request('screen').catch(() => { /* battery low, or not allowed */ });
 }
@@ -135,11 +135,12 @@ function bubble(id: number, text: string, ch: string) {
   document.querySelector('#bubbles')?.append(el); bubbles.set(id, { el, until: performance.now() + 2200 + text.length * 55 });
 }
 function drawBubbles(now: number) {
+  const lo = Math.max(0, view.shiftX * 2), hi = innerWidth + Math.min(0, view.shiftX * 2); // the part of the station no sheet is lying on
   for (const [id, b] of bubbles) {
     const p = st.things.has(id) ? view.place(id) : undefined;
     if (!p || now > b.until) { b.el.remove(); bubbles.delete(id); continue; }
-    const [x, y] = view.toScreen(p[0], p[1] - 0.62), half = (b.half ||= (b.el.firstElementChild as HTMLElement).offsetWidth / 2), at = Math.max(half + 6, Math.min(innerWidth - half - 6, x));
-    b.el.hidden = x < -20 || y < 0 || x > innerWidth + 20 || y > innerHeight;
+    const [x, y] = view.toScreen(p[0], p[1] - 0.62), half = (b.half ||= (b.el.firstElementChild as HTMLElement).offsetWidth / 2), at = Math.max(lo + half + 6, Math.min(hi - half - 6, x));
+    b.el.hidden = x < lo - 20 || y < 0 || x > hi + 20 || y > innerHeight; b.el.classList.toggle('loose', y < 88);
     b.el.style.transform = `translate(${Math.round(at)}px,${Math.round(Math.max(96, y))}px)`; b.el.style.setProperty('--tail', `${Math.round(half + x - at)}px`);
   }
 }

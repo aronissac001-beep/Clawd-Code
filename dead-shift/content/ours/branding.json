@@ -11,6 +11,7 @@
     ["The Syndicate", "The Undersigned"], ["the Syndicate", "the Undersigned"], ["Syndicate", "Undersigned"], ["syndicate", "Undersigned"], ["Syndie", "Undersigned"], ["syndie", "Undersigned"],
     ["Death to NT!", "Death to Head Office!"], ["Space Station 14", "Dead Shift"], ["Space Station 13", "Dead Shift"], ["SS14", "Dead Shift"], ["SS13", "Dead Shift"],
     ["Robust Softdrinks", "Overtime Softdrinks"], ["Robust Industries", "Overtime Beverages"], ["Robust Coffee", "Night Shift Coffee"], ["Getmore Chocolate Corp", "Getmore Snacks"],
+    ["NT assigned", "Brightwell assigned"], ["NT is not", "Brightwell is not"], ["purchase to NT.", "purchase to Brightwell."], ["(NT Default)", "(Brightwell Default)"],
     [" NT ", " Brightwell "], ["Cybersun", "Palimpsest"], ["Interdyne", "Marrowfield"], ["Gorlex", "Gallows Row"], ["Waffle Co.", "Crumpet Co."], ["Donk Co.", "Dunt Co."]
   ]
 }

@@ -148,17 +148,17 @@ export function hurtTile(w: World, k: number, d: Hurt, by?: Ent, tool?: Ent): nu
 }
 export function breakTile(w: World, k: number, by?: Ent) {
   const id = w.wallId(k)!, def = PROTOS[id], x = (k % w.w) + 0.5, y = Math.floor(k / w.w) + 0.5;
-  for (const s of def.hp?.drops ?? []) drop(w, s.id, s.min + w.rng.int(s.max - s.min + 1), x, y);
   if (/Window/.test(id)) { w.setTile(k, { wall: w.grille[k] === 1 ? 'Grille' : w.grille[k] === 2 ? 'GrilleBroken' : null, grille: 0 }); w.sound('glass_break', x, y, 1, 16); }
   else if (def.hp?.becomes === 'girder') { w.setTile(k, { wall: 'Girder' }); w.sound('metal_break', x, y, 1, 14); }
   else if (def.hp?.becomes === 'reinforcedGirder') { w.setTile(k, { wall: 'ReinforcedGirder' }); w.sound('metal_break', x, y, 1, 14); }
   else if (def.hp?.becomes === 'grilleBroken') w.setTile(k, { wall: 'GrilleBroken' });
   else if (/^AsteroidRock/.test(id)) { w.setTile(k, { wall: null }); w.sound('bullet_hit', x, y, 1, 12); const ore = oreIn(w, id); if (ore) { drop(w, ore[0], ore[1], x, y); if (by) w.round?.count('mined', by.id, ore[1]); } return; }
   else { w.setTile(k, { wall: null }); w.sound('metal_break', x, y, 0.8, 12); }
+  for (const s of def.hp?.drops ?? []) drop(w, s.id, s.min + w.rng.int(s.max - s.min + 1), ...w.clear(x, y, by?.x, by?.y)); // once it is down, so that nothing is left inside what still stands
   if (by?.body) w.round?.count('broken', by.id); w.log(by?.id ?? 0, `broke a ${def.name} at ${k % w.w},${Math.floor(k / w.w)}`);
 }
 export function drop(w: World, id: string, n: number, x: number, y: number) {
-  if (!PROTOS[id] || n <= 0) return;
+  if (!PROTOS[id] || n <= 0) return; [x, y] = w.clear(x, y);
   if (PROTOS[id].stack) { const e = w.create(id, ...scatter(w, x, y, 0.3)); e.count = n * (PROTOS[id].stack!.count === 1 || /1$/.test(id) ? 1 : n); return; }
   for (let i = 0; i < n; i++) w.create(id, ...scatter(w, x, y, 0.4));
 }

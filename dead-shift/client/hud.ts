@@ -25,8 +25,10 @@ type Send = (m: object) => void;
 interface Inv { active: 0 | 1; hands: (ItemView | null)[]; slots: Record<string, ItemView>; ch: string[]; pull: string | null }
 const SLOT_NAMES: [string, string][] = [['head', 'Head'], ['eyes', 'Eyes'], ['ears', 'Ears'], ['mask', 'Mask'], ['neck', 'Neck'], ['jumpsuit', 'Uniform'], ['outer', 'Suit'], ['gloves', 'Gloves'], ['shoes', 'Shoes'], ['back', 'Back'], ['belt', 'Belt'], ['id', 'ID'], ['pocket1', 'Pocket'], ['pocket2', 'Pocket'], ['suitstorage', 'Clip']];
 const deptColor = (job: string) => { const d = DEPARTMENTS[JOB[job]?.department]; return d?.color?.slice(0, 7) ?? '#8a9294'; };
-export const channelName = (c: string) => ({ announce: 'Announcement', dead: 'Dead', local: 'Say', whisper: 'Whisper', emote: 'Do', Common: 'Radio', Supply: 'Cargo', system: '' } as Record<string, string>)[c] ?? c;
-const chColor = (c: string) => (c === 'local' ? '#f2efe6' : c === 'whisper' ? '#b9c0c0' : c === 'emote' ? '#d8c9a4' : c === 'system' ? '#9fd6cf' : c === 'dead' ? '#b8a9d9' : CHANNELS[c]?.color.slice(0, 7) ?? '#f2efe6');
+export const channelName = (c: string) => ({ announce: 'Announcement', dead: 'Dead', local: 'Say', whisper: 'Whisper', emote: 'Do', Common: 'Radio', Supply: 'Cargo', Syndicate: 'Undersigned', system: '' } as Record<string, string>)[c] ?? c;
+/** The same colour, lightened until it can be read on a dark panel. */
+const legible = (c: string) => { const v = [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)); for (let i = 0; i < 20 && v[0] * 0.3 + v[1] * 0.59 + v[2] * 0.11 < 135; i++) for (const k of [0, 1, 2]) v[k] = Math.round(v[k] + (255 - v[k]) * 0.08); return `#${v.map((n) => n.toString(16).padStart(2, '0')).join('')}`; };
+const chColor = (c: string) => (c === 'local' ? '#f2efe6' : c === 'whisper' ? '#b9c0c0' : c === 'emote' ? '#d8c9a4' : c === 'system' ? '#9fd6cf' : c === 'dead' ? '#b8a9d9' : legible(CHANNELS[c]?.color.slice(0, 7) ?? '#f2efe6'));
 
 /** The few things only this creature can do, and how it is getting on. */
 function powers(b: any, go: (s: string) => void): HTMLElement[] {
@@ -487,7 +489,7 @@ export class Hud {
   }
 
   // ---- pop-ups --------------------------------------------------------------------------------
-  toast(text: string, tone = '') { const b = $('#toasts'); for (const c of b.children) if (c.textContent === text) c.remove(); const el = h('p', { class: tone }, text); b.append(el); while (b.children.length > 3) b.firstChild!.remove(); setTimeout(() => el.remove(), 2600 + text.length * 35); }
+  toast(text: string, tone = '') { const b = $('#toasts'); for (const c of b.children) if (c.textContent === text) c.remove(); const el = h('p', { class: tone }, text); b.append(el); while (b.children.length > 3) (b.querySelector('p:not(.keep,.aim)') ?? b.firstChild!).remove(); setTimeout(() => el.remove(), 2600 + text.length * 35); }
   card(id: string, ...kids: (Node | string)[]) { const old = document.getElementById(id); if (id === 'come' && old && kids[0]) return redo(old, ...(kids as Node[])); old?.remove(); if (kids.length && kids[0]) $('#cards').append(h('div', { id, class: 'card' }, ...kids)); }
   offer(m: any) {
     if (!m.item) return this.card('offer'); buzz([20, 60, 20]);

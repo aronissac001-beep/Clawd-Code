@@ -52,7 +52,7 @@ export function latheTick(w: World) {
   if (w.tick % 5 === 2) for (const id of w.shops) {
     const e = w.get(id), s = e?.shop; if (!e || !s?.q.length) { w.shops.delete(id); if (e?.on) { e.on = false; w.touch(e); } continue; }
     if (e.powered === false || e.broken) { s.at += 5; if (e.on) { e.on = false; w.touch(e); } continue; } if (!e.on) { e.on = true; w.touch(e); } let n = 0;
-    while (s.q.length && w.tick >= s.at && n++ < 10) { const q = s.q[0]; drop(w, RECIPES[q[0]].p, 1, e.x, e.y + 0.75); if (--q[1] <= 0) s.q.shift(); if (s.q.length) s.at = Math.max(s.at, w.tick - 5) + time(e, s.q[0][0]); else w.sound('ding', e.x, e.y, 0.5, 8); w.touch(e); }
+    while (s.q.length && w.tick >= s.at && n++ < 10) { const q = s.q[0]; drop(w, RECIPES[q[0]].p, 1, ...w.clear(e.x, e.y + 0.75, e.x, e.y)); if (--q[1] <= 0) s.q.shift(); if (s.q.length) s.at = Math.max(s.at, w.tick - 5) + time(e, s.q[0][0]); else w.sound('ding', e.x, e.y, 0.5, 8); w.touch(e); }
   }
   if (w.tick % TICK_RATE === 4) { let r = 0; for (const n of w.sci.from.values()) r += n; const server = [...w.machines].some((id) => { const e = w.get(id); return e && /^ResearchAndDevelopmentServer/.test(e.p) && e.powered !== false && !e.broken; }); w.sci.rate = server ? r : 0; w.sci.pts += w.sci.rate; }
 }

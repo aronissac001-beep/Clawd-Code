@@ -310,7 +310,7 @@
    "cost": 4500,
    "cat": "Engineering",
    "name": "electrical supplies crate",
-   "desc": "NT is not responsible for any workplace infighting relating to the insulated gloves included within these crates."
+   "desc": "Brightwell is not responsible for any workplace infighting relating to the insulated gloves included within these crates."
   },
   {
    "id": "FoodMRE",
@@ -390,7 +390,7 @@
    "cost": 500,
    "cat": "Fun",
    "name": "bulk lizard plushie crate",
-   "desc": "A buncha soft lizard plushies. Throw them around and then wonder how you're gonna explain this purchase to NT."
+   "desc": "A buncha soft lizard plushies. Throw them around and then wonder how you're gonna explain this purchase to Brightwell."
   },
   {
    "id": "FunSharkPlushies",
@@ -446,7 +446,7 @@
    "cost": 1000,
    "cat": "Fun",
    "name": "plushie crate",
-   "desc": "A buncha soft plushies. Throw them around and then wonder how you're gonna explain this purchase to NT."
+   "desc": "A buncha soft plushies. Throw them around and then wonder how you're gonna explain this purchase to Brightwell."
   },
   {
    "id": "FunSadTromboneImplants",

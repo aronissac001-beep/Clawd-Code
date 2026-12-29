@@ -229,6 +229,6 @@ function mop(w: World, a: Ent, p: Ent, held: Ent): boolean {
 }
 function flush(w: World, a: Ent, t: Ent, held: Ent): boolean {
   const go = held.p === 'TrashBag' && held.items?.length ? held.items.map((i) => w.get(i)!) : [held], out = [...w.ents.values()].find((e) => e.p === 'Recycler');
-  for (const e of go) if (e.def.tags?.includes('Trash') || !out) w.remove(e); else w.toFloor(e, out.x + w.rng.range(-0.3, 0.3), out.y + 0.8);
+  for (const e of go) if (e.def.tags?.includes('Trash') || !out) w.remove(e); else w.toFloor(e, ...w.clear(out.x + w.rng.range(-0.3, 0.3), out.y + 0.8, out.x, out.y));
   a.body!.invVer++; a.body!.lookVer++; w.sound('flush', t.x, t.y, 0.7, 9); w.log(a.id, `sent ${go.length} thing${go.length > 1 ? 's' : ''} down the chute`); return true;
 }

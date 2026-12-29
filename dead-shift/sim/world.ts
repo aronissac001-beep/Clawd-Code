@@ -186,6 +186,14 @@ export class World {
   at(tx: number, ty: number) { return ty * this.w + tx; }
   inside(tx: number, ty: number) { return tx >= 0 && ty >= 0 && tx < this.w && ty < this.h; }
   floorAt(tx: number, ty: number) { return this.inside(tx, ty) ? this.floor[this.at(tx, ty)] : 0; }
+  /** A wall nothing can be seen or fetched from. Broken glass lies in its window frame, and is no trouble there. */
+  buried(tx: number, ty: number) { return !!this.wallAt(tx, ty) && !/Window|Grille/.test(this.wallId(this.at(tx, ty)) ?? ''); }
+  /** Where something put at x, y can really lie: there, or beside a wall that is in the way, as near as can be to where it came from. */
+  clear(x: number, y: number, fx = x, fy = y): [number, number] {
+    const tx = Math.floor(x), ty = Math.floor(y); if (!this.buried(tx, ty)) return [x, y]; let best: [number, number] | null = null, d = 1e9;
+    for (let r = 1; r < 3 && !best; r++) for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) { if (this.wallAt(tx + i, ty + j) || !this.floorAt(tx + i, ty + j)) continue; const cx = tx + i + 0.5, cy = ty + j + 0.5, n = Math.hypot(cx - fx, cy - fy) - (j > 0 ? 0.05 : 0); /* things on a wall mostly face down the screen */ if (n < d) { d = n; best = [cx, cy]; } }
+    return best ?? [x, y];
+  }
   wallAt(tx: number, ty: number) { return this.inside(tx, ty) ? this.wallKind[this.at(tx, ty)] : 0; }
   areaAt(x: number, y: number) { const a = this.inside(x | 0, y | 0) ? this.map.area[this.at(x | 0, y | 0)] : 0; return a ? this.map.areas[a - 1] : null; }
   /** Walls, furniture, closed doors and the edge of the map. Open space does not stop anyone. */
@@ -205,6 +213,7 @@ export class World {
     if (t.floor !== undefined) { this.floor[k] = t.floor ? this.map.floors.indexOf(t.floor) + 1 : 0; this.gas.setSpace(k, !this.floor[k] || t.floor === 'Lattice'); }
     const now = this.wallKind[k];
     if (was !== now) { this.airtight(k); this.relight(k); }
+    if (!was && now) for (const id of [...this.on(k % this.w, Math.floor(k / this.w))]) { const e = this.get(id); if (e?.def.item && !e.holder && !e.fixed) { const [x, y] = this.clear(e.x, e.y); this.moveTo(e, x, y); this.touch(e); } } // nobody bricks up the spanner
     this.mark(k);
   }
   /** Carries tiles, air and all, `off` places along. The places they came from are left to space. */
