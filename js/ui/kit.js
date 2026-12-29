@@ -126,6 +126,9 @@ const TOAST = Object.freeze({ min: 3000, perChar: 45, max: 8000, wait: 20000, re
 let lastTap = -Infinity;
 if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('pointerup', () => { lastTap = performance.now(); }, { capture: true, passive: true });
 
+/** Milliseconds since the last tap: a card that opens by itself waits until the finger has been still (v0.12.3). */
+export const sinceTap = () => performance.now() - lastTap;
+
 /**
  * One-lane toast queue over the map (10.6), as long as it takes to read; duplicates dropped, at most 3 waiting. A toast
  * never lies on a card, a sheet or a button: it takes the first free spot, moves when a card opens under it, and waits

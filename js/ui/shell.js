@@ -35,7 +35,7 @@
 import { colonistThumb, FACE } from './thumbs.js';   // v0.8.7: rail portraits
 import { SHELL2_ON, openPeople, railMore } from './peopleui.js';
 import { openWorld, warmWorld } from './worldui.js';
-import { h, clear, onTap, icon, Toaster } from './kit.js';
+import { h, clear, onTap, icon, Toaster, sinceTap } from './kit.js';
 import { RES_COLORS } from './icons.js';
 import { SIZES, isLandscape, measureWorld, plannedWorld, safeInsets, sheetCover, keepVisible, centreFor } from './layout.js';
 import { SpeedButton } from './speed.js';
@@ -1281,7 +1281,9 @@ export function mountShell(root, api) {
   window.addEventListener('ec2:fallen', onFallen);
 
   let backupDue = null;   // a backup card that waits for a free map
-  const showBackup = () => { if (backupDue && !mapBusy('prompts')) { prompts.showBackup(backupDue); backupDue = null; } };
+  const CARD_WAIT = 2500;   // ms without a tap before a prompt card opens: it came up under the finger (v0.12.3)
+  const cardFree = () => !mapBusy('prompts') && sinceTap() > CARD_WAIT;
+  const showBackup = () => { if (backupDue && cardFree()) { prompts.showBackup(backupDue); backupDue = null; } };
   function uiSecond() {
     // the fall: A's checkFall saves the final state once and fires 'ec2:fallen' (idempotent)
     if (!ruin.on && isFallen(s)) { try { checkFall(); } catch (_) { /* Node */ } if (!ruin.on) enterRuin(true); }
@@ -1294,7 +1296,7 @@ export function mountShell(root, api) {
     ledger.check();
     try { cityLetters(s); } catch (_) { /* no city record */ }
     letters.check(!ui.sheet && !ui.tool && !ledger.open && !ui.panel && !ordering());   // a letter waits while the player gives orders: the tap meant for the ground would only close it
-    if (prompts.open || !mapBusy('prompts')) prompts.check();
+    if (prompts.open || cardFree()) prompts.check();
     showBackup();
     intros.check();
     if (explain) explain.check();   // v0.9.7 UX

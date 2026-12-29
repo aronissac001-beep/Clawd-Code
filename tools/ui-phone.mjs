@@ -886,7 +886,16 @@ async function runViewport(vp) {
     await page.evaluate(() => window.__ecUI.shell.prompts.showA2HS());
     await screen('a2hs');
     await page.evaluate(() => { window.__ecUI.shell.prompts.hide(); window.dispatchEvent(new CustomEvent('ec2:backup', { detail: { id: window.__ec.state.id, reason: 'stale' } })); });
+    try { await page.waitForSelector('.ec-prompt [data-act=backup-now]', { timeout: 6000 }); } catch (_) { /* the picture shows it */ }   // it waits for a still finger
     await screen('backup');
+    // 10: a prompt card steps aside for what the player picks, and is there again afterwards
+    const promptUp = () => page.evaluate(() => { const e = document.querySelector('.ec-prompt'); return !!e && !e.hidden && e.getClientRects().length > 0; });
+    const up0 = await promptUp();
+    await page.evaluate((id) => window.__ecUI.shell.select({ kind: 'colonist', id }), col); await page.waitForTimeout(150);
+    const up1 = await promptUp();
+    await page.evaluate(() => window.__ecUI.shell.closePeek()); await page.waitForTimeout(150);
+    const up2 = await promptUp();
+    flow(10, 'a prompt card steps aside for a picked colonist and comes back', up0 && !up1 && up2, `card up ${up0}; with a colonist picked ${up1}; after ${up2}`);
     await page.evaluate(() => { const sh = window.__ecUI.shell; sh.prompts.hide(); sh.select({ kind: 'raid', id: null }); });
     await screen('raid');
     await page.evaluate(() => window.__ecUI.shell.closePeek());
@@ -2220,7 +2229,7 @@ async function runCoach(vp) {
   await page.waitForTimeout(1500);
   const early = await ev(() => { const e = document.querySelector('.ec-intro.ec-needhint'); return !!(e && !e.hidden); });
   await ev(() => { for (const b of window.__ec.state.bld) if (b && b.fuel) b.fuel = 0; });
-  const noHelp = async () => { if (await ev(() => { const x = document.querySelector('[data-act=hint-fix]'); return !!(x && x.getClientRects().length); })) await tap(page, '[data-act=hint-fix]'); };   // cards come one at a time: close a help card in the way, as a player would
+  const noHelp = async () => { if (await ev(() => { const x = document.querySelector('[data-act=hint-fix]'); return !!(x && x.getClientRects().length); })) await tap(page, '[data-act=hint-fix]'); if (await ev(() => { const x = document.querySelector('[data-act=a2hs-later]'); return !!(x && x.getClientRects().length); })) await tap(page, '[data-act=a2hs-later]'); };   // cards come one at a time: close a help card in the way, as a player would
   let hint = null;
   for (let w = 0; w < 30 && !hint; w++) { await noHelp(); await page.waitForTimeout(250); hint = await ev(() => { const e = document.querySelector('.ec-intro.ec-needhint'); return e && !e.hidden ? { text: e.textContent, h: Math.round(e.getBoundingClientRect().height), go: !!e.querySelector('[data-act=hint-go]') } : null; }); }
   if (hint) await screen('hint');
