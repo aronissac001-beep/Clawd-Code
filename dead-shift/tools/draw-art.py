@@ -88,3 +88,25 @@ growth('BlobSpore', '', '', '', lambda d: (d.ellipse((9, 9, 22, 22), '#d3d18c', 
 growth('BlobHulk', '', '', '', lambda d: (d.ellipse((7, 3, 24, 22), '#8f9f48', '#4b5722'), d.ellipse((1, 9, 9, 23), '#7d8f3a', '#4b5722'), d.ellipse((22, 9, 30, 23), '#7d8f3a', '#4b5722'), d.ellipse((2, 19, 9, 27), '#c25a80', '#6a2742'), d.ellipse((22, 19, 29, 27), '#c25a80', '#6a2742'), d.rectangle((10, 20, 14, 30), '#6c7d30', '#4b5722'), d.rectangle((17, 20, 21, 30), '#6c7d30', '#4b5722'), d.ellipse((10, 8, 14, 12), '#ffd9a0', '#6b1a10'), d.ellipse((17, 8, 21, 12), '#ffd9a0', '#6b1a10'), d.line((11, 17, 20, 17), '#3a4420', 2)), False)
 growth('HollowOne', '', '', '', lambda d: (d.ellipse((10, 2, 21, 13), '#0c1220', '#8fe0ff'), d.polygon([(8, 12), (23, 12), (27, 27), (21, 24), (16, 30), (11, 24), (5, 27)], '#0c1220', '#8fe0ff'), d.line((12, 7, 14, 8), '#d8f6ff', 1), d.line((17, 8, 19, 7), '#d8f6ff', 1)), False)
 growth('BlobSporeDead', '', '', '', lambda d: (d.ellipse((8, 19, 24, 25), '#8f8d52', '#55532a'), d.line((13, 21, 19, 23), '#55532a')), False)
+
+@art('RPD')
+def _(d):
+    d.polygon(((5, 12), (20, 12), (23, 15), (23, 20), (13, 20), (11, 27), (6, 27), (7, 20), (5, 18)), '#b5652a', INK); d.line((7, 14, 19, 14), '#e09a52'); d.rectangle((9, 16, 14, 18), '#1d2a27', '#0f1615'); d.point((11, 17), '#7dffb8')
+    d.rectangle((22, 13, 27, 21), '#7d878d', INK); d.line((24, 14, 24, 20), '#b9c3c8'); d.rectangle((15, 8, 20, 12), '#3f6f9c', INK); d.line((16, 9, 19, 9), '#7fb2dd')
+@art('TankValve')
+def _(d):
+    d.rectangle((3, 14, 9, 21), '#59636a', INK); d.rectangle((22, 14, 28, 21), '#59636a', INK); d.rectangle((9, 16, 22, 19), '#98a3aa', INK); d.line((10, 17, 21, 17), '#d3dadd')
+    d.rectangle((14, 11, 17, 16), '#59636a', INK); d.ellipse((10, 6, 21, 12), '#c23a3f', INK); d.ellipse((14, 8, 17, 10), '#5c1a20'); d.line((5, 16, 7, 16), '#98a3aa'); d.line((24, 16, 26, 16), '#98a3aa')
+import math
+def turbine(name, n):
+    def f(d):
+        d.rounded_rectangle((1, 1, 30, 30), 4, '#4a5359', INK); d.rounded_rectangle((3, 3, 28, 28), 3, '#5f6a71')
+        for x, y in ((5, 5), (25, 5), (5, 25), (25, 25)): d.rectangle((x, y, x + 1, y + 1), '#a9b4ba')
+        d.ellipse((5, 5, 26, 26), '#1b2124', '#2c3438'); glow = [None, '#5a3a22', '#9c5a22', '#f08a2c'][n]
+        if glow: d.ellipse((7, 7, 24, 24), glow)
+        for i in range(8):
+            a = i * math.pi / 4 + n * 0.35; w = 0.16 + n * 0.09
+            d.polygon([(15.5 + 3 * math.cos(a), 15.5 + 3 * math.sin(a)), (15.5 + 9.5 * math.cos(a), 15.5 + 9.5 * math.sin(a)), (15.5 + 9 * math.cos(a + w * 2.4), 15.5 + 9 * math.sin(a + w * 2.4))], '#aeb9bf' if n < 2 else '#d5cbbb')
+        d.ellipse((12, 12, 19, 19), '#7d888f', INK); d.ellipse((14, 14, 16, 16), '#d3dadd')
+    art(name)(f)
+for n in range(4): turbine('GasTurbine' + (str(n) if n else ''), n)

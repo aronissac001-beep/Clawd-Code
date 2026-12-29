@@ -1,5 +1,6 @@
 // Things for moving people who cannot move themselves, and buttons for things that are somewhere else:
 // stretchers, body bags and signallers.
+import { openPair } from './strain.ts';
 import data from '../content/ours/gadgets.json' with { type: 'json' };
 import { prime } from './blast.ts';
 import { begin } from './life.ts';
@@ -39,11 +40,11 @@ export function fold(w: World, a: Ent, t: Ent): boolean {
 // ---- signallers ----------------------------------------------------------------------------------
 /** Tapping something with one in your hand ties the two together. A door has to have its panel open. */
 export function tie(w: World, a: Ent, it: Ent, t: Ent): boolean | null {
-  if (!/^RemoteSignaller/.test(it.p) || t === it || t.body) return null; const bomb = !!t.def.fuse && !t.def.fuse.stick, lamp = /light/i.test(t.p) && !t.def.item; if (!t.door && !bomb && !lamp) return null; if (t.door && !t.loom?.open) return tell(w, a, 'Its panel has to be open. A screwdriver does that.', true);
+  if (!/^RemoteSignaller/.test(it.p) || t === it || t.body) return null; const bomb = !!t.def.fuse && !t.def.fuse.stick, pair = !!t.def.pair, lamp = /light/i.test(t.p) && !t.def.item; if (!t.door && !bomb && !lamp && !pair) return null; if (t.door && !t.loom?.open) return tell(w, a, 'Its panel has to be open. A screwdriver does that.', true);
   const l = (it.tied ??= []); if (l.includes(t.id)) { it.tied = l.filter((i) => i !== t.id); w.sound('click', a.x, a.y, 0.4, 4); return tell(w, a, 'Untied.'); } if (l.length >= S.most) return tell(w, a, 'It can only hold on to so many.', true); l.push(t.id); w.sound('page', a.x, a.y, 0.3, 4); w.log(a.id, `tied a signaller to the ${t.def.name}`); return tell(w, a, `Tied to the ${t.def.name}. Use the signaller in your hand to set it off.`);
 }
 function send(w: World, a: Ent, it: Ent): boolean {
   if ((it.busyUntil ?? 0) > w.tick) return false; it.busyUntil = w.ticks(0.5); const far = /Advanced/.test(it.p) ? S.far : S.near; w.sound('click', a.x, a.y, 0.4, 4); const l = (it.tied ?? []).map((i) => w.get(i)).filter((t): t is Ent => !!t); it.tied = l.map((t) => t.id); if (!l.length) return tell(w, a, 'It is not tied to anything. Tap a door with its panel open, a light or a grenade with it.', true); let n = 0;
-  for (const t of l) { const o = w.where(t); if (Math.hypot(o.x - a.x, o.y - a.y) > far) continue; n++; if (t.door) { if (t.powered === false || t.bolt || t.welded) continue; if (t.door.state === DOOR.open) closeDoor(w, t); else if (t.door.state === DOOR.closed) openDoor(w, t); } else if (t.def.fuse) prime(w, t, a, S.fuse); else { t.on = t.on === false; w.touch(t); } }
+  for (const t of l) { const o = w.where(t); if (Math.hypot(o.x - a.x, o.y - a.y) > far) continue; n++; if (t.door) { if (t.powered === false || t.bolt || t.welded) continue; if (t.door.state === DOOR.open) closeDoor(w, t); else if (t.door.state === DOOR.closed) openDoor(w, t); } else if (t.def.pair) openPair(w, t, a); else if (t.def.fuse) prime(w, t, a, S.fuse); else { t.on = t.on === false; w.touch(t); } }
   w.log(a.id, 'pressed a signaller'); return n ? true : tell(w, a, 'Nothing answers. Too far away.', true);
 }

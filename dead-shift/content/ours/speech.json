@@ -738,6 +738,10 @@
    "burn hit {c} degrees and we have tritium",
    "good burn, {c} degrees. tritium is in its chamber"
   ],
+  "turbine.done": [
+   "ran the burn through the turbine, {n} kW at the best of it",
+   "turbine made {n} kW. it screams a bit, thats normal"
+  ],
   "burn.dud": [
    "that burn was mostly smoke, {c} degrees and no tritium",
    "burn chamber fizzled. ill get the mix right next time"

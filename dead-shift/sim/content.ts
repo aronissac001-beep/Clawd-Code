@@ -45,7 +45,7 @@ export interface Proto {
   hp?: { n: number; mod?: string; drops?: { id: string; min: number; max: number }[]; becomes?: string; sound?: string }; graph?: { id: string; node: string }; weldable?: { time: number };
   armor?: Hurt; pressure?: { high: number; highAdd: number; low: number; lowAdd: number }; insulation?: number; fireproof?: number; speed?: number; insulated?: boolean; /** Gloves that make a shock worse. */ conducts?: number; /** What it does to whoever it is thrown at. */ thrown?: Hurt; hood?: string;
   heal?: { damage: Hurt; bleed: number; blood: number; delay: number; self: number; sound?: string; done?: string }; scanner?: 'health' | 'gas'; probe?: 'anomaly' | 'node'; defib?: { heal: Hurt; delay: number; wait: number };
-  tank?: { volume: number; moles: Record<string, number>; out: number }; canister?: { volume: number; moles: Record<string, number>; max: number }; breath?: boolean;
+  tank?: { volume: number; moles: Record<string, number>; out: number }; /** Holds two gas tanks and a valve between them. */ pair?: true; canister?: { volume: number; moles: Record<string, number>; max: number }; breath?: boolean;
   power?: { load: number }; battery?: { max: number; start: number }; cell?: { out: number; in: number }; supply?: number; cable?: number;
   gun?: { rate: number; mode: string; burst: number; burstRate: number; min: number; max: number; up: number; down: number; speed: number; sound?: string; mags?: string[]; mag?: string; shot?: string; cost?: number };
   /** What holding it in both hands does: a steadier aim, a harder blow, or being able to fire it at all. */

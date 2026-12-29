@@ -95,7 +95,15 @@ class Actor {
 }
 
 /** Pipes under the floor: which kind, its colour, and how far off the middle of the tile it runs. */
-const PIPES: [number, number, number][] = [[8, 0x3f6f9c, -0.17], [16, 0x9a4b45, 0.17], [32, 0x8d949c, 0]];
+const PIPES: [number, number, number][] = [[8, 0x3f6f9c, -0.17], [16, 0x9a4b45, 0.17], [32, 0x8d949c, 0], [64, 0xd9952e, -0.34], [128, 0x4f9c5a, 0.34]], ALONG: [number, number, number][] = [[1, 0, -1], [2, 0, 1], [4, 1, 0], [8, -1, 0]];
+/** The pipes under one tile, joined to their neighbours. */
+function drawPipes(g: Graphics, tx: number, ty: number) {
+  const W = MAP.w, k = ty * W + tx, u = fabric.under[k];
+  for (const [bit, color, off] of PIPES) if (u & bit) {
+    const x = tx + 0.5 + off, y = ty + 0.5 + off, run = () => { for (const [, dx, dy] of ALONG) if (fabric.under[k + dx + dy * W] & bit) g.moveTo(x, y).lineTo(dx ? tx + (dx + 1) / 2 : x, dy ? ty + (dy + 1) / 2 : y); };
+    run(); g.stroke({ color: 0x14191a, width: 0.17 }).circle(x, y, 0.09).fill(color); run(); g.stroke({ color, width: 0.1 });
+  }
+}
 export class View {
   app = new Application();
   world = new Container(); private floors = new Container(); private things = new Container({ sortableChildren: true }); private lights = new Container(); private bright = new Container({ sortableChildren: true });
@@ -123,7 +131,7 @@ export class View {
     this.stars = new TilingSprite({ texture: starfield(), width: 10, height: 10 });
     this.lightTex = RenderTexture.create({ width: 64, height: 64, scaleMode: 'linear' });
     this.lightPic = new Sprite(this.lightTex); this.lightPic.blendMode = 'multiply';
-    this.world.addChild(this.floors, this.things, this.air);
+    this.world.addChild(this.floors, this.under, this.things, this.air);
     this.app.stage.addChild(this.stars, this.world, this.lightPic, this.bright, this.flames, this.shade.mesh, this.veil, this.marks);
     this.shade.mesh.tint = 0x05070a; this.shade.mesh.alpha = 0.9;
     this.buildStation();
@@ -167,10 +175,7 @@ export class View {
       // Pipes and cables show wherever the floor tile is missing.
       if (/^Plating|^Lattice/.test(floor ?? '') && fabric.under[k] && wallAt(tx, ty) !== 1) {
         const joins = (bit: number) => (fabric.under[k - W] & bit ? 1 : 0) | (fabric.under[k + W] & bit ? 2 : 0) | (fabric.under[k + 1] & bit ? 4 : 0) | (fabric.under[k - 1] & bit ? 8 : 0);
-        for (const [bit, color, off] of PIPES) if (fabric.under[k] & bit) {
-          const g = new Graphics(), j = joins(bit), x = tx + 0.5 + off, y = ty + 0.5 + off; for (const [m, dx, dy] of [[1, 0, -1], [2, 0, 1], [4, 1, 0], [8, -1, 0]]) if (j & m) g.moveTo(x, y).lineTo(dx ? tx + (dx + 1) / 2 : x, dy ? ty + (dy + 1) / 2 : y);
-          g.stroke({ color: 0x14191a, width: 0.17 }).circle(x, y, 0.09).fill(color); for (const [m, dx, dy] of [[1, 0, -1], [2, 0, 1], [4, 1, 0], [8, -1, 0]]) if (j & m) g.moveTo(x, y).lineTo(dx ? tx + (dx + 1) / 2 : x, dy ? ty + (dy + 1) / 2 : y); g.stroke({ color, width: 0.1 }); c.addChild(g);
-        }
+        if (fabric.under[k] & 248) { const g = new Graphics(); drawPipes(g, tx, ty); c.addChild(g); }
         for (const [bit, n] of [[1, 'hv'], [2, 'mv'], [4, 'lv']] as [number, string][]) if (fabric.under[k] & bit) put(c, `Structures/Power/Cables/${n}_cable.rsi#${n}cable_${joins(bit)}`, tx, ty);
       }
       if (!w || w === 'Void') continue; // the strip the shuttle waits on is walled off with nothing at all
@@ -319,7 +324,7 @@ export class View {
       any = add(`${l.rsi}#${state}`, { color: col, ox: l.offset?.[0], oy: l.offset ? -l.offset[1] : 0, glow: l.glow, id }) || any;
     };
     if (t.extra?.mouths) { // the pipes on either side of it, run up to where it stands
-      const g = new Graphics(), k = Math.floor(t.y) * MAP.w + Math.floor(t.x); for (const [m, dx, dy] of [[1, 0, -1], [2, 0, 1], [4, 1, 0], [8, -1, 0]]) if (t.extra.mouths & m) { const u = fabric.under[k + dx + dy * MAP.w], [, color, off] = PIPES.find(([b]) => u & b && b === 32) ?? PIPES.find(([b]) => u & b) ?? [0, 0, 0]; if (color) for (const [c, wide] of [[0x14191a, 0.17], [color, 0.1]]) g.moveTo(dx + off, dy + off).lineTo(dx * 0.5 + off, dy * 0.5 + off).lineTo(dx * 0.42, dy * 0.42).lineTo(0, 0).stroke({ color: c, width: wide, join: 'round' }); }
+      const g = new Graphics(), k = Math.floor(t.y) * MAP.w + Math.floor(t.x); for (const [m, dx, dy] of [[1, 0, -1], [2, 0, 1], [4, 1, 0], [8, -1, 0]]) if (t.extra.mouths & m) { const u = fabric.under[k + dx + dy * MAP.w], [, color, off] = PIPES.find(([b]) => u & b && b === (t.extra.lay ?? 32)) ?? (t.extra.lay ? undefined : [64, 128, 8, 16].map((q) => PIPES.find(([b]) => b === q && u & b)).find(Boolean)) ?? [0, 0, 0]; if (color) for (const [c, wide] of [[0x14191a, 0.17], [color, 0.1]]) g.moveTo(dx + off, dy + off).lineTo(dx * 0.5 + off, dy * 0.5 + off).lineTo(dx * 0.42, dy * 0.42).lineTo(0, 0).stroke({ color: c, width: wide, join: 'round' }); }
       a.box.addChild(g);
     }
     if (t.extra?.la) for (const s of t.extra.la) any = add(s) || any; else d.sprite.forEach(layer);
@@ -332,6 +337,13 @@ export class View {
   }
   private tables = new Map<number, string>();
   private tableAt(_: State, tx: number, ty: number, p: string) { return this.tables.get(ty * MAP.w + tx) === p; }
+
+  /** With a pipe dispenser or a scanner in hand, what runs under the floor shows through it. */
+  xray = false; private under = new Graphics(); private seen = '';
+  private showPipes(st: State) {
+    this.under.visible = this.xray; if (!this.xray) { this.seen = ''; return; } const far = this.plain ? 999 : 13, cx = this.plain ? 0 : Math.floor(this.cx), cy = this.plain ? 0 : Math.floor(this.cy), key = `${cx},${cy}`; if (key === this.seen && !st.redraw.length) return; this.seen = key;
+    const g = this.under; g.clear(); for (let ty = Math.max(1, cy - far); ty <= Math.min(MAP.h - 2, cy + far); ty++) for (let tx = Math.max(1, cx - far); tx <= Math.min(MAP.w - 2, cx + far); tx++) if (fabric.under[ty * MAP.w + tx] & 248) drawPipes(g, tx, ty);
+  }
 
   /** Swaps pictures when a thing turns, opens, or plays an animation. */
   private pose(a: Actor, t: Thing, dir: number, now: number) {
@@ -377,7 +389,7 @@ export class View {
     const x0 = -ox / z, y0 = -oy / z, x1 = x0 + W / z, y1 = y0 + H / z;
     for (const c of this.chunks) c.c.visible = c.x < x1 && c.y < y1 && c.x + CHUNK > x0 && c.y + CHUNK > y0;
 
-    this.aimLine(now, self); this.rebuild(st); this.clouding(st, now, x0, y0, x1, y1);
+    this.aimLine(now, self); this.showPipes(st); this.rebuild(st); this.clouding(st, now, x0, y0, x1, y1);
     this.fx = this.fx.filter((e) => { e.t += dt; if (e.t >= e.life || e.step(Math.min(1, e.t / e.life), dt)) { e.g.destroy(); return false; } return true; });
     for (const id of st.gone) { const a = this.actors.get(id); if (a) { a.clear(); a.box.destroy({ children: true }); a.glow.destroy({ children: true }); this.dropLamp(a); this.actors.delete(id); } }
     st.gone.length = 0;

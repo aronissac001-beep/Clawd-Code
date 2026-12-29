@@ -126243,6 +126243,48 @@
   "price": 30,
   "layers": []
  },
+ "GasPipeSensor": {
+  "id": "GasPipeSensor",
+  "name": "gas pipe sensor",
+  "desc": "Reports on the status of the gas in the attached pipe network.",
+  "sprite": [
+   {
+    "rsi": "Structures/Piping/Atmospherics/pipe.rsi",
+    "state": "pipeStraight",
+    "key": "PipeVisualLayers.Pipe"
+   },
+   {
+    "rsi": "Structures/Piping/Atmospherics/gas_pipe_sensor.rsi",
+    "state": "base",
+    "key": "base"
+   },
+   {
+    "rsi": "Structures/Piping/Atmospherics/gas_pipe_sensor.rsi",
+    "state": "lights",
+    "glow": true,
+    "key": "PowerDeviceVisualLayers.Powered"
+   }
+  ],
+  "depth": "BelowFloor",
+  "power": {
+   "load": 5
+  },
+  "graph": {
+   "id": "GasPipeSensor",
+   "node": "sensor"
+  },
+  "tags": [
+   "AirSensor",
+   "Unstackable"
+  ],
+  "hp": {
+   "n": 100,
+   "mod": "SteelMod",
+   "sound": "MetalBreak"
+  },
+  "price": 30,
+  "layers": []
+ },
  "GasPipeStraight": {
   "id": "GasPipeStraight",
   "name": "gas pipe",
@@ -128640,6 +128682,38 @@
   "comps": [
    "BotanySampleTaker"
   ]
+ },
+ "HeatExchanger": {
+  "id": "HeatExchanger",
+  "name": "radiator",
+  "desc": "Transfers heat between the pipe and its surroundings.",
+  "sprite": [
+   {
+    "rsi": "Structures/Piping/Atmospherics/pipe.rsi",
+    "state": "pipeStraight",
+    "key": "PipeVisualLayers.Pipe"
+   },
+   {
+    "rsi": "Structures/Piping/Atmospherics/heatexchanger.rsi",
+    "state": "heStraight",
+    "key": "SubfloorLayers.FirstLayer"
+   }
+  ],
+  "depth": "ThinPipe",
+  "graph": {
+   "id": "GasBinary",
+   "node": "radiator"
+  },
+  "tags": [
+   "Unstackable"
+  ],
+  "hp": {
+   "n": 100,
+   "mod": "SteelMod",
+   "sound": "MetalBreak"
+  },
+  "price": 30,
+  "layers": []
  },
  "HelicopterInstrument": {
   "id": "HelicopterInstrument",

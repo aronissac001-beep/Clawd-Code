@@ -1,0 +1,24 @@
+// The rapid pipe dispenser and the gas turbine by finger.
+// node tests/e2e/pipes.mjs [WxH]   (add "mouse" for a desktop)
+import { mkdirSync } from 'node:fs';
+import { spawn } from 'node:child_process';
+import { browser, sleep } from './lib.mjs';
+const [W, H] = (process.argv[2] ?? '390x844').split('x').map(Number), pc = process.argv[3] === 'mouse', P = process.env.PORT ?? 8560, shots = process.env.SHOTS; if (shots) mkdirSync(shots, { recursive: true });
+const h = spawn('node', ['tests/e2e/stage.ts', '7'], { env: { ...process.env, PORT: P }, stdio: ['ignore', 'pipe', 'inherit'] }); let bad = 0; const check = (n, ok, more = '') => { if (!ok) bad++; console.log(ok ? 'ok  ' : 'FAIL', n, more); };
+try {
+  await new Promise((o) => h.stdout.once('data', o)); const js = async (v) => (await fetch(`http://localhost:${P}/do?what=js&v=${encodeURIComponent(v)}`)).json();
+  const b = await browser(), c = await b.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1, hasTouch: !pc, isMobile: !pc, serviceWorkers: 'block' }), p = await c.newPage(), err = []; p.setDefaultTimeout(8000); p.on('pageerror', (e) => err.push(e.message)); const shot = (n) => shots && p.screenshot({ path: `${shots}/${W}x${H}-${n}.png` });
+  await p.goto(`http://localhost:${P}/?join=TEST`); await p.waitForSelector('.desk,#menu button'); await p.getByText('Start the shift', { exact: true }).click(); await p.waitForFunction(() => window.deadshift.hud && window.deadshift.st.things.size > 3); await sleep(400); await p.locator('#tip .link').click({ timeout: 800 }).catch(() => {});
+  const spot = await js("const t=[...w.ents.values()].find(q=>q.p==='GasTurbine');globalThis.T=t;b.seat=0;w.opens=()=>true;for(const i of b.hands){const q=w.get(i);if(q)w.remove(q)}const r=w.create('RPD',e.x,e.y);w.put(r,e,`hand${b.active}`);b.invVer++;w.moveTo(e,t.x,t.y-2);return [t.x,t.y]"); await sleep(900); await shot('1-room');
+  const press = (q) => (pc ? q.click() : q.tap()), at = async (x, y) => { const s = await p.evaluate(([x, y]) => window.deadshift.view.toScreen(x, y), [x, y]); if (pc) await p.mouse.click(...s); else await p.touchscreen.tap(...s); await sleep(350); };
+  if (pc) await p.keyboard.press('z'); else await p.locator('#b-use').tap(); await p.waitForSelector('.rpd'); await sleep(200); await shot('2-panel');
+  await press(p.locator('.hue', { hasText: 'Green' }).first()); await sleep(300); check('a colour is picked', (await p.locator('.hue.on').first().innerText()).includes('Green')); const [tx, ty] = spot;
+  await at(tx - 1, ty - 2); await at(tx, ty - 1); await at(tx + 1, ty - 2); const under = () => js(`const a=${tx},y=${ty};return [w.under[w.at(Math.floor(a-1),Math.floor(y-2))]&128,w.under[w.at(Math.floor(a+1),Math.floor(y-2))]&128]`); check('taps on the station lay it, with no menu in the way', (await under()).every((v) => v === 128), await under()); await shot('3-laid');
+  if (await p.locator('.rpd').isVisible()) await sleep(1); else if (pc) await p.keyboard.press('z'); else await p.locator('#b-use').tap(); await sleep(400); await p.waitForSelector('.rpd'); await press(p.locator('.parts button', { hasText: 'gas pump' }).first()); await sleep(250); await press(p.getByLabel('Gas flows right')); await sleep(250); await p.locator('.made').evaluate((q) => q.scrollIntoView({ block: 'end' })); await shot('4-machine');
+  await at(tx + 1, ty - 1); await sleep(900); const pump = () => js("const q=[...w.ents.values()].filter(q=>q.touchedBy===e.id&&/^Gas/.test(q.p));return q.map(q=>[q.p,q.dir])"); check('a pump goes in, the way it was turned', JSON.stringify(await pump()).includes(',2]'), JSON.stringify(await pump()));
+  await at(tx + 1, ty - 1); await sleep(500); check('and a tap on it opens it', /gas pump/i.test(await p.locator('#sheet h2').innerText().catch(() => ''))); await shot('5-pump');
+  await js("const n=w.map.areas.findIndex(q=>q.id==='tankBurn')+1;for(let k=0;k<w.map.area.length;k++)if(w.map.area[k]===n&&!w.wall[k])w.gas.fill(k,{Oxygen:20,CarbonDioxide:120},1900);const r=w.get(b.hands[b.active]);if(r)w.remove(r);b.invVer++;w.moveTo(e,T.x,T.y-1);b.ui=T.id;return 1"); await sleep(400); await press(p.getByRole('button', { name: 'Open the intake' })); await sleep(5000);
+  const kw = await p.locator('#sheet').innerText(); check('the turbine turns and says so', /Making\s+[1-9]/.test(kw), kw.replace(/\s+/g, ' ').slice(0, 160)); await shot('6-turbine'); check('and feeds the station', (await js('return T.rotor.out')) > 5000);
+  const small = await p.evaluate(() => [...document.querySelectorAll('#sheet button')].filter((q) => { const r = q.getBoundingClientRect(); return r.height && r.height < 43.5; }).length); check('buttons fit a finger', pc || !small, `${small}`); check('no errors', !err.length, err.join(' | ')); await b.close();
+} catch (e) { bad++; console.log('FAIL', e.message.slice(0, 500)); } finally { h.kill(); }
+console.log(bad ? `${bad} bad` : 'all good'); process.exit(bad ? 1 : 0);

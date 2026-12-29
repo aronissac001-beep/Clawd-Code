@@ -226,7 +226,7 @@ export function build(b: Blueprint, rng = new Rng(20260101), slots: Record<strin
   const smes = spotsOf(/^SMES/), subs = spotsOf(/^Substation/), ame = spotsOf(/^AmeController/);
   // The engine feeds each SMES from the front; the station is fed from the wall behind it.
   const apcs = entities.filter((e) => e.p === 'APCBasic');
-  const inNet = ame.length && smes.length ? tree(HV, ame[0], [...smes.map((k) => k + W), ...spotsOf(/^(SolarPanel|RadiationCollector|TeslaCoil)/)], 'The engine cable', new Set(smes)) : undefined;
+  const inNet = ame.length && smes.length ? tree(HV, ame[0], [...smes.map((k) => k + W), ...spotsOf(/^(SolarPanel|RadiationCollector|TeslaCoil|GasTurbine)/)], 'The engine cable', new Set(smes)) : undefined;
   if (!ame.length) say('There is no engine. Batteries will run flat within the shift.');
   if (!smes.length) say('There is no SMES to store and pass on power, so the lights will go out.');
   if (!subs.length) say('There is no substation, so no room will get power.');

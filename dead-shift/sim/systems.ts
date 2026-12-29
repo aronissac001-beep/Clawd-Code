@@ -31,6 +31,7 @@ import { DIRS, dirOf } from './map.ts';
 import { DOOR } from './world.ts';
 import type { Ent, World } from './world.ts';
 import { hurtBody, IS_DEAD, carryOn, die, limp, live, stopDoing } from './life.ts';
+import { rpdTick } from './rpd.ts';
 import { firelocks, pipeTick, powerTick } from './power.ts';
 import { shotTick } from './combat.ts';
 import { allyTick } from './allies.ts';
@@ -59,7 +60,7 @@ export function step(w: World) {
   if (w.tick % 5 === 3) kitchenTick(w);
   if (w.tick % TICK_RATE === 17) { growTick(w); puddleTick(w); }
   if (w.tick % (TICK_RATE / 2) === 3) vineTick(w);
-  cargoTick(w); boardTick(w); tableTick(w); wireTick(w); if (w.portals.size) portalTick(w); if (w.tick % TICK_RATE === 7) { consoleTick(w); gadgetTick(w); } latheTick(w); magnetTick(w); siliconTick(w); anomalyTick(w); artifactTick(w);
+  cargoTick(w); boardTick(w); tableTick(w); wireTick(w); if (w.portals.size) portalTick(w); if (w.layers.size) rpdTick(w); if (w.tick % TICK_RATE === 7) { consoleTick(w); gadgetTick(w); } latheTick(w); magnetTick(w); siliconTick(w); anomalyTick(w); artifactTick(w);
   if (w.fuses.size) fuseTick(w); if (w.fields.size) fieldTick(w); yardTick(w); if (w.hosts.size) allyTick(w); if (w.tick % TICK_RATE === 9) oddTick(w); if (w.tick % TICK_RATE === 11) underTick(w);
   for (const id of w.bodies) bodyTick(w, w.get(id)!);
   for (const id of w.beasts) bodyTick(w, w.get(id)!);

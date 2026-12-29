@@ -5,6 +5,7 @@ import { blocked, canMake, costOf, FIELDS, MATS, RECIPES, TECHS } from '../sim/r
 import type { Tech } from '../sim/recipes.ts';
 import { COLOURS } from '../sim/wires.ts';
 import { PARTICLES } from '../sim/anomaly.ts';
+import { icon } from './atlas.ts';
 import { buzz, h } from './dom.ts';
 
 type Kid = Node | string | null | false | undefined | Kid[]; type Send = (m: object) => void;
@@ -89,6 +90,16 @@ export function labPanel(u: any, frame: (t: string, ...b: Kid[]) => void, send: 
     frame(u.n, off, u.left ? h('p', { class: 'bad' }, `It breaks up in ${u.left} s.`) : null, bar('Whole', u.whole, `${u.whole}%`, u.whole < 95), bar('Energy', u.e / 50, String(u.e), u.e > 5000), bar('Temperature', (u.c + 273) / 6, `${u.c} °C`, u.c > 40), u.why ? h('p', { class: 'bad' }, u.why) : null,
       step('Emitters on', `${u.beams} of ${u.most}`, 'beams', u.beams - 1, u.beams + 1), sw(`Freezers (${u.live} of ${u.coolers} running)`, u.cool, 'cool'), step('Cool to', `${u.want} °C`, 'want', u.want - 20, u.want + 20),
       h('p', { class: 'hint' }, `Collectors are making ${kw(u.out)}. The air on it: ${u.air.length ? u.air.map(([g, v]: [string, number]) => `${g} ${v}%`).join(', ') : 'none'}; ${u.mol} mol.`), h('p', { class: 'hint' }, 'It cracks above 40 °C, over 5,000 energy, or under a great weight of gas, and mends when cold. Beams feed it.')); return true;
+  }
+  if (u.kind === 'rpd') {
+    const hex: Record<number, string> = { 8: '#5b93c9', 16: '#c0645d', 32: '#a3abb3', 64: '#e2a03c', 128: '#5fb36c' }, out = u.what === '', swatch = (b: number, n: string, on: boolean, fn: () => void) => h('button', { class: `hue${on ? ' on' : ''}`, 'aria-pressed': on, style: { '--c': hex[b] ?? '#5a6662' }, onclick: fn }, h('i', {}), n), ways = ['Down', 'Up', 'Right', 'Left'], made = u.make.find(([p]: [string]) => p === u.what);
+    frame('Rapid pipe dispenser', off, h('div', { class: 'rpd' },
+      h('section', {}, h('h3', {}, 'Pipe'), h('div', { class: 'hues' }, u.pipes.map(([b, n]: [number, string]) => swatch(b, n.replace(/ (gas )?pipe$/, ''), u.what === b, set('pipe', b)))),
+        h('div', { class: 'pair' }, h('button', { class: `pill${u.walk ? ' on' : ''}`, 'aria-pressed': u.walk, onclick: set('walk') }, u.walk ? 'Laying as you walk' : 'Lay as I walk'), h('button', { class: `pill${out ? ' red' : ''}`, 'aria-pressed': out, onclick: set('out') }, 'Take out'))),
+      h('section', {}, h('h3', {}, 'Machine'), made ? h('div', { class: 'made' }, made[2] ? h('p', { class: 'hint' }, made[2]) : null, h('p', { class: 'lab' }, 'Gas flows'), h('div', { class: 'four' }, [3, 1, 0, 2].map((d) => h('button', { class: u.dir === d ? 'on' : '', 'aria-label': `Gas flows ${ways[d].toLowerCase()}`, 'aria-pressed': u.dir === d, onclick: set('dir', d) }, h('b', { style: { transform: `rotate(${[180, 0, 90, -90][d]}deg)` } }, '\u2191')))),
+          h('p', { class: 'lab' }, 'Joins'), h('div', { class: 'hues' }, swatch(0, 'Any pipe', !u.lay, set('lay', 0)), u.pipes.map(([b, n]: [number, string]) => swatch(b, n.replace(/ (gas )?pipe$/, ''), u.lay === b, set('lay', b))))) : null,
+        h('div', { class: 'parts' }, u.make.map(([p, n]: [string, string]) => h('button', { class: u.what === p ? 'on' : '', 'aria-pressed': u.what === p, onclick: set('make', 0, p) }, icon(p), h('span', {}, n)))))),
+      h('p', { class: 'hint' }, out ? 'Tap a pipe or a machine to take it out. What was in it comes with it.' : 'Tap the station to put it there, through the floor or under a wall.')); return true;
   }
   if (u.kind === 'tanks') {
     const gas = (l: [string, number][]) => (l.length ? l.map(([g, v]) => `${g.replace(/\B([A-Z])/g, ' $1').toLowerCase()} ${v}%`).join(', ') : 'nothing'), num = (n: number) => n.toLocaleString('en-GB'), dead = u.power === false;

@@ -58,7 +58,7 @@ export function checkMap(m: StationMap): { errors: string[]; warnings: string[];
   const start = at(...m.lateSpawns[0]);
   const all = reach(start, null);
   m.areas.forEach((a, i) => {
-    if (a.tank) return; const free = tilesOf[i].filter(open), cut = free.filter((k) => !all.has(k));
+    if (a.tank || (a.open && m.entities.some((e) => e.p === 'GasPassiveVent' && m.area[at(e.x, e.y)] === i + 1))) return; /* a chimney is nobody's way in */ const free = tilesOf[i].filter(open), cut = free.filter((k) => !all.has(k));
     if (cut.length) bad(cut.length === free.length ? `${a.name} cannot be reached from where people arrive` : `${a.name}: ${cut.length} ${cut.length === 1 ? 'tile is' : 'tiles are'} cut off`, cut[0]);
   });
   for (const job of Object.keys(m.slots)) {

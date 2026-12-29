@@ -5809,6 +5809,13 @@
  },
  {
   "licence": "CC-BY-SA-3.0",
+  "by": "Created by chromiumboy (github) for SS14, based on the digital valve from /tg/, taken from https://github.com/tgstation/tgstation at commit 57cd1d59ca019dd0e7811ac451f295f818e573da.",
+  "files": [
+   "Structures/Piping/Atmospherics/gas_pipe_sensor.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
   "by": "Base sprites taken from tgstation, splitted to display on two layers (machinebody/panel) by Menshin, for SS14, edited by chromiumboy",
   "files": [
    "Structures/Piping/Atmospherics/thermomachine.rsi"
@@ -5959,6 +5966,13 @@
   "by": "https://github.com/vgstation-coders/vgstation13 at 8d9c91e19cb52713c7f7f1804c2b6f7203f8d331, inhands and neck by TiniestShark (Github)",
   "files": [
    "Objects/Fun/Instruments/harmonica.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
+  "by": "Taken from https://github.com/tgstation/tgstation at commit 57cd1d59ca019dd0e7811ac451f295f818e573da and modified by BasedUser",
+  "files": [
+   "Structures/Piping/Atmospherics/heatexchanger.rsi"
   ]
  },
  {
@@ -8143,6 +8157,20 @@
   "by": "Taken from tgstation at https://github.com/tgstation/tgstation/blob/b44fcdedfb7c7d8425bd75b9caf71644a86375d1/icons/obj/antags/cult/narsie.dmi",
   "files": [
    "Mobs/Demons/narsie.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
+  "by": "Created by Peptide90 for SS14",
+  "files": [
+   "Structures/Machines/gasrecycler.rsi"
+  ]
+ },
+ {
+  "licence": "CC0-1.0",
+  "by": "Created by EmoGarbage404 (github) for Space Station 14, edited by chromiumboy.",
+  "files": [
+   "Structures/Piping/Atmospherics/condenser.rsi"
   ]
  },
  {

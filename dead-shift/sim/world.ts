@@ -31,6 +31,8 @@ import type { Cargo } from './cargo.ts';
 import { JOB, KITCHEN, PROTOS, SIZES, isSolid, shapeOf } from './content.ts';
 import { CELL, CELL_MOLES, Gas, R, T20, mix } from './gas.ts';
 import { commission } from './tanks.ts';
+import type { Rotor } from './turbine.ts';
+import type { Rpd } from './rpd.ts';
 import type { Mix } from './gas.ts';
 import { newLife } from './life.ts';
 import type { Life } from './life.ts';
@@ -85,7 +87,7 @@ export interface Ent {
   on?: boolean; broken?: boolean; text?: string; count?: number; idName?: string; idJob?: string; access?: string[];
   /** What it passes for; a bomb that will not go off any more. */ as?: string; dud?: boolean; fly?: { vx: number; vy: number; left: number; by?: Eid }; /** What a PDA has sent and been sent. */ texts?: Text[]; textVer?: number; pulledBy?: Eid; color?: string; still?: boolean;
   /** Damage taken so far, and how far along its next building step is. */
-  hurt?: number; work?: number; /** Burning until then, and by whose hand. */ pyre?: [number, Eid];
+  hurt?: number; work?: number; /** The one colour of pipe it joins, if somebody chose. */ lay?: number; /** A turbine's insides, and how a pipe dispenser is set. */ rotor?: Rotor; rpd?: Rpd; /** Burning until then, and by whose hand. */ pyre?: [number, Eid];
   /** False when a machine that needs power has none. */
   powered?: boolean; /** What a uniform tells the crew monitors, once somebody has set it. */ sensor?: number; charge?: number; air?: Mix; valve?: boolean; mode?: number; level?: number; welded?: boolean;
   /** Rounds left in a magazine or tube. */
@@ -138,7 +140,7 @@ export class World {
   beasts = new Set<Eid>(); rifts = new Set<Eid>(); flames: { x: number; y: number; vx: number; vy: number; at: number; left: number; by: Eid; ball?: boolean }[] = [];
   /** What stands in the engine yard, and what has come out of it. */ yard = new Set<Eid>();
   jammers = new Set<Eid>(); /** Power sinks; and those whose implants wait for them to die. */ sinks = new Set<Eid>(); wired = new Set<Eid>(); /** Those with gifts, and things that will not be here long. */ gifted = new Set<Eid>(); fleeting = new Map<Eid, number>(); /** Staffs that fill up again, cocoons with somebody in them, and whether the dead can be heard. */ wands = new Set<Eid>(); cocoons = new Set<Eid>(); thin = false; /** Fires with a door on. */ pyres = new Set<Eid>();
-  /** Beacons at work on the trade desk; small assistants that are awake. */ hijacks = new Set<Eid>(); /** What sits on the pipes. */ fittings = new Set<Eid>(); pals = new Set<Eid>();
+  /** Beacons at work on the trade desk; small assistants that are awake. */ hijacks = new Set<Eid>(); /** What sits on the pipes. */ fittings = new Set<Eid>(); /** Tanks that may not hold, and dispensers laying pipe as they go. */ strained = new Set<Eid>(); layers = new Set<Eid>(); pals = new Set<Eid>();
   /** Mines, turrets, leaks and wells; people made to look like things; things hooked to a fulton, and when each goes; those with a guardian in them. */ fields = new Set<Eid>(); hiding = new Set<Eid>(); flights = new Map<Eid, number>(); hosts = new Set<Eid>();
   doors = new Set<Eid>();
   moving = new Set<Eid>(); // thrown or dragged things

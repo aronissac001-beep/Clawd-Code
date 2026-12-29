@@ -91,6 +91,7 @@ export function useOnThing(w: World, a: Ent, t: Ent, held: Ent | undefined): boo
     if (!isCup(held)) return null; const room = held.def.soln!.max - volume(held.soln); if (room <= 0) return no(w, a, `The ${held.def.name} is full.`);
     put(held.soln!, 'Water', room); react(w, held); w.sound('slosh', t.x, t.y, 0.5, 6); changed(w, held); return true;
   }
+  if (t.p === 'GasCondenser' && isCup(held)) { const had = volume(t.soln), room = Math.min(had, held.def.soln!.max - volume(held.soln)); if (room < 0.1) return no(w, a, had < 0.1 ? 'There is nothing in it yet.' : `The ${held.def.name} is full.`); for (const [k, n] of Object.entries(t.soln!)) { put(held.soln!, k, (n * room) / had); put(t.soln!, k, (-n * room) / had); } react(w, held); w.sound('slosh', t.x, t.y, 0.5, 6); changed(w, held); return true; }
   if (held.def.mop && t.p === 'Puddle') return mop(w, a, t, held);
   if (held.def.mop && /Bucket/.test(t.p)) { held.level = 0; w.sound('slosh', t.x, t.y, 0.5, 6); w.tell(a.id, 'You wring out the mop.'); return true; }
   if (held.def.tool?.includes('Slicing') && t.def.slice) return slice(w, a, t);

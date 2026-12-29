@@ -5,6 +5,7 @@ import { BLASTS } from './content.ts';
 import { breakTile, hurtThing, hurtTile } from './combat.ts';
 import { burst } from './contraband.ts';
 import { hurtBody } from './life.ts';
+import { openPair } from './strain.ts';
 import type { Eid, Ent, World } from './world.ts';
 
 /** A jammer switched on within reach swallows whatever goes through the air. */
@@ -19,7 +20,7 @@ export function prime(w: World, t: Ent, by: Ent, sec = t.def.fuse?.sec ?? 3): bo
 export function fuseTick(w: World) {
   for (const id of [...w.fuses]) {
     const e = w.get(id); if (!e?.fuse) { w.fuses.delete(id); continue; } const f = e.fuse, o = w.where(e);
-    if (w.tick >= f.at) { w.fuses.delete(id); goOff(w, e, f.by); continue; }
+    if (w.tick >= f.at) { w.fuses.delete(id); if (e.def.pair) { e.fuse = undefined; openPair(w, e, w.get(f.by)); } else goOff(w, e, f.by); continue; }
     if (w.tick >= f.next && !e.def.primeSound) { w.sound('beep', o.x, o.y, 0.6, 9); f.next = w.tick + Math.max(4, Math.min(f.beep, Math.round((f.at - w.tick) / 6))); }
   }
 }

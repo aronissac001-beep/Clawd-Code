@@ -8,8 +8,9 @@ import { drop } from './combat.ts';
 import { CELL, G, GASES, R, heatCap, mix, pour, pressureOf, total } from './gas.ts';
 import type { Mix } from './gas.ts';
 import { begin } from './life.ts';
-import { ENDING, FITTING, PLAIN, SUPPLY, WASTE } from './map.ts';
+import { ALLPIPE, ENDING, FITTING, PIPING, PLAIN } from './map.ts';
 import { gridOf, keyOf } from './power.ts';
+import { condense, radiate, recycle, spin, tapped, turbinePanel, turbineSeen } from './turbine.ts';
 import type { Grid } from './power.ts';
 import type { Desk } from './consoles.ts';
 import type { Ent, World } from './world.ts';
@@ -19,12 +20,12 @@ export interface Tune { /** Pressure to reach, or to start at. */ kpa: number; r
 export const newTune = (p: string): Tune => ({ kpa: /Regulator/.test(p) ? P.max : 101, rate: /Filter/.test(p) ? P.filter : P.rate, gas: -1, one: 50, n: 0 });
 const THREE = /Filter|Mixer|Controlled/, FLIPPED = /Flipped$/, POWERED = /Pump$/;
 export const LAID = P.lay as [string, string, number][];
-const DIRS: [number, number][] = [[0, 1], [0, -1], [1, 0], [-1, 0]], ORDER = [PLAIN, SUPPLY, WASTE];
+const DIRS: [number, number][] = [[0, 1], [0, -1], [1, 0], [-1, 0]];
 const tell = (w: World, a: Ent, s: string, warn = false) => { w.tell(a.id, s, warn ? 'warn' : undefined); return !warn; };
 const at = (w: World, e: Ent) => w.at(Math.floor(e.x), Math.floor(e.y));
 
 /** The body of gas in whichever pipe runs under a tile. */
-export function pipeAt(w: World, g: Grid, k: number, prefer = 0): Mix | undefined { for (const bit of prefer ? [prefer, ...ORDER] : ORDER) if (w.under[k] & bit) { const m = g.pipes.get(keyOf(g, bit, k)); if (m?.v) return m; } return undefined; }
+export function pipeAt(w: World, g: Grid, k: number, prefer = 0, only = 0): Mix | undefined { for (const bit of only ? [only] : prefer ? [prefer, ...PIPING] : PIPING) if (w.under[k] & bit) { const m = g.pipes.get(keyOf(g, bit, k)); if (m?.v) return m; } return undefined; }
 /** The tiles behind, ahead and beside. SS14 draws the flipped kinds running the other way. */
 export function ends(w: World, e: Ent): [number, number, number] {
   const flip = FLIPPED.test(e.p), [dx, dy] = DIRS[e.dir & 3], f = flip ? -1 : 1, k = at(w, e), step = (x: number, y: number) => k + x + y * w.w;
@@ -38,7 +39,8 @@ const upTo = (a: Mix, b: Mix, kpa: number) => { const want = kpa * b.v / R - tot
 export const even = (a: Mix, b: Mix) => { const d = pressureOf(a) - pressureOf(b); return d <= 0 ? 0 : d / ((R * a.t) / a.v + (R * a.t) / b.v); };
 
 function move(w: World, g: Grid, e: Ent, dt: number) {
-  const t = e.tune!, [ka, kb, kc] = ends(w, e), a = pipeAt(w, g, ka), b = pipeAt(w, g, kb); t.n = 0; if (!a || !b || a === b || e.broken) return; const pa = pressureOf(a), pb = pressureOf(b), na = total(a.m);
+  const t = e.tune!, [ka, kb, kc] = ends(w, e), lay = e.lay ?? 0, a = pipeAt(w, g, ka, 0, lay), b = pipeAt(w, g, kb, 0, lay); t.n = 0; if (!a || !b || a === b || e.broken) return; const pa = pressureOf(a), pb = pressureOf(b), na = total(a.m);
+  if (e.p === 'HeatExchanger') return radiate(w, e, a, b, dt); if (e.p === 'GasTurbine') return spin(w, e, a, b, dt); if (e.p === 'GasRecycler') return recycle(e, a, b, dt);
   if (e.p === 'GasPassiveGate') { t.n = pour(a, b, even(a, b)); return; }
   if (!e.on || (POWERED.test(e.p) && e.powered === false)) return;
   switch (e.p) {
@@ -47,7 +49,7 @@ function move(w: World, g: Grid, e: Ent, dt: number) {
     case 'GasValve': t.n = pa > pb ? pour(a, b, even(a, b)) : pour(b, a, even(b, a)); return;
     case 'GasPressureRegulator': if (pa > t.kpa && pa > pb) t.n = pour(a, b, Math.min((na * (pa - t.kpa)) / pa, even(a, b), na * Math.min(1, (P.rate * P.speed * dt) / a.v))); return;
   }
-  const c = pipeAt(w, g, kc); if (!c || c === b) return;
+  const c = pipeAt(w, g, kc, 0, lay); if (!c || c === b) return;
   if (e.p === 'PressureControlledValve') { const over = pressureOf(c) - t.kpa; if (over > 0) t.n = pour(a, b, Math.min(even(a, b), na * Math.min(1, (Math.min(P.rate, over * 10) * P.speed * dt) / a.v))); return; }
   if (/^GasFilter/.test(e.p)) {
     if (pb >= P.max && pressureOf(c) >= P.max) return; const n = Math.min(na * Math.min(1, (t.rate * P.speed * dt) / a.v), upTo(a, b, P.max)); if (n <= 0) return; const out = mix(CELL); out.t = a.t; t.n = pour(a, out, n);
@@ -65,15 +67,17 @@ export function fittingTick(w: World, g: Grid, dt: number) {
   }
 }
 function ending(w: World, g: Grid, e: Ent, dt: number) {
-  const k = at(w, e), p = pipeAt(w, g, k), t = e.tune!; t.n = 0; if (!p || e.broken) return;
+  const k = at(w, e), p = pipeAt(w, g, k, 0, e.lay), t = e.tune!; t.n = 0; if (!p || e.broken) return;
+  if (e.p === 'GasCondenser') return condense(w, e, p, dt);
+  if (e.p === 'GasPipeSensor') { const f = pressureOf(p) > 1 ? 1 : 0; if (e.level !== f) { e.level = f; w.touch(e); } return; }
   if (e.p === 'GasPort') { for (const i of w.on(Math.floor(e.x), Math.floor(e.y))) { const c = w.get(i)!; if (c.air && c.port === e.id) { t.n = pressureOf(c.air) > pressureOf(p) ? pour(c.air, p, even(c.air, p)) : pour(p, c.air, even(p, c.air)); break; } } return; }
-  if (/^GasThermoMachine/.test(e.p)) { if (!e.on || e.powered === false) return; if (/Freezer/.test(e.p) && !(w.under[k] & PLAIN)) return; const cap = heatCap(p.m), hot = /Heater/.test(e.p), gap = (e.mode ?? 293.15) - p.t; if (cap < 0.01 || (hot ? gap <= 0.5 : gap >= 0)) return; p.t += Math.sign(gap) * Math.min(Math.abs(gap), (P.heat * P.cp * dt * P.speed) / cap); t.n = 1; return; }
+  if (/^GasThermoMachine/.test(e.p)) { if (!e.on || e.powered === false) return; if (/Freezer/.test(e.p) && !e.lay && !(w.under[k] & PLAIN)) return; const cap = heatCap(p.m), hot = /Heater/.test(e.p), gap = (e.mode ?? 293.15) - p.t; if (cap < 0.01 || (hot ? gap <= 0.5 : gap >= 0)) return; p.t += Math.sign(gap) * Math.min(Math.abs(gap), (P.heat * P.cp * dt * P.speed) / cap); t.n = 1; return; }
   if (w.gas.space[k]) { if (e.on !== false || e.p === 'GasPassiveVent') { t.n = total(p.m); pour(p, mix(1), Infinity); } return; } if (!w.gas.open[k]) return; const air = w.gas.at(k);
   if (e.p === 'GasPassiveVent') { const d = pressureOf(p) - pressureOf(air); if (Math.abs(d) < 0.5) return; t.n = d > 0 ? pour(p, air, even(p, air)) : pour(air, p, even(air, p)); }
   else if (e.p === 'GasOutletInjector') { if (!e.on || pressureOf(air) > P.top) return; t.n = pour(p, air, total(p.m) * Math.min(1, (P.rate * P.speed * dt) / p.v)); }
   if (t.n) w.gas.put(k, air);
 }
-const running = (e: Ent) => (e.p === 'GasPassiveGate' ? e.tune!.n > 0 : !!e.on && (e.powered !== false || !POWERED.test(e.p)));
+const running = (e: Ent) => (e.p === 'GasTurbine' ? (e.rotor?.rpm ?? 0) > 60 : e.p === 'GasPassiveGate' ? e.tune!.n > 0 : !!e.on && (e.powered !== false || !POWERED.test(e.p)));
 
 // ---- by hand --------------------------------------------------------------------------------------
 const engineer = (w: World, a: Ent, t: Ent) => { if (w.opens(a, t, [['Engineering'], ['Atmospherics']])) return true; w.sound('deny', t.x, t.y, 0.5); return tell(w, a, 'It asks for an engineering card.', true); };
@@ -90,22 +94,22 @@ export function pipeTap(w: World, a: Ent, t: Ent, held?: Ent): boolean | null {
   }
   if (held) return null; if (open(t)) return tell(w, a, note(t)); a.body!.ui = t.id; w.sound('click', t.x, t.y, 0.4, 5); return true;
 }
-const open = (t: Ent) => /^Gas(Port|PassiveVent)$/.test(t.p);
+const open = (t: Ent) => /^(Gas(Port|PassiveVent|Recycler)|HeatExchanger)$/.test(t.p);
 const note = (t: Ent) => (P.note as Record<string, string>)[t.p] ?? '';
 const kpa = (m?: Mix) => (m ? `${Math.round(pressureOf(m)).toLocaleString('en')} kPa, ${Math.round(m.t - 273.15)} °C` : 'No pipe there');
 export const fittingLook = (w: World, t: Ent): string => { if (!w.fittings.has(t.id)) return t.port ? 'It is fastened to the pipes.' : ''; return note(t); };
 /** What sits on a pipe looks like, running or not. */
-export function fittingSeen(t: Ent): string { const l = (P.look as Record<string, string>)[t.p], o: Record<string, unknown> = {}; if (l && running(t)) o.ov = `Structures/Piping/Atmospherics/${l}`; if (FITTING.test(t.p)) { o.mouths = mouths(t); } return Object.keys(o).length ? JSON.stringify(o) : ''; }
+export function fittingSeen(t: Ent): string { const l = (P.look as Record<string, string>)[t.p], o: Record<string, unknown> = {}; if (l && running(t)) o.ov = `Structures/Piping/Atmospherics/${l}`; if (t.p === 'GasTurbine') turbineSeen(t, o); if (t.p === 'GasPipeSensor') o.ov = `Structures/Piping/Atmospherics/gas_pipe_sensor.rsi#${t.level ? 'lights' : 'blank'}`; if (FITTING.test(t.p)) { o.mouths = mouths(t); if (t.lay) o.lay = t.lay; } return Object.keys(o).length ? JSON.stringify(o) : ''; }
 
 export function fittingPanel(w: World, t: Ent): Desk | null {
-  if (!w.fittings.has(t.id) || /Freezer$/.test(t.p)) return null; const g = gridOf(w), u = t.tune!, d = (o: Omit<Desk, 'kind'>): Desk => ({ kind: 'desk', title: t.def.name, note: note(t), ...o }), name = (i: number) => PROTOS[`${GASES[i]}Canister`]?.name.replace(/ canister$/, '') ?? GASES[i].replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase(), cap = (s: string) => s[0].toUpperCase() + s.slice(1);
+  if (!w.fittings.has(t.id) || /Freezer$/.test(t.p)) return null; if (t.p === 'GasTurbine') return turbinePanel(w, t); const g = gridOf(w), u = t.tune!, d = (o: Omit<Desk, 'kind'>): Desk => ({ kind: 'desk', title: t.def.name, note: note(t), ...o }), name = (i: number) => PROTOS[`${GASES[i]}Canister`]?.name.replace(/ canister$/, '') ?? GASES[i].replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase(), cap = (s: string) => s[0].toUpperCase() + s.slice(1);
   const step = (label: string, show: string, what: string, v: number, by: number): [string, string, string, number, number] => [label, show, what, v - by, v + by];
   if (ENDING.test(t.p)) {
-    const p = pipeAt(w, g, at(w, t)); if (/^GasThermo/.test(t.p)) return d({ rows: [['State', t.powered === false ? 'No power' : t.on ? 'Running' : 'Off', t.on ? 0 : 1], ['Pipe', kpa(p), p ? 0 : 1]], btns: [['on', 0, '', t.on ? 'Switch off' : 'Switch on', t.on ? 1 : 0]], steps: [step('Set to', `${Math.round((t.mode ?? 293.15) - 273.15)} °C`, 'temp', t.mode ?? 293.15, 25)] });
-    return d({ rows: [['Pipe', kpa(p), p ? 0 : 1]], btns: /^Gas(Port|PassiveVent)$/.test(t.p) ? [] : [['on', 0, '', t.on ? 'Switch off' : 'Switch on', t.on ? 1 : 0]] });
+    const p = pipeAt(w, g, at(w, t), 0, t.lay); if (/^GasThermo/.test(t.p)) return d({ rows: [['State', t.powered === false ? 'No power' : t.on ? 'Running' : 'Off', t.on ? 0 : 1], ['Pipe', kpa(p), p ? 0 : 1]], btns: [['on', 0, '', t.on ? 'Switch off' : 'Switch on', t.on ? 1 : 0]], steps: [step('Set to', `${Math.round((t.mode ?? 293.15) - 273.15)} °C`, 'temp', t.mode ?? 293.15, 25)] });
+    return d({ rows: [['Pipe', kpa(p), p ? 0 : 1], ...(t.p === 'GasCondenser' ? tapped(t) : [])], btns: /^Gas(Port|PassiveVent|PipeSensor|Recycler)$/.test(t.p) ? [] : [['on', 0, '', t.on ? 'Switch off' : 'Switch on', t.on ? 1 : 0]] });
   }
-  const [ka, kb, kc] = ends(w, t), three = THREE.test(t.p), rows: Desk['rows'] = [['Behind', kpa(pipeAt(w, g, ka)), pipeAt(w, g, ka) ? 0 : 1], ['Ahead', kpa(pipeAt(w, g, kb)), pipeAt(w, g, kb) ? 0 : 1]]; if (three) rows.push(['Side', kpa(pipeAt(w, g, kc)), pipeAt(w, g, kc) ? 0 : 1]); if (POWERED.test(t.p) && t.powered === false) rows.push(['State', 'No power', 1]); else if (t.on || t.p === 'GasPassiveGate') rows.push(['Moving', u.n > 0.01 ? `${(u.n * 2).toFixed(1)} mol a second` : 'Nothing']);
-  const btns: NonNullable<Desk['btns']> = t.p === 'GasPassiveGate' ? [] : [['on', 0, '', t.p === 'GasValve' ? (t.on ? 'Shut' : 'Open') : t.on ? 'Switch off' : 'Switch on', t.on ? 1 : 0]]; btns.push(['turn', 0, '', 'Turn it']); if (/^Gas(Filter|Mixer)/.test(t.p)) btns.push(['flip', 0, '', 'Other side']);
+  const [ka, kb, kc] = ends(w, t), at0 = (k: number) => pipeAt(w, g, k, 0, t.lay), three = THREE.test(t.p), rows: Desk['rows'] = [['Behind', kpa(at0(ka)), at0(ka) ? 0 : 1], ['Ahead', kpa(at0(kb)), at0(kb) ? 0 : 1]]; if (three) rows.push(['Side', kpa(at0(kc)), at0(kc) ? 0 : 1]); if (POWERED.test(t.p) && t.powered === false) rows.push(['State', 'No power', 1]); else if (t.on || /^(GasPassiveGate|HeatExchanger|GasRecycler)$/.test(t.p)) rows.push(['Moving', u.n > 0.01 ? `${(u.n * 2).toFixed(1)} mol a second` : 'Nothing']);
+  const btns: NonNullable<Desk['btns']> = /^(GasPassiveGate|HeatExchanger|GasRecycler)$/.test(t.p) ? [] : [['on', 0, '', t.p === 'GasValve' ? (t.on ? 'Shut' : 'Open') : t.on ? 'Switch off' : 'Switch on', t.on ? 1 : 0]]; btns.push(['turn', 0, '', 'Turn it']); if (/^Gas(Filter|Mixer)/.test(t.p)) btns.push(['flip', 0, '', 'Other side']);
   if (/^GasFilter/.test(t.p)) for (let i = -1; i < G; i++) btns.push(['gas', i, '', i < 0 ? 'Nothing' : cap(name(i)), u.gas === i ? 1 : 0]);
   const steps: NonNullable<Desk['steps']> = []; if (/PressurePump|Mixer|Regulator|Controlled/.test(t.p)) steps.push(step(/Regulator|Controlled/.test(t.p) ? 'Opens over' : 'Push to', `${u.kpa} kPa`, 'kpa', u.kpa, u.kpa >= 500 ? 500 : 50)); if (/^GasVolumePump/.test(t.p)) steps.push(step('Speed', `${u.rate} L a second`, 'rate', u.rate, 25)); if (/^GasMixer/.test(t.p)) steps.push(step('From behind', `${u.one} %`, 'one', u.one, u.one <= 20 || u.one >= 80 ? 1 : 5));
   return d({ rows, btns, steps });
@@ -126,17 +130,24 @@ export function fittingRun(w: World, a: Ent, t: Ent, what: string, v: number): b
 // ---- building ---------------------------------------------------------------------------------------
 const price = (p: string) => (P.cost as Record<string, number>)[p] ?? 2;
 export const pipeRecipes = () => [...LAID.map(([id, name]) => ({ id, name, icon: 'GasPipeFourway', cost: [['Steel', 1]] as [string, number][], time: 1, tile: true })), ...P.make.filter((p) => PROTOS[p]).map((p) => ({ id: `fit-${p}`, name: PROTOS[p].name, icon: p, cost: [['Steel', price(p)]] as [string, number][], time: 1, tile: true }))];
+/** Whether a length of pipe (its bit) or a machine (its name) can go on a tile. `through` is for a dispenser, which works through the floor. */
+export function room4(w: World, k: number, p: string, bit: number, through = false, lay = 0): string {
+  const f = w.floorId(k), inline = FITTING.test(p), wall = w.wallId(k); if (!f && !(through && bit && wall)) return 'It needs a floor.'; if (wall && !(through && bit && wall !== 'Void')) return 'There is a wall in the way.'; if (!through && (bit || inline) && !/^(Plating|Lattice)/.test(f!)) return 'Pry up the floor tile first.';
+  const there = [...w.on(k % w.w, Math.floor(k / w.w))].map((i) => w.get(i)!), cross = (q: Ent) => bit && q.lay && q.lay !== bit; if (there.some((q) => w.fittings.has(q.id) && (p || (FITTING.test(q.p) && !cross(q)))) || (p && there.some((q) => /^Gas(Vent|Miner|Outlet)/.test(q.p)))) return 'There is something on the pipes here already.';
+  if (bit && w.under[k] & bit) return 'There is already one of those here.'; if (p && !inline && !(w.under[k] & (lay || ALLPIPE))) return lay ? 'It goes on top of a pipe of that colour.' : 'It goes on top of a pipe.'; if (p === 'GasTurbine' && w.blocked(k % w.w, Math.floor(k / w.w))) return 'Something is in the way.'; return '';
+}
+/** Puts it there. The caller has asked `room4` first. */
+export function fitOut(w: World, a: Ent, k: number, p: string, bit: number, dir: number, lay = 0) {
+  const x = (k % w.w) + 0.5, y = Math.floor(k / w.w) + 0.5; if (bit) w.setTile(k, { under: w.under[k] | bit });
+  else { if (FITTING.test(p)) w.setTile(k, { under: w.under[k] & ~(lay || ALLPIPE) }); const e = w.create(p, x, y, dir & 3); e.still = true; if (lay) e.lay = lay; e.on = /Vent|Port|Valve$/.test(p) && p !== 'PressureControlledValve'; e.touchedBy = a.id; if (!/^GasVent/.test(p)) { w.fittings.add(e.id); e.tune ??= newTune(p); } w.refreshSolid(e); w.rewire = true; }
+  w.sound('ratchet', x, y, 0.6, 8); w.log(a.id, `${bit ? 'laid pipe' : `built a ${PROTOS[p].name}`} at ${k % w.w},${Math.floor(k / w.w)}`);
+}
 /** Null when the recipe is none of these. */
 export function plumb(w: World, a: Ent, id: string, k: number): boolean | null {
-  const l = LAID.find((q) => q[0] === id), p = id.startsWith('fit-') && P.make.includes(id.slice(4)) ? id.slice(4) : ''; if (!l && !p) return null; const no = (s: string) => tell(w, a, s, true), x = (k % w.w) + 0.5, y = Math.floor(k / w.w) + 0.5, need = l ? 1 : price(p), inline = FITTING.test(p);
+  const l = LAID.find((q) => q[0] === id), p = id.startsWith('fit-') && P.make.includes(id.slice(4)) ? id.slice(4) : ''; if (!l && !p) return null; const need = l ? 1 : price(p), bit = l?.[2] ?? 0;
   const steel = () => a.body!.hands.map((h) => w.get(h)).find((i) => i?.def.stack?.type === 'Steel' && (i.count ?? 1) >= need);
-  const free = () => { const f = w.floorId(k); if (!f || w.wallId(k)) return 'It needs a floor.'; if ((l || inline) && !/^(Plating|Lattice)/.test(f)) return 'Pry up the floor tile first.'; const there = [...w.on(k % w.w, Math.floor(k / w.w))].map((i) => w.get(i)!); if (there.some((q) => w.fittings.has(q.id) && (p || FITTING.test(q.p))) || (p && there.some((q) => /^Gas(Vent|Miner|Outlet)/.test(q.p)))) return 'There is something on the pipes here already.'; if (l && w.under[k] & l[2]) return 'There is already one of those here.'; if (p && !inline && !(w.under[k] & (SUPPLY | WASTE | PLAIN))) return 'It goes on top of a pipe.'; return ''; };
-  const bad = free(); if (bad) return no(bad); if (!steel()) return no(`That takes ${need} steel.`);
-  return begin(w, a, l ? 'Laying pipe' : `Building ${PROTOS[p].name}`, 1, () => {
-    const why = free(), s = steel(); if (why) return void no(why); if (!s || !take(w, a, s, need)) return;
-    if (l) w.setTile(k, { under: w.under[k] | l[2] }); else { if (inline) w.setTile(k, { under: w.under[k] & ~(SUPPLY | WASTE | PLAIN) }); const e = w.create(p, x, y, a.dir & 3); e.still = true; e.on = /Vent|Port|Valve$/.test(p) && p !== 'PressureControlledValve'; e.touchedBy = a.id; if (!/^GasVent/.test(p)) { w.fittings.add(e.id); e.tune ??= newTune(p); } w.refreshSolid(e); w.rewire = true; }
-    w.sound('ratchet', x, y, 0.6, 8); w.log(a.id, `${l ? 'laid pipe' : `built a ${PROTOS[p].name}`} at ${k % w.w},${Math.floor(k / w.w)}`);
-  }, 0, 'build', true);
+  const bad = room4(w, k, p, bit); if (bad) return tell(w, a, bad, true); if (!steel()) return tell(w, a, `That takes ${need} steel.`, true);
+  return begin(w, a, l ? 'Laying pipe' : `Building ${PROTOS[p].name}`, 1, () => { const why = room4(w, k, p, bit), s = steel(); if (why) return void tell(w, a, why, true); if (s && take(w, a, s, need)) fitOut(w, a, k, p, bit, a.dir); }, 0, 'build', true);
 }
 /** A lit welder on an open pipe: the piece comes out, and whatever was in it. */
 export function unplumb(w: World, a: Ent, it: Ent, k: number): boolean | null {

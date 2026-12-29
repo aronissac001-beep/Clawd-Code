@@ -26,8 +26,18 @@
   ],
   [
    "pipe-gas",
-   "Gas pipe",
+   "Grey gas pipe",
    32
+  ],
+  [
+   "pipe-amber",
+   "Amber gas pipe",
+   64
+  ],
+  [
+   "pipe-green",
+   "Green gas pipe",
+   128
   ]
  ],
  "make": [
@@ -44,6 +54,11 @@
   "GasVentPump",
   "GasVentScrubber",
   "GasOutletInjector",
+  "HeatExchanger",
+  "GasRecycler",
+  "GasCondenser",
+  "GasPipeSensor",
+  "GasTurbine",
   "TegCenter",
   "TegCirculator"
  ],
@@ -63,7 +78,12 @@
   "GasOutletInjector": "Blows what is in the pipe out into the room, whatever the pressure.",
   "GasThermoMachineHeater": "Heats the pipe it stands on.",
   "GasThermoMachineFreezer": "Cools the pipe it stands on.",
-  "TegCirculator": "Passes gas from the pipe behind to the pipe in front."
+  "TegCirculator": "Passes gas from the pipe behind to the pipe in front.",
+  "HeatExchanger": "Gas drifting through it takes on the heat of the room, or loses its own to space.",
+  "GasPipeSensor": "A gauge. It reads the pipe it stands on.",
+  "GasTurbine": "Hot, high-pressure gas spins it, and it feeds the high-voltage cable under it.",
+  "GasRecycler": "Above 300 °C and 30 atmospheres it turns carbon dioxide into oxygen and nitrous oxide into nitrogen.",
+  "GasCondenser": "Turns gas into liquid. Tap it with a beaker."
  },
  "look": {
   "GasPressurePump": "pump.rsi#pumpPressureOn",
@@ -79,10 +99,102 @@
  },
  "cost": {
   "TegCenter": 20,
-  "TegCirculator": 10
+  "TegCirculator": 10,
+  "GasTurbine": 20,
+  "HeatExchanger": 2,
+  "GasRecycler": 10,
+  "GasCondenser": 10
  },
  "teg": {
   "efficiency": 0.65,
   "spread": 20
+ },
+ "rpd": {
+  "comment": "Ours. Seconds and tiles.",
+  "first": 32,
+  "reach": 2.4,
+  "pipe": 0.15,
+  "machine": 0.5,
+  "out": 0.4
+ },
+ "radiator": {
+  "comment": "SS14's HeatExchangerComponent, and its loss for a tile.",
+  "flow": 1,
+  "convect": 8000,
+  "radiate": 140,
+  "tile": 30
+ },
+ "turbine": {
+  "comment": "Ours. Litres a second at most, the exponent of the gas, how much of the work is caught, kg m2 of rotor, share of it sent out a second, watts at most, the speed it is built for and the damage a second for each 1000 rpm over it.",
+  "rate": 1600,
+  "least": 20,
+  "span": 0.02,
+  "gamma": 0.2857,
+  "efficiency": 0.7,
+  "mass": 10,
+  "take": 0.12,
+  "drag": 0.004,
+  "limit": 900000,
+  "top": 12000,
+  "wear": 2,
+  "most": 900
+ },
+ "strain": {
+  "comment": "SS14's: kPa on it, kPa across it, and damage for each kPa over (0 for a flat amount). Tanks in atmospheres, and seconds they hold once over.",
+  "glass": {
+   "Window": [
+    1000,
+    750,
+    0.0005
+   ],
+   "ReinforcedWindow": [
+    15000,
+    10000,
+    0
+   ],
+   "ShuttleWindow": [
+    15000,
+    10000,
+    0
+   ]
+  },
+  "damage": 10,
+  "cap": 10000,
+  "over": 20,
+  "safe": 15,
+  "hold": 3,
+  "settle": 15
+ },
+ "recipes": {
+  "RPD": {
+   "p": "RPD",
+   "s": 5,
+   "m": {
+    "Steel": 600,
+    "Plastic": 100
+   },
+   "n": "rapid pipe dispenser"
+  },
+  "TankValve": {
+   "p": "TankValve",
+   "s": 3,
+   "m": {
+    "Steel": 400
+   },
+   "n": "tank transfer valve"
+  }
+ },
+ "recycler": {
+  "comment": "SS14's: kelvin and atmospheres it needs, and its flow.",
+  "hot": 573.15,
+  "push": 30,
+  "flow": 300
+ },
+ "condenser": {
+  "comment": "SS14's: watts, how hard it works, units a mole, and a tank of ours.",
+  "load": 10000,
+  "alpha": 0.8,
+  "units": 0.2137,
+  "max": 1000
  }
 }

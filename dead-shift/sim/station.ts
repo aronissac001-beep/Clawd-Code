@@ -63,7 +63,7 @@ export function readDraft(text: string): Draft {
   for (const [p, x, y] of each(m.doors, 3, LIMIT.doors)) { const id = names[int(p, 0, names.length - 1)], k = spot(x, y); if (isDoor(id) && !area[k] && !seen.has(k)) { seen.add(k); doors.push([id, x, y]); } }
   for (const [x, y] of each(m.windows, 2, LIMIT.windows)) { const k = spot(x, y); if (!area[k] && !seen.has(k)) { seen.add(k); windows.push([x, y]); } }
   for (const [x, y, d] of each(m.locks, 3, LIMIT.doors)) { const k = spot(x, y); if (area[k] && !seen.has(k)) { seen.add(k); locks.push([x, y, d === 2 ? 2 : 0]); } }
-  const pipes: NonNullable<Draft['pipes']> = [], ran = new Set<number>(); if (m.pipes) for (const [x, y, bits, d] of each(m.pipes, 4, LIMIT.things)) { const k = spot(x, y); int(bits, 0, 56); int(d, -1, 3); if (!ran.has(k) && !(bits & 7)) { ran.add(k); pipes.push([x, y, bits, d]); } }
+  const pipes: NonNullable<Draft['pipes']> = [], ran = new Set<number>(); if (m.pipes) for (const [x, y, bits, d] of each(m.pipes, 4, LIMIT.things)) { const k = spot(x, y); int(bits, 0, 248); int(d, -1, 3); if (!ran.has(k) && !(bits & 7)) { ran.add(k); pipes.push([x, y, bits, d]); } }
   return { v: 1, name, w, h, rooms, area, things, doors, windows, locks, ...(pipes.length && { pipes }) };
 }
 

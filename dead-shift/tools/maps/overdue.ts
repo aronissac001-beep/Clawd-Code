@@ -220,17 +220,20 @@ export const ROOMS: Room[] = [
     '..............',
     'A.O.N.C.P.Z...',
     '..............',
-    '..............',
+    'Q.............',
     'SS.........HHe',
   ], rects: [[52, 65, 81, 70], [48, 69, 51, 70], [82, 69, 84, 70]], stamp: [['GasMinerNitrogenStation', 63, 64], ['GasMinerOxygenStation', 65, 64], ['GasOutletInjector', 67, 64]],
   put: [['ComputerChambers', 57, 65], ['ComputerChambers', 79, 65], ['StorageCanister', 53, 65], ['StorageCanister', 54, 65], ['ClosetFireFilled', 76, 65], ['GasMixer', 55, 70], ['GasValve', 54, 67], ['GasPort', 51, 69], ['GasVolumePump', 50, 69], ['GasVolumePump', 50, 70], ['GasVolumePump', 80, 70], ['GasVolumePump', 84, 70],
     ...[76, 72, 68, 64].map((x): [string, number, number] => ['GasFilterFlipped', x, 66]), ...[52, 58, 62, 66, 70, 74, 78].flatMap((x): [string, number, number][] => [['GasPort', x, 70], ['GasVolumePump', x, 69]])],
-  key: { 5: 'VendingMachineTankDispenserEngineering', L: 'LockerAtmosphericsFilled', M: 'ComputerAtmosMonitoring', A: 'AirCanister', O: 'OxygenCanister', N: 'NitrogenCanister', C: 'CarbonDioxideCanister', P: 'PlasmaCanister', Z: 'NitrousOxideCanister', S: 'PortableScrubber', H: 'SpaceHeater', K: ['TableReinforced', 'GasAnalyzer'] } },
+  key: { 5: 'VendingMachineTankDispenserEngineering', L: 'LockerAtmosphericsFilled', M: 'ComputerAtmosMonitoring', A: 'AirCanister', O: 'OxygenCanister', N: 'NitrogenCanister', C: 'CarbonDioxideCanister', P: 'PlasmaCanister', Z: 'NitrousOxideCanister', Q: ['Rack', 'RPD', 'RPD'], S: 'PortableScrubber', H: 'SpaceHeater', K: ['TableReinforced', 'GasAnalyzer'] } },
   // The chambers, behind glass along the south wall. Waste comes in from the east, and each filter takes out the gas its chamber is for.
   { id: 'tankCold', name: 'Cold Reaction Chamber', dept: 'Engineering', x: 48, y: 72, floor: 'FloorReinforced', rwall: true, tank: 'Cold', light: '#a8d8ff', rows: ['I.F', '.V.', 'F..'], key: { I: 'GasOutletInjector', V: 'GasPassiveVent', F: 'GasThermoMachineFreezer' } },
   ...([['tankN2', 'Nitrogen', 'Nitrogen', 52, 4500, '#ffb0a8', ['...', 'V.V', '.M.'], 'GasMinerNitrogenStationLarge'], ['tankO2', 'Oxygen', 'Oxygen', 56, 4500, '#a8c8ff', ['...', 'V.V', '.M.'], 'GasMinerOxygenStationLarge'], ['tankMix', 'Mixed Waste', 'Mix', 60, 0, '#e8e8d0'], ['tankCO2', 'Carbon Dioxide', 'CarbonDioxide', 64, 2000, '#d0d0d0'], ['tankN2O', 'Nitrous Oxide', 'NitrousOxide', 68, 2000, '#ffd0d0'], ['tankTrit', 'Tritium', 'Tritium', 72, 0, '#b8ffb0'], ['tankPlasma', 'Plasma', 'Plasma', 76, 3000, '#e0a8ff']] as [string, string, string, number, number, string, string[]?, string?][])
     .map(([id, name, tank, x, kpa, light, rows, miner]): Room => ({ id, name: `${name} Chamber`, dept: 'Engineering', x, y: 72, floor: 'FloorReinforced', rwall: true, tank, kpa, light, rows: rows ?? ['...', 'I.V', '...'], key: { I: 'GasOutletInjector', V: 'GasPassiveVent', ...(miner && { M: miner }) } })),
-  { id: 'tankBurn', name: 'Burn Chamber', dept: 'Engineering', x: 80, y: 72, floor: 'FloorReinforced', rwall: true, tank: 'Burn', light: '#ffc890', rows: ['.....', 'I.F.V', '.....'], key: { I: 'GasOutletInjector', V: 'GasPassiveVent', F: 'ChamberIgniter' } },
+  { id: 'tankBurn', name: 'Burn Chamber', dept: 'Engineering', x: 80, y: 72, floor: 'FloorReinforced', rwall: true, tank: 'Burn', light: '#ffc890', rows: ['.....', 'I.F.V', '....V'], key: { I: 'GasOutletInjector', V: 'GasPassiveVent', F: 'ChamberIgniter' } },
+  // Whatever the burn chamber makes can be let through here, and out into space.
+  { id: 'turbine', name: 'Turbine Room', dept: 'Engineering', x: 86, y: 69, floor: 'FloorReinforced', sign: 'SignAtmos', rwall: true, light: '#ffe0b0', rows: ['R...K', '.....', '.....', '.....', '..T..', '.....'], key: { T: 'GasTurbine', R: ['Rack', 'RPD', 'Wrench'], K: 'ClosetFireFilled' } },
+  { id: 'turbineOut', name: 'Turbine Exhaust', dept: 'Engineering', x: 92, y: 73, floor: 'Lattice', open: true, rows: ['V'], key: { V: 'GasPassiveVent' } },
   { id: 'smes', name: 'Power Storage', dept: 'Engineering', x: 75, y: 46, floor: 'FloorSteelMini', sign: 'SignElectrical', rows: ['S.S.S.S', '.......', '.......', 'O......', 'o......', '.......', '.......', '......P', 'B.B...G'], key: { P: ['Rack', 'SheetPlasma', 'SheetPlasma'], S: 'SMESBasic', B: 'SubstationBasic', O: 'ComputerPowerMonitoring', G: 'PortableGeneratorPacman' } },
   { id: 'gravity', name: 'Gravity Generator', dept: 'Engineering', x: 75, y: 56, floor: 'FloorGreenCircuit', sign: 'SignGravity', rwall: true, light: '#b8ffd0', rows: ['.......', '.......', '.......', '...G...', '.......', '.......', 'K.....K'], key: { G: 'GravityGeneratorMini' } },
   { id: 'engine', name: 'Engine Room', dept: 'Engineering', x: 83, y: 46, floor: 'FloorReinforced', sign: 'SignEngine', rwall: true, rows: ['RR.....e.', '.........', '..AAAAA..', '..AAAAA..', '..AACAA..', '.........', '.........', '.........', '.F.......', '.........', '......KK.'], key: { R: 'ClosetRadiationSuitFilled', A: 'AmeShielding', C: 'AmeController', F: 'CrateEngineering', K: ['Rack', 'AmeJar'] } },
@@ -301,7 +304,7 @@ export const DOORS: [string, number, number][] = [
   ['AirlockScienceGlassLocked', 74, 25], ['AirlockScienceGlassLocked', 77, 29], ['AirlockMaintRnDLocked', 83, 21], ['AirlockResearchDirectorLocked', 84, 25], ['AirlockMaintRnDLocked', 92, 25], ['AirlockGlass', 74, 33], ['AirlockScienceGlassLocked', 80, 33], ['AirlockScienceGlassLocked', 77, 37],
   ['AirlockScienceLocked', 87, 37], ['AirlockMaintRnDLocked', 92, 33], ['AirlockScienceLocked', 83, 41], ['AirlockExternalGlassLocked', 95, 30],
   // engineering
-  ['AirlockEngineeringGlassLocked', 59, 48], ['AirlockEngineeringGlassLocked', 66, 45], ['AirlockMaintLocked', 51, 48], ['AirlockAtmosphericsGlassLocked', 66, 55], ['AirlockEngineeringLocked', 74, 50], ['AirlockChiefEngineerLocked', 59, 54], ['AirlockChiefEngineerLocked', 55, 57], ['AirlockMaintEngiLocked', 51, 60],
+  ['AirlockEngineeringGlassLocked', 59, 48], ['AirlockEngineeringGlassLocked', 66, 45], ['AirlockMaintLocked', 51, 48], ['AirlockAtmosphericsGlassLocked', 66, 55], ['AirlockAtmosphericsGlassLocked', 85, 70], ['AirlockEngineeringLocked', 74, 50], ['AirlockChiefEngineerLocked', 59, 54], ['AirlockChiefEngineerLocked', 55, 57], ['AirlockMaintEngiLocked', 51, 60],
   ['AirlockMaintAtmoLocked', 51, 66], ['AirlockMaintAtmoLocked', 82, 66], ['BlastDoor', 61, 75], ['BlastDoor', 82, 75], ['AirlockEngineeringGlassLocked', 82, 50], ['AirlockEngineeringLocked', 92, 51], ['AirlockEngineeringLocked', 95, 51], ['AirlockEngineeringLocked', 100, 47], ['AirlockExternalLocked', 98, 45], ['AirlockExternalLocked', 99, 43], ['AirlockExternalLocked', 95, 58], ['AirlockExternalLocked', 98, 58], ['AirlockEngineeringLocked', 78, 55], ['AirlockMaintEngiLocked', 82, 58], ['AirlockMaintLocked', 49, 45],
   // south
   ['AirlockMaintLocked', 48, 50], ['AirlockExternalGlassLocked', 36, 55], ['AirlockExternalGlassLocked', 44, 55], ['AirlockCargoGlassLocked', 23, 49], ['AirlockCargoGlassLocked', 20, 45], ['AirlockMaintCargoLocked', 8, 52], ['AirlockExternalGlassLocked', 5, 51], ['AirlockQuartermasterLocked', 23, 55], ['AirlockMaintCargoLocked', 20, 57],
@@ -318,8 +321,8 @@ export const WINDOWS: [number, number, number, number][] = [
   [49, 71, 50, 71], [48, 71, 48, 71], [52, 71, 54, 71], [56, 71, 58, 71], [60, 71, 62, 71], [64, 71, 66, 71], [68, 71, 70, 71], [72, 71, 74, 71], [76, 71, 78, 71], [80, 71, 84, 71],
 ];
 
-/** Pipe laid by hand in atmospherics, x0, y0, x1, y1, which kind, and which way a machine there faces. Three kinds cross without mixing: air 8, waste 16, plain 32. */
-const AIR = 8, FOUL = 16, GAS = 32, S = 0, N = 1, E = 2, O = 3, still = 0;
+/** Pipe laid by hand in atmospherics, x0, y0, x1, y1, which kind, and which way a machine there faces. Kinds cross without mixing: air 8, waste 16, grey 32, amber 64. */
+const AIR = 8, FOUL = 16, GAS = 32, HOT = 64, S = 0, N = 1, E = 2, O = 3, still = 0;
 export const PIPES: [number, number, number, number, number, number?][] = [
   // Nitrogen from behind and oxygen from the side into the mixer, and on into the station's air.
   [54, 71, 54, 73, GAS], [55, 71, 55, 71, GAS], [56, 70, 56, 73, AIR], [55, 70, 55, 70, still, N], [55, 66, 55, 69, AIR],
@@ -329,6 +332,8 @@ export const PIPES: [number, number, number, number, number, number?][] = [
   [54, 67, 54, 67, still, N], [54, 66, 54, 66, AIR], [80, 69, 80, 69, GAS], [80, 70, 80, 70, still, S], [80, 71, 80, 73, GAS], [50, 69, 50, 69, still, O], [48, 69, 49, 69, GAS], [48, 70, 48, 72, GAS],
   // Waste, from the east. What nothing has a use for ends up with the mixed waste.
   [84, 71, 84, 73, FOUL], [84, 70, 84, 70, still, N], [80, 69, 84, 69, FOUL], [80, 66, 80, 68, FOUL], [61, 66, 79, 66, FOUL], ...[76, 72, 68, 64].flatMap((x): [number, number, number, number, number, number?][] => [[x, 66, x, 66, still, E], [x, 67, x, 73, FOUL]]), [60, 66, 60, 73, FOUL],
+  // From the burn chamber through the turbine, and out.
+  [84, 74, 87, 74, HOT], [87, 73, 87, 73, HOT], [88, 73, 88, 73, still, E], [89, 73, 92, 73, HOT],
   [49, 70, 49, 73, FOUL], [50, 70, 50, 70, still, E], [51, 70, 53, 70, FOUL], [53, 69, 57, 69, FOUL], [57, 67, 57, 68, FOUL], [58, 67, 59, 67, FOUL],
 ];
 

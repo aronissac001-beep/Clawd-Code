@@ -275,7 +275,7 @@ function tap(px: number, py: number) {
   if (hud.throwing) { act({ t: 'throw', x, y }); hud.setThrow(false); view.ping(x, y); return; }
   if (hud.casting) { const t = target(px, py), p = t?.human && hud.casting !== 'blink' && hud.casting !== 'dash' ? view.place(t.id) : null, s = hud.casting; act({ t: 'power', s, x: p?.[0] ?? x, y: p?.[1] ?? y }); buzz(12); view.ping(p?.[0] ?? x, p?.[1] ?? y, 0xc9a4ff); if (s !== 'star') hud.cast(''); return; }
   if (hud.placing) { act({ t: 'build', id: hud.placing, x, y }); view.ping(Math.floor(x) + 0.5, Math.floor(y) + 0.5, 0x7fd0c4); if (!hud.placing.startsWith('pipe-')) hud.place2(''); return; }
-  if (!pc && hud.sheet && hud.sheet !== 'bag' && innerWidth < innerHeight) { hud.close(); return; }
+  if (!pc && hud.sheet && hud.sheet !== 'bag' && innerWidth < innerHeight) { const go = hud.ui?.kind === 'rpd'; hud.close(); if (!go) return; }
   if (hud.combat) { hit(px, py); return; }
   const t = view.pick(st, x, y, held);
   if (hud.gun && (!t || t.human)) hud.toast(pc ? 'Press F first to shoot.' : 'Tap the crossed swords first to shoot.', 'aim');
@@ -339,7 +339,7 @@ function frame(now: number) {
   fighting(now); hovering(now); due += dt;
   while (due >= DT) { due -= DT; const b = !lost && st.step(input()); if (b) link?.send(b); }
   const self = st.self(due / DT, dt);
-  view.frame(st, self, now, dt); drawBubbles(now); hud?.progress(st.tick + due / DT - 1, view.toScreen(self[0], self[1] - 0.85));
+  view.xray = !!hud && hud.inv.hands.some((i) => i && (i.p === 'RPD' || (i.p === 'TRayScanner' && i.on))); view.frame(st, self, now, dt); drawBubbles(now); hud?.progress(st.tick + due / DT - 1, view.toScreen(self[0], self[1] - 0.85));
   if (now - slow > 250) {
     slow = now; const s = Math.max(0, Math.floor(st.tick / 20));
     const a = document.querySelector('#area'); if (a) { a.textContent = areaAt(st.x, st.y)?.name ?? a.textContent; $('#clock').textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; shift.clock(s); }

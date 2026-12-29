@@ -2,6 +2,8 @@
 import { suitPanel, suitRun } from './exosuit.ts';
 import { yardPanel, yardRun, yardTap } from './yard.ts';
 import { fittingPanel, fittingRun, pipeTap } from './pipes.ts';
+import { rpdPanel, rpdRun } from './rpd.ts';
+import { pairPanel, pairRun } from './strain.ts';
 import { allyPanel, allyRun } from './allies.ts';
 import { oddPanel, oddRun } from './contraband.ts';
 import { maskPanel, maskRun } from './implants.ts';
@@ -59,7 +61,7 @@ export function use(w: World, a: Ent, t: Ent, held?: Ent): boolean | null {
   if (PANELS.test(t.p) || t.def.lathe) {
     if (t.def.canister && held?.def.tank && held.air) { // topping a tank up
       const room = (1013.25 * held.air.v) / (8.314 * held.air.t) - total(held.air.m); if (room <= 0) return no('The tank is full.');
-      pour(t.air!, held.air, Math.min(room, Math.max(0, (pressureOf(t.air!) - pressureOf(held.air)) * held.air.v) / (8.314 * t.air!.t))); w.sound('hiss', t.x, t.y, 0.6); w.tell(a.id, `Tank at ${Math.round(pressureOf(held.air))} kPa.`); return true;
+      pour(t.air!, held.air, Math.min(room, Math.max(0, (pressureOf(t.air!) - pressureOf(held.air)) * held.air.v) / (8.314 * t.air!.t))); if (held.air.t > 373) { held.touchedBy = a.id; w.strained.add(held.id); } w.sound('hiss', t.x, t.y, 0.6); w.tell(a.id, `Tank at ${Math.round(pressureOf(held.air))} kPa.`); return true;
     }
     if (/^Ame/.test(t.p) && held && /^AmeJar/.test(held.p)) { if ((t.charge ?? 0) > 100) return no('There is still fuel in it.'); t.charge = 1000; w.remove(held); b.invVer++; b.lookVer++; w.sound('mag_in', t.x, t.y, 0.7); return true; }
     if ((/^(AirAlarm|Computer|Salvage)/.test(t.p) || t.def.lathe) && t.powered === false) return no('It has no power.');
@@ -94,7 +96,7 @@ export function use(w: World, a: Ent, t: Ent, held?: Ent): boolean | null {
 export function device(w: World, a: Ent, t: Ent, what: string, v: number, s = ''): boolean {
   const locked = () => { if (w.opens(a, t, t.def.reader?.length ? t.def.reader : [['Engineering'], ['Atmospherics']])) return false; w.sound('deny', t.x, t.y, 0.5); w.tell(a.id, 'Access denied.', 'warn'); return true; };
   const done = (text: string) => { w.touch(t); w.sound('click', t.x, t.y, 0.5, 6); w.log(a.id, `${text} (${t.def.name})`); return true; };
-  { const did = wireRun(w, a, t, what) ?? lockRun(w, a, t, what) ?? (GAMES[t.p] ? tableRun(w, a, t, what, v, s) : null) ?? allyRun(w, a, t, what, s) ?? oddRun(w, a, t, what, v, s) ?? maskRun(w, a, t, what, s) ?? fittingRun(w, a, t, what, v) ?? gadgetRun(w, a, t, what, v, s); if (did != null) return did; }
+  { const did = wireRun(w, a, t, what) ?? lockRun(w, a, t, what) ?? (GAMES[t.p] ? tableRun(w, a, t, what, v, s) : null) ?? allyRun(w, a, t, what, s) ?? oddRun(w, a, t, what, v, s) ?? maskRun(w, a, t, what, s) ?? fittingRun(w, a, t, what, v) ?? rpdRun(w, a, t, what, v, s) ?? pairRun(w, a, t, what, v) ?? gadgetRun(w, a, t, what, v, s); if (did != null) return did; }
   if (t.broken) return false;
   if (what === 'halt' && /^ComputerRobotics/.test(t.p)) { if (!w.opens(a, t, [['ResearchDirector']])) { w.sound('deny', t.x, t.y, 0.5); w.tell(a.id, 'Access denied.', 'warn'); return false; } const e = w.get(v); if (!e || !isBorg(e) || e.body!.life.state) return false; w.fall(e, 60); w.tell(e.id, 'You have been switched off from robotics for a minute.', 'warn'); w.sound('power_off', e.x, e.y, 0.8, 10); return done(`switched off ${e.body!.name}`); }
   if (what === 'cam' && /^(ComputerSurveillance|CameraBug)/.test(t.p)) { const c = v ? w.get(v) : undefined; a.body!.cam = c && works(w, c) ? c.id : 0; w.touch(t); return true; }
@@ -136,7 +138,7 @@ const camPanel = (w: World, e: Ent, a?: Ent): object | null => (/^(ComputerSurve
 /** What a machine's sheet shows. Only sent to someone standing at it. */
 export function panelOf(w: World, e: Ent, a?: Ent): object | null {
   if (isPart(e.p)) return null;
-  if (a?.body?.wiring === e.id) { const p = wirePanel(w, e); if (p) return p; } { const p = lockPanel(e) ?? tablePanel(w, e, a) ?? allyPanel(w, e) ?? oddPanel(w, e, a) ?? maskPanel(w, e, a) ?? fittingPanel(w, e) ?? gadgetPanel(w, e) ?? consolePanel(w, e, a); if (p) return p; }
+  if (a?.body?.wiring === e.id) { const p = wirePanel(w, e); if (p) return p; } { const p = lockPanel(e) ?? tablePanel(w, e, a) ?? allyPanel(w, e) ?? oddPanel(w, e, a) ?? maskPanel(w, e, a) ?? fittingPanel(w, e) ?? rpdPanel(e) ?? pairPanel(w, e) ?? gadgetPanel(w, e) ?? consolePanel(w, e, a); if (p) return p; }
   { const c = lawPanel(w, e) ?? camPanel(w, e, a) ?? borgPanel(w, e) ?? cargoPanel(w, e, a) ?? lathePanel(w, e) ?? magnetPanel(w, e, a) ?? bombPanel(w, e) ?? helmPanel(w, e) ?? corePanel(w, e, a) ?? warPanel(w, e) ?? anomalyPanel(w, e, a) ?? artifactPanel(w, e, a); if (c) return c; }
   if (e.p === 'HydroponicsTray') return plantPanel(e);
   const pct = () => Math.round(((e.charge ?? 0) / e.def.battery!.max) * 100);

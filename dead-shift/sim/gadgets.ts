@@ -8,6 +8,8 @@ import { begin } from './life.ts';
 import { PROTOS } from './content.ts';
 import { TICK_RATE } from './move.ts';
 import { whisk } from './gifts.ts';
+import { rpdAt } from './rpd.ts';
+import { joinTank } from './strain.ts';
 import { closeDoor, openDoor } from './systems.ts';
 import { DOOR } from './world.ts';
 import type { Ent, World } from './world.ts';
@@ -23,7 +25,7 @@ function light(w: World, a: Ent | null, e: Ent) { e.on = true; e.level ??= wax(e
 /** Used in the hand. Null when it is nothing of ours. */
 export function gadgetUse(w: World, a: Ent, t: Ent): boolean | null {
   const b = a.body!;
-  if (t.p === 'RCD' || t.p === 'HandLabeler' || /^RadioHandheld/.test(t.p)) { b.ui = t.id; w.sound('click', a.x, a.y, 0.3, 4); return true; }
+  if (t.p === 'RCD' || t.p === 'RPD' || t.def.pair || t.p === 'HandLabeler' || /^RadioHandheld/.test(t.p)) { b.ui = t.id; w.sound('click', a.x, a.y, 0.3, 4); return true; }
   if (/^DoorRemote/.test(t.p)) { t.mode = ((t.mode ?? 0) + 1) % 3; w.sound('click', a.x, a.y, 0.3, 4); dirty(a); return tell(w, a, `Set to ${MODES[t.mode]}.`); }
   if (/^RubberStamp/.test(t.p)) return tell(w, a, 'Tap a sheet of paper with it.');
   if (/^GeigerCounter/.test(t.p)) { const r = rads(w, a); w.sound(r > 0.1 ? 'chitter' : 'click', a.x, a.y, 0.6, 6); return tell(w, a, r > 0.02 ? `It ticks. ${r.toFixed(2)} rads here${r > 1 ? ', and you should not be' : ''}.` : 'It is quiet. Nothing here is glowing.'); }
@@ -52,6 +54,7 @@ export function gadgetOn(w: World, a: Ent, it: Ent, t: Ent): boolean | null {
   const b = a.body!; if (t === it) return null;
   if (t.p === 'RCD' && it.p === 'RCDAmmo') { if ((t.charge ?? RCD.max) >= RCD.max) return tell(w, a, 'It is full.', true); t.charge = RCD.max; w.remove(it); dirty(a); w.sound('mag_in', a.x, a.y, 0.6, 6); return true; }
   if (it.p === 'RCD' && !t.def.item && !t.body) return build(w, a, it, t.x, t.y);
+  if (it.p === 'RPD' && (!t.body || t === a) && !t.door && !t.def.item && !t.locker && !(t.def.power && !w.fittings.has(t.id) && !/light/i.test(t.p))) return rpdAt(w, a, it, t.x, t.y, t); { const did = joinTank(w, a, it, t); if (did != null) return did; }
   if (/^DoorRemote/.test(it.p) && t.door && !t.def.door!.firelock) return remote(w, a, it, t);
   if (it.p === 'HandLabeler' && !t.body && !t.door && (t.def.item || t.locker || t.def.storage)) { const text = it.text ?? ''; if (!text && !t.label) return tell(w, a, 'Use it in your hand first to set the label.', true); t.label = text || undefined; w.touch(t); dirty(a); w.sound('click', a.x, a.y, 0.4, 5); w.log(a.id, text ? `labelled ${t.def.name} "${text}"` : `took a label off ${t.def.name}`); return tell(w, a, text ? `Labelled: ${text}.` : 'You peel the label off.'); }
   if (/^RubberStamp/.test(it.p) && t.text != null) { const who = it.def.name.replace(/ rubber stamp| stamp/, '').replace(/'s$/, ''), line = `[${/Approved|Denied/.test(it.p) ? who.toUpperCase() : `Stamped: ${who}`}]`; if (t.text.includes(line)) return tell(w, a, 'It already has that stamp.', true); t.text = `${t.text}\n${line}`; w.touch(t); w.sound('clunk', a.x, a.y, 0.7, 7); w.log(a.id, `stamped a ${t.def.name} (${who})`); return true; }
@@ -65,7 +68,7 @@ export function gadgetOn(w: World, a: Ent, it: Ent, t: Ent): boolean | null {
 }
 /** Used on bare floor or a wall. */
 export function gadgetAt(w: World, a: Ent, it: Ent, x: number, y: number): boolean | null {
-  const tx = Math.floor(x), ty = Math.floor(y); if (it.p === 'RCD') return build(w, a, it, x, y); const h = holoOf(it.p); if (!h) return null; if (Math.hypot(tx + 0.5 - a.x, ty + 0.5 - a.y) > 2.1) return tell(w, a, 'Too far away.', true); if (w.wallId(w.at(tx, ty)) || w.blocked(tx, ty) || !w.floorAt(tx, ty)) return null; if ([...w.on(tx, ty)].some((i) => /^Holo/.test(w.get(i)!.p))) return tell(w, a, 'There is one there already.', true);
+  const tx = Math.floor(x), ty = Math.floor(y); if (it.p === 'RCD') return build(w, a, it, x, y); if (it.p === 'RPD') return rpdAt(w, a, it, x, y); const h = holoOf(it.p); if (!h) return null; if (Math.hypot(tx + 0.5 - a.x, ty + 0.5 - a.y) > 2.1) return tell(w, a, 'Too far away.', true); if (w.wallId(w.at(tx, ty)) || w.blocked(tx, ty) || !w.floorAt(tx, ty)) return null; if ([...w.on(tx, ty)].some((i) => /^Holo/.test(w.get(i)!.p))) return tell(w, a, 'There is one there already.', true);
   if (h[0] === 'HolosignSecurity' && [...w.bodies].some((i) => { const q = w.get(i)!; return !q.body!.inside && Math.floor(q.x) === tx && Math.floor(q.y) === ty; })) return tell(w, a, 'Somebody is standing there.', true);
   if ((it.charge ??= data.holo.max) < h[1]) return tell(w, a, 'It needs a while to recharge.', true); it.charge -= h[1]; w.burning.add(it.id); const e = w.create(h[0], tx + 0.5, ty + 0.5); e.still = true; e.on = true; if (h[2]) { e.level = h[2]; w.burning.add(e.id); } w.refreshSolid(e); w.sound('sparks', e.x, e.y, 0.4, 7); w.log(a.id, `projected a ${e.def.name}`); return true;
 }
@@ -99,7 +102,7 @@ function portal(w: World, a: Ent, t: Ent) {
 const clear = (w: World, a: Ent, b: Ent) => { const n = Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) * 2); for (let i = 1; i < n; i++) { const x = Math.floor(a.x + ((b.x - a.x) * i) / n), y = Math.floor(a.y + ((b.y - a.y) * i) / n); if ((x !== Math.floor(b.x) || y !== Math.floor(b.y)) && w.opaque(x, y)) return false; } return true; };
 /** What a counter would tick at here. */
 export function rads(w: World, a: Ent): number { let n = radsAt(w, a.x, a.y); for (const id of w.cores) { const e = w.get(id); if (e?.core) n += e.core.e / 400 / (1 + ((a.x - e.x) ** 2 + (a.y - e.y) ** 2) / 6); } for (const q of w.near(a.x, a.y, 5)) if (/Uranium|^Anomaly(Pyro|Blue|Grav|Elec)/.test(q.p)) n += 0.3 / (1 + (q.x - a.x) ** 2 + (q.y - a.y) ** 2); return n; }
-function under(w: World, a: Ent) { const k = w.at(Math.floor(a.x), Math.floor(a.y)), u = w.under[k], l = ['high-voltage cable', 'medium-voltage cable', 'low-voltage cable', 'an air supply pipe', 'a waste pipe'].filter((_, i) => u & (1 << i)); const s = l.join('+'); if (a.body!.tray === s) return; a.body!.tray = s; tell(w, a, l.length ? `Under the floor: ${l.join(', ')}.` : 'Nothing runs under here.'); }
+function under(w: World, a: Ent) { const k = w.at(Math.floor(a.x), Math.floor(a.y)), u = w.under[k], l = ['high-voltage cable', 'medium-voltage cable', 'low-voltage cable', 'an air supply pipe', 'a waste pipe', 'a grey gas pipe', 'an amber gas pipe', 'a green gas pipe'].filter((_, i) => u & (1 << i)); const s = l.join('+'); if (a.body!.tray === s) return; a.body!.tray = s; tell(w, a, l.length ? `Under the floor: ${l.join(', ')}.` : 'Nothing runs under here.'); }
 
 export function gadgetPanel(w: World, e: Ent): object | null {
   if (e.p === 'RCD') return { kind: 'desk', title: 'Rapid builder', note: `${e.charge ?? RCD.max} of ${RCD.max} matter. Choose, then tap where it goes.`, btns: RCD.list.map((r, i) => ['pick', i, '', `${r[1]}\u00a0·\u00a0${r[2]}`, (e.mode ?? 0) === i ? 1 : 0]) };

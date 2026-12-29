@@ -3,6 +3,7 @@
 import { DEPARTMENTS, PROTOS, PROTO_INDEX, TILES, isSolid } from '../sim/content.ts';
 import { WALLS, shape } from '../sim/blueprint.ts';
 import type { Problem } from '../sim/blueprint.ts';
+import { ENDING, FITTING } from '../sim/map.ts';
 import type { StationMap } from '../sim/map.ts';
 import { KIND, KINDS, LIMIT, blank, blueprint, crewFor, finish, floorName, moved, placeable, readDraft, writeDraft } from '../sim/station.ts';
 import type { Draft, Kind } from '../sim/station.ts';
@@ -13,16 +14,18 @@ import { MAP, useMap } from './state.ts';
 import type { State } from './state.ts';
 import type { View } from './view.ts';
 import { icon, tilePic } from './atlas.ts';
+import plumbing from '../content/ours/pipes.json' with { type: 'json' };
 import { buzz, glyph, h, redo, wording } from './dom.ts';
 import { hasServer, keep, store } from './net.ts';
 
-type Tool = 'look' | 'room' | 'door' | 'window' | 'thing' | 'erase';
-const TOOLS: [Tool, string, string][] = [['look', 'look', 'Look'], ['room', 'room', 'Rooms'], ['door', 'door', 'Doors'], ['window', 'window', 'Windows'], ['thing', 'chair', 'Things'], ['erase', 'erase', 'Erase']];
+type Tool = 'look' | 'room' | 'door' | 'window' | 'thing' | 'pipe' | 'erase';
+const TOOLS: [Tool, string, string][] = [['look', 'look', 'Look'], ['room', 'room', 'Rooms'], ['door', 'door', 'Doors'], ['window', 'window', 'Windows'], ['thing', 'chair', 'Things'], ['pipe', 'pipe', 'Pipes'], ['erase', 'erase', 'Erase']];
 const HINT: Record<Tool, string> = {
   look: 'Drag to move about, pinch to zoom. Tap a room to change it.', room: 'Drag out a box to make a room. Start inside a room to make it bigger.',
   door: 'Tap a wall between two rooms. The right kind of door goes in.', window: 'Drag along a wall to put in glass. Drag again to take it out.',
-  thing: 'Tap a tile to place it. Drag to place a row.', erase: 'Tap to remove one thing. Drag a box to clear everything in it.',
+  thing: 'Tap a tile to place it. Drag to place a row.', pipe: 'Drag to lay pipe. Air and waste pipes join the ones the station lays for itself.', erase: 'Tap to remove one thing. Drag a box to clear everything in it.',
 };
+const PIPE_HEX: Record<number, string> = { 8: '#5b93c9', 16: '#c0645d', 32: '#a3abb3', 64: '#e2a03c', 128: '#5fb36c' }, FACES = ['down', 'up', 'right', 'left'];
 const HOME_W = 104, HOME_H = 72;
 const PARTS: [string, RegExp][] = [
   ['Seats and beds', /Chair|Stool|Bench|Bed$|^RollerBed|Sofa/], ['Tables and shelves', /^(Table|Rack|Bookshelf|FilingCabinet|SmartFridge)/], ['Lockers and crates', /^(Locker|Closet|Wardrobe|Crate|SuitStorage)/], ['Computers', /^Computer/],
@@ -44,7 +47,7 @@ export interface EditorHost { st: State; view: View; root: HTMLElement; play(pla
 export class Editor {
   d: Draft = blank(); id = ''; on = false; tool: Tool = 'room';
   private at: EditorHost; private past: Draft[] = []; private next: Draft[] = []; private keys = new Map<string, number>(); private lastId = 0;
-  private kind = 'medbay'; private stamp = false; private thing = 'Chair'; private recent: string[] = ['Chair', 'Table', 'PottedPlant8']; private part = '';
+  private kind = 'medbay'; private stamp = false; private thing = 'Chair'; private recent: string[] = ['Chair', 'Table', 'PottedPlant8']; private part = ''; private pipe: number | string = 32; private face = 2;
   private x = 40; private y = 26; private z = 22; private pad = document.createElement('canvas'); private live: Problem[] = []; private all: Problem[] | null = null;
   private room = 0; private ghost: { d: Draft; x: number; y: number; from: number } | null = null; private box: [number, number, number, number] | null = null;
   private fingers = new Map<number, [number, number]>(); private pinch: { d: number; z: number; w: [number, number] } | null = null; private stroke: { sx: number; sy: number; moved: boolean; pan: boolean; tiles: Set<number>; add: boolean; last?: [number, number] } | null = null;
@@ -84,10 +87,10 @@ export class Editor {
   /** Works out the walls again and tells the view only what is different. */
   private sync(fresh = false) {
     const s = shape(blueprint(this.d)), old = MAP, { st, view } = this.at, names = (m: StationMap, k: number) => (m.floors[m.floor[k] - 1] ?? '') + (m.walls[m.wall[k] - 1] ?? '');
-    const map: StationMap = { id: 'draft', name: this.d.name, w: s.W, h: s.H, floors: s.floors, walls: WALLS, areas: s.rooms.map((r) => ({ id: r.id, name: r.name, dept: r.dept, maint: !!r.maint })), floor: s.floor, wall: s.wall, area: s.area, under: new Array(s.W * s.H).fill(0), entities: s.entities, spawns: {}, lateSpawns: [], slots: {} };
+    const map: StationMap = { id: 'draft', name: this.d.name, w: s.W, h: s.H, floors: s.floors, walls: WALLS, areas: s.rooms.map((r) => ({ id: r.id, name: r.name, dept: r.dept, maint: !!r.maint })), floor: s.floor, wall: s.wall, area: s.area, under: this.under(s.W * s.H), entities: s.entities, spawns: {}, lateSpawns: [], slots: {} };
     this.live = s.problems; useMap(map); this.stale = true;
     if (fresh || old.w !== map.w || old.h !== map.h) { st.reset(0); this.keys.clear(); view.station(); }
-    else { for (let k = 0; k < map.floor.length; k++) if (names(old, k) !== names(map, k)) st.redraw.push(k); st.redraw.push(...view.redoors()); }
+    else { for (let k = 0; k < map.floor.length; k++) if (names(old, k) !== names(map, k) || old.under[k] !== map.under[k]) st.redraw.push(k); st.redraw.push(...view.redoors()); }
     const now = new Map<string, number>(), updates: any[] = [];
     for (const e of map.entities) {
       let key = `${e.p},${e.x},${e.y},${e.d ?? 0}`; while (now.has(key)) key += '+'; let id = this.keys.get(key);
@@ -102,7 +105,7 @@ export class Editor {
   private clear(area: number[], x: number, y: number, r: number) { if (!this.inb(x, y)) return false; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const a = area[this.k(x + dx, y + dy)]; if (a && a !== r) return false; } return true; }
   private tidy(d: Draft): Draft { // walls and what hung on them go when a room takes their place, or when nothing is left to hold them
     const near = (x: number, y: number) => { for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (d.area[this.k(x + dx, y + dy)]) return true; return false; };
-    d.doors = d.doors.filter(([, x, y]) => !d.area[this.k(x, y)] && near(x, y)); d.windows = d.windows.filter(([x, y]) => !d.area[this.k(x, y)] && near(x, y)); d.locks = d.locks.filter(([x, y]) => d.area[this.k(x, y)]);
+    d.doors = d.doors.filter(([, x, y]) => !d.area[this.k(x, y)] && near(x, y)); d.windows = d.windows.filter(([x, y]) => !d.area[this.k(x, y)] && near(x, y)); d.locks = d.locks.filter(([x, y]) => d.area[this.k(x, y)]); if (d.pipes) d.pipes = d.pipes.filter(([x, y]) => d.area[this.k(x, y)]);
     d.things = d.things.filter(([, x, y, of]) => d.area[this.k(x, y)] || (of && near(x, y))); return d;
   }
   private span(b: [number, number, number, number]) { return [Math.min(b[0], b[2]), Math.min(b[1], b[3]), Math.max(b[0], b[2]), Math.max(b[1], b[3])]; }
@@ -150,20 +153,40 @@ export class Editor {
     });
     if (n) { buzz(8); this.recent = [this.thing, ...this.recent.filter((r) => r !== this.thing)].slice(0, 8); } else if (why) this.say(why);
   }
+  private under(n: number) { const u = new Array<number>(n).fill(0); for (const [x, y, bits] of this.d.pipes ?? []) u[this.k(x, y)] = bits; return u; }
+  /** Lays pipe in one colour, or sets one machine down on the pipes, facing the way it is turned. */
+  private plumb(tiles: Set<number>) {
+    const p = this.pipe; let n = 0, why = '';
+    this.change((d) => {
+      const all = new Map((d.pipes ?? []).map((q) => [this.k(q[0], q[1]), q] as const)), here = (k: number) => d.things.filter((t) => t[1] === k % d.w && t[2] === Math.floor(k / d.w)); d.things = d.things.slice();
+      for (const k of tiles) {
+        if (!d.area[k]) { why = 'Pipes run under a floor, inside a room.'; continue; } const was = all.get(k), x = k % d.w, y = Math.floor(k / d.w), fixed = here(k).find((t) => FITTING.test(t[0]) || ENDING.test(t[0]));
+        if (typeof p === 'number') { if (fixed && FITTING.test(fixed[0])) { why = 'The pipe stops at the machine there.'; continue; } if (was && was[2] & p) { n++; continue; } all.set(k, [x, y, (was?.[2] ?? 0) | p, was?.[3] ?? -1]); n++; continue; }
+        if (fixed) { d.things = d.things.filter((t) => t !== fixed); if (fixed[0] === p && was?.[3] === this.face) { why = 'It is there already.'; d.things.push(fixed); continue; } } else if (here(k).some((t) => isSolid(PROTOS[t[0]]))) { why = 'Something is in the way.'; continue; }
+        if (!FITTING.test(p) && !was?.[2]) { why = 'That goes on top of a pipe. Lay one first.'; if (fixed) d.things.push(fixed); continue; } if (d.things.length >= LIMIT.things) { why = 'The station can hold no more things.'; break; } d.things.push([p, x, y]); all.set(k, [x, y, FITTING.test(p) ? 0 : was![2], this.face]); n++;
+      } d.pipes = [...all.values()]; return n ? d : null;
+    }); if (n) buzz(8); else if (why) this.say(why);
+  }
+  private pipeSheet() {
+    const go = (p: number | string) => { buzz(6); this.pipe = p; this.shut(); this.strip(); };
+    this.up('Pipes', h('h3', {}, 'Pipe'), h('div', { class: 'hues' }, plumbing.lay.map(([, name, bit]) => h('button', { class: `hue${this.pipe === bit ? ' on' : ''}`, style: { '--c': PIPE_HEX[bit as number] }, onclick: () => go(bit as number) }, h('i', {}), String(name).replace(/ pipe$/, '')))),
+      h('h3', {}, 'Machines'), h('div', { class: 'things' }, plumbing.make.filter((p) => placeable(p)).map((p) => h('button', { class: p === this.pipe ? 'on' : '', onclick: () => go(p) }, icon(p), h('span', {}, nice(PROTOS[p].name))))));
+  }
   private rub(x: number, y: number) {
     const k = this.k(x, y); let what = '';
     this.change((d) => {
-      const i = d.things.findLastIndex((t) => t[1] === x && t[2] === y); if (i >= 0) { what = PROTOS[d.things[i][0]].name; d.things = d.things.filter((_, j) => j !== i); return d; }
+      const i = d.things.findLastIndex((t) => t[1] === x && t[2] === y); if (i >= 0) { what = PROTOS[d.things[i][0]].name; if (FITTING.test(d.things[i][0]) || ENDING.test(d.things[i][0])) d.pipes = d.pipes?.map((q) => (q[0] === x && q[1] === y ? [q[0], q[1], q[2], -1] as [number, number, number, number] : q)).filter((q) => q[2]); d.things = d.things.filter((_, j) => j !== i); return d; }
       const lock = d.locks.findIndex((t) => t[0] === x && t[1] === y); if (lock >= 0) { what = 'firelock'; d.locks = d.locks.filter((_, j) => j !== lock); return d; }
       if (d.doors.some((t) => t[1] === x && t[2] === y)) { what = 'door'; d.doors = d.doors.filter((t) => t[1] !== x || t[2] !== y); return d; }
       if (d.windows.some((t) => t[0] === x && t[1] === y)) { what = 'window'; d.windows = d.windows.filter((t) => t[0] !== x || t[1] !== y); return d; }
+      if (d.pipes?.some((q) => q[0] === x && q[1] === y)) { what = 'pipe'; d.pipes = d.pipes.filter((q) => q[0] !== x || q[1] !== y); return d; }
       if (d.area[k]) { what = 'floor'; d.area = d.area.slice(); d.area[k] = 0; return this.tidy(d); } return null;
     });
     if (what) { buzz(8); this.say(`${nice(what)} removed.`); }
   }
   private rubBox(b: [number, number, number, number]) {
     const [x0, y0, x1, y1] = this.span(b), out = (x: number, y: number) => x < x0 || x > x1 || y < y0 || y > y1;
-    buzz(12); this.change((d) => { d.area = d.area.map((a, k) => (out(k % d.w, Math.floor(k / d.w)) ? a : 0)); d.things = d.things.filter((t) => out(t[1], t[2])); d.doors = d.doors.filter((t) => out(t[1], t[2])); d.windows = d.windows.filter((t) => out(...t)); d.locks = d.locks.filter((t) => out(t[0], t[1])); return this.tidy(d); });
+    buzz(12); this.change((d) => { d.area = d.area.map((a, k) => (out(k % d.w, Math.floor(k / d.w)) ? a : 0)); d.things = d.things.filter((t) => out(t[1], t[2])); d.doors = d.doors.filter((t) => out(t[1], t[2])); d.windows = d.windows.filter((t) => out(...t)); d.locks = d.locks.filter((t) => out(t[0], t[1])); if (d.pipes) d.pipes = d.pipes.filter((t) => out(t[0], t[1])); return this.tidy(d); });
   }
 
   // ---- furnished rooms and moving ----------------------------------------------------------
@@ -173,16 +196,16 @@ export class Editor {
   private lift(r: number): Draft {
     const d = this.d, ks = d.area.flatMap((a, k) => (a === r ? [k] : [])), xs = ks.map((k) => k % d.w), ys = ks.map((k) => Math.floor(k / d.w)), x0 = xs.reduce((a, b) => Math.min(a, b)), y0 = ys.reduce((a, b) => Math.min(a, b)), w = xs.reduce((a, b) => Math.max(a, b)) - x0 + 1, hh = ys.reduce((a, b) => Math.max(a, b)) - y0 + 1;
     const area = new Array(w * hh).fill(0); for (const k of ks) area[(Math.floor(k / d.w) - y0) * w + (k % d.w) - x0] = 1;
-    return { v: 1, name: '', w, h: hh, rooms: [{ ...d.rooms[r - 1] }], area, things: d.things.filter((t) => d.area[this.k(t[1], t[2])] === r).map((t) => [t[0], t[1] - x0, t[2] - y0]), doors: [], windows: [], locks: d.locks.filter((t) => d.area[this.k(t[0], t[1])] === r).map((t) => [t[0] - x0, t[1] - y0, t[2]]) };
+    return { v: 1, name: '', w, h: hh, rooms: [{ ...d.rooms[r - 1] }], area, things: d.things.filter((t) => d.area[this.k(t[1], t[2])] === r).map((t) => [t[0], t[1] - x0, t[2] - y0]), doors: [], windows: [], ...(d.pipes && { pipes: d.pipes.filter((t) => d.area[this.k(t[0], t[1])] === r).map((t) => [t[0] - x0, t[1] - y0, t[2], t[3]] as [number, number, number, number]) }), locks: d.locks.filter((t) => d.area[this.k(t[0], t[1])] === r).map((t) => [t[0] - x0, t[1] - y0, t[2]]) };
   }
-  private bare(d: Draft, r: number): Draft { if (r) { d.things = d.things.filter((t) => d.area[this.k(t[1], t[2])] !== r && t[3] !== r); d.locks = d.locks.filter((t) => d.area[this.k(t[0], t[1])] !== r); d.area = d.area.map((a) => (a === r ? 0 : a)); } return d; }
+  private bare(d: Draft, r: number): Draft { if (r) { d.things = d.things.filter((t) => d.area[this.k(t[1], t[2])] !== r && t[3] !== r); d.locks = d.locks.filter((t) => d.area[this.k(t[0], t[1])] !== r); if (d.pipes) d.pipes = d.pipes.filter((t) => d.area[this.k(t[0], t[1])] !== r); d.area = d.area.map((a) => (a === r ? 0 : a)); } return d; }
   private fits(g = this.ghost!) { const area = g.from ? this.d.area.map((a) => (a === g.from ? 0 : a)) : this.d.area; return g.d.area.every((a, k) => !a || this.clear(area, (k % g.d.w) + g.x, Math.floor(k / g.d.w) + g.y, 0)); }
   private drop() {
     const g = this.ghost!; if (!this.fits(g)) { this.say('It does not fit there. Leave a tile between rooms for the wall.'); buzz([20, 40, 20]); return; } let r = g.from;
     const ok = this.change((d) => {
       if (g.from) this.bare(d, g.from); d.area = d.area.slice(); d.rooms = d.rooms.slice(); if (!r) { if (new Set(d.area).size > LIMIT.rooms) return null; r = d.rooms.push(g.d.rooms[0]); }
       if (d.things.length + g.d.things.length > LIMIT.things || d.area.filter((a) => a).length + g.d.area.length > LIMIT.tiles) return null;
-      g.d.area.forEach((a, k) => { if (a) d.area[this.k((k % g.d.w) + g.x, Math.floor(k / g.d.w) + g.y)] = r; }); d.things = [...d.things, ...g.d.things.map((t) => [t[0], t[1] + g.x, t[2] + g.y] as [string, number, number])]; d.locks = [...d.locks, ...g.d.locks.map((t) => [t[0] + g.x, t[1] + g.y, t[2]] as [number, number, number])]; return this.tidy(d);
+      g.d.area.forEach((a, k) => { if (a) d.area[this.k((k % g.d.w) + g.x, Math.floor(k / g.d.w) + g.y)] = r; }); d.things = [...d.things, ...g.d.things.map((t) => [t[0], t[1] + g.x, t[2] + g.y] as [string, number, number])]; if (g.d.pipes?.length) d.pipes = [...(d.pipes ?? []), ...g.d.pipes.map((t) => [t[0] + g.x, t[1] + g.y, t[2], t[3]] as [number, number, number, number])]; d.locks = [...d.locks, ...g.d.locks.map((t) => [t[0] + g.x, t[1] + g.y, t[2]] as [number, number, number])]; return this.tidy(d);
     });
     if (!ok) { this.say('The station can hold no more.'); return; } this.ghost = null; this.room = r; this.say('Set down. It needs a door.'); buzz(14); this.strip();
   }
@@ -211,7 +234,7 @@ export class Editor {
       if (this.ghost) { if (!s.moved && s.pan) { this.ghost.x = tx - (this.ghost.d.w >> 1); this.ghost.y = ty - (this.ghost.d.h >> 1); } return; } if (s.pan) { if (!s.moved && e.button < 1) this.tap(tx, ty); return; }
       if (this.tool === 'room') { if (b && s.moved) this.build(b); else { const r = this.inb(tx, ty) ? this.d.area[this.k(tx, ty)] : 0; if (r) { this.room = r; this.say(`${this.d.rooms[r - 1].name}. Drag from inside it to make it bigger.`); } else this.say(HINT.room); } }
       else if (this.tool === 'door') { if (this.inb(tx, ty)) this.door(...this.at.view.toWorld(e.clientX, e.clientY)); }
-      else if (this.tool === 'window') this.paintWindows(s.tiles, s.add); else if (this.tool === 'thing') this.place(s.tiles);
+      else if (this.tool === 'window') this.paintWindows(s.tiles, s.add); else if (this.tool === 'thing') this.place(s.tiles); else if (this.tool === 'pipe') this.plumb(s.tiles);
       else if (this.tool === 'erase' && b) { if (s.moved && (b[0] !== b[2] || b[1] !== b[3])) this.rubBox(b); else if (this.inb(tx, ty)) this.rub(tx, ty); }
     });
     p.addEventListener('pointercancel', (e) => { off(e); this.stroke = null; this.box = null; this.stale = true; }); p.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -224,7 +247,7 @@ export class Editor {
   }
   /** A quick finger skips tiles, so fill in the line since last time. */
   private brush(x: number, y: number) { const s = this.stroke!, [px, py] = s.last ?? [x, y], n = Math.max(1, Math.abs(x - px), Math.abs(y - py)); s.last = [x, y]; for (let i = 0; i <= n; i++) this.dab(Math.round(px + ((x - px) * i) / n), Math.round(py + ((y - py) * i) / n)); }
-  private dab(x: number, y: number) { const s = this.stroke!; if (!this.inb(x, y)) return; if (this.tool === 'thing') s.tiles.add(this.k(x, y)); else if (this.tool === 'window' && this.wallAt(x, y)) s.tiles.add(this.k(x, y)); }
+  private dab(x: number, y: number) { const s = this.stroke!; if (!this.inb(x, y)) return; if (this.tool === 'thing' || (this.tool === 'pipe' && (typeof this.pipe === 'number' || !s.tiles.size))) s.tiles.add(this.k(x, y)); else if (this.tool === 'window' && this.wallAt(x, y)) s.tiles.add(this.k(x, y)); }
   private bound() { this.x = Math.max(0, Math.min(this.d.w, this.x)); this.y = Math.max(0, Math.min(this.d.h, this.y)); this.stale = true; }
   private tap(x: number, y: number) { const r = this.inb(x, y) ? this.d.area[this.k(x, y)] : 0; this.room = r; this.stale = true; buzz(6); if (r) this.roomSheet(r); else this.strip(); }
 
@@ -232,7 +255,7 @@ export class Editor {
   private held = new Set<string>();
   frame(now: number, dt: number) {
     if (this.held.size) { const k = (...c: string[]) => (c.some((q) => this.held.has(q)) ? 1 : 0), v = (dt * 620) / this.z; this.x += (k('KeyD', 'ArrowRight') - k('KeyA', 'ArrowLeft')) * v; this.y += (k('KeyS', 'ArrowDown') - k('KeyW', 'ArrowUp')) * v; this.bound(); }
-    const v = this.at.view, r = Math.min(devicePixelRatio || 1, 2); v.scale = Math.round(this.z * r) / r; v.shiftX = 0; v.shiftY = 0; v.frame(this.at.st, [this.x, this.y], now, dt);
+    const v = this.at.view, r = Math.min(devicePixelRatio || 1, 2); v.scale = Math.round(this.z * r) / r; v.shiftX = 0; v.shiftY = 0; v.xray = true; v.frame(this.at.st, [this.x, this.y], now, dt);
     if (this.saveAt && now > this.saveAt) this.flush(); if (this.mark && now > this.mark.until) { this.mark = null; this.stale = true; } if (!this.stale && !this.mark) return; this.stale = false;
     const c = this.pad, W = innerWidth, H = innerHeight; if (c.width !== Math.round(W * r) || c.height !== Math.round(H * r)) { c.width = Math.round(W * r); c.height = Math.round(H * r); } const g = c.getContext('2d')!, z = v.scale, d = this.d; g.setTransform(r, 0, 0, r, 0, 0); g.clearRect(0, 0, W, H);
     const P = (x: number, y: number) => v.toScreen(x, y), rect = (x0: number, y0: number, x1: number, y1: number) => { const [a, b] = P(x0, y0); g.rect(a, b, (x1 - x0) * z, (y1 - y0) * z); };
@@ -271,6 +294,7 @@ export class Editor {
     if (this.ghost) { t.replaceChildren(h('p', {}, 'Drag it into place.'), btn('Cancel', () => { this.ghost = null; this.strip(); }), btn('Set down', () => this.drop(), 'pill go')); return; }
     if (this.tool === 'room') { const k = KIND[this.kind]; t.replaceChildren(h('button', { class: 'choice', onclick: () => { buzz(6); this.kindSheet(); } }, h('i', { style: { background: DEPARTMENTS[k.dept]?.color.slice(0, 7) ?? '#888' } }), h('span', {}, h('b', {}, k.name), h('small', {}, 'Change kind'))), k.cells ? btn('Add furnished', () => this.carry(this.sample(k))) : null!); if (!k.cells) t.lastChild?.remove(); }
     else if (this.tool === 'thing') t.replaceChildren(h('button', { class: 'choice', onclick: () => { buzz(6); this.thingSheet(); } }, icon(this.thing), h('span', {}, h('b', {}, nice(PROTOS[this.thing].name)), h('small', {}, 'Choose another'))), ...this.recent.filter((r) => r !== this.thing).slice(0, 3).map((r) => h('button', { class: 'quick', 'aria-label': PROTOS[r].name, onclick: () => { buzz(6); this.thing = r; this.strip(); } }, icon(r))));
+    else if (this.tool === 'pipe') { const n = typeof this.pipe === 'number', l = plumbing.lay.find((q) => q[2] === this.pipe); t.replaceChildren(h('button', { class: 'choice', onclick: () => { buzz(6); this.pipeSheet(); } }, n ? h('i', { style: { background: PIPE_HEX[this.pipe as number] } }) : icon(this.pipe as string), h('span', {}, h('b', {}, n ? String(l![1]) : nice(PROTOS[this.pipe].name)), h('small', {}, 'Choose another'))), ...(n ? [] : [btn(`Gas flows ${FACES[this.face]}`, () => { this.face = [3, 2, 0, 1][this.face]; this.strip(); })])); }
     else if (this.tool === 'door') t.replaceChildren(btn('Add firelock', () => this.lockHere()), h('p', {}, 'Firelocks seal a long hall when a wall breaks.')); else t.replaceChildren();
     t.hidden = !t.childElementCount;
   }

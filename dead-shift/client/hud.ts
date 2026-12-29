@@ -56,7 +56,7 @@ export class Hud {
   inv: Inv = { active: 0, hands: [null, null], slots: {}, ch: [], pull: null };
   crew: { n: string; j: string }[] = []; muted: string[] = [];
   name = ''; job = ''; code = ''; host = false; solo = false;
-  private ui: any = null; sheet = ''; private picked: ItemView | null = null; private channel = 'local';
+  ui: any = null; sheet = ''; private picked: ItemView | null = null; private channel = 'local';
   private lines: any[] = []; private unread = 0; throwing = false;
   onSheet: (open: number) => void = () => {}; onLeave: () => void = () => {}; onSettings: () => void = () => {}; onThrow: (on: boolean) => void = () => {};
   nearest: () => string = () => '';

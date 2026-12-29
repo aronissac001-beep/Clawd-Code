@@ -4,7 +4,7 @@
 import P from '../content/ours/pipes.json' with { type: 'json' };
 import { GASES, R, T20, mix, pressureOf, total } from './gas.ts';
 import type { Mix } from './gas.ts';
-import { FITTING, PLAIN, SUPPLY, WASTE } from './map.ts';
+import { FITTING, PIPING, SUPPLY, WASTE } from './map.ts';
 import { ends } from './pipes.ts';
 import { gridOf, keyOf } from './power.ts';
 import type { Grid } from './power.ts';
@@ -15,7 +15,7 @@ import type { Ent, World } from './world.ts';
 export interface Tank { id: string; name: string; gas: string; ks: number[]; /** What lets gas out of it, into the line or the waste. */ outs: Ent[]; /** Filters that fill it. */ sieves: Ent[]; /** Pumps that bring it gas from the line. */ feeds: Ent[]; coolers: Ent[]; doors: Ent[]; sparks: Ent[] }
 interface Plant { ver: number; tanks: Tank[]; mixer?: Ent; valve?: Ent; line: number; supply: number; waste: number }
 const plants = new WeakMap<Grid, Plant>(), at = (w: World, e: Ent) => w.at(Math.floor(e.x), Math.floor(e.y));
-const netAt = (w: World, g: Grid, k: number) => { for (const bit of [PLAIN, SUPPLY, WASTE]) if (w.under[k] & bit) return keyOf(g, bit, k); return -1; };
+const netAt = (w: World, g: Grid, k: number, lay = 0) => { for (const bit of lay ? [lay] : PIPING) if (w.under[k] & bit) return keyOf(g, bit, k); return -1; };
 /** Rooms that are only somewhere to keep gas. */
 export const TANK = /^tank/;
 
@@ -29,13 +29,13 @@ export function plantOf(w: World): Plant {
   for (const g2 of g.vents) if (/Pump/.test(g2.p) && w.under[at(w, g2)] & SUPPLY) { p.supply = keyOf(g, SUPPLY, at(w, g2)); break; }
   for (const g2 of g.vents) if (/Scrubber/.test(g2.p) && w.under[at(w, g2)] & WASTE) { p.waste = keyOf(g, WASTE, at(w, g2)); break; }
   for (const e of pipes) {
-    const [a, b, c] = ends(w, e).map((k) => netAt(w, g, k));
+    const [a, b, c] = ends(w, e).map((k) => netAt(w, g, k, e.lay));
     if (/^GasMixer/.test(e.p)) { if (b === p.supply && b >= 0) p.mixer ??= e; continue; }
     if (/^GasFilter/.test(e.p)) { for (const t of all) if (t.into.has(c)) t.sieves.push(e); continue; }
     if (!/Pump$/.test(e.p)) continue; const from = all.filter((t) => t.out.has(a) && !t.out.has(b)); for (const t of from) t.outs.push(e);
     if (!from.length) for (const t of all) { if (t.into.has(b)) { t.feeds.push(e); p.line = a; } }
   }
-  for (const e of pipes) if (e.p === 'GasValve') { const [a, b] = ends(w, e).map((k) => netAt(w, g, k)); if (p.line >= 0 && [a, b].includes(p.line) && [a, b].includes(p.supply)) p.valve = e; }
+  for (const e of pipes) if (e.p === 'GasValve') { const [a, b] = ends(w, e).map((k) => netAt(w, g, k, e.lay)); if (p.line >= 0 && [a, b].includes(p.line) && [a, b].includes(p.supply)) p.valve = e; }
   for (const e of fit) if (/^GasThermo/.test(e.p)) { const n = netAt(w, g, at(w, e)); for (const t of all) if (t.into.has(n) || t.ks.includes(at(w, e))) t.coolers.push(e); }
   for (const id of w.doors) { const d = w.get(id)!; if (d.p !== 'BlastDoor') continue; const k = at(w, d); for (const o of [1, -1, w.w, -w.w]) byArea.get(w.map.area[k + o])?.doors.push(d); }
   for (const t of all) for (const k of t.ks) for (const i of w.on(k % w.w, Math.floor(k / w.w))) { const e = w.get(i)!; if (e.p === 'ChamberIgniter') t.sparks.push(e); }
