@@ -11,13 +11,14 @@ import { heatCap, mix, pour, pressureOf, total } from './gas.ts';
 import { IS_DEAD, wounds } from './life.ts';
 import { gridOf, readAir } from './power.ts';
 import { readings } from './sensors.ts';
+import { tanksPanel, tanksRun } from './tanks.ts';
 import { isDown, letGo } from './systems.ts';
 import { HANDS } from './world.ts';
 import type { Ent, World } from './world.ts';
 
 export interface Desk { kind: 'desk'; title?: string; note?: string; rows?: [string, string, number?][]; btns?: [string, number, string, string, number?][]; steps?: [string, string, string, number, number][]; ask?: { do: string; label: string; go: string; max: number }; map?: 1 }
 const HT = data.heater, SC = data.scrub, at = (w: World, e: Ent) => w.at(Math.floor(e.x), Math.floor(e.y)), kw = (n: number) => (n >= 1000 ? `${(n / 1000).toFixed(1)} kW` : `${Math.round(n)} W`);
-const WORKS = /^(ComputerPowerMonitoring|ComputerAtmosMonitoring|ComputerAlert|ComputerMedicalRecords|ComputerRadar|Jukebox|SpaceHeater|PortableScrubber|Mirror|MedicalScanner|GravityGeneratorMini|RadiationCollector|StationMap|Intercom)/;
+const WORKS = /^(ComputerPowerMonitoring|ComputerAtmosMonitoring|ComputerAlert|ComputerChambers|ComputerMedicalRecords|ComputerRadar|Jukebox|SpaceHeater|PortableScrubber|Mirror|MedicalScanner|GravityGeneratorMini|RadiationCollector|StationMap|Intercom)/;
 const areaName = (w: World, k: number) => { const a = w.map.area[k]; return a ? w.map.areas[a - 1].name : 'Outside'; };
 /** The room somebody floating outside is nearest to. */
 function bearing(w: World, e: Ent): string { let best = '', d = 1e9; for (let b = -14; b <= 14; b++) for (let a = -14; a <= 14; a++) { const x = Math.floor(e.x) + a, y = Math.floor(e.y) + b; if (!w.inside(x, y) || !w.map.area[w.at(x, y)]) continue; const q = a * a + b * b; if (q < d) { d = q; best = areaName(w, w.at(x, y)); } } return best ? `${Math.round(Math.sqrt(d))} m off ${best}` : 'a long way out'; }
@@ -44,6 +45,7 @@ export function consolePanel(w: World, e: Ent, a?: Ent): object | null {
   if (!WORKS.test(e.p) || e.def.item) return null; const dead = e.powered === false;
   if (/^ComputerPower/.test(e.p)) { const g = gridOf(w), pct = (q: Ent) => Math.round(((q.charge ?? 0) / q.def.battery!.max) * 100), low = g.apcs.map((q) => ({ q, p: pct(q) })).sort((x, y) => x.p - y.p);
     return desk({ note: `${g.engines.filter((q) => q.on && (q.charge ?? 0) > 0).length ? 'The engine is running.' : 'The engine is not running.'} ${low.filter((q) => q.p < 5).length || 'No'} rooms dark.`, rows: [...g.smes.map((q, i) => [`Battery bank ${i + 1}`, `${pct(q)}%, in ${kw(q.work ?? 0)}, out ${kw(q.level ?? 0)}`, pct(q) < 20 ? 1 : 0] as [string, string, number]), ...low.map(({ q, p }) => [areaName(w, front(w, q)), `${p}%, ${q.on === false ? 'breaker off' : kw(q.level ?? 0)}`, p < 20 || q.on === false ? 1 : 0] as [string, string, number])] }); }
+  if (e.p === 'ComputerChambers') return tanksPanel(w, e);
   if (/^Computer(Atmos|Alert)/.test(e.p)) { const all = /Atmos/.test(e.p), l: [string, string, number][] = []; for (const id of w.alarms) { const q = w.get(id); if (!q) continue; const k = front(w, q), r = readAir(w, k); if (!all && !r.bad && q.powered !== false) continue; l.push([areaName(w, k), q.powered === false ? 'No answer' : `${Math.round(r.kpa)} kPa, ${r.c} °C`, r.bad || q.powered === false ? 1 : 0]); }
     l.sort((x, y) => y[2] - x[2] || (x[0] < y[0] ? -1 : 1)); return desk({ note: l.some((q) => q[2]) ? `${l.filter((q) => q[2]).length === 1 ? 'One room needs' : `${l.filter((q) => q[2]).length} rooms need`} somebody.` : 'Every room is breathable.', rows: l }); }
   if (/^ComputerMedical/.test(e.p)) { if (a && !w.opens(a, e, [['Medical'], ['Detective']])) return desk({ note: 'Medical staff only.' }); const s = new Map(readings(w).map((r) => [r.n, r])), say = { ok: 'Well', hurt: 'Hurt', bad: 'Badly hurt', out: 'Unconscious', dead: 'Dead', alive: 'Alive' } as Record<string, string>; const lost = w.round?.lost;
@@ -63,6 +65,7 @@ const desk = (d: Omit<Desk, 'kind'>): Desk => ({ kind: 'desk', ...d }), front = 
 
 export function consoleRun(w: World, a: Ent, t: Ent, what: string, v: number, s: string): boolean | null {
   if ((!WORKS.test(t.p) && !/^GasThermoMachineFreezer/.test(t.p)) || t.def.item) return null; const eng = () => { if (w.opens(a, t, [['Engineering'], ['Atmospherics']])) return true; w.sound('deny', t.x, t.y, 0.5); w.tell(a.id, 'Access denied.', 'warn'); return false; }, ok = (text: string) => { w.touch(t); w.sound('click', t.x, t.y, 0.5, 6); if (text) w.log(a.id, text); return true; };
+  if (t.p === 'ComputerChambers') return tanksRun(w, a, t, what, v, s);
   if (/^Jukebox/.test(t.p)) { if (t.powered === false) return false; if (what === 'tune' && data.tunes[v | 0]) { t.mode = v | 0; t.on = true; t.busyUntil = 0; w.playing.add(t.id); return ok(`put on "${data.tunes[v | 0][0]}"`); } if (what === 'stop') { t.on = false; w.playing.delete(t.id); return ok('stopped the jukebox'); } return false; }
   if (/^(SpaceHeater|PortableScrubber|GasThermo)/.test(t.p)) {
     if (/^GasThermo/.test(t.p) && !eng()) return false;

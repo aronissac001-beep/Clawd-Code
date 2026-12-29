@@ -25,7 +25,7 @@ export function checkMap(m: StationMap): { errors: string[]; warnings: string[];
   const has = (i: number, re: RegExp) => m.entities.some((e) => e.area === i + 1 && re.test(e.p));
   const shuttle = (id: string) => /^(arrivalsShuttle|pod[EW])/.test(id);
   m.areas.forEach((a, i) => {
-    const pod = shuttle(a.id), k = tilesOf[i][0]; if (k == null || a.open) return;
+    const pod = shuttle(a.id), k = tilesOf[i][0]; if (k == null || a.open || a.tank) return;
     if (!has(i, /^APC/)) bad(`${a.name}: no room power controller`, k);
     if (!has(i, /GasVentPump/) || !has(i, /GasVentScrubber/)) bad(`${a.name}: no vent or scrubber`, k);
     if (!has(i, /light/i)) bad(`${a.name}: no light`, k);
@@ -58,7 +58,7 @@ export function checkMap(m: StationMap): { errors: string[]; warnings: string[];
   const start = at(...m.lateSpawns[0]);
   const all = reach(start, null);
   m.areas.forEach((a, i) => {
-    const free = tilesOf[i].filter(open), cut = free.filter((k) => !all.has(k));
+    if (a.tank) return; const free = tilesOf[i].filter(open), cut = free.filter((k) => !all.has(k));
     if (cut.length) bad(cut.length === free.length ? `${a.name} cannot be reached from where people arrive` : `${a.name}: ${cut.length} ${cut.length === 1 ? 'tile is' : 'tiles are'} cut off`, cut[0]);
   });
   for (const job of Object.keys(m.slots)) {

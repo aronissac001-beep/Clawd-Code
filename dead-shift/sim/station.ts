@@ -10,15 +10,15 @@ import { clean } from './actions.ts';
 import { mask } from './filter.ts';
 import kinds from '../content/ours/rooms.json' with { type: 'json' };
 
-export interface Kind { id: string; name: string; dept: string; floor: string; sign?: string; jobs?: string[]; light?: string; rwall?: boolean; shuttle?: boolean; maint?: boolean; open?: boolean; door: string; w?: number; h?: number; cells?: [string, number, number][]; also?: string[]; of?: string }
+export interface Kind { id: string; name: string; dept: string; floor: string; sign?: string; jobs?: string[]; light?: string; rwall?: boolean; shuttle?: boolean; maint?: boolean; open?: boolean; tank?: string; kpa?: number; door: string; w?: number; h?: number; cells?: [string, number, number][]; also?: string[]; of?: string }
 export const KINDS = kinds as unknown as Kind[];
 export const KIND: Record<string, Kind> = Object.fromEntries(KINDS.map((k) => [k.id, k]));
 export interface DraftRoom { kind: string; name: string; floor: string; light?: string }
 export interface Draft {
   v: 1; name: string; w: number; h: number; rooms: DraftRoom[]; area: number[];
-  things: [string, number, number, number?][]; doors: [string, number, number][]; windows: [number, number][]; locks: [number, number, number][];
+  things: [string, number, number, number?][]; doors: [string, number, number][]; windows: [number, number][]; locks: [number, number, number][]; pipes?: [number, number, number, number][];
 }
-export const LIMIT = { w: 134, h: 84, rooms: 90, things: 1500, tiles: 4600, doors: 260, windows: 700, perTile: 8, file: 200_000 };
+export const LIMIT = { w: 134, h: 84, rooms: 96, things: 1500, tiles: 5000, doors: 260, windows: 700, perTile: 8, file: 200_000 };
 
 /** Things the builder looks after by itself, so nobody has to. */
 const AUTO = /^(APC|GasVent|SurveillanceCam|AirAlarm|FireAlarm|Intercom|Firelock|Poweredlight|PoweredSmallLight|Cable|GasPipe|Bullet|Pellet|Wall|Girder|Reinforced(Girder|Window)|ShuttleWindow|Window$|Grille|TableFrame|MachineFrame)/;
@@ -32,7 +32,7 @@ export const blank = (name = 'New Station'): Draft => ({ v: 1, name, w: 104, h: 
 export function writeDraft(d: Draft): string {
   const runs: number[] = []; for (const a of d.area) { if (runs.length && runs[runs.length - 2] === a) runs[runs.length - 1]++; else runs.push(a, 1); }
   const names = [...new Set([...d.things, ...d.doors].map((t) => t[0]))], n = new Map(names.map((x, i) => [x, i]));
-  return JSON.stringify({ v: 1, name: d.name, w: d.w, h: d.h, rooms: d.rooms.map((r) => [r.kind, r.name, r.floor, r.light ?? '']), area: runs, names, things: d.things.flatMap((t) => [n.get(t[0]), t[1], t[2], t[3] ?? 0]), doors: d.doors.flatMap((t) => [n.get(t[0]), t[1], t[2]]), windows: d.windows.flat(), locks: d.locks.flat() });
+  return JSON.stringify({ v: 1, name: d.name, w: d.w, h: d.h, rooms: d.rooms.map((r) => [r.kind, r.name, r.floor, r.light ?? '']), area: runs, names, things: d.things.flatMap((t) => [n.get(t[0]), t[1], t[2], t[3] ?? 0]), doors: d.doors.flatMap((t) => [n.get(t[0]), t[1], t[2]]), windows: d.windows.flat(), locks: d.locks.flat(), ...(d.pipes?.length && { pipes: d.pipes.flat() }) });
 }
 
 /** Reads a station file from anywhere. Throws in plain words if it is not one. */
@@ -63,7 +63,8 @@ export function readDraft(text: string): Draft {
   for (const [p, x, y] of each(m.doors, 3, LIMIT.doors)) { const id = names[int(p, 0, names.length - 1)], k = spot(x, y); if (isDoor(id) && !area[k] && !seen.has(k)) { seen.add(k); doors.push([id, x, y]); } }
   for (const [x, y] of each(m.windows, 2, LIMIT.windows)) { const k = spot(x, y); if (!area[k] && !seen.has(k)) { seen.add(k); windows.push([x, y]); } }
   for (const [x, y, d] of each(m.locks, 3, LIMIT.doors)) { const k = spot(x, y); if (area[k] && !seen.has(k)) { seen.add(k); locks.push([x, y, d === 2 ? 2 : 0]); } }
-  return { v: 1, name, w, h, rooms, area, things, doors, windows, locks };
+  const pipes: NonNullable<Draft['pipes']> = [], ran = new Set<number>(); if (m.pipes) for (const [x, y, bits, d] of each(m.pipes, 4, LIMIT.things)) { const k = spot(x, y); int(bits, 0, 56); int(d, -1, 3); if (!ran.has(k) && !(bits & 7)) { ran.add(k); pipes.push([x, y, bits, d]); } }
+  return { v: 1, name, w, h, rooms, area, things, doors, windows, locks, ...(pipes.length && { pipes }) };
 }
 
 /** Rooms get the names the crew know them by: the first medbay is "medbay", a second is a spare. */
@@ -72,9 +73,9 @@ export function blueprint(d: Draft): Blueprint {
   const rooms = d.rooms.map((r, i) => {
     const k = KIND[r.kind]; let id = '';
     if (present.has(i + 1)) { id = [k.id, ...(k.also ?? [])].find((x) => !used.has(x)) ?? ''; for (let n = 2; !id; n++) if (!used.has(`${k.id}~${n}`)) id = `${k.id}~${n}`; used.add(id); }
-    return { id: id || `gone~${i}`, name: r.name, dept: k.dept, floor: k.open ? k.floor : r.floor, ...(k.sign && { sign: k.sign }), ...(k.jobs && { jobs: k.jobs }), ...(r.light ?? k.light ? { light: r.light ?? k.light } : {}), ...(k.rwall && { rwall: true }), ...(k.shuttle && { shuttle: true }), ...(k.maint && { maint: true }), ...(k.open && { open: true }) };
+    return { id: id || `gone~${i}`, name: r.name, dept: k.dept, floor: k.open ? k.floor : r.floor, ...(k.sign && { sign: k.sign }), ...(k.jobs && { jobs: k.jobs }), ...(r.light ?? k.light ? { light: r.light ?? k.light } : {}), ...(k.rwall && { rwall: true }), ...(k.shuttle && { shuttle: true }), ...(k.maint && { maint: true }), ...(k.open && { open: true }), ...(k.tank && { tank: k.tank, kpa: k.kpa ?? 0 }) };
   });
-  return { v: 1, id: 'custom', name: d.name, w: d.w, h: d.h, rooms, area: d.area, things: d.things, doors: d.doors, windows: d.windows, locks: d.locks, hullWindows: false };
+  return { v: 1, id: 'custom', name: d.name, w: d.w, h: d.h, rooms, area: d.area, things: d.things, doors: d.doors, windows: d.windows, locks: d.locks, ...(d.pipes && { pipes: d.pipes }), hullWindows: false };
 }
 
 /** Leaves out rooms with no floor, and the empty space round the edge. */
@@ -89,13 +90,13 @@ export function moved(d: Draft, w: number, h: number, dx: number, dy: number): D
   const now = new Map<number, number>(); d.area.forEach((a) => { if (a && !now.has(a)) now.set(a, 0); }); const keep = [...now.keys()].sort((a, b) => a - b); keep.forEach((a, i) => now.set(a, i + 1));
   const area = new Array<number>(w * h).fill(0), on = (x: number, y: number) => x + dx >= 0 && y + dy >= 0 && x + dx < w && y + dy < h;
   d.area.forEach((a, k) => { const x = k % d.w, y = Math.floor(k / d.w); if (a && on(x, y)) area[(y + dy) * w + x + dx] = now.get(a)!; });
-  return { v: 1, name: d.name, w, h, area, rooms: keep.map((a) => d.rooms[a - 1]), things: d.things.filter((t) => on(t[1], t[2]) && (!t[3] || now.get(t[3]))).map((t) => (t[3] ? [t[0], t[1] + dx, t[2] + dy, now.get(t[3])!] : [t[0], t[1] + dx, t[2] + dy])), doors: d.doors.filter((t) => on(t[1], t[2])).map((t) => [t[0], t[1] + dx, t[2] + dy]), windows: d.windows.filter((t) => on(...t)).map((t) => [t[0] + dx, t[1] + dy]), locks: d.locks.filter((t) => on(t[0], t[1])).map((t) => [t[0] + dx, t[1] + dy, t[2]]) };
+  return { v: 1, name: d.name, w, h, area, rooms: keep.map((a) => d.rooms[a - 1]), things: d.things.filter((t) => on(t[1], t[2]) && (!t[3] || now.get(t[3]))).map((t) => (t[3] ? [t[0], t[1] + dx, t[2] + dy, now.get(t[3])!] : [t[0], t[1] + dx, t[2] + dy])), doors: d.doors.filter((t) => on(t[1], t[2])).map((t) => [t[0], t[1] + dx, t[2] + dy]), windows: d.windows.filter((t) => on(...t)).map((t) => [t[0] + dx, t[1] + dy]), locks: d.locks.filter((t) => on(t[0], t[1])).map((t) => [t[0] + dx, t[1] + dy, t[2]]), ...(d.pipes && { pipes: d.pipes.filter((t) => on(t[0], t[1])).map((t) => [t[0] + dx, t[1] + dy, t[2], t[3]]) }) };
 }
 
 /** A blueprint as a draft somebody can go on drawing, with the windows that were put in for them written down. */
 export function draftOf(b: Blueprint): Draft {
   const { wall } = shape(b), windows: Draft['windows'] = []; wall.forEach((v, k) => { if (v >= 4 && v <= 6) windows.push([k % b.w, Math.floor(k / b.w)]); });
-  return { v: 1, name: b.name, w: b.w, h: b.h, rooms: b.rooms.map((r) => ({ kind: r.id, name: r.name, floor: r.floor })), area: b.area, things: b.things, doors: b.doors, windows, locks: b.locks };
+  return { v: 1, name: b.name, w: b.w, h: b.h, rooms: b.rooms.map((r) => ({ kind: r.id, name: r.name, floor: r.floor })), area: b.area, things: b.things, doors: b.doors, windows, locks: b.locks, ...(b.pipes && { pipes: b.pipes }) };
 }
 
 /** Builds a draft into a station to play, with everything wrong with it. Places are given on the draft's own sheet. */

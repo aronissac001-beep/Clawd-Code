@@ -87,7 +87,7 @@ export function shatter(w: World, e: Ent) {
 export function freezeTick(w: World) {
   for (const f of w.freezers) {
     const e = w.get(f); if (!e) { w.freezers.delete(f); continue; } const run = e.on !== false && e.powered !== false; if (!!e.broken || !run || w.under[w.at(Math.floor(e.x), Math.floor(e.y))] & PLAIN) continue; const x = Math.floor(e.x), y = Math.floor(e.y); let left = 120000;
-    for (const [dx, dy] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = w.at(x + dx, y + dy); if (!w.gas.open[k] || w.gas.space[k]) continue; const a = w.gas.at(k), cap = heatCap(a.m); if (cap < 5 || a.t <= e.mode! + 0.5) continue; const to = (a.t * cap + e.mode! * 1000) / (cap + 1000), j = Math.min(left, (a.t - to) * cap); if (j <= 0) continue; a.t -= j / cap; left -= j; w.gas.put(k, a); }
+    for (const [dx, dy] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = w.at(x + dx, y + dy); if (!w.gas.open[k] || w.gas.space[k]) continue; const a = w.gas.at(k), cap = heatCap(a.m); if (cap < 5 || a.t <= e.mode!) continue; const to = (a.t * cap + e.mode! * 1000) / (cap + 1000), j = Math.min(left, (a.t - to) * cap); if (j <= 0) continue; a.t -= j / cap; left -= j; w.gas.put(k, a); }
   }
 }
 
@@ -120,11 +120,14 @@ export function feedGen(w: World, a: Ent, t: Ent, held: Ent): boolean | null {
   const n = Math.min(held.count ?? 1, Math.floor(30 - (t.charge ?? 0))); if (n <= 0) { w.tell(a.id, 'It is full.'); return false; } t.charge = (t.charge ?? 0) + n; held.count = (held.count ?? 1) - n; if (held.count <= 0) w.remove(held); else w.touch(held); a.body!.invVer++; w.sound('mag_in', t.x, t.y, 0.6, 7); w.tell(a.id, `You load ${n} sheets.`); return true;
 }
 
+/** Freezers that cool the room they are in. One standing on a pipe is somebody else's. */
+const chillers = (w: World) => [...w.freezers].map((i) => w.get(i)!).filter((f) => f && !(w.under[at(w, f)] & PLAIN) && !w.map.areas[w.map.area[at(w, f)] - 1]?.tank);
+
 // ---- controls ----------------------------------------------------------------------------------
 export function enginePanel(w: World, e: Ent): object | null {
   if (isGen(e.p)) { const g = GENS[e.p]; return { kind: 'gen', on: !!e.on, fuel: Math.floor(e.charge ?? 0), max: 30, want: e.mode, lo: g.lo, hi: g.hi, what: g.fuel.toLowerCase(), wired: !!(w.under[at(w, e)] & 1), left: Math.round((e.charge ?? 0) / (g.burn * (e.mode! / g.best) ** g.eff)) }; }
   if (e.p === 'ComputerSolarControl') { const s = w.sun; return { kind: 'solar', power: e.powered !== false, sun: deg(s.a), set: deg(s.set), turn: Math.round((s.turn * 18000) / Math.PI) / 100, drift: Math.round((s.v * 18000) / Math.PI) / 100, out: Math.round(s.out), n0: fittings(w, /^SolarPanel/).length * S.watts }; }
-  if (e.p !== 'ComputerCrystal') return null; const q = coreOf(w), c = q?.core, em = near(w, q), fr = [...w.freezers].map((i) => w.get(i)!).filter(Boolean);
+  if (e.p !== 'ComputerCrystal') return null; const q = coreOf(w), c = q?.core, em = near(w, q), fr = chillers(w);
   return { kind: 'crystal', power: e.powered !== false, gone: !c, ...(c && { whole: whole(c), e: Math.round(c.e), c: Math.round(c.t - 273.15), mol: Math.round(c.n), air: c.air.map((f, i) => [GASES[i], Math.round(f * 1000) / 10]).filter((r) => (r[1] as number) >= 0.5), why: c.dmg > 1 ? CAUSE[blame(c)] : '', left: c.end ? Math.max(0, Math.round(c.end - w.seconds)) : 0, out: Math.round(collected(w)) }), beams: em.filter((m) => m.on).length, most: em.length, cool: fr.some((f) => f.on !== false), live: fr.filter((f) => f.on !== false && f.powered !== false).length, coolers: fr.length, want: Math.round((fr[0]?.mode ?? 120) - 273.15) };
 }
 export function engineRun(w: World, a: Ent, t: Ent, what: string, v: number): boolean | null {
@@ -133,8 +136,8 @@ export function engineRun(w: World, a: Ent, t: Ent, what: string, v: number): bo
   if (!/^Computer(Solar|Crystal)/.test(t.p)) return null; if (t.powered === false) return no('It has no power.'); if (!w.opens(a, t, [['Engineering']])) return no('Access denied.');
   if (t.p === 'ComputerSolarControl') { const s = w.sun, r = (d: number) => (d * Math.PI) / 180; if (what === 'set' && Number.isFinite(v)) { s.set = wrap(r(v)); return ok(`${deg(s.set)} degrees`); } if (what === 'turn' && Number.isFinite(v)) { s.turn = r(clamp(v, -1, 1)); return ok(`turning ${v} a second`); } if (what === 'sun') { s.set = s.a; return ok('at the sun'); } if (what === 'follow') { s.turn = s.v; return ok('to follow the sun'); } return false; }
   if (what === 'beams' && Number.isFinite(v)) { const l = near(w, coreOf(w)), n = clamp(Math.round(v), 0, l.length); l.forEach((m, i) => { m.on = i < n; w.touch(m); }); w.sound(n ? 'power_on' : 'power_off', t.x, t.y, 0.7, 10); return ok(`${n} emitters`); }
-  if (what === 'cool') { const l = [...w.freezers].map((i) => w.get(i)!).filter(Boolean), on = !l.some((f) => f.on !== false); for (const f of l) { f.on = on; w.touch(f); } return ok(on ? 'freezers on' : 'freezers off'); }
-  if (what === 'want' && Number.isFinite(v)) { const k = clamp(v + 273.15, 73.15, 293.15); for (const i of w.freezers) w.get(i)!.mode = k; return ok(`freezers at ${Math.round(k - 273.15)} °C`); } return false;
+  if (what === 'cool') { const l = chillers(w), on = !l.some((f) => f.on !== false); for (const f of l) { f.on = on; w.touch(f); } return ok(on ? 'freezers on' : 'freezers off'); }
+  if (what === 'want' && Number.isFinite(v)) { const k = clamp(v + 273.15, 73.15, 293.15); for (const f of chillers(w)) f.mode = k; return ok(`freezers at ${Math.round(k - 273.15)} °C`); } return false;
 }
 /** Collectors round it drink the light. */
 export function collected(w: World): number { const q = coreOf(w); if (!q) return 0; let n = 0; for (const m of fittings(w, /^RadiationCollector/)) n += catchOf(w, m, q); return n; }

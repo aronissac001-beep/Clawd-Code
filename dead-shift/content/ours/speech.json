@@ -707,6 +707,41 @@
    "on my way to {where}",
    "security, heading to {where}"
   ],
+  "tanks.ok": [
+   "read the gas chambers, all of them where they should be",
+   "chambers are full, air mix is good",
+   "nine chambers, nine boring numbers. perfect"
+  ],
+  "tanks.fixed": [
+   "somebody left the chamber console in a state. fixed it",
+   "put the valves back how they go",
+   "whoever was on the gas console, please dont"
+  ],
+  "tanks.foul": [
+   "there is {gas} in the station air, shut it off at the chambers",
+   "found {gas} going out through the vents. its shut now, wear a mask a while"
+  ],
+  "tanks.low": [
+   "oxygen chamber is down to {n} kpa, keep an eye on the leaks",
+   "we are using oxygen faster than we make it, {n} kpa left in the chamber"
+  ],
+  "tanks.dump": [
+   "blew the mix chamber out into space, it was full of rubbish",
+   "emptied the mix chamber"
+  ],
+  "burn.start": [
+   "lighting the burn chamber, if you hear a noise thats me",
+   "doing a plasma burn, behind the glass, on purpose",
+   "burn chamber is about to be on fire. thats what its for"
+  ],
+  "burn.done": [
+   "burn hit {c} degrees and we have tritium",
+   "good burn, {c} degrees. tritium is in its chamber"
+  ],
+  "burn.dud": [
+   "that burn was mostly smoke, {c} degrees and no tritium",
+   "burn chamber fizzled. ill get the mix right next time"
+  ],
   "crystal.on": [
    "crystal is running, {n} kW",
    "crystal is running and holding at {c} degrees",

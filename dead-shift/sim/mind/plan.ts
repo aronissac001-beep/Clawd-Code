@@ -31,7 +31,7 @@ export class Plan {
       if (isSolid(d) && !/Crate/.test(e.p)) this.base[k] = 0;
       const f = { p: e.p, x: (k % m.w) + 0.5, y: Math.floor(k / m.w) + 0.5, k, area: '' }; f.area = this.areaNear(k); this.fixtures.push(f); this.byP.set(e.p, [...(this.byP.get(e.p) ?? []), f]);
     }
-    for (let k = 0; k < n; k++) { const a = m.area[k]; if (a && this.base[k] === 1) { const id = m.areas[a - 1].id; const l = this.tiles.get(id); if (l) l.push(k); else this.tiles.set(id, [k]); } }
+    for (let k = 0; k < n; k++) { const a = m.area[k]; if (a && this.base[k] === 1 && !m.areas[a - 1].tank) { const id = m.areas[a - 1].id; const l = this.tiles.get(id); if (l) l.push(k); else this.tiles.set(id, [k]); } }
   }
   private areaNear(k: number) { for (const o of [0, this.w, -this.w, 1, -1]) { const a = this.map.area[k + o]; if (a) return this.map.areas[a - 1].id; } return ''; }
   areaAt(x: number, y: number): string { const a = this.map.area[Math.floor(y) * this.w + Math.floor(x)]; return a ? this.map.areas[a - 1].id : ''; }

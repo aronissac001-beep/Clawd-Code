@@ -10,6 +10,7 @@ import { HV, LV, MV, PLAIN, SUPPLY, WASTE } from './map.ts';
 import { CELL, CELL_MOLES, G, GASES, N2, O2, R, T20, mix, pour, pressureOf, total } from './gas.ts';
 import type { Mix } from './gas.ts';
 import { TICK_RATE } from './move.ts';
+import { digs, mine, sparkTick } from './tanks.ts';
 import { tegRun } from './teg.ts';
 import { catchOf, genRun, isGen, sunTick } from './engines.ts';
 import { DOOR } from './world.ts';
@@ -144,7 +145,7 @@ const VENT_TARGET = 101.325, LOCKOUT = 80;
 export function pipeTick(w: World, dt: number) {
   const g = gridOf(w), gas = w.gas;
   for (const m of g.miners) {
-    const p = g.pipes.get(g.supply.id[at(w, m)] * 3); if (!p) continue;
+    if (digs(w, m)) { if (!m.broken) mine(w, m, dt); continue; } const p = g.pipes.get(g.supply.id[at(w, m)] * 3); if (!p) continue;
     const kind = /Oxygen/.test(m.p) ? O2 : N2, part = kind === O2 ? 0.21 : 0.79, room = (4500 * p.v) / (R * T20) - total(p.m);
     const n = Math.min(400 * dt * part * 2, room * part); if (n > 0) { const add = mix(1); add.m[kind] = n; add.t = T20; pour(add, p, n); }
   }
@@ -168,7 +169,7 @@ export function pipeTick(w: World, dt: number) {
       if (n > 0.001) { pour(out, p, n); gas.put(k, a); }
     }
   }
-  fittingTick(w, g, dt);
+  fittingTick(w, g, dt); sparkTick(w);
 }
 
 /** A room's air as its alarm reads it: where the alarm hangs, not magic. */

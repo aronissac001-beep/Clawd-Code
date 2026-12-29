@@ -2,10 +2,10 @@
 
 Source commit `0dda6d2266d54c45aa5137e77d93f23666045f3d` (2218 files, 22132 prototypes read).
 
-- Imported entities: 3912
+- Imported entities: 3915
 - Imported jobs: 38
 - Imported tiles: 29
-- Entities in the source not imported yet: 7258
+- Entities in the source not imported yet: 7255
 
 ## Warnings
 - plant mutation left out: Sentient
@@ -15,12 +15,12 @@ These exist in the source data and have no behaviour in this build yet.
 
 | Component | Entities |
 |---|---|
-| Clickable | 3894 |
-| InteractionOutline | 3787 |
-| Pullable | 3779 |
-| GravityAffected | 3670 |
+| Clickable | 3897 |
+| InteractionOutline | 3789 |
+| Pullable | 3782 |
+| GravityAffected | 3671 |
 | Animateable | 3475 |
-| Rotatable | 3352 |
+| Rotatable | 3353 |
 | MovedByPressure | 3183 |
 | DamageOnHighSpeedImpact | 3183 |
 | CollisionWake | 3141 |
@@ -28,20 +28,20 @@ These exist in the source data and have no behaviour in this build yet.
 | DamageExaminable | 3126 |
 | EmitSoundOnCollide | 3124 |
 | FlavorProfile | 1275 |
-| Injurable | 1149 |
+| Injurable | 1150 |
 | SpaceGarbage | 632 |
-| Anchorable | 611 |
+| Anchorable | 614 |
 | RefillableSolution | 599 |
 | InjectableSolution | 584 |
 | UseDelay | 413 |
-| GuideHelp | 362 |
-| DeviceNetwork | 361 |
-| WirelessNetwork | 335 |
+| GuideHelp | 364 |
+| DeviceNetwork | 362 |
+| WirelessNetwork | 336 |
 | PaperLabel | 303 |
 | ActivatableUI | 301 |
 | Spillable | 270 |
+| Weldable | 270 |
 | Paintable | 270 |
-| Weldable | 269 |
 | ExaminableSolution | 259 |
 | DamageOnLand | 259 |
 | Speech | 257 |
@@ -65,7 +65,7 @@ These exist in the source data and have no behaviour in this build yet.
 | GroupExamine | 152 |
 | WiresVisuals | 151 |
 | FoodSequenceElement | 150 |
-| DeviceLinkSink | 149 |
+| DeviceLinkSink | 150 |
 | StationLimitedNetwork | 146 |
 | StationTracker | 146 |
 | Electrified | 145 |
@@ -78,44 +78,44 @@ These exist in the source data and have no behaviour in this build yet.
 | Reflect | 124 |
 | SecretStash | 123 |
 | Openable | 114 |
-| AnimationPlayer | 109 |
+| AnimationPlayer | 110 |
 | EmitSoundOnTrigger | 109 |
 | ToolOpenable | 98 |
 | Shakeable | 95 |
 | FitsInDispenser | 94 |
 | PressurizedSolution | 94 |
 | Sealable | 94 |
-| PlacementReplacement | 92 |
-| Airtight | 91 |
+| PlacementReplacement | 93 |
+| Airtight | 92 |
 | Input | 91 |
+| StructureAlignerPylon | 90 |
+| BlockWeather | 90 |
 | MagazineVisuals | 90 |
-| StructureAlignerPylon | 89 |
-| BlockWeather | 89 |
 | ProtectedFromStepTriggers | 89 |
 | ToolRefinableSolution | 87 |
+| RadiationBlocker | 86 |
 | TileFrictionModifier | 86 |
-| RadiationBlocker | 85 |
 | RCDDeconstructable | 84 |
 | HeldSpeedModifier | 83 |
 | LockVisuals | 81 |
 | Produce | 80 |
 | PotencyVisuals | 80 |
+| DeviceLinkSource | 79 |
 | WallMount | 78 |
-| DeviceLinkSource | 78 |
 | Reactive | 78 |
 | TypingIndicator | 77 |
 | ToggleableVisuals | 77 |
+| NavMapDoor | 73 |
+| StructureAligner | 73 |
 | Foldable | 72 |
-| NavMapDoor | 72 |
-| StructureAligner | 72 |
 | WiresPanelSecurity | 71 |
+| DoorSignalControl | 70 |
 | PryUnpowered | 70 |
 | Airlock | 70 |
 | DoorBolt | 70 |
 | ElectrocutionHUDVisuals | 70 |
 | AmbientSound | 69 |
 | LayerChangeOnWeld | 69 |
-| DoorSignalControl | 69 |
 | EntityEffectOnDeviceOverload | 69 |
 | TriggerOnSignal | 68 |
 | ActivatableUIRequiresPower | 67 |
@@ -128,13 +128,13 @@ These exist in the source data and have no behaviour in this build yet.
 | IngestionBlocker | 63 |
 | AmmoCounter | 62 |
 | SpeakOnTrigger | 62 |
+| AtmosDevice | 59 |
 | DamageOnInteractProtection | 58 |
 | FoldableClothing | 58 |
 | Instrument | 58 |
 | TimedDespawn | 58 |
 | MultiHandedItem | 58 |
 | ZombificationResistance | 57 |
-| AtmosDevice | 57 |
 | LitOnPowered | 56 |
 | PowerCellSlot | 55 |
 | DoAfter | 54 |
@@ -250,11 +250,11 @@ These exist in the source data and have no behaviour in this build yet.
 | LagCompensation | 17 |
 | GhostRole | 17 |
 | HTN | 17 |
+| InteractionPopup | 16 |
 | Climbable | 16 |
 | Stamina | 16 |
 | StatusEffects | 16 |
 | ReplacementAccent | 16 |
-| InteractionPopup | 15 |
 | DeviceNetworkRequiresPower | 15 |
 | AntiRottingContainer | 15 |
 | LockOnTrigger | 15 |
@@ -431,6 +431,7 @@ These exist in the source data and have no behaviour in this build yet.
 | UseDelayOnMeleeHit | 4 |
 | ClothingSlowOnDamageModifier | 4 |
 | ShowHealthBars | 4 |
+| GasMiner | 4 |
 | CanMoveInAir | 4 |
 | RandomWalk | 4 |
 | PowerConsumer | 4 |
@@ -565,7 +566,6 @@ These exist in the source data and have no behaviour in this build yet.
 | SpillWhenWorn | 2 |
 | SmokeVisuals | 2 |
 | Smoke | 2 |
-| GasMiner | 2 |
 | TempAffectingAnomaly | 2 |
 | GasProducerAnomaly | 2 |
 | ProjectileAnomaly | 2 |

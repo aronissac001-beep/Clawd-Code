@@ -8,7 +8,7 @@
  "SecurityCadet": "Follow an officer, learn the cuffs, and do not get separated.",
  "ChiefEngineer": "Keep the power on and the hull closed. Hand out the work and watch the crystal. Cargo has the materials you will run out of.",
  "StationEngineer": "Start the engine, point the solar panels, mend cables, walls and windows. Ask cargo for steel and glass before you need them.",
- "AtmosphericTechnician": "Keep the air breathable. Put out fires, refill rooms, watch the gas. You are the one who runs towards a plasma leak.",
+ "AtmosphericTechnician": "Keep the air breathable. The gas chambers in Atmospherics are yours: the station breathes what comes out of them. Put out fires, refill rooms, watch the gas. You are the one who runs towards a plasma leak.",
  "TechnicalAssistant": "Fetch, carry and mend under an engineer. Always wear the gloves.",
  "ChiefMedicalOfficer": "Run medbay and its stocks. Decide who is treated first. Chemistry works for you; botany and cargo supply you.",
  "MedicalDoctor": "Scan, treat, revive. Tell chemistry what you are short of and security who did it.",

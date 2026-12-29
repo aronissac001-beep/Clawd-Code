@@ -29,7 +29,7 @@ export function book(title = 'Recipe book', q = ''): HTMLElement {
   const fill = () => { const q = find.value.trim().toLowerCase(); list.replaceChildren(...all.filter((x) => !q || nameOf(x.id).toLowerCase().includes(q) || use(x.id).toLowerCase().includes(q)).slice(0, q ? 40 : 24).map(({ r, id }) => h('li', {}, drop(KITCHEN.reagents[id]?.color ?? '#fff'), h('span', {}, h('b', {}, nameOf(id)), h('small', {}, `${parts(r.from, r.cat)}${r.mix === 'Centrifuge' ? ', in a centrifuge' : r.mix ? ', by electrolysis' : ''}${r.min ? `, heated to ${Math.round(r.min - 273.15)} °C` : ''}. ${use(id)}`))))); };
   find.oninput = fill; fill(); return h('details', { class: 'book', open: !!q }, h('summary', {}, title), q ? null : find, list);
 }
-const mem = { amount: 10, dose: 10, find: '', shelf: '', acct: '', field: '' };
+const mem = { amount: 10, dose: 10, find: '', shelf: '', acct: '', field: '', tank: '' };
 const WARES = cargo.wares as { id: string; cost: number; cat: string; name: string; desc: string }[];
 const chips = (vals: number[], on: number, pick: (n: number) => void) => h('div', { class: 'chips' }, vals.map((n) => h('button', { class: n === on ? 'on' : '', onclick: () => { buzz(8); pick(n); } }, `${n}u`)));
 /** How much each tap pours at a lab dispenser. */
@@ -37,7 +37,7 @@ export const amounts = (again: () => void) => chips([1, 5, 10, 15, 30, 50], mem.
 export const amount = () => mem.amount;
 
 export function labPanel(u: any, frame: (t: string, ...b: Kid[]) => void, send: Send, again: () => void): boolean {
-  const set = (what: string, v?: number) => () => { buzz(10); send({ t: 'set', id: u.id, do: what, v }); };
+  const set = (what: string, v?: number, s?: string) => () => { buzz(10); send({ t: 'set', id: u.id, do: what, v, s }); };
   const off = u.power === false ? h('p', { class: 'hint' }, 'It has no power.') : null;
   if (u.kind === 'chemmaster') {
     const rows = (m: Mix, verb: string, label: string) => h('ul', { class: 'mix' }, m.map(([k, n, c, v]) => h('li', {}, drop(c), h('span', {}, h('b', {}, n), h('small', {}, `${v} units`)), h('button', { class: 'pill', onclick: set(`${verb}:${k}`, mem.amount) }, `${label} ${mem.amount}`), h('button', { class: 'pill', onclick: set(`${verb}:${k}`) }, 'All'))));
@@ -89,6 +89,23 @@ export function labPanel(u: any, frame: (t: string, ...b: Kid[]) => void, send: 
     frame(u.n, off, u.left ? h('p', { class: 'bad' }, `It breaks up in ${u.left} s.`) : null, bar('Whole', u.whole, `${u.whole}%`, u.whole < 95), bar('Energy', u.e / 50, String(u.e), u.e > 5000), bar('Temperature', (u.c + 273) / 6, `${u.c} °C`, u.c > 40), u.why ? h('p', { class: 'bad' }, u.why) : null,
       step('Emitters on', `${u.beams} of ${u.most}`, 'beams', u.beams - 1, u.beams + 1), sw(`Freezers (${u.live} of ${u.coolers} running)`, u.cool, 'cool'), step('Cool to', `${u.want} °C`, 'want', u.want - 20, u.want + 20),
       h('p', { class: 'hint' }, `Collectors are making ${kw(u.out)}. The air on it: ${u.air.length ? u.air.map(([g, v]: [string, number]) => `${g} ${v}%`).join(', ') : 'none'}; ${u.mol} mol.`), h('p', { class: 'hint' }, 'It cracks above 40 °C, over 5,000 energy, or under a great weight of gas, and mends when cold. Beams feed it.')); return true;
+  }
+  if (u.kind === 'tanks') {
+    const gas = (l: [string, number][]) => (l.length ? l.map(([g, v]) => `${g.replace(/\B([A-Z])/g, ' $1').toLowerCase()} ${v}%`).join(', ') : 'nothing'), num = (n: number) => n.toLocaleString('en-GB'), dead = u.power === false;
+    const sw = (n: string, on: boolean, act: string, s = '', yes = 'On', no = 'Off', hot = false) => h('div', { class: 'ctl' }, h('span', {}, n), h('button', { class: `pill switch${on ? (hot ? ' hot' : ' lit') : ''}`, role: 'switch', 'aria-checked': on, disabled: dead, onclick: set(act, undefined, s) }, on ? yes : no));
+    const step = (n: string, val: string, act: string, lo: number, hi: number, s = '') => h('div', { class: 'ctl' }, h('span', {}, n), h('div', { class: 'step' }, h('button', { class: 'round', 'aria-label': `Less: ${n}`, disabled: dead, onclick: set(act, lo, s) }, '−'), h('b', {}, val), h('button', { class: 'round', 'aria-label': `More: ${n}`, disabled: dead, onclick: set(act, hi, s) }, '+')));
+    const less = (v: number) => (v > 50 ? v - 50 : v > 10 ? v - 10 : v - 1), more = (v: number) => (v >= 50 ? v + 50 : v >= 10 ? v + 10 : v + 1), m = u.main;
+    const valves = (t: any): Kid => [h('p', {}, `Holds ${gas(t.mix)}${t.mol ? `; ${num(t.mol)} mol` : ''}.`), t.dead ? h('p', { class: 'bad' }, 'The pump on it has no power.') : null,
+      t.out == null ? null : [sw(t.gas === 'Burn' || t.gas === 'Cold' ? 'Pump out to the filters' : t.gas === 'Mix' ? 'Pump out' : 'Let out into the gas line', t.out, 'out', t.id, 'Open', 'Shut'), step('How fast', `${t.rate} L/s`, 'rate', less(t.rate), more(t.rate), t.id)],
+      t.feed == null ? null : [sw('Take in from the gas line', t.feed, 'feed', t.id, 'Open', 'Shut'), step('Taking in', `${t.pull} L/s`, 'pull', less(t.pull), more(t.pull), t.id)],
+      t.sieve == null ? null : sw('Filter from the waste', t.sieve, 'sieve', t.id), t.spark == null ? null : sw('Igniter', t.spark, 'spark', t.id, 'On', 'Off', true),
+      t.cool == null ? null : [sw('Freezers', t.cool, 'cool', t.id), step('Cool to', `${t.want} °C`, 'want', t.want - 20, t.want + 20, t.id)], t.door == null ? null : sw('Door to space', t.door, 'door', t.id, 'Open', 'Shut', true)];
+    frame(u.n, off, h('div', { class: 'tanks' },
+      h('section', { class: 'mains' }, h('h3', {}, 'Air for the station'), h('div', { class: `bar${m.kpa < 150 ? ' bad' : ''}` }, h('span', {}, gas(m.mix)), h('b', {}, `${num(m.kpa)} kPa`), h('i', {}, h('em', { style: { width: `${Math.min(100, m.kpa / 5)}%` } }))),
+        m.on == null ? h('p', { class: 'bad' }, 'No mixer is feeding it.') : [sw('Mixer', m.on, 'mixer'), step('Oxygen', `${m.one}%`, 'oxygen', m.one - 1, m.one + 1)],
+        h('h3', {}, 'Gas line'), h('p', { class: 'hint' }, `${num(u.line.kpa)} kPa; ${gas(u.line.mix)}. Waste pipe ${num(u.waste)} kPa.`), u.line.open == null ? null : sw('Valve into the station air', u.line.open, 'valve', '', 'Open', 'Shut', true)),
+      h('section', {}, h('h3', {}, 'Chambers'), h('ul', { class: 'tanklist' }, u.l.map((t: any) => { const on = mem.tank === t.id; return h('li', { class: on ? 'on' : '' }, h('button', { class: 'tank', 'aria-expanded': on, onclick: () => { buzz(8); mem.tank = on ? '' : t.id; again(); } },
+        h('b', {}, t.n), h('span', {}, `${t.lit ? 'burning, ' : ''}${num(t.kpa)} kPa${t.c == null ? '' : `, ${num(t.c)} °C`}`), h('i', { class: t.lit ? 'lit' : '' }, h('em', { style: { width: `${Math.min(100, t.kpa / 45)}%` } })), h('small', {}, [t.out ? 'letting out' : '', t.feed ? 'taking in' : '', t.sieve === false ? 'filter off' : '', t.spark ? 'igniter on' : '', t.door ? 'open to space' : ''].filter(Boolean).join(', ') || (t.kpa ? 'shut' : 'empty'))), on ? h('div', { class: 'valves' }, (valves(t) as Node[]).flat() as Node[]) : null); }))))); return true;
   }
   if (u.kind === 'solar') {
     const dial = (n: string, v: number, c: string) => h('i', { class: c, style: { transform: `rotate(${v}deg)` }, 'aria-label': `${n} ${v}°` });

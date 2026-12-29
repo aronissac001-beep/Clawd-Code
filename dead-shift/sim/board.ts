@@ -2,6 +2,7 @@
 // another, and what they have asked of each other. Drawn afresh every round from content/ours/board.json, and
 // counted from the shift's own record of deeds, so nothing here can be ticked off without it having happened.
 import rules from '../content/ours/board.json' with { type: 'json' };
+import { TRITIUM } from './gas.ts';
 import { JOB, PROTOS } from './content.ts';
 import { Rng } from './rng.ts';
 import { TICK_RATE } from './move.ts';
@@ -11,7 +12,7 @@ import type { Ent, World } from './world.ts';
 export { ASKS, SOUR, TEAMS, WARM, reOf, teamOf };
 export type { Ask, BoardView, Tie };
 
-interface Def { id: string; text: string; re?: string; k?: string; n: number[]; help?: string; any?: boolean; item?: string }
+interface Def { id: string; text: string; re?: string; k?: string; n: number[]; help?: string; any?: boolean; item?: string; needs?: string }
 export interface Aim { id: string; text: string; n: number; k: string; re?: RegExp; any: boolean; item: string; help: string; have: number; paid: boolean; rooms: Set<number> }
 /** An errand of Head Office's, with a clock on it. */
 export interface Rush { id: string; text: string; n: number; have: number; until: number; dept: string; k: string; re?: RegExp; item?: RegExp; what: string; area: string; help: string; come: boolean }
@@ -23,9 +24,9 @@ const key = (a: string, b: string) => (a < b ? `${a}|${b}` : `${b}|${a}`);
 export class Board {
   aims = new Map<string, Aim[]>(); own = new Map<string, Aim>(); ties = new Map<string, Tie>(); asks: Ask[] = []; rush: Rush | null = null; words = new Map<string, number>(); /** How much everybody has got done, roughly. */ score = new Map<string, number>(); ver = 1;
   private rng: Rng; private scale: number; next = 1;
-  constructor(seed: number, scale = 1) {
+  constructor(seed: number, scale = 1, has: string[] = []) {
     this.rng = new Rng((seed ^ 0x6b0a2d) >>> 0); this.scale = scale; const r = this.rng;
-    for (const d of TEAMS) this.aims.set(d, r.shuffle([...(rules.aims as Record<string, Def[]>)[d]]).slice(0, 2).map((q) => this.set(q, scale)));
+    for (const d of TEAMS) this.aims.set(d, r.shuffle((rules.aims as Record<string, Def[]>)[d].filter((q) => !q.needs || has.includes(q.needs))).slice(0, 2).map((q) => this.set(q, scale)));
     for (let i = 0; i < TEAMS.length; i++) for (let j = i + 1; j < TEAMS.length; j++) this.ties.set(key(TEAMS[i], TEAMS[j]), { a: TEAMS[i], b: TEAMS[j], n: r.int(21) - 10, why: '' });
     const used = new Set<string>(); for (const [l, n] of [[rules.past.feuds, -45], [rules.past.friends, 45]] as [string[][], number][]) { let k = 0; for (const [a, b, why] of r.shuffle([...l])) { const t = this.ties.get(key(a, b))!; if (used.has(key(a, b))) continue; used.add(key(a, b)); t.n = n + r.int(11) - 5; t.why = why; if (++k >= 2) break; } }
   }
@@ -42,7 +43,7 @@ export class Board {
   }
   favour(e: Ent, no: number) { const q = this.asks.find((x) => x.no === no); if (!q) return; for (const a of this.aims.get(q.to) ?? []) if (a.k === 'favours') a.have++; const own = this.mine(e); if (own?.k === 'favours') own.have++; }
 }
-export const newBoard = (seed: number, scale = 1) => new Board(seed, scale);
+export const newBoard = (seed: number, scale = 1, has: string[] = []) => new Board(seed, scale, has);
 
 const aboard = (w: World, e: Ent) => w.round!.escaped.has(e.id);
 /** Things that are weighed up rather than counted. */
@@ -54,6 +55,7 @@ function measure(w: World, b: Board, d: string, a: Aim, e?: Ent) {
     case 'feuds': return [...b.ties.values()].filter((t) => t.n <= SOUR).length;
     case 'lit': { const dark = new Set<number>(), rooms = w.map.areas; for (const id of w.machines) { const q = w.get(id); if (q?.def.power && q.powered === false && !/^(APC|SMES|Sub)/.test(q.p)) { const k = w.map.area[w.at(Math.floor(q.x), Math.floor(q.y))]; if (k && !rooms[k - 1].maint) dark.add(k); } } return dark.size; }
     case 'engine': return [...w.machines].some((id) => { const q = w.get(id); return !!q && ((/^AmeController/.test(q.p) && !!q.on && (q.charge ?? 0) > 0) || /^(RadiationCollector|TeslaCoil)/.test(q.p) && (q.work ?? 0) > 0); }) ? 1 : 0;
+    case 'tritium': return Math.floor(w.map.area.reduce((n, a, k) => n + (a && w.map.areas[a - 1].tank === 'Tritium' && w.gas.open[k] ? w.gas.at(k).m[TRITIUM] : 0), 0));
     case 'bank': return Math.round(w.cargo.bank.Cargo);
     case 'others': return TEAMS.filter((t) => t !== d && (b.aims.get(t) ?? []).every((q) => met(q))).length;
     case 'home': { const n = all.length; return n ? Math.floor((all.filter((q) => q.body!.life.state !== 2 && !q.body!.life.zombie && (r.ship === 'idle' || r.ship === 'called' || r.ship === 'docked' || aboard(w, q))).length / n) * 10) : 0; }

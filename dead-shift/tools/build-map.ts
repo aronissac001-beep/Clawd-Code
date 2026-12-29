@@ -8,7 +8,7 @@ import * as overdue from './maps/overdue.ts';
 import * as starter from './maps/starter.ts';
 import type { Room } from './maps/overdue.ts';
 
-export interface Drawing { ID: string; NAME: string; OFFSET: [number, number]; SIZE: [number, number]; ROOMS: Room[]; DOORS: [string, number, number][]; WINDOWS: [number, number, number, number][]; LOCKS: [number, number, number, number][] }
+export interface Drawing { ID: string; NAME: string; OFFSET: [number, number]; SIZE: [number, number]; ROOMS: Room[]; DOORS: [string, number, number][]; WINDOWS: [number, number, number, number][]; LOCKS: [number, number, number, number][]; PIPES?: [number, number, number, number, number, number?][] }
 const PLANTS = ['PottedPlant1', 'PottedPlant2', 'PottedPlant3', 'PottedPlant5', 'PottedPlant8', 'PottedPlant10', 'PottedPlant14', 'PottedPlant19'];
 
 export function read(d: Drawing, rng: Rng, problems: string[]): Blueprint {
@@ -40,6 +40,7 @@ export function read(d: Drawing, rng: Rng, problems: string[]): Blueprint {
     v: 1, id: d.ID, name: d.NAME, w: W, h: H, area, things, rooms: d.ROOMS.map(bare), hullWindows: true,
     doors: d.DOORS.map(([id, x, y]) => [id, x + OX, y + OY]), windows: each(d.WINDOWS, (x, y) => [x, y] as [number, number]), locks: each(d.LOCKS, (x, y, r) => [x, y, r[0] === r[2] ? 2 : 0] as [number, number, number]),
   };
+  if (d.PIPES) { const l = new Map<string, [number, number, number, number]>(); for (const [x0, y0, x1, y1, bits, turn] of d.PIPES) for (let y = Math.min(y0, y1); y <= Math.max(y0, y1); y++) for (let x = Math.min(x0, x1); x <= Math.max(x0, x1); x++) { const q = l.get(`${x},${y}`) ?? [x + OX, y + OY, 0, -1]; q[2] |= bits; if (turn != null) { q[2] = 0; q[3] = turn; } l.set(`${x},${y}`, q); } b.pipes = [...l.values()]; }
   b.locks.push(...sills(b)); return b;
 }
 /** A firelock on the step of every doorway off a hall or a maintenance passage, as SS14's stations have: with a door stuck open, a hole on one side of it does not empty the other. */
@@ -57,7 +58,7 @@ function sills(b: Blueprint): Blueprint['locks'] {
   }
   return out;
 }
-const bare = (r: Room): BlueRoom => ({ id: r.id, name: r.name, dept: r.dept, floor: r.floor, ...(r.sign && { sign: r.sign }), ...(r.jobs && { jobs: r.jobs }), ...(r.light && { light: r.light }), ...(r.rwall && { rwall: true }), ...(r.shuttle && { shuttle: true }), ...(r.maint && { maint: true }), ...(r.open && { open: true }) });
+const bare = (r: Room): BlueRoom => ({ id: r.id, name: r.name, dept: r.dept, floor: r.floor, ...(r.sign && { sign: r.sign }), ...(r.jobs && { jobs: r.jobs }), ...(r.light && { light: r.light }), ...(r.rwall && { rwall: true }), ...(r.shuttle && { shuttle: true }), ...(r.maint && { maint: true }), ...(r.open && { open: true }), ...(r.tank && { tank: r.tank, kpa: r.kpa ?? 0 }) });
 
 const plans: [string, Blueprint][] = [];
 const out = new URL('../content/maps/', import.meta.url); mkdirSync(out, { recursive: true });
@@ -78,12 +79,12 @@ const doorOf = (r: Room) => { if (PICK[r.id]) return PICK[r.id]; // the door mos
   return [...n].sort((a, b) => b[1] - a[1])[0]?.[0] ?? 'Airlock';
 };
 // Rooms that are the same kind of thing are offered once; a second one drawn takes the next name.
-const GROUPS: Record<string, [string, string[]]> = { hallN: ['Hallway', ['hallS', 'hallW', 'hallE']], cellA: ['Cell', ['cellB', 'cellC']], podE: ['Escape Pod', ['podW']], maintC: ['Maintenance', ['maintW', 'maintNW', 'maintMed', 'maintSci', 'maintE', 'maintEvac', 'maintSW', 'maintS']] };
+const GROUPS: Record<string, [string, string[]]> = { hallN: ['Hallway', ['hallS', 'hallW', 'hallE']], cellA: ['Cell', ['cellB', 'cellC']], podE: ['Escape Pod', ['podW']], tankN2: ['Gas Chamber', ['tankO2', 'tankMix', 'tankCO2', 'tankN2O', 'tankTrit', 'tankPlasma']], maintC: ['Maintenance', ['maintW', 'maintNW', 'maintMed', 'maintSci', 'maintE', 'maintEvac', 'maintSW', 'maintS']] };
 const PLAIN: Record<string, string> = { bar: 'Bar', maintStore: 'Storage', podE: 'Escape Pod' };
 const kinds = overdue.ROOMS.map((r) => {
   const cells: [string, number, number][] = [], put = (what: string | string[], x: number, y: number) => { for (const p of Array.isArray(what) ? what : [what]) cells.push([p === 'plant' ? 'PottedPlant8' : p === 'toilet' ? 'ToiletEmpty' : p, x, y]); };
   r.rows?.forEach((row, y) => [...row].forEach((ch, x) => { if (ch !== '.') put(r.key?.[ch] ?? overdue.KEY[ch], x, y); }));
-  if (r.rows) for (const [what, x, y] of r.put ?? []) put(what, x - r.x, y - r.y);
+  if (r.rows) for (const [what, x, y] of [...(r.rects ? [] : r.put ?? []), ...(r.stamp ?? [])]) put(what, x - r.x, y - r.y);
   const g = GROUPS[r.id], of = Object.entries(GROUPS).find(([, l]) => l[1].includes(r.id))?.[0];
   return { ...bare(r), ...(PLAIN[r.id] && { name: PLAIN[r.id] }), ...(g && { name: g[0], also: g[1] }), ...(of && { of }), door: doorOf(r), ...(r.rows && { w: r.rows[0].length, h: r.rows.length, cells }) };
 });

@@ -12,7 +12,7 @@ const hear = (s: string) => understand(s, 'Bo Reed', 'Ursula Ibarra', ['Ada Quil
 /** A person and one of the crew, a step apart with nobody else about. */
 function pair(seed: number) {
   const r = room({ seed, crew: 6 }), a = new Phone(r, 'a').join('Ann Teller'); run(r, 40); const bot = r.crewMinds.find((m) => !/Mime|Clown|Security|StationAi|Borg/.test(m.job))!, m = bot.mind; for (const o of r.crewMinds) if (o !== bot) { const [x, y] = [a.me.x, a.me.y]; if (Math.hypot(r.w.get(o.id)!.x - x, r.w.get(o.id)!.y - y) < 14) r.w.moveTo(r.w.get(o.id)!, x > 60 ? 20.5 : 90.5, y); }
-  m.nature.quirks.length = 0; m.nature.style = 'plain'; const near = () => r.w.moveTo(r.w.get(bot.id)!, a.me.x + 1, a.me.y); near();
+  m.nature.quirks.length = 0; m.nature.style = 'plain'; const side = [1, -1].find((d) => !r.w.blocked(Math.floor(a.me.x) + d, Math.floor(a.me.y)) && !r.w.wallAt(Math.floor(a.me.x) + d, Math.floor(a.me.y)))!, near = () => r.w.moveTo(r.w.get(bot.id)!, a.me.x + side, a.me.y); // beside them, and not inside the wall near();
   const ask = (text: string, ticks = 160) => { near(); const n = a.all('chat').length; a.act({ t: 'say', ch: 'local', text }); let line = ''; run(r, ticks, () => { line ||= a.all('chat').slice(n).find((q) => q.n === bot.name && q.ch === 'local')?.x ?? ''; }); return line; };
   return { r, a, bot, m, ask, first: bot.name.split(' ')[0] };
 }

@@ -627,13 +627,13 @@ export class Room {
     };
     const all = [...live, ...[...this.sessions.values()].filter((s) => !s.conn && s.body)];
     if (h.k === 'emote') {
-      for (const s of all) { const me = w.get(s.body)!; if (s.conn ? s.view.sees(who) || me === who : Math.hypot(me.x - h.x, me.y - h.y) < 4) chat(s, { ch: 'emote', n: h.name, x: h.text, id: h.who }); }
+      for (const s of all) { const me = w.get(s.body); if (!me) continue; if (s.conn ? me === who || (!!who && s.view.sees(who)) : Math.hypot(me.x - h.x, me.y - h.y) < 4) chat(s, { ch: 'emote', n: h.name, x: h.text, id: h.who }); }
       return;
     }
     const radio = h.ch !== 'local' && h.ch !== 'whisper', got = new Set<number>();
     const bots = this.minds();
     if (radio) {
-      for (const s of all) { const me = w.get(s.body)!; if (channelsFor(w, me).includes(h.ch)) { got.add(me.id); chat(s, { ch: h.ch, n: h.name, x: h.text, ...(s.conn && (who && (me === who || s.view.sees(who))) ? { id: h.who } : {}) }); } }
+      for (const s of all) { const me = w.get(s.body); if (me && channelsFor(w, me).includes(h.ch)) { got.add(me.id); chat(s, { ch: h.ch, n: h.name, x: h.text, ...(s.conn && (who && (me === who || s.view.sees(who))) ? { id: h.who } : {}) }); } }
       for (const b of bots) { const me = w.get(b.id); if (me?.body && channelsFor(w, me).includes(h.ch)) { got.add(me.id); b.hear({ from: h.who, name: h.name, text: h.text, ch: h.ch, near: false }); } }
     }
     const [clear, max] = h.ch === 'local' ? HEAR.local : HEAR.whisper; // talking into a headset is done quietly
@@ -644,8 +644,7 @@ export class Room {
     const near = bots.map((b) => { const me = w.get(b.id)!, c = ear(me); if (c < nearest && b.id !== h.who && !got.has(b.id)) nearest = c; return { b, c }; });
     for (const { b, c } of near) if (c <= max && b.id !== h.who && !got.has(b.id)) b.hear({ from: h.who, name: voice, text: c <= clear ? h.text : garble(h.text, 0.5), ch: radio ? 'whisper' : h.ch, near: c === nearest && c < 3.6 });
     for (const s of all) {
-      const me = w.get(s.body)!;
-      if (got.has(me.id)) continue;
+      const me = w.get(s.body); if (!me || got.has(me.id)) continue;
       const c = me === who ? 0 : ear(me);
       if (c > max) continue;
       const seen = me === who || (s.conn && s.view.sees(who));

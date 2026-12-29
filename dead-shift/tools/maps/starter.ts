@@ -2,7 +2,7 @@
 import { ROOMS as ALL } from './overdue.ts';
 import type { Room } from './overdue.ts';
 export const ID = 'starter', NAME = 'Second Chance', OFFSET: [number, number] = [8, 2], SIZE: [number, number] = [96, 34];
-const kind = (id: string) => ALL.find((r) => r.id === id)!, from = (id: string, x: number, y: number): Room => ({ ...kind(id), x, y });
+const kind = (id: string) => ALL.find((r) => r.id === id)!, from = (id: string, x: number, y: number): Room => { const { stamp, ...r } = kind(id); return stamp ? { ...r, x, y, rects: undefined, put: stamp.map(([w, a, b]) => [w, a - r.x + x, b - r.y + y]) } : { ...r, x, y }; };
 // One long hall. Rooms above it end on row 11, rooms below start on row 17.
 const up = (id: string, x: number) => from(id, x, 12 - kind(id).rows!.length), down = (id: string, x: number) => from(id, x, 17);
 export const ROOMS: Room[] = [

@@ -82,7 +82,7 @@ export class Round {
   slots: Record<string, number> | null = null; bots = new Set<Eid>(); escaped = new Set<Eid>();
   constructor(w: World, seed: number, mode: Mode = 'classic', threat = '') {
     this.w = w; this.mode = mode; this.rng = new Dice(seed ^ 0x2f6e2b1); const f = this.scale;
-    this.story = newStory(this, threat); this.events = newEvents(this.rng, f); stockScience(w); codes(w, seed); bar(w); props(w, new Dice(seed ^ 0x7a3)); w.board = newBoard(seed ^ 0x2f, f); this.desk = newDesk(new Dice(seed ^ 0x41d), f);
+    this.story = newStory(this, threat); this.events = newEvents(this.rng, f); stockScience(w); codes(w, seed); bar(w); props(w, new Dice(seed ^ 0x7a3)); w.board = newBoard(seed ^ 0x2f, f, w.map.areas.some((a) => a.tank) ? ['tanks'] : []); this.desk = newDesk(new Dice(seed ^ 0x41d), f);
   }
   /** Short Shift halves the large timers and nothing else. */
   get scale() { return this.mode === 'short' ? 0.5 : 1; }

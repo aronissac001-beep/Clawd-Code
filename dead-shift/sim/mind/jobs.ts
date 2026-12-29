@@ -5,6 +5,7 @@ import { yard } from './yard.ts';
 import { bake, bread, dish, dishName, idea } from './cooking.ts';
 import { letIn, letOut } from './locked.ts';
 import { prowled } from './sides.ts';
+import { chambers } from './chambers.ts';
 import { reactor } from './reactor.ts';
 import { callings, level } from './duties.ts';
 import { machinist } from './silicon.ts';
@@ -84,7 +85,7 @@ function* firefight(m: Mind, f: Fact): Task {
 // ---- engineering --------------------------------------------------------------------------
 export const engineFact = (m: Mind) => m.mem.has('machine', '', 'engine', 0);
 function engineer(m: Mind, add: Offer, atmos: boolean) {
-  if (!atmos) reactor(m, add);
+  if (!atmos) reactor(m, add); else chambers(m, add);
   const e = engineFact(m), eng = !atmos || !m.crew.some((c) => /StationEngineer|ChiefEng/.test(c.j));
   if (e && eng) {
     const age = (m.now - e.t) / 60, left = e.v - (e.s === 'running' ? (m.now - e.t) * 0.03 : 0); const cold = e.s !== 'running', low = !cold && left < 25;

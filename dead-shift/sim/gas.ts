@@ -7,7 +7,7 @@ export const [O2, N2, CO2, PLASMA, TRITIUM, VAPOUR, AMMONIA, N2O, FREZON] = GASE
 const HEAT = [29, 29, 37, 200, 10, 40, 20, 40, 600]; // J/(mol K)
 export const R = 8.314462618, CELL = 2500, ATM = 101.325, T20 = 293.15, TCMB = 2.7;
 export const CELL_MOLES = (ATM * CELL) / (T20 * R);
-const FIRE = 373.15, SPREAD = 423.15, PLASMA_TOP = 1643.15, GROWTH = 40000;
+const FIRE = 373.15, SPREAD = 423.15, COLD = 73.16, /* SS14: 73.15 K and under, which a freezer only just reaches */ PLASMA_TOP = 1643.15, GROWTH = 40000;
 const MOVE = CELL_MOLES * 0.001; // smallest difference worth acting on
 const QUIET = 16; // calm passes before a tile sleeps
 
@@ -205,7 +205,7 @@ export class Gas {
     for (const k of this.list) {
       if (!this.awake[k]) continue;
       const A = k * G, t = T[k];
-      if (t < 73.15 ? M[A + TRITIUM] < 0.01 : t < 323 && M[A + FREZON] < 0.01) continue;
+      if (t < COLD ? M[A + TRITIUM] < 0.01 : t < 323 && M[A + FREZON] < 0.01) continue;
       const f = react(M, A, T, k);
       this.burnt[k] = f;
       if (f > 0) { this.calm[k] = 0; if (T[k] > FIRE) this.ignite(k, T[k], CELL, false); }
@@ -261,7 +261,7 @@ export function react(M: Float64Array, A: number, T: Float64Array, k: number): n
   const done = () => { if (heat) { const c = heatCap(M, A); if (c > 3e-4) T[k] = Math.max(TCMB, (t * c0 + heat) / c); } };
   if (c0 <= 0) return 0;
   // Frezon forms from cold tritium.
-  if (t < 73.15 && M[A + O2] > 0.01 && M[A + N2] > 0.01 && M[A + TRITIUM] > 0.01) {
+  if (t < COLD && M[A + O2] > 0.01 && M[A + N2] > 0.01 && M[A + TRITIUM] > 0.01) {
     const eff = t / 73.15, tr = Math.min(Math.min(M[A + O2], M[A + N2] * (10 / eff)) / 50, M[A + TRITIUM]), o = tr, q = tr / 50, all = o + q;
     M[A + O2] -= o; M[A + TRITIUM] -= q; M[A + FREZON] += all * eff; M[A + N2] += all * (1 - eff);
   }

@@ -296,3 +296,8 @@ kbd{display:none;font:600 11px/1.25 var(--font);min-width:16px;padding:1px 4px;b
 
 .chips.wrap{flex-wrap:wrap;overflow:visible;touch-action:auto}.taps button{overflow-wrap:anywhere}#sheet header h2{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 @media (orientation:landscape) and (max-height:560px){body[data-sheet] #news{left:12px;right:auto;transform:none;max-width:calc(44vw - 24px)}.left[data-sheet] #news{left:auto;right:12px}.felt{min-height:52px;padding:5px 10px}}
+/* The gas chambers: a list of nine, one open at a time; side by side with the station's air where there is width for it. */
+.tanks{display:grid;gap:14px;align-items:start}.tanks>section{display:grid;gap:8px;min-width:0}.tanklist{list-style:none;margin:0;padding:0;display:grid;gap:6px}.tanklist li{background:#1c2624;border-radius:10px;overflow:hidden}.tanklist li.on{box-shadow:inset 0 0 0 2px var(--teal)}
+.tank{color:var(--paper);width:100%;min-height:58px;display:grid;grid-template-columns:auto 1fr;gap:4px 10px;padding:8px 12px;text-align:left;background:none;align-items:baseline}.tank span{text-align:right;font-variant-numeric:tabular-nums}.tank i{grid-column:1/-1;height:8px;border-radius:4px;background:#0c1110;overflow:hidden}.tank i em{display:block;height:100%;background:var(--teal)}.tank i.lit em{background:#ff8a3c}.tank small{grid-column:1/-1;color:var(--dim)}
+.valves{padding:0 12px 10px;display:grid;gap:4px}.switch.hot{background:var(--red);color:#fff;box-shadow:none}
+.pc .mains{position:sticky;top:0}.pc .tanks{grid-template-columns:minmax(0,2fr) minmax(0,3fr)}.pc #sheet:has(.tanks){width:min(760px,calc(100% - 28px))}

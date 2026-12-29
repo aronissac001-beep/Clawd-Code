@@ -29,7 +29,8 @@ import { newPull } from './salvage.ts';
 import type { Pull } from './salvage.ts';
 import type { Cargo } from './cargo.ts';
 import { JOB, KITCHEN, PROTOS, SIZES, isSolid, shapeOf } from './content.ts';
-import { CELL_MOLES, Gas, T20, mix } from './gas.ts';
+import { CELL, CELL_MOLES, Gas, R, T20, mix } from './gas.ts';
+import { commission } from './tanks.ts';
 import type { Mix } from './gas.ts';
 import { newLife } from './life.ts';
 import type { Life } from './life.ts';
@@ -188,9 +189,10 @@ export class World {
       const shut = this.wallKind[k] === 1 || this.wallKind[k] === 2;
       this.gas.open[k] = shut ? 0 : 1; const bare = !this.floor[k] || map.floors[this.floor[k] - 1] === 'Lattice'; this.gas.space[k] = bare ? 1 : 0;
       if (!bare && !shut) this.gas.fill(k, { Oxygen: CELL_MOLES * 0.21, Nitrogen: CELL_MOLES * 0.79 }); if (!bare && !shut && map.areas[map.area[k] - 1]?.id === ROOM) flood(this, k);
+      const tank = map.areas[map.area[k] - 1]; if (tank?.tank && !bare && !shut) this.gas.fill(k, tank.kpa ? { [tank.tank]: (tank.kpa * CELL) / (R * T20) } : {}, T20);
     }
     for (const e of map.entities) this.placeFromMap(e.p, e.x, e.y, e.d ?? 0, e.color);
-    this.vary();
+    this.vary(); commission(this);
   }
 
   get seconds() { return this.tick / TICK_RATE; }
@@ -327,7 +329,7 @@ export class World {
     if (def.canister) this.canisters.add(e.id); if (def.heater || /^CryoPod/.test(p)) this.benches.add(e.id); if (/^(ChemMaster|CryoPod)/.test(p) || def.heater) e.items = [];
     if (/^AirAlarm/.test(p)) this.alarms.add(e.id);
     if (KIT.test(p) && this.tick === 0) e.still = true; if (p === 'Crystal') { e.core = newCore(); this.cores.add(e.id); } if (/^GasThermoMachineFreezer/.test(p)) { e.mode = 120; e.on = true; this.freezers.add(e.id); } if (p === 'Emitter') e.on = false; if (isGen(p)) { e.on = false; e.charge = 0; e.mode = 30000; }
-    if (FITTING.test(p) || (ENDING.test(p) && !/Vent(Pump|Scrubber)|Outlet/.test(p))) { this.fittings.add(e.id); e.tune = newTune(p); if (/Heater/.test(p)) { e.mode = 293.15; e.on = false; } }
+    if (FITTING.test(p) || (ENDING.test(p) && !/Vent(Pump|Scrubber)/.test(p) && (!/Outlet/.test(p) || this.map.areas[this.map.area[this.at(Math.floor(x), Math.floor(y))] - 1]?.tank))) { this.fittings.add(e.id); e.tune = newTune(p); if (/Heater/.test(p)) { e.mode = 293.15; e.on = false; } if (/Outlet/.test(p)) e.on = true; }
     if (/^AmeController/.test(p)) { e.charge = 0; e.on = false; e.level = 2; } // the engine is cold until an engineer fuels it, as in SS14
     if (def.battery) e.charge = def.battery.start;
     if (def.soln && !/^(Booze|Soda|Chem)D/.test(p)) e.soln = { ...def.soln.has };

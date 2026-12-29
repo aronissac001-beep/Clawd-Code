@@ -219,6 +219,7 @@
    "Cutting a pipe lets what was in it out into the room. Know what that is first."
   ]
  },
+  {"id": "chambers", "title": "The gas chambers", "about": ["ComputerChambers", "GasMiner", "GasOutletInjector", "GasPassiveVent", "ChamberIgniter", "BlastDoor"], "text": ["Nine glass-fronted chambers stand behind Atmospherics. Two hold the nitrogen and oxygen the station breathes, mixed 79 to 21. Stop the mixer, or cut its pipe, and every vent aboard runs dry.", "Scrubbers send bad air down the red waste pipe. Filters pull out plasma, carbon dioxide, nitrous oxide and tritium, each into its own chamber. Whatever is left goes to Mixed Waste, which has a door to space.", "The gas chamber console works all of it. Tap a chamber to see its valves. Let out puts a gas into the gas line, and Take in draws from that line. A canister on a port in the room fills from the same line.", "For a burn: let out plenty of oxygen and a little plasma, and take both in at the burn chamber. Shut everything, then switch on the igniter. Twenty or more parts oxygen to one of plasma is what makes tritium. Pump the rest out afterwards.", "The cold chamber turns tritium into frezon at 73 degrees above absolute zero. It wants oxygen, some nitrogen and patience.", "One valve joins the gas line to the station's air. Look at what is in the line before you open it."]},
  {
   "id": "fight",
   "title": "Fighting",

@@ -8567,6 +8567,43 @@
    "Instrument"
   ]
  },
+ "BlastDoor": {
+  "id": "BlastDoor",
+  "name": "blast door",
+  "desc": "Blast-retardant AND fire-retardant!",
+  "sprite": [
+   {
+    "rsi": "Structures/Doors/Airlocks/Standard/airlock-blastdoor.rsi",
+    "state": "closed",
+    "key": "DoorVisualLayers.Base"
+   },
+   {
+    "rsi": "Structures/Doors/Airlocks/Effects/airlock-effects.rsi",
+    "state": "welded",
+    "key": "WeldableLayers.BaseWelded"
+   }
+  ],
+  "depth": "BlastDoors",
+  "reader": [],
+  "door": {},
+  "occluder": true,
+  "hp": {
+   "n": 350,
+   "mod": "PlasteelStaticMod",
+   "sound": "MetalBreak"
+  },
+  "graph": {
+   "id": "BlastDoor",
+   "node": "blastdoor"
+  },
+  "price": 500,
+  "layers": [
+   "AirlockLayer"
+  ],
+  "tags": [
+   "ForceNoFixRotations"
+  ]
+ },
  "BloodTomatoSeeds": {
   "id": "BloodTomatoSeeds",
   "name": "packet of blood tomato seeds",
@@ -125969,8 +126006,32 @@
   ],
   "layers": []
  },
+ "GasMinerNitrogenStationLarge": {
+  "id": "GasMinerNitrogenStationLarge",
+  "name": "N2 gas miner",
+  "desc": "Gases mined from the gas giant below (above?) flow out through this massive vent.",
+  "sprite": [
+   {
+    "rsi": "Structures/Piping/Atmospherics/miners.rsi",
+    "state": "miner"
+   }
+  ],
+  "layers": []
+ },
  "GasMinerOxygenStation": {
   "id": "GasMinerOxygenStation",
+  "name": "O2 gas miner",
+  "desc": "Gases mined from the gas giant below (above?) flow out through this massive vent.",
+  "sprite": [
+   {
+    "rsi": "Structures/Piping/Atmospherics/miners.rsi",
+    "state": "miner"
+   }
+  ],
+  "layers": []
+ },
+ "GasMinerOxygenStationLarge": {
+  "id": "GasMinerOxygenStationLarge",
   "name": "O2 gas miner",
   "desc": "Gases mined from the gas giant below (above?) flow out through this massive vent.",
   "sprite": [

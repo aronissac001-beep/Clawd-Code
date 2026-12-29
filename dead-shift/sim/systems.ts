@@ -105,10 +105,11 @@ export function doorOccupied(w: World, d: Ent): boolean {
 }
 
 export function openDoor(w: World, d: Ent) {
-  if (d.door!.state !== DOOR.closed) return;
+  if (d.door!.state !== DOOR.closed || (d.p === 'BlastDoor' && d.bolt !== 'open')) return; // only its console lifts that one
   d.door!.state = DOOR.opening; d.door!.until = w.ticks(C.doorOpenOne);
   w.refreshSolid(d);
   if (d.def.door!.firelock) { d.busyUntil = w.ticks(4); return w.sound('firelock', d.x, d.y, 0.6, 10); }
+  if (d.p === 'BlastDoor') return w.sound('metal_hit', d.x, d.y, 0.9, 14);
   w.sound(/External/.test(d.p) ? 'airlock_ext_open' : 'airlock_open', d.x, d.y, 0.7);
 }
 export function closeDoor(w: World, d: Ent): boolean {
@@ -122,6 +123,7 @@ export function closeDoor(w: World, d: Ent): boolean {
 export function tryDoor(w: World, d: Ent, by: Ent) {
   const s = d.door!;
   if (s.state !== DOOR.closed || w.tick < s.denyUntil) return;
+  if (d.p === 'BlastDoor') { s.denyUntil = w.ticks(1.5); return w.tell(by.id, 'It is worked from a console somewhere, and only from there.', 'warn'); }
   if (d.welded || (d.powered === false && !d.def.door!.firelock) || (d.def.door!.firelock && (w.trouble(d) || d.mode))) {
     s.denyUntil = w.ticks(1.5);
     return w.tell(by.id, d.welded ? 'It is welded shut.' : d.def.door!.firelock ? 'Danger on the other side. A crowbar would force it.' : 'No power. Tap it to force it by hand, or use a crowbar.', 'warn');

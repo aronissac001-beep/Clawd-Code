@@ -2,17 +2,18 @@
 // cameras, vents, cables, pipes and starting places are all worked out here. Used by the map tools,
 // the station editor and the tests. The same blueprint always gives the same station.
 import { JOB, PROTOS, TILES, isSolid } from './content.ts';
-import { DIRS, HV, LV, MV, SUPPLY, WASTE } from './map.ts';
+import { DIRS, ENDING, FITTING, HV, LV, MV, SUPPLY, WASTE } from './map.ts';
 import type { MapEntity, StationMap } from './map.ts';
 import { Rng } from './rng.ts';
 
-export interface BlueRoom { id: string; name: string; dept: string; floor: string; sign?: string; jobs?: string[]; light?: string; rwall?: boolean; shuttle?: boolean; maint?: boolean; /** Bare framework outside: no walls, air or fixtures. */ open?: boolean }
+export interface BlueRoom { id: string; name: string; dept: string; floor: string; sign?: string; jobs?: string[]; light?: string; rwall?: boolean; shuttle?: boolean; maint?: boolean; /** Bare framework outside: no walls, air or fixtures. */ open?: boolean; /** A sealed gas chamber: see Area. */ tank?: string; kpa?: number }
 export interface Blueprint {
   v: 1; id: string; name: string; w: number; h: number; rooms: BlueRoom[];
   /** Which room each tile belongs to, counting from 1; 0 is outside. Walls are not drawn: they grow round the rooms. */
   area: number[];
   /** Furniture and items: what, x, y, and the room it faces if it hangs on a wall. Several may share a tile. */
   things: [string, number, number, number?][]; doors: [string, number, number][]; windows: [number, number][]; locks: [number, number, number][];
+  /** Pipe drawn by hand: x, y, which kinds run under it, and which way whatever stands there faces (-1 when it does not matter). */ pipes?: [number, number, number, number][];
   hullWindows: boolean;
 }
 export interface Problem { text: string; k?: number; /** Nobody could play this. */ bad?: boolean }
@@ -36,6 +37,7 @@ export function shape(b: Blueprint) {
   const solidAt = new Set<number>(), used = new Set<number>(), doorAt = new Set<number>();
   for (const [p, x, y, of] of b.things) { const k = at(x, y), a = area[k] || of || 0; if (!a) { say(`${PROTOS[p]?.name ?? p} is not in a room`, k); continue; } entities.push({ p, x, y, area: a }); if (isSolid(PROTOS[p])) solidAt.add(k); used.add(k); }
 
+  for (const [x, y, , d] of b.pipes ?? []) if (d >= 0) for (const e of entities) if (e.x === x && e.y === y && (FITTING.test(e.p) || ENDING.test(e.p))) e.d = d;
   const deck = (k: number) => !!floor[k] && !room(k)?.open;
   // Walls grow around every floor. Outer skin and secure rooms are reinforced.
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
@@ -60,6 +62,7 @@ export function shape(b: Blueprint) {
   }
   const plating = floorId('Plating'); floorId('Lattice'); floorId('FloorSteel');
   for (let k = 0; k < W * H; k++) if (wall[k]) floor[k] = plating;
+  for (const [x, y, bits, d] of b.pipes ?? []) { const k = at(x, y); if (floor[k] && (bits || d >= 0)) floor[k] = plating; } // laid pipe is there to be seen, and got at
 
   const fitted = b.doors.filter(([id, x, y]) => { const ok = PROTOS[id]?.door && wall[at(x, y)]; if (!ok) say('This door is not in a wall', at(x, y)); return ok; });
   for (const [, x, y] of fitted) {
@@ -128,6 +131,8 @@ export function build(b: Blueprint, rng = new Rng(20260101), slots: Record<strin
   const wallUsed = new Set<number>();
   for (const e of entities) if (wall[at(e.x, e.y)]) wallUsed.add(at(e.x, e.y));
   interface Spot { wx: number; wy: number; fx: number; fy: number; d: number }
+  // Pipe laid by hand has the run of its end of the room: nothing else goes under the floor there.
+  const laid = (b.pipes ?? []).filter(([x, y]) => floor[at(x, y)]); { const top = new Map<number, number>(); for (const [x, y] of laid) { const a = area[at(x, y)]; if (a && !rooms[a - 1].tank) top.set(a, Math.min(top.get(a) ?? H, y)); } for (let k = 0; k < W * H; k++) if (top.has(area[k]) && Math.floor(k / W) >= top.get(area[k])! - 1) used.add(k); }
   rooms.forEach((r, i) => {
     if (r.open) return; const tiles: [number, number][] = [];
     for (let k = 0; k < W * H; k++) if (area[k] === i + 1) tiles.push([k % W, Math.floor(k / W)]);
@@ -160,8 +165,9 @@ export function build(b: Blueprint, rng = new Rng(20260101), slots: Record<strin
       const best = options.map((s) => ({ s, v: cover(s) + (s.d === 0 ? 0.5 : 0) })).sort((a, b) => b.v - a.v)[0].s;
       if (lit.length && cover(best) === 0) break;
       lit.push(best); wallUsed.add(at(best.wx, best.wy));
-      entities.push({ p: r.maint ? 'PoweredSmallLight' : 'Poweredlight', x: best.fx, y: best.fy, d: best.d, area: i + 1, ...(r.light ? { color: r.light } : {}) });
+      entities.push({ p: r.maint || r.tank ? 'PoweredSmallLight' : 'Poweredlight', x: best.fx, y: best.fy, d: best.d, area: i + 1, ...(r.light ? { color: r.light } : {}) });
     }
+    if (r.tank) return; // nobody works in there
     if (r.sign) { // outside, beside the door people use
       const main = doors[0];
       if (main) {
@@ -210,8 +216,8 @@ export function build(b: Blueprint, rng = new Rng(20260101), slots: Record<strin
   }
   const spotsOf = (re: RegExp) => entities.filter((e) => re.test(e.p)).map((e) => at(e.x, e.y));
   /** One tree reaching every goal, nearest first. */
-  function tree(bit: number, seed: number, goals: number[], what: string, avoid?: Set<number>): Set<number> {
-    const net = new Set([seed]); under[seed] |= bit;
+  function tree(bit: number, seed: number | Set<number>, goals: number[], what: string, avoid?: Set<number>): Set<number> {
+    const net = typeof seed === 'number' ? new Set([seed]) : seed; for (const k of net) under[k] |= bit;
     const far = (k: number) => Math.min(...[...net].map((n) => Math.abs((n % W) - (k % W)) + Math.abs(Math.floor(n / W) - Math.floor(k / W))));
     const left = [...goals];
     while (left.length) { left.sort((a, b) => far(a) - far(b)); const g = left.shift()!; if (!route(bit, net, g, avoid)) say(`${what} cannot reach this spot`, g); }
@@ -238,12 +244,18 @@ export function build(b: Blueprint, rng = new Rng(20260101), slots: Record<strin
       if (!route(LV, net, goal, others, own)) say('The low voltage cable cannot reach this spot', g);
     }
   }
-  // What stands outside on open framework is fed by whichever room's box is nearest.
-  for (const e of entities) { if (!rooms[e.area! - 1]?.open || !PROTOS[e.p].power || !apcs.length) continue; const k = at(e.x, e.y); let n = 0, best = 1e9; lv.forEach((net, i) => { for (const q of net) { const d = Math.hypot((q % W) - e.x, Math.floor(q / W) - e.y); if (d < best) { best = d; n = i; } } }); if (best > 2 && !route(LV, lv[n], k, new Set(lv.flatMap((s, i) => (i === n ? [] : [...s]))))) say('The low voltage cable cannot reach this spot', k); }
-  const miners = spotsOf(/^GasMiner/), outlet = spotsOf(/^GasOutlet/);
+  // A shutter belongs to no room, and what stands outside on open framework is fed by whichever room's box is nearest.
+  for (const e of entities) { const lock = e.p === 'FirelockGlass'; if (!(lock || rooms[e.area! - 1]?.open || rooms[e.area! - 1]?.tank) || !PROTOS[e.p].power || !apcs.length) continue; const k = at(e.x, e.y); let n = 0, best = 1e9; lv.forEach((net, i) => { for (const q of net) { const dx = (q % W) - e.x, dy = Math.floor(q / W) - e.y, d = lock ? Math.max(Math.abs(dx), Math.abs(dy)) : Math.hypot(dx, dy); if (d < best) { best = d; n = i; } } }); if (best > 2 && !route(LV, lv[n], k, new Set(lv.flatMap((s, i) => (i === n ? [] : [...s]))))) say('The low voltage cable cannot reach this spot', k); }
+  // Pipe drawn by hand comes first. Where a mixer feeds the supply, or a row of filters drinks the waste, the station's own runs start from those.
+  const pipe = new Map<number, number>(); for (const [x, y, bits] of laid) { pipe.set(at(x, y), bits); under[at(x, y)] |= bits; }
+  const inline = entities.filter((e) => FITTING.test(e.p)), reach = (from: number, bit: number) => { const out = new Set<number>(), q = [from]; while (q.length) { const k = q.pop()!; if (out.has(k) || !((pipe.get(k) ?? 0) & bit)) continue; out.add(k); q.push(k + 1, k - 1, k + W, k - W); } return out; };
+  const mouth = (e: MapEntity, way: 'behind' | 'ahead' | 'side') => { const [dx, dy] = DIRS[(e.d ?? 0) & 3], f = /Flipped$/.test(e.p) ? -1 : 1; return way === 'side' ? at(e.x - dy, e.y + dx) : at(e.x + dx * f * (way === 'ahead' ? 1 : -1), e.y + dy * f * (way === 'ahead' ? 1 : -1)); };
+  const apart = (bit: number, net: Set<number>) => new Set([...inline.map((e) => at(e.x, e.y)), ...[...pipe].filter(([k, bits]) => bits & bit && !net.has(k)).map(([k]) => k)]);
+  const blender = inline.filter((e) => /^GasMixer/.test(e.p)).map((e) => reach(mouth(e, 'ahead'), SUPPLY)).find((n) => n.size), sieves = inline.filter((e) => /^GasFilter/.test(e.p)), fed = new Set(sieves.flatMap((e) => [mouth(e, 'ahead'), mouth(e, 'side')])), sorter = sieves.map((e) => reach(mouth(e, 'behind'), WASTE)).find((n) => n.size && ![...n].some((k) => fed.has(k)));
+  const loose = (re: RegExp) => entities.filter((e) => re.test(e.p) && !rooms[area[at(e.x, e.y)] - 1]?.tank).map((e) => at(e.x, e.y)), miners = loose(/^GasMiner/), outlet = loose(/^GasOutlet/);
   const ducts = (p: string) => entities.filter((e) => e.p === p && !rooms[e.area! - 1].shuttle).map((e) => at(e.x, e.y));
-  if (miners.length) tree(SUPPLY, miners[0], [...miners.slice(1), ...ducts('GasVentPump')], 'The air pipe'); else say('There are no gas miners, so lost air is never replaced.');
-  if (outlet.length) tree(WASTE, outlet[0], ducts('GasVentScrubber'), 'The waste pipe'); else say('There is no gas outlet, so bad air is never removed.');
+  if (blender) tree(SUPPLY, blender, [...miners, ...ducts('GasVentPump')], 'The air pipe', apart(SUPPLY, blender)); else if (miners.length) tree(SUPPLY, miners[0], [...miners.slice(1), ...ducts('GasVentPump')], 'The air pipe', apart(SUPPLY, new Set())); else say('There are no gas miners, so lost air is never replaced.');
+  if (sorter) tree(WASTE, sorter, ducts('GasVentScrubber'), 'The waste pipe', apart(WASTE, sorter)); else if (outlet.length) tree(WASTE, outlet[0], ducts('GasVentScrubber'), 'The waste pipe', apart(WASTE, new Set())); else say('There is no gas outlet, so bad air is never removed.');
 
   // Where each job starts: free floor in its rooms, spread out.
   const spawns: Record<string, [number, number][]> = {};
@@ -264,7 +276,7 @@ export function build(b: Blueprint, rng = new Rng(20260101), slots: Record<strin
   if (!lateSpawns.length) say('There is no free floor for anybody to stand on.', undefined, true);
   const open = b.id === 'overdue' ? slots : Object.fromEntries(Object.entries(slots).filter(([j]) => JOB[j] && (j === 'Passenger' || spawns[j]?.length)));
   const map: StationMap = {
-    id: b.id, name: b.name, w: W, h: H, floors, walls: WALLS, areas: rooms.map((r) => ({ id: r.id, name: r.name, dept: r.dept, maint: !!r.maint, ...(r.open && { open: true }) })),
+    id: b.id, name: b.name, w: W, h: H, floors, walls: WALLS, areas: rooms.map((r) => ({ id: r.id, name: r.name, dept: r.dept, maint: !!r.maint, ...(r.open && { open: true }), ...(r.tank && { tank: r.tank, kpa: r.kpa ?? 0 }) })),
     floor, wall, area, under, entities, spawns, lateSpawns, slots: open,
   };
   return { map, problems, hull };

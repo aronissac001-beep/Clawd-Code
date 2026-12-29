@@ -82,7 +82,7 @@ export function emag(w: World, a: Ent, t: Ent, tool: Ent): boolean | null {
   const m = tool.def.emag!, door = !!t.door, lock = !!(t.locker && t.def.lock), metal = !!t.body?.chassis, machine = !door && !lock && (w.machines.has(t.id) || metal); if (!door && !lock && !machine) return null; if ((m.type === 'Access') === machine) { w.tell(a.id, 'It is the wrong tool for that.'); return false; }
   if (tool.charge == null) { tool.charge = m.charges; tool.busyUntil = 0; } while (tool.charge < m.charges && tool.busyUntil && w.tick >= tool.busyUntil) { tool.charge++; tool.busyUntil += m.refill * 20; } if (tool.charge <= 0) { w.tell(a.id, 'It needs a moment to recover.', 'warn'); return false; }
   if (metal && (t.body!.laws || t.body!.eye)) return hack(w, a, t);
-  if ((t.emagged && !metal) || (door && (t.powered === false || t.def.door!.firelock || t.bolt))) { w.tell(a.id, 'Nothing happens.'); return false; }
+  if ((t.emagged && !metal) || (door && (t.powered === false || t.def.door!.firelock || t.bolt || t.p === 'BlastDoor'))) { w.tell(a.id, 'Nothing happens.'); return false; }
   if (tool.charge === m.charges) tool.busyUntil = w.ticks(m.refill); tool.charge--; t.emagged = true; if (metal) hack(w, a, t); w.sound('sparks', t.x, t.y, 0.8, 9); w.log(a.id, `used the ${tool.def.name} on the ${t.def.name}`); w.round?.count('emagged', a.id); touchMark(w, a, t);
   if (door && t.door!.state === DOOR.closed) openDoor(w, t); if (lock) { t.locker!.locked = false; w.touch(t); } return true;
 }

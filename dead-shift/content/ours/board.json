@@ -7,6 +7,7 @@
    { "id": "mend", "text": "Put {n} pieces of the station back together", "re": "^(mended an? |turned an? |laid cable)", "n": [4, 9], "help": "^(broken|breach|dark|rebuild|shutpanel)" },
    { "id": "power", "text": "Have every room lit when the shuttle leaves, but for {n}", "k": "lit", "n": [2, 5], "help": "^(engine|power|dark|solar)" },
    { "id": "make", "text": "Make {n} things at a fabricator", "re": "^started making (\\d+)", "n": [7, 14], "help": "^(restock|favour|rebuild)" },
+   { "id": "tritium", "text": "Have {n} mol of tritium in its chamber when the shuttle leaves", "k": "tritium", "n": [2, 4], "needs": "tanks", "help": "^(burn|chambers)" },
    { "id": "fuel", "text": "Keep the engine running at the end of the shift", "k": "engine", "n": [1, 1], "help": "^(engine|power)" }
   ],
   "Medical": [

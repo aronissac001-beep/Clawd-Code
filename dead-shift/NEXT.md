@@ -13,6 +13,7 @@ Hosting must stay free: keep the server inside a tenth of a processor and 512 MB
 5. The heretic has never been seen to finish, and the thief seldom does.
 
 ## Left out so far
+- Gas chambers: no gas turbine, no breaking glass under pressure, no bot makes frezon or misuses the valve into the station air. Pipes cannot be drawn in the editor.
 - Cyborgs with brains from people, escape pods. No bot builds a thermoelectric generator.
 - Every traitor listing is sold. Bots buy only about fifteen.
 - Bot operatives never call reinforcements, and no bot buys chameleon clothes, projectors, turrets, fultons, crushers or livestock.

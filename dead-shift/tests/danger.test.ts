@@ -54,7 +54,7 @@ describe('the milestone: a broken window', () => {
 
 describe('gas stays put', () => {
   test('a sealed station neither gains nor loses gas while pipes are off', () => {
-    const w = world(); for (const id of w.machines) if (/^GasMiner|^GasVent|^GasOutlet/.test(w.get(id)!.p)) w.get(id)!.broken = true; w.rewire = true;
+    const w = world(); for (const id of [...w.machines, ...w.fittings]) if (/^Gas(Miner|Vent|Outlet|PassiveVent)/.test(w.get(id)!.p)) w.get(id)!.broken = true; w.rewire = true;
     steps(w, 20); const all = () => { let n = 0; for (let k = 0; k < w.gas.n; k++) if (w.gas.open[k] && !w.gas.space[k]) n += w.gas.total(k); return n; };
     const a = all(); steps(w, 600); expect(Math.abs(all() - a) / a).toBeLessThan(1e-4);
   });

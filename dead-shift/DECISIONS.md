@@ -198,6 +198,17 @@
 - **The shuttle carries air tanks**, and people cut off by a breach put on what they have and go through it once the shuttle is on its way.
 - **Outbreaks from the vents are answered**: security fetches rifles before going after a pack and goes together, the Captain does it if nobody else is left, everybody else shuts themselves in, and medics wait until the room is clear. Somebody caught by a creature faster than they are turns round and fights. None of the creatures' numbers were changed.
 
+## 0.17.0: gas chambers
+- **The station's air is no longer made from nothing.** The two gas miners used to fill the supply pipe directly. Now they fill two chambers, and a mixer makes 21% oxygen out of them. Cut that pipe, stop the mixer or empty a chamber and the vents run dry.
+- **Pipes are drawn on the map there.** Everywhere else the builder still lays them by itself, starting from the drawn part.
+- **One console for all of it.** SS14 has a player walk to every pump and filter. Those can still be worked by hand, but a phone needs one list, so each chamber opens to its own few switches. The console finds the machines by following the pipes, so repiping a chamber changes what its switches do.
+- **The igniter stays on until switched off.** A burn in a full chamber needs about a minute of sparks to catch, as our fires follow SS14's rule that a small flame dies in cold gas.
+- **Space doors open from the console only**, not by hand, crowbar, AI, remote or emag. Bumping one open would empty a chamber by accident.
+- **Tank miners work at 400 mol a second up to 4,500 kPa.** SS14's large station miner stops at the same pressure.
+- **Freezers now reach the temperature they are set to.** They stopped half a degree short, which made frezon impossible: it forms at 73.15 K and below, and that is as cold as a freezer goes.
+- **Bots read the console every few minutes, put right what is out of place, and empty Mixed Waste.** A capable technician with nothing else to do runs one burn. They never open the valve to the station air.
+- **Stations from the editor keep the old arrangement**, as it cannot draw pipes.
+
 ## 0.15.0: the desktop
 - **It changes over by what is used, not by what the machine is.** A mouse in a window of at least 860 by 561 gets the desktop. A finger on the screen brings the thumb controls back, and the next move of the mouse returns the desktop. Settings can hold it on either. The rules are in `client/mouse.ts`; everything else asks `pc` in `client/screen.ts`.
 - **One interface, two arrangements.** The same buttons, panels and messages are used. Desktop adds a column (place, clock, PDA pages, chat), all clothes along the bottom, windows moved by their titles, a list for right-click and a name under the mouse. Nothing about a phone changed.

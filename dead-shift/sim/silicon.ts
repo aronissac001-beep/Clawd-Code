@@ -52,7 +52,7 @@ export function ionStorm(w: World, r: Rng): boolean {
   w.laws = l; w.log(0, `an ion storm wrote a law: ${nonsense.t}`); lawsChanged(w, 'A storm runs through your circuits. Your laws have changed.'); return true;
 }
 export function ionLaw(w: World, r: Rng): Law {
-  const q = r.weighted(data.ion, (i) => i.w), who = r.pick(w.crew().map((e) => e.body!).filter((b) => !b.chassis).map((b) => b.name).concat('the Captain').slice(0, 60)), area = r.pick(w.map.areas.filter((a) => !/^maint|Shuttle/.test(a.id))), dept = r.pick(['Security', 'Engineering', 'Medical', 'Science', 'Cargo', 'Service', 'Command']);
+  const q = r.weighted(data.ion, (i) => i.w), who = r.pick(w.crew().map((e) => e.body!).filter((b) => !b.chassis).map((b) => b.name).concat('the Captain').slice(0, 60)), area = r.pick(w.map.areas.filter((a) => !/^(maint|tank)|Shuttle/.test(a.id))), dept = r.pick(['Security', 'Engineering', 'Medical', 'Science', 'Cargo', 'Service', 'Command']);
   const v = q.t.includes('{dept}') ? dept : q.t.includes('{who}') ? who : q.t.includes('{area}') ? area.id : '', thing = r.pick(data.things);
   return { t: q.t.replaceAll('{who}', who).replaceAll('{area}', area.name).replaceAll('{dept}', dept).replaceAll('{thing}', thing).replaceAll('{being}', r.pick(data.beings)), k: q.k, v: v || (q.t.includes('{thing}') ? thing : undefined), ion: true };
 }
@@ -166,10 +166,10 @@ const WIRED = /^(APC|SMES|Substation|AirAlarm|FireAlarm|Computer|SurveillanceCam
 export function remote(w: World, a: Ent, t: Ent): boolean { return !t.holder && !t.body && !flat(a) && (!!t.door || WIRED.test(t.p)) && !out(w, t, 'ai') && !w.round?.rogue?.freed.has(t.id) && onCamera(w, t.x, t.y + 0.01); }
 export function aiVerbs(w: World, a: Ent, t: Ent): { v: string; name: string }[] {
   if (canDraw(w, a, t) && remote(w, a, t)) return [{ v: 'ai:draw', name: 'Draw it in' }];
-  if (!t.door || !remote(w, a, t)) return []; const shut = t.door.state === DOOR.closed; return [{ v: 'ai:open', name: shut ? 'Open' : 'Close' }, ...(t.def.door!.firelock ? [] : [{ v: 'ai:bolt', name: t.bolt ? 'Raise the bolts' : 'Drop the bolts' }, { v: 'ai:shock', name: t.live ? 'Stop the current' : 'Electrify' }])];
+  if (!t.door || t.p === 'BlastDoor' || !remote(w, a, t)) return []; const shut = t.door.state === DOOR.closed; return [{ v: 'ai:open', name: shut ? 'Open' : 'Close' }, ...(t.def.door!.firelock ? [] : [{ v: 'ai:bolt', name: t.bolt ? 'Raise the bolts' : 'Drop the bolts' }, { v: 'ai:shock', name: t.live ? 'Stop the current' : 'Electrify' }])];
 }
 export function aiDo(w: World, a: Ent, t: Ent, v: string): boolean {
-  const no = (s: string) => { w.tell(a.id, s, 'warn'); return false; }; if (v === 'ai:draw') return remote(w, a, t) ? draw(w, a, t) : no('You cannot reach that from here.'); if (!t.door) return false; if (!remote(w, a, t)) return no(out(w, t, 'ai') ? 'Your line to it has been cut.' : 'You cannot reach that from here.'); if (t.powered === false) return no('It has no power.');
+  const no = (s: string) => { w.tell(a.id, s, 'warn'); return false; }; if (v === 'ai:draw') return remote(w, a, t) ? draw(w, a, t) : no('You cannot reach that from here.'); if (!t.door || t.p === 'BlastDoor') return false; if (!remote(w, a, t)) return no(out(w, t, 'ai') ? 'Your line to it has been cut.' : 'You cannot reach that from here.'); if (t.powered === false) return no('It has no power.');
   if (v === 'ai:open') { if (t.welded) return no('It is welded shut.'); if (t.bolt) return no('It is bolted.'); if (t.door.state === DOOR.closed) openDoor(w, t); else if (t.door.state === DOOR.open) closeDoor(w, t); else return false; w.log(a.id, `worked the ${t.def.name} from afar`); return true; }
   if (v === 'ai:bolt') { const down = !t.bolt; if (!bolt(w, t, down)) return no('The bolts do not answer.'); w.log(a.id, `${down ? 'bolted' : 'unbolted'} the ${t.def.name}`); return true; }
   if (v === 'ai:shock') { t.live = !t.live; w.touch(t); w.sound('sparks', t.x, t.y, 0.4, 6); w.log(a.id, `${t.live ? 'electrified' : 'made safe'} the ${t.def.name}`); return true; } return false;
