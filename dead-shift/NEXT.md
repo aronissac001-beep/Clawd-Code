@@ -6,6 +6,7 @@ Hosting must stay free: keep the server inside a tenth of a processor and 512 MB
 
 ## Milestone 7, "Polish and balance"
 1. **Deaths are down but still uneven.** 0.13.0 over 24 shifts (seeds 1 to 24, 24 crew): 9.3 dead a shift, from 0 to 25, against 11.7 for 0.12.0 on other seeds. The worst shifts are carp (seed 4), adders from the vents (seed 20) and people. Medics now stay with a poisoned patient and give dylovene by needle (0.16.0).
+   0.16.0 over nine classic shifts (seeds 1-3, 7-9, 13-15): 11.4 dead a shift and 9 of 20 traitors finishing (45%). Too few shifts to call either a change.
 2. **Traitors finished every order in 19 of 62 cases (31%)**, at the bottom of the target of 30 to 55%. One set of 24 shifts can read anywhere from 16% to 40%. 30 of the 62 died on the station and 15 were left behind or missed the shuttle, so living long enough to leave is what holds them back.
 3. **One-sided kinds of shift.** In 70 bot-only shifts nobody beat zombies or an outbreak (7 of 7 lost), operatives won all 6, the growth won 2 of 2 before it was weakened (now about 6 of 8). The cult and hostile cyborgs won none of 4, the lone operative none of 2.
 4. **200 shifts of each kind**, as the plan asks. Only 70 in all have been run: 28 kinds, two to six each, no crashes. Use `node tests/modes.ts <threat> <rounds>`.
