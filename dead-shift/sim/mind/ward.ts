@@ -3,7 +3,7 @@
 import { claim, duty, taken } from './jobs.ts';
 import type { Offer } from './jobs.ts';
 import type { Mind } from './mind.ts';
-import { beat, busy, fetch, find, free, go, goTo, has, hold, part, pause, reach, seeing, stowAll } from './tasks.ts';
+import { beat, busy, fetch, find, free, goTo, has, hold, part, pause, reach, seeing, stowAll } from './tasks.ts';
 import type { Task } from './tasks.ts';
 
 const KNIFE = /^Scalpel/, TOOL: [RegExp, RegExp, string][] = [[/scalpel/, KNIFE, 'a scalpel'], [/retractor/, /^Retractor$/, 'a retractor'], [/hemostat/, /^Hemostat$/, 'a hemostat'], [/a saw/, /^Saw/, 'a saw'], [/cautery/, /^Cautery$/, 'a cautery']];
@@ -70,5 +70,5 @@ export function poorly(m: Mind, add: Offer, cite: any) {
 }
 function* wait(m: Mind, lie: boolean): Task {
   if (!(yield* goTo(m, 'medLobby')) && !(yield* goTo(m, 'medbay'))) return false; const bed = lie ? yield* reach(m, /^MedicalBed$/) : 0; if (bed) { m.body.act({ t: 'verb', id: bed, v: 'sit' }); yield 4; } m.tell([lie ? 'ward.broken' : 'ward.ill'], { where: m.where() }, { ch: m.radio('Medical', 'Common'), facts: ['hurt'] });
-  let s = m.now; const from = s, on = () => m.f.alerts.some((k) => (lie ? /^(broken|inner)$/ : /^ill$/).test(k)); while (m.now - s < (lie ? 130 : 110)) { m.look(); if (m.now - from < 420 && m.here.some((p) => !p.down && !p.dead && /Medical|Paramedic/.test(p.job) && Math.hypot(p.x - m.f.x, p.y - m.f.y) < 2.5)) s = m.now; /* nobody gets up off the table half way */ m.f = m.body.feel(); if (!on()) break; if (m.f.alerts.some((k) => /lowpress|breath|fire/.test(k)) || m.f.hp > 3) return false; yield 40; } m.f = m.body.feel(); if (m.f.seat) { m.body.act({ t: 'verb', id: m.f.seat, v: 'sit' }); yield 4; } void go; return !on();
+  let s = m.now, asked = s; const from = s, on = () => m.f.alerts.some((k) => (lie ? /^(broken|inner)$/ : /^ill$/).test(k)); while (m.now - s < (lie ? 130 : 110)) { m.look(); if (m.now - asked > 45) { asked = m.now; m.tell([lie ? 'ward.broken' : 'ward.ill'], { where: m.where() }, { ch: m.radio('Medical', 'Common'), facts: ['hurt'] }); } if (m.now - from < 420 && m.here.some((p) => !p.down && !p.dead && /Medical|Paramedic/.test(p.job) && Math.hypot(p.x - m.f.x, p.y - m.f.y) < 2.5)) s = m.now; /* nobody gets up off the table half way */ m.f = m.body.feel(); if (!on()) break; if (m.f.alerts.some((k) => /lowpress|breath|fire/.test(k)) || m.f.hp > 3) return false; yield 40; } m.f = m.body.feel(); if (m.f.seat) { m.body.act({ t: 'verb', id: m.f.seat, v: 'sit' }); yield 4; } return !on();
 }

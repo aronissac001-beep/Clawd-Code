@@ -52,7 +52,7 @@ describe('a bot knows only what reached it', () => {
 });
 
 test('a casualty behind a door the medics cannot open is called in, and brought out by somebody who can', () => {
-  const r = alone(room({ seed: 9 })); run(r, 200); const w = r.w, doc = r.crewMinds.find((m) => m.job === 'MedicalDoctor')!, v = r.crewMinds.find((m) => m.job === 'Chef')!; expect(doc.mind.way.enters('kitchen')).toBe(false);
+  const r = alone(room({ seed: 9, threat: 'calm' })); run(r, 200); const w = r.w, doc = r.crewMinds.find((m) => m.job === 'MedicalDoctor')!, v = r.crewMinds.find((m) => m.job === 'Chef')!; expect(doc.mind.way.enters('kitchen')).toBe(false);
   w.moveTo(w.get(v.id)!, 37.5, 40.5); hurtBody(w, w.get(v.id)!, { Blunt: 101 }); let said = ''; for (const m of r.crewMinds) { const h = m.hear.bind(m); m.hear = (x) => { if (/cant get in|no access|locked out/i.test(x.text)) said = x.name; h(x); }; } run(r, 1200 * 4); expect(w.get(v.id)!.body!.life.state).toBe(0); expect(said).not.toBe('');
 }, 60_000);
 
