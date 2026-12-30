@@ -119,12 +119,12 @@
    "Structures/Doors/Airlocks/Standard/engineering-base.rsi",
    "Structures/Doors/Airlocks/Glass/airlock-external.rsi",
    "Structures/Doors/Airlocks/Effects/airlock-effects-external.rsi",
+   "Structures/Doors/Airlocks/Glass/shuttle-base.rsi",
+   "Structures/Doors/Airlocks/Effects/airlock-effects-shuttle.rsi",
    "Structures/Doors/Airlocks/Standard/airlock-external.rsi",
    "Structures/Doors/Airlocks/Standard/shuttle-syndicate.rsi",
-   "Structures/Doors/Airlocks/Effects/airlock-effects-shuttle.rsi",
    "Structures/Doors/Airlocks/Standard/service-freezer.rsi",
    "Structures/Doors/Airlocks/Effects/airlock-effects-freezer.rsi",
-   "Structures/Doors/Airlocks/Glass/shuttle-base.rsi",
    "Structures/Doors/Airlocks/Glass/service-botany.rsi",
    "Structures/Doors/Airlocks/Standard/service-botany.rsi",
    "Structures/Doors/Airlocks/Standard/airlock-maints.rsi",
@@ -1247,6 +1247,15 @@
  },
  {
   "licence": "CC-BY-SA-3.0",
+  "by": "By rye-rice (GitHub)",
+  "files": [
+   "Structures/Wallmounts/Lighting/light-small.rsi",
+   "Structures/Wallmounts/Lighting/light-tube.rsi",
+   "Structures/Wallmounts/switch.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
   "by": "Taken from tgstation at https://github.com/tgstation/tgstation/commit/f8f4aeda930fcd0805ca4cc76d9bc9412a5b3428",
   "files": [
    "Objects/Specific/Janitorial/soap.rsi",
@@ -1847,14 +1856,6 @@
   "files": [
    "Objects/Power/power_cages.rsi",
    "Objects/Weapons/Guns/Battery/particle_decelerator.rsi"
-  ]
- },
- {
-  "licence": "CC-BY-SA-3.0",
-  "by": "By rye-rice (GitHub)",
-  "files": [
-   "Structures/Wallmounts/Lighting/light-small.rsi",
-   "Structures/Wallmounts/Lighting/light-tube.rsi"
   ]
  },
  {
@@ -8172,6 +8173,13 @@
   "by": "Created by EmoGarbage404 (github) for Space Station 14, edited by chromiumboy.",
   "files": [
    "Structures/Piping/Atmospherics/condenser.rsi"
+  ]
+ },
+ {
+  "licence": "CC0-1.0",
+  "by": "Drawn by deltanedas (github) for SS14",
+  "files": [
+   "Effects/sparks.rsi"
   ]
  },
  {
