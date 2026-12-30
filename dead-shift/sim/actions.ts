@@ -45,13 +45,14 @@ import { DIRS, dirOf } from './map.ts';
 import { deflate, everyUse, handyAt, handyOn, handyUse, inflated, isBola, snagOf, toolsOf, unsnag } from './handy.ts';
 import { buttonFor, switchTap } from './switches.ts';
 import { use as useMachine, device } from './machines.ts';
-import { attack, load } from './combat.ts';
+import { attack, feed, load } from './combat.ts';
 import { openMail, stick } from './cargo.ts';
 import { doseOf, intoPod, isCup, known, listOf, prick } from './chem.ts';
 import { touchCore } from './engines.ts';
 import { seedText, trayText } from './plants.ts';
 import { eat, eatAway, handOver, pourInto, slice, tip, tintOf, useOnThing, volume } from './food.ts';
-import { force, forceable, has, make, take, workFloor, workThing, workTile } from './build.ts';
+import { force, forceable, has, make, take, workFloor, workThing, workTile, workName } from './build.ts';
+import { brace } from './shields.ts';
 import { cuff, emag, loose, resist, scan, strip, touchMark, uncuff, wipe } from './crime.ts';
 import { prime } from './blast.ts';
 import { bless, plays, strike } from './office.ts';
@@ -65,7 +66,7 @@ export type Intent =
   | { t: 'move'; id: number; to: Place } | { t: 'say'; ch: string; text: string } | { t: 'close' }
   | { t: 'vend'; id: number; item: string } | { t: 'point'; x: number; y: number } | { t: 'write'; id: number; text: string }
   | { t: 'hit'; id?: number; x: number; y: number } | { t: 'swing'; a: number } | { t: 'aim'; a: number | null; go?: boolean; id?: number; x?: number; y?: number } | { t: 'combat'; on: boolean } | /** Which part to aim for. */ { t: 'zone'; z: string } | { t: 'shove'; id?: number; a: number } | /** A line to one person's PDA. */ { t: 'text'; to: string; text: string }
-  | { t: 'build'; id: string; x: number; y: number } | { t: 'internals' } | { t: 'roll' } | { t: 'last'; text: string } | { t: 'set'; id: number; do: string; v?: number; s?: string }
+  | { t: 'build'; id: string; x: number; y: number } | /** Looking through what they could make by hand. */ { t: 'bench'; on: boolean } | /** Up with the shield, or down. */ { t: 'brace' } | { t: 'internals' } | { t: 'roll' } | { t: 'last'; text: string } | { t: 'set'; id: number; do: string; v?: number; s?: string }
   | { t: 'eye'; x?: number; y?: number; who?: string } | { t: 'chassis'; s: string } | { t: 'laws'; ch?: string }
   | { t: 'resist' } | { t: 'free' } | /** The first to carry it stop holding it back. */ { t: 'turn' } | { t: 'strip'; id: number; slot: string } | /** Something for the department board: a request put up, or taken on. */ { t: 'board'; do: 'ask' | 'take' | 'thank' | 'complain'; s?: string; to?: string; no?: number } | { t: 'buy'; id: string };
 export interface Verb { v: string; name: string }
@@ -128,6 +129,7 @@ export function act(w: World, a: Ent, it: Intent): boolean {
   if (it.t === 'roll') return roll(w, a);
   if (it.t === 'internals') return toggleInternals(w, a);
   if (it.t === 'combat') { b.combat = it.on === true; if (!b.combat) { b.aim = null; b.queued = null; } return true; }
+  if (it.t === 'bench') { b.bench = !!it.on; return true; } if (it.t === 'brace') return brace(w, a);
   if (it.t === 'zone') { if (!isPart(it.z)) return false; b.zone = it.z; return true; }
   if (it.t === 'aim' && it.a == null) { b.aim = null; return true; }
   if (b.beast === 'blob' && /^(hit|swing|tap|tile)$/.test(it.t)) { const o = 'id' in it ? w.get(it.id as number) : undefined, q = it as { x?: number; y?: number }; return urge(w, a, o ? o.x : q.x ?? NaN, o ? o.y : q.y ?? NaN); }
@@ -233,7 +235,7 @@ function plant(w: World, a: Ent, held: Ent, x: number, y: number): boolean {
   return begin(w, a, `Planting ${held.def.name}`, held.def.fuse!.stick!, () => { if (held.holder !== a.id) return; w.toFloor(held, x, y); held.still = true; prime(w, held, a, held.mode || held.def.fuse!.options?.[0]); w.tell(a.id, `${held.mode || held.def.fuse!.options?.[0]} seconds. Walk away.`, 'warn'); }, 0, 'click');
 }
 function useOn(w: World, a: Ent, held: Ent, t: Ent): boolean {
-  if (t.def.gun) return load(w, a, t, held);
+  if (t.def.gun) return load(w, a, t, held); if (t.def.ammo) { const did = feed(w, a, t, held); if (did != null) return did; }
   // Stacks of the same material join up.
   if (held.def.stack && t.def.stack?.type === held.def.stack.type) { t.count = (t.count ?? 1) + (held.count ?? 1); w.remove(held); a.body!.invVer++; a.body!.lookVer++; w.touch(t); w.sound('rustle', a.x, a.y, 0.3, 5); return true; }
   if (t.def.pda && held.def.idCard) {
@@ -373,7 +375,7 @@ function throwItem(w: World, a: Ent, x: number, y: number): boolean {
 }
 
 function tapLocker(w: World, a: Ent, l: Ent, held?: Ent): boolean {
-  if (a.body!.inside === l.id && l.locker!.locked) return false; if (l.pyre) { w.tell(a.id, 'It will not open until it has finished.', 'warn'); return false; }
+  if (a.body!.inside === l.id && l.locker!.locked) return false; if (l.pyre) { w.tell(a.id, 'It will not open until it has finished.', 'warn'); return false; } if (l.welded) { w.tell(a.id, 'It is welded shut.', 'warn'); return false; }
   if (l.locker!.open) {
     if (held && (Math.floor(a.x) !== Math.floor(l.x) || Math.floor(a.y) !== Math.floor(l.y))) return dropItem(w, a, held, l.x + w.rng.range(-0.2, 0.2), l.y + (l.def.locker!.tray ?? 0) + w.rng.range(-0.1, 0.2));
     closeLocker(w, l); return true;
@@ -607,6 +609,7 @@ export function verbsFor(w: World, a: Ent, t: Ent): Verb[] {
     if (t.def.burns && !t.locker.open && !t.pyre) out.push({ v: 'cremate', name: 'Cremate' });
     if (t.locker.open && Math.hypot(a.x - t.x, a.y - t.y) < REACH && !/Crate/.test(t.p)) out.push({ v: 'hide', name: 'Hide inside' });
   }
+  if (held && !t.body && !t.door && !t.holder) { const v = workName(held, t); if (v) out.push({ v: 'work', name: v }); }
   { const v = morsel(w, a, t); if (v) out.push({ v: 'convert', name: `Put ${v.body!.name} in` }); }
   if (t.stock) out.push({ v: 'shop', name: 'Browse' }); if (/^Rune/.test(t.p)) out.push(...runeVerbs(w, a, t)); if (canDrain(w, a, t)) out.push({ v: 'drain', name: 'Empty the accounts' });
   if (t.def.tank && w.owner(t) === a) out.push({ v: 'air', name: b.life.internals ? 'Stop using air' : 'Breathe from it' });

@@ -26,6 +26,7 @@ import { AMMONIA, CO2, G, N2O, O2, PLASMA, R, TRITIUM, CELL, heatCap, pour, mix,
 import type { Mix } from './gas.ts';
 import { DT, TICK_RATE } from './move.ts';
 import { landed, landing, legs } from './limbs.ts';
+import { behind } from './shields.ts';
 import type { Part } from './limbs.ts';
 import type { Ent, World } from './world.ts';
 
@@ -72,6 +73,7 @@ export function hurtBody(w: World, e: Ent, d: Hurt, o: HurtOpt = {}): number {
   const k = kindOf(e); if (k?.mod) d = Object.fromEntries(Object.entries(d).map(([q, v]) => [q, v * (MODS[k.mod!]?.coef[q] ?? 1)]));
   if (k?.coef) d = Object.fromEntries(Object.entries(d).map(([q, v]) => [q, v > 0 ? v * (k.coef![q] ?? 1) : v]));
   if (l.genes?.includes('fire') && d.Heat! > 0) d = { ...d, Heat: d.Heat! / 2 };
+  if (o.armour !== false && !o.quiet && !b.inside && !b.beast && !b.chassis) d = behind(w, e, d);
   const got = o.armour === false ? d : armoured(w, e, d); let n = 0, bleed = 0;
   for (const k in got) { const v = got[k]; if (!v || k === 'Structural') continue; // flesh is not a wall
     l.dmg[k] = Math.max(0, (l.dmg[k] ?? 0) + v); if (v > 0) { n += v; bleed += metal || l.zombie || b.bones ? 0 : v * (BLEEDS[k] ?? 0); } }
@@ -131,7 +133,7 @@ export function limp(w: World, e: Ent): number {
   f *= l.stam >= 80 ? 0.5 : l.stam >= 60 ? 0.7 : 1;
   f *= l.temp < 260 ? 0.7 : l.temp < 280 ? 0.8 : l.temp < 293 ? 0.9 : 1;
   f *= hungrySpeed(l);
-  for (const s of ['outer', 'shoes', 'head']) f *= w.get(b.slots[s])?.def.speed ?? 1;
+  for (const s of ['outer', 'shoes', 'head']) f *= w.get(b.slots[s])?.def.speed ?? 1; for (const h of b.hands) f *= w.get(h)?.def.drag ?? 1;
   return f;
 }
 

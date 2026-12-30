@@ -312,3 +312,4 @@ kbd{display:none;font:600 11px/1.25 var(--font);min-width:16px;padding:1px 4px;b
 .four{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.four button{color:var(--paper);min-height:46px;border-radius:8px;background:#1c2624;font-size:1.3rem}.four b{display:inline-block}.four button.on{background:var(--teal);color:var(--ink)}
 .pc #sheet:has(.rpd){width:318px}
 .readout.mono b{font:600 1.15em/1.4 ui-monospace,Menlo,Consolas,monospace;white-space:pre}
+.vend button.dim{opacity:.55}#sheet.build .chips{position:sticky;top:0;z-index:1;background:var(--ink)}

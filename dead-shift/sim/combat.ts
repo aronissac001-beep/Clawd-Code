@@ -17,7 +17,7 @@ import { DOOR, HANDS } from './world.ts';
 import type { Ent, World } from './world.ts';
 import { dirOf, HV, LV, MV } from './map.ts';
 import { bloodMark } from './crime.ts';
-import { hurtBody, setAlight, sum, tire } from './life.ts';
+import { hurtBody, setAlight, sum, tire, begin } from './life.ts';
 import { landing, meleeOdds, shotOdds } from './limbs.ts';
 import { clearLine } from './actions.ts';
 import { crush, dentFor, lands, unfolds, unmask } from './contraband.ts';
@@ -204,6 +204,16 @@ export function shock(w: World, a: Ent, k: number, bit = 0): boolean {
 
 // ---- guns -------------------------------------------------------------------------
 export function roundsIn(w: World, g: Ent): number { if (g.def.gun?.cost) return Math.floor((g.charge ?? 0) / g.def.gun.cost); if (g.def.gun?.mags) return w.get(g.items?.[0] ?? 0)?.rounds ?? 0; return g.rounds ?? 0; }
+const live = (p: string | undefined) => !!p && (!!PROTOS[p]?.round || !!PROTOS[p]?.bullet), usual = (e: Ent) => e.def.ammo?.proto ?? e.def.ammo?.tags.find(live);
+/** The next round out of a gun, a magazine or a box, and one fewer in it. */
+export function chamber(e: Ent): string | undefined { if ((e.rounds ?? 0) <= 0) return undefined; e.rounds!--; const s = e.shells; if (s?.length) { const p = s.pop()!; if (!s.length) delete e.shells; return p; } return usual(e); }
+/** Puts rounds into something that takes them: one from the hand, or as many as will go from a box, half a second each. Null when neither has to do with the other. */
+export function feed(w: World, a: Ent, t: Ent, from: Ent): boolean | null {
+  const cap = t.def.ammo?.cap ?? 0, fits = (p: string | undefined) => live(p) && t.def.ammo!.tags.some((k) => PROTOS[p!].tags?.includes(k) || k === p), box = !!from.def.ammo && !from.def.gun; if (!cap || t === from || t.def.gun?.mags) return null; const next = box ? from.shells?.at(-1) ?? usual(from) : from.p; if (!fits(next)) return null;
+  if ((t.rounds ?? 0) >= cap) { w.tell(a.id, 'It is full.'); return false; } const push = (p: string) => { (t.shells ??= []).push(p); t.rounds = (t.rounds ?? 0) + 1; w.sound('mag_in', a.x, a.y, 0.5); a.body!.invVer++; };
+  if (!box) { push(from.p); w.remove(from); return true; } if (!from.rounds) { w.tell(a.id, 'That is empty.'); return false; }
+  const one = (): boolean => begin(w, a, 'Loading', 0.5, () => { if (!w.get(t.id) || !w.get(from.id) || !fits(from.shells?.at(-1) ?? usual(from)) || (t.rounds ?? 0) >= cap) return; const p = chamber(from); if (!p) return; push(p); if ((t.rounds ?? 0) < cap && from.rounds) one(); }, 0, undefined, true); return one();
+}
 /** `target` is whoever was picked out; only a picked target is hit while lying down, as in SS14. */
 export function shoot(w: World, a: Ent, ang: number, target = 0): boolean {
   const b = a.body!, g = w.get(b.hands[b.active]), gun = g?.def.gun; if (!g || !gun || b.inside || !Number.isFinite(ang) || w.tick < b.nextUse) return false;
@@ -214,7 +224,7 @@ export function shoot(w: World, a: Ent, ang: number, target = 0): boolean {
   if (WANDS[g.p]) { g.rounds!--; b.invVer++; zap(w, a, g, ang, target); return true; }
   let proto = gun.shot;
   if (gun.cost) g.charge! -= gun.cost;
-  else { const box = gun.mags ? w.get(g.items![0])! : g; box.rounds!--; proto = PROTOS[box.def.ammo!.proto!]?.round; }
+  else { const box = gun.mags ? w.get(g.items![0])! : g; const c = chamber(box); proto = c && (PROTOS[c]?.round ?? c); }
   b.invVer++;
   // Recoil opens the cone; holding fire closes it again.
   const least = Math.max(0, gun.min + (grip?.min ?? 0)), most = Math.max(least, gun.max + (grip?.max ?? 0)), cone = Math.max(least, Math.min(most, b.recoil)); b.recoil = Math.min(most, Math.max(least, b.recoil) + Math.max(0, gun.up + (grip?.up ?? 0)));
@@ -267,6 +277,6 @@ export function shotTick(w: World) {
 export function load(w: World, a: Ent, gun: Ent, held: Ent): boolean {
   const g = gun.def.gun!; const tags = held.def.tags ?? [];
   if (g.mags && held.def.ammo && g.mags.some((t) => tags.includes(t))) { const old = w.get(gun.items![0]); if (old) w.toFloor(old, ...scatter(w, a.x, a.y)); w.put(held, gun, 'mag'); if (old) w.put(old, a, HANDS[a.body!.active]); w.sound('mag_in', a.x, a.y, 0.7); a.body!.invVer++; return true; }
-  if (gun.def.ammo && held.def.round && gun.def.ammo.tags.some((t) => tags.includes(t))) { if (gun.rounds! >= gun.def.ammo.cap) { w.tell(a.id, 'It is full.'); return false; } gun.rounds!++; w.remove(held); w.sound('mag_in', a.x, a.y, 0.5); a.body!.invVer++; return true; }
+  { const did = feed(w, a, gun, held); if (did != null) return did; }
   w.tell(a.id, 'That does not fit.'); return false;
 }

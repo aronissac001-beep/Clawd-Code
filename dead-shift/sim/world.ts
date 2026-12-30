@@ -72,7 +72,7 @@ export interface Body {
   /** What only they can do; not to be seen from afar; out of the world until; the face they wear; cannot do harm; nothing but bones; already eaten. */
   /** Their guardian, the jetpack holding them up, and until when a crusher's mark lasts. */ guard?: Eid; /** Modules a cyborg has been fitted with. */ extra?: string[]; jet?: Eid; dent?: number; /** Whom they last fought, and when. */ foe?: Eid; foeAt?: number;
   gifts?: Gifts; cloak?: boolean; phase?: number; guise?: Form; mild?: boolean; bones?: boolean; eaten?: boolean; /** Cremated. */ ash?: boolean; /** Cursed, and since when; and an arm that is growing into something. */ cluwne?: number; sprout?: { at: number; last: number; item?: Eid }; ghost?: Ghost;
-  downUntil: number; seat: Eid; inside: Eid; pulling: Eid; /** How hard: 1 a hold, 2 by the throat. And when they may next try to wriggle out of one. */ grip?: 0 | 1 | 2; freeAt?: number; ui: Eid; wiring?: Eid; resistAt: number; /** Whom they mean to operate on. */ knife?: Eid; standAt: number; /** Leaning on a crate: which, and since when. */ lean?: { id: Eid; at: number; last: number };
+  downUntil: number; seat: Eid; inside: Eid; pulling: Eid; /** The shield they are standing behind, and whether the crafting list is open. */ braced?: Eid; bench?: boolean; /** How hard: 1 a hold, 2 by the throat. And when they may next try to wriggle out of one. */ grip?: 0 | 1 | 2; freeAt?: number; ui: Eid; wiring?: Eid; resistAt: number; /** Whom they mean to operate on. */ knife?: Eid; standAt: number; /** Leaning on a crate: which, and since when. */ lean?: { id: Eid; at: number; last: number };
   slideX: number; slideY: number; slideUntil: number; stepped: number; lookVer: number; invVer: number; nextUse: number;
   /** Handcuffs in place, whose blood is on them, and what is under their skin. */
   cuffs?: string; slowUntil?: number; bloody?: string[]; implants?: Record<string, number>;
@@ -96,7 +96,7 @@ export interface Ent {
   /** False when a machine that needs power has none. */
   powered?: boolean; /** What a uniform tells the crew monitors, once somebody has set it. */ sensor?: number; charge?: number; air?: Mix; valve?: boolean; mode?: number; level?: number; welded?: boolean;
   /** Rounds left in a magazine or tube. */
-  rounds?: number; alert?: number;
+  rounds?: number; /** Rounds put in by hand, the next to fire last. Beneath them are the kind it came with. */ shells?: string[]; alert?: number;
   /** What a cup, a meal or a puddle holds, in units. */
   soln?: Record<string, number>; crop?: Crop; core?: Core; hole?: Hole; /** The soil of a tray. */ bed?: Bed; /** Seeds, fruit and swabs: the plant they came from and its own numbers. */ gene?: Strain;
   /** Held open or shut by the shuttle, no longer asks for an ID, knocked out until, counting down. */

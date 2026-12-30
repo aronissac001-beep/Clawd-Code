@@ -1870,6 +1870,16 @@
     "Structural": 6
    }
   },
+  "WoodMod": {
+   "coef": {
+    "Slash": 1.5,
+    "Heat": 1.5
+   },
+   "flat": {
+    "Blunt": 4,
+    "Piercing": 4
+   }
+  },
   "SteelMod": {
    "coef": {
     "Piercing": 0.7
@@ -1885,14 +1895,29 @@
     "Structural": 3
    }
   },
-  "WoodMod": {
+  "Wood": {
    "coef": {
-    "Slash": 1.5,
-    "Heat": 1.5
+    "Blunt": 0.5,
+    "Slash": 2,
+    "Piercing": 1,
+    "Heat": 2,
+    "Structural": 0.5
    },
    "flat": {
-    "Blunt": 4,
-    "Piercing": 4
+    "Blunt": 5
+   }
+  },
+  "PlasticMod": {
+   "coef": {
+    "Caustic": 2
+   },
+   "flat": {
+    "Blunt": 2,
+    "Slash": 2,
+    "Piercing": 2,
+    "Heat": 2,
+    "Cold": 2,
+    "Shock": 2
    }
   },
   "RockMod": {
@@ -1947,19 +1972,6 @@
     "Caustic": 20
    }
   },
-  "PlasticMod": {
-   "coef": {
-    "Caustic": 2
-   },
-   "flat": {
-    "Blunt": 2,
-    "Slash": 2,
-    "Piercing": 2,
-    "Heat": 2,
-    "Cold": 2,
-    "Shock": 2
-   }
-  },
   "CardboardMod": {
    "coef": {
     "Blunt": 1.5,
@@ -1968,18 +1980,6 @@
     "Structural": 2
    },
    "flat": {}
-  },
-  "Wood": {
-   "coef": {
-    "Blunt": 0.5,
-    "Slash": 2,
-    "Piercing": 1,
-    "Heat": 2,
-    "Structural": 0.5
-   },
-   "flat": {
-    "Blunt": 5
-   }
   },
   "PlastitaniumMod": {
    "coef": {
@@ -2551,6 +2551,30 @@
        ],
        "give": [],
        "gone": false
+      },
+      {
+       "to": "CounterWoodFrame",
+       "steps": [
+        {
+         "mat": "WoodPlank",
+         "n": 1,
+         "time": 1
+        }
+       ],
+       "give": [],
+       "gone": false
+      },
+      {
+       "to": "CounterMetalFrame",
+       "steps": [
+        {
+         "mat": "Steel",
+         "n": 1,
+         "time": 1
+        }
+       ],
+       "give": [],
+       "gone": false
       }
      ]
     },
@@ -2606,6 +2630,96 @@
        "steps": [
         {
          "mat": "Glass",
+         "n": 1,
+         "time": 1
+        }
+       ],
+       "give": [],
+       "gone": false
+      },
+      {
+       "to": "TableReinforcedGlass",
+       "steps": [
+        {
+         "mat": "ReinforcedGlass",
+         "n": 1,
+         "time": 1
+        }
+       ],
+       "give": [],
+       "gone": false
+      },
+      {
+       "to": "TableWood",
+       "steps": [
+        {
+         "mat": "WoodPlank",
+         "n": 1,
+         "time": 1
+        }
+       ],
+       "give": [],
+       "gone": false
+      }
+     ]
+    },
+    "CounterWoodFrame": {
+     "entity": "CounterWoodFrame",
+     "edges": [
+      {
+       "to": "start",
+       "steps": [
+        {
+         "tool": "Anchoring",
+         "time": 1
+        }
+       ],
+       "give": [
+        {
+         "id": "MaterialWoodPlank1",
+         "n": 1
+        }
+       ],
+       "gone": false
+      },
+      {
+       "to": "CounterWood",
+       "steps": [
+        {
+         "mat": "WoodPlank",
+         "n": 1,
+         "time": 1
+        }
+       ],
+       "give": [],
+       "gone": false
+      }
+     ]
+    },
+    "CounterMetalFrame": {
+     "entity": "CounterMetalFrame",
+     "edges": [
+      {
+       "to": "start",
+       "steps": [
+        {
+         "tool": "Anchoring",
+         "time": 1
+        }
+       ],
+       "give": [
+        {
+         "id": "SheetSteel1",
+         "n": 1
+        }
+       ],
+       "gone": false
+      },
+      {
+       "to": "CounterMetal",
+       "steps": [
+        {
+         "mat": "Steel",
          "n": 1,
          "time": 1
         }
@@ -2679,6 +2793,1343 @@
         }
        ],
        "gone": false
+      }
+     ]
+    },
+    "TableReinforcedGlass": {
+     "entity": "TableReinforcedGlass",
+     "edges": [
+      {
+       "to": "TableFrame",
+       "steps": [
+        {
+         "tool": "Anchoring",
+         "time": 1
+        }
+       ],
+       "give": [
+        {
+         "id": "SheetRGlass1",
+         "n": 1
+        }
+       ],
+       "gone": false
+      }
+     ]
+    },
+    "TableWood": {
+     "entity": "TableWood",
+     "edges": [
+      {
+       "to": "TableFrame",
+       "steps": [
+        {
+         "tool": "Prying",
+         "time": 1
+        }
+       ],
+       "give": [
+        {
+         "id": "MaterialWoodPlank1",
+         "n": 1
+        }
+       ],
+       "gone": false
+      }
+     ]
+    },
+    "CounterMetal": {
+     "entity": "TableCounterMetal",
+     "edges": [
+      {
+       "to": "CounterMetalFrame",
+       "steps": [
+        {
+         "tool": "Anchoring",
+         "time": 1
+        }
+       ],
+       "give": [
+        {
+         "id": "SheetSteel1",
+         "n": 1
+        }
+       ],
+       "gone": false
+      }
+     ]
+    },
+    "CounterWood": {
+     "entity": "TableCounterWood",
+     "edges": [
+      {
+       "to": "CounterWoodFrame",
+       "steps": [
+        {
+         "tool": "Prying",
+         "time": 1
+        }
+       ],
+       "give": [
+        {
+         "id": "MaterialWoodPlank1",
+         "n": 1
+        }
+       ],
+       "gone": false
+      }
+     ]
+    }
+   }
+  },
+  "Seat": {
+   "start": "start",
+   "nodes": {
+    "start": {
+     "edges": [
+      {
+       "to": "chair",
+       "steps": [
+        {
+         "mat": "Steel",
+         "n": 1,
+         "time": 1
+        }
+       ],
+       "give": [],
+       "gone": false
+      },
+      {
+       "to": "stool",
+       "steps": [
+        {
+         "mat": "Steel",
+         "n": 1,
+         "time": 1
+        }
+       ],
+       "give": [],
+       "gone": false
+      },
+      {
+       "to": "stoolBar",
+       "steps": [
+        {
+         "mat": "Steel",
+         "n": 1,
+         "time": 1
+        }
+       ],
+       "give": [],
+       "gone": false
+      },
+      {
+       "to": "chairOffice",
+       "steps": [
+        {
+         "mat": "Steel",
+         "n": 2,
+         "time": 1
+        }
+       ],
+       "give": [],
+       "gone": false
+      },
+      {
+       "to": "chairOfficeDark",
+       "steps": [
+        {
+         "mat": "Steel",
+         "n": 2,
+         "time": 1
+        }
+       ],
+       "give": [],
+       "gone": false
+      },
+      {
+       "to": "chairComfy",
+       "steps": [
+        {
+         "mat": "Steel",
+         "n": 2,
+         "time": 1
+        }
+       ],
+       "give": [],
+       "gone": false
+      },
+      {
+       "to": "chairPilotSeat",
+       "steps": [
+        {
+         "mat": "Steel",
+         "n": 2,
+         "time": 1
+        }
+       ],
+       "give": [],
+       "gone": false
+      },
+      {
+       "to": "chairWood",
+       "steps": [
+        {
+         "mat": "WoodPlank",
+         "n": 3,
+         "time": 1
+        }
+       ],
+       "give": [],
+       "gone": false
+      },
+      {
+       "to": "chairSteelBench",
+       "steps": [
+        {
+         "mat": "Steel",
+         "n": 2,
+         "time": 1
+        }
+       ],
+       "give": [],
+       "gone": false
+      },
+      {
+       "to": "chairWoodBench",
+       "steps": [
+        {
+         "mat": "WoodPlank",
+         "n": 4,
+         "time": 2
+        }
+       ],
+       "give": [],
+       "gone": false
+      },
+      {
+       "to": "redComfBench",
+       "steps": [
+        {
+         "mat": "Steel",
+         "n": 2,
+         "time": 1
+        },
+        {
+         "mat": "Cloth",
+         "n": 1,
+         "time": 0
+        }
+       ],
+       "give": [],
+       "gone": false
+      },
+      {
+       "to": "blueComfBench",
+       "steps": [
+        {
+         "mat": "Steel",
+         "n": 2,
+         "time": 1
+        },
+        {
+         "mat": "Cloth",
+         "n": 1,
+         "time": 0
+        }
+       ],
+       "give": [],
+       "gone": false
+      }
+     ]
+    },
+    "chair": {
+     "entity": "Chair",
+     "edges": [
+      {
+       "to": "start",
+       "steps": [
+        {
+         "tool": "Screwing",
+         "time": 1
+        }
+       ],
+       "give": [
+        {
+         "id": "SheetSteel1",
+         "n": 1
+        }
+       ],
+       "gone": false
+      }
+     ]
+    },
+    "stool": {
+     "entity": "Stool",
+     "edges": [
+      {
+       "to": "start",
+       "steps": [
+        {
+         "tool": "Screwing",
+         "time": 1
+        }
+       ],
+       "give": [
+        {
+         "id": "SheetSteel1",
+         "n": 1
+        }
+       ],
+       "gone": false
+      }
+     ]
+    },
+    "stoolBar": {
+     "entity": "StoolBar",
+     "edges": [
+      {
+       "to": "start",
+       "steps": [
+        {
+         "tool": "Screwing",
+         "time": 1
+        }
+       ],
+       "give": [
+        {
+         "id": "SheetSteel1",
+         "n": 1
+        }
+       ],
+       "gone": false
+      }
+     ]
+    },
+    "chairOffice": {
+     "entity": "ChairOfficeLight",
+     "edges": [
+      {
+       "to": "start",
+       "steps": [
+        {
+         "tool": "Screwing",
+         "time": 1
+        }
+       ],
+       "give": [
+        {
+         "id": "SheetSteel1",
+         "n": 2
+        }
+       ],
+       "gone": false
+      }
+     ]
+    },
+    "chairOfficeDark": {
+     "entity": "ChairOfficeDark",
+     "edges": [
+      {
+       "to": "start",
+       "steps": [
+        {
+         "tool": "Screwing",
+         "time": 1
+        }
+       ],
+       "give": [
+        {
+         "id": "SheetSteel1",
+         "n": 2
+        }
+       ],
+       "gone": false
+      }
+     ]
+    },
+    "chairComfy": {
+     "entity": "ComfyChair",
+     "edges": [
+      {
+       "to": "start",
+       "steps": [
+        {
+         "tool": "Screwing",
+         "time": 1
+        }
+       ],
+       "give": [
+        {
+         "id": "SheetSteel1",
+         "n": 2
+        }
+       ],
+       "gone": false
+      }
+     ]
+    },
+    "chairPilotSeat": {
+     "entity": "ChairPilotSeat",
+     "edges": [
+      {
+       "to": "start",
+       "steps": [
+        {
+         "tool": "Screwing",
+         "time": 2
+        }
+       ],
+       "give": [
+        {
+         "id": "SheetSteel1",
+         "n": 2
+        }
+       ],
+       "gone": false
+      }
+     ]
+    },
+    "chairWood": {
+     "entity": "ChairWood",
+     "edges": [
+      {
+       "to": "start",
+       "steps": [
+        {
+         "tool": "Screwing",
+         "time": 1
+        }
+       ],
+       "give": [
+        {
+         "id": "MaterialWoodPlank1",
+         "n": 3
+        }
+       ],
+       "gone": false
+      }
+     ]
+    },
+    "chairSteelBench": {
+     "entity": "SteelBench",
+     "edges": [
+      {
+       "to": "start",
+       "steps": [
+        {
+         "tool": "Screwing",
+         "time": 1
+        }
+       ],
+       "give": [
+        {
+         "id": "SheetSteel1",
+         "n": 2
+        }
+       ],
+       "gone": false
+      }
+     ]
+    },
+    "chairWoodBench": {
+     "entity": "WoodenBench",
+     "edges": [
+      {
+       "to": "start",
+       "steps": [
+        {
+         "tool": "Screwing",
+         "time": 2
+        }
+       ],
+       "give": [
+        {
+         "id": "MaterialWoodPlank1",
+         "n": 4
+        }
+       ],
+       "gone": false
+      }
+     ]
+    },
+    "redComfBench": {
+     "entity": "BenchRedComfy",
+     "edges": [
+      {
+       "to": "start",
+       "steps": [
+        {
+         "tool": "Cutting",
+         "time": 1
+        },
+        {
+         "tool": "Screwing",
+         "time": 1
+        }
+       ],
+       "give": [
+        {
+         "id": "SheetSteel1",
+         "n": 2
+        },
+        {
+         "id": "MaterialCloth1",
+         "n": 1
+        }
+       ],
+       "gone": false
+      }
+     ]
+    },
+    "blueComfBench": {
+     "entity": "BenchBlueComfy",
+     "edges": [
+      {
+       "to": "start",
+       "steps": [
+        {
+         "tool": "Cutting",
+         "time": 1
+        },
+        {
+         "tool": "Screwing",
+         "time": 1
+        }
+       ],
+       "give": [
+        {
+         "id": "SheetSteel1",
+         "n": 2
+        },
+        {
+         "id": "MaterialCloth1",
+         "n": 1
+        }
+       ],
+       "gone": false
+      }
+     ]
+    }
+   }
+  },
+  "bed": {
+   "start": "start",
+   "nodes": {
+    "start": {
+     "edges": [
+      {
+       "to": "bed",
+       "steps": [
+        {
+         "mat": "Steel",
+         "n": 2,
+         "time": 1
+        },
+        {
+         "mat": "Cloth",
+         "n": 2,
+         "time": 1
+        }
+       ],
+       "give": [],
+       "gone": false
+      },
+      {
+       "to": "dogbed",
+       "steps": [
+        {
+         "mat": "WoodPlank",
+         "n": 10,
+         "time": 1
+        }
+       ],
+       "give": [],
+       "gone": false
+      },
+      {
+       "to": "medicalbed",
+       "steps": [
+        {
+         "mat": "Plasteel",
+         "n": 2,
+         "time": 1
+        },
+        {
+         "mat": "Durathread",
+         "n": 2,
+         "time": 1
+        }
+       ],
+       "give": [],
+       "gone": false
+      }
+     ]
+    },
+    "bed": {
+     "entity": "Bed",
+     "edges": [
+      {
+       "to": "start",
+       "steps": [
+        {
+         "tool": "Screwing",
+         "time": 1
+        }
+       ],
+       "give": [
+        {
+         "id": "SheetSteel1",
+         "n": 2
+        },
+        {
+         "id": "MaterialCloth1",
+         "n": 2
+        }
+       ],
+       "gone": false
+      }
+     ]
+    },
+    "dogbed": {
+     "entity": "DogBed",
+     "edges": [
+      {
+       "to": "start",
+       "steps": [
+        {
+         "tool": "Screwing",
+         "time": 1
+        }
+       ],
+       "give": [
+        {
+         "id": "MaterialWoodPlank1",
+         "n": 10
+        }
+       ],
+       "gone": false
+      }
+     ]
+    },
+    "medicalbed": {
+     "entity": "MedicalBed",
+     "edges": [
+      {
+       "to": "start",
+       "steps": [
+        {
+         "tool": "Screwing",
+         "time": 1
+        }
+       ],
+       "give": [
+        {
+         "id": "SheetPlasteel1",
+         "n": 2
+        },
+        {
+         "id": "MaterialDurathread1",
+         "n": 2
+        }
+       ],
+       "gone": false
+      }
+     ]
+    }
+   }
+  },
+  "Bookshelf": {
+   "start": "start",
+   "nodes": {
+    "start": {
+     "edges": [
+      {
+       "to": "bookshelf",
+       "steps": [
+        {
+         "mat": "WoodPlank",
+         "n": 5,
+         "time": 4
+        }
+       ],
+       "give": [],
+       "gone": false
+      }
+     ]
+    },
+    "bookshelf": {
+     "entity": "Bookshelf",
+     "edges": [
+      {
+       "to": "start",
+       "steps": [
+        {
+         "tool": "Prying",
+         "time": 4
+        }
+       ],
+       "give": [
+        {
+         "id": "MaterialWoodPlank",
+         "n": 5
+        }
+       ],
+       "gone": false
+      }
+     ]
+    }
+   }
+  },
+  "Rack": {
+   "start": "start",
+   "nodes": {
+    "start": {
+     "edges": [
+      {
+       "to": "Rack",
+       "steps": [
+        {
+         "mat": "Steel",
+         "n": 2,
+         "time": 1
+        }
+       ],
+       "give": [],
+       "gone": false
+      }
+     ]
+    },
+    "Rack": {
+     "entity": "Rack",
+     "edges": [
+      {
+       "to": "start",
+       "steps": [
+        {
+         "tool": "Screwing",
+         "time": 1
+        }
+       ],
+       "give": [
+        {
+         "id": "SheetSteel1",
+         "n": 2
+        }
+       ],
+       "gone": false
+      }
+     ]
+    }
+   }
+  },
+  "Dresser": {
+   "start": "start",
+   "nodes": {
+    "start": {
+     "edges": [
+      {
+       "to": "dresser",
+       "steps": [
+        {
+         "mat": "WoodPlank",
+         "n": 3,
+         "time": 2
+        }
+       ],
+       "give": [],
+       "gone": false
+      }
+     ]
+    },
+    "dresser": {
+     "entity": "Dresser",
+     "edges": [
+      {
+       "to": "start",
+       "steps": [
+        {
+         "tool": "Prying",
+         "time": 3
+        }
+       ],
+       "give": [
+        {
+         "id": "MaterialWoodPlank",
+         "n": 3
+        }
+       ],
+       "gone": false
+      }
+     ]
+    }
+   }
+  },
+  "FilingCabinet": {
+   "start": "start",
+   "nodes": {
+    "start": {
+     "edges": [
+      {
+       "to": "FilingCabinet",
+       "steps": [
+        {
+         "mat": "Steel",
+         "n": 4,
+         "time": 3
+        }
+       ],
+       "give": [],
+       "gone": false
+      },
+      {
+       "to": "tallCabinet",
+       "steps": [
+        {
+         "mat": "Steel",
+         "n": 4,
+         "time": 3
+        }
+       ],
+       "give": [],
+       "gone": false
+      },
+      {
+       "to": "chestDrawer",
+       "steps": [
+        {
+         "mat": "Steel",
+         "n": 3,
+         "time": 3
+        }
+       ],
+       "give": [],
+       "gone": false
+      }
+     ]
+    },
+    "FilingCabinet": {
+     "entity": "FilingCabinet",
+     "edges": [
+      {
+       "to": "start",
+       "steps": [
+        {
+         "tool": "Screwing",
+         "time": 4
+        }
+       ],
+       "give": [
+        {
+         "id": "SheetSteel1",
+         "n": 4
+        }
+       ],
+       "gone": false
+      }
+     ]
+    },
+    "tallCabinet": {
+     "entity": "FilingCabinetTall",
+     "edges": [
+      {
+       "to": "start",
+       "steps": [
+        {
+         "tool": "Screwing",
+         "time": 4
+        }
+       ],
+       "give": [
+        {
+         "id": "SheetSteel1",
+         "n": 4
+        }
+       ],
+       "gone": false
+      }
+     ]
+    },
+    "chestDrawer": {
+     "entity": "FilingCabinetDrawer",
+     "edges": [
+      {
+       "to": "start",
+       "steps": [
+        {
+         "tool": "Screwing",
+         "time": 4
+        }
+       ],
+       "give": [
+        {
+         "id": "SheetSteel1",
+         "n": 3
+        }
+       ],
+       "gone": false
+      }
+     ]
+    }
+   }
+  },
+  "WallBoard": {
+   "start": "start",
+   "nodes": {
+    "start": {
+     "edges": [
+      {
+       "to": "noticeBoard",
+       "steps": [
+        {
+         "mat": "WoodPlank",
+         "n": 3,
+         "time": 2
+        }
+       ],
+       "give": [],
+       "gone": false
+      }
+     ]
+    },
+    "noticeBoard": {
+     "entity": "NoticeBoard",
+     "edges": [
+      {
+       "to": "start",
+       "steps": [
+        {
+         "tool": "Prying",
+         "time": 3
+        }
+       ],
+       "give": [
+        {
+         "id": "MaterialWoodPlank",
+         "n": 3
+        }
+       ],
+       "gone": false
+      }
+     ]
+    }
+   }
+  },
+  "DoorGraph": {
+   "start": "start",
+   "nodes": {
+    "start": {
+     "edges": [
+      {
+       "to": "woodDoor",
+       "steps": [
+        {
+         "mat": "WoodPlank",
+         "n": 10,
+         "time": 8
+        }
+       ],
+       "give": [],
+       "gone": false
+      }
+     ]
+    },
+    "woodDoor": {
+     "entity": "WoodDoor",
+     "edges": [
+      {
+       "to": "start",
+       "steps": [
+        {
+         "tool": "Anchoring",
+         "time": 8
+        }
+       ],
+       "give": [
+        {
+         "id": "MaterialWoodPlank1",
+         "n": 10
+        }
+       ],
+       "gone": false
+      }
+     ]
+    }
+   }
+  },
+  "Barricade": {
+   "start": "start",
+   "nodes": {
+    "start": {
+     "edges": [
+      {
+       "to": "barricadefull",
+       "steps": [
+        {
+         "mat": "WoodPlank",
+         "n": 4,
+         "time": 3
+        }
+       ],
+       "give": [],
+       "gone": false
+      }
+     ]
+    },
+    "barricadefull": {
+     "entity": "Barricade",
+     "edges": [
+      {
+       "to": "start",
+       "steps": [
+        {
+         "tool": "Prying",
+         "time": 5
+        }
+       ],
+       "give": [
+        {
+         "id": "MaterialWoodPlank1",
+         "n": 3
+        }
+       ],
+       "gone": true
+      }
+     ]
+    }
+   }
+  },
+  "LightFixture": {
+   "start": "start",
+   "nodes": {
+    "start": {
+     "edges": [
+      {
+       "to": "bulbLight",
+       "steps": [
+        {
+         "mat": "Steel",
+         "n": 1,
+         "time": 2
+        }
+       ],
+       "give": [],
+       "gone": false
+      },
+      {
+       "to": "tubeLight",
+       "steps": [
+        {
+         "mat": "Steel",
+         "n": 2,
+         "time": 2
+        }
+       ],
+       "give": [],
+       "gone": false
+      }
+     ]
+    },
+    "tubeLight": {
+     "entity": "PoweredlightEmpty",
+     "edges": [
+      {
+       "to": "start",
+       "steps": [
+        {
+         "tool": "Screwing",
+         "time": 2
+        }
+       ],
+       "give": [
+        {
+         "id": "SheetSteel1",
+         "n": 2
+        }
+       ],
+       "gone": true
+      }
+     ]
+    },
+    "bulbLight": {
+     "entity": "PoweredSmallLightEmpty",
+     "edges": [
+      {
+       "to": "start",
+       "steps": [
+        {
+         "tool": "Screwing",
+         "time": 2
+        }
+       ],
+       "give": [
+        {
+         "id": "SheetSteel1",
+         "n": 1
+        }
+       ],
+       "gone": true
+      }
+     ]
+    }
+   }
+  },
+  "ClosetSteel": {
+   "start": "start",
+   "nodes": {
+    "start": {
+     "edges": [
+      {
+       "to": "done",
+       "steps": [
+        {
+         "mat": "Steel",
+         "n": 4,
+         "time": 5
+        }
+       ],
+       "give": [],
+       "gone": false
+      }
+     ]
+    },
+    "done": {
+     "entity": "ClosetSteelBase",
+     "edges": [
+      {
+       "to": "start",
+       "steps": [
+        {
+         "tool": "Screwing",
+         "time": 5
+        }
+       ],
+       "give": [
+        {
+         "id": "SheetSteel1",
+         "n": 4
+        }
+       ],
+       "gone": true
+      }
+     ]
+    }
+   }
+  },
+  "ClosetSteelSecure": {
+   "start": "start",
+   "nodes": {
+    "start": {
+     "edges": [
+      {
+       "to": "done",
+       "steps": [
+        {
+         "mat": "Plasteel",
+         "n": 4,
+         "time": 0
+        },
+        {
+         "mat": "Cable",
+         "n": 2,
+         "time": 5
+        }
+       ],
+       "give": [],
+       "gone": false
+      }
+     ]
+    },
+    "done": {
+     "entity": "LockerSteel",
+     "edges": [
+      {
+       "to": "start",
+       "steps": [
+        {
+         "tool": "Screwing",
+         "time": 5
+        }
+       ],
+       "give": [
+        {
+         "id": "SheetPlasteel1",
+         "n": 4
+        },
+        {
+         "id": "CableApcStack1",
+         "n": 2
+        }
+       ],
+       "gone": true
+      }
+     ]
+    }
+   }
+  },
+  "CrateGenericSteel": {
+   "start": "start",
+   "nodes": {
+    "start": {
+     "edges": [
+      {
+       "to": "crategenericsteel",
+       "steps": [
+        {
+         "mat": "Steel",
+         "n": 5,
+         "time": 5
+        }
+       ],
+       "give": [],
+       "gone": false
+      }
+     ]
+    },
+    "crategenericsteel": {
+     "entity": "CrateGenericSteel",
+     "edges": [
+      {
+       "to": "start",
+       "steps": [
+        {
+         "tool": "Screwing",
+         "time": 5
+        }
+       ],
+       "give": [
+        {
+         "id": "SheetSteel1",
+         "n": 5
+        }
+       ],
+       "gone": true
+      }
+     ]
+    }
+   }
+  },
+  "CratePlastic": {
+   "start": "start",
+   "nodes": {
+    "start": {
+     "edges": [
+      {
+       "to": "crateplastic",
+       "steps": [
+        {
+         "mat": "Plastic",
+         "n": 5,
+         "time": 5
+        }
+       ],
+       "give": [],
+       "gone": false
+      }
+     ]
+    },
+    "crateplastic": {
+     "entity": "CratePlastic",
+     "edges": [
+      {
+       "to": "start",
+       "steps": [
+        {
+         "tool": "Screwing",
+         "time": 5
+        }
+       ],
+       "give": [
+        {
+         "id": "SheetPlastic1",
+         "n": 5
+        }
+       ],
+       "gone": true
+      }
+     ]
+    }
+   }
+  },
+  "CrateLivestock": {
+   "start": "start",
+   "nodes": {
+    "start": {
+     "edges": [
+      {
+       "to": "cratelivestock",
+       "steps": [
+        {
+         "mat": "WoodPlank",
+         "n": 5,
+         "time": 5
+        }
+       ],
+       "give": [],
+       "gone": false
+      }
+     ]
+    },
+    "cratelivestock": {
+     "entity": "CrateLivestock",
+     "edges": [
+      {
+       "to": "start",
+       "steps": [
+        {
+         "tool": "Prying",
+         "time": 5
+        }
+       ],
+       "give": [
+        {
+         "id": "MaterialWoodPlank1",
+         "n": 5
+        }
+       ],
+       "gone": true
+      }
+     ]
+    }
+   }
+  },
+  "CrateCoffin": {
+   "start": "start",
+   "nodes": {
+    "start": {
+     "edges": [
+      {
+       "to": "cratecoffin",
+       "steps": [
+        {
+         "mat": "WoodPlank",
+         "n": 5,
+         "time": 5
+        }
+       ],
+       "give": [],
+       "gone": false
+      }
+     ]
+    },
+    "cratecoffin": {
+     "entity": "CrateCoffin",
+     "edges": [
+      {
+       "to": "start",
+       "steps": [
+        {
+         "tool": "Prying",
+         "time": 5
+        }
+       ],
+       "give": [
+        {
+         "id": "MaterialWoodPlank1",
+         "n": 5
+        }
+       ],
+       "gone": true
       }
      ]
     }
@@ -2791,6 +4242,91 @@
    "name": "WoodPlank",
    "max": 30,
    "spawn": "MaterialWoodPlank1"
+  },
+  "Cloth": {
+   "name": "Cloth",
+   "max": 30,
+   "spawn": "MaterialCloth1"
+  },
+  "Durathread": {
+   "name": "Durathread",
+   "max": 30,
+   "spawn": "MaterialDurathread1"
+  },
+  "Plastic": {
+   "name": "Plastic",
+   "max": 30,
+   "spawn": "SheetPlastic1"
+  },
+  "Cardboard": {
+   "name": "Cardboard",
+   "max": 30,
+   "spawn": "MaterialCardboard1"
+  },
+  "Gunpowder": {
+   "name": "Gunpowder",
+   "max": 5,
+   "spawn": "MaterialGunpowder"
+  },
+  "Bones": {
+   "name": "Bones",
+   "max": 30,
+   "spawn": "MaterialBones1"
+  },
+  "Manipulator": {
+   "name": "Manipulator",
+   "max": 10,
+   "spawn": "MicroManipulatorStockPart"
+  },
+  "Cotton": {
+   "name": "Cotton",
+   "max": 30,
+   "spawn": "MaterialCotton1"
+  },
+  "Bananium": {
+   "name": "Bananium",
+   "max": 10,
+   "spawn": "MaterialBananium1"
+  },
+  "PaperRolling": {
+   "name": "PaperRolling",
+   "max": 5,
+   "spawn": "PaperRolling"
+  },
+  "GroundCannabis": {
+   "name": "GroundCannabis",
+   "max": 5,
+   "spawn": "GroundCannabis"
+  },
+  "GroundCannabisRainbow": {
+   "name": "GroundCannabisRainbow",
+   "max": 5,
+   "spawn": "GroundCannabisRainbow"
+  },
+  "LeavesTobaccoDried": {
+   "name": "LeavesTobaccoDried",
+   "max": 5,
+   "spawn": "LeavesTobaccoDried"
+  },
+  "CigaretteFilter": {
+   "name": "CigaretteFilter",
+   "max": 5,
+   "spawn": "CigaretteFilter"
+  },
+  "GroundTobacco": {
+   "name": "GroundTobacco",
+   "max": 5,
+   "spawn": "GroundTobacco"
+  },
+  "LeavesCannabisDried": {
+   "name": "LeavesCannabisDried",
+   "max": 5,
+   "spawn": "LeavesCannabisDried"
+  },
+  "LeavesCannabisRainbowDried": {
+   "name": "LeavesCannabisRainbowDried",
+   "max": 5,
+   "spawn": "LeavesCannabisRainbowDried"
   }
  }
 }

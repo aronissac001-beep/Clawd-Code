@@ -59,7 +59,7 @@ export function uncuff(w: World, a: Ent, t: Ent): boolean {
 }
 export function loose(w: World, t: Ent) { const b = t.body!, def = PROTOS[b.cuffs ?? '']; if (!def) return; b.cuffs = undefined; b.lookVer++; b.invVer++; if (!def.cuff!.breaks) w.create(def.id, ...scatter(w, t.x, t.y)); w.sound(def.cuff!.breaks ? 'cuff_break' : 'cuff_off', t.x, t.y, 0.8, 9); }
 export function resist(w: World, a: Ent): boolean {
-  const b = a.body!; if (heldBy(w, a)) return wriggle(w, a); if (b.cuffs) return uncuff(w, a, a); if (!b.inside && snagOf(w, a)) return unsnag(w, a, a); if (b.inside) { { const out = climbOut(w, a); if (out !== null) return out; } if (shellOf(w.get(b.inside))) return emerge(w, a); const l = w.get(b.inside); if (l?.locker && !l.locker.locked) { openLocker(w, l); return true; } return !!l && begin(w, a, 'Forcing the door', 30, () => { if (l.locker) { l.locker.locked = false; openLocker(w, l); } }, l.id); } return false;
+  const b = a.body!; if (heldBy(w, a)) return wriggle(w, a); if (b.cuffs) return uncuff(w, a, a); if (!b.inside && snagOf(w, a)) return unsnag(w, a, a); if (b.inside) { { const out = climbOut(w, a); if (out !== null) return out; } if (shellOf(w.get(b.inside))) return emerge(w, a); const l = w.get(b.inside); if (l?.locker && !l.locker.locked && !l.welded) { openLocker(w, l); return true; } return !!l && begin(w, a, 'Forcing the door', 120 /* SS14's ResistLocker */, () => { if (l.locker) { l.locker.locked = false; l.welded = false; w.sound('metal_hit', l.x, l.y, 0.9, 12); openLocker(w, l); } }, l.id); } return false;
 }
 
 // ---- searching ------------------------------------------------------------------------

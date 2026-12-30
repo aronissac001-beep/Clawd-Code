@@ -47,6 +47,8 @@ import type { Ent, Happening, Look } from './world.ts';
 import { isDown, letGo, speedFactor, step, walk } from './systems.ts';
 import { panelOf } from './machines.ts';
 import { recipesFor } from './build.ts';
+import { craftable } from './crafts.ts';
+import { braced, shieldOf } from './shields.ts';
 import { MAX_LAG, roundsIn } from './combat.ts';
 import { BLOOD, masked, tankOf, wounds } from './life.ts';
 import { poke } from './artifact.ts';
@@ -430,7 +432,7 @@ export class Room {
       t: 'me', hp: l.state === 2 ? 9 : b.beast ? (l.state ? 5 : Math.min(4, Math.ceil((n / kindOf(me)!.crit) * 4))) : n >= 100 ? 5 + Math.min(3, Math.floor((n - 100) / 25)) : Math.min(4, Math.ceil(n / 25)), st: l.stam >= 100 || l.stunned ? 3 : l.stam >= 60 ? 2 : l.stam >= 25 ? 1 : 0, dead: l.state, ...(b.cuffs && { cuffs: 1, free: b.implants?.FreedomImplant ?? 0 }), ...(b.inside && { shut: isCar(w.get(b.inside)) ? 2 : isUnit(w.get(b.inside)) ? 3 : 1 }), ...(heldBy(w, me) && { held: 1 }), ...(snagOf(w, me) && { snag: isBola(snagOf(w, me)) ? 1 : snagOf(w, me)!.def.name }), ...(b.pulling && w.get(b.pulling)?.body && nextGrip(w, me, w.get(b.pulling)!) && { grip: [b.pulling, nextGrip(w, me, w.get(b.pulling)!)] }),
       al: l.alerts.slice().sort(), pale: l.blood < BLOOD * 0.7 ? 1 : 0, air: l.internals ? 2 : masked(w, me) && tankOf(w, me) ? 1 : 0, combat: b.combat ? 1 : 0, ...(b.zone && b.zone !== 'chest' && { zone: b.zone }), ...(doll(me)?.length && { parts: doll(me) }), ...(l.foe && w.tick - b.hitAt < 1200 && { foe: l.foe }),
       ...(d && { doing: [d.label, d.from, d.until] }), ...(gun && { gun: [roundsIn(w, g!), gun.cost ? Math.floor((g!.def.battery?.max ?? 0) / gun.cost) : (w.get(g!.items?.[0] ?? 0)?.def.ammo?.cap ?? g!.def.ammo?.cap ?? 0), gun.mode === 'SemiAuto' ? 0 : 1] }),
-      ...(g?.def.stack && { make: recipesFor(w, me) }), ...((needle(w, me) ?? pull(w, me)) && { pin: needle(w, me) ?? pull(w, me) }), ...(b.beast && { bt: selfOf(w, me) }), ...(hd && { hd }), ...(b.gifts?.on.night && { nv: 1 }), ...(b.gifts && { gf: giftsOf(w, me) }), ...((b.phase ?? 0) > w.tick && { ph: 1 }), ...(b.cam && { desk: 1 }), ...(b.chassis && { si: b.chassis, bat: Math.ceil(((b.power ?? 0) / CELL) * 20) * 5, ...(b.fresh && { fresh: 1 }) }),
+      ...(g?.def.stack && { make: recipesFor(w, me) }), ...(b.bench && { can: craftable(w, me) }), ...(!l.state && (braced(w, me) ? { sh: 2 } : shieldOf(w, me) ? { sh: 1 } : {})), ...((needle(w, me) ?? pull(w, me)) && { pin: needle(w, me) ?? pull(w, me) }), ...(b.beast && { bt: selfOf(w, me) }), ...(hd && { hd }), ...(b.gifts?.on.night && { nv: 1 }), ...(b.gifts && { gf: giftsOf(w, me) }), ...((b.phase ?? 0) > w.tick && { ph: 1 }), ...(b.cam && { desk: 1 }), ...(b.chassis && { si: b.chassis, bat: Math.ceil(((b.power ?? 0) / CELL) * 20) * 5, ...(b.fresh && { fresh: 1 }) }),
     };
   }
 

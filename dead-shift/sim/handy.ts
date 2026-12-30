@@ -7,6 +7,7 @@ import { hurtBody } from './life.ts';
 import { kindOf } from './beasts.ts';
 import { begin } from './life.ts';
 import { pourInto, volume } from './food.ts';
+import { chamber } from './combat.ts';
 import type { Ent, World } from './world.ts';
 
 const TOOLS = data.tools as Record<string, string[]>, BOOKS = data.books as Record<string, string>, BEEP = data.beep as Record<string, number>;
@@ -44,8 +45,8 @@ export function handyUse(w: World, a: Ent, t: Ent): boolean | null {
   if (/^Magic\dBall$/.test(t.p)) { if ((t.busyUntil ?? 0) > w.tick) return tell(w, a, 'It is still thinking about the last one.', true); t.busyUntil = w.ticks(5); w.sound('rustle', a.x, a.y, 0.4, 5); return tell(w, a, `The ball says: ${w.rng.pick(data.ball)}`); }
   if (/^TreasureCoin/.test(t.p)) { if ((t.busyUntil ?? 0) > w.tick) return false; t.busyUntil = w.ticks(1); const up = w.rng.chance(0.5) ? 'heads' : 'tails'; w.sound('click', a.x, a.y, 0.5, 6); for (const q of w.crew()) if (Math.hypot(q.x - a.x, q.y - a.y) < 6) w.tell(q.id, `${q === a ? 'You flip the coin' : `${w.nameOf(a)} flips a coin`}: ${up}.`); return true; }
   if (t.p === 'MysteryFigureBox') { const { x, y } = a; w.remove(t); for (const p of [w.rng.pick(FIGURES), 'MysteryFigureBoxTrash']) if (PROTOS[p]) { const e = w.create(p, x, y), h = spare(); if (h >= 0) w.put(e, a, h ? 'hand1' : 'hand0'); else w.toFloor(e, x, y); } dirty(); w.sound('rustle', x, y, 0.5, 6); return true; }
-  if (t.def.ammo?.proto && !t.def.gun) { // a round out of a box or a magazine, into the other hand
-    if (!t.rounds) return tell(w, a, 'It is empty.', true); const h = spare(); if (h < 0) return tell(w, a, 'You need a free hand to take one out.', true); t.rounds--; w.put(w.create(t.def.ammo.proto, a.x, a.y), a, h ? 'hand1' : 'hand0'); dirty(); w.sound('click', a.x, a.y, 0.4, 4); return true;
+  if (t.def.ammo && !t.def.gun && (t.def.ammo.proto || t.shells)) { // a round out of a box or a magazine, into the other hand
+    if (!t.rounds) return tell(w, a, 'It is empty.', true); const h = spare(); if (h < 0) return tell(w, a, 'You need a free hand to take one out.', true); const p = t.def.ammo.tags.length || t.shells ? chamber(t) : (t.rounds--, t.def.ammo.proto); if (!p) return false; w.put(w.create(p, a.x, a.y), a, h ? 'hand1' : 'hand0'); dirty(); w.sound('click', a.x, a.y, 0.4, 4); return true;
   }
   return null;
 }

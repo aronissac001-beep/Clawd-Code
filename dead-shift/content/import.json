@@ -836,12 +836,23 @@
    "reinforcedWindow",
    "shuttleWindow"
   ],
-  "Table": [
-   "TableFrame",
-   "Table",
-   "TableReinforced",
-   "TableGlass"
-  ],
+  "Table": ["TableFrame", "Table", "TableReinforced", "TableGlass", "TableReinforcedGlass", "TableWood", "CounterWoodFrame", "CounterMetalFrame", "CounterMetal", "CounterWood"],
+  "Seat": ["chair", "stool", "stoolBar", "chairOffice", "chairOfficeDark", "chairComfy", "chairPilotSeat", "chairWood", "chairSteelBench", "chairWoodBench", "redComfBench", "blueComfBench"],
+  "bed": ["bed", "medicalbed", "dogbed"],
+  "Bookshelf": ["bookshelf"],
+  "Rack": ["Rack"],
+  "Dresser": ["dresser"],
+  "FilingCabinet": ["FilingCabinet", "tallCabinet", "chestDrawer"],
+  "WallBoard": ["noticeBoard"],
+  "DoorGraph": ["woodDoor"],
+  "Barricade": ["barricadefull"],
+  "LightFixture": ["tubeLight", "bulbLight"],
+  "ClosetSteel": ["done"],
+  "ClosetSteelSecure": ["done"],
+  "CrateGenericSteel": ["crategenericsteel"],
+  "CratePlastic": ["crateplastic"],
+  "CrateLivestock": ["cratelivestock"],
+  "CrateCoffin": ["cratecoffin"],
   "MetalRod": [
    "MetalRod"
   ],
@@ -850,6 +861,15 @@
    "SheetGlass"
   ]
  },
+ "crafts": {
+  "Furniture": ["Chair", "Stool", "StoolBar", "ChairOfficeLight", "ChairOfficeDark", "ChairComfy", "chairPilotSeat", "ChairWood", "ChairSteelBench", "ChairWoodBench", "RedComfBench", "BlueComfBench", "Bed", "MedicalBed", "DogBed", "Dresser", "Bookshelf", "Rack", "FilingCabinet", "TallCabinet", "ChestDrawer", "NoticeBoard"],
+  "Storage": ["ClosetSteel", "ClosetSteelSecure", "CrateGenericSteel", "CratePlastic", "CrateLivestock", "CrateCoffin", "BoxCardboard", "BoxCardboardSmall"],
+  "Structures": ["Barricade", "WoodDoor", "LightTubeFixture", "LightSmallFixture"],
+  "Weapons": ["Spear", "Shiv", "Bola", "makeshiftstunprod", "bat", "WoodenBuckler", "MakeshiftShield", "CardSword", "CardShield", "improvisedshotgun", "ShellShotgunImprovised", "riflestock", "pipebomb", "firebomb", "makeshifthandcuffs"],
+  "Clothing": ["cardHelmet", "cardArmour", "BoneHelmet", "BoneArmor", "scraphelmet", "scraparmor", "ghost_sheet", "strawHat", "flowerwreath", "muzzle", "blindfold", "ClothingEyesGlassesSecurity", "ClothingEyesHudMedSec", "ClothingShoeSlippersDuck", "ClownHardsuit"],
+  "Odds and ends": ["gauze", "rag", "rollingpin", "CottonWovenCloth", "PetCarrier", "LightTorch", "PowerCellPotato", "PotatoAIChip", "PotatoAI", "HornBananium", "MaterialDurathread", "PlushieGhostRevenant", "smokeableJoint", "smokeableJointRainbow", "smokeableBlunt", "smokeableCigarette", "smokeableGroundCannabis", "smokeableGroundCannabisRainbow", "smokeableGroundTobacco", "TileWood", "TileWhite", "TileDark"]
+ },
+ "madeTags": ["Pipe"],
  "uplink": [
   "UplinkPistolViper",
   "UplinkPistolCobra",

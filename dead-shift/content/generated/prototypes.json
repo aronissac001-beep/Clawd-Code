@@ -7791,6 +7791,39 @@
   },
   "layers": []
  },
+ "Barricade": {
+  "id": "Barricade",
+  "name": "wooden barricade",
+  "desc": "A barricade made out of wood planks. It looks like it can take a few solid hits.",
+  "sprite": [
+   {
+    "rsi": "Structures/barricades.rsi",
+    "state": "barricade_full"
+   }
+  ],
+  "depth": "BlastDoors",
+  "graph": {
+   "id": "Barricade",
+   "node": "barricadefull"
+  },
+  "tags": [
+   "Wooden"
+  ],
+  "hp": {
+   "n": 80,
+   "mod": "WoodMod",
+   "drops": [
+    {
+     "id": "MaterialWoodPlank1",
+     "min": 1,
+     "max": 2
+    }
+   ]
+  },
+  "layers": [
+   "WallLayer"
+  ]
+ },
  "BartenderIDCard": {
   "id": "BartenderIDCard",
   "name": "bartender ID card",
@@ -8167,6 +8200,37 @@
    "jobs": []
   }
  },
+ "BenchBlueComfy": {
+  "id": "BenchBlueComfy",
+  "name": "comfortable bench",
+  "desc": "A bench with an extremely comfortable backrest.",
+  "sprite": [
+   {
+    "rsi": "Structures/Furniture/Bench/comf_bench.rsi",
+    "state": "bench_solo_base",
+    "color": "#767e82"
+   },
+   {
+    "rsi": "Structures/Furniture/Bench/comf_bench.rsi",
+    "state": "bench_solo_cover",
+    "color": "#334e6d"
+   }
+  ],
+  "graph": {
+   "id": "Seat",
+   "node": "blueComfBench"
+  },
+  "price": 35,
+  "hp": {
+   "n": 40,
+   "mod": "SteelMod",
+   "sound": "MetalBreak"
+  },
+  "layers": [],
+  "seat": {
+   "lying": false
+  }
+ },
  "BenchComfy": {
   "id": "BenchComfy",
   "name": "comfortable bench",
@@ -8182,6 +8246,37 @@
     "state": "bench_solo_cover"
    }
   ],
+  "price": 35,
+  "hp": {
+   "n": 40,
+   "mod": "SteelMod",
+   "sound": "MetalBreak"
+  },
+  "layers": [],
+  "seat": {
+   "lying": false
+  }
+ },
+ "BenchRedComfy": {
+  "id": "BenchRedComfy",
+  "name": "comfortable bench",
+  "desc": "A bench with an extremely comfortable backrest.",
+  "sprite": [
+   {
+    "rsi": "Structures/Furniture/Bench/comf_bench.rsi",
+    "state": "bench_solo_base",
+    "color": "#767e82"
+   },
+   {
+    "rsi": "Structures/Furniture/Bench/comf_bench.rsi",
+    "state": "bench_solo_cover",
+    "color": "#8c4141"
+   }
+  ],
+  "graph": {
+   "id": "Seat",
+   "node": "redComfBench"
+  },
   "price": 35,
   "hp": {
    "n": 40,
@@ -8840,6 +8935,43 @@
   "layers": [],
   "comps": [
    "FitsInDispenser"
+  ]
+ },
+ "Blunt": {
+  "id": "Blunt",
+  "name": "blunt",
+  "desc": "A roll of dried plant matter wrapped in a dried tobacco leaf.",
+  "sprite": [
+   {
+    "rsi": "Objects/Consumable/Smokeables/Cannabis/blunt.rsi",
+    "state": "unlit-icon"
+   }
+  ],
+  "depth": "Items",
+  "tags": [
+   "Cigarette",
+   "Trash"
+  ],
+  "clothing": {
+   "slots": [
+    "mask"
+   ],
+   "sprite": "Objects/Consumable/Smokeables/Cannabis/blunt.rsi",
+   "quickEquip": true,
+   "prefix": "unlit"
+  },
+  "item": {
+   "size": "Tiny",
+   "sprite": "Objects/Consumable/Smokeables/Cannabis/blunt.rsi"
+  },
+  "graph": {
+   "id": "smokeableBlunt",
+   "node": "blunt"
+  },
+  "price": 5,
+  "layers": [],
+  "comps": [
+   "Smokable"
   ]
  },
  "BodyBag": {
@@ -13272,6 +13404,100 @@
    ],
    "sprite": "Objects/Storage/boxes.rsi"
   },
+  "layers": []
+ },
+ "BoxCardboard": {
+  "id": "BoxCardboard",
+  "name": "cardboard box",
+  "desc": "A cardboard box for storing things.",
+  "sprite": [
+   {
+    "rsi": "Objects/Storage/boxes.rsi",
+    "state": "box"
+   }
+  ],
+  "depth": "Items",
+  "graph": {
+   "id": "BoxCardboard",
+   "node": "boxcardboard"
+  },
+  "mats": {
+   "Cardboard": 100
+  },
+  "tags": [
+   "BoxCardboard"
+  ],
+  "item": {
+   "size": "Large",
+   "shape": [
+    [
+     0,
+     0,
+     2,
+     2
+    ]
+   ],
+   "sprite": "Objects/Storage/boxes.rsi"
+  },
+  "storage": {
+   "grid": [
+    [
+     0,
+     0,
+     2,
+     2
+    ]
+   ],
+   "maxSize": "Small"
+  },
+  "price": 10,
+  "layers": []
+ },
+ "BoxCardboardSmall": {
+  "id": "BoxCardboardSmall",
+  "name": "small cardboard box",
+  "desc": "A small cardboard box for storing things.",
+  "sprite": [
+   {
+    "rsi": "Objects/Storage/boxes.rsi",
+    "state": "box"
+   }
+  ],
+  "depth": "Items",
+  "graph": {
+   "id": "BoxCardboardSmall",
+   "node": "boxcardboardsmall"
+  },
+  "mats": {
+   "Cardboard": 50
+  },
+  "tags": [
+   "BoxCardboard"
+  ],
+  "item": {
+   "size": "Normal",
+   "shape": [
+    [
+     0,
+     0,
+     1,
+     1
+    ]
+   ],
+   "sprite": "Objects/Storage/boxes.rsi"
+  },
+  "storage": {
+   "grid": [
+    [
+     0,
+     0,
+     1,
+     1
+    ]
+   ],
+   "maxSize": "Small"
+  },
+  "price": 5,
   "layers": []
  },
  "BoxCartridgeCap": {
@@ -19822,6 +20048,55 @@
    "mod": "Metallic"
   }
  },
+ "Cablecuffs": {
+  "id": "Cablecuffs",
+  "name": "makeshift handcuffs",
+  "desc": "Homemade handcuffs crafted from spare cables.",
+  "sprite": [
+   {
+    "rsi": "Objects/Misc/cablecuffs.rsi",
+    "state": "cuff"
+   }
+  ],
+  "tint": "forestgreen",
+  "depth": "Items",
+  "cuff": {
+   "on": 3.5,
+   "off": 3.5,
+   "out": 3,
+   "bonus": 2,
+   "breaks": true
+  },
+  "graph": {
+   "id": "makeshifthandcuffs",
+   "node": "cuffscable"
+  },
+  "item": {
+   "size": "Small",
+   "sprite": "Objects/Misc/cablecuffs.rsi"
+  },
+  "tags": [
+   "Handcuffs"
+  ],
+  "melee": {
+   "damage": {
+    "Blunt": 0
+   },
+   "rate": 1
+  },
+  "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Security",
+    "Command"
+   ],
+   "jobs": []
+  },
+  "comps": [
+   "Handcuff"
+  ]
+ },
  "CablecuffsBroken": {
   "id": "CablecuffsBroken",
   "name": "broken cables",
@@ -20519,6 +20794,141 @@
   "tags": [
    "Structure"
   ]
+ },
+ "CardArmour": {
+  "id": "CardArmour",
+  "name": "cardboard armour",
+  "desc": "A medieval chestpiece built from cardboard.",
+  "sprite": [
+   {
+    "rsi": "Clothing/OuterClothing/Armor/card_armour.rsi",
+    "state": "icon"
+   }
+  ],
+  "depth": "Items",
+  "clothing": {
+   "slots": [
+    "outer"
+   ],
+   "sprite": "Clothing/OuterClothing/Armor/card_armour.rsi",
+   "quickEquip": true
+  },
+  "armor": {
+   "Blunt": 0.9
+  },
+  "graph": {
+   "id": "cardArmour",
+   "node": "cardarmour"
+  },
+  "item": {
+   "size": "Large",
+   "shape": [
+    [
+     0,
+     0,
+     2,
+     3
+    ]
+   ],
+   "sprite": "Clothing/OuterClothing/Armor/card_armour.rsi"
+  },
+  "tags": [
+   "WhitelistChameleon"
+  ],
+  "price": 10,
+  "layers": [],
+  "suitStore": true
+ },
+ "CardHelmet": {
+  "id": "CardHelmet",
+  "name": "cardboard helmet",
+  "desc": "A medieval helmet built from cardboard.",
+  "sprite": [
+   {
+    "rsi": "Clothing/Head/Helmets/card_helmet.rsi",
+    "state": "icon"
+   }
+  ],
+  "depth": "Items",
+  "clothing": {
+   "slots": [
+    "head"
+   ],
+   "sprite": "Clothing/Head/Helmets/card_helmet.rsi",
+   "quickEquip": true
+  },
+  "armor": {
+   "Blunt": 0.95
+  },
+  "graph": {
+   "id": "cardHelmet",
+   "node": "cardhelmet"
+  },
+  "tags": [
+   "WhitelistChameleon"
+  ],
+  "item": {
+   "size": "Small",
+   "sprite": "Clothing/Head/Helmets/card_helmet.rsi"
+  },
+  "soln": {
+   "max": 15,
+   "has": {
+    "Fiber": 15
+   }
+  },
+  "price": 10,
+  "layers": []
+ },
+ "CardShield": {
+  "id": "CardShield",
+  "name": "cardboard shield",
+  "desc": "A shield made of cardboard. Won't protect you from much.",
+  "sprite": [
+   {
+    "rsi": "Objects/Weapons/Melee/shields.rsi",
+    "state": "cardshield-icon"
+   }
+  ],
+  "depth": "Items",
+  "item": {
+   "size": "Large",
+   "shape": [
+    [
+     0,
+     0,
+     2,
+     3
+    ]
+   ],
+   "heldPrefix": "cardshield",
+   "sprite": "Objects/Weapons/Melee/shields.rsi"
+  },
+  "block": {
+   "flat": {
+    "Blunt": 1,
+    "Slash": 1,
+    "Piercing": 1,
+    "Heat": 1
+   }
+  },
+  "graph": {
+   "id": "CardShield",
+   "node": "cardShield"
+  },
+  "hp": {
+   "n": 25,
+   "drops": [
+    {
+     "id": "MaterialCardboard",
+     "min": 2,
+     "max": 4
+    }
+   ],
+   "sound": "/Audio/Items/Toys/ToyFall2.ogg"
+  },
+  "price": 20,
+  "layers": []
  },
  "CardSword": {
   "id": "CardSword",
@@ -32224,6 +32634,52 @@
    "Structure"
   ]
  },
+ "ClosetSteelBase": {
+  "id": "ClosetSteelBase",
+  "name": "closet",
+  "desc": "A standard-issue Brightwell storage unit.",
+  "sprite": [
+   {
+    "rsi": "Structures/Storage/closet.rsi",
+    "state": "generic",
+    "key": "StorageVisualLayers.Base"
+   },
+   {
+    "rsi": "Structures/Storage/closet.rsi",
+    "state": "generic_door",
+    "key": "StorageVisualLayers.Door"
+   }
+  ],
+  "graph": {
+   "id": "ClosetSteel",
+   "node": "done"
+  },
+  "hp": {
+   "n": 60,
+   "mod": "SteelMod",
+   "drops": [
+    {
+     "id": "SheetSteel1",
+     "min": 1,
+     "max": 1
+    }
+   ],
+   "sound": "MetalBreak"
+  },
+  "layers": [
+   "MachineLayer"
+  ],
+  "locker": {
+   "base": "generic",
+   "closed": "generic_door",
+   "open": "generic_open",
+   "capacity": 30
+  },
+  "price": 75,
+  "tags": [
+   "Structure"
+  ]
+ },
  "ClosetToolFilled": {
   "id": "ClosetToolFilled",
   "name": "tool closet",
@@ -32844,6 +33300,7 @@
    ]
   },
   "speed": 0.9,
+  "drag": 1,
   "item": {
    "size": "Colossal",
    "sprite": "Clothing/Back/Duffels/duffel.rsi"
@@ -32922,6 +33379,7 @@
    ]
   },
   "speed": 0.9,
+  "drag": 1,
   "item": {
    "size": "Colossal",
    "sprite": "Clothing/Back/Duffels/duffel.rsi"
@@ -32969,6 +33427,7 @@
    ]
   },
   "speed": 0.9,
+  "drag": 1,
   "item": {
    "size": "Colossal",
    "sprite": "Clothing/Back/Duffels/atmospherics.rsi"
@@ -33015,6 +33474,7 @@
    ]
   },
   "speed": 0.9,
+  "drag": 1,
   "item": {
    "size": "Colossal",
    "sprite": "Clothing/Back/Duffels/captain.rsi"
@@ -33068,6 +33528,7 @@
    ]
   },
   "speed": 0.9,
+  "drag": 1,
   "item": {
    "size": "Colossal",
    "sprite": "Clothing/Back/Duffels/cargo.rsi"
@@ -33114,6 +33575,7 @@
    ]
   },
   "speed": 0.9,
+  "drag": 1,
   "item": {
    "size": "Colossal",
    "sprite": "Clothing/Back/Duffels/chemistry.rsi"
@@ -33160,6 +33622,7 @@
    ]
   },
   "speed": 0.9,
+  "drag": 1,
   "item": {
    "size": "Colossal",
    "sprite": "Clothing/Back/Duffels/clown.rsi"
@@ -33206,6 +33669,7 @@
    ]
   },
   "speed": 0.9,
+  "drag": 1,
   "item": {
    "size": "Colossal",
    "sprite": "Clothing/Back/Duffels/engineering.rsi"
@@ -33302,6 +33766,7 @@
    ]
   },
   "speed": 0.9,
+  "drag": 1,
   "item": {
    "size": "Colossal",
    "sprite": "Clothing/Back/Duffels/hydroponics.rsi"
@@ -33348,6 +33813,7 @@
    ]
   },
   "speed": 0.9,
+  "drag": 1,
   "item": {
    "size": "Colossal",
    "sprite": "Clothing/Back/Duffels/medical.rsi"
@@ -33394,6 +33860,7 @@
    ]
   },
   "speed": 0.9,
+  "drag": 1,
   "item": {
    "size": "Colossal",
    "sprite": "Clothing/Back/Duffels/mime.rsi"
@@ -33440,6 +33907,7 @@
    ]
   },
   "speed": 0.9,
+  "drag": 1,
   "item": {
    "size": "Colossal",
    "sprite": "Clothing/Back/Duffels/salvage.rsi"
@@ -33486,6 +33954,7 @@
    ]
   },
   "speed": 0.9,
+  "drag": 1,
   "item": {
    "size": "Colossal",
    "sprite": "Clothing/Back/Duffels/science.rsi"
@@ -33532,6 +34001,7 @@
    ]
   },
   "speed": 0.9,
+  "drag": 1,
   "item": {
    "size": "Colossal",
    "sprite": "Clothing/Back/Duffels/security.rsi"
@@ -33585,6 +34055,7 @@
    ]
   },
   "speed": 0.9,
+  "drag": 1,
   "item": {
    "size": "Colossal",
    "sprite": "Clothing/Back/Duffels/syndicate.rsi"
@@ -33684,6 +34155,7 @@
    ]
   },
   "speed": 0.9,
+  "drag": 1,
   "tags": [
    "WhitelistChameleon",
    "Backpack"
@@ -33733,6 +34205,7 @@
    ]
   },
   "speed": 0.9,
+  "drag": 1,
   "item": {
    "size": "Colossal",
    "sprite": "Clothing/Back/Duffels/syndicate.rsi"
@@ -33800,6 +34273,7 @@
    ]
   },
   "speed": 0.9,
+  "drag": 1,
   "item": {
    "size": "Colossal",
    "sprite": "Clothing/Back/Duffels/syndicate.rsi"
@@ -33889,6 +34363,7 @@
    ]
   },
   "speed": 0.9,
+  "drag": 1,
   "item": {
    "size": "Colossal",
    "sprite": "Clothing/Back/Duffels/clown.rsi"
@@ -33987,6 +34462,7 @@
    ]
   },
   "speed": 0.9,
+  "drag": 1,
   "item": {
    "size": "Colossal",
    "sprite": "Clothing/Back/Duffels/syndicate.rsi"
@@ -34078,6 +34554,7 @@
    ]
   },
   "speed": 0.9,
+  "drag": 1,
   "item": {
    "size": "Colossal",
    "sprite": "Clothing/Back/Duffels/syndicate.rsi"
@@ -34173,6 +34650,7 @@
    ]
   },
   "speed": 0.9,
+  "drag": 1,
   "item": {
    "size": "Colossal",
    "sprite": "Clothing/Back/Duffels/syndicate.rsi"
@@ -34252,6 +34730,7 @@
    ]
   },
   "speed": 0.9,
+  "drag": 1,
   "item": {
    "size": "Colossal",
    "sprite": "Clothing/Back/Duffels/syndicate.rsi"
@@ -34325,6 +34804,7 @@
    ]
   },
   "speed": 0.9,
+  "drag": 1,
   "item": {
    "size": "Colossal",
    "sprite": "Clothing/Back/Duffels/syndicate.rsi"
@@ -34392,6 +34872,7 @@
    ]
   },
   "speed": 0.9,
+  "drag": 1,
   "item": {
    "size": "Colossal",
    "sprite": "Clothing/Back/Duffels/syndicate.rsi"
@@ -34459,6 +34940,7 @@
    ]
   },
   "speed": 0.9,
+  "drag": 1,
   "item": {
    "size": "Colossal",
    "sprite": "Clothing/Back/Duffels/syndicate.rsi"
@@ -34526,6 +35008,7 @@
    ]
   },
   "speed": 0.9,
+  "drag": 1,
   "item": {
    "size": "Colossal",
    "sprite": "Clothing/Back/Duffels/syndicate.rsi"
@@ -34599,6 +35082,7 @@
    ]
   },
   "speed": 0.9,
+  "drag": 1,
   "item": {
    "size": "Colossal",
    "sprite": "Clothing/Back/Duffels/syndicate.rsi"
@@ -34702,6 +35186,7 @@
    ]
   },
   "speed": 0.9,
+  "drag": 1,
   "item": {
    "size": "Colossal",
    "sprite": "Clothing/Back/Duffels/syndicate.rsi"
@@ -34797,6 +35282,7 @@
    ]
   },
   "speed": 0.9,
+  "drag": 1,
   "item": {
    "size": "Colossal",
    "sprite": "Clothing/Back/Duffels/syndicate.rsi"
@@ -34907,6 +35393,7 @@
    ]
   },
   "speed": 0.9,
+  "drag": 1,
   "price": 10,
   "layers": [],
   "armor": {},
@@ -35023,6 +35510,7 @@
    "Backpack"
   ],
   "speed": 0.9,
+  "drag": 1,
   "item": {
    "size": "Colossal",
    "sprite": "Clothing/Back/Duffels/syndicate.rsi"
@@ -35099,6 +35587,7 @@
    ]
   },
   "speed": 0.9,
+  "drag": 1,
   "item": {
    "size": "Colossal",
    "sprite": "Clothing/Back/Duffels/duffel.rsi"
@@ -35174,6 +35663,7 @@
    ]
   },
   "speed": 0.9,
+  "drag": 1,
   "item": {
    "size": "Colossal",
    "sprite": "Clothing/Back/Duffels/duffel.rsi"
@@ -35249,6 +35739,7 @@
    ]
   },
   "speed": 0.9,
+  "drag": 1,
   "item": {
    "size": "Colossal",
    "sprite": "Clothing/Back/Duffels/duffel.rsi"
@@ -35342,6 +35833,7 @@
    ]
   },
   "speed": 0.9,
+  "drag": 1,
   "item": {
    "size": "Colossal",
    "sprite": "Clothing/Back/Duffels/duffel.rsi"
@@ -35417,6 +35909,7 @@
    ]
   },
   "speed": 0.9,
+  "drag": 1,
   "item": {
    "size": "Colossal",
    "sprite": "Clothing/Back/Duffels/duffel.rsi"
@@ -35495,6 +35988,7 @@
    ]
   },
   "speed": 0.9,
+  "drag": 1,
   "item": {
    "size": "Colossal",
    "sprite": "Clothing/Back/Duffels/syndicate.rsi"
@@ -39955,6 +40449,46 @@
   "price": 10,
   "layers": []
  },
+ "ClothingEyesHudMedSec": {
+  "id": "ClothingEyesHudMedSec",
+  "name": "medsec hud",
+  "desc": "An eye display that looks like a mixture of medical and security huds.",
+  "sprite": [
+   {
+    "rsi": "Clothing/Eyes/Hud/medsec.rsi",
+    "state": "icon"
+   }
+  ],
+  "depth": "Items",
+  "clothing": {
+   "slots": [
+    "eyes"
+   ],
+   "sprite": "Clothing/Eyes/Hud/medsec.rsi",
+   "quickEquip": true
+  },
+  "graph": {
+   "id": "HudMedSec",
+   "node": "medsecHud"
+  },
+  "item": {
+   "size": "Small",
+   "sprite": "Clothing/Eyes/Hud/medsec.rsi"
+  },
+  "tags": [
+   "WhitelistChameleon"
+  ],
+  "price": 10,
+  "layers": [],
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Security",
+    "Command"
+   ],
+   "jobs": []
+  }
+ },
  "ClothingEyesHudMedical": {
   "id": "ClothingEyesHudMedical",
   "name": "medical hud",
@@ -44037,6 +44571,46 @@
   "price": 10,
   "layers": []
  },
+ "ClothingHeadHatFlowerWreath": {
+  "id": "ClothingHeadHatFlowerWreath",
+  "name": "flower wreath",
+  "desc": "A wreath of colourful flowers. Can be worn both on head and neck.",
+  "sprite": [
+   {
+    "rsi": "Clothing/Head/Misc/flower-wreath.rsi",
+    "state": "icon"
+   }
+  ],
+  "depth": "Items",
+  "clothing": {
+   "slots": [
+    "head",
+    "neck"
+   ],
+   "sprite": "Clothing/Head/Misc/flower-wreath.rsi",
+   "quickEquip": true
+  },
+  "graph": {
+   "id": "flowerwreath",
+   "node": "flowerwreath"
+  },
+  "item": {
+   "size": "Small",
+   "sprite": "Clothing/Head/Misc/flower-wreath.rsi"
+  },
+  "soln": {
+   "max": 15,
+   "has": {
+    "Fiber": 15
+   }
+  },
+  "tags": [
+   "ClothMade",
+   "WhitelistChameleon"
+  ],
+  "price": 10,
+  "layers": []
+ },
  "ClothingHeadHatGladiator": {
   "id": "ClothingHeadHatGladiator",
   "name": "gladiator helmet",
@@ -46684,6 +47258,57 @@
   "price": 10,
   "layers": []
  },
+ "ClothingHeadHatStrawHat": {
+  "id": "ClothingHeadHatStrawHat",
+  "name": "straw hat",
+  "desc": "A fancy hat for hot days! Not recommended to wear near fires.",
+  "sprite": [
+   {
+    "rsi": "Clothing/Head/Hats/straw_hat.rsi",
+    "state": "icon"
+   }
+  ],
+  "depth": "Items",
+  "clothing": {
+   "slots": [
+    "head"
+   ],
+   "sprite": "Clothing/Head/Hats/straw_hat.rsi",
+   "quickEquip": true
+  },
+  "graph": {
+   "id": "StrawHat",
+   "node": "strawhat"
+  },
+  "tags": [
+   "PetWearable",
+   "CorgiWearable",
+   "HamsterWearable"
+  ],
+  "hp": {
+   "n": 15,
+   "mod": "Wood",
+   "drops": [
+    {
+     "id": "Ash",
+     "min": 1,
+     "max": 1
+    }
+   ]
+  },
+  "item": {
+   "size": "Small",
+   "sprite": "Clothing/Head/Hats/straw_hat.rsi"
+  },
+  "soln": {
+   "max": 15,
+   "has": {
+    "Fiber": 15
+   }
+  },
+  "price": 10,
+  "layers": []
+ },
  "ClothingHeadHatSurgcapBlue": {
   "id": "ClothingHeadHatSurgcapBlue",
   "name": "blue surgical cap",
@@ -48066,6 +48691,74 @@
    "TemperatureProtection"
   ]
  },
+ "ClothingHeadHelmetHardsuitClown": {
+  "id": "ClothingHeadHelmetHardsuitClown",
+  "name": "clown hardsuit helmet",
+  "desc": "A clown hardsuit helmet.",
+  "sprite": [
+   {
+    "rsi": "Clothing/Head/Hardsuits/clown.rsi",
+    "state": "icon"
+   },
+   {
+    "rsi": "Clothing/Head/Hardsuits/clown.rsi",
+    "state": "icon-unshaded",
+    "glow": true
+   }
+  ],
+  "breath": true,
+  "clothing": {
+   "slots": [
+    "head"
+   ],
+   "sprite": "Clothing/Head/Hardsuits/clown.rsi",
+   "quickEquip": false,
+   "prefix": "off",
+   "visuals": {
+    "head": [
+     {
+      "state": "equipped-head"
+     },
+     {
+      "state": "equipped-head-unshaded",
+      "shader": "unshaded"
+     }
+    ]
+   }
+  },
+  "light": {
+   "radius": 3,
+   "energy": 2,
+   "color": "#ffeead",
+   "toggle": true,
+   "cone": true,
+   "on": false
+  },
+  "pressure": {
+   "high": 0.525,
+   "highAdd": 0,
+   "low": 1000,
+   "lowAdd": 0
+  },
+  "armor": {
+   "Blunt": 0.9,
+   "Slash": 0.9,
+   "Piercing": 0.9,
+   "Heat": 0.9
+  },
+  "tags": [
+   "WhitelistChameleon"
+  ],
+  "hidesFace": "full",
+  "insulation": 0.6,
+  "battery": {
+   "max": 600,
+   "start": 600
+  },
+  "refill": {
+   "charge": 2
+  }
+ },
  "ClothingHeadHelmetHardsuitCybersun": {
   "id": "ClothingHeadHelmetHardsuitCybersun",
   "name": "cybersun juggernaut helmet",
@@ -49053,6 +49746,55 @@
    "depts": [
     "Security"
    ],
+   "jobs": []
+  }
+ },
+ "ClothingHeadHelmetScrap": {
+  "id": "ClothingHeadHelmetScrap",
+  "name": "scrap helmet",
+  "desc": "A cobbled-together helmet made from cabling, steel, and a bucket.",
+  "sprite": [
+   {
+    "rsi": "Clothing/Head/Helmets/scrap_helmet.rsi",
+    "state": "icon"
+   }
+  ],
+  "depth": "Items",
+  "item": {
+   "size": "Normal",
+   "sprite": "Clothing/Head/Helmets/scrap_helmet.rsi"
+  },
+  "clothing": {
+   "slots": [
+    "head"
+   ],
+   "sprite": "Clothing/Head/Helmets/scrap_helmet.rsi",
+   "quickEquip": true
+  },
+  "armor": {
+   "Blunt": 0.9,
+   "Slash": 0.9,
+   "Piercing": 0.9,
+   "Heat": 0.9
+  },
+  "graph": {
+   "id": "scraphelmet",
+   "node": "scraphelmet"
+  },
+  "tags": [
+   "WhitelistChameleon"
+  ],
+  "soln": {
+   "max": 15,
+   "has": {
+    "Fiber": 15
+   }
+  },
+  "price": 10,
+  "layers": [],
+  "contraband": {
+   "level": "Major",
+   "depts": [],
    "jobs": []
   }
  },
@@ -55108,6 +55850,51 @@
   "layers": [],
   "suitStore": true
  },
+ "ClothingOuterArmorBone": {
+  "id": "ClothingOuterArmorBone",
+  "name": "bone armor",
+  "desc": "Sits on you like a second skin.",
+  "sprite": [
+   {
+    "rsi": "Clothing/OuterClothing/Armor/bone_armor.rsi",
+    "state": "icon"
+   }
+  ],
+  "depth": "Items",
+  "clothing": {
+   "slots": [
+    "outer"
+   ],
+   "sprite": "Clothing/OuterClothing/Armor/bone_armor.rsi",
+   "quickEquip": true
+  },
+  "armor": {
+   "Blunt": 0.6,
+   "Slash": 0.8,
+   "Piercing": 0.4
+  },
+  "speed": 0.8,
+  "drag": 1,
+  "graph": {
+   "id": "BoneArmor",
+   "node": "armor"
+  },
+  "item": {
+   "size": "Huge",
+   "sprite": "Clothing/OuterClothing/Armor/bone_armor.rsi"
+  },
+  "tags": [
+   "WhitelistChameleon"
+  ],
+  "price": 10,
+  "layers": [],
+  "contraband": {
+   "level": "Major",
+   "depts": [],
+   "jobs": []
+  },
+  "suitStore": true
+ },
  "ClothingOuterArmorBulletproof": {
   "id": "ClothingOuterArmorBulletproof",
   "name": "bulletproof vest",
@@ -55238,6 +56025,7 @@
    "sprite": "Clothing/OuterClothing/Armor/cult_armour.rsi"
   },
   "speed": 0.9,
+  "drag": 1,
   "tags": [
    "WhitelistChameleon"
   ],
@@ -55295,6 +56083,7 @@
    "size": "Normal",
    "sprite": "Clothing/OuterClothing/Armor/syndie-raid.rsi"
   },
+  "drag": 1,
   "tags": [
    "WhitelistChameleon"
   ],
@@ -55390,6 +56179,7 @@
    "sprite": "Clothing/OuterClothing/Armor/riot.rsi"
   },
   "speed": 0.9,
+  "drag": 1,
   "tags": [
    "WhitelistChameleon"
   ],
@@ -55401,6 +56191,61 @@
    "depts": [
     "Security"
    ],
+   "jobs": []
+  }
+ },
+ "ClothingOuterArmorScrap": {
+  "id": "ClothingOuterArmorScrap",
+  "name": "scrap armor",
+  "desc": "A tider's gleaming plate mail. Bail up, or you're a dead man.",
+  "sprite": [
+   {
+    "rsi": "Clothing/OuterClothing/Armor/scrap_armor.rsi",
+    "state": "icon"
+   }
+  ],
+  "depth": "Items",
+  "item": {
+   "size": "Ginormous",
+   "shape": [
+    [
+     0,
+     0,
+     4,
+     5
+    ]
+   ],
+   "sprite": "Clothing/OuterClothing/Armor/scrap_armor.rsi"
+  },
+  "clothing": {
+   "slots": [
+    "outer"
+   ],
+   "sprite": "Clothing/OuterClothing/Armor/scrap_armor.rsi",
+   "quickEquip": true
+  },
+  "armor": {
+   "Blunt": 0.5,
+   "Slash": 0.5,
+   "Piercing": 0.5,
+   "Heat": 0.8,
+   "Radiation": 0.8
+  },
+  "speed": 0.6,
+  "graph": {
+   "id": "scraparmor",
+   "node": "scraparmorfinished"
+  },
+  "drag": 1,
+  "tags": [
+   "WhitelistChameleon"
+  ],
+  "price": 10,
+  "layers": [],
+  "suitStore": true,
+  "contraband": {
+   "level": "Major",
+   "depts": [],
    "jobs": []
   }
  },
@@ -55430,6 +56275,7 @@
    "size": "Huge",
    "sprite": "Clothing/OuterClothing/Bio/general.rsi"
   },
+  "drag": 1,
   "tags": [
    "WhitelistChameleon"
   ],
@@ -55463,6 +56309,7 @@
    "size": "Huge",
    "sprite": "Clothing/OuterClothing/Bio/janitor.rsi"
   },
+  "drag": 1,
   "tags": [
    "WhitelistChameleon"
   ],
@@ -55496,6 +56343,7 @@
    "size": "Huge",
    "sprite": "Clothing/OuterClothing/Bio/scientist.rsi"
   },
+  "drag": 1,
   "tags": [
    "WhitelistChameleon"
   ],
@@ -55531,6 +56379,7 @@
    "size": "Huge",
    "sprite": "Clothing/OuterClothing/Bio/security.rsi"
   },
+  "drag": 1,
   "tags": [
    "WhitelistChameleon"
   ],
@@ -55571,6 +56420,7 @@
    "size": "Huge",
    "sprite": "Clothing/OuterClothing/Bio/virology.rsi"
   },
+  "drag": 1,
   "tags": [
    "WhitelistChameleon"
   ],
@@ -56822,6 +57672,7 @@
    "size": "Huge",
    "sprite": "Clothing/OuterClothing/Suits/eva_syndicate.rsi"
   },
+  "drag": 1,
   "layers": [],
   "insulation": 0.05,
   "suitStore": true,
@@ -57125,6 +57976,7 @@
    "Radiation": 0.5
   },
   "speed": 0.7,
+  "drag": 1,
   "hood": "ClothingHeadHelmetHardsuitAtmos",
   "tags": [
    "Hardsuit",
@@ -57193,6 +58045,7 @@
    "Caustic": 0.1
   },
   "speed": 1,
+  "drag": 1,
   "hood": "ClothingHeadHelmetCBURN",
   "contraband": {
    "level": "Restricted",
@@ -57266,6 +58119,68 @@
    "TemperatureProtection"
   ]
  },
+ "ClothingOuterHardsuitClown": {
+  "id": "ClothingOuterHardsuitClown",
+  "name": "clown hardsuit",
+  "desc": "A custom-made clown hardsuit.",
+  "sprite": [
+   {
+    "rsi": "Clothing/OuterClothing/Hardsuits/clown.rsi",
+    "state": "icon"
+   }
+  ],
+  "depth": "Items",
+  "clothing": {
+   "slots": [
+    "outer"
+   ],
+   "sprite": "Clothing/OuterClothing/Hardsuits/clown.rsi",
+   "quickEquip": true
+  },
+  "pressure": {
+   "high": 0.5,
+   "highAdd": 0,
+   "low": 1000,
+   "lowAdd": 0
+  },
+  "armor": {
+   "Blunt": 0.9,
+   "Slash": 0.9,
+   "Piercing": 0.9,
+   "Caustic": 0.8
+  },
+  "speed": 0.9,
+  "drag": 1,
+  "graph": {
+   "id": "ClownHardsuit",
+   "node": "clownHardsuit"
+  },
+  "hood": "ClothingHeadHelmetHardsuitClown",
+  "item": {
+   "size": "Ginormous",
+   "shape": [
+    [
+     0,
+     0,
+     4,
+     5
+    ]
+   ],
+   "sprite": "Clothing/OuterClothing/Hardsuits/clown.rsi"
+  },
+  "tags": [
+   "Hardsuit",
+   "WhitelistChameleon"
+  ],
+  "price": 10,
+  "layers": [],
+  "insulation": 0.05,
+  "suitStore": true,
+  "comps": [
+   "TemperatureProtection",
+   "Geiger"
+  ]
+ },
  "ClothingOuterHardsuitEVA": {
   "id": "ClothingOuterHardsuitEVA",
   "name": "EVA suit",
@@ -57300,6 +58215,7 @@
    "size": "Huge",
    "sprite": "Clothing/OuterClothing/Suits/eva.rsi"
   },
+  "drag": 1,
   "price": 10,
   "layers": [],
   "insulation": 0.05,
@@ -57341,6 +58257,7 @@
    "Radiation": 0.2
   },
   "speed": 0.7,
+  "drag": 1,
   "hood": "ClothingHeadHelmetHardsuitEngineering",
   "tags": [
    "Hardsuit",
@@ -57407,6 +58324,7 @@
    "Caustic": 0.2
   },
   "speed": 0.65,
+  "drag": 1,
   "hood": "ClothingHeadHelmetHardsuitCybersun",
   "tags": [
    "MonkeyWearable",
@@ -57472,6 +58390,7 @@
    "Caustic": 0.8
   },
   "speed": 0.9,
+  "drag": 1,
   "hood": "ClothingHeadHelmetHardsuitLuxury",
   "item": {
    "size": "Ginormous",
@@ -57542,6 +58461,7 @@
    "Caustic": 0.75
   },
   "speed": 0.8,
+  "drag": 1,
   "hood": "ClothingHeadHelmetHardsuitPirateCap",
   "price": 0,
   "tags": [
@@ -57599,6 +58519,7 @@
    "Caustic": 0.75
   },
   "speed": 0.6,
+  "drag": 1,
   "hood": "ClothingHeadHelmetHardsuitPirateEVA",
   "price": 0,
   "pressure": {
@@ -57657,6 +58578,7 @@
    "Caustic": 0.2
   },
   "speed": 0.75,
+  "drag": 1,
   "item": {
    "size": "Huge",
    "shape": [
@@ -57724,6 +58646,7 @@
    "Caustic": 0.7
   },
   "speed": 0.75,
+  "drag": 1,
   "hood": "ClothingHeadHelmetHardsuitSalvage",
   "tags": [
    "Hardsuit",
@@ -57788,6 +58711,7 @@
    "Caustic": 0.8
   },
   "speed": 0.9,
+  "drag": 1,
   "hood": "ClothingHeadHelmetHardsuitSanta",
   "item": {
    "size": "Ginormous",
@@ -57846,6 +58770,7 @@
    "Caustic": 0.8
   },
   "speed": 0.8,
+  "drag": 1,
   "hood": "ClothingHeadHelmetHardsuitSpatio",
   "tags": [
    "Hardsuit",
@@ -57925,6 +58850,7 @@
    "Caustic": 0.5
   },
   "speed": 0.9,
+  "drag": 1,
   "hood": "ClothingHeadHelmetHardsuitSyndie",
   "tags": [
    "MonkeyWearable",
@@ -57979,6 +58905,7 @@
    "Caustic": 0.4
   },
   "speed": 0.9,
+  "drag": 1,
   "hood": "ClothingHeadHelmetHardsuitSyndieCommander",
   "tags": [
    "Hardsuit",
@@ -58056,6 +58983,7 @@
    "sprite": "Clothing/OuterClothing/Hardsuits/syndieelite.rsi"
   },
   "speed": 0.9,
+  "drag": 1,
   "hood": "ClothingHeadHelmetHardsuitSyndieElite",
   "tags": [
    "Hardsuit",
@@ -58125,6 +59053,7 @@
    "Caustic": 0.5
   },
   "speed": 0.9,
+  "drag": 1,
   "price": 5000,
   "layers": [],
   "insulation": 0.05,
@@ -58190,6 +59119,7 @@
    "size": "Huge",
    "sprite": "Clothing/OuterClothing/Hardsuits/paramed.rsi"
   },
+  "drag": 1,
   "price": 10,
   "layers": [],
   "insulation": 0.05,
@@ -58627,6 +59557,7 @@
    "size": "Huge",
    "sprite": "Clothing/OuterClothing/Suits/atmos_firesuit.rsi"
   },
+  "drag": 1,
   "price": 10,
   "layers": [],
   "suitStore": true,
@@ -58667,6 +59598,7 @@
    "size": "Huge",
    "sprite": "Clothing/OuterClothing/Suits/bombsuit.rsi"
   },
+  "drag": 1,
   "price": 10,
   "layers": []
  },
@@ -58765,6 +59697,7 @@
    "size": "Huge",
    "sprite": "Clothing/OuterClothing/Suits/eva_emergency.rsi"
   },
+  "drag": 1,
   "price": 10,
   "layers": [],
   "suitStore": true,
@@ -58802,6 +59735,7 @@
    "Cold": 0.8
   },
   "speed": 0.7,
+  "drag": 1,
   "fireproof": 0.65,
   "item": {
    "size": "Huge",
@@ -58851,6 +59785,7 @@
    "size": "Huge",
    "sprite": "Clothing/OuterClothing/Suits/janitor_bombsuit.rsi"
   },
+  "drag": 1,
   "price": 10,
   "layers": []
  },
@@ -58910,6 +59845,7 @@
    "sprite": "Clothing/OuterClothing/Suits/rad.rsi"
   },
   "speed": 0.9,
+  "drag": 1,
   "tags": [
    "WhitelistChameleon"
   ],
@@ -58983,6 +59919,7 @@
    "sprite": "Clothing/OuterClothing/Suits/spaceninja.rsi"
   },
   "speed": 0.9,
+  "drag": 1,
   "tags": [
    "WhitelistChameleon"
   ],
@@ -73944,6 +74881,72 @@
    "Seed"
   ]
  },
+ "CounterMetalFrame": {
+  "id": "CounterMetalFrame",
+  "name": "metal counter frame",
+  "desc": "Pieces of metal that make the frame of a table.",
+  "sprite": [
+   {
+    "rsi": "Structures/Furniture/Tables/frame.rsi",
+    "state": "full"
+   }
+  ],
+  "layers": [
+   "TableLayer"
+  ],
+  "hp": {
+   "n": 5,
+   "mod": "RodMetalMod",
+   "drops": [
+    {
+     "id": "SheetSteel1",
+     "min": 0,
+     "max": 1
+    }
+   ],
+   "sound": "MetalBreak"
+  },
+  "graph": {
+   "id": "Table",
+   "node": "CounterMetalFrame"
+  },
+  "tags": [
+   "Structure"
+  ]
+ },
+ "CounterWoodFrame": {
+  "id": "CounterWoodFrame",
+  "name": "wooden counter frame",
+  "desc": "Pieces of wood that make the frame of a table.",
+  "sprite": [
+   {
+    "rsi": "Structures/Furniture/Tables/frame.rsi",
+    "state": "full"
+   }
+  ],
+  "layers": [
+   "TableLayer"
+  ],
+  "hp": {
+   "n": 5,
+   "mod": "WoodMod",
+   "drops": [
+    {
+     "id": "MaterialWoodPlank1",
+     "min": 0,
+     "max": 1
+    }
+   ],
+   "sound": "WoodDestroy"
+  },
+  "graph": {
+   "id": "Table",
+   "node": "CounterWoodFrame"
+  },
+  "tags": [
+   "Structure"
+  ]
+ },
  "CowToolboxFilled": {
   "id": "CowToolboxFilled",
   "name": "cow toolbox",
@@ -76391,6 +77394,51 @@
    "open": "open",
    "capacity": 30
   },
+  "tags": [
+   "Structure"
+  ]
+ },
+ "CrateCoffin": {
+  "id": "CrateCoffin",
+  "name": "coffin",
+  "desc": "A comfy coffin, excellent place for the vampires and corpses.",
+  "sprite": [
+   {
+    "rsi": "Structures/Storage/Crates/coffin.rsi",
+    "state": "base"
+   },
+   {
+    "rsi": "Structures/Storage/Crates/coffin.rsi",
+    "state": "closed",
+    "key": "StorageVisualLayers.Door"
+   }
+  ],
+  "hp": {
+   "n": 20,
+   "mod": "WoodMod",
+   "drops": [
+    {
+     "id": "MaterialWoodPlank1",
+     "min": 1,
+     "max": 4
+    }
+   ],
+   "sound": "WoodDestroy"
+  },
+  "graph": {
+   "id": "CrateCoffin",
+   "node": "cratecoffin"
+  },
+  "layers": [
+   "MachineLayer"
+  ],
+  "locker": {
+   "base": "base",
+   "closed": "closed",
+   "open": "open",
+   "capacity": 30
+  },
+  "price": 75,
   "tags": [
    "Structure"
   ]
@@ -85034,6 +86082,51 @@
   "layers": [
    "MachineLayer"
   ],
+  "locker": {
+   "base": "base",
+   "closed": "closed",
+   "open": "open",
+   "capacity": 30
+  },
+  "tags": [
+   "Structure"
+  ]
+ },
+ "CrateLivestock": {
+  "id": "CrateLivestock",
+  "name": "livestock crate",
+  "desc": "A large container for items.",
+  "sprite": [
+   {
+    "rsi": "Structures/Storage/Crates/livestock.rsi",
+    "state": "base"
+   },
+   {
+    "rsi": "Structures/Storage/Crates/livestock.rsi",
+    "state": "closed",
+    "key": "StorageVisualLayers.Door"
+   }
+  ],
+  "hp": {
+   "n": 20,
+   "mod": "WoodMod",
+   "drops": [
+    {
+     "id": "MaterialWoodPlank1",
+     "min": 1,
+     "max": 4
+    }
+   ],
+   "sound": "WoodDestroyHeavy"
+  },
+  "layers": [
+   "LargeMobLayer"
+  ],
+  "graph": {
+   "id": "CrateLivestock",
+   "node": "cratelivestock"
+  },
+  "price": 125,
   "locker": {
    "base": "base",
    "closed": "closed",
@@ -94034,6 +95127,51 @@
    "Seed"
   ]
  },
+ "Dresser": {
+  "id": "Dresser",
+  "name": "dresser",
+  "desc": "Wooden dresser, can store things inside itself, ideal for underwear, and someone's kidneys?...",
+  "sprite": [
+   {
+    "rsi": "Structures/Furniture/furniture.rsi",
+    "state": "dresser"
+   }
+  ],
+  "hp": {
+   "n": 60,
+   "mod": "WoodMod",
+   "drops": [
+    {
+     "id": "MaterialWoodPlank1",
+     "min": 3,
+     "max": 3
+    }
+   ],
+   "sound": "WoodDestroy"
+  },
+  "storage": {
+   "grid": [
+    [
+     0,
+     0,
+     7,
+     4
+    ]
+   ],
+   "maxSize": "Large"
+  },
+  "tags": [
+   "Wooden"
+  ],
+  "graph": {
+   "id": "Dresser",
+   "node": "dresser"
+  },
+  "layers": [
+   "MidImpassable",
+   "LowImpassable"
+  ]
+ },
  "Drill": {
   "id": "Drill",
   "name": "drill",
@@ -102390,6 +103528,17 @@
    "toggle": true,
    "on": false
   },
+  "block": {
+   "flat": {
+    "Blunt": 3,
+    "Piercing": 9,
+    "Slash": 3,
+    "Heat": 24
+   },
+   "coef": {
+    "Heat": 0.5
+   }
+  },
   "hp": {
    "n": 125,
    "drops": [
@@ -103223,6 +104372,56 @@
    "Structure"
   ]
  },
+ "FilingCabinetDrawer": {
+  "id": "FilingCabinetDrawer",
+  "name": "chest drawer",
+  "desc": "A small drawer for all your filing needs, Now with wheels!",
+  "sprite": [
+   {
+    "rsi": "Structures/Storage/cabinets.rsi",
+    "state": "chestdrawer"
+   },
+   {
+    "rsi": "Structures/Storage/cabinets.rsi",
+    "state": "chestdrawer-open",
+    "key": "openLayer"
+   }
+  ],
+  "layers": [
+   "MachineLayer"
+  ],
+  "graph": {
+   "id": "FilingCabinet",
+   "node": "chestDrawer"
+  },
+  "storage": {
+   "grid": [
+    [
+     0,
+     0,
+     9,
+     3
+    ]
+   ],
+   "maxSize": "Normal"
+  },
+  "hp": {
+   "n": 60,
+   "mod": "SteelMod",
+   "drops": [
+    {
+     "id": "SheetSteel1",
+     "min": 1,
+     "max": 2
+    }
+   ],
+   "sound": "MetalBreak"
+  },
+  "price": 80,
+  "tags": [
+   "Structure"
+  ]
+ },
  "FilingCabinetTall": {
   "id": "FilingCabinetTall",
   "name": "tall cabinet",
@@ -103415,6 +104614,56 @@
   "comps": [
    "Prying"
   ]
+ },
+ "FireBomb": {
+  "id": "FireBomb",
+  "name": "fire bomb",
+  "desc": "A weak, improvised incendiary device.",
+  "sprite": [
+   {
+    "rsi": "Objects/Weapons/Bombs/ied.rsi",
+    "state": "base",
+    "key": "TriggerVisualLayers.Base"
+   },
+   {
+    "rsi": "Objects/Weapons/Bombs/ied.rsi",
+    "state": "fuel"
+   },
+   {
+    "rsi": "Objects/Weapons/Bombs/ied.rsi",
+    "state": "wires"
+   }
+  ],
+  "depth": "Items",
+  "item": {
+   "size": "Small",
+   "sprite": "Objects/Weapons/Bombs/ied.rsi"
+  },
+  "fuse": {
+   "sec": 5,
+   "beep": 1,
+   "sound": "/Audio/Weapons/Guns/MagOut/pistol_magout.ogg"
+  },
+  "bomb": {
+   "type": "FireBomb",
+   "total": 25,
+   "slope": 5,
+   "max": 3,
+   "vacuum": false
+  },
+  "hp": {
+   "n": 50
+  },
+  "graph": {
+   "id": "FireBomb",
+   "node": "firebomb"
+  },
+  "layers": [],
+  "contraband": {
+   "level": "Minor",
+   "depts": [],
+   "jobs": []
+  }
  },
  "FireExtinguisher": {
   "id": "FireExtinguisher",
@@ -104097,6 +105346,39 @@
   },
   "layers": []
  },
+ "FloorTileItemDark": {
+  "id": "FloorTileItemDark",
+  "name": "dark tile",
+  "desc": "These could work as a pretty decent throwing weapon.",
+  "sprite": [
+   {
+    "rsi": "Objects/Tiles/tile.rsi",
+    "state": "dark"
+   }
+  ],
+  "depth": "Items",
+  "item": {
+   "size": "Normal",
+   "heldPrefix": "dark",
+   "sprite": "Objects/Tiles/tile.rsi"
+  },
+  "stack": {
+   "type": "FloorTileDark",
+   "count": 1
+  },
+  "graph": {
+   "id": "TileDark",
+   "node": "darktile"
+  },
+  "thrown": {
+   "Blunt": 5
+  },
+  "hp": {
+   "n": 20,
+   "sound": "MetalBreak"
+  },
+  "layers": []
+ },
  "FloorTileItemSteel": {
   "id": "FloorTileItemSteel",
   "name": "steel tile",
@@ -104120,6 +105402,72 @@
   "graph": {
    "id": "TileSteel",
    "node": "steeltile"
+  },
+  "thrown": {
+   "Blunt": 5
+  },
+  "hp": {
+   "n": 20,
+   "sound": "MetalBreak"
+  },
+  "layers": []
+ },
+ "FloorTileItemWhite": {
+  "id": "FloorTileItemWhite",
+  "name": "white tile",
+  "desc": "These could work as a pretty decent throwing weapon.",
+  "sprite": [
+   {
+    "rsi": "Objects/Tiles/tile.rsi",
+    "state": "white"
+   }
+  ],
+  "depth": "Items",
+  "item": {
+   "size": "Normal",
+   "heldPrefix": "white",
+   "sprite": "Objects/Tiles/tile.rsi"
+  },
+  "stack": {
+   "type": "FloorTileWhite",
+   "count": 1
+  },
+  "graph": {
+   "id": "TileWhite",
+   "node": "whitetile"
+  },
+  "thrown": {
+   "Blunt": 5
+  },
+  "hp": {
+   "n": 20,
+   "sound": "MetalBreak"
+  },
+  "layers": []
+ },
+ "FloorTileItemWood": {
+  "id": "FloorTileItemWood",
+  "name": "wood floor",
+  "desc": "These could work as a pretty decent throwing weapon.",
+  "sprite": [
+   {
+    "rsi": "Objects/Tiles/tile.rsi",
+    "state": "wood"
+   }
+  ],
+  "depth": "Items",
+  "item": {
+   "size": "Normal",
+   "heldPrefix": "wood",
+   "sprite": "Objects/Tiles/tile.rsi"
+  },
+  "stack": {
+   "type": "FloorTileWood",
+   "count": 1
+  },
+  "graph": {
+   "id": "TileWood",
+   "node": "woodtile"
   },
   "thrown": {
    "Blunt": 5
@@ -127948,6 +129296,80 @@
    "sound": "/Audio/Weapons/grille_hit.ogg"
   }
  },
+ "GroundCannabis": {
+  "id": "GroundCannabis",
+  "name": "ground cannabis",
+  "desc": "Ground cannabis, ready to take you on a trip.",
+  "sprite": [
+   {
+    "rsi": "Objects/Misc/reagent_fillings.rsi",
+    "state": "powderpile"
+   }
+  ],
+  "tint": "darkgreen",
+  "depth": "Items",
+  "stack": {
+   "type": "GroundCannabis",
+   "count": 1
+  },
+  "soln": {
+   "max": 30,
+   "has": {
+    "THC": 30
+   }
+  },
+  "graph": {
+   "id": "smokeableGroundCannabis",
+   "node": "ground"
+  },
+  "tags": [
+   "Smokable"
+  ],
+  "item": {
+   "size": "Tiny",
+   "sprite": "Objects/Misc/reagent_fillings.rsi"
+  },
+  "layers": []
+ },
+ "GroundCannabisRainbow": {
+  "id": "GroundCannabisRainbow",
+  "name": "ground rainbow cannabis",
+  "desc": "Ground rainbow cannabis, ready to take you on a trip.",
+  "sprite": [
+   {
+    "rsi": "Objects/Specific/Hydroponics/rainbow_cannabis.rsi",
+    "state": "powderpile_rainbow"
+   }
+  ],
+  "tint": "white",
+  "depth": "Items",
+  "stack": {
+   "type": "GroundCannabisRainbow",
+   "count": 1
+  },
+  "soln": {
+   "max": 28,
+   "has": {
+    "SpaceDrugs": 12,
+    "Lipolicide": 6,
+    "MindbreakerToxin": 4,
+    "Happiness": 4,
+    "Psicodine": 2
+   }
+  },
+  "graph": {
+   "id": "smokeableGroundCannabisRainbow",
+   "node": "groundRainbow"
+  },
+  "tags": [
+   "Smokable"
+  ],
+  "item": {
+   "size": "Tiny",
+   "sprite": "Objects/Specific/Hydroponics/rainbow_cannabis.rsi"
+  },
+  "layers": []
+ },
  "GroundTobacco": {
   "id": "GroundTobacco",
   "name": "ground tobacco",
@@ -132862,6 +134284,7 @@
   "thrown": {
    "Blunt": 10
   },
+  "drag": 0.7,
   "tags": [
    "Structure"
   ],
@@ -138801,6 +140224,62 @@
    "Structure"
   ]
  },
+ "LockerSteel": {
+  "id": "LockerSteel",
+  "name": "secure closet",
+  "desc": "A standard-issue Brightwell storage unit.",
+  "sprite": [
+   {
+    "rsi": "Structures/Storage/closet.rsi",
+    "state": "secure",
+    "key": "StorageVisualLayers.Base"
+   },
+   {
+    "rsi": "Structures/Storage/closet.rsi",
+    "state": "secure_door",
+    "key": "StorageVisualLayers.Door"
+   },
+   {
+    "rsi": "Structures/Storage/closet.rsi",
+    "state": "locked",
+    "glow": true,
+    "key": "LockVisualLayers.Lock"
+   }
+  ],
+  "reader": [],
+  "lock": {
+   "locked": true
+  },
+  "graph": {
+   "id": "ClosetSteelSecure",
+   "node": "done"
+  },
+  "hp": {
+   "n": 60,
+   "mod": "PlasteelMod",
+   "drops": [
+    {
+     "id": "SheetSteel1",
+     "min": 1,
+     "max": 2
+    }
+   ],
+   "sound": "MetalBreak"
+  },
+  "price": 300,
+  "layers": [
+   "MachineLayer"
+  ],
+  "locker": {
+   "base": "secure",
+   "closed": "secure_door",
+   "open": "secure_open",
+   "capacity": 30
+  },
+  "tags": [
+   "Structure"
+  ]
+ },
  "LockerWardenFilled": {
   "id": "LockerWardenFilled",
   "name": "warden's locker",
@@ -141944,6 +143423,60 @@
    "Circuitboard"
   ]
  },
+ "MakeshiftShield": {
+  "id": "MakeshiftShield",
+  "name": "makeshift shield",
+  "desc": "A rundown looking shield, not good for much.",
+  "sprite": [
+   {
+    "rsi": "Objects/Weapons/Melee/shields.rsi",
+    "state": "makeshift-icon"
+   }
+  ],
+  "depth": "Items",
+  "item": {
+   "size": "Ginormous",
+   "shape": [
+    [
+     0,
+     0,
+     3,
+     5
+    ]
+   ],
+   "heldPrefix": "metal",
+   "sprite": "Objects/Weapons/Melee/shields.rsi"
+  },
+  "graph": {
+   "id": "MakeshiftShield",
+   "node": "makeshiftShield"
+  },
+  "hp": {
+   "n": 75,
+   "drops": [
+    {
+     "id": "SheetSteel",
+     "min": 1,
+     "max": 2
+    }
+   ],
+   "sound": "MetalBreak"
+  },
+  "weldable": {
+   "time": 5
+  },
+  "drag": 0.9,
+  "block": {
+   "flat": {
+    "Blunt": 6,
+    "Slash": 6,
+    "Piercing": 6,
+    "Heat": 6
+   }
+  },
+  "price": 100,
+  "layers": []
+ },
  "MarimbaInstrument": {
   "id": "MarimbaInstrument",
   "name": "marimba",
@@ -142095,6 +143628,44 @@
   },
   "price": 0,
   "unit": 150
+ },
+ "MaterialBones1": {
+  "id": "MaterialBones1",
+  "name": "bones",
+  "desc": "A raw material.",
+  "sprite": [
+   {
+    "rsi": "Objects/Materials/materials.rsi",
+    "state": "cotton_3",
+    "key": "base"
+   }
+  ],
+  "depth": "Items",
+  "stack": {
+   "type": "Bones",
+   "count": 1
+  },
+  "food": {
+   "drink": false,
+   "bite": 5,
+   "delay": 1,
+   "keep": false,
+   "trash": []
+  },
+  "item": {
+   "size": "Normal",
+   "heldPrefix": "bones",
+   "sprite": "Objects/Materials/materials.rsi"
+  },
+  "tags": [
+   "RawMaterial"
+  ],
+  "grind": {},
+  "layers": [],
+  "hp": {
+   "n": 50
+  },
+  "price": 0
  },
  "MaterialCardboard": {
   "id": "MaterialCardboard",
@@ -142434,6 +144005,47 @@
    "n": 50
   },
   "unit": 2000
+ },
+ "MaterialDurathread": {
+  "id": "MaterialDurathread",
+  "name": "durathread",
+  "desc": "A raw material.",
+  "sprite": [
+   {
+    "rsi": "Objects/Materials/materials.rsi",
+    "state": "durathread_3",
+    "key": "base"
+   }
+  ],
+  "depth": "Items",
+  "stack": {
+   "type": "Durathread",
+   "count": 30
+  },
+  "mats": {
+   "Durathread": 100
+  },
+  "graph": {
+   "id": "Durathread",
+   "node": "MaterialDurathread"
+  },
+  "tags": [
+   "ClothMade",
+   "RawMaterial",
+   "ConstructionMaterial"
+  ],
+  "item": {
+   "size": "Normal",
+   "heldPrefix": "durathread",
+   "sprite": "Objects/Materials/materials.rsi"
+  },
+  "grind": {},
+  "layers": [],
+  "hp": {
+   "n": 50
+  },
+  "price": 0,
+  "unit": 35
  },
  "MaterialDurathread1": {
   "id": "MaterialDurathread1",
@@ -154094,6 +155706,49 @@
   },
   "layers": []
  },
+ "PelletShotgunImprovised": {
+  "id": "PelletShotgunImprovised",
+  "name": "improvised pellet",
+  "desc": "If you can see this you're probably dead!",
+  "sprite": [
+   {
+    "rsi": "Objects/Weapons/Guns/Projectiles/projectiles2.rsi",
+    "state": "shard",
+    "glow": true
+   }
+  ],
+  "bullet": {
+   "damage": {
+    "Piercing": 3,
+    "Slash": 3
+   }
+  },
+  "layers": []
+ },
+ "PelletShotgunImprovisedSpread": {
+  "id": "PelletShotgunImprovisedSpread",
+  "name": "improvised pellet",
+  "desc": "If you can see this you're probably dead!",
+  "sprite": [
+   {
+    "rsi": "Objects/Weapons/Guns/Projectiles/projectiles2.rsi",
+    "state": "shard",
+    "glow": true
+   }
+  ],
+  "spread": {
+   "proto": "PelletShotgunImprovised",
+   "n": 10,
+   "angle": 45
+  },
+  "bullet": {
+   "damage": {
+    "Piercing": 3,
+    "Slash": 3
+   }
+  },
+  "layers": []
+ },
  "PelletShotgunIncendiary": {
   "id": "PelletShotgunIncendiary",
   "name": "pellet (.50 incendiary)",
@@ -161158,6 +162813,30 @@
    "StationMap"
   ]
  },
+ "PotatoAIChip": {
+  "id": "PotatoAIChip",
+  "name": "makeshift microcontroller",
+  "desc": "A soldered together stripboard hosting enough computing power to run basic processes and primitive AI's. Requires exactly 1.1V to function correctly.",
+  "sprite": [
+   {
+    "rsi": "Objects/Misc/potatoai_chip.rsi",
+    "state": "icon"
+   }
+  ],
+  "depth": "Items",
+  "item": {
+   "size": "Tiny",
+   "sprite": "Objects/Misc/potatoai_chip.rsi"
+  },
+  "tags": [
+   "SmallAIChip"
+  ],
+  "graph": {
+   "id": "PotatoAIChip",
+   "node": "potatoaichip"
+  },
+  "layers": []
+ },
  "PotatoSeeds": {
   "id": "PotatoSeeds",
   "name": "packet of potato seeds",
@@ -161948,6 +163627,7 @@
    "PowerCage"
   ],
   "speed": 0.8,
+  "drag": 1,
   "bomb": {
    "type": "Default",
    "total": 0,
@@ -162004,6 +163684,7 @@
    "PowerCage"
   ],
   "speed": 0.8,
+  "drag": 1,
   "bomb": {
    "type": "Default",
    "total": 0,
@@ -162095,6 +163776,7 @@
    "PowerCage"
   ],
   "speed": 0.8,
+  "drag": 1,
   "bomb": {
    "type": "Default",
    "total": 0,
@@ -162369,6 +164051,50 @@
    "PowerCell"
   ]
  },
+ "PowerCellPotato": {
+  "id": "PowerCellPotato",
+  "name": "potato battery",
+  "desc": "Someone's stuck two nails and some wire in a large potato. Somehow it provides a little charge.",
+  "sprite": [
+   {
+    "rsi": "Objects/Power/power_cells.rsi",
+    "state": "potato"
+   }
+  ],
+  "depth": "Items",
+  "battery": {
+   "max": 70,
+   "start": 70
+  },
+  "tags": [
+   "PotatoBattery"
+  ],
+  "graph": {
+   "id": "PowerCellPotato",
+   "node": "potatobattery"
+  },
+  "item": {
+   "size": "Small",
+   "sprite": "Objects/Power/power_cells.rsi"
+  },
+  "bomb": {
+   "type": "Default",
+   "total": 0,
+   "slope": 1.5,
+   "max": 200,
+   "vacuum": true
+  },
+  "grind": {
+   "juice": {
+    "Zinc": 5
+   }
+  },
+  "layers": [],
+  "comps": [
+   "Battery",
+   "PowerCell"
+  ]
+ },
  "PowerCellRecharger": {
   "id": "PowerCellRecharger",
   "name": "cell recharger",
@@ -162571,6 +164297,7 @@
     "state": "powersink"
    }
   ],
+  "drag": 0.6,
   "layers": [
    "MachineLayer"
   ],
@@ -162644,6 +164371,57 @@
    "node": "bulbLight"
   }
  },
+ "PoweredSmallLightEmpty": {
+  "id": "PoweredSmallLightEmpty",
+  "name": "small light",
+  "desc": "A light fixture. Draws power and produces light when equipped with a light bulb.",
+  "sprite": [
+   {
+    "rsi": "Structures/Wallmounts/Lighting/light-small.rsi",
+    "state": "base",
+    "key": "PoweredLightLayers.Base"
+   },
+   {
+    "rsi": "Structures/Wallmounts/Lighting/light-small.rsi",
+    "state": "glow",
+    "glow": true,
+    "key": "PoweredLightLayers.Glow"
+   }
+  ],
+  "offset": [
+   0,
+   1
+  ],
+  "depth": "WallMountedItems",
+  "light": {
+   "radius": 6,
+   "energy": 1,
+   "color": "#FFD1A3",
+   "toggle": false,
+   "on": false
+  },
+  "power": {
+   "load": 5
+  },
+  "layers": [
+   "TabletopMachineLayer"
+  ],
+  "hp": {
+   "n": 50,
+   "mod": "SteelMod",
+   "drops": [
+    {
+     "id": "SheetSteel1",
+     "min": 1,
+     "max": 1
+    }
+   ]
+  },
+  "graph": {
+   "id": "LightFixture",
+   "node": "bulbLight"
+  }
+ },
  "Poweredlight": {
   "id": "Poweredlight",
   "name": "light",
@@ -162672,6 +164450,57 @@
    "color": "#FFE4CE",
    "toggle": false,
    "on": true
+  },
+  "power": {
+   "load": 5
+  },
+  "graph": {
+   "id": "LightFixture",
+   "node": "tubeLight"
+  },
+  "hp": {
+   "n": 50,
+   "mod": "SteelMod",
+   "drops": [
+    {
+     "id": "SheetSteel1",
+     "min": 2,
+     "max": 2
+    }
+   ]
+  },
+  "layers": [
+   "TabletopMachineLayer"
+  ]
+ },
+ "PoweredlightEmpty": {
+  "id": "PoweredlightEmpty",
+  "name": "light",
+  "desc": "A light fixture. Draws power and produces light when equipped with a light tube.",
+  "sprite": [
+   {
+    "rsi": "Structures/Wallmounts/Lighting/light-tube.rsi",
+    "state": "base",
+    "key": "PoweredLightLayers.Base"
+   },
+   {
+    "rsi": "Structures/Wallmounts/Lighting/light-tube.rsi",
+    "state": "glow",
+    "glow": true,
+    "key": "PoweredLightLayers.Glow"
+   }
+  ],
+  "offset": [
+   0,
+   1
+  ],
+  "depth": "WallMountedItems",
+  "light": {
+   "radius": 10,
+   "energy": 0.8,
+   "color": "#FFE4CE",
+   "toggle": false,
+   "on": false
   },
   "power": {
    "load": 5
@@ -165304,9 +167133,18 @@
    "heldPrefix": "riot_bullet",
    "sprite": "Objects/Weapons/Melee/shields.rsi"
   },
+  "block": {
+   "flat": {
+    "Blunt": 6,
+    "Slash": 3,
+    "Piercing": 15,
+    "Heat": 3
+   }
+  },
   "weldable": {
    "time": 5
   },
+  "drag": 0.9,
   "price": 100,
   "layers": [],
   "hp": {
@@ -165357,9 +167195,18 @@
    "heldPrefix": "riot_laser",
    "sprite": "Objects/Weapons/Melee/shields.rsi"
   },
+  "block": {
+   "flat": {
+    "Blunt": 3,
+    "Slash": 6,
+    "Piercing": 3,
+    "Heat": 15
+   }
+  },
   "weldable": {
    "time": 5
   },
+  "drag": 0.9,
   "price": 100,
   "layers": [],
   "hp": {
@@ -165398,6 +167245,14 @@
   ],
   "depth": "Items",
   "price": 90,
+  "block": {
+   "flat": {
+    "Blunt": 12,
+    "Slash": 9,
+    "Piercing": 3,
+    "Heat": 3
+   }
+  },
   "weldable": {
    "time": 5
   },
@@ -165414,6 +167269,7 @@
    "heldPrefix": "riot",
    "sprite": "Objects/Weapons/Melee/shields.rsi"
   },
+  "drag": 0.9,
   "layers": [],
   "hp": {
    "n": 125,
@@ -169092,6 +170948,47 @@
    "CartridgeAmmo"
   ]
  },
+ "ShellShotgunImprovised": {
+  "id": "ShellShotgunImprovised",
+  "name": "improvised shotgun shell",
+  "desc": "A homemade shotgun shell loaded with chunks of glass shrapnel. Surprisingly effective, but the spread is so wide that you couldn't hit the broad side of a barn.",
+  "sprite": [
+   {
+    "rsi": "Objects/Weapons/Guns/Ammunition/Casings/shotgun_shell.rsi",
+    "state": "improvised",
+    "key": "AmmoVisualLayers.Base"
+   }
+  ],
+  "depth": "Items",
+  "tags": [
+   "ShellShotgun",
+   "ShellShotgunLight"
+  ],
+  "graph": {
+   "id": "ImprovisedShotgunShellGraph",
+   "node": "shell"
+  },
+  "round": "PelletShotgunImprovisedSpread",
+  "layers": [],
+  "item": {
+   "size": "Tiny",
+   "sprite": "Objects/Weapons/Guns/Ammunition/Casings/shotgun_shell.rsi"
+  },
+  "price": 1,
+  "hp": {
+   "n": 50
+  },
+  "contraband": {
+   "level": "Restricted",
+   "depts": [
+    "Security"
+   ],
+   "jobs": []
+  },
+  "comps": [
+   "CartridgeAmmo"
+  ]
+ },
  "ShellShotgunIncendiary": {
   "id": "ShellShotgunIncendiary",
   "name": "shell (.50 incendiary)",
@@ -170564,6 +172461,7 @@
     "state": "icon"
    }
   ],
+  "drag": 0.75,
   "layers": [
    "MachineLayer"
   ],
@@ -174140,6 +176038,71 @@
    "Battery"
   ]
  },
+ "Stunprod": {
+  "id": "Stunprod",
+  "name": "stun prod",
+  "desc": "A stun prod for illegal incapacitation.",
+  "sprite": [
+   {
+    "rsi": "Objects/Weapons/Melee/stunprod.rsi",
+    "state": "stunprod_off",
+    "key": "ToggleableVisuals.Layer"
+   }
+  ],
+  "depth": "Items",
+  "toggle": {
+   "on": "sparks",
+   "off": "sparks",
+   "tap": true
+  },
+  "lit": {
+   "damage": {
+    "Shock": 5
+   }
+  },
+  "melee": {
+   "damage": {
+    "Blunt": 9
+   },
+   "rate": 1.3,
+   "angle": 60
+  },
+  "stun": 23,
+  "battery": {
+   "max": 700,
+   "start": 700
+  },
+  "item": {
+   "size": "Normal",
+   "heldPrefix": "off",
+   "sprite": "Objects/Weapons/Melee/stunprod.rsi"
+  },
+  "clothing": {
+   "slots": [
+    "back"
+   ],
+   "sprite": "Objects/Weapons/Melee/stunprod.rsi",
+   "quickEquip": false
+  },
+  "shove": 0.225,
+  "price": 100,
+  "graph": {
+   "id": "makeshiftstunprod",
+   "node": "msstunprod"
+  },
+  "tags": [
+   "Stunbaton"
+  ],
+  "layers": [],
+  "contraband": {
+   "level": "Minor",
+   "depts": [],
+   "jobs": []
+  },
+  "comps": [
+   "Battery"
+  ]
+ },
  "SubstationBasic": {
   "id": "SubstationBasic",
   "name": "substation",
@@ -176206,6 +178169,7 @@
   "power": {
    "load": 5
   },
+  "drag": 0.7,
   "tags": [
    "Structure"
   ],
@@ -177499,6 +179463,45 @@
   "graph": {
    "id": "Table",
    "node": "TableReinforced"
+  },
+  "layers": [
+   "TableLayer"
+  ],
+  "tags": [
+   "ForceFixRotations"
+  ]
+ },
+ "TableReinforcedGlass": {
+  "id": "TableReinforcedGlass",
+  "name": "reinforced glass table",
+  "desc": "A square piece of glass, standing on four metal legs. Extra robust.",
+  "sprite": [
+   {
+    "rsi": "Structures/Furniture/Tables/r_glass.rsi",
+    "state": "full"
+   }
+  ],
+  "hp": {
+   "n": 40,
+   "mod": "GlassReinforcedMod",
+   "drops": [
+    {
+     "id": "ShardGlass",
+     "min": 1,
+     "max": 1
+    },
+    {
+     "id": "PartRodMetal1",
+     "min": 1,
+     "max": 1
+    }
+   ],
+   "becomes": "TableFrame",
+   "sound": "GlassBreak"
+  },
+  "graph": {
+   "id": "Table",
+   "node": "TableReinforcedGlass"
   },
   "layers": [
    "TableLayer"
@@ -178893,6 +180896,7 @@
    "tap": true
   },
   "shoveOn": 0.6,
+  "drag": 0.9,
   "item": {
    "size": "Normal",
    "heldPrefix": "teleriot",
@@ -178901,6 +180905,14 @@
   "price": 150,
   "weldable": {
    "time": 5
+  },
+  "block": {
+   "flat": {
+    "Blunt": 6,
+    "Slash": 6,
+    "Piercing": 6,
+    "Heat": 6
+   }
   },
   "layers": [],
   "hp": {
@@ -180464,6 +182476,44 @@
    "depts": [],
    "jobs": []
   }
+ },
+ "Torch": {
+  "id": "Torch",
+  "name": "torch",
+  "desc": "A torch fashioned from some wood.",
+  "sprite": [
+   {
+    "rsi": "Objects/Misc/torch.rsi",
+    "state": "torch_unlit",
+    "key": "ExpendableLightVisualLayers.Base"
+   },
+   {
+    "rsi": "Objects/Misc/torch.rsi",
+    "state": "torch_nocloth",
+    "key": "ExpendableLightVisualLayers.Overlay"
+   }
+  ],
+  "depth": "Items",
+  "item": {
+   "size": "Small",
+   "heldPrefix": "unlit",
+   "sprite": "Objects/Misc/torch.rsi"
+  },
+  "graph": {
+   "id": "LightTorch",
+   "node": "torch"
+  },
+  "light": {
+   "radius": 1,
+   "energy": 5,
+   "color": "#E25822",
+   "toggle": false,
+   "on": false
+  },
+  "tags": [
+   "Torch"
+  ],
+  "layers": []
  },
  "TorsoBorg": {
   "id": "TorsoBorg",
@@ -189492,6 +191542,7 @@
    "sprite": "Objects/Weapons/Guns/Battery/particle_decelerator.rsi"
   },
   "speed": 0.6,
+  "drag": 1,
   "gun": {
    "rate": 0.5,
    "mode": "SemiAuto",
@@ -191206,6 +193257,78 @@
   },
   "contraband": {
    "level": "Syndicate",
+   "depts": [],
+   "jobs": []
+  },
+  "comps": [
+   "BallisticAmmoProvider"
+  ]
+ },
+ "WeaponShotgunImprovised": {
+  "id": "WeaponShotgunImprovised",
+  "name": "improvised shotgun",
+  "desc": "A shitty, hand-made shotgun that uses .50 shotgun shells. It can only hold one round in the chamber.",
+  "sprite": [
+   {
+    "rsi": "Objects/Weapons/Guns/Shotguns/improvised_shotgun.rsi",
+    "state": "icon",
+    "key": "GunVisualLayers.Base"
+   }
+  ],
+  "depth": "Items",
+  "clothing": {
+   "slots": [
+    "back",
+    "suitstorage"
+   ],
+   "sprite": "Objects/Weapons/Guns/Shotguns/improvised_shotgun.rsi",
+   "quickEquip": false
+  },
+  "item": {
+   "size": "Large",
+   "shape": [
+    [
+     0,
+     0,
+     4,
+     0
+    ]
+   ],
+   "sprite": "Objects/Weapons/Guns/Shotguns/improvised_shotgun_inhands_64x.rsi"
+  },
+  "gun": {
+   "rate": 4,
+   "mode": "SemiAuto",
+   "burst": 3,
+   "burstRate": 8,
+   "min": 21,
+   "max": 32,
+   "up": 0.5,
+   "down": 4,
+   "speed": 25,
+   "sound": "/Audio/Weapons/Guns/Gunshots/shotgun.ogg"
+  },
+  "ammo": {
+   "cap": 1,
+   "tags": [
+    "ShellShotgun"
+   ]
+  },
+  "graph": {
+   "id": "ImprovisedShotgunGraph",
+   "node": "shotgun"
+  },
+  "price": 20,
+  "layers": [],
+  "grip": {
+   "min": -20,
+   "max": -30,
+   "up": 0,
+   "down": 0,
+   "must": true
+  },
+  "contraband": {
+   "level": "Minor",
    "depts": [],
    "jobs": []
   },
@@ -193350,6 +195473,56 @@
   "seat": {
    "lying": false
   }
+ },
+ "WoodenBuckler": {
+  "id": "WoodenBuckler",
+  "name": "wooden buckler",
+  "desc": "A small round wooden makeshift shield.",
+  "sprite": [
+   {
+    "rsi": "Objects/Weapons/Melee/shields.rsi",
+    "state": "buckler-icon"
+   }
+  ],
+  "depth": "Items",
+  "item": {
+   "size": "Large",
+   "shape": [
+    [
+     0,
+     0,
+     2,
+     2
+    ]
+   ],
+   "heldPrefix": "buckler",
+   "sprite": "Objects/Weapons/Melee/shields.rsi"
+  },
+  "block": {
+   "flat": {
+    "Blunt": 6,
+    "Slash": 6,
+    "Piercing": 6,
+    "Heat": 3
+   }
+  },
+  "graph": {
+   "id": "WoodenBuckler",
+   "node": "woodenBuckler"
+  },
+  "hp": {
+   "n": 50,
+   "drops": [
+    {
+     "id": "MaterialWoodPlank",
+     "min": 5,
+     "max": 5
+    }
+   ],
+   "sound": "WoodDestroy"
+  },
+  "price": 150,
+  "layers": []
  },
  "Wrench": {
   "id": "Wrench",

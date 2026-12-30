@@ -12,7 +12,7 @@ export function stateOf(w: World, e: Ent): number {
   if (e.door) return e.door.state | (e.door.denyUntil > w.tick + 10 ? S.deny : 0) | (e.powered === false ? S.nopower : 0) | (e.welded ? S.welded : 0) | (e.loom?.open ? S.panel : 0) | (e.alert ? S.alert : 0);
   let s = e.dir & 3;
   if (e.body) return s | (e.body.downUntil > w.tick || e.body.life.state ? S.down : 0) | (e.body.life.burning ? S.fire : 0) | (e.body.life.state === 2 ? S.dead : e.body.life.state ? S.crit : 0) | (e.body.seat ? S.seat : 0) | (e.pulledBy ? S.pulled : 0);
-  if (e.locker) s |= (e.locker.open ? S.open : 0) | (e.locker.locked ? S.locked : 0);
+  if (e.locker) s |= (e.locker.open ? S.open : 0) | (e.locker.locked ? S.locked : 0) | (e.welded ? S.welded : 0);
   else if (e.powered === false) s |= S.nopower;
   if (e.alert) s |= S.open;
   return s | (e.on ? S.on : 0) | (e.broken ? S.broken : 0) | (e.pulledBy ? S.pulled : 0) | (e.fly ? S.fly : 0);

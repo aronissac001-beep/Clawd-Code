@@ -9,6 +9,7 @@ import { underTick } from './underhand.ts';
 import { heldBy, squeeze, wriggle } from './grips.ts';
 import { giftTick } from './gifts.ts';
 import { tucked } from './morph.ts';
+import { braced } from './shields.ts';
 import { isBed, wheel } from './carry.ts';
 import { curseTick, wandTick } from './spells.ts';
 import { fleshTick } from './flesh.ts';
@@ -234,7 +235,7 @@ export function speedFactor(w: World, e: Ent): number {
   if (b.slots._mech) { const m = suitOf(w, e)!; return isDown(w, e) || b.inside || w.adrift(e.x, e.y) ? 0 : suitPace(w, m) * (b.pulling ? PULL_FACTOR : 1); }
   if (b.beast) { const k = kindOf(e)!; return isDown(w, e) || b.inside || (!k.flies && w.adrift(e.x, e.y)) ? 0 : (k.big ? 1 : tangle(w, e)) * ((b.slowUntil ?? 0) > w.tick ? 0.5 : 1) * speeds(w, e, k); }
   if (b.inside > 0 && !isDown(w, e)) { const s = shellOf(w.get(b.inside)); if (s && !(s === 'box' && w.get(b.inside)!.locker!.open)) return s === 'box' ? 0.8 : 1; }
-  if (heldBy(w, e)) return 0;
+  if (heldBy(w, e) || braced(w, e)) return 0;
   if (isDown(w, e) || b.seat || b.inside || (!hovers(e) && !b.jet && w.adrift(e.x, e.y))) return 0;
   return (w.floaty && !hovers(e) ? GADGETS.gravity.speed : 1) * tangle(w, e) * ((b.slowUntil ?? 0) > w.tick ? 0.5 : 1) * (isBola(snagOf(w, e)) ? GADGETS.bolaSpeed : 1) * (b.pulling && !isBed(w.get(b.pulling)) ? PULL_FACTOR : 1) * (b.chassis ? (flat(e) ? 0.25 : CHASSIS[b.chassis]?.speed ?? 1) : limp(w, e));
 }
@@ -338,7 +339,7 @@ function bodyTick(w: World, e: Ent) {
 
 // ---- lockers ---------------------------------------------------------------
 export function openLocker(w: World, l: Ent) {
-  if (l.pyre) return; const ty = l.y + (l.def.locker!.tray ?? 0); l.locker!.open = true;
+  if (l.pyre || l.welded) return; const ty = l.y + (l.def.locker!.tray ?? 0); l.locker!.open = true;
   // Laid out side by side rather than in a heap, so a fingertip can choose one.
   const list = [...l.items!], cols = Math.ceil(Math.sqrt(list.length)), rows = Math.ceil(list.length / cols), gap = (n: number) => (n > 1 ? Math.min(0.46, 0.9 / n) : 0);
   list.forEach((id, i) => w.toFloor(w.get(id)!, l.x + ((i % cols) - (cols - 1) / 2) * gap(cols), ty + (Math.floor(i / cols) - (rows - 1) / 2) * gap(rows)));

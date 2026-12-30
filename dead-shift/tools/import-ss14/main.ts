@@ -57,6 +57,8 @@ const translators: Record<string, Translate> = {
     p.hp = { n: end.n, mod: modOf(e), ...(drops.length ? { drops } : {}), ...(becomes ? { becomes } : {}), ...(sound ? { sound } : {}) };
   },
   Damageable: (c, p, e) => { if (!e.components.Destructible && c.damageModifierSet) modOf(e); void p; },
+  Blocking: (c, p) => { const nums = (q: Raw | undefined) => Object.fromEntries(Object.entries((q ?? {}) as Raw).map(([k, v]) => [k, Number(v)])), m = c.passiveBlockModifier ?? {}; p.block = { flat: nums(m.flatReductions), ...(m.coefficients && { coef: nums(m.coefficients) }) }; },
+  HeldSpeedModifier: (c, p) => { p.drag = Number(c.sprintModifier ?? 1); },
   Construction: (c, p) => { p.graph = { id: c.graph, node: c.node }; },
   Repairable: (c, p) => { p.weldable = { time: c.doAfterDelay ?? 1 }; },
   Armor: (c, p) => { p.armor = { ...(c.modifiers?.coefficients ?? {}) }; },
@@ -391,7 +393,18 @@ for (const [id, keep] of Object.entries(want.graphs) as [string, string[]][]) {
   }
   graphs[id] = { start: g.start, nodes };
 }
-const materials = Object.fromEntries(['Steel', 'Plasteel', 'Glass', 'ReinforcedGlass', 'MetalRod', 'Cable', 'CableMV', 'CableHV', 'WoodPlank'].map((id) => { const m = P.get('stack', id); return [id, { name: rebrand(L.get(m?.name) ?? id), max: m?.maxCount ?? 30, spawn: m?.spawn ? need(m.spawn) : undefined }]; }));
+// Things made by hand: each recipe in one go, whatever stages the makers' own has, with everything it takes.
+const crafts: Raw[] = [], unmade: string[] = [];
+for (const [cat, ids] of Object.entries(want.crafts as Record<string, string[]>)) for (const id of ids) {
+  const c = P.get('construction', id), g = c && P.get('constructionGraph', c.graph); if (!c || !g) { unmade.push(`${id}: not found`); continue; }
+  const nodes = new Map((g.graph as Raw[]).map((n) => [n.node, n])), from = c.startNode ?? g.start, way = new Map<string, Raw[]>([[from, []]]), line = [from];
+  for (const n of line) for (const e of (nodes.get(n)?.edges ?? []) as Raw[]) if (!way.has(e.to)) { way.set(e.to, [...way.get(n)!, e]); line.push(e.to); }
+  const path = way.get(c.targetNode), made = nodes.get(c.targetNode)?.entity; if (!path?.length || typeof made !== 'string') { unmade.push(`${id}: no way to it`); continue; }
+  const steps = path.flatMap((e) => (e.steps ?? []) as Raw[]), odd = steps.find((x) => !x.material && !x.tag && !x.tool); if (odd) { unmade.push(`${id}: ${Object.keys(odd).join()}`); continue; }
+  need(made); crafts.push({ id, cat, made, graph: c.graph, ...(Number((path.at(-1)!.completed ?? []).find((q: Raw) => q.$type === 'SetStackCount')?.amount) > 1 && { count: Number(path.at(-1)!.completed.find((q: Raw) => q.$type === 'SetStackCount').amount) }), steps: steps.map((x) => ({ ...(x.material ? { mat: x.material, n: x.amount ?? 1 } : x.tag ? { tag: x.tag, name: String(L.get(x.name) ?? x.tag).toLowerCase() } : { tool: x.tool }), time: x.doAfter ?? 0 })) });
+}
+for (const m of new Set(crafts.flatMap((c) => (c.steps as Raw[]).map((s) => s.mat)).filter(Boolean))) { const s = P.get('stack', m)?.spawn; if (s) need(s); }
+const materials = Object.fromEntries([...new Set(['Steel', 'Plasteel', 'Glass', 'ReinforcedGlass', 'MetalRod', 'Cable', 'CableMV', 'CableHV', 'WoodPlank', ...crafts.flatMap((c) => (c.steps as Raw[]).map((s) => s.mat as string)).filter(Boolean)])].map((id) => { const m = P.get('stack', id); return [id, { name: rebrand(L.get(m?.name) ?? id), max: m?.maxCount ?? 30, spawn: m?.spawn ? need(m.spawn) : undefined }]; }));
 
 const jobs = (want.jobs as string[]).map(importJob);
 const roles = Object.fromEntries(Object.entries((want.roles ?? {}) as Record<string, string>).map(([id, startingGear]) => [id, gearOf({ startingGear })]));
@@ -603,6 +616,8 @@ const beasts = Object.fromEntries(Object.entries(want.beasts as Record<string, s
 }));
 for (const [k, v] of Object.entries((want.pics ?? {}) as Record<string, Raw>)) Object.assign((beasts as Raw)[k], v);
 save('beasts.json', beasts);
+{ const has = (t: string) => Object.values(out).some((p) => p.item && p.tags?.includes(t)) || (want.madeTags as string[]).includes(t), ok = crafts.filter((c) => (c.steps as Raw[]).every((s) => { if (!s.tag || has(s.tag)) return true; unmade.push(`${c.id}: nothing here is a ${s.tag}`); return false; }));
+  save('crafts.json', { list: ok.map(({ steps, ...c }) => ({ ...c, ...(!out[c.made]?.item && { tile: true }), steps })), missing: unmade }); console.log(`crafts: ${ok.length} recipes; ${unmade.join('; ')}`); }
 save('mechs.json', { mechs, clamps, enter: 3, leave: 3, fit: 5, cellOut: 2 });
 save('misc.json', { blasts, source: { repo: 'space-wizards/space-station-14', commit, licence: 'MIT' }, constants, tiles, sizes, channels, departments, names, mods, graphs, materials });
 

@@ -331,6 +331,7 @@ export class View {
       a.box.addChild(g);
     }
     if (t.extra?.la) for (const s of t.extra.la) any = add(s) || any; else d.sprite.forEach(layer);
+    if (d.locker && !d.locker.tray) add(`${d.sprite[0].rsi}#welded`, { id: 'weld' });
     if (d.door) { add(`${d.sprite[0].rsi}#welded`, { id: 'weld' }); if (/^Airlock/.test(d.id)) for (const o of ['open', 'closed']) add(`Structures/Doors/Airlocks/Effects/airlock-effects.rsi#panel_${o}`, { id: `panel_${o}` }); }
     if (t.extra?.ov) add(t.extra.ov, { glow: true }); for (const s of t.extra?.lit ?? []) add(s, { glow: true });
     if (t.extra?.bp) for (const s of t.extra.bp) add(`Objects/Specific/Robotics/cyborg_parts.rsi#${s}+o`);
@@ -368,7 +369,7 @@ export class View {
       else if (p.key === 'case') s = strip(`${rsi}#${t.state & S.open ? t.def.locker!.baseOpen : t.def.locker!.base}`) ?? s;
       else if (p.key === 'glow') p.sp.visible = !!(t.state & S.on) && !(t.state & S.nopower);
       else if (p.key === 'panel_open' || p.key === 'panel_closed') p.sp.visible = !!(t.state & S.panel) && (t.state & 3) === (p.key === 'panel_open' ? 2 : 0);
-      else if (p.key === 'weld') p.sp.visible = !!(t.state & S.welded) && (t.state & 3) === 0;
+      else if (p.key === 'weld') p.sp.visible = !!(t.state & S.welded) && (t.def.locker ? !(t.state & S.open) : (t.state & 3) === 0);
       else if (p.key === 'onfire') p.sp.visible = !!(t.state & S.fire);
       else if (p.key === 'alarm') { p.sp.visible = !(t.state & S.nopower); s = strip(`${rsi}#${t.state & S.open ? 'alarm2' : 'alarm0'}`) ?? s; }
       else if (p.key === 'screen') p.sp.visible = !!t.def.locker || !(t.state & S.nopower);

@@ -5,6 +5,8 @@ import { pipeRecipes, plumb, unplumb } from './pipes.ts';
 import { bare as lifted, tuck } from './underhand.ts';
 import { FRAMES, nextFor, workFrame } from './frame.ts';
 import { workPanel } from './wires.ts';
+import { craft } from './crafts.ts';
+import { stand, openLocker } from './systems.ts';
 import { GRAPHS, MATERIALS, PROTOS } from './content.ts';
 import type { Edge, Step } from './content.ts';
 import { DOOR, HANDS } from './world.ts';
@@ -37,7 +39,7 @@ interface Def { id: string; graph: string; to: string; tile: boolean }
 const RECIPES: Def[] = [
   { id: 'girder', graph: 'Girder', to: 'girder', tile: true }, { id: 'grille', graph: 'Grille', to: 'grille', tile: true },
   { id: 'window', graph: 'Window', to: 'window', tile: true }, { id: 'rwindow', graph: 'Window', to: 'reinforcedWindow', tile: true },
-  { id: 'frame', graph: 'Table', to: 'TableFrame', tile: true }, { id: 'rods', graph: 'MetalRod', to: 'MetalRod', tile: false }, { id: 'rglass', graph: 'Glass', to: 'SheetRGlass', tile: false },
+  { id: 'frame', graph: 'Table', to: 'TableFrame', tile: true }, { id: 'counter', graph: 'Table', to: 'CounterMetalFrame', tile: true }, { id: 'woodcounter', graph: 'Table', to: 'CounterWoodFrame', tile: true }, { id: 'rods', graph: 'MetalRod', to: 'MetalRod', tile: false }, { id: 'rglass', graph: 'Glass', to: 'SheetRGlass', tile: false },
 ];
 const edgeOf = (r: Def): Edge => GRAPHS[r.graph].nodes[GRAPHS[r.graph].start].edges.find((e) => e.to === r.to)!;
 const makes = (r: Def) => GRAPHS[r.graph].nodes[r.to].entity!;
@@ -57,6 +59,7 @@ const mats = (w: World, a: Ent, s: Step) => a.body!.hands.map((h) => w.get(h)).f
 /** Starts one recipe, on a tile if it is that kind. */
 export function make(w: World, a: Ent, id: string, x: number, y: number): boolean {
   const it = w.get(a.body!.hands[a.body!.active]), tx = Math.floor(x), ty = Math.floor(y), k = w.at(tx, ty), no = (t: string) => { w.tell(a.id, t, 'warn'); return false; };
+  { const did = craft(w, a, id, x, y); if (did != null) return did; }
   if (id === 'tiles') { if (!it || it.def.stack?.type !== 'Steel') return false; take(w, a, it, 1); give(w, a, 'FloorTileItemSteel', 4); w.sound('drop', a.x, a.y, 0.4); return true; }
   const fr = Object.hasOwn(FRAMES, id.replace(/^frame-/, '')) && id.startsWith('frame-') ? FRAMES[id.slice(6)] : null; if (fr) {
     const free = () => (!Number.isFinite(x) || !Number.isFinite(y) || !w.inside(tx, ty) || !near(a, tx + 0.5, ty + 0.5) ? 'Too far away.' : !w.floor[k] ? 'It needs a floor to stand on.' : w.wallId(k) || w.blocked(tx, ty) || [...w.near(tx + 0.5, ty + 0.5, 0.9)].some((o) => !!o.body && !o.body.inside && Math.abs(o.x - tx - 0.5) < 0.78 && Math.abs(o.y - ty - 0.5) < 0.78) ? 'Something is in the way.' : null), bad = free(); if (bad) return no(bad); if (it?.def.stack?.type !== 'Steel' || (it.count ?? 1) < fr.n) return no(`That takes ${fr.n} steel.`);
@@ -80,7 +83,7 @@ export function make(w: World, a: Ent, id: string, x: number, y: number): boolea
   return begin(w, a, `Building ${PROTOS[makes(r!)].name}`, e.steps.reduce((n, q) => n + q.time, 0) || s.time, () => {
     const why = free(); if (why) return void no(why);
     for (const q of e.steps) { const m = mats(w, a, q); if (!m) return; take(w, a, m, q.n!); }
-    if (r!.id === 'frame') { w.create('TableFrame', tx + 0.5, ty + 0.5).still = true; }
+    if (r!.graph === 'Table') { w.create(makes(r!), tx + 0.5, ty + 0.5).still = true; }
     else w.setTile(k, { wall: makes(r!), ...(glass && wall ? { grille: wall === 'Grille' ? 1 : 2 } : {}) });
     w.sound('deconstruct', tx + 0.5, ty + 0.5, 0.7, 10); w.log(a.id, `built a ${PROTOS[makes(r!)].name} at ${tx},${ty}`);
   }, 0, 'build', true); // SS14: being hurt stops you starting something new, but not working on what stands
@@ -115,6 +118,8 @@ export function workTile(w: World, a: Ent, it: Ent, k: number): boolean {
   }, 0, NOISE[s.tool ?? ''] ?? 'build');
 }
 
+/** What each kind of tile is once it is down. */
+const LAYS: Record<string, string> = { FloorTileSteel: 'FloorSteel', FloorTileWood: 'FloorWood', FloorTileWhite: 'FloorWhite', FloorTileDark: 'FloorDark' };
 const CABLES: [number, string, string][] = [[HV, 'CableHV', 'CableHVStack1'], [MV, 'CableMV', 'CableMVStack1'], [LV, 'Cable', 'CableApcStack1']];
 /** Using something on bare floor: tiles, cables, prying. Returns null when it means nothing here. */
 export function workFloor(w: World, a: Ent, it: Ent, k: number): boolean | null {
@@ -130,8 +135,8 @@ export function workFloor(w: World, a: Ent, it: Ent, k: number): boolean | null 
     return begin(w, a, 'Cutting cable', 1, () => { if (!(w.under[k] & c[0]) || shock(w, a, k, c[0])) return; w.setTile(k, { under: w.under[k] & ~c[0] }); drop(w, c[2], 1, x, y); w.sound('wirecutter', x, y, 0.7); w.log(a.id, `cut a cable at ${k % w.w},${Math.floor(k / w.w)}`); }, 0, 'wirecutter');
   }
   { const did = unplumb(w, a, it, k); if (did != null) return did; }
-  if (has(it, 'Prying') && f && !bare) return begin(w, a, 'Prying up the floor', 1, () => { if (w.floorId(k) !== f) return; w.setTile(k, { floor: 'Plating' }); lifted(w, k); drop(w, 'FloorTileItemSteel', 1, x, y); w.sound('crowbar', x, y, 0.6); }, 0, 'crowbar');
-  if (it.def.stack?.type === 'FloorTileSteel' && (f === 'Plating' || f === 'Lattice')) return layFloor(w, a, it, k);
+  if (has(it, 'Prying') && f && !bare) return begin(w, a, 'Prying up the floor', 1, () => { if (w.floorId(k) !== f) return; w.setTile(k, { floor: 'Plating' }); lifted(w, k); drop(w, `FloorTileItem${/^FloorWood/.test(f) ? 'Wood' : /^Floor(White|Dark)/.exec(f)?.[1] ?? 'Steel'}`, 1, x, y); w.sound('crowbar', x, y, 0.6); }, 0, 'crowbar');
+  if (LAYS[it.def.stack?.type ?? ''] && (f === 'Plating' || f === 'Lattice')) return layFloor(w, a, it, k);
   if (it.def.stack?.type === 'MetalRod' && !f) return layFloor(w, a, it, k);
   return null;
 }
@@ -139,7 +144,7 @@ function layFloor(w: World, a: Ent, it: Ent, k: number): boolean {
   const f = w.floorId(k), rod = it.def.stack?.type === 'MetalRod';
   if (rod && f) { w.tell(a.id, 'Lattice goes over open space.'); return false; }
   if (!take(w, a, it, 1)) return false;
-  w.setTile(k, { floor: rod ? 'Lattice' : f === 'Lattice' ? 'Plating' : 'FloorSteel' }); if (!rod && f !== 'Lattice') tuck(w, k); w.sound('deconstruct', (k % w.w) + 0.5, Math.floor(k / w.w) + 0.5, 0.5, 8); return true;
+  w.setTile(k, { floor: rod ? 'Lattice' : f === 'Lattice' ? 'Plating' : LAYS[it.def.stack!.type] }); if (!rod && f !== 'Lattice') tuck(w, k); w.sound('deconstruct', (k % w.w) + 0.5, Math.floor(k / w.w) + 0.5, 0.5, 8); return true;
 }
 
 /** SS14: a door without power can be forced bare-handed, ten times slower than with a crowbar. A firelock on a doorstep gives way too, so that nobody is shut in an airless room for want of a tool. */
@@ -149,10 +154,16 @@ export function force(w: World, a: Ent, t: Ent): boolean {
   return begin(w, a, 'Forcing it open', 15, () => { if (!forceable(w, t)) return; t.door!.state = DOOR.opening; t.door!.until = w.ticks(0.4); t.busyUntil = w.ticks(t.def.door!.firelock ? 5 : 0); w.refreshSolid(t); w.sound('metal_hit', t.x, t.y, 0.8, 12); w.log(a.id, `forced open the ${t.def.name} by hand`); }, t.id, 'crowbar', !t.sill);
 }
 
+/** What this tool would do to that, for the menu. */
+export function workName(it: Ent, t: Ent): string | null {
+  if (t.locker && !t.locker.open && !t.def.locker!.tray && has(it, 'Welding')) return t.welded ? 'Cut weld' : 'Weld shut'; const node = t.def.graph && !t.def.item && GRAPHS[t.def.graph.id]?.nodes[t.def.graph.node]; if (!node) return null;
+  const e = node.edges.find((q) => fits(q.steps[t.work ?? 0] ?? q.steps[0], it)); return !e ? null : e.gone || e.to === GRAPHS[t.def.graph!.id].start || it.def.tool ? 'Take apart' : 'Build on';
+}
 /** Tools on doors, machines and furniture. Null when the tool has no business there. */
 export function workThing(w: World, a: Ent, it: Ent, t: Ent): boolean | null {
   { const did = workFrame(w, a, it, t) ?? workPanel(w, a, it, t); if (did != null) return did; }
-  if (t.door) {
+  if (t.locker && !t.locker.open && !t.def.locker!.tray && it.def.tool?.includes('Welding')) { if (!it.on) { w.tell(a.id, 'Light the welder first: use it in your hand.'); return true; } return begin(w, a, t.welded ? 'Cutting the weld' : 'Welding it shut', 1, () => { if (t.locker!.open) return; t.welded = !t.welded; w.touch(t); w.sound('welder', t.x, t.y, 0.6); w.log(a.id, `${t.welded ? 'welded' : 'unwelded'} the ${t.def.name}`); }, t.id, 'welder'); }
+  if (t.door && t.def.graph?.id !== 'DoorGraph') {
     if (has(it, 'Prying')) {
       if (t.p === 'BlastDoor') { w.tell(a.id, 'Solid steel, and nothing to get a grip on.', 'warn'); return false; }
       const jaws = it.def.pry, live = t.powered !== false; if (t.bolt && !jaws?.force) { w.tell(a.id, 'Bolted. It will not move.', 'warn'); return false; }
@@ -172,11 +183,12 @@ export function workThing(w: World, a: Ent, it: Ent, t: Ent): boolean | null {
   if (/light/i.test(t.p) && t.broken && /^LightTube|^LightBulb/.test(it.p) && t.def.light) { w.remove(it); t.broken = false; t.on = true; a.body!.invVer++; a.body!.lookVer++; w.rewire = true; w.sound('click', t.x, t.y, 0.6); return true; }
   const g = t.def.graph && GRAPHS[t.def.graph.id], node = g && g.nodes[t.def.graph!.node]; if (!node || t.def.item) return null;
   const edge = node.edges.find((e) => fits(e.steps[t.work ?? 0] ?? e.steps[0], it)); if (!edge) return null;
-  const i = t.work ?? 0, s = edge.steps[i] ?? edge.steps[0];
+  const i = t.work ?? 0, s = edge.steps[i] ?? edge.steps[0]; if (t.locker && (t.welded || t.locker.locked)) { w.tell(a.id, t.welded ? 'It is welded shut.' : 'It is locked.', 'warn'); return true; }
   return begin(w, a, `${stepName(s)} ${t.def.name}`, s.time, () => {
-    if (!w.get(t.id) || (s.mat && !take(w, a, it, s.n!))) return;
+    if (!w.get(t.id) || (t.locker && (t.welded || t.locker.locked)) || (s.mat && !take(w, a, it, s.n!))) return;
     if (i + 1 < edge.steps.length) { t.work = i + 1; return; }
-    const { x, y } = t; w.remove(t); for (const q of edge.give) drop(w, q.id, q.n, x, y);
+    const { x, y } = t; if (t.locker && !t.locker.open) openLocker(w, t); for (const id of w.bodies) { const q = w.get(id)!; if (q.body!.seat === t.id) stand(w, q); }
+    w.remove(t); w.rewire = true; for (const q of edge.give) drop(w, q.id, q.n, x, y); w.log(a.id, `took apart a ${t.def.name}`);
     const next = g.nodes[edge.to].entity; if (next && !edge.gone && edge.to !== g.start) w.create(next, x, y, t.dir).still = true;
     w.sound('deconstruct', x, y, 0.7, 10);
   }, t.id, NOISE[s.tool ?? ''] ?? 'build');

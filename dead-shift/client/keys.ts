@@ -7,7 +7,7 @@ export const KEYS: [string, [string, string][]][] = [
   ['Hands', [['X', 'Swap hands'], ['Z', 'Use what you hold'], ['E', 'Wear it, or put it in your bag'], ['Q', 'Drop it, or let go'], ['R', 'Throw it where you click next'], ['B', 'Open your bag'], ['1 2 3', 'Belt, left pocket, right pocket'], ['C', 'Pull what is under the mouse, or let go'], ['J', 'Breathe from a tank']]],
   ['Trouble', [['F', 'Fight. Click to attack, hold to keep going, right-click for a wide swing'], ['V', 'Shove towards the mouse'], ['8 4 5 6 1 3', 'On the number pad: aim for the head, arms, chest or legs. The little figure does the same'], ['G', 'The first button by your hands: struggle, break out, put out a fire'], ['4 to 9', 'Your special powers, in order']]],
   ['Talking', [['T', 'Say something. Enter works too'], ['Y', 'Use the radio'], ['U', 'Whisper'], ['M', 'Do something, such as waving'], ['; :e # *', 'Begin a message with these for radio, a department, a whisper or an action']]],
-  ['Screens', [['P', 'Your PDA'], ['N', 'Map'], ['K', 'Build, with material in hand'], ['H', 'This list'], ['Esc', 'Close, cancel, or the menu']]],
+  ['Screens', [['P', 'Your PDA'], ['N', 'Map'], ['K', 'Build and craft'], ['H', 'This list'], ['Esc', 'Close, cancel, or the menu']]],
 ];
 /** Keys somebody has moved: what a key does as it comes, and where they want it. */
 const moved = () => settings.keys as Record<string, string>, codeOf = (k: string) => `Key${k}`, plain = (c: string) => c.replace(/^Key|^Digit/, '');

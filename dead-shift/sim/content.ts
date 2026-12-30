@@ -5,6 +5,7 @@ import rites from '../content/ours/rites.json' with { type: 'json' };
 import access from '../content/generated/access.json' with { type: 'json' };
 import protoJson from '../content/generated/prototypes.json' with { type: 'json' };
 import jobsJson from '../content/generated/jobs.json' with { type: 'json' };
+import craftsJson from '../content/generated/crafts.json' with { type: 'json' };
 import miscJson from '../content/generated/misc.json' with { type: 'json' };
 import rolesJson from '../content/generated/roles.json' with { type: 'json' };
 import visitJson from '../content/ours/visitors.json' with { type: 'json' };
@@ -43,6 +44,7 @@ export interface Proto {
   price?: number; /** Each, for things in stacks. */ unit?: number; /** Raw material in one of these. */ mats?: Record<string, number>; lathe?: { st: string[]; dy: string[]; time: number; use: number }; takes?: { tags: string[]; only?: string[] }; /** Research points on a disk. */ points?: number; fill?: FillTable; /** What is in an envelope, decided when it is opened. */ gift?: FillTable; comps?: string[];
   telecom?: string[]; hidesFace?: string; suitStore?: boolean; slip?: { stun: number; down: number; force: number };
   hp?: { n: number; mod?: string; drops?: { id: string; min: number; max: number }[]; becomes?: string; sound?: string }; graph?: { id: string; node: string }; weldable?: { time: number };
+  /** A shield: how much it stops of each kind of blow. How fast you go with it in your hands. */ block?: { flat: Hurt; coef?: Hurt }; drag?: number;
   armor?: Hurt; pressure?: { high: number; highAdd: number; low: number; lowAdd: number }; insulation?: number; fireproof?: number; speed?: number; insulated?: boolean; /** Gloves that make a shock worse. */ conducts?: number; /** What it does to whoever it is thrown at. */ thrown?: Hurt; hood?: string;
   heal?: { damage: Hurt; bleed: number; blood: number; delay: number; self: number; sound?: string; done?: string }; scanner?: 'health' | 'gas'; probe?: 'anomaly' | 'node'; defib?: { heal: Hurt; delay: number; wait: number };
   tank?: { volume: number; moles: Record<string, number>; out: number }; /** Holds two gas tanks and a valve between them. */ pair?: true; canister?: { volume: number; moles: Record<string, number>; max: number }; breath?: boolean;
@@ -99,7 +101,12 @@ export const isPart = (p: string) => /(Circuitboard|Electronics|Flatpack)$/.test
 export const MODS = miscJson.mods as unknown as Record<string, { coef: Hurt; flat: Hurt }>;
 export const GRAPHS = miscJson.graphs as unknown as Record<string, Graph>;
 export const MATERIALS = miscJson.materials as unknown as Record<string, { name: string; max: number; spawn?: string }>;
-for (const m of Object.values(MATERIALS)) m.name = m.name.replace(/^Cable(..)$/, '$1 cable').replace(/^MetalRod$/, 'Metal rods').replace(/([a-z])([A-Z])/g, (_, a: string, b: string) => `${a} ${b.toLowerCase()}`);
+for (const m of Object.values(MATERIALS)) m.name = m.name.replace(/^Cable(..)$/, '$1 cable').replace(/^MetalRod$/, 'Metal rods').replace(/^PaperRolling$/, 'Rolling paper').replace(/^Manipulator$/, 'Machine parts').replace(/^Leaves(.*)Dried$/, 'Dried$1Leaves').replace(/([a-z])([A-Z])/g, (_, a: string, b: string) => `${a} ${b.toLowerCase()}`);
+/** Things made by hand, and what goes into them. */
+export interface Craft { id: string; cat: string; made: string; tile?: boolean; count?: number; steps: { mat?: string; n?: number; tag?: string; name?: string; tool?: string; time: number }[] }
+export const CRAFTS: Craft[] = [...(craftsJson.list as unknown as Craft[]).filter((r) => !new RegExp(gadgetsJson.crafts.none).test(r.made)), ...(gadgetsJson.crafts.list as Craft[])];
+/** What people call the tool for a job. */
+export const TOOL: Record<string, string> = { Welding: 'a lit welder', Screwing: 'a screwdriver', Anchoring: 'a wrench', Slicing: 'a blade', Cutting: 'wirecutters', Prying: 'a crowbar', Pulsing: 'a multitool' };
 export const C = miscJson.constants;
 export const BLASTS = miscJson.blasts as unknown as Record<string, { damage: Hurt; chance: number[]; at: number[]; reroll: number }>;
 export const WORDS: string[] = Object.values(miscJson.names as unknown as { Adjectives: string[]; Verbs: string[] }).flat();

@@ -1,0 +1,1567 @@
+{
+ "list": [
+  {
+   "id": "Chair",
+   "cat": "Furniture",
+   "made": "Chair",
+   "graph": "Seat",
+   "tile": true,
+   "steps": [
+    {
+     "mat": "Steel",
+     "n": 1,
+     "time": 1
+    }
+   ]
+  },
+  {
+   "id": "Stool",
+   "cat": "Furniture",
+   "made": "Stool",
+   "graph": "Seat",
+   "tile": true,
+   "steps": [
+    {
+     "mat": "Steel",
+     "n": 1,
+     "time": 1
+    }
+   ]
+  },
+  {
+   "id": "StoolBar",
+   "cat": "Furniture",
+   "made": "StoolBar",
+   "graph": "Seat",
+   "tile": true,
+   "steps": [
+    {
+     "mat": "Steel",
+     "n": 1,
+     "time": 1
+    }
+   ]
+  },
+  {
+   "id": "ChairOfficeLight",
+   "cat": "Furniture",
+   "made": "ChairOfficeLight",
+   "graph": "Seat",
+   "tile": true,
+   "steps": [
+    {
+     "mat": "Steel",
+     "n": 2,
+     "time": 1
+    }
+   ]
+  },
+  {
+   "id": "ChairOfficeDark",
+   "cat": "Furniture",
+   "made": "ChairOfficeDark",
+   "graph": "Seat",
+   "tile": true,
+   "steps": [
+    {
+     "mat": "Steel",
+     "n": 2,
+     "time": 1
+    }
+   ]
+  },
+  {
+   "id": "ChairComfy",
+   "cat": "Furniture",
+   "made": "ComfyChair",
+   "graph": "Seat",
+   "tile": true,
+   "steps": [
+    {
+     "mat": "Steel",
+     "n": 2,
+     "time": 1
+    }
+   ]
+  },
+  {
+   "id": "chairPilotSeat",
+   "cat": "Furniture",
+   "made": "ChairPilotSeat",
+   "graph": "Seat",
+   "tile": true,
+   "steps": [
+    {
+     "mat": "Steel",
+     "n": 2,
+     "time": 1
+    }
+   ]
+  },
+  {
+   "id": "ChairWood",
+   "cat": "Furniture",
+   "made": "ChairWood",
+   "graph": "Seat",
+   "tile": true,
+   "steps": [
+    {
+     "mat": "WoodPlank",
+     "n": 3,
+     "time": 1
+    }
+   ]
+  },
+  {
+   "id": "ChairSteelBench",
+   "cat": "Furniture",
+   "made": "SteelBench",
+   "graph": "Seat",
+   "tile": true,
+   "steps": [
+    {
+     "mat": "Steel",
+     "n": 2,
+     "time": 1
+    }
+   ]
+  },
+  {
+   "id": "ChairWoodBench",
+   "cat": "Furniture",
+   "made": "WoodenBench",
+   "graph": "Seat",
+   "tile": true,
+   "steps": [
+    {
+     "mat": "WoodPlank",
+     "n": 4,
+     "time": 2
+    }
+   ]
+  },
+  {
+   "id": "RedComfBench",
+   "cat": "Furniture",
+   "made": "BenchRedComfy",
+   "graph": "Seat",
+   "tile": true,
+   "steps": [
+    {
+     "mat": "Steel",
+     "n": 2,
+     "time": 1
+    },
+    {
+     "mat": "Cloth",
+     "n": 1,
+     "time": 0
+    }
+   ]
+  },
+  {
+   "id": "BlueComfBench",
+   "cat": "Furniture",
+   "made": "BenchBlueComfy",
+   "graph": "Seat",
+   "tile": true,
+   "steps": [
+    {
+     "mat": "Steel",
+     "n": 2,
+     "time": 1
+    },
+    {
+     "mat": "Cloth",
+     "n": 1,
+     "time": 0
+    }
+   ]
+  },
+  {
+   "id": "Bed",
+   "cat": "Furniture",
+   "made": "Bed",
+   "graph": "bed",
+   "tile": true,
+   "steps": [
+    {
+     "mat": "Steel",
+     "n": 2,
+     "time": 1
+    },
+    {
+     "mat": "Cloth",
+     "n": 2,
+     "time": 1
+    }
+   ]
+  },
+  {
+   "id": "MedicalBed",
+   "cat": "Furniture",
+   "made": "MedicalBed",
+   "graph": "bed",
+   "tile": true,
+   "steps": [
+    {
+     "mat": "Plasteel",
+     "n": 2,
+     "time": 1
+    },
+    {
+     "mat": "Durathread",
+     "n": 2,
+     "time": 1
+    }
+   ]
+  },
+  {
+   "id": "DogBed",
+   "cat": "Furniture",
+   "made": "DogBed",
+   "graph": "bed",
+   "tile": true,
+   "steps": [
+    {
+     "mat": "WoodPlank",
+     "n": 10,
+     "time": 1
+    }
+   ]
+  },
+  {
+   "id": "Dresser",
+   "cat": "Furniture",
+   "made": "Dresser",
+   "graph": "Dresser",
+   "tile": true,
+   "steps": [
+    {
+     "mat": "WoodPlank",
+     "n": 3,
+     "time": 2
+    }
+   ]
+  },
+  {
+   "id": "Bookshelf",
+   "cat": "Furniture",
+   "made": "Bookshelf",
+   "graph": "Bookshelf",
+   "tile": true,
+   "steps": [
+    {
+     "mat": "WoodPlank",
+     "n": 5,
+     "time": 4
+    }
+   ]
+  },
+  {
+   "id": "Rack",
+   "cat": "Furniture",
+   "made": "Rack",
+   "graph": "Rack",
+   "tile": true,
+   "steps": [
+    {
+     "mat": "Steel",
+     "n": 2,
+     "time": 1
+    }
+   ]
+  },
+  {
+   "id": "FilingCabinet",
+   "cat": "Furniture",
+   "made": "FilingCabinet",
+   "graph": "FilingCabinet",
+   "tile": true,
+   "steps": [
+    {
+     "mat": "Steel",
+     "n": 4,
+     "time": 3
+    }
+   ]
+  },
+  {
+   "id": "TallCabinet",
+   "cat": "Furniture",
+   "made": "FilingCabinetTall",
+   "graph": "FilingCabinet",
+   "tile": true,
+   "steps": [
+    {
+     "mat": "Steel",
+     "n": 4,
+     "time": 3
+    }
+   ]
+  },
+  {
+   "id": "ChestDrawer",
+   "cat": "Furniture",
+   "made": "FilingCabinetDrawer",
+   "graph": "FilingCabinet",
+   "tile": true,
+   "steps": [
+    {
+     "mat": "Steel",
+     "n": 3,
+     "time": 3
+    }
+   ]
+  },
+  {
+   "id": "NoticeBoard",
+   "cat": "Furniture",
+   "made": "NoticeBoard",
+   "graph": "WallBoard",
+   "tile": true,
+   "steps": [
+    {
+     "mat": "WoodPlank",
+     "n": 3,
+     "time": 2
+    }
+   ]
+  },
+  {
+   "id": "ClosetSteel",
+   "cat": "Storage",
+   "made": "ClosetSteelBase",
+   "graph": "ClosetSteel",
+   "tile": true,
+   "steps": [
+    {
+     "mat": "Steel",
+     "n": 4,
+     "time": 5
+    }
+   ]
+  },
+  {
+   "id": "ClosetSteelSecure",
+   "cat": "Storage",
+   "made": "LockerSteel",
+   "graph": "ClosetSteelSecure",
+   "tile": true,
+   "steps": [
+    {
+     "mat": "Plasteel",
+     "n": 4,
+     "time": 0
+    },
+    {
+     "mat": "Cable",
+     "n": 2,
+     "time": 5
+    }
+   ]
+  },
+  {
+   "id": "CrateGenericSteel",
+   "cat": "Storage",
+   "made": "CrateGenericSteel",
+   "graph": "CrateGenericSteel",
+   "tile": true,
+   "steps": [
+    {
+     "mat": "Steel",
+     "n": 5,
+     "time": 5
+    }
+   ]
+  },
+  {
+   "id": "CratePlastic",
+   "cat": "Storage",
+   "made": "CratePlastic",
+   "graph": "CratePlastic",
+   "tile": true,
+   "steps": [
+    {
+     "mat": "Plastic",
+     "n": 5,
+     "time": 5
+    }
+   ]
+  },
+  {
+   "id": "CrateLivestock",
+   "cat": "Storage",
+   "made": "CrateLivestock",
+   "graph": "CrateLivestock",
+   "tile": true,
+   "steps": [
+    {
+     "mat": "WoodPlank",
+     "n": 5,
+     "time": 5
+    }
+   ]
+  },
+  {
+   "id": "CrateCoffin",
+   "cat": "Storage",
+   "made": "CrateCoffin",
+   "graph": "CrateCoffin",
+   "tile": true,
+   "steps": [
+    {
+     "mat": "WoodPlank",
+     "n": 5,
+     "time": 5
+    }
+   ]
+  },
+  {
+   "id": "BoxCardboard",
+   "cat": "Storage",
+   "made": "BoxCardboard",
+   "graph": "BoxCardboard",
+   "steps": [
+    {
+     "mat": "Cardboard",
+     "n": 2,
+     "time": 4
+    }
+   ]
+  },
+  {
+   "id": "BoxCardboardSmall",
+   "cat": "Storage",
+   "made": "BoxCardboardSmall",
+   "graph": "BoxCardboardSmall",
+   "steps": [
+    {
+     "mat": "Cardboard",
+     "n": 1,
+     "time": 4
+    }
+   ]
+  },
+  {
+   "id": "Barricade",
+   "cat": "Structures",
+   "made": "Barricade",
+   "graph": "Barricade",
+   "tile": true,
+   "steps": [
+    {
+     "mat": "WoodPlank",
+     "n": 4,
+     "time": 3
+    }
+   ]
+  },
+  {
+   "id": "WoodDoor",
+   "cat": "Structures",
+   "made": "WoodDoor",
+   "graph": "DoorGraph",
+   "tile": true,
+   "steps": [
+    {
+     "mat": "WoodPlank",
+     "n": 10,
+     "time": 8
+    }
+   ]
+  },
+  {
+   "id": "LightTubeFixture",
+   "cat": "Structures",
+   "made": "PoweredlightEmpty",
+   "graph": "LightFixture",
+   "tile": true,
+   "steps": [
+    {
+     "mat": "Steel",
+     "n": 2,
+     "time": 2
+    }
+   ]
+  },
+  {
+   "id": "LightSmallFixture",
+   "cat": "Structures",
+   "made": "PoweredSmallLightEmpty",
+   "graph": "LightFixture",
+   "tile": true,
+   "steps": [
+    {
+     "mat": "Steel",
+     "n": 1,
+     "time": 2
+    }
+   ]
+  },
+  {
+   "id": "Spear",
+   "cat": "Weapons",
+   "made": "Spear",
+   "graph": "Spear",
+   "steps": [
+    {
+     "mat": "MetalRod",
+     "n": 2,
+     "time": 2
+    },
+    {
+     "mat": "Cable",
+     "n": 3,
+     "time": 1
+    },
+    {
+     "tag": "GlassShard",
+     "name": "glassshard",
+     "time": 1
+    }
+   ]
+  },
+  {
+   "id": "Shiv",
+   "cat": "Weapons",
+   "made": "Shiv",
+   "graph": "Shiv",
+   "steps": [
+    {
+     "tag": "GlassShard",
+     "name": "glassshard",
+     "time": 1
+    },
+    {
+     "mat": "Cloth",
+     "n": 1,
+     "time": 1
+    }
+   ]
+  },
+  {
+   "id": "Bola",
+   "cat": "Weapons",
+   "made": "Bola",
+   "graph": "Bola",
+   "steps": [
+    {
+     "tag": "Handcuffs",
+     "name": "handcuffs",
+     "time": 0
+    },
+    {
+     "mat": "Steel",
+     "n": 6,
+     "time": 2
+    }
+   ]
+  },
+  {
+   "id": "makeshiftstunprod",
+   "cat": "Weapons",
+   "made": "Stunprod",
+   "graph": "makeshiftstunprod",
+   "steps": [
+    {
+     "mat": "MetalRod",
+     "n": 1,
+     "time": 0
+    },
+    {
+     "tag": "PowerCellSmall",
+     "name": "powercellsmall",
+     "time": 0
+    },
+    {
+     "tag": "Handcuffs",
+     "name": "handcuffs",
+     "time": 0
+    },
+    {
+     "tag": "Igniter",
+     "name": "igniter",
+     "time": 15
+    }
+   ]
+  },
+  {
+   "id": "bat",
+   "cat": "Weapons",
+   "made": "BaseBallBat",
+   "graph": "WoodenBat",
+   "steps": [
+    {
+     "mat": "WoodPlank",
+     "n": 5,
+     "time": 4
+    },
+    {
+     "tool": "Slicing",
+     "time": 4
+    }
+   ]
+  },
+  {
+   "id": "WoodenBuckler",
+   "cat": "Weapons",
+   "made": "WoodenBuckler",
+   "graph": "WoodenBuckler",
+   "steps": [
+    {
+     "mat": "Cable",
+     "n": 5,
+     "time": 2
+    },
+    {
+     "mat": "WoodPlank",
+     "n": 5,
+     "time": 2
+    },
+    {
+     "mat": "Steel",
+     "n": 5,
+     "time": 2
+    }
+   ]
+  },
+  {
+   "id": "MakeshiftShield",
+   "cat": "Weapons",
+   "made": "MakeshiftShield",
+   "graph": "MakeshiftShield",
+   "steps": [
+    {
+     "mat": "Cable",
+     "n": 5,
+     "time": 2
+    },
+    {
+     "mat": "Steel",
+     "n": 10,
+     "time": 2
+    }
+   ]
+  },
+  {
+   "id": "CardSword",
+   "cat": "Weapons",
+   "made": "CardSword",
+   "graph": "CardSword",
+   "steps": [
+    {
+     "mat": "Cardboard",
+     "n": 6,
+     "time": 3
+    }
+   ]
+  },
+  {
+   "id": "CardShield",
+   "cat": "Weapons",
+   "made": "CardShield",
+   "graph": "CardShield",
+   "steps": [
+    {
+     "mat": "Cable",
+     "n": 2,
+     "time": 2
+    },
+    {
+     "mat": "Cardboard",
+     "n": 6,
+     "time": 2
+    }
+   ]
+  },
+  {
+   "id": "improvisedshotgun",
+   "cat": "Weapons",
+   "made": "WeaponShotgunImprovised",
+   "graph": "ImprovisedShotgunGraph",
+   "steps": [
+    {
+     "tag": "Pipe",
+     "name": "pipe",
+     "time": 0
+    },
+    {
+     "tag": "ModularReceiver",
+     "name": "modularreceiver",
+     "time": 0
+    },
+    {
+     "tag": "RifleStock",
+     "name": "riflestock",
+     "time": 0
+    },
+    {
+     "mat": "Cloth",
+     "n": 3,
+     "time": 10
+    }
+   ]
+  },
+  {
+   "id": "ShellShotgunImprovised",
+   "cat": "Weapons",
+   "made": "ShellShotgunImprovised",
+   "graph": "ImprovisedShotgunShellGraph",
+   "steps": [
+    {
+     "mat": "Steel",
+     "n": 1,
+     "time": 0.5
+    },
+    {
+     "mat": "Plastic",
+     "n": 1,
+     "time": 0.5
+    },
+    {
+     "tag": "GlassShard",
+     "name": "glassshard",
+     "time": 0.5
+    },
+    {
+     "tag": "GlassShard",
+     "name": "glassshard",
+     "time": 0.5
+    },
+    {
+     "tag": "GlassShard",
+     "name": "glassshard",
+     "time": 0.5
+    },
+    {
+     "tag": "GlassShard",
+     "name": "glassshard",
+     "time": 0.5
+    },
+    {
+     "tag": "Matchstick",
+     "name": "matchstick",
+     "time": 0.5
+    },
+    {
+     "tag": "Matchstick",
+     "name": "matchstick",
+     "time": 0.5
+    },
+    {
+     "tag": "Matchstick",
+     "name": "matchstick",
+     "time": 0.5
+    },
+    {
+     "tag": "Matchstick",
+     "name": "matchstick",
+     "time": 0.5
+    },
+    {
+     "tag": "Matchstick",
+     "name": "matchstick",
+     "time": 0.5
+    },
+    {
+     "tag": "Matchstick",
+     "name": "matchstick",
+     "time": 0.5
+    }
+   ]
+  },
+  {
+   "id": "riflestock",
+   "cat": "Weapons",
+   "made": "RifleStock",
+   "graph": "RifleStockGraph",
+   "steps": [
+    {
+     "mat": "WoodPlank",
+     "n": 5,
+     "time": 4
+    }
+   ]
+  },
+  {
+   "id": "pipebomb",
+   "cat": "Weapons",
+   "made": "PipeBomb",
+   "graph": "PipeBomb",
+   "steps": [
+    {
+     "tag": "Pipe",
+     "name": "pipe",
+     "time": 0
+    },
+    {
+     "mat": "Steel",
+     "n": 1,
+     "time": 3
+    },
+    {
+     "mat": "Gunpowder",
+     "n": 5,
+     "time": 3
+    },
+    {
+     "mat": "Cable",
+     "n": 5,
+     "time": 2
+    }
+   ]
+  },
+  {
+   "id": "firebomb",
+   "cat": "Weapons",
+   "made": "FireBomb",
+   "graph": "FireBomb",
+   "steps": [
+    {
+     "tag": "DrinkCan",
+     "name": "drinkcan",
+     "time": 1
+    },
+    {
+     "tag": "Igniter",
+     "name": "igniter",
+     "time": 1
+    },
+    {
+     "tool": "Screwing",
+     "time": 1
+    },
+    {
+     "mat": "Cable",
+     "n": 5,
+     "time": 2
+    }
+   ]
+  },
+  {
+   "id": "makeshifthandcuffs",
+   "cat": "Weapons",
+   "made": "Cablecuffs",
+   "graph": "makeshifthandcuffs",
+   "steps": [
+    {
+     "mat": "Cable",
+     "n": 15,
+     "time": 5
+    }
+   ]
+  },
+  {
+   "id": "cardHelmet",
+   "cat": "Clothing",
+   "made": "CardHelmet",
+   "graph": "cardHelmet",
+   "steps": [
+    {
+     "mat": "Cardboard",
+     "n": 5,
+     "time": 2
+    }
+   ]
+  },
+  {
+   "id": "cardArmour",
+   "cat": "Clothing",
+   "made": "CardArmour",
+   "graph": "cardArmour",
+   "steps": [
+    {
+     "mat": "Cardboard",
+     "n": 10,
+     "time": 4
+    }
+   ]
+  },
+  {
+   "id": "BoneHelmet",
+   "cat": "Clothing",
+   "made": "ClothingHeadHelmetBone",
+   "graph": "BoneHelmet",
+   "steps": [
+    {
+     "mat": "Bones",
+     "n": 4,
+     "time": 1
+    }
+   ]
+  },
+  {
+   "id": "BoneArmor",
+   "cat": "Clothing",
+   "made": "ClothingOuterArmorBone",
+   "graph": "BoneArmor",
+   "steps": [
+    {
+     "mat": "Bones",
+     "n": 6,
+     "time": 2
+    }
+   ]
+  },
+  {
+   "id": "scraphelmet",
+   "cat": "Clothing",
+   "made": "ClothingHeadHelmetScrap",
+   "graph": "scraphelmet",
+   "steps": [
+    {
+     "tag": "Bucket",
+     "name": "bucket",
+     "time": 0
+    },
+    {
+     "mat": "Cable",
+     "n": 15,
+     "time": 3
+    },
+    {
+     "tool": "Slicing",
+     "time": 5
+    },
+    {
+     "mat": "Steel",
+     "n": 10,
+     "time": 3
+    },
+    {
+     "tool": "Welding",
+     "time": 10
+    },
+    {
+     "tool": "Anchoring",
+     "time": 5
+    }
+   ]
+  },
+  {
+   "id": "scraparmor",
+   "cat": "Clothing",
+   "made": "ClothingOuterArmorScrap",
+   "graph": "scraparmor",
+   "steps": [
+    {
+     "tag": "Apron",
+     "name": "apron",
+     "time": 0
+    },
+    {
+     "mat": "Cable",
+     "n": 15,
+     "time": 10
+    },
+    {
+     "mat": "Steel",
+     "n": 30,
+     "time": 15
+    },
+    {
+     "tool": "Welding",
+     "time": 20
+    },
+    {
+     "tag": "UtilityBelt",
+     "name": "utilitybelt",
+     "time": 0
+    },
+    {
+     "mat": "Cable",
+     "n": 15,
+     "time": 15
+    }
+   ]
+  },
+  {
+   "id": "ghost_sheet",
+   "cat": "Clothing",
+   "made": "ClothingOuterGhostSheet",
+   "graph": "GhostSheet",
+   "steps": [
+    {
+     "mat": "Cloth",
+     "n": 5,
+     "time": 12
+    }
+   ]
+  },
+  {
+   "id": "strawHat",
+   "cat": "Clothing",
+   "made": "ClothingHeadHatStrawHat",
+   "graph": "StrawHat",
+   "steps": [
+    {
+     "tag": "Wheat",
+     "name": "wheat",
+     "time": 0
+    },
+    {
+     "tag": "Wheat",
+     "name": "wheat",
+     "time": 0
+    },
+    {
+     "tag": "Wheat",
+     "name": "wheat",
+     "time": 0
+    },
+    {
+     "tag": "Wheat",
+     "name": "wheat",
+     "time": 10
+    }
+   ]
+  },
+  {
+   "id": "flowerwreath",
+   "cat": "Clothing",
+   "made": "ClothingHeadHatFlowerWreath",
+   "graph": "flowerwreath",
+   "steps": [
+    {
+     "tag": "Flower",
+     "name": "flower",
+     "time": 0
+    },
+    {
+     "tag": "Flower",
+     "name": "flower",
+     "time": 0
+    },
+    {
+     "tag": "Ambrosia",
+     "name": "ambrosia",
+     "time": 10
+    }
+   ]
+  },
+  {
+   "id": "muzzle",
+   "cat": "Clothing",
+   "made": "ClothingMaskMuzzle",
+   "graph": "Muzzle",
+   "steps": [
+    {
+     "mat": "Steel",
+     "n": 2,
+     "time": 0
+    },
+    {
+     "mat": "Cloth",
+     "n": 3,
+     "time": 10
+    }
+   ]
+  },
+  {
+   "id": "blindfold",
+   "cat": "Clothing",
+   "made": "ClothingEyesBlindfold",
+   "graph": "Blindfold",
+   "steps": [
+    {
+     "mat": "Cloth",
+     "n": 3,
+     "time": 10
+    }
+   ]
+  },
+  {
+   "id": "ClothingEyesGlassesSecurity",
+   "cat": "Clothing",
+   "made": "ClothingEyesGlassesSecurity",
+   "graph": "GlassesSecHUD",
+   "steps": [
+    {
+     "tag": "Sunglasses",
+     "name": "sunglasses",
+     "time": 5
+    },
+    {
+     "tag": "HudSecurity",
+     "name": "hudsecurity",
+     "time": 5
+    },
+    {
+     "mat": "Cable",
+     "n": 5,
+     "time": 5
+    }
+   ]
+  },
+  {
+   "id": "ClothingEyesHudMedSec",
+   "cat": "Clothing",
+   "made": "ClothingEyesHudMedSec",
+   "graph": "HudMedSec",
+   "steps": [
+    {
+     "tag": "HudMedical",
+     "name": "hudmedical",
+     "time": 5
+    },
+    {
+     "tag": "HudSecurity",
+     "name": "hudsecurity",
+     "time": 5
+    },
+    {
+     "mat": "Cable",
+     "n": 5,
+     "time": 5
+    },
+    {
+     "tag": "Radio",
+     "name": "radio",
+     "time": 5
+    },
+    {
+     "mat": "Manipulator",
+     "n": 2,
+     "time": 5
+    }
+   ]
+  },
+  {
+   "id": "ClothingShoeSlippersDuck",
+   "cat": "Clothing",
+   "made": "ClothingShoeSlippersDuck",
+   "graph": "ClothingShoeSlippersDuck",
+   "steps": [
+    {
+     "tag": "ToyRubberDuck",
+     "name": "toyrubberduck",
+     "time": 1
+    },
+    {
+     "tag": "ToyRubberDuck",
+     "name": "toyrubberduck",
+     "time": 1
+    }
+   ]
+  },
+  {
+   "id": "ClownHardsuit",
+   "cat": "Clothing",
+   "made": "ClothingOuterHardsuitClown",
+   "graph": "ClownHardsuit",
+   "steps": [
+    {
+     "mat": "Cloth",
+     "n": 5,
+     "time": 1
+    },
+    {
+     "tag": "SuitEVA",
+     "name": "suiteva",
+     "time": 1
+    },
+    {
+     "tag": "HelmetEVA",
+     "name": "helmeteva",
+     "time": 1
+    },
+    {
+     "tag": "CrayonPurple",
+     "name": "crayonpurple",
+     "time": 1
+    },
+    {
+     "tag": "CrayonRed",
+     "name": "crayonred",
+     "time": 1
+    },
+    {
+     "tag": "CrayonYellow",
+     "name": "crayonyellow",
+     "time": 1
+    },
+    {
+     "tag": "ClownRecorder",
+     "name": "clownrecorder",
+     "time": 1
+    }
+   ]
+  },
+  {
+   "id": "gauze",
+   "cat": "Odds and ends",
+   "made": "Gauze1",
+   "graph": "Gauze",
+   "steps": [
+    {
+     "mat": "Cloth",
+     "n": 2,
+     "time": 3
+    }
+   ]
+  },
+  {
+   "id": "rag",
+   "cat": "Odds and ends",
+   "made": "RagItem",
+   "graph": "Rag",
+   "steps": [
+    {
+     "mat": "Cloth",
+     "n": 1,
+     "time": 3
+    }
+   ]
+  },
+  {
+   "id": "rollingpin",
+   "cat": "Odds and ends",
+   "made": "RollingPin",
+   "graph": "WoodenRollingPin",
+   "steps": [
+    {
+     "mat": "WoodPlank",
+     "n": 2,
+     "time": 0
+    },
+    {
+     "mat": "MetalRod",
+     "n": 1,
+     "time": 2
+    }
+   ]
+  },
+  {
+   "id": "CottonWovenCloth",
+   "cat": "Odds and ends",
+   "made": "MaterialCloth1",
+   "graph": "CottonObjects",
+   "steps": [
+    {
+     "mat": "Cotton",
+     "n": 4,
+     "time": 3
+    }
+   ]
+  },
+  {
+   "id": "PetCarrier",
+   "cat": "Odds and ends",
+   "made": "PetCarrier",
+   "graph": "PetCarrier",
+   "steps": [
+    {
+     "mat": "Plastic",
+     "n": 5,
+     "time": 7
+    },
+    {
+     "mat": "MetalRod",
+     "n": 4,
+     "time": 3
+    }
+   ]
+  },
+  {
+   "id": "LightTorch",
+   "cat": "Odds and ends",
+   "made": "Torch",
+   "graph": "LightTorch",
+   "steps": [
+    {
+     "mat": "WoodPlank",
+     "n": 2,
+     "time": 2
+    }
+   ]
+  },
+  {
+   "id": "PowerCellPotato",
+   "cat": "Odds and ends",
+   "made": "PowerCellPotato",
+   "graph": "PowerCellPotato",
+   "steps": [
+    {
+     "tag": "Potato",
+     "name": "potato",
+     "time": 1
+    },
+    {
+     "mat": "MetalRod",
+     "n": 2,
+     "time": 1
+    },
+    {
+     "mat": "Cable",
+     "n": 1,
+     "time": 1
+    }
+   ]
+  },
+  {
+   "id": "PotatoAIChip",
+   "cat": "Odds and ends",
+   "made": "PotatoAIChip",
+   "graph": "PotatoAIChip",
+   "steps": [
+    {
+     "mat": "Steel",
+     "n": 1,
+     "time": 1
+    },
+    {
+     "mat": "Glass",
+     "n": 1,
+     "time": 1
+    },
+    {
+     "mat": "Cable",
+     "n": 2,
+     "time": 1
+    },
+    {
+     "mat": "Manipulator",
+     "n": 2,
+     "time": 0
+    }
+   ]
+  },
+  {
+   "id": "PotatoAI",
+   "cat": "Odds and ends",
+   "made": "PotatoAI",
+   "graph": "PotatoAI",
+   "steps": [
+    {
+     "tag": "PotatoBattery",
+     "name": "potatobattery",
+     "time": 1
+    },
+    {
+     "tag": "SmallAIChip",
+     "name": "smallaichip",
+     "time": 0
+    }
+   ]
+  },
+  {
+   "id": "HornBananium",
+   "cat": "Odds and ends",
+   "made": "BananiumHorn",
+   "graph": "BananiumHorn",
+   "steps": [
+    {
+     "tag": "Pipe",
+     "name": "pipe",
+     "time": 2
+    },
+    {
+     "mat": "Bananium",
+     "n": 4,
+     "time": 1
+    },
+    {
+     "tag": "BikeHorn",
+     "name": "bikehorn",
+     "time": 1
+    }
+   ]
+  },
+  {
+   "id": "MaterialDurathread",
+   "cat": "Odds and ends",
+   "made": "MaterialDurathread",
+   "graph": "Durathread",
+   "steps": [
+    {
+     "mat": "Cloth",
+     "n": 1,
+     "time": 0
+    },
+    {
+     "mat": "Plastic",
+     "n": 1,
+     "time": 0
+    }
+   ]
+  },
+  {
+   "id": "PlushieGhostRevenant",
+   "cat": "Odds and ends",
+   "made": "PlushieGhostRevenant",
+   "graph": "PlushieGhostRevenant",
+   "steps": [
+    {
+     "tag": "PlushieGhost",
+     "name": "plushieghost",
+     "time": 0
+    },
+    {
+     "tag": "Ectoplasm",
+     "name": "ectoplasm",
+     "time": 10
+    }
+   ]
+  },
+  {
+   "id": "smokeableJoint",
+   "cat": "Odds and ends",
+   "made": "Joint",
+   "graph": "smokeableJoint",
+   "steps": [
+    {
+     "mat": "PaperRolling",
+     "n": 1,
+     "time": 0
+    },
+    {
+     "mat": "GroundCannabis",
+     "n": 1,
+     "time": 2
+    }
+   ]
+  },
+  {
+   "id": "smokeableJointRainbow",
+   "cat": "Odds and ends",
+   "made": "JointRainbow",
+   "graph": "smokeableJointRainbow",
+   "steps": [
+    {
+     "mat": "PaperRolling",
+     "n": 1,
+     "time": 0
+    },
+    {
+     "mat": "GroundCannabisRainbow",
+     "n": 1,
+     "time": 2
+    }
+   ]
+  },
+  {
+   "id": "smokeableBlunt",
+   "cat": "Odds and ends",
+   "made": "Blunt",
+   "graph": "smokeableBlunt",
+   "steps": [
+    {
+     "mat": "LeavesTobaccoDried",
+     "n": 1,
+     "time": 0
+    },
+    {
+     "mat": "GroundCannabis",
+     "n": 1,
+     "time": 2
+    }
+   ]
+  },
+  {
+   "id": "smokeableCigarette",
+   "cat": "Odds and ends",
+   "made": "Cigarette",
+   "graph": "smokeableCigarette",
+   "steps": [
+    {
+     "mat": "PaperRolling",
+     "n": 1,
+     "time": 0
+    },
+    {
+     "mat": "CigaretteFilter",
+     "n": 1,
+     "time": 0
+    },
+    {
+     "mat": "GroundTobacco",
+     "n": 1,
+     "time": 2
+    }
+   ]
+  },
+  {
+   "id": "smokeableGroundCannabis",
+   "cat": "Odds and ends",
+   "made": "GroundCannabis",
+   "graph": "smokeableGroundCannabis",
+   "steps": [
+    {
+     "mat": "LeavesCannabisDried",
+     "n": 2,
+     "time": 5
+    }
+   ]
+  },
+  {
+   "id": "smokeableGroundCannabisRainbow",
+   "cat": "Odds and ends",
+   "made": "GroundCannabisRainbow",
+   "graph": "smokeableGroundCannabisRainbow",
+   "steps": [
+    {
+     "mat": "LeavesCannabisRainbowDried",
+     "n": 2,
+     "time": 5
+    }
+   ]
+  },
+  {
+   "id": "smokeableGroundTobacco",
+   "cat": "Odds and ends",
+   "made": "GroundTobacco",
+   "graph": "smokeableGroundTobacco",
+   "steps": [
+    {
+     "mat": "LeavesTobaccoDried",
+     "n": 2,
+     "time": 5
+    }
+   ]
+  },
+  {
+   "id": "TileWood",
+   "cat": "Odds and ends",
+   "made": "FloorTileItemWood",
+   "graph": "TileWood",
+   "count": 4,
+   "steps": [
+    {
+     "mat": "WoodPlank",
+     "n": 1,
+     "time": 0
+    }
+   ]
+  },
+  {
+   "id": "TileWhite",
+   "cat": "Odds and ends",
+   "made": "FloorTileItemWhite",
+   "graph": "TileWhite",
+   "count": 4,
+   "steps": [
+    {
+     "mat": "Steel",
+     "n": 1,
+     "time": 0
+    }
+   ]
+  },
+  {
+   "id": "TileDark",
+   "cat": "Odds and ends",
+   "made": "FloorTileItemDark",
+   "graph": "TileDark",
+   "count": 4,
+   "steps": [
+    {
+     "mat": "Steel",
+     "n": 1,
+     "time": 0
+    }
+   ]
+  }
+ ],
+ "missing": []
+}
