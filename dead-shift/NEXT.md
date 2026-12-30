@@ -15,7 +15,7 @@ Hosting must stay free: keep the server inside a tenth of a processor and 512 MB
 
 ## Left out so far
 - Gas chambers: no bot makes frezon or misuses the valve into the station air, and the editor cannot place chambers.
-- Bots never do genetics, take out brains or look for implants, and use the pipe dispenser only to mend pipe.
+- Bots never do genetics, raise a shield, splash chemicals at anybody or weld a locker shut, take out brains or look for implants, and use the pipe dispenser only to mend pipe.
 - A patient who wanders off can go unoperated for minutes; the doctor calls them in once and gives up for a while.
 - Escape pods on stations made in the editor. Disposal tubes cannot be built or rerouted by hand, and no traitor bot uses a disposal unit to hide a body. No bot builds a thermoelectric generator.
 - Every traitor listing is sold. Bots buy only about fifteen.
@@ -38,6 +38,13 @@ Hosting must stay free: keep the server inside a tenth of a processor and 512 MB
 - `tests/e2e/fight.mjs` runs six simulated phones at once and can fail on a slow machine. Give it one size: `node tests/e2e/fight.mjs 390x844`.
 - One shift with 12 moving players and 24 bots used 6.4 s of processor in about 65 s on the build machine: right at the free limit of a tenth. It has not been measured again inside a container held to that limit.
 
+## Balance, measured on 0.21.0
+- 14 bot-only shifts (`tests/round.ts`, classic, seeds 1-3, 7-9, 13-20): 10.4 deaths a shift, from 2 to 20.
+- 9 of 33 traitors (27%) finished every order, still just under the 30-55% target. Getting away alive is what fails most (17 of 38). Five of the 32 in the first run had finished everything else and then died fighting carp or slimes on the way out; people with only the shuttle left now walk away, which moved it from 7 of 32 to 9 of 33 on the same seeds. That is too small a change to be sure of.
+- Twelve staged dragons (`tests/dragon.ts`, seeds 1-12, 14 minutes): rift broken in 5, dragon killed in 4, 11.6 dead. Before: 2, 3 and 11.3. A dragon still usually wins.
+
+**Next for balance:** traitors should set off for the shuttle sooner. Guards against a dragon: those who meet it before the rift is announced still die alone. Then the hijack beacon: traitors switch it on with crew still about.
+
 ## Balance, measured on 0.20.0
 - 28 bot-only shifts (`tests/round.ts`, classic, seeds 1-3, 7-9, 13-20, 31-44): 11.7 deaths a shift, from 1 to 22.
 - 19 of 68 traitors (28%) finished every order, just under the 30-55% target. Getting away alive fails most (32 of 73); emptying the accounts is the hardest order (6 of 20).
@@ -45,7 +52,6 @@ Hosting must stay free: keep the server inside a tenth of a processor and 512 MB
 - Escape pods left with somebody aboard in 21 of the 28.
 - The 0.19.0 figures (8.9 deaths, 37%) came from 14 shifts, too few to compare closely. In twelve staged dragon attacks the creatures' footing and the door rescues changed nothing: 7.8 dead against 8.0.
 
-**Next for balance: the dragon.** Guards reach it one or two at a time and take it from 500 to about 420 before they die; it is healed by the time the others gather. They need to gather first, bring the long guns, and break the rift while somebody holds its attention. Then the hijack beacon: traitors switch it on with crew still about.
 
 ## Known weak spots in the crew
 - A wet corridor still catches people running through it for the first time. After one fall they watch the floor and walk the wet bits for 90 seconds.
