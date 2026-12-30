@@ -677,6 +677,23 @@
   ]
  },
  {
+  "id": "organs",
+  "title": "Hearts, lungs, livers and eyes",
+  "about": [
+   "Organ",
+   "Welder",
+   "WeldingMask",
+   "HatWelding"
+  ],
+  "text": [
+   "Four organs wear out. Electric shocks and lying half dead are hard on the heart, bad or burning air on the lungs, poison and drink on the liver, and welding with nothing over your eyes on those.",
+   "A little wear passes by itself. Past that the analyzer calls one damaged, and a surgeon can mend it with the usual tools. Oculine does the same for eyes.",
+   "One that has stopped has to be replaced, and quickly: without a heart or lungs nobody lasts long. Tap the cloning pod to grow a new one from one piece of meat in 45 seconds, or take one out of somebody dead with a scalpel.",
+   "Lay the patient on a table, hold the new organ and tap them. It comes with whatever wear it had before.",
+   "Before you weld, put on a welding mask or dark glasses. Engineering has them."
+  ]
+ },
+ {
   "id": "cloning",
   "title": "Cloning",
   "about": [
@@ -718,7 +735,7 @@
    "A gene is a strand of pairs with letters missing. A goes with T, and C with G. Where a whole pair is missing you have to guess, and a wrong strand burns the volunteer a little.",
    "Finish the strand and the gene wakes. Everybody then knows what it does, and the console can put it to sleep or print it in an injector.",
    "Too many at once make a body ill. The strain row says how close they are.",
-   "Nobody has to volunteer: wet a monkey cube at the sink, drag what comes out to the scanner and practise on that.",
+   "Nobody has to volunteer: wet a monkey cube at the sink, drag what comes out to the scanner and practise on that. Curious doctors do this too, and some of them try the results on themselves.",
    "Two are worth hunting for. Green fury makes somebody huge: their bare fists go through walls and nothing knocks them down, but they cannot fire a gun and bad wounds end it. Far hands lets somebody take, press and open things from across the room."
   ]
  },
