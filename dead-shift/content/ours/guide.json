@@ -195,7 +195,10 @@
    "Hold material and tap Build to see what it makes. Choose one, then tap where it goes.",
    "To mend a smashed window, clear what is left down to the grille, hold glass or reinforced glass, and tap the frame.",
    "To take something apart, tap it with the right tool. A wrong tool tells you which one comes next.",
-   "You can keep mending while you are being hurt, but starting something new stops if you are hit. Dress for the room before you start."
+   "You can keep mending while you are being hurt, but starting something new stops if you are hit. Dress for the room before you start.",
+   "Build also lists what your hands can make from what you carry and what lies around you: furniture, a spear, a shield, a bola, a bandage. Ready shows what you have the makings for right now.",
+   "Furniture comes apart with a wrench or a screwdriver and gives back what it was made of.",
+   "A lit welder seals a shut locker or crate. Whoever is inside has to fight their way out, and it takes them longer than a locked one. Weld it again to undo it."
   ]
  },
  {
@@ -295,6 +298,10 @@
    "The round pad does the same without covering the view. Hold it towards someone to keep hitting. Flick it to swing wide at everyone in front of you.",
    "With a gun, push the pad a little to aim along the dotted line, and all the way to fire. Shots spread more the longer you hold it.",
    "The pale ring round you shows when your next blow is ready. A tap that comes early still counts.",
+   "The little figure picks the part you aim at. Heads and hands are harder to hit than the chest. A badly hurt leg limps, a badly hurt arm drops things, and a bad enough cut takes the limb off.",
+   "Hold a shield and it takes part of every blow. Raise it to take more of them, though you cannot walk while it is up. It breaks in the end.",
+   "Guns fire what you load. Tap a magazine or a shotgun with a round, a box or a speedloader to fill it, so rubber stays rubber until it runs out.",
+   "A rift in space is guarded by what came through it. Going alone gets you eaten. Wait for the others, bring guns, and shoot the rift from further off than its owner will follow.",
    "Tap the blades again before you hand anyone a coffee.",
    "Being exhausted knocks you down. Stun batons and disablers do that without injuring anyone, which saves paperwork.",
    "With an empty hand, you can shove somebody. One time in four what they hold flies out of their hand, and if they hold nothing it wears them out. Pull somebody and pick Hold tight, and they cannot walk off until they struggle free."
@@ -623,7 +630,9 @@
    "Put a beaker on the dispenser and choose how much each tap pours. Things react as soon as the right ones meet. Some need heat first: use a hotplate.",
    "A ChemMaster splits a mixture, keeps what you want in its buffer, and presses pills or fills bottles with a label.",
    "Most medicine has a limit. The book below names it. Two different medicines are safer than twice as much of one.",
-   "A wrong mix is still a mix. It can burn, smoke or explode, with you next to it."
+   "A wrong mix is still a mix. It can burn, smoke or explode, with you next to it.",
+   "With the crossed blades lit, an open beaker is thrown over whoever you hit. A spray bottle reaches further with less. Acid burns, fuel waits for a spark, and water puts people out. Clothes are no protection.",
+   "A thrown glass breaks and splashes everybody close by. The rest is on the floor."
   ]
  },
  {
@@ -663,7 +672,8 @@
    "Deep cuts can go on bleeding inside, where gauze does nothing. An analyzer names both.",
    "Lay the patient on the operating table, hold a scalpel and tap them. Pick the operation. After that, look at the patient to see which tool comes next, take it in hand and tap again.",
    "A knife, a crowbar, wirecutters or a welder will do in place of the proper tools, slowly and with more slips. So will the floor in place of the table. Somebody awake will not hold still, so put them under first.",
-   "The same knife looks for implants, repairs deep wounds, and takes the brain out of the dead. A brain in a man-machine interface can go into a cyborg."
+   "The same knife looks for implants, repairs deep wounds, and takes the brain out of the dead. A brain in a man-machine interface can go into a cyborg.",
+   "A lost arm or leg goes back on at the table if somebody kept it. If not, robotics can make a metal one, which never bleeds and is mended with a welder."
   ]
  },
  {

@@ -270,3 +270,12 @@
 - **Creatures that keep their footing in SS14 keep it here** (`NoSlip`: carp, spiders, dragons and others). Carp had been falling over the same puddle hundreds of times a shift, which also made them easier to beat.
 - **A traitor told to die a glorious death buys the minibomb early.** It was last on the list and never reached, so seven of 28 shifts had one who did everything else and then stayed alive on an empty station.
 - **Crew shut in somewhere are let out by anybody with the card for it**, not only by the AI. Petty thieves follow people through doors and then could not leave; some spent half a shift there.
+
+## 0.21.0: closer to SS13
+- **Aiming at a part changes what happens, not how much it hurts.** SS14 has no body parts at this commit, and its item numbers must stay. So the total is SS14's and the effects by part are ours. Armour still covers the whole body.
+- **Raised shields and hand-made things follow SS14's recipes and numbers.** A recipe is listed only if its result does something here.
+- **A gun fires what was loaded.** Before this every round in a gun was its usual kind, whatever went in.
+- **Splashing takes the place of a blow, at most 20 units a time.** Without a limit one bucket of acid ended every fight.
+- **Hulk and telekinesis are called Green fury and Far hands**, with our own rules. SS14 has neither, and no tgstation code was read.
+- **The crew rebuild furniture they notice missing**, never furniture they have not seen go.
+- **Against a dragon the crew wait, then go for the rift.** Guards used to go in one at a time and die. Now they hold until the rift is announced, meet the others, and whoever has a gun shoots the rift from beyond the distance its owner will chase. Others pick up guns the dead have dropped. In twelve staged attacks (seeds 1-12) the rift broke in 5, where it was 2 before, and the dragon died in 4, where it was 3. Deaths did not change: 11.6 against 11.3.

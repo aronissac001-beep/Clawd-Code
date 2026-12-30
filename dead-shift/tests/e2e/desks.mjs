@@ -21,6 +21,11 @@ await Promise.all([[844, 390], [390, 844]].map(async ([width, height]) => {
     const r = await p.s((u) => { const { hud } = window.deadshift; hud.open2('panel', { id: 999999, p: 'Jukebox', n: 'machine', ...u }); const s = document.querySelector('#sheet'), b = s?.getBoundingClientRect(), body = s?.querySelector('.body') ?? s, small = [...(s?.querySelectorAll('button') ?? [])].filter((e) => { const q = e.getBoundingClientRect(); return q.width && (q.width < 30 || q.height < 30); }).map((e) => e.textContent + e.className); return { on: !!b?.width, wide: body ? body.scrollWidth - body.clientWidth : 0, small, h: b?.height, off: b ? b.right > innerWidth + 1 || b.left < -1 : 1 }; }, u);
     await sleep(120); if (out) await p.page.screenshot({ path: `${out}/${width}-${k}.png` }); say(r.on && r.wide <= 1 && !r.off && !r.small.length, `${k} fits and can be tapped${r.small.length ? ` (small: ${r.small.slice(0, 3)})` : ''}${r.wide > 1 ? ` (${r.wide} too wide)` : ''}`);
   }
+  await p.s(() => { const { hud } = window.deadshift; hud.close(); hud.open('build'); }); await sleep(900);
+  for (let i = 0; i < 12; i++) {
+    const r = await p.s((i) => { const s = document.querySelector('#sheet'), tabs = [...s.querySelectorAll('.chips button')], t = tabs[i]; if (!t) return null; t.click(); const n = document.querySelector('#sheet'), body = n.querySelector('.body') ?? n, b = n.getBoundingClientRect(); return { tab: t.textContent, tabs: tabs.length, wide: body.scrollWidth - body.clientWidth, off: b.right > innerWidth + 1 || b.bottom > innerHeight + 1, rows: body.querySelectorAll('button').length }; }, i); if (!r) { say(i > 2, `making things has its tabs (${i})`); break; }
+    await sleep(120); if (out) await p.page.screenshot({ path: `${out}/${width}-build${i}.png` }); say(r.wide <= 1 && !r.off && (r.tab === 'Ready' || r.rows > 0), `making things, ${r.tab}, fits`);
+  }
   const errs = p.errors ?? []; say(!errs.length, `no errors ${errs.slice(0, 2)}`);
 }));
 await b.close(); host.stop(); console.log(bad ? `${bad} failed` : 'all good'); process.exit(bad ? 1 : 0);

@@ -270,7 +270,7 @@ function path(w: World, s: World['shots'][number], dt: number): boolean {
     const d = w.doorAt(tx, ty); if (d && (d.door!.state === DOOR.closed || d.door!.state === DOOR.closing)) { hurtThing(w, d, s.damage, w.get(s.by)); return true; }
     for (const t of w.near(s.x, s.y, 0.5 + s.lag * 0.25)) if (t.body && t.id !== s.by && over(t, s) && !t.body.inside && !((t.body.phase ?? 0) > w.tick) && t.body.beast !== 'revenant' && t.body.beast !== 'blob' && (t.id === s.at || (t.body.downUntil <= w.tick && t.body.life.state === 0))) { if (s.hex) { hexBody(w, s, t); return true; }
       hurtBody(w, t, s.damage, { by: w.get(s.own ?? s.by), stamina: s.stamina, part: landing(w, t, s.zone ?? 'chest', shotOdds) }); if (s.dent) t.body.dent = dentFor(w); if (s.fire) lands(w, { ...s, boom: undefined, shell: undefined }, t); w.sound(s.stamina ? 'sear' : 'bullet_hit', t.x, t.y, 0.8); w.log(s.by, `shot ${t.body.name}`); return true;
-    } else if (!t.body && !t.holder && !t.def.item && ((t.locker && !t.locker.open) || t.p === 'Decoy' || (/^WeaponTurret/.test(t.p) && t.id !== s.by)) && Math.floor(t.x) === tx && Math.floor(t.y) === ty) { hurtThing(w, t, s.damage, w.get(s.by)); return true; }
+    } else if (!t.body && !t.holder && !t.def.item && ((t.locker && !t.locker.open) || t.p === 'Decoy' || (/^WeaponTurret/.test(t.p) && t.id !== s.by) || (t.id === s.at && !!t.def.hp)) && Math.floor(t.x) === tx && Math.floor(t.y) === ty) { hurtThing(w, t, s.damage, w.get(s.by)); return true; }
   }
   return false;
 }

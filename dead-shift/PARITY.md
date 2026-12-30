@@ -9,7 +9,7 @@ What exists compared with Space Station 14. **Done** means finished for its scop
 | Hands, bag grid, belt, pockets, clothing | partial | `Item`, `Storage`, `Clothing` | Items cannot be rotated in the grid |
 | Picking up, dropping, throwing | partial | `ThrowingSystem` | Knives, stars, spears and darts stay stuck until pulled out, one at a time. Bolas |
 | Handing items over | done | `Offer` | Shown as a card to accept or refuse |
-| Lockers and crates, hiding inside | partial | `EntityStorage` | No locks beyond ID access, no welding. Contents are laid out in rows, not a heap, so a finger can choose |
+| Lockers and crates, hiding inside | partial | `EntityStorage` | No locks beyond ID access. Can be welded shut. Contents are laid out in rows, not a heap, so a finger can choose |
 | Pulling | done | `PullingSystem` | Pull, hold tight, choke. SS14 has only the pull and the shove; the two holds are ours, after SS13 |
 | Slipping | partial | `SlipperySystem` | Knocks down, no injury |
 | Vending machines | partial | `VendingMachine` inventories | Free. Wires reveal hidden stock, jam or make them spit. No refills |
@@ -28,14 +28,14 @@ What exists compared with Space Station 14. **Done** means finished for its scop
 | Solo play | done | own system | Put away on the device every two minutes and on leaving, offered again on the title screen. Whatever anybody was halfway through is dropped. A new version of the game cannot open an old save, and a private window may not keep one |
 | Prediction, area filtering, delta snapshots | done | own system |  |
 | Lag compensation | done | own system | Blows and shots look back to what the attacker saw, 0.4 s at most |
-| Screen layout | done | own drawing, laid out like /tg/station | No body-part targeting, no movable windows. Other clothing slots are one tap away, in the bag window |
+| Screen layout | done | own drawing, laid out like /tg/station | The figure that picks a body part is beside the hands. No movable windows. Other clothing slots are one tap away, in the bag window |
 | Filter, limits, mute, report, vote-kick, host controls, logs | done | own system | Reports go to the server log only |
 | PDA | partial | `PDA` | Orders and shop, messages, crew, news, map, notes, guide. Messages belong to the PDA and its card. No other programs |
 | Guidebook | done | own text | 37 pages, every job, and a searchable list of every mixture |
 | Settings: text size, left-handed, calm motion, vibration, battery saver | done | own system |  |
 | Installable app, offline solo | partial | own system | Built; not tried on a physical phone |
 | Combat toggle, aim stick, swings, alerts, health display | done | own layout | Exact numbers only from a health analyzer |
-| Body target picker | missing |  | SS14 at this commit has none; damage is to the whole body |
+| Aiming at a body part, losing limbs | done | None in SS14 at this commit; our rules | Six parts, a figure to pick with, limps and dropped things, limbs cut off, put back or made of metal. Damage totals are still SS14's, for the whole body. Armour covers the whole body, not a part |
 | Gas: pressure, flow, venting, heat | done | `Content.Server/Atmos` | 2,500 L tiles, 101.325 kPa, 293.15 K. Oxygen, nitrogen, carbon dioxide, plasma, tritium, water vapour, ammonia and nitrous oxide only |
 | Fire | partial | plasma and tritium reactions | Burns gas and people. Furniture, walls and items do not burn |
 | Gas chambers | partial | SS14 maps' atmospherics | Nitrogen, oxygen, carbon dioxide, nitrous oxide, tritium, plasma and mixed waste, filled by filters on the waste pipe, plus a burn and a cold reaction chamber. Station air is really mixed from the first two. Pumps, filters, mixer, freezers, igniter and space doors are worked from one console (SS14 has you walk to each); the burn chamber also has buttons on the wall by the glass. Plasma, carbon dioxide and nitrous oxide are a stock, not mined. |
@@ -47,18 +47,21 @@ What exists compared with Space Station 14. **Done** means finished for its scop
 | Power: engine, storage, substations, APCs, devices | partial | `Power` | Networks split and join. Antimatter engine, solar panels, portable generators and the crystal (its gas table, decay and output are ours). The singularity and Tesla engines work: containment, accelerator, collectors, coils, and what happens when they get loose. The thermoelectric generator can be built from the Build menu; the station does not start with one and bots never build one. Solar panels and engines cannot be built by hand. Crystal collectors need no plasma tanks |
 | Damage, critical state, death, stamina, blood | partial | `Damage`, `MobThresholds`, `Stamina`, `Bloodstream` | No rotting. Broken bones and bleeding inside are ours. The dead can watch others or come back as new crew |
 | Medicine | partial | `Healing`, `HealthAnalyzer`, `Defibrillator`, `CryoPod` | Packs, gauze, blood, analyzer, defibrillator, drugs, cryo pods. Surgery, cloning, illnesses and genetics have rows of their own |
-| Surgery and broken bones | partial | SS14 has none in play; its tools and pictures, our rules | Four bones, bleeding inside, five operations in steps, rough tools, tables and beds, splints. Implants found and taken out, brains into cyborgs. No replacement organs or limbs, no infection of wounds |
+| Surgery and broken bones | partial | SS14 has none in play; its tools and pictures, our rules | Four bones, bleeding inside, five operations in steps, rough tools, tables and beds, splints. Implants found and taken out, brains into cyborgs. Lost limbs go back on or are made of metal. No organs to replace, no infection of wounds |
 | Cloning | partial | SS14 took its own out; its pod and console, our sums | Copy, meat, two and a half minutes. One body to a mind. No faulty copies, no reclaimer: raw meat only |
 | Illnesses | partial | SS14 took its own out; our rules | A strain is made up each round from nine signs and ten cures. Coughs, touch, masks, swabs, analyser, vaccine, immunity. Nobody can breed one on purpose |
-| Genetics | partial | None in SS14; our rules | Twelve genes, spelt afresh each round, a pair puzzle, strain, injectors. No hulks or telekinesis, no monkeys to practise on, and bots leave it alone |
+| Genetics | partial | None in SS14; our rules | Fourteen genes, spelt afresh each round, a pair puzzle, strain, injectors. Green fury and far hands are the hulk and telekinesis, simplified: no throwing people about or holding things in the air. Monkeys to practise on. Bots leave it alone |
 | Melee and guns | partial | `Weapons` | Rates and damage tested within 5% for 14 weapons. Explosives from the shop work. Long guns, axes, spears and hammers take both hands by themselves when the other is free, with SS14's aim and damage for one hand and two. Shoving works with SS14's odds. Revolvers load one round at a time, no speed loaders |
-| Building and repair | partial | `Recipes/Construction` | Girders, walls, reinforced walls, grilles, windows, tables, floors, lattice, cable, machines, computers and doors from boards. Pipes and what goes on them. No furniture. Built doors are plain or glass |
+| Building and repair | partial | `Recipes/Construction` | Girders, walls, reinforced walls, grilles, windows, tables, floors, lattice, cable, machines, computers and doors from boards. Pipes and what goes on them. Furniture and structures are made and taken apart with SS14's own steps. Built doors are plain or glass |
+| Making things by hand | partial | `Recipes/Construction`, `Recipes/Crafting` | Furniture, weapons, shields and bandages from what is carried or lies near, listed with what can be made now. Recipes whose result does nothing here are left out |
+| Shields | done | `Shields`, `Blocking` | Held or raised, SS14's shares of each kind of harm, and they break. You cannot walk with one raised |
+| Loading guns | partial | `Gun`, `Ammo` | A gun fires the rounds that were put in it. Magazines and shotguns fill by the round, box or speedloader. No spent cases to pick up |
 | Wire hacking | partial | `Wires` | Colours laid afresh each round for doors, vending machines, computers and machines. Some SS14 wires are left out |
 | Falling into space | partial | | You drift and need a wall or a push. No jetpacks |
 | Food and drink | partial | `Nutrition`, `Kitchen` | Hunger, thirst, 146 recipes in microwaves and ovens, drinks machines, vending, drunkenness |
 | Botany | partial | `Botany` | 72 plants, water, food, weeds, pests, mutagen, fertiliser, cross-pollination, seed extractor, kudzu. Water goes straight in and other reagents soak at 1 unit every 3 seconds. No sentient plants |
 | Medicine by injection | partial | `Injector` | Pens, pills, syringes, hyposprays, the hypopen, overdoses |
-| Chemistry | partial | `Reagents`, `Reactions` | 310 reactions, dispenser, ChemMaster, hotplate, grinder, smoke and foam. No splashing or skin contact, centrifuge and electrolysis unit, no holy or DNA reactions. Smoke does not block sight, and drowsiness is simplified |
+| Chemistry | partial | `Reagents`, `Reactions` | 310 reactions, dispenser, ChemMaster, hotplate, grinder, smoke and foam. Splashing, spraying and thrown glasses use SS14's skin reactions; clothes do not protect. No centrifuge and electrolysis unit, no holy or DNA reactions. Smoke does not block sight, and drowsiness is simplified |
 | Cargo | partial | `CargoProduct`, `CargoBounty` | 221 wares (11 not importable, 9 engine crates held back until there is an engine for them), 62 of 73 bounties, live animals, restocks for vending machines, fultons, crushers, jetpacks, department accounts, mail, supply shuttle. The shuttle flies itself on our timing. No fragile, priority or late mail, and no skipping bounties |
 | Salvage | partial | `Salvage` | Magnet offers of rocks and wrecks, 17 ores, drill, ore processor. Rocks are held at the airlock. No expeditions or creatures |
 | Research and lathes | partial | `Research`, `Lathe` | 50 technologies and 340 recipes. 83 recipes for things this game has no use for are left out. No better machine parts, as in SS14 at this commit |

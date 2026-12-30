@@ -1664,7 +1664,14 @@
    "{where}, everybody who can lift a crowbar. we go in together",
    "nobody goes in alone. {where} first"
   ],
-  "rally.go": [
+  "rift.gone": [
+  "rift is gone. now the big one",
+  "thats the rift broken, its hurt, keep on it",
+  "it felt that. rift is down",
+  "rift down. get it while its weak",
+  "no more fish. now the dragon"
+ ],
+ "rally.go": [
    "now. all of us",
    "together. NOW",
    "go go go"
