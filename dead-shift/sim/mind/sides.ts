@@ -84,7 +84,9 @@ export function refuge(m: Mind): string {
 /** Something with teeth was seen in there a moment ago, and nobody has dealt with it as far as they know. */
 export const prowled = (m: Mind, area: string) => !keeper(m) && m.mem.of('beast', 30).some((f) => f.area === area && f.s !== 'dead' && PACK.test(f.who) && m.now - f.t < 45);
 /** Everything they came to do is done, except getting home. */
-export const spent = (m: Mind) => { const o = m.orders?.goals ?? []; return o.length > 1 && o.some((g) => g.k === 'escape') && o.every((g) => g.done || g.k === 'escape'); };
+/** An order that sees to itself: the AI never boards anything, so once the shuttle is on its way there is nothing left to do about it. */
+export const moot = (m: Mind, g: { k: string; who?: string }) => g.k === 'kill' && m.crew.find((c) => c.n === g.who)?.j.replace(/ /g, '') === 'StationAi';
+export const spent = (m: Mind) => { const o = m.orders?.goals ?? []; return o.length > 1 && o.some((g) => g.k === 'escape') && o.every((g) => g.done || g.k === 'escape' || moot(m, g)); };
 /** Out of the halls, behind a door, and quiet until there is better news. */
 function* shelter(m: Mind, any = false): Task {
   const word = () => (any ? trail(m) : lair(m)) ?? nest(m), f = word(); if (!f) return false; const [bx, by] = m.plan.middle(f.area), to = hideaway(m, bx, by, f.area); if (!to) return false;

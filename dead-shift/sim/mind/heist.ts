@@ -15,7 +15,7 @@ const mine = (m: Mind) => !!m.orders?.goals.some((g) => g.k === 'hijack' && !g.d
 
 /** Whoever planted it. Not with people about, and not at the very start, when everybody is at work in there. */
 export function hijacking(m: Mind, add: Add, nerve: number, late: boolean, cite: Fact) {
-  if (!mine(m) || m.f.cuffed) return; const on = running(m);
+  if (!mine(m) || m.f.cuffed) return; { const s = m.mem.has('shuttle', '', '', 0); if (s?.s === 'docked' && m.now - s.t > 105 && m.orders!.goals.some((g) => g.k === 'escape')) return; /* money is no use to anybody left behind */ } const on = running(m);
   if (on) { add({ id: 'plot:guard', name: 'Stay near the trade desk', about: 'nobody', score: 119, why: 'orders', cites: [cite], kind: 'plot', urgent: true, run: (m) => part(m, 'Keep people off it', keyed(m, () => guard(m, late))), cool: 0 }); return; }
   const loose = lying(m, BEACON)[0]; if (!has(m, BEACON) && !loose) return; const bad = m.fails.get('hijack') ?? 0; if (bad > 6 || !m.can('hijack')) return;
   // It takes longer than anybody takes to walk there. Best done when they are all looking at the shuttle; the bold ones bring a blade and do not wait.
@@ -47,7 +47,7 @@ function* guard(m: Mind, late: boolean): Task {
   if (fierce && has(m, ARMS)) { const w = active(m); if (!w || !ARMS.test(w.p)) yield* hold(m, ARMS); const h = active(m); if (h && !h.on && PROTOS[h.p]?.lit) { m.body.act({ t: 'use' }); yield 4; } }
   let struck = false; const last = new Map<number, number>(); // whoever has been left alone longest is nearest to done
   for (let i = 0; i < 400 && running(m); i++) {
-    m.look(); const p = b && m.here.filter((q) => !q.dead && !q.down && !q.out && !mate(m, q.name) && Math.hypot(q.x - b.x, q.y - b.y) < 2).sort((x, y) => (last.get(x.id) ?? 0) - (last.get(y.id) ?? 0) || dist(m, x.x, x.y) - dist(m, y.x, y.y))[0]; if (!p) { yield 8; continue; }
+    m.look(); { const s = m.mem.has('shuttle', '', '', 0); if (s?.s === 'docked' && m.now - s.t > 105) break; } const p = b && m.here.filter((q) => !q.dead && !q.down && !q.out && !mate(m, q.name) && Math.hypot(q.x - b.x, q.y - b.y) < 2).sort((x, y) => (last.get(x.id) ?? 0) - (last.get(y.id) ?? 0) || dist(m, x.x, x.y) - dist(m, y.x, y.y))[0]; if (!p) { yield 8; continue; }
     if (dist(m, p.x, p.y) > 1.35) { yield* go(m, p.x, p.y, 1.1, true); m.look(); } if (fierce) m.strike({ t: 'hit', id: p.id, x: p.x, y: p.y }); else m.body.act({ t: 'verb', id: p.id, v: 'shove' }); struck ||= fierce; last.set(p.id, m.now + 1); yield 9 + m.r.int(5); m.f = m.body.feel(); if (m.f.hp >= 3) break;
   }
   if (struck) m.bloodyAt = m.now; m.orders = m.body.orders(); if (!running(m) || m.orders?.goals.every((g) => g.k !== 'hijack' || g.done)) { const h = active(m); if (h?.on && PROTOS[h.p]?.lit) { m.body.act({ t: 'use' }); yield 3; } yield* stow(m, false); } return true;

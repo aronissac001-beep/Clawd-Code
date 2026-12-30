@@ -1,3 +1,4 @@
+import { room } from './helpers.ts';
 // Bots with the newer tools in their hands: genes, shields, extinguishers, and doors that are not theirs.
 import { expect, test } from 'vitest';
 import { shift } from './soak.ts';
@@ -36,3 +37,7 @@ test('a heart that has stopped is grown again and put in by the crew', () => {
   let who: any, doc: any, grew = false, w!: World; shift(6, 4, { each: (r: any, t) => { w = r.w; if (t === 20) { doc = r.crewMinds.find((q: any) => q.job === 'MedicalDoctor'); who = r.crewMinds.find((q: any) => /Chef|Bartender|Botanist|Janitor/.test(q.job)); const at = floorOf(w, 'medbay'), e = w.get(who.id)!; w.moveTo(e, ...at); w.moveTo(w.get(doc.id)!, at[0] + 1, at[1]); e.body!.life.organ = { heart: 100 }; } if (t > 20 && !grew) grew = [...w.ents.values()].some((e) => e.p === 'OrganHeart' && !e.label); } });
   const l = w.get(who.id)!.body!.life; expect(grew).toBe(true); expect(l.organ?.heart ?? 0).toBeLessThan(100); expect(l.state).toBe(0);
 }, 90_000);
+test('nobody forgets that the shuttle has docked, however scatterbrained', () => {
+  const r = room({ seed: 4, solo: true, threat: 'calm' } as any) as any; r.sessions.set('watch', { conn: null, body: 0, stand: null, lostAt: 0, chat: [], muted: new Set(), missed: [] }); Object.defineProperty(r, 'connected', { get: () => 1 }); for (let i = 0; i < 100; i++) r.tick(); const m = (r.crewMinds.find((q: any) => q.job !== 'StationAi') as any).mind; m.mem.note('shuttle', { what: 'shuttle', src: 'heard', by: 'the speakers', sure: 100 }).s = 'docked'; const has = m.nature.has.bind(m.nature); m.nature.has = (k: string) => k === 'forgets' || has(k); let other = 0; for (let i = 0; i < 40; i++) m.mem.note('event', { what: `x${i}`, src: 'heard' });
+  for (let i = 0; i < 20 * 60 * 3; i++) r.tick(); for (let i = 0; i < 40; i++) if (!m.mem.has('event', '', `x${i}`, 0)) other++; expect(m.mem.has('shuttle', '', '', 0)?.s).toBe('docked'); expect(other).toBeGreaterThan(0);
+}, 60_000);

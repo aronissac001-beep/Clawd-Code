@@ -122,7 +122,7 @@ export class Mind {
     const m = 0.5; this.mem.settle(m, this.trait('temper')); this.stress = Math.max(5, this.stress - 9); this.anger = Math.max(0, this.anger - 7 + this.trait('temper') / 25);
     if (this.nature.has('forgives')) for (const o of this.mem.people.values()) o.grudge = Math.max(0, o.grudge - 20); this.bored = Math.min(100, this.bored + (this.goal?.kind === 'duty' ? 1 : 5)); this.lonely = Math.min(100, this.lonely + this.trait('sociability') / 20);
     if (this.f.music) { this.stress = Math.max(5, this.stress - 6); this.bored = Math.max(0, this.bored - 12); this.lonely = Math.max(0, this.lonely - 6); }
-    for (const [id, t] of this.missed) if (this.now - t > 180) this.missed.delete(id); if (this.nature.has('forgets')) for (const f of [...this.mem.facts.values()]) if (f.k !== 'job' && this.dice(0.04)) this.mem.drop(f);
+    for (const [id, t] of this.missed) if (this.now - t > 180) this.missed.delete(id); if (this.nature.has('forgets')) for (const f of [...this.mem.facts.values()]) if (!/^(job|shuttle|orders)$/.test(f.k) && this.dice(0.04)) this.mem.drop(f); /* nobody forgets the way home */
   }
 
   // ---- senses -----------------------------------------------------------------------

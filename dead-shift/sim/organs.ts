@@ -34,7 +34,7 @@ export function labour(w: World, e: Ent) {
   const o = l.organ; if (!o) return; const quiet = { armour: false, quiet: true }, eyes = l.chem?.Oculine ? D.drops : D.rest;
   for (const k of ORGANS) if (o[k] && (o[k]! < D.weak || (k === 'eyes' && l.chem?.Oculine && o[k]! < D.dead))) { o[k] = Math.max(0, o[k]! - (k === 'eyes' ? eyes : D.rest)); if (!o[k]) delete o[k]; } if (!Object.keys(o).length) { l.organ = undefined; return; }
   if (failed(l, 'heart')) hurtBody(w, e, { Asphyxiation: D.stop.heart }, quiet); else if (weak(l, 'heart') && !l.state && w.rng.chance(D.pang.odds)) { tire(w, e, D.pang.tire); w.tell(e.id, 'Your chest tightens.', 'warn'); }
-  if (failed(l, 'liver')) hurtBody(w, e, { Poison: D.stop.liver }, quiet); else if (weak(l, 'liver') && (l.drunk > 0 || (l.dmg.Poison ?? 0) > 1)) hurtBody(w, e, { Poison: D.slow }, quiet);
+  if (failed(l, 'liver')) hurtBody(w, e, { Poison: D.stop.liver }, quiet); else if (weak(l, 'liver') && l.drunk > 0) hurtBody(w, e, { Poison: D.slow }, quiet);
   if (weak(l, 'lungs') && !l.state && w.rng.chance(D.pang.odds)) w.happenings.push({ k: 'emote', who: e.id, name: w.nameOf(e), text: 'wheezes.', x: e.x, y: e.y });
 }
 /** What a scanner calls them. */
