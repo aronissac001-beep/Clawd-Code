@@ -2,7 +2,7 @@
 // (reach, line of sight, hands, access) is checked here and nowhere else.
 import { nextCut, operate, splint, splintable } from './surgery.ts';
 import { handshake, swab, vialText } from './virus.ts';
-import { geneText, injector } from './genes.ts';
+import { farHands, geneText, has as hasGene, injector } from './genes.ts';
 import { isFrame, isSuit, leave, nextStep, suitDesc, mendSuit, suitAct, suitOf, suitTap, suitVerb, suitVerbs, suitWords } from './exosuit.ts';
 import { draggable } from './yard.ts';
 import { aside } from './rng.ts';
@@ -100,7 +100,7 @@ export function canReach(w: World, a: Ent, t: Ent): boolean {
   if (o === a) return true;
   if (a.body!.eye) return remote(w, a, t);
   if (o !== t && !o.def.storage && !(o.locker && a.body!.inside === o.id)) return false; // inside someone else, or a shut locker
-  if (a.body!.inside) return o.id === a.body!.inside;
+  if (a.body!.inside) return o.id === a.body!.inside; if (farHands(w, a, o)) return true;
   return gap(a, o) <= REACH && (clearLine(w, a.x, a.y, o.x, o.y) || besideWall(w, a, o));
 }
 /** Something on a wall is reached at its near edge, from anywhere in front of it, so the window next to it is not in the way. */
@@ -184,7 +184,7 @@ export function tap(w: World, a: Ent, t: Ent): boolean {
   if (b.beast) { if (t === a || t.holder || !canReach(w, a, t)) return false; face(a, t); return paw(w, a, t); }
   if (held && t.door && /^DoorRemote/.test(held.p)) return !!gadgetOn(w, a, held, t);
   if (!canReach(w, a, t)) { const far = t.holder ? null : buttonFor(w, t, (e) => canReach(w, a, e)); if (far?.button) return !!switchTap(w, a, far.button); if (!t.holder) w.tell(a.id, far?.says ?? 'Too far away.'); return false; }
-  if (!t.holder) face(a, t); if (t.p === 'ChangelingFleshCocoon' && !b.combat) return milk(w, a, t); if (t.p === 'Decoy' && b.inside !== t.id) return unmask(w, t);
+  if (!t.holder) face(a, t); if (hasGene(a, 'far') && Math.hypot(t.x - a.x, t.y - a.y) > 2.2 && !t.holder) { const own = w.tick; if (own - (b.wavedAt ?? -99) > 60) { b.wavedAt = own; w.happenings.push({ k: 'emote', who: a.id, name: w.nameOf(a), text: t.def.item ? `crooks a finger, and the ${t.def.name} comes.` : `points, and the ${t.def.name} moves by itself.`, x: a.x, y: a.y }); } w.sound('hum', t.x, t.y, 0.3, 5); } if (t.p === 'ChangelingFleshCocoon' && !b.combat) return milk(w, a, t); if (t.p === 'Decoy' && b.inside !== t.id) return unmask(w, t);
   if (held && clings(held) && !(t.body && t !== a)) { w.tell(a.id, 'It will not come off your hand. Somebody else has to take it.', 'warn'); return false; }
   if (b.life.zombie) { if (t.door) return w.opens(a, t) && t.powered !== false ? (tryDoor(w, t, a), true) : pry(w, a, t); return t.holder ? false : t.body && !undead(t) || t.locker && !t.locker.open ? attack(w, a, { id: t.id, x: t.x, y: t.y, wide: false }) : false; }
   if (t.body?.beast && t.body.wits!.pal && t.body.wits!.boss === a.id && !held && !t.body.life.state) return order(w, a, t);
@@ -765,7 +765,7 @@ export const channelUp = (w: World, ch: string) => ch === 'Syndicate' || ch === 
 /** Drink thickens the tongue: SS14's slurred accent, for anyone. */
 function slur(w: World, a: Ent, t: string): string { const d = a.body!.life.drunk; return d < 20 ? t : [...t].map((c) => (w.rng.chance(Math.min(0.3, d / 700)) ? (({ s: 'sh', S: 'Sh', o: 'oo', a: 'ah', u: 'oo', c: 'k' }) as Record<string, string>)[c] ?? c + c.toLowerCase() : c)).join('').slice(0, MAX_SAY); }
 function say(w: World, a: Ent, ch: string, raw: string): boolean {
-  if (tucked(w, a)) return false; let text = slur(w, a, clean(raw)); if (a.body!.cluwne && ch !== 'emote') text = garble(w, text);
+  if (tucked(w, a)) return false; let text = slur(w, a, clean(raw)); if (a.body!.cluwne && ch !== 'emote') text = garble(w, text); if (ch !== 'emote' && hasGene(a, 'hulk')) text = `${text.toUpperCase().replace(/[.,!?]+$/, '')}!!`;
   if (!text) return false; if (a.body!.life.zombie && ch !== 'emote') { text = w.rng.pick(threats.groans); ch = 'local'; w.sound('groan', a.x, a.y, 0.7, 10); }
   { const k = kindOf(a); if (k && ch !== 'emote') { if (!k.speaks && !a.body!.wits!.smart) text = w.rng.pick(k.says ?? ['...']); ch = 'local'; noise(w, a, 0.6); } }
   if (ch === 'emote') return emote(w, a, text);

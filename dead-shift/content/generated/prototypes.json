@@ -12003,6 +12003,10 @@
   "mats": {
    "Steel": 100
   },
+  "squirt": {
+   "n": 10,
+   "far": 3.5
+  },
   "toggle": {
    "on": "/Audio/Machines/button.ogg",
    "off": "/Audio/Machines/button.ogg",
@@ -12156,6 +12160,10 @@
   "item": {
    "size": "Normal",
    "sprite": "Objects/Specific/Janitorial/spray_bottle.rsi"
+  },
+  "squirt": {
+   "n": 15,
+   "far": 4.5
   },
   "food": {
    "drink": true,
@@ -104697,6 +104705,10 @@
     "Water": 120
    }
   },
+  "squirt": {
+   "n": 10,
+   "far": 3.5
+  },
   "toggle": {
    "on": "/Audio/Machines/button.ogg",
    "off": "/Audio/Machines/button.ogg",
@@ -104746,6 +104758,10 @@
    "has": {
     "Water": 60
    }
+  },
+  "squirt": {
+   "n": 10,
+   "far": 3.5
   },
   "toggle": {
    "on": "/Audio/Machines/button.ogg",
@@ -146071,6 +146087,10 @@
    "size": "Normal",
    "sprite": "Objects/Specific/Janitorial/spray_bottle.rsi"
   },
+  "squirt": {
+   "n": 15,
+   "far": 4.5
+  },
   "soln": {
    "max": 120,
    "has": {}
@@ -156126,6 +156146,10 @@
   "tags": [
    "Spray"
   ],
+  "squirt": {
+   "n": 1,
+   "far": 3.5
+  },
   "food": {
    "drink": true,
    "bite": 10,
@@ -157793,6 +157817,10 @@
    "delay": 1,
    "keep": true,
    "trash": []
+  },
+  "squirt": {
+   "n": 10,
+   "far": 3.5
   },
   "hp": {
    "n": 5,
@@ -174829,6 +174857,10 @@
    "size": "Small",
    "sprite": "Objects/Specific/Janitorial/spray_bottle.rsi"
   },
+  "squirt": {
+   "n": 10,
+   "far": 3.5
+  },
   "hp": {
    "n": 5,
    "sound": "MetalCrunch"
@@ -174885,6 +174917,10 @@
    "size": "Small",
    "sprite": "Objects/Specific/Janitorial/spray_bottle.rsi"
   },
+  "squirt": {
+   "n": 10,
+   "far": 3.5
+  },
   "hp": {
    "n": 5,
    "sound": "MetalCrunch"
@@ -174937,6 +174973,10 @@
    "size": "Small",
    "sprite": "Objects/Specific/Janitorial/spray_bottle.rsi"
   },
+  "squirt": {
+   "n": 10,
+   "far": 3.5
+  },
   "hp": {
    "n": 5,
    "sound": "MetalCrunch"
@@ -174986,6 +175026,10 @@
    "has": {
     "Water": 30
    }
+  },
+  "squirt": {
+   "n": 5,
+   "far": 3.5
   },
   "layers": [],
   "comps": [
@@ -194667,6 +194711,10 @@
   "tags": [
    "Spray"
   ],
+  "squirt": {
+   "n": 1,
+   "far": 3.5
+  },
   "item": {
    "size": "Small",
    "sprite": "Objects/Tools/Hydroponics/sprays.rsi"

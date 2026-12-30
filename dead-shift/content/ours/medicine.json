@@ -222,7 +222,7 @@
   "shots": 3
  },
  "genes": {
-  "pairs": 8,
+  "hulk": {"fist": 20, "wall": 75, "bruise": 3, "until": 70}, "far": 7, "pairs": 8,
   "holes": [
    2,
    4
@@ -274,6 +274,8 @@
     "does": "You shine, a little.",
     "strain": 15
    },
+   "hulk": {"name": "Green fury", "does": "You are green and enormous. Bare fists go through walls and nothing knocks you down, but no trigger fits your finger. Bad wounds end it.", "strain": 65},
+   "far": {"name": "Far hands", "does": "You can take, press and open things from across the room, as long as you can see them.", "strain": 65},
    "cough": {
     "name": "Weak chest",
     "does": "You cough.",

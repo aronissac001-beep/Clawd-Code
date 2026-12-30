@@ -1,7 +1,7 @@
 // Chemistry: mixing, heating, what drugs do in the blood, needles, pills, smoke and the cryo pod.
 // Every recipe and effect comes from content/generated/kitchen.json, which is SS14's data.
 import { cure } from './zombie.ts';
-import { KITCHEN, PROTOS } from './content.ts';
+import { KITCHEN, PROTOS, TOUCH } from './content.ts';
 import type { Fx, Reaction } from './content.ts';
 import type { Ent, World } from './world.ts';
 import { begin, heal, hurtBody, putOut, setAlight } from './life.ts';
@@ -52,6 +52,42 @@ export function react(w: World, e: Ent, mix?: Reaction['mix']) {
     if (best.cloud) { const q = { ...s }; for (const k in s) delete s[k]; e.temp = undefined; changed(w, e); cloud(w, o.x, o.y, best.cloud, q, times, best.secs ?? 10); w.log(who?.id ?? 0, `set off ${best.cloud.toLowerCase()} in a ${e.def.name}`); return; }
     if (best.boom) { const b = best.boom, { x, y } = o; changed(w, e); w.log(who?.id ?? 0, `blew up a ${e.def.name}`); explode(w, x, y, { type: b.type, total: Math.min(b.total, times * b.per), slope: b.slope, max: b.max, vacuum: true }, who); return; }
   }
+}
+
+// ---- on the skin ---------------------------------------------------------------------
+/** The most anybody can throw over somebody in one go, as in SS14. */
+const SPLASH = 20;
+/** Something open with something in it, that will pour out when swung. */
+export const sloshes = (e: Ent | undefined): e is Ent => isCup(e) && !e!.def.tool && !e!.def.gun && !e!.def.squirt && !!e!.def.item && volume(e!.soln) > 0.05;
+/** So much of a mixture lands on somebody: acid burns, water puts them out, fuel waits for a flame. What does not soak in ends up on the floor. */
+export function splash(w: World, t: Ent, s: Soln, by?: Ent) {
+  const l = t.body!.life, say = (x: string) => w.happenings.push({ k: 'emote', who: t.id, name: w.nameOf(t), text: x, x: t.x, y: t.y }), bad: Soln = {}; let loud = '', wet = false;
+  if (!t.body!.inside) for (const k in s) for (const q of TOUCH[k] ?? []) {
+    if (!fits(q, l, s[k]) || (q.p && !w.rng.chance(q.p))) continue; const v = (q.v ?? 0) * s[k];
+    if (q.d) { for (const d in q.d) if (d !== 'Holy') bad[d] = (bad[d] ?? 0) + q.d[d] * s[k]; continue; }
+    if (q.k === 'fuel') l.fire = Math.min(10, l.fire + v); else if (q.k === 'ignite') setAlight(w, t, 1); else if (q.k === 'douse') wet = true; else if (q.k === 'bleed') l.bleed = Math.max(0, l.bleed + v);
+    else if (q.k === 'heat') l.temp = Math.max(2.7, l.temp + v / BODY_HEAT); else if (q.k === 'emote') loud = FEEL[q.say as string] ?? loud; else if (q.k === 'feel') w.tell(t.id, w.rng.pick(q.say as string[]), 'warn');
+  }
+  if (wet) { if (l.burning) putOut(w, t); else l.fire = 0; } if (volume(bad)) { const got = hurtBody(w, t, bad, { by }); if (got > 1) w.tell(t.id, 'It burns!', 'warn'); if (got > 0 && loud && !l.state) say(loud); }
+  spill(w, t.x, t.y, s);
+}
+const names = (s: Soln) => Object.keys(s).filter((k) => s[k] > 0.05).map((k) => KITCHEN.reagents[k]?.name.toLowerCase() ?? k).join(', ');
+/** Swung at somebody: what is in it goes over them instead of the glass. */
+export function douseWith(w: World, a: Ent, t: Ent, it: Ent) {
+  const s: Soln = {}; pourInto(it.soln!, s, Math.min(SPLASH, volume(it.soln))); changed(w, it); w.sound('splash', t.x, t.y, 0.8, 10); w.happenings.push({ k: 'emote', who: a.id, name: w.nameOf(a), text: `throws a ${it.def.name} of something over ${w.nameOf(t)}.`, x: a.x, y: a.y });
+  w.log(a.id, `splashed ${t.body!.name} with ${names(s)}`); splash(w, t, s, a);
+}
+/** Thrown, it empties itself where it comes down, and whoever stands there gets some of it. */
+export function burstOpen(w: World, it: Ent, by?: Ent) {
+  const all = it.soln!; it.soln = {}; w.sound('splash', it.x, it.y, 0.8, 10); if (by) w.log(by.id, `threw a ${it.def.name} of ${names(all)}`); const total = volume(all);
+  for (const t of [...w.near(it.x, it.y, 1)]) { if (!t.body || t.body.inside || t.body.eye) continue; const s: Soln = {}; pourInto(all, s, total * w.rng.range(0.05, 0.3)); w.tell(t.id, `The ${it.def.name} spills over you.`, 'warn'); splash(w, t, s, by); }
+  spill(w, it.x, it.y, all); w.touch(it);
+}
+/** A spray bottle, pointed at something. */
+export function squirt(w: World, a: Ent, it: Ent, ang: number): boolean {
+  const { n, far } = it.def.squirt!, s: Soln = {}; if (volume(it.soln) < 0.05) { w.tell(a.id, 'It is empty.'); return false; } pourInto(it.soln!, s, n); changed(w, it); w.sound('spray', a.x, a.y, 0.6, 9); w.happenings.push({ k: 'shot', x: a.x, y: a.y, a: ang, d: far, kind: 4 });
+  let hit: Ent | undefined, at = 0.4; for (; at < far && !hit; at += 0.3) { const x = a.x + Math.cos(ang) * at, y = a.y + Math.sin(ang) * at; if (w.wallAt(Math.floor(x), Math.floor(y)) || ((d) => d && d.door!.state !== 2)(w.doorAt(Math.floor(x), Math.floor(y)))) break; if ((s.Water ?? 0) > 4) w.gas.douse(w.at(Math.floor(x), Math.floor(y))); hit = [...w.near(x, y, 0.45)].find((t) => t.body && t !== a && !t.body.inside && !t.body.eye); }
+  if (hit) { w.log(a.id, `sprayed ${hit.body!.name} with ${names(s)}`); splash(w, hit, s, a); } else spill(w, a.x + Math.cos(ang) * (at - 0.35), a.y + Math.sin(ang) * (at - 0.35), s); return true;
 }
 
 // ---- smoke and foam -----------------------------------------------------------------

@@ -6,7 +6,7 @@ import { doseOf, intoPod, isCup, react } from '../sim/chem.ts';
 import { dispense, volume } from '../sim/food.ts';
 import { act } from '../sim/actions.ts';
 import { hurtBody, wounds } from '../sim/life.ts';
-import { MAP } from './helpers.ts';
+import { MAP, Phone, clearing, room, run } from './helpers.ts';
 
 const quiet = (w: World, n: number, each?: () => void) => { for (let i = 0; i < n; i++) { each?.(); step(w); w.happenings.length = 0; } };
 /** One healthy person in the middle of the medbay lobby. */
@@ -57,4 +57,11 @@ describe('the bench', () => {
     const pills = [...w.ents.values()].filter((e) => e.p === 'Pill'); expect(pills.map((p) => p.label)).toEqual(['bicaridine 10u', 'bicaridine 10u', 'bicaridine 10u']);
   });
   it('only pours what the dispenser holds', () => { const { w, me } = stage(), d = w.create('ChemDispenser', me.x + 1, me.y), cup = w.create('LargeBeaker', me.x, me.y); d.powered = true; w.put(cup, me, 'hand0'); me.body!.active = 0; expect(dispense(w, me, d, 'Silicon', 30)).toBe(true); expect(dispense(w, me, d, 'Omnizine', 30)).toBe(false); expect(cup.soln).toEqual({ Silicon: 30 }); });
+});
+it('thrown over somebody: acid burns, fuel waits for a flame, water puts them out; a thrown beaker and a spray bottle do the same', () => {
+  const r = room({ seed: 6, crew: 0 }), a = new Phone(r, 'abcdefghijkl').join('Ada Quill', 'Chemist'); run(r, 5); const w = r.w, me = a.me, b = me.body!; b.seat = 0; const [x, y] = clearing(r); w.moveTo(me, x, y); for (const h of b.hands) { const e = w.get(h); if (e) w.remove(e); } for (const e of [...w.near(x, y, 4)]) if (!e.body && !e.holder) w.remove(e);
+  const t = w.spawnBody('Bo Marsh', 'Passenger', { ...b.look }, x + 1, y), l = t.body!.life, hold = (id: string, s: Record<string, number>) => { const old = w.get(b.hands[b.active]); if (old) w.remove(old); const e = w.create(id, x, y); e.soln = { ...s }; w.put(e, me, `hand${b.active}`); return e; }, hit = (sec = 0.1) => { b.nextUse = 0; act(w, me, { t: 'hit', id: t.id, x: t.x, y: t.y }); run(r, Math.max(1, sec * 20)); }; for (const s of ['outer', 'jumpsuit']) { const c = w.get(t.body!.slots[s]); if (c) w.remove(c); }
+  const c = hold('Beaker', { SulfuricAcid: 45 }); hit(); expect(c.soln!.SulfuricAcid).toBeCloseTo(25, 3); expect(l.dmg.Caustic).toBeCloseTo(2, 1); expect(l.dmg.Blunt ?? 0).toBe(0); expect([...w.puddles].some((i) => w.get(i)?.soln?.SulfuricAcid)).toBe(true);
+  l.dmg = {}; hold('Beaker', { WeldingFuel: 20 }); hit(); expect(l.fire).toBeCloseTo(1, 1); expect(l.burning).toBe(false); const z = hold('Welder', { WeldingFuel: 50 }); z.on = true; hit(); expect(l.burning).toBe(true); hold('Beaker', { Water: 20 }); hit(); expect(l.burning).toBe(false); expect(l.fire).toBe(0);
+  l.dmg = {}; hold('SprayBottle', { PolytrinicAcid: 30 }); hit(); expect(l.dmg.Caustic).toBeCloseTo(5, 0); l.dmg = {}; const v = hold('LargeBeaker', { PolytrinicAcid: 100 }); b.nextUse = 0; w.moveTo(t, x + 3, y); act(w, me, { t: 'throw', x: t.x, y: t.y }); run(r, 20); expect(v.holder).toBe(0); expect(l.dmg.Caustic).toBeGreaterThan(2); expect(volume(v.soln)).toBe(0);
 });

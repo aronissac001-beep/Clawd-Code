@@ -150,6 +150,7 @@ const translators: Record<string, Translate> = {
   Injector: (c, p) => { const m = P.get('injectorMode', c.activeModeProtoId) ?? {}, t = (m.transferAmounts ?? [1, 5, 10, 15]).map(Number); if (c.activeModeProtoId === 'HyposprayInjectMode') p.inject = true; else p.needle = { take: t, wait: Number(m.mobTime ?? 5), per: Number(m.delayPerVolume ?? 0.1) }; },
   FlashImmunity: (_c, p) => { p.flashproof = true; },
   SolutionScanner: (_c, p) => { p.reads = true; }, Pill: (_c, p) => { p.pill = true; }, SolutionHeater: (c, p) => { p.heater = Number(c.heatPerSecond ?? 100); },
+  Spray: (c, p) => { p.squirt = { n: Number(c.transferAmount ?? 10), far: Number(c.sprayDistance ?? 3.5) }; },
   Extractable: (c, p) => { p.grind = c.juiceSolution ? { juice: Object.fromEntries((c.juiceSolution.reagents ?? []).map((r: Raw) => [r.ReagentId, Number(r.Quantity)])) } : {}; },
   Absorbent: (c, p, e) => { p.mop = { pick: Number(c.pickupAmount ?? 120), hold: Number(e.components.Solution?.solution?.maxVol ?? 120) }; },
   Tag: (c, p) => { p.tags = c.tags ?? []; },
@@ -601,6 +602,8 @@ save('science.json', { recipes: prints, packs, techs, fields, mats, ores, veins,
 { const can = (e: Raw) => Object.values(out).some((p) => p.item && (e.tags.some((t: string) => p.tags?.includes(t)) || e.comps.some((c: string) => p.comps?.includes(c)))), ok = bounties.filter((b) => b.want.every(can));
   save('cargo.json', { wares: wares.sort((a, b) => a.cat.localeCompare(b.cat) || a.cost - b.cost), bounties: ok, missing: { wares: notYet, bounties: bounties.filter((b) => !ok.includes(b)).map((b) => b.id) } }); console.log(`cargo: ${wares.length} wares, ${notYet.length} not yet; ${ok.length} of ${bounties.length} bounties`); }
 const sat = (id: string) => { const q = P.get('satiation', id)!, t = q.thresholds; return { rate: -Number(q.baseChangeRate), max: Number(q.maximumValue), steps: Object.values(t).map(Number).sort((a, b) => b - a), slow: Object.values(q.changeModifiers ?? {}).map(Number), start: [Number(t[q.startingValueMinimum] ?? q.startingValueMinimum), Number(t[q.startingValueMaximum] ?? q.startingValueMaximum)] }; };
+// What each does to somebody it is thrown over, for every unit that lands on them.
+save('touch.json', Object.fromEntries(Object.keys(reagents).flatMap((id) => { const l = Object.values((P.get('reagent', id)?.reactiveEffects ?? {}) as Raw).flatMap((g: Raw) => ((g.methods ?? []) as string[]).includes('Touch') ? ((g.effects ?? []) as Raw[]).flatMap((e) => effect(id, e)) : []); return l.length ? [[id, l]] : []; })));
 save('kitchen.json', { hunger: sat('NormalSatiationHunger'), thirst: sat('NormalSatiationThirst'), reagents, recipes, reactions, plants, mutations });
 const blasts = Object.fromEntries(P.ids('explosion').map((id) => { const x = P.get('explosion', id)!; return [id, { damage: Object.fromEntries(Object.entries((x.damagePerIntensity?.types ?? {}) as Raw).map(([k, v]) => [k, Number(v)])), chance: (x.tileBreakChance ?? [0, 1]).map(Number), at: (x.tileBreakIntensity ?? [0, 15]).map(Number), reroll: Number(x.tileBreakRerollReduction ?? 10) }]; }));
 // Animals and worse. What they are like to meet is in content/ours/beasts.json; these are only their numbers and pictures.

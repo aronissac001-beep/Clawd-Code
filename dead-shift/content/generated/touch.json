@@ -1,0 +1,1212 @@
+{
+ "Water": [
+  {
+   "k": "douse",
+   "v": 1
+  }
+ ],
+ "Plasma": [
+  {
+   "k": "fuel",
+   "v": 0.05
+  }
+ ],
+ "Fresium": [
+  {
+   "d": {
+    "Cold": 0.05
+   }
+  },
+  {
+   "temp": [
+    160.15,
+    1000000000
+   ],
+   "k": "heat",
+   "v": -30000
+  },
+  {
+   "k": "douse",
+   "v": 1
+  }
+ ],
+ "Napalm": [
+  {
+   "k": "fuel",
+   "v": 0.4
+  }
+ ],
+ "ChlorineTrifluoride": [
+  {
+   "k": "fuel",
+   "v": 0.3
+  },
+  {
+   "k": "ignite",
+   "v": 1
+  },
+  {
+   "p": 0.2,
+   "k": "emote",
+   "v": 1,
+   "say": "Scream"
+  },
+  {
+   "p": 0.3,
+   "k": "feel",
+   "v": 1,
+   "say": [
+    "It burns like hell!!",
+    "You need to get away now!"
+   ]
+  }
+ ],
+ "DoctorsDelight": [
+  {
+   "k": "douse",
+   "v": 1
+  }
+ ],
+ "WeldingFuel": [
+  {
+   "k": "fuel",
+   "v": 0.05
+  }
+ ],
+ "SulfuricAcid": [
+  {
+   "d": {
+    "Caustic": 0.1
+   }
+  },
+  {
+   "p": 0.1,
+   "k": "emote",
+   "v": 1,
+   "say": "Scream"
+  }
+ ],
+ "SpaceGlue": [
+  {
+   "k": "bleed",
+   "v": -1.5
+  }
+ ],
+ "Ethanol": [
+  {
+   "k": "fuel",
+   "v": 0.05
+  }
+ ],
+ "Wine": [
+  {
+   "k": "fuel",
+   "v": 0.05
+  }
+ ],
+ "IceCream": [
+  {
+   "k": "douse",
+   "v": 1
+  }
+ ],
+ "CogChamp": [
+  {
+   "k": "fuel",
+   "v": 0.05
+  }
+ ],
+ "JuiceBanana": [
+  {
+   "k": "douse",
+   "v": 1
+  }
+ ],
+ "Absinthe": [
+  {
+   "k": "fuel",
+   "v": 0.05
+  }
+ ],
+ "Ale": [
+  {
+   "k": "fuel",
+   "v": 0.05
+  }
+ ],
+ "Beer": [
+  {
+   "k": "fuel",
+   "v": 0.05
+  }
+ ],
+ "BlueCuracao": [
+  {
+   "k": "fuel",
+   "v": 0.05
+  }
+ ],
+ "Champagne": [
+  {
+   "k": "fuel",
+   "v": 0.05
+  }
+ ],
+ "CoffeeLiqueur": [
+  {
+   "k": "fuel",
+   "v": 0.05
+  }
+ ],
+ "Cognac": [
+  {
+   "k": "fuel",
+   "v": 0.05
+  }
+ ],
+ "Gin": [
+  {
+   "k": "fuel",
+   "v": 0.05
+  }
+ ],
+ "Mead": [
+  {
+   "k": "fuel",
+   "v": 0.05
+  }
+ ],
+ "MelonLiquor": [
+  {
+   "k": "fuel",
+   "v": 0.05
+  }
+ ],
+ "Rum": [
+  {
+   "k": "fuel",
+   "v": 0.05
+  }
+ ],
+ "Tequila": [
+  {
+   "k": "fuel",
+   "v": 0.05
+  }
+ ],
+ "Vermouth": [
+  {
+   "k": "fuel",
+   "v": 0.05
+  }
+ ],
+ "Vodka": [
+  {
+   "k": "fuel",
+   "v": 0.05
+  }
+ ],
+ "Whiskey": [
+  {
+   "k": "fuel",
+   "v": 0.05
+  }
+ ],
+ "CoconutWater": [
+  {
+   "k": "douse",
+   "v": 1
+  }
+ ],
+ "Coffee": [
+  {
+   "k": "douse",
+   "v": 1
+  }
+ ],
+ "Cola": [
+  {
+   "k": "douse",
+   "v": 1
+  }
+ ],
+ "DrGibb": [
+  {
+   "k": "douse",
+   "v": 1
+  }
+ ],
+ "EnergyDrink": [
+  {
+   "k": "douse",
+   "v": 1
+  }
+ ],
+ "GreenTea": [
+  {
+   "k": "douse",
+   "v": 1
+  }
+ ],
+ "Grenadine": [
+  {
+   "k": "douse",
+   "v": 1
+  }
+ ],
+ "JuiceLemon": [
+  {
+   "k": "douse",
+   "v": 1
+  }
+ ],
+ "JuiceLime": [
+  {
+   "k": "douse",
+   "v": 1
+  }
+ ],
+ "JuiceOrange": [
+  {
+   "k": "douse",
+   "v": 1
+  }
+ ],
+ "JuicePineapple": [
+  {
+   "k": "douse",
+   "v": 1
+  }
+ ],
+ "JuiceTomato": [
+  {
+   "k": "douse",
+   "v": 1
+  }
+ ],
+ "LemonLime": [
+  {
+   "k": "douse",
+   "v": 1
+  }
+ ],
+ "RootBeer": [
+  {
+   "k": "douse",
+   "v": 1
+  }
+ ],
+ "SodaWater": [
+  {
+   "k": "douse",
+   "v": 1
+  }
+ ],
+ "SolDry": [
+  {
+   "k": "douse",
+   "v": 1
+  }
+ ],
+ "SpaceMountainWind": [
+  {
+   "k": "douse",
+   "v": 1
+  }
+ ],
+ "SpaceUp": [
+  {
+   "k": "douse",
+   "v": 1
+  }
+ ],
+ "Tea": [
+  {
+   "k": "douse",
+   "v": 1
+  }
+ ],
+ "TonicWater": [
+  {
+   "k": "douse",
+   "v": 1
+  }
+ ],
+ "JuiceWatermelon": [
+  {
+   "k": "douse",
+   "v": 1
+  }
+ ],
+ "Mopwata": [
+  {
+   "k": "douse",
+   "v": 1
+  }
+ ],
+ "GrapeSoda": [
+  {
+   "k": "douse",
+   "v": 1
+  }
+ ],
+ "IcedTea": [
+  {
+   "k": "douse",
+   "v": 1
+  }
+ ],
+ "LemonLimeCranberry": [
+  {
+   "k": "douse",
+   "v": 1
+  }
+ ],
+ "FourteenLoko": [
+  {
+   "k": "douse",
+   "v": 1
+  }
+ ],
+ "ChangelingSting": [
+  {
+   "k": "douse",
+   "v": 1
+  }
+ ],
+ "CafeLatte": [
+  {
+   "k": "douse",
+   "v": 1
+  }
+ ],
+ "HotCocoa": [
+  {
+   "k": "douse",
+   "v": 1
+  }
+ ],
+ "Gildlager": [
+  {
+   "k": "fuel",
+   "v": 0.05
+  }
+ ],
+ "Patron": [
+  {
+   "k": "fuel",
+   "v": 0.05
+  }
+ ],
+ "Sake": [
+  {
+   "k": "fuel",
+   "v": 0.05
+  }
+ ],
+ "PoisonWine": [
+  {
+   "k": "fuel",
+   "v": 0.05
+  }
+ ],
+ "JuiceApple": [
+  {
+   "k": "douse",
+   "v": 1
+  }
+ ],
+ "NuclearCola": [
+  {
+   "k": "douse",
+   "v": 1
+  }
+ ],
+ "JuiceGrape": [
+  {
+   "k": "douse",
+   "v": 1
+  }
+ ],
+ "PwrGame": [
+  {
+   "k": "douse",
+   "v": 1
+  }
+ ],
+ "ShamblersJuice": [
+  {
+   "k": "douse",
+   "v": 1
+  }
+ ],
+ "Starkist": [
+  {
+   "k": "douse",
+   "v": 1
+  }
+ ],
+ "JuiceCarrot": [
+  {
+   "k": "douse",
+   "v": 1
+  }
+ ],
+ "JuiceBerry": [
+  {
+   "k": "douse",
+   "v": 1
+  }
+ ],
+ "Aloe": [
+  {
+   "k": "fuel",
+   "v": 0.05
+  }
+ ],
+ "Holywater": [
+  {
+   "k": "douse",
+   "v": 1
+  },
+  {
+   "d": {
+    "Holy": 0.5
+   }
+  }
+ ],
+ "Ignisol": [
+  {
+   "k": "fuel",
+   "v": 0.1
+  }
+ ],
+ "Phlogiston": [
+  {
+   "k": "fuel",
+   "v": 0.2
+  },
+  {
+   "k": "ignite",
+   "v": 1
+  }
+ ],
+ "Razorium": [
+  {
+   "d": {
+    "Slash": 0.25
+   }
+  },
+  {
+   "p": 0.7,
+   "k": "emote",
+   "v": 1,
+   "say": "Scream"
+  }
+ ],
+ "FluorosulfuricAcid": [
+  {
+   "d": {
+    "Caustic": 0.3
+   }
+  },
+  {
+   "p": 0.2,
+   "k": "emote",
+   "v": 1,
+   "say": "Scream"
+  }
+ ],
+ "FoamingAgent": [
+  {
+   "k": "fuel",
+   "v": 0.05
+  }
+ ],
+ "PolytrinicAcid": [
+  {
+   "d": {
+    "Caustic": 0.5
+   }
+  },
+  {
+   "p": 0.3,
+   "k": "emote",
+   "v": 1,
+   "say": "Scream"
+  }
+ ],
+ "Thermite": [
+  {
+   "k": "fuel",
+   "v": 0.05
+  }
+ ],
+ "Fluorosurfactant": [
+  {
+   "k": "fuel",
+   "v": 0.05
+  }
+ ],
+ "PhosphoricAcid": [
+  {
+   "d": {
+    "Caustic": 0.1
+   }
+  },
+  {
+   "p": 0.1,
+   "k": "emote",
+   "v": 1,
+   "say": "Scream"
+  }
+ ],
+ "AcidSpit": [
+  {
+   "k": "fuel",
+   "v": 0.05
+  }
+ ],
+ "Amasec": [
+  {
+   "k": "fuel",
+   "v": 0.05
+  }
+ ],
+ "Andalusia": [
+  {
+   "k": "fuel",
+   "v": 0.05
+  }
+ ],
+ "Antifreeze": [
+  {
+   "k": "fuel",
+   "v": 0.05
+  }
+ ],
+ "Barefoot": [
+  {
+   "k": "fuel",
+   "v": 0.05
+  }
+ ],
+ "BananaHonk": [
+  {
+   "k": "fuel",
+   "v": 0.05
+  }
+ ],
+ "BeepskySmash": [
+  {
+   "k": "fuel",
+   "v": 0.05
+  }
+ ],
+ "BlackRussian": [
+  {
+   "k": "fuel",
+   "v": 0.05
+  }
+ ],
+ "BloodyMary": [
+  {
+   "k": "fuel",
+   "v": 0.05
+  }
+ ],
+ "Booger": [
+  {
+   "k": "fuel",
+   "v": 0.05
+  }
+ ],
+ "BraveBull": [
+  {
+   "k": "fuel",
+   "v": 0.05
+  }
+ ],
+ "Bronx": [
+  {
+   "k": "fuel",
+   "v": 0.05
+  }
+ ],
+ "CoconutRum": [
+  {
+   "k": "fuel",
+   "v": 0.05
+  }
+ ],
+ "Cosmopolitan": [
+  {
+   "k": "fuel",
+   "v": 0.05
+  }
+ ],
+ "CreamOfCoconut": [
+  {
+   "k": "douse",
+   "v": 1
+  }
+ ],
+ "CubaLibre": [
+  {
+   "k": "fuel",
+   "v": 0.05
+  }
+ ],
+ "DarkandStormy": [
+  {
+   "k": "fuel",
+   "v": 0.05
+  }
+ ],
+ "DemonsBlood": [
+  {
+   "k": "fuel",
+   "v": 0.05
+  }
+ ],
+ "DevilsKiss": [
+  {
+   "k": "fuel",
+   "v": 0.05
+  }
+ ],
+ "DriestMartini": [
+  {
+   "k": "fuel",
+   "v": 0.05
+  }
+ ],
+ "Eggnog": [
+  {
+   "k": "fuel",
+   "v": 0.05
+  }
+ ],
+ "ElectricShark": [
+  {
+   "k": "fuel",
+   "v": 0.05
+  }
+ ],
+ "ErikaSurprise": [
+  {
+   "k": "fuel",
+   "v": 0.05
+  }
+ ],
+ "GargleBlaster": [
+  {
+   "k": "fuel",
+   "v": 0.05
+  }
+ ],
+ "GinFizz": [
+  {
+   "k": "fuel",
+   "v": 0.05
+  }
+ ],
+ "GinTonic": [
+  {
+   "k": "fuel",
+   "v": 0.05
+  }
+ ],
+ "Grog": [
+  {
+   "k": "fuel",
+   "v": 0.05
+  }
+ ],
+ "HippiesDelight": [
+  {
+   "k": "fuel",
+   "v": 0.05
+  }
+ ],
+ "Hooch": [
+  {
+   "k": "fuel",
+   "v": 0.05
+  }
+ ],
+ "IcedBeer": [
+  {
+   "k": "fuel",
+   "v": 0.05
+  }
+ ],
+ "IcedCoffee": [
+  {
+   "k": "douse",
+   "v": 1
+  }
+ ],
+ "IcedGreenTea": [
+  {
+   "k": "douse",
+   "v": 1
+  }
+ ],
+ "IrishCream": [
+  {
+   "k": "fuel",
+   "v": 0.05
+  }
+ ],
+ "JackRose": [
+  {
+   "k": "fuel",
+   "v": 0.05
+  }
+ ],
+ "JungleBird": [
+  {
+   "k": "fuel",
+   "v": 0.05
+  }
+ ],
+ "Kalimotxo": [
+  {
+   "k": "fuel",
+   "v": 0.05
+  }
+ ],
+ "OrangeLimeSoda": [
+  {
+   "k": "douse",
+   "v": 1
+  }
+ ],
+ "Lemonade": [
+  {
+   "k": "douse",
+   "v": 1
+  }
+ ],
+ "LongIslandIcedTea": [
+  {
+   "k": "fuel",
+   "v": 0.05
+  }
+ ],
+ "Manhattan": [
+  {
+   "k": "fuel",
+   "v": 0.05
+  }
+ ],
+ "ManhattanProject": [
+  {
+   "k": "fuel",
+   "v": 0.05
+  }
+ ],
+ "ManlyDorf": [
+  {
+   "k": "fuel",
+   "v": 0.05
+  }
+ ],
+ "Margarita": [
+  {
+   "k": "fuel",
+   "v": 0.05
+  }
+ ],
+ "Martini": [
+  {
+   "k": "fuel",
+   "v": 0.05
+  }
+ ],
+ "Mojito": [
+  {
+   "k": "fuel",
+   "v": 0.05
+  }
+ ],
+ "MonkeyBusiness": [
+  {
+   "k": "fuel",
+   "v": 0.05
+  }
+ ],
+ "Moonshine": [
+  {
+   "k": "fuel",
+   "v": 0.05
+  }
+ ],
+ "Painkiller": [
+  {
+   "k": "fuel",
+   "v": 0.05
+  }
+ ],
+ "PinaColada": [
+  {
+   "k": "fuel",
+   "v": 0.05
+  }
+ ],
+ "Posca": [
+  {
+   "k": "douse",
+   "v": 1
+  }
+ ],
+ "Radler": [
+  {
+   "k": "fuel",
+   "v": 0.05
+  }
+ ],
+ "RedMead": [
+  {
+   "k": "fuel",
+   "v": 0.05
+  }
+ ],
+ "Rewriter": [
+  {
+   "k": "douse",
+   "v": 1
+  }
+ ],
+ "RootBeerFloat": [
+  {
+   "k": "douse",
+   "v": 1
+  }
+ ],
+ "RoyRogers": [
+  {
+   "k": "douse",
+   "v": 1
+  }
+ ],
+ "Rubberneck": [
+  {
+   "k": "fuel",
+   "v": 0.05
+  }
+ ],
+ "Sbiten": [
+  {
+   "k": "fuel",
+   "v": 0.05
+  }
+ ],
+ "ScrewdriverCocktail": [
+  {
+   "k": "fuel",
+   "v": 0.05
+  }
+ ],
+ "ShirleyTemple": [
+  {
+   "k": "douse",
+   "v": 1
+  }
+ ],
+ "Silencer": [
+  {
+   "k": "fuel",
+   "v": 0.05
+  }
+ ],
+ "SnowWhite": [
+  {
+   "k": "fuel",
+   "v": 0.05
+  }
+ ],
+ "SoyLatte": [
+  {
+   "k": "douse",
+   "v": 1
+  }
+ ],
+ "SuiDream": [
+  {
+   "k": "fuel",
+   "v": 0.05
+  }
+ ],
+ "TequilaSunrise": [
+  {
+   "k": "fuel",
+   "v": 0.05
+  }
+ ],
+ "ThreeMileIsland": [
+  {
+   "k": "fuel",
+   "v": 0.05
+  }
+ ],
+ "Tortuga": [
+  {
+   "k": "douse",
+   "v": 1
+  }
+ ],
+ "ToxinsSpecial": [
+  {
+   "k": "fuel",
+   "v": 0.05
+  }
+ ],
+ "Vampiro": [
+  {
+   "k": "fuel",
+   "v": 0.05
+  }
+ ],
+ "VodkaMartini": [
+  {
+   "k": "fuel",
+   "v": 0.05
+  }
+ ],
+ "VodkaRedBool": [
+  {
+   "k": "fuel",
+   "v": 0.05
+  }
+ ],
+ "VodkaTonic": [
+  {
+   "k": "fuel",
+   "v": 0.05
+  }
+ ],
+ "WhiskeyCola": [
+  {
+   "k": "fuel",
+   "v": 0.05
+  }
+ ],
+ "WatermelonWakeup": [
+  {
+   "k": "fuel",
+   "v": 0.05
+  }
+ ],
+ "WhiteRussian": [
+  {
+   "k": "fuel",
+   "v": 0.05
+  }
+ ],
+ "WhiskeySoda": [
+  {
+   "k": "fuel",
+   "v": 0.05
+  }
+ ],
+ "XenoBasher": [
+  {
+   "k": "fuel",
+   "v": 0.05
+  }
+ ],
+ "Pilk": [
+  {
+   "k": "douse",
+   "v": 1
+  }
+ ],
+ "TheMartinez": [
+  {
+   "k": "fuel",
+   "v": 0.05
+  }
+ ],
+ "WhiteGilgamesh": [
+  {
+   "k": "fuel",
+   "v": 0.05
+  }
+ ],
+ "Caipirinha": [
+  {
+   "k": "fuel",
+   "v": 0.05
+  }
+ ],
+ "Daiquiri": [
+  {
+   "k": "fuel",
+   "v": 0.05
+  }
+ ],
+ "DeathInTheAfternoon": [
+  {
+   "k": "fuel",
+   "v": 0.05
+  }
+ ],
+ "Empress75": [
+  {
+   "k": "fuel",
+   "v": 0.05
+  }
+ ],
+ "EspressoMartini": [
+  {
+   "k": "fuel",
+   "v": 0.05
+  }
+ ],
+ "Mayojito": [
+  {
+   "k": "fuel",
+   "v": 0.05
+  }
+ ],
+ "Mimosa": [
+  {
+   "k": "fuel",
+   "v": 0.05
+  }
+ ],
+ "MoscowMule": [
+  {
+   "k": "fuel",
+   "v": 0.05
+  }
+ ],
+ "TheSunAlsoRises": [
+  {
+   "k": "fuel",
+   "v": 0.05
+  }
+ ],
+ "WhiskeySour": [
+  {
+   "k": "fuel",
+   "v": 0.05
+  }
+ ],
+ "ZombieCocktail": [
+  {
+   "k": "fuel",
+   "v": 0.05
+  }
+ ],
+ "JuiceCherry": [
+  {
+   "k": "douse",
+   "v": 1
+  }
+ ],
+ "JuiceBungo": [
+  {
+   "k": "douse",
+   "v": 1
+  }
+ ],
+ "JuiceBluePumpkin": [
+  {
+   "k": "douse",
+   "v": 1
+  }
+ ],
+ "AlienBrainHemorrhage": [
+  {
+   "k": "fuel",
+   "v": 0.05
+  }
+ ],
+ "AlliesCocktail": [
+  {
+   "k": "fuel",
+   "v": 0.05
+  }
+ ],
+ "ArnoldPalmer": [
+  {
+   "k": "fuel",
+   "v": 0.05
+  }
+ ],
+ "BudgetInsulsDrink": [
+  {
+   "k": "fuel",
+   "v": 0.05
+  }
+ ],
+ "BlueHawaiian": [
+  {
+   "k": "fuel",
+   "v": 0.05
+  }
+ ],
+ "BahamaMama": [
+  {
+   "k": "fuel",
+   "v": 0.05
+  }
+ ],
+ "CrushDepth": [
+  {
+   "k": "fuel",
+   "v": 0.05
+  }
+ ],
+ "IrishSlammer": [
+  {
+   "k": "fuel",
+   "v": 0.05
+  }
+ ],
+ "IrishCoffee": [
+  {
+   "k": "fuel",
+   "v": 0.05
+  }
+ ],
+ "SyndicateBomb": [
+  {
+   "k": "fuel",
+   "v": 0.05
+  }
+ ],
+ "Mimeosa": [
+  {
+   "k": "fuel",
+   "v": 0.05
+  }
+ ],
+ "BacchusBlessing": [
+  {
+   "k": "fuel",
+   "v": 0.05
+  }
+ ],
+ "B52": [
+  {
+   "k": "fuel",
+   "v": 0.05
+  }
+ ],
+ "IrishBool": [
+  {
+   "k": "fuel",
+   "v": 0.05
+  }
+ ],
+ "AtomicBomb": [
+  {
+   "k": "fuel",
+   "v": 0.05
+  }
+ ]
+}

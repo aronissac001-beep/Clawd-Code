@@ -53,7 +53,7 @@ export function cuff(w: World, a: Ent, t: Ent, item: Ent): boolean {
   }, t.id, 'cuff_start');
 }
 export function uncuff(w: World, a: Ent, t: Ent): boolean {
-  const b = t.body!, def = PROTOS[b.cuffs ?? '']; if (!def?.cuff) return false; const own = a === t, sec = own ? def.cuff.out : def.cuff.off;
+  const b = t.body!, def = PROTOS[b.cuffs ?? '']; if (!def?.cuff) return false; const own = a === t, sec = own ? (b.life.genes?.includes('hulk') ? 3 : def.cuff.out) : def.cuff.off;
   if (own) w.happenings.push({ k: 'emote', who: a.id, name: w.nameOf(a), text: 'strains against the handcuffs.', x: a.x, y: a.y });
   return begin(w, a, own ? 'Working loose' : 'Taking the cuffs off', sec, () => { if (!own && Math.hypot(a.x - t.x, a.y - t.y) > 1.7) return; loose(w, t); w.log(a.id, own ? 'broke out of handcuffs' : `uncuffed ${b.name}`); }, t.id, 'cuff_start');
 }

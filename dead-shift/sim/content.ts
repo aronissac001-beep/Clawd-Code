@@ -12,6 +12,7 @@ import visitJson from '../content/ours/visitors.json' with { type: 'json' };
 import raidJson from '../content/ours/raid.json' with { type: 'json' };
 import xenoJson from '../content/ours/xeno.json' with { type: 'json' };
 import uplinkJson from '../content/generated/uplink.json' with { type: 'json' };
+import touchJson from '../content/generated/touch.json' with { type: 'json' };
 import kitchenJson from '../content/generated/kitchen.json' with { type: 'json' };
 import ourThings from '../content/ours/things.json' with { type: 'json' };
 import brandJson from '../content/ours/branding.json' with { type: 'json' };
@@ -53,6 +54,7 @@ export interface Proto {
   /** What holding it in both hands does: a steadier aim, a harder blow, or being able to fire it at all. */
   /** Harder to knock out of a hand: always, or while it is on. */ shove?: number; shoveOn?: number; grip?: { min?: number; max?: number; up?: number; down?: number; hurt?: Hurt; must?: boolean };
   ammo?: { cap: number; proto?: string; tags: string[] }; round?: string; bullet?: { damage: Hurt; stamina?: number; beam?: boolean; /** Sets people alight, goes off where it lands, and how many ticks it flies. */ fire?: number; boom?: { type: string; total: number; slope: number; max: number; vacuum: boolean }; life?: number; /** Breaks rock at a touch; leaves a mark for a crusher. */ digs?: boolean; dent?: boolean };
+  /** Sprays this much at a time, this far. */ squirt?: { n: number; far: number };
   /** Bursts into these, or into pellets; what comes out when it gets wet; telecrystals of junk; goes off underfoot; cannot be put down once lit. */ scatters?: { id: string; n: number; after: number }; shrapnel?: { id: string; n: number }; hatch?: string[]; surplus?: number; mine?: boolean; sticks?: boolean;
   /** Moles of gas a second it burns to fly; makes of machine it refills; the blade inside; what is penned in it; tools it gives a cyborg. */ jet?: number; restock?: string[]; sheath?: string; herd?: [string, number][]; module?: string[]; spread?: { proto: string; n: number; angle: number };
   /** Liquids and nutrients inside, and what eating it is like. */
@@ -127,6 +129,8 @@ export interface Cooking { id: string; to: string; time: number; /** Only ovens 
 export interface Plant { name: string; rsi: string; life: number; mature: number; produce: number; yield: number; stages: number; water: number; food: number; /** 0 once, 1 again and again, 2 drops by itself. */ again: number; gives: string; or?: string[]; packet: string; turns: string[]; potency: number; end: number; tox: number; cold: number; hot: number; thin: number; thick: number; weed: number; pest: number; traits: string[]; eats: Record<string, number>; breathes: Record<string, number>; chems: Record<string, [number, number, number]> }
 export interface Mutation { odds: number; stat?: string; min?: number; max?: number; up?: number; down?: number; trait?: string; does?: string; chems?: [number, number, string[]][] }
 interface Need { rate: number; max: number; steps: number[]; slow: number[]; start: number[] }
+/** What each stuff does to somebody it lands on, for every unit. */
+export const TOUCH = touchJson as unknown as Record<string, Fx[]>;
 export const KITCHEN = kitchenJson as unknown as { hunger: Need; thirst: Need; reagents: Record<string, Reagent>; recipes: Cooking[]; reactions: Reaction[]; plants: Record<string, Plant>; mutations: Record<string, Mutation[]> };
 
 /** Stable numbering for the wire. Client and server share the same file. */

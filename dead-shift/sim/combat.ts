@@ -1,6 +1,7 @@
 // Fighting: swings, shots and what they hit. SS14 rules; bots and players use the same calls.
 import { dent, isSuit, SUITS, suitOf } from './exosuit.ts';
 import { soften } from './growth.ts';
+import { douseWith, sloshes, squirt } from './chem.ts';
 import { coreLost } from './xeno.ts';
 import { hammered, uncover } from './gifts.ts';
 import { WANDS, hexBody, hexThing, hexTile, zap } from './spells.ts';
@@ -10,6 +11,7 @@ import { flashAt } from './revolt.ts';
 import { struck, touchAnomaly } from './anomaly.ts';
 import { bruise, poke } from './artifact.ts';
 import { oreIn } from './salvage.ts';
+import medicine from '../content/ours/medicine.json' with { type: 'json' };
 import { MODS, PROTOS } from './content.ts';
 import type { Hurt } from './content.ts';
 import { DT } from './move.ts';
@@ -23,6 +25,7 @@ import { clearLine } from './actions.ts';
 import { crush, dentFor, lands, unfolds, unmask } from './contraband.ts';
 import { scatter } from './systems.ts';
 
+const HULK = medicine.genes.hulk;
 const FIST = { damage: { Blunt: 5 } as Hurt, rate: 1 };
 export const MELEE = 1.5; // MeleeWeaponComponent.Range
 /** SS14 DamageModifierSet: take the flat amount off first, then multiply. */
@@ -40,6 +43,7 @@ export function swingOf(w: World, a: Ent): { damage: Hurt; rate: number; range: 
   const k = kindOf(a); if (k) return { damage: k.bite, rate: k.rate, range: k.big ? 2 : MELEE, angle: 60, stun: 0, sound: k.bite.Slash ? 'slash' : k.bite.Piercing ? 'bite' : 'punch' };
   if (undead(a)) return { damage: Z.bite, rate: 1, range: Z.range, angle: 60, stun: 0, sound: 'bite' };
   const it = w.get(a.body!.hands[a.body!.active]), m = it?.def.melee, live = it?.on && it.def.lit;
+  if (!it && a.body!.life.genes?.includes('hulk')) return { damage: { Blunt: HULK.fist }, rate: FIST.rate, range: MELEE, angle: 60, stun: 0, sound: 'smash' };
   if (!it) { const g = w.get(a.body!.slots.gloves)?.def; return { ...FIST, ...(a.body!.life.genes?.includes('strong') && { damage: Object.fromEntries(Object.entries(FIST.damage).map(([k, v]) => [k, v * 1.5])) }), ...(g?.melee && { damage: g.melee.damage, rate: g.melee.rate ?? FIST.rate }), range: MELEE, angle: 60, stun: g?.melee ? g.stun ?? 0 : 0, sound: 'punch' }; }
   const more = gripOf(w, a)?.hurt; let damage = live ? it.def.lit!.damage : m?.damage ?? { Blunt: 1 }; if (more) { damage = { ...damage }; for (const [k, n] of Object.entries(more)) damage[k as keyof Hurt] = (damage[k as keyof Hurt] ?? 0) + n!; }
   return { damage: sum(damage) || live ? damage : { Blunt: 1 }, rate: m?.rate ?? 1, range: m?.range ?? MELEE, angle: m?.angle ?? 60, stun: live && it.def.stun ? it.def.stun : 0, item: it, sound: /slice/.test(m?.sound ?? '') || damage.Slash ? 'slash' : damage.Heat ? 'sear' : sum(damage) > 9 ? 'smash' : 'hit' };
@@ -56,13 +60,15 @@ function closest(a: Ent, t: Ent): number { let d = Math.hypot(t.x - a.x, t.y - a
 function strike(w: World, a: Ent, t: Ent, s: ReturnType<typeof swingOf>, f = 1) {
   const d: Hurt = {}; for (const k in s.damage) d[k] = s.damage[k] * f;
   if (t.body && s.item?.def.flash) { flashAt(w, a, t, s.item); return; }
+  if (t.body && sloshes(s.item)) { douseWith(w, a, t, s.item); return; }
   if (t.body && undead(a) && undead(t)) return; const ka = kindOf(a), kt = kindOf(t); if (ka && kt && ka.side === kt.side && ka.side !== 'pet') return;
+  if (!t.body && !s.item && a.body!.life.genes?.includes('hulk')) { d.Blunt = HULK.wall; hurtBody(w, a, { Blunt: HULK.bruise }, { armour: false, quiet: true }); }
   if (t.body) {
     { const more = crush(w, a, t, s.item); if (more) for (const k in more) d[k as keyof Hurt] = (d[k as keyof Hurt] ?? 0) + more[k]; }
     const got = hurtBody(w, t, d, { by: a, stamina: s.stun + (d.Blunt ?? 0) * (s.item?.def.melee?.stamina ?? 0.5), part: landing(w, t, a.body!.zone ?? 'chest', meleeOdds) });
     if (got > 0) bloodMark(w, a, s.item, t); if (undead(a) && !kt) bitten(w, a, t); if (ka && got > 0) stung(w, a, t);
     if (s.stun && s.item) spend(w, a, s.item, 50); if (s.item && /^(Mjollnir|SingularityHammer)$/.test(s.item.p)) hammered(w, a, t, s.item);
-    if (s.item?.on && d.Heat && t.body.life.burning === false && /Lighter|Welder/.test(s.item.p) && w.gas.fire[at(t, w)]) setAlight(w, t, 1);
+    if (s.item?.on && d.Heat && !t.body.life.burning && (t.body.life.fire > 0 || (/Lighter|Welder/.test(s.item.p) && w.gas.fire[at(t, w)]))) setAlight(w, t, 1);
     w.sound(s.stun ? 'stun' : s.sound, t.x, t.y, 0.8); w.log(a.id, `hit ${t.body.name} with ${s.item ? `the ${s.item.def.name}` : undead(a) ? 'their teeth' : ka ? 'its teeth' : 'their fists'} (${Math.round(got)})`);
   } else hurtThing(w, t, d, a);
 }
@@ -87,6 +93,7 @@ export function attack(w: World, a: Ent, o: { id: number; x: number; y: number; 
   const ang = Math.atan2(y - a.y, x - a.x), gun = w.get(b.hands[b.active])?.def.gun;
   if (w.tick < b.nextUse) { b.queued = { a: ang, id: t?.id ?? 0, x, y, wide: o.wide, until: b.nextUse + 2 }; return true; }
   b.queued = null;
+  { const did = puff(w, a, ang); if (did != null) return did; }
   if (gun && !(/^WeaponCrusher/.test(w.get(b.hands[b.active])!.p) && (o.wide || (t ? closest(a, t) : inReach(w, a, ang) ? 0 : 9) <= MELEE + 0.1))) return shoot(w, a, ang, t?.id);
   if (o.wide) return swing(w, a, ang);
   // Nobody under the finger, or they are too far: hit whoever is in the way in that direction.
@@ -94,13 +101,15 @@ export function attack(w: World, a: Ent, o: { id: number; x: number; y: number; 
   if (!t || (t.body && closest(a, t) > reach)) { const near = !t && Math.hypot(x - a.x, y - a.y) - 0.5 <= reach && w.wallAt(Math.floor(x), Math.floor(y)) ? undefined : inReach(w, a, ang); t = near ?? t; }
   return hit(w, a, t, x, y);
 }
+/** A spray bottle in the hand sprays instead of hitting. Null when it is something else. */
+function puff(w: World, a: Ent, ang: number): boolean | null { const b = a.body!, it = w.get(b.hands[b.active]); if (!it?.def.squirt || !it.soln || /Extinguisher/.test(it.p)) return null; if (!ready(w, a, 2)) return false; if (!b.seat) a.dir = dirOf(Math.cos(ang), Math.sin(ang), a.dir); return squirt(w, a, it, ang); }
 /** A finger held down: face that way, and strike whenever ready and something is in reach. */
 function hold(w: World, a: Ent) {
   const b = a.body!, m = b.aim!; let t = m.id ? w.get(m.id) : undefined; if (t === a || t?.holder || (t?.body && t.body.life.state === 2 && !undead(a))) t = undefined;
   const [x, y] = t ? seenAt(t, b.lag) : [m.x ?? a.x + Math.cos(m.a), m.y ?? a.y + Math.sin(m.a)], ang = m.x == null && !t ? m.a : Math.atan2(y - a.y, x - a.x);
   if (!b.seat) a.dir = dirOf(Math.cos(ang), Math.sin(ang), a.dir);
   if (!m.go || w.tick < b.nextUse) return;
-  const g = w.get(b.hands[b.active])?.def.gun;
+  if (puff(w, a, ang) != null) return; const g = w.get(b.hands[b.active])?.def.gun;
   if (g && !(/^WeaponCrusher/.test(w.get(b.hands[b.active])!.p) && inReach(w, a, ang))) { shoot(w, a, ang, t?.id); if (g.mode === 'SemiAuto' && g.rate > 4) b.nextUse = Math.max(b.nextUse, w.tick + 5); return; }
   const reach = swingOf(w, a).range, foe = t?.body && closest(a, t) <= reach ? t : t && !t.body ? undefined : inReach(w, a, ang);
   if (foe) hit(w, a, foe, foe.x, foe.y);
@@ -120,9 +129,11 @@ export function hit(w: World, a: Ent, t: Ent | undefined, x: number, y: number):
   if (near > s.range || (t && !clearLine(w, a.x, a.y, t.x, t.y))) { w.sound('swing', a.x, a.y, 0.5); return false; }
   if (t) { if (t !== a) strike(w, a, t, s); return true; }
   const k = w.at(Math.floor(x), Math.floor(y));
-  if (w.wall[k]) { hurtTile(w, k, s.damage, a, s.item); return true; }
+  if (w.wall[k]) { if (!s.item && b.life.genes?.includes('hulk')) return bash(w, a, k); hurtTile(w, k, s.damage, a, s.item); return true; }
   w.sound('swing', a.x, a.y, 0.5); return false;
 }
+/** Somebody huge puts a fist through the wall, or starts to. It hurts them a little and wakes the whole corridor. */
+function bash(w: World, a: Ent, k: number): boolean { hurtTile(w, k, { Blunt: HULK.wall }, undefined); hurtBody(w, a, { Blunt: HULK.bruise }, { armour: false, quiet: true }); w.sound('smash', a.x, a.y, 1, 16); w.tell(a.id, w.wall[k] ? 'It gives a little.' : 'Through.'); if (!w.wall[k]) w.log(a.id, 'put a fist through a wall'); return true; }
 /** A wide swing: everything in the arc, a little slower and more tiring. */
 export function swing(w: World, a: Ent, ang: number): boolean {
   const s = swingOf(w, a), b = a.body!; if (b.inside || !Number.isFinite(ang) || !ready(w, a, s.rate * 0.8)) return false;
@@ -218,6 +229,7 @@ export function feed(w: World, a: Ent, t: Ent, from: Ent): boolean | null {
 export function shoot(w: World, a: Ent, ang: number, target = 0): boolean {
   const b = a.body!, g = w.get(b.hands[b.active]), gun = g?.def.gun; if (!g || !gun || b.inside || !Number.isFinite(ang) || w.tick < b.nextUse) return false;
   if (!b.seat) a.dir = dirOf(Math.cos(ang), Math.sin(ang), a.dir);
+  if (b.life.genes?.includes('hulk')) { b.nextUse = w.ticks(0.5); w.tell(a.id, 'Your finger does not fit the trigger.'); return false; }
   const grip = gripOf(w, a); if (g.def.grip?.must && !grip) { b.nextUse = w.ticks(0.5); w.tell(a.id, b.pulling ? 'It takes both hands. Let go of what you are pulling.' : 'It takes both hands. Empty the other one.'); return false; }
   if (roundsIn(w, g) <= 0) { b.nextUse = w.ticks(0.5); w.sound('empty', a.x, a.y, 0.6); w.tell(a.id, gun.cost ? 'The battery is flat.' : 'It is empty.'); return false; }
   const rate = gun.mode === 'Burst' ? gun.rate : gun.rate; b.nextUse = w.tick + Math.max(1, Math.round(20 / rate));

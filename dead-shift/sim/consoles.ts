@@ -27,7 +27,7 @@ const WORKS = /^(ComputerPowerMonitoring|ComputerAtmosMonitoring|ComputerAlert|C
 const areaName = (w: World, k: number) => { const a = w.map.area[k]; return a ? w.map.areas[a - 1].name : 'Outside'; };
 /** The room somebody floating outside is nearest to. */
 function bearing(w: World, e: Ent): string { let best = '', d = 1e9; for (let b = -14; b <= 14; b++) for (let a = -14; a <= 14; a++) { const x = Math.floor(e.x) + a, y = Math.floor(e.y) + b; if (!w.inside(x, y) || !w.map.area[w.at(x, y)]) continue; const q = a * a + b * b; if (q < d) { d = q; best = areaName(w, w.at(x, y)); } } return best ? `${Math.round(Math.sqrt(d))} m off ${best}` : 'a long way out'; }
-export const lying = (w: World, t: Ent) => [...w.bodies].map((i) => w.get(i)!).find((q) => q.body!.seat === t.id);
+export const lying = (w: World, t: Ent) => [...w.bodies, ...w.beasts].map((i) => w.get(i)!).find((q) => q.body!.seat === t.id);
 
 /** Tapping one. Null when it is not one of these. */
 export function consoleTap(w: World, a: Ent, t: Ent, held?: Ent): boolean | null {

@@ -5,8 +5,9 @@ import data from '../content/ours/medicine.json' with { type: 'json' };
 import { scannerBy } from './clone.ts';
 import type { Desk } from './consoles.ts';
 import { lying } from './consoles.ts';
-import { IS_DEAD, begin, heal, hurtBody } from './life.ts';
+import { IS_DEAD, begin, heal, hurtBody, sum } from './life.ts';
 import type { Life } from './life.ts';
+import { clearLine } from './actions.ts';
 import { scatter } from './systems.ts';
 import type { Ent, World } from './world.ts';
 
@@ -17,10 +18,12 @@ export interface Spell { top: string; known?: boolean; /** The number it goes by
 /** A console's page: whose gene, and what has been filled in. */
 export interface Page { who: number; id: string; top: string; low: string }
 const spell = (w: World, id: string): Spell => { let s = w.spells.get(id); if (!s) { let top = ''; for (let i = 0; i < G.pairs; i++) top += w.rng.pick(['A', 'T', 'C', 'G']); const used = [...w.spells.values()].map((q) => q.no), no = w.rng.pick(IDS.map((_, i) => i + 1).filter((n) => !used.includes(n))); w.spells.set(id, (s = { top, no })); } return s; };
-const ok = (t: Ent) => { const b = t.body!; return !b.chassis && !b.beast && !b.bones && !b.life.zombie && b.life.state !== IS_DEAD; };
+const ok = (t: Ent) => { const b = t.body!; return !b.chassis && (!b.beast || /^(monkey|kobold)$/.test(b.beast)) && !b.bones && !b.life.zombie && b.life.state !== IS_DEAD; };
 function carried(w: World, t: Ent): string[] { const l = t.body!.life; if (!l.seeds) { l.seeds = []; while (l.seeds.length < G.each) { const k = w.rng.pick(IDS); if (!l.seeds.includes(k)) l.seeds.push(k); } } return l.seeds; }
 const isDesk = (e: Ent) => e.p === 'ComputerDna';
 export const has = (e: Ent, id: string) => !!e.body?.life.genes?.includes(id);
+/** Taking and pressing things without going over there: seen, not on anybody, and not too far. */
+export const farHands = (w: World, a: Ent, o: Ent) => has(a, 'far') && !o.body && !a.body!.life.state && Math.hypot(o.x - a.x, o.y - a.y) <= G.far && clearLine(w, a.x, a.y, o.x, o.y);
 export const strain = (l: Life) => (l.genes ?? []).reduce((n, k) => n + LIST[k].strain, 0);
 export function wakeGene(w: World, t: Ent, id: string) { const l = t.body!.life; if (l.genes?.includes(id)) return; (l.genes ??= []).push(id); t.body!.lookVer++; w.tell(t.id, `Something in you has changed. ${LIST[id].does}`, LIST[id].bad ? 'warn' : undefined); w.log(t.id, `gained a gene: ${LIST[id].name}`); }
 export function hushGene(w: World, t: Ent, id: string) { const l = t.body!.life; if (!l.genes?.includes(id)) return; l.genes = l.genes.filter((k) => k !== id); if (!l.genes.length) l.genes = undefined; t.body!.lookVer++; w.tell(t.id, `You are not what you were: ${LIST[id].name.toLowerCase()} is gone.`); }
@@ -29,6 +32,7 @@ export function express(w: World, e: Ent, l: Life) {
   const up = !l.state && l.asleep <= w.tick, over = strain(l) - G.limit; if (over > 0) hurtBody(w, e, { Radiation: (G.sick * over) / 100 }, { armour: false, quiet: true }); if (over > 0 && w.rng.chance(0.02)) w.tell(e.id, 'Your skin crawls. This is too much change for one body.', 'warn');
   for (const k of l.genes!) switch (k) {
     case 'heal': if (w.tick - l.hurtAt > 100) heal(w, e, { Blunt: -0.15, Slash: -0.15, Piercing: -0.15, Heat: -0.1 }); break; case 'cough': if (up && w.rng.chance(0.02)) w.happenings.push({ k: 'emote', who: e.id, name: w.nameOf(e), text: 'coughs.', x: e.x, y: e.y }); break;
+    case 'hulk': { l.stam = 0; if (sum(l.dmg) > G.hulk.until || l.state) { hushGene(w, e, 'hulk'); w.fall(e, 4); w.happenings.push({ k: 'emote', who: e.id, name: w.nameOf(e), text: 'shrinks, and is a person again.', x: e.x, y: e.y }); } break; }
     case 'clumsy': if (up && w.rng.chance(0.006)) { w.fall(e, 1.5); w.tell(e.id, 'You trip over nothing.'); } break; case 'eyes': if (up && w.rng.chance(0.008)) { l.dazed = Math.max(l.dazed, w.ticks(2.5)); w.tell(e.id, 'Spots, everywhere.'); } break;
     case 'nerves': if (up && w.rng.chance(0.008)) { const it = w.get(e.body!.hands[e.body!.active]); if (it && !it.fixed && !it.still) { w.toFloor(it, ...scatter(w, e.x, e.y, 0.3)); w.tell(e.id, `You let go of the ${it.def.name}.`); } } break;
   }

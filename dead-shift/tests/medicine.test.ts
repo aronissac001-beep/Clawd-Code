@@ -6,6 +6,8 @@ import { die, hurtBody, revive, wounds } from '../sim/life.ts';
 import { sheetOf } from '../sim/sheet.ts';
 import { cloneTick } from '../sim/clone.ts';
 import { brew, infect } from '../sim/virus.ts';
+import { wakeGene } from '../sim/genes.ts';
+import { tire as tireOut } from '../sim/life.ts';
 import type { Ent } from '../sim/world.ts';
 
 /** A doctor and a patient, side by side by the operating table; everybody else stands still. */
@@ -44,7 +46,7 @@ test('the pod grows a dead person back once they are copied, and never a second 
   const l = t.body!.life; expect(l.state).toBe(0); expect(t.body!.seat).toBe(0); expect(Math.hypot(t.x - pod.x, t.y - pod.y)).toBeLessThan(2); expect(w.get(gear)!.holder).toBe(0); expect([...w.ents.values()].some((e) => e.p === 'Ash')).toBe(true); run(r, 40); expect(w.crew().filter((e) => e.body!.name === 'Bo Marsh').length).toBe(1); void a;
 });
 test('an illness goes round by coughing, a mask stops it, a swab names it, and its vaccine ends it', () => {
-  const { w, t, a, r, find, act, give, beside } = ward(), s = brew(w, false); w.strains[s].signs = ['cough']; infect(w, t, s); t.body!.life.ill!.at = -1e6; t.body!.life.ill!.over = Infinity; const q = w.spawnBody('Cy Dell', 'Passenger', { ...a.me.body!.look }, t.x + 1, t.y); a.me.body!.life.proof = [s];
+  const { w, t, a, r, find, act, give, beside } = ward(), s = brew(w, false); w.strains[s].signs = ['cough', 'cough', 'cough']; infect(w, t, s); t.body!.life.ill!.at = -1e6; t.body!.life.ill!.over = Infinity; const q = w.spawnBody('Cy Dell', 'Passenger', { ...a.me.body!.look }, t.x + 1, t.y); a.me.body!.life.proof = [s];
   q.body!.seat = 0; w.put(w.create('ClothingMaskSterile', q.x, q.y), q, 'mask'); for (let i = 0; i < 120; i++) { w.moveTo(q, t.x + 1, t.y); run(r, 20); } expect(q.body!.life.ill).toBeUndefined(); w.remove(w.get(q.body!.slots.mask)!); for (let i = 0; i < 400 && !q.body!.life.ill; i++) { w.moveTo(q, t.x + 1, t.y); run(r, 20); } expect(q.body!.life.ill?.s).toBe(s);
   const swab = give('DiseaseSwab'); act({ t: 'tap', id: t.id }); expect(swab.strain).toBe(s); const box = find('Vaccinator'); beside(box); box.powered = true; act({ t: 'tap', id: box.id }, 10); expect(w.strains[s].known).toBe(true); act({ t: 'set', id: box.id, do: 'make' }, data.virus.make + 2); const v = [...w.ents.values()].find((e) => e.p === 'Vaccine')!; expect(v.count).toBe(3);
   w.moveTo(t, a.me.x + 0.8, a.me.y); t.body!.seat = 0; w.put(v, a.me, `hand${a.me.body!.active}`); act({ t: 'tap', id: t.id }); expect(t.body!.life.ill).toBeUndefined(); expect(infect(w, t, s)).toBe(false);
@@ -54,4 +56,17 @@ test('the right letters wake a gene and the wrong ones burn; what the console sh
   const no = panel().btns[0][2], id = [...w.spells].find(([, q]) => `#${q.no}` === no)![0], names = Object.values(data.genes.list).map((g) => g.name); expect(names.some((n) => JSON.stringify(panel()).includes(n))).toBe(false); expect(panel().btns.every((q: any) => /^#\d+$/.test(q[2]))).toBe(true); // the code on the button says nothing either
   const fill = (good: boolean) => { act({ t: 'set', id: c.id, do: 'read', s: no }, 0.2); const top = w.spells.get(id)!.top, other: any = { A: 'T', T: 'A', C: 'G', G: 'C' }; for (let n = 0; n < 20 && c.page; n++) { const p = c.page, i = [...p.top].findIndex((q, j) => q === '?' || p.low[j] === '?'), want = p.top[i] === '?' ? top[i] : other[top[i]]; act({ t: 'set', id: c.id, do: 'put', s: good ? want : other[want] }, 0.1); } };
   fill(false); expect(t.body!.life.genes).toBeUndefined(); expect(t.body!.life.dmg.Radiation).toBeGreaterThan(0); fill(true); expect(t.body!.life.genes).toEqual([id]); act({ t: 'set', id: c.id, do: 'print', s: id }, 1); expect([...w.ents.values()].some((e) => e.p === 'DnaInjector' && e.kind === id)).toBe(true); act({ t: 'set', id: c.id, do: 'hush', s: id }, 1); expect(t.body!.life.genes).toBeUndefined(); void a;
+});
+test('green fury: walls give way to fists, stuns do nothing, guns do not fit, and bad wounds end it', () => {
+  const { r, w, a, act, give, empty } = ward(), me = a.me, b = me.body!; wakeGene(w, me, 'hulk'); empty(); hurtBody(w, me, {}, { armour: false }); for (let i = 0; i < 9; i++) tireOut(w, me, 60); w.fall(me, 5); expect(b.life.stunned).toBe(false); expect(b.downUntil).toBeLessThanOrEqual(w.tick);
+  let k = -1; for (let i = 0; i < w.wall.length && k < 0; i++) if (w.wallId(i) === 'WallSolid' && w.floor[i + w.w] && !w.wall[i + w.w] && !w.blocked(i % w.w, Math.floor(i / w.w) + 1)) k = i; w.moveTo(me, (k % w.w) + 0.5, Math.floor(k / w.w) + 1.5); let n = 0; const tx = me.x, ty = me.y - 1; while (w.wallId(k) === 'WallSolid' && n < 12) { n++; w.moveTo(me, tx, ty + 1); act({ t: 'hit', id: 0, x: tx, y: ty }, 0.1); } expect(n).toBeGreaterThan(2); expect(n).toBeLessThan(7);
+  const g = give('WeaponPistolMk58'), had = g.rounds; act({ t: 'hit', id: 0, x: me.x + 3, y: me.y }, 0.2); expect(g.rounds).toBe(had); hurtBody(w, me, { Blunt: 80 }, { armour: false }); run(r, 30); expect(b.life.genes).toBeUndefined();
+});
+test('far hands: loose things come to you and doors open from across the room, but not through walls or out of a pocket', () => {
+  const { w, a, act, empty, t } = ward(), me = a.me, b = me.body!; empty(); let spot: [number, number] | null = null; for (let y = 2; y < w.h - 2 && !spot; y++) for (let x = 2; x < w.w - 8 && !spot; x++) if ([0, 1, 2, 3, 4, 5].every((i) => w.floor[w.at(x + i, y)] && !w.wallAt(x + i, y) && !w.blocked(x + i, y))) spot = [x + 0.5, y + 0.5]; const [x, y] = spot!; w.moveTo(me, x, y); const it = w.create('Crowbar', x + 5, y);
+  expect(act({ t: 'tap', id: it.id }, 0.2)).toBe(false); wakeGene(w, me, 'far'); expect(act({ t: 'tap', id: it.id }, 0.2)).toBe(true); expect(it.holder).toBe(me.id); empty(); w.moveTo(t, x + 4, y); t.body!.seat = 0; const own = w.create('Crowbar', x, y); w.put(own, t, 'hand0'); act({ t: 'tap', id: own.id }, 0.2); expect(own.holder).toBe(t.id); const off = w.create('Wrench', 1.5, 1.5); expect(act({ t: 'tap', id: off.id }, 0.2)).toBe(false); void b;
+});
+test('a monkey cube, water, and the scanner: something to practise on', () => {
+  const { r, w, act, give, find, panel, beside } = ward(), box = find('MonkeyCubeBox'); expect(box).toBeDefined(); const sink = find('Sink'); beside(sink); give('MonkeyCube'); act({ t: 'tap', id: sink.id }, 1); const m = [...w.ents.values()].find((e) => e.body?.beast === 'monkey')!; expect(m).toBeDefined();
+  const c = find('ComputerDna'), s = [...w.ents.values()].filter((e) => e.p === 'MedicalScanner').sort((p, q) => Math.hypot(p.x - c.x, p.y - c.y) - Math.hypot(q.x - c.x, q.y - c.y))[0]; w.moveTo(m, s.x, s.y); m.body!.seat = s.id; beside(c); act({ t: 'tap', id: c.id }, 0.2); expect(panel().btns.length).toBeGreaterThan(2); run(r, 200); expect(m.body!.seat).toBe(s.id);
 });

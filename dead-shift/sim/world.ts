@@ -66,6 +66,7 @@ const FAN = /^(HoloFan|HolosignForcefield|MetalFoam|InflatableWall)$/;
 /** A held attack: which way, at whom if anybody was picked, at what spot, and whether it strikes or only takes aim. */
 export interface Aim { a: number; id: Eid; x?: number; y?: number; go: boolean }
 export interface Body {
+  /** When they last moved something without touching it. */ wavedAt?: number;
   /** How often they have been treated, when a portal will take them again, and what the floor scanner last said. */ treated?: number; portAt?: number; tray?: string; /** Not on the crew list: somebody who came from outside. */ guest?: true; name: string; job: string; look: Look; hands: [Eid, Eid]; active: 0 | 1; slots: Record<string, Eid>;
   /** Made of metal: which kind, what is left in its battery, where the AI is looking, laws of its own, not yet chosen a kind, which camera they are watching. */
   /** What anybody can see is wrong with them. */ mark?: string; /** How much of a blow gets through, for whoever has braced themselves. */ shell?: number; chassis?: string; /** The cell in it, if not the one it came with. */ cell?: string; /** Out of a wreck, and looks it. */ worn?: boolean; /** Not a person at all: which creature, what is on its mind, somebody is playing it, when it died, running from something. */ beast?: string; wits?: Wits; played?: boolean; diedBeast?: number; fled?: number; power?: number; eye?: { x: number; y: number }; laws?: Law[]; fresh?: boolean; cam?: Eid;
@@ -573,7 +574,7 @@ export class World {
   }
 
   /** Drops someone where they stand. `keep` leaves things in their hands. */
-  fall(e: Ent, sec: number, keep = false) { if (e.body?.slots._mech && !e.body.life.state) return; /* a ton of steel does not trip */ knockDown(this, e, sec, keep); }
+  fall(e: Ent, sec: number, keep = false) { if ((e.body?.slots._mech || e.body?.life.genes?.includes('hulk')) && !e.body.life.state) return; /* a ton of steel does not trip */ knockDown(this, e, sec, keep); }
   live(k: number, bit: number) { return liveWire(this, k, bit); }
 
   sound(s: string, x: number, y: number, vol = 1, range = 9) { this.happenings.push({ k: 'sound', s, x, y, vol, range }); }

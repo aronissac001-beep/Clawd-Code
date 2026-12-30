@@ -493,7 +493,7 @@ export class Room {
     const hold = b.hands.map((h) => { const it = w.get(h); return it && !isStump(it) ? [seem(it), it.on ? 1 : 0] : 0; });
     const lit = [...b.hands, ...Object.values(b.slots)].map((id) => w.get(id)).find((i) => i?.on && i.def.light);
     if (b.chassis) { const s = JSON.stringify({ n: b.name, l: b.look, w: {}, h: [], c: b.chassis, ...(b.worn && { wn: 1 }), ...(b.cloak && { ck: 1 }), ...(b.life.state === 2 ? { d: 1 } : flat(e) && { d: 2 }), ...(lit && { lit: lit.p }) }); this.extras.set(e.id, { ver, s }); return s; }
-    const s = JSON.stringify({ n: w.nameOf(e), l: b.life.zombie ? { ...b.look, skin: Z.skin, eyes: Z.eyes } : b.guise?.look ?? b.look, ...(b.life.zombie && { z: 1 }), ...(b.mark && { mk: b.mark }), ...(b.bones && { bn: 1 }), ...(b.cloak && { ck: 1 }), ...((b.phase ?? 0) > w.tick && { ck: 1 }), w: wear, h: hold, ...(b.life.lost && { ls: b.life.lost }), ...(b.life.iron && { ir: b.life.iron }), ...(b.cuffs && { cuf: 1 }), ...(b.bloody?.length && { bl: 1 }), ...(lit && { lit: lit.p }) });
+    const s = JSON.stringify({ n: w.nameOf(e), l: b.life.zombie ? { ...b.look, skin: Z.skin, eyes: Z.eyes } : b.life.genes?.includes('hulk') ? { ...b.look, skin: '#4f9a3c' } : b.guise?.look ?? b.look, ...(b.life.zombie && { z: 1 }), ...(b.mark && { mk: b.mark }), ...(b.bones && { bn: 1 }), ...(b.cloak && { ck: 1 }), ...((b.phase ?? 0) > w.tick && { ck: 1 }), w: wear, h: hold, ...(b.life.lost && { ls: b.life.lost }), ...(b.life.iron && { ir: b.life.iron }), ...(b.cuffs && { cuf: 1 }), ...(b.bloody?.length && { bl: 1 }), ...(lit && { lit: lit.p }) });
     this.extras.set(e.id, { ver, s });
     return s;
   }

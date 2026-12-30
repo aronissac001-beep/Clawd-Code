@@ -96,7 +96,7 @@ export function hurtBody(w: World, e: Ent, d: Hurt, o: HurtOpt = {}): number {
 export function heal(w: World, e: Ent, d: Hurt) { const l = e.body!.life; for (const k in d) if (d[k] < 0 && l.dmg[k]) l.dmg[k] = Math.max(0, l.dmg[k] + d[k]); judge(w, e); }
 
 export function tire(w: World, e: Ent, n: number) {
-  const l = e.body!.life; if (l.state || e.body!.slots._mech || kindOf(e)?.steady) return;
+  const l = e.body!.life; if (l.state || e.body!.slots._mech || kindOf(e)?.steady || l.genes?.includes('hulk')) return;
   l.stam = Math.min(100, l.stam + n); l.stamAt = w.tick;
   if (l.stam >= 100 && !l.stunned) { l.stunned = true; w.fall(e, 6); w.tell(e.id, 'Your legs give out.', 'warn'); }
 }
@@ -275,7 +275,7 @@ export function stopDoing(w: World, e: Ent, why?: string) { if (!e.body!.doing) 
 export function carryOn(w: World, e: Ent) {
   const b = e.body!, d = b.doing; if (!d) return;
   const t = d.target ? w.get(d.target) : undefined;
-  if (l_down(w, e) || Math.hypot(e.x - d.x, e.y - d.y) > 0.3 || b.hands[b.active] !== d.item || (d.target && (!t || Math.hypot(w.owner(t).x - e.x, w.owner(t).y - e.y) > 2.2))) return stopDoing(w, e, 'Interrupted.');
+  if (l_down(w, e) || Math.hypot(e.x - d.x, e.y - d.y) > 0.3 || b.hands[b.active] !== d.item || (d.target && (!t || Math.hypot(w.owner(t).x - e.x, w.owner(t).y - e.y) > (b.life.genes?.includes('far') && !t.body ? 8 : 2.2)))) return stopDoing(w, e, 'Interrupted.');
   if (d.sound && (w.tick - d.from) % 40 === 39 && d.until - w.tick > 15) w.sound(d.sound, e.x, e.y, 0.45, 8);
   if (w.tick >= d.until) { b.doing = null; d.done(); }
 }

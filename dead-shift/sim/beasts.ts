@@ -197,7 +197,7 @@ function roam(w: World, e: Ent, k: Kind, r: number, at: { x: number; y: number }
 }
 /** One turn of its own. */
 function wits(w: World, e: Ent, k: Kind) {
-  const b = e.body!, s = b.wits!, g = w.rng; if (b.life.state || b.downUntil > w.tick || b.inside) return; const boss = s.boss ? w.get(s.boss) : undefined, prey = s.prey ? w.get(s.prey) : undefined;
+  const b = e.body!, s = b.wits!, g = w.rng; if (b.life.state || b.downUntil > w.tick || b.inside || (b.seat && /^MedicalScanner/.test(w.get(b.seat)?.p ?? ''))) return; const boss = s.boss ? w.get(s.boss) : undefined, prey = s.prey ? w.get(s.prey) : undefined;
   if (prey) { if (prey.body!.life.state === IS_DEAD || prey.body!.inside || (s.until < w.tick) || (prey.body!.life.state && !(k.way === 'dragon'))) { s.prey = 0; s.way = []; } else {
     const nest = k.way === 'dragon' ? w.get(s.rifts[s.rifts.length - 1]) : undefined; if (nest && !nest.rift!.done && far(nest, prey) > D.leash + 2) { s.prey = 0; s.way = []; return; }
     const d = far(e, prey), seen = d < 12 && clearLine(w, e.x, e.y, prey.x, prey.y); if (seen) s.until = w.ticks(6);
