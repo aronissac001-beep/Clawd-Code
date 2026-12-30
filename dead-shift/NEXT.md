@@ -15,7 +15,8 @@ Hosting must stay free: keep the server inside a tenth of a processor and 512 MB
 
 ## Left out so far
 - Gas chambers: no bot makes frezon or misuses the valve into the station air, and the editor cannot place chambers.
-- Bots never do genetics, raise a shield, splash chemicals at anybody or weld a locker shut, take out brains or look for implants, and use the pipe dispenser only to mend pipe.
+- Bots never splash chemicals at anybody or weld a locker shut, take out brains or look for implants, and use the pipe dispenser only to mend pipe. Only guards raise shields, and only against animals and the undead.
+- Organs: no stomach, ears or tongue, no organs made of metal, and bots never take one out of a body. They grow new ones instead.
 - A patient who wanders off can go unoperated for minutes; the doctor calls them in once and gives up for a while.
 - Escape pods on stations made in the editor. Disposal tubes cannot be built or rerouted by hand, and no traitor bot uses a disposal unit to hide a body. No bot builds a thermoelectric generator.
 - Every traitor listing is sold. Bots buy only about fifteen.
