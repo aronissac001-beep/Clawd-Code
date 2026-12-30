@@ -296,3 +296,12 @@
 - **Escape pods count as leaving, for everybody.** This differs from SS14, which does not count them for a traitor's orders. Pods here go and arrive with the shuttle, so it stays as it was.
 - **Failed lungs are felt as failed lungs.** Bots took "I cannot breathe" for bad air, ran out of a healthy room and died in a corridor with the surgeon behind them. With failed lungs they now lie down in Medical and wait.
 - **Medical cyborgs do transplants.** The rules already let them hold an organ and fit it; only the bots declined. Bones, veins and limbs are still left to people.
+
+## 0.23.0: pipework
+- **Pipes are drawn by our own code as square-cut tubes** on the picture grid, one lane to a colour, with a collar at each bend and a cap at each open end. Each machine's stubs bend from the middle to the lane they join. The old drawing cut corners and left loose ends.
+- **Machines side by side join.** In SS14 two pumps on neighbouring tiles connect. Here nothing passed between them. They now share 200 litres, which gets out if one is taken away, turned or set to another colour.
+- **A machine takes the place only of the pipe it joins.** It used to cut every colour on its tile and spill what was in them. What was in the piece it replaces stays in the run.
+- **The dispenser turns a machine to run along a pipe** when it was set across one, and says so. SS14 leaves that to the player, but a phone has no key for turning.
+- **Gas in a pipe through a wall used to vanish** when that pipe was cut. It now stays in the run, or comes out beside the wall. Found by `tests/plumber.ts`, which does random jobs with the dispenser and counts the gas.
+- **Vents and scrubbers show what they are doing**: running, off, locked out, welded or drawing everything. They always looked as if they were running. Pumps, filters and mixers light up when on; those pictures were missing.
+- **Vents can be welded**, in SS14's one second. Nothing crawls out of a welded one: that part is after SS13, as SS14 does not check.

@@ -87,6 +87,8 @@ export class Gas {
     if (this.space[k]) { const n = total(x.m), f = Math.min(1, moles / (n || 1)); for (let i = 0; i < G; i++) x.m[i] -= x.m[i] * f; this.lost += n * f; return; }
     const a = this.at(k); pour(x, a, moles); this.put(k, a);
   }
+  /** Lets gas out at a tile, or beside it when the tile is a wall. */
+  spill(k: number, x: Mix) { const q = [k, k + 1, k - 1, k + this.w, k - this.w].find((q) => this.open[q] || this.space[q]); if (q != null) this.add(q, x, Infinity); }
   take(k: number, into: Mix, moles: number) { const a = this.at(k); const n = pour(a, into, moles); this.put(k, a); return n; }
 
   // ---- one pass, in three parts so the work can be spread over several ticks --------

@@ -1,6 +1,7 @@
 {
  "comment": "Figures are SS14's: 200 L a pipe, 4500 kPa the most a pump will push to, 200 L a second the most it will move, 1000 for a filter, both times its pump speed-up of eight, steel and seconds from its building graphs. Which pictures and words go with what is ours.",
  "max": 4500,
+ "joint": 200,
  "main": 500,
  "mine": 400,
  "spark": 800,
@@ -70,8 +71,8 @@
   "GasPressureRegulator": "Lets gas out of the near side while that is over the pressure you set.",
   "GasFilter": "Takes one gas out by the side pipe and sends the rest straight on.",
   "GasFilterFlipped": "Takes one gas out by the side pipe and sends the rest straight on.",
-  "GasMixer": "Mixes what comes from behind with what comes from the side, in the shares you set.",
-  "GasMixerFlipped": "Mixes what comes from behind with what comes from the side, in the shares you set.",
+  "GasMixer": "Mixes what comes in at the back with what comes in at the side, in the shares you set.",
+  "GasMixerFlipped": "Mixes what comes in at the back with what comes in at the side, in the shares you set.",
   "PressureControlledValve": "Opens while the side pipe is over the pressure you set.",
   "GasPort": "Wrench a canister standing on it to join the two.",
   "GasPassiveVent": "An open end. The pipe and the room share their air.",

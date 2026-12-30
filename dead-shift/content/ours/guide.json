@@ -118,7 +118,8 @@
    "Every room holds real air. Break a window to space and it leaves, usually within a minute. Firelocks drop to save the neighbours, not you.",
    "Vacuum hurts twice: you cannot breathe, and the lack of pressure wounds you. A breathing mask and a tank solve the first. Only a hardsuit with its helmet up solves the second.",
    "Put on a mask, carry a tank, and tap Use tank. Tap Tank off when the air is good again.",
-   "After a leak is closed the room is still empty. Someone with atmospherics access sets its air alarm to Refill, and then back to Filter."
+   "After a leak is closed the room is still empty. Someone with atmospherics access sets its air alarm to Refill, and then back to Filter.",
+   "Blue lights on a vent or scrubber mean it is running, and none mean it is off. A vent with yellow lights has locked itself because the air is too thin. A scrubber with red ones is drawing everything out. A lit welder seals either, and cuts it open again. Nothing crawls out of a welded vent."
   ]
  },
  {
@@ -218,7 +219,7 @@
    "Pipes run in five colours that never mix: blue for air, red for waste, and grey, amber and green for whatever you like. Open Build with steel in hand and look under pipes. Pick a set, tap the floor along the way, and tap when done.",
    "Things that go on pipes have a mouth at each side: pumps, valves, filters, mixers, heaters and freezers. Turn one before you put it down, so that its arrow points the way the gas should go. Tap it to set it.",
    "Stand a canister on a port and wrench it to join the two.",
-   "A pump moves gas from one side to the other until the far side reaches what you set. A filter takes one gas out. A mixer makes a blend from two sides.",
+   "A pump moves gas from one side to the other until the far side reaches what you set. A filter takes one gas out. A mixer makes a blend from two sides. Lights on it mean it is running, and its screen says which pipe is which.",
    "Cutting a pipe lets what was in it out into the room. Know what that is first."
   ]
  },
@@ -236,6 +237,7 @@
   "text": [
    "Use a rapid pipe dispenser in your hand to choose, then tap the station. It lays pipe through floors and under walls and needs no steel. While you hold it you can see every pipe under the floor.",
    "Pipe comes in five colours, and colours never mix, so grey, amber and green can cross. Set a machine to join one colour and the others run on beneath it. Switch on Lay as I walk to leave pipe behind you.",
+   "A machine turns by itself to run along the pipe you put it on. A filter or mixer also has a side pipe: choose which side before you build it, or swap it over afterwards. Two machines side by side join without any pipe between them.",
    "To move gas, put a gas pump between two pipes, pointing the way it should go. Tap the pump, switch it on and set the pressure to push to. A volume pump moves litres and keeps going at any pressure.",
    "The gas turbine beside the burn chamber turns a fire into power. Light the burn, then open the intake. Shut it before the rotor passes 12,000 rpm, or it will tear itself apart.",
    "A radiator trades heat with the room, or loses it to space. A recycler turns hot, high-pressure carbon dioxide into oxygen. A condenser turns gas to liquid for a beaker.",

@@ -34,6 +34,10 @@ export function dirOf(dx: number, dy: number, prev = 0): number {
 }
 
 /** What joins the pipes on either side of it: two ends, or three. */
+/** Kinds with a third mouth at the side. */
+export const SIDED = /^(Gas(Filter|Mixer)|PressureControlled)/;
+/** Which way the mouths of one of those point: up 1, down 2, right 4, left 8. */
+export const mouthsOf = (p: string, dir: number) => { const [dx, dy] = ([[0, 1], [0, -1], [1, 0], [-1, 0]] as const)[dir & 3], bit = (x: number, y: number) => (y < 0 ? 1 : y > 0 ? 2 : x > 0 ? 4 : 8); return bit(dx, dy) | bit(-dx, -dy) | (SIDED.test(p) ? bit(-dy, dx) : 0); };
 export const FITTING = /^(Gas(PressurePump|VolumePump|PassiveGate|Valve|PressureRegulator|Filter|FilterFlipped|Mixer|MixerFlipped)|PressureControlledValve|HeatExchanger|GasTurbine|GasRecycler)$/;
 /** One end, on the pipe that runs under it. */
 export const ENDING = /^Gas(Port|PassiveVent|OutletInjector|VentPump|VentScrubber|ThermoMachine(Heater|Freezer)|PipeSensor|Condenser)$/;

@@ -4,7 +4,8 @@ import type { Room } from '../sim/room.ts';
 import type { Ent } from '../sim/world.ts';
 import { act as perform } from '../sim/actions.ts';
 import { G, GASES, mix, pour, pressureOf, total } from '../sim/gas.ts';
-import { gridOf, pipeTick } from '../sim/power.ts';
+import { OFF, gridOf, pipeTick, setAlarm } from '../sim/power.ts';
+import { glimpse } from '../sim/consoles.ts';
 import { pipeAt } from '../sim/pipes.ts';
 import { PLAIN } from '../sim/map.ts';
 
@@ -63,3 +64,9 @@ test('an atmospheric technician who sees a cut pipe lays it again, and leaves a 
   w.setTile(a.k, { floor: 'Plating', under: was & ~24 }); for (let i = 0; i < 300 && w.under[a.k] !== was; i++) run(r, 20); expect(w.under[a.k]).toBe(was);
   w.setTile(a.k, { under: was & ~24 }); const p = put({ w } as Shop, 'GasPressurePump', a.k, 0); run(r, 20 * 60); expect(w.under[a.k] & 24).toBe(0); expect(w.get(p.id)).toBeTruthy();
 }, 120_000);
+test('a vent can be welded shut and cut open again, and shows what it is doing', () => {
+  const r = room({ seed: 5, crew: 2, threat: 'calm', solo: true } as any), a = new Phone(r, 'a').join('Ada Quill', 'AtmosphericTechnician'), w = r.w, v = [...w.machines].map((i) => w.get(i)!).find((e) => /^GasVentPump/.test(e.p) && w.map.areas[w.map.area[Math.floor(e.y) * w.w + Math.floor(e.x)] - 1]?.id === 'atmos')!; for (const m of r.crewMinds) (m as any).tick = () => {};
+  const tap = () => { w.moveTo(a.me, v.x, v.y + 0.6); a.me.body!.nextUse = 0; perform(w, a.me, { t: 'tap', id: v.id } as any); run(r, 60); }; a.me.body!.seat = 0; run(r, 40); expect(glimpse(w, v)).toBe('');
+  for (const i of a.me.body!.hands) { const h = w.get(i); if (h) w.remove(h); } const t = w.create('Welder', a.me.x, a.me.y); w.put(t, a.me, `hand${a.me.body!.active}`); tap(); expect(v.welded).toBeFalsy(); t.on = true; tap(); expect(v.welded).toBe(true); expect(v.on).toBe(false); expect(glimpse(w, v)).toContain('vent_welded');
+  tap(); expect(v.welded).toBe(false); run(r, 40); expect(glimpse(w, v)).toBe(''); setAlarm(w, w.map.area[Math.floor(v.y) * w.w + Math.floor(v.x)], OFF); run(r, 40); expect(glimpse(w, v)).toContain('vent_off');
+});

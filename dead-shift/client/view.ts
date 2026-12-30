@@ -6,7 +6,9 @@ import { PROTOS } from '../sim/content.ts';
 import type { Proto, SpriteLayer } from '../sim/content.ts';
 import { S } from '../sim/wire.ts';
 import { MAP, fabric, floorAt, inside, wallAt } from './state.ts';
-import { dirOf } from '../sim/map.ts';
+import { ALLPIPE, FITTING, dirOf, mouthsOf } from '../sim/map.ts';
+import { drawMouths, drawPipes } from './plumbing.ts';
+import type { Fit } from './plumbing.ts';
 import type { Person, State, Thing } from './state.ts';
 import { cutOf, frameAt, reupload, strip, texture, trimmed } from './atlas.ts';
 import type { Strip } from './atlas.ts';
@@ -97,22 +99,12 @@ class Actor {
   clear() { for (const p of this.pics) p.sp.destroy(); this.pics = []; }
 }
 
-/** Pipes under the floor: which kind, its colour, and how far off the middle of the tile it runs. */
-const PIPES: [number, number, number][] = [[8, 0x3f6f9c, -0.17], [16, 0x9a4b45, 0.17], [32, 0x8d949c, 0], [64, 0xd9952e, -0.34], [128, 0x4f9c5a, 0.34]], ALONG: [number, number, number][] = [[1, 0, -1], [2, 0, 1], [4, 1, 0], [8, -1, 0]];
-/** The pipes under one tile, joined to their neighbours. */
-function drawPipes(g: Graphics, tx: number, ty: number) {
-  const W = MAP.w, k = ty * W + tx, u = fabric.under[k];
-  for (const [bit, color, off] of PIPES) if (u & bit) {
-    const x = tx + 0.5 + off, y = ty + 0.5 + off, run = () => { for (const [, dx, dy] of ALONG) if (fabric.under[k + dx + dy * W] & bit) g.moveTo(x, y).lineTo(dx ? tx + (dx + 1) / 2 : x, dy ? ty + (dy + 1) / 2 : y); };
-    run(); g.stroke({ color: 0x14191a, width: 0.17 }).circle(x, y, 0.09).fill(color); run(); g.stroke({ color, width: 0.1 });
-  }
-}
 export class View {
   app = new Application();
   world = new Container(); private floors = new Container(); private things = new Container({ sortableChildren: true }); private lights = new Container(); private bright = new Container({ sortableChildren: true });
   private marks = new Container();
   private stars!: TilingSprite; private lightTex!: RenderTexture; private lightPic!: Sprite; private shade = new Shade();
-  private chunks: { c: Container; x: number; y: number }[] = []; private doorTiles = new Set<number>();
+  private chunks: { c: Container; x: number; y: number; pipes?: Graphics }[] = []; private doorTiles = new Set<number>();
   private air = new Container(); private flames = new Container();
   private clouds = new Map<number, { sp: Sprite; v: number }[]>(); private lunges = new Map<number, { t: number; a: number; hit: number }>(); private fx: { t: number; life: number; g: Container; step: (f: number, dt: number) => boolean | void }[] = [];
   private actors = new Map<number, Actor>();
@@ -159,7 +151,7 @@ export class View {
 
   /** Another station has been loaded: throw the old picture away. */
   redoors() { const old = this.doorTiles; this.doorTiles = new Set(); for (const e of MAP.entities) if (PROTOS[e.p]?.door) this.doorTiles.add(e.y * MAP.w + e.x); const out: number[] = []; for (const k of old) if (!this.doorTiles.has(k)) out.push(k); for (const k of this.doorTiles) if (!old.has(k)) out.push(k); return out; }
-  station() { for (const c of this.chunks) c.c.destroy({ children: true }); this.chunks.length = 0; this.tables.clear(); this.lampVer = -1; this.buildStation(); }
+  station() { for (const c of this.chunks) c.c.destroy({ children: true }); this.chunks.length = 0; this.tables.clear(); this.fits.clear(); this.fitAt.clear(); this.lampVer = -1; this.buildStation(); }
   /** Floors and walls are drawn in blocks, and a block is redrawn only when something in it changes. */
   private buildStation() {
     this.doorTiles.clear();
@@ -168,18 +160,17 @@ export class View {
     this.chunks.forEach((_, i) => this.buildChunk(i));
   }
   private buildChunk(i: number) {
-    const { c, x: x0, y: y0 } = this.chunks[i], top = new Container(), W = MAP.w;
-    for (const o of c.removeChildren()) o.destroy({ children: true });
+    const { c, x: x0, y: y0 } = this.chunks[i], base = new Container(), pipes = new Graphics(), wires = new Container(), top = new Container(), W = MAP.w;
+    for (const o of c.removeChildren()) o.destroy({ children: true }); c.addChild(base, pipes, wires, top); this.chunks[i].pipes = pipes; this.paintPipes(i);
     const id = (tx: number, ty: number) => (inside(tx, ty) ? MAP.walls[fabric.wall[ty * W + tx] - 1] ?? '' : '');
     const put = (into: Container, key: string, tx: number, ty: number, alpha = 1, frame = 0) => { const s = strip(key); if (!s) return; const sp = new Sprite(texture(cutOf(s, 0, frame), s)); sp.scale.set(U); sp.position.set(tx, ty); sp.alpha = alpha; into.addChild(sp); };
     for (let ty = y0; ty < Math.min(MAP.h, y0 + CHUNK); ty++) for (let tx = x0; tx < Math.min(W, x0 + CHUNK); tx++) {
       const k = ty * W + tx, f = floorAt(tx, ty), w = id(tx, ty); if (!f && !w) continue;
-      const floor = MAP.floors[f - 1], s = f ? strip(`tile#${floor}`) : null; if (s) put(c, `tile#${floor}`, tx, ty, 1, (tx * 7 + ty * 13) % s.frames);
-      // Pipes and cables show wherever the floor tile is missing.
+      const floor = MAP.floors[f - 1], s = f ? strip(`tile#${floor}`) : null; if (s) put(base, `tile#${floor}`, tx, ty, 1, (tx * 7 + ty * 13) % s.frames);
+      // Cables, like pipes, show wherever the floor tile is missing.
       if (/^Plating|^Lattice/.test(floor ?? '') && fabric.under[k] && wallAt(tx, ty) !== 1) {
         const joins = (bit: number) => (fabric.under[k - W] & bit ? 1 : 0) | (fabric.under[k + W] & bit ? 2 : 0) | (fabric.under[k + 1] & bit ? 4 : 0) | (fabric.under[k - 1] & bit ? 8 : 0);
-        if (fabric.under[k] & 248) { const g = new Graphics(); drawPipes(g, tx, ty); c.addChild(g); }
-        for (const [bit, n] of [[1, 'hv'], [2, 'mv'], [4, 'lv']] as [number, string][]) if (fabric.under[k] & bit) put(c, `Structures/Power/Cables/${n}_cable.rsi#${n}cable_${joins(bit)}`, tx, ty);
+        for (const [bit, n] of [[1, 'hv'], [2, 'mv'], [4, 'lv']] as [number, string][]) if (fabric.under[k] & bit) put(wires, `Structures/Power/Cables/${n}_cable.rsi#${n}cable_${joins(bit)}`, tx, ty);
       }
       if (!w || w === 'Void') continue; // the strip the shuttle waits on is walled off with nothing at all
       if (w === 'Girder') { put(top, 'Structures/Walls/solid.rsi#wall_girder', tx, ty); continue; }
@@ -191,12 +182,26 @@ export class View {
       const vein = /^AsteroidRock(\w+)/.exec(w)?.[1]; smooth(top, vein ? 'AsteroidRock' : w, tx, ty, same); if (vein) put(top, `Structures/Walls/stone-ore.rsi#rock_${vein === 'Plasma' ? 'phoron' : vein.toLowerCase()}`, tx, ty);
       if (fabric.cracks[k]) put(top, `Structures/Windows/cracks.rsi#DamageOverlay_${[5, 10, 20][fabric.cracks[k] - 1]}`, tx, ty, win ? 1 : 0.75);
     }
-    c.addChild(top);
   }
+  /** Machines that pipes run up to, by tile, and where each of them was. */
+  private fits = new Map<number, Fit>(); private fitAt = new Map<number, number>(); private wet = new Set<number>();
+  /** Pipes are drawn apart from the floor they lie on, since a machine put down or turned changes them and nothing else. */
+  private paintPipes(i: number) {
+    const { x: x0, y: y0, pipes: g } = this.chunks[i]; if (!g) return; g.clear();
+    for (let ty = y0; ty < Math.min(MAP.h, y0 + CHUNK); ty++) for (let tx = x0; tx < Math.min(MAP.w, x0 + CHUNK); tx++) { const k = ty * MAP.w + tx; if (fabric.under[k] & ALLPIPE && wallAt(tx, ty) !== 1 && /^Plating|^Lattice/.test(MAP.floors[floorAt(tx, ty) - 1] ?? '')) drawPipes(g, k, MAP.w, fabric.under, this.fits); }
+  }
+  private fitted(t: Thing): Fit | null {
+    if (!FITTING.test(t.p)) return null; const f: Fit = { id: t.id, m: t.extra?.mouths ?? mouthsOf(t.p, t.state & 3), lay: t.extra?.lay ?? 0 }, k = Math.floor(t.y) * MAP.w + Math.floor(t.x), was = this.fits.get(k), at = this.fitAt.get(t.id);
+    if (at !== k || was?.id !== f.id || was.m !== f.m || was.lay !== f.lay) { if (at != null && at !== k) this.unfit(t.id); this.fits.set(k, f); this.fitAt.set(t.id, k); this.around(k); } return f;
+  }
+  private unfit(id: number) { const k = this.fitAt.get(id); if (k == null) return; this.fitAt.delete(id); if (this.fits.get(k)?.id === id) { this.fits.delete(k); this.around(k); } }
+  /** What is next to a machine that has come, gone or turned is drawn again. */
+  private around(k: number) { const across = Math.ceil(MAP.w / CHUNK); this.seen = ''; for (const o of [0, 1, -1, MAP.w, -MAP.w]) { const q = k + o, f = o ? this.fits.get(q) : undefined, a = f && this.actors.get(f.id); if (a) a.ver = -1; this.wet.add(Math.floor(Math.floor(q / MAP.w) / CHUNK) * across + Math.floor((q % MAP.w) / CHUNK)); } }
   private rebuild(st: State) {
+    if (this.wet.size) { for (const i of this.wet) if (this.chunks[i]) this.paintPipes(i); this.wet.clear(); }
     if (!st.redraw.length) return; const across = Math.ceil(MAP.w / CHUNK), all = st.redraw.includes(-1), set = new Set<number>();
     if (all) this.chunks.forEach((_, i) => set.add(i)); else for (const k of st.redraw) for (const [dx, dy] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]]) { const x = (k % MAP.w) + dx, y = Math.floor(k / MAP.w) + dy; if (inside(x, y)) set.add(Math.floor(y / CHUNK) * across + Math.floor(x / CHUNK)); }
-    for (const i of set) this.buildChunk(i); if (set.size) for (const [id, a] of this.actors) if (st.things.get(id)?.extra?.mouths) a.ver = -1; st.redraw.length = 0;
+    for (const i of set) this.buildChunk(i); if (set.size) for (const id of this.fitAt.keys()) { const a = this.actors.get(id); if (a) a.ver = -1; } st.redraw.length = 0;
   }
 
   // ---- fire, gas and blows ---------------------------------------------------------------
@@ -326,10 +331,7 @@ export class View {
       const col = l.color ?? (l.glow ? undefined : t.extra?.col ?? d.tint);
       any = add(`${l.rsi}#${state}`, { color: col, ox: l.offset?.[0], oy: l.offset ? -l.offset[1] : 0, glow: l.glow, id }) || any;
     };
-    if (t.extra?.mouths) { // the pipes on either side of it, run up to where it stands
-      const g = new Graphics(), k = Math.floor(t.y) * MAP.w + Math.floor(t.x); for (const [m, dx, dy] of [[1, 0, -1], [2, 0, 1], [4, 1, 0], [8, -1, 0]]) if (t.extra.mouths & m) { const u = fabric.under[k + dx + dy * MAP.w], [, color, off] = PIPES.find(([b]) => u & b && b === (t.extra.lay ?? 32)) ?? (t.extra.lay ? undefined : [64, 128, 8, 16].map((q) => PIPES.find(([b]) => b === q && u & b)).find(Boolean)) ?? [0, 0, 0]; if (color) for (const [c, wide] of [[0x14191a, 0.17], [color, 0.1]]) g.moveTo(dx + off, dy + off).lineTo(dx * 0.5 + off, dy * 0.5 + off).lineTo(dx * 0.42, dy * 0.42).lineTo(0, 0).stroke({ color: c, width: wide, join: 'round' }); }
-      a.box.addChild(g);
-    }
+    { const f = this.fitted(t); if (f) { const g = new Graphics(); drawMouths(g, this.fitAt.get(t.id)!, MAP.w, fabric.under, this.fits, f); a.box.addChild(g); } }
     if (t.extra?.la) for (const s of t.extra.la) any = add(s) || any; else d.sprite.forEach(layer);
     if (d.locker && !d.locker.tray) add(`${d.sprite[0].rsi}#welded`, { id: 'weld' });
     if (d.door) { add(`${d.sprite[0].rsi}#welded`, { id: 'weld' }); if (/^Airlock/.test(d.id)) for (const o of ['open', 'closed']) add(`Structures/Doors/Airlocks/Effects/airlock-effects.rsi#panel_${o}`, { id: `panel_${o}` }); }
@@ -345,8 +347,8 @@ export class View {
   /** With a pipe dispenser or a scanner in hand, what runs under the floor shows through it. */
   xray = false; private under = new Graphics(); private seen = '';
   private showPipes(st: State) {
-    this.under.visible = this.xray; if (!this.xray) { this.seen = ''; return; } const far = this.plain ? 999 : 13, cx = this.plain ? 0 : Math.floor(this.cx), cy = this.plain ? 0 : Math.floor(this.cy), key = `${cx},${cy}`; if (key === this.seen && !st.redraw.length) return; this.seen = key;
-    const g = this.under; g.clear(); for (let ty = Math.max(1, cy - far); ty <= Math.min(MAP.h - 2, cy + far); ty++) for (let tx = Math.max(1, cx - far); tx <= Math.min(MAP.w - 2, cx + far); tx++) if (fabric.under[ty * MAP.w + tx] & 248) drawPipes(g, tx, ty);
+    this.under.visible = this.xray; if (!this.xray) { this.seen = ''; return; } const far = this.plain ? 999 : 17, cx = this.plain ? 0 : Math.round(this.cx / 5) * 5, cy = this.plain ? 0 : Math.round(this.cy / 5) * 5 /* some to spare, so a few steps do not draw it all again */, key = `${cx},${cy}`; if (key === this.seen && !st.redraw.length) return; this.seen = key;
+    const g = this.under; g.clear(); for (let ty = Math.max(1, cy - far); ty <= Math.min(MAP.h - 2, cy + far); ty++) for (let tx = Math.max(1, cx - far); tx <= Math.min(MAP.w - 2, cx + far); tx++) if (fabric.under[ty * MAP.w + tx] & ALLPIPE) drawPipes(g, ty * MAP.w + tx, MAP.w, fabric.under, this.fits);
   }
 
   /** Swaps pictures when a thing turns, opens, or plays an animation. */
@@ -396,7 +398,7 @@ export class View {
 
     this.aimLine(now, self); this.showPipes(st); this.rebuild(st); this.clouding(st, now, x0, y0, x1, y1);
     this.fx = this.fx.filter((e) => { e.t += dt; if (e.t >= e.life || e.step(Math.min(1, e.t / e.life), dt)) { e.g.destroy(); return false; } return true; });
-    for (const id of st.gone) { const a = this.actors.get(id); if (a) { a.clear(); a.box.destroy({ children: true }); a.glow.destroy({ children: true }); this.dropLamp(a); this.actors.delete(id); } }
+    for (const id of st.gone) { this.unfit(id); const a = this.actors.get(id); if (a) { a.clear(); a.box.destroy({ children: true }); a.glow.destroy({ children: true }); this.dropLamp(a); this.actors.delete(id); } }
     st.gone.length = 0;
     if (st.changed.size) {
       let tables = false;

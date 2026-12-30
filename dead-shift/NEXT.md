@@ -28,6 +28,7 @@ Hosting must stay free: keep the server inside a tenth of a processor and 512 MB
 - The rest is in `PARITY.md`, row by row.
 
 ## Testing notes
+- `node tests/plumber.ts <seed> <steps>` does random jobs with the pipe dispenser and says when gas appears from nowhere or vanishes. It should print `0 leaks`.
 - `node tests/e2e/chambers.mjs [390x844]` runs a whole burn from the gas chamber console by finger while its gauges move.
 - `node tests/e2e/mouse.mjs [1280x720]` plays the desktop with a real mouse and keyboard in three window sizes. The desktop column stays last in the page, hidden on phones, or the phone tests find its buttons first.
 - `node tests/e2e/keep.mjs 390x844` reloads the page in the middle of a solo shift. Any new live state must be kept with `aside()` (`sim/rng.ts`) and any new class listed in `WHOLE` (`sim/room.ts`), or a kept shift loses it.
@@ -38,6 +39,13 @@ Hosting must stay free: keep the server inside a tenth of a processor and 512 MB
 - `LOUD=1 node tests/round.ts 1 <seed> classic 140` shows one shift; `tests/e2e/stage.ts` shows every role on screen; `node tests/fuzz.ts <seed> <steps>` looks for crashes.
 - `tests/e2e/fight.mjs` runs six simulated phones at once and can fail on a slow machine. Give it one size: `node tests/e2e/fight.mjs 390x844`.
 - One shift with 12 moving players and 24 bots used 6.4 s of processor in about 65 s on the build machine: right at the free limit of a tenth. It has not been measured again inside a container held to that limit.
+
+## Balance, measured on 0.22.0
+- 14 bot-only shifts (`tests/round.ts`, classic, seeds 1-3, 7-9, 13-20): 11.8 deaths a shift, from 1 to 25. Most of the late ones are carp, snakes and slimes.
+- 14 of 33 traitors (42%) finished every order, inside the 30-55% target. Getting away alive still fails most often (15 of 37 did).
+- Dragons: taking away the fear of facing one alone made things worse over twelve staged fights (2 killed against 4), so it was dropped.
+
+**Known gaps:** lockers cannot be welded shut by bots, nobody throws acid, the morgue is hardly used, and a doctor without a crowbar waits behind a firelock.
 
 ## Balance, measured on 0.21.0
 - 14 bot-only shifts (`tests/round.ts`, classic, seeds 1-3, 7-9, 13-20): 10.4 deaths a shift, from 2 to 20.

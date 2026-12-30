@@ -72,7 +72,7 @@ export function outside(w: World, g: Rng): [number, number] {
 export function floorIn(w: World, area: string, g: Rng): [number, number] | null {
   const n = w.map.areas.findIndex((a) => a.id === area) + 1, l: number[] = []; if (!n) return null; for (let k = 0; k < w.map.area.length; k++) if (w.map.area[k] === n && w.floor[k] && !w.blocked(k % w.w, Math.floor(k / w.w)) && !w.doorAt(k % w.w, Math.floor(k / w.w))) l.push(k); if (!l.length) return null; const k = g.pick(l); return [(k % w.w) + 0.5, Math.floor(k / w.w) + 0.5];
 }
-const vents = (w: World) => [...w.machines].map((i) => w.get(i)!).filter((e) => /^GasVentPump/.test(e.p));
+const vents = (w: World) => [...w.machines].map((i) => w.get(i)!).filter((e) => /^GasVentPump/.test(e.p) && !e.welded);
 export const PESTS = data.events as unknown as Record<string, { vents?: Record<string, number>; rolls?: number[]; of?: Record<string, number> }>;
 /** Out of the vents: a few from each, or all of them from one. */
 export function pests(w: World, id: string, g: Rng, from?: Ent): number {

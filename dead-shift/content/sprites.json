@@ -7,7 +7,8 @@
   ],
   "Structures/Piping/Atmospherics/thermomachine.rsi": [
    "freezerOn",
-   "freezerOff"
+   "freezerOff",
+   "heaterOn"
   ],
   "Structures/Power/Generation/Singularity/emitter.rsi": [
    "emitter2",
@@ -103,10 +104,16 @@
    "empty"
   ],
   "Structures/Piping/Atmospherics/vent.rsi": [
-   "vent_out"
+   "vent_out",
+   "vent_off",
+   "vent_welded",
+   "vent_lockout"
   ],
   "Structures/Piping/Atmospherics/scrubber.rsi": [
-   "scrub_on"
+   "scrub_on",
+   "scrub_off",
+   "scrub_welded",
+   "scrub_purge"
   ],
   "Structures/Windows/cracks.rsi": [
    "DamageOverlay_5",
@@ -791,6 +798,21 @@
    "vim1",
    "vim2",
    "vim3"
+  ],
+  "Structures/Piping/Atmospherics/pump.rsi": [
+   "pumpPressureOn",
+   "pumpVolumeOn",
+   "pumpPassiveGateOn",
+   "pumpManualValveOn",
+   "pumpPressureRegulatorOn"
+  ],
+  "Structures/Piping/Atmospherics/gasfilter.rsi": [
+   "gasFilterOn",
+   "gasFilterFOn"
+  ],
+  "Structures/Piping/Atmospherics/gasmixer.rsi": [
+   "gasMixerOn",
+   "gasMixerFOn"
   ]
  },
  "smooth": {

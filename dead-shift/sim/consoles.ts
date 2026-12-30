@@ -14,7 +14,7 @@ import { begin } from './life.ts';
 import { JOB } from './content.ts';
 import { heatCap, mix, pour, pressureOf, total } from './gas.ts';
 import { IS_DEAD, wounds } from './life.ts';
-import { gridOf, readAir } from './power.ts';
+import { ductSeen, gridOf, readAir } from './power.ts';
 import { readings } from './sensors.ts';
 import { tanksPanel, tanksRun } from './tanks.ts';
 import { isDown, letGo } from './systems.ts';
@@ -104,7 +104,7 @@ export const musicOf = (e: Ent): [string, number] => { const q = data.tunes[e.mo
 
 /** What a passer-by can see such a thing is doing, as the change to its picture. '' when nothing. */
 export function glimpse(w: World, e: Ent): string {
-  const on = !!e.on, is = (s: string) => JSON.stringify({ is: s }), p = e.p, smoke = e.def.sprite[0]?.rsi ?? ''; if (e.tune) return fittingSeen(e);
+  const on = !!e.on, is = (s: string) => JSON.stringify({ is: s }), p = e.p, smoke = e.def.sprite[0]?.rsi ?? ''; if (e.tune) return fittingSeen(e); if (/^GasVent/.test(p)) return ductSeen(e);
   if (/^SpaceHeater$/.test(p)) return on ? is(`Structures/Piping/Atmospherics/Portable/portable_sheater.rsi#sheater${e.powered === false ? 'Off' : ['Standby', 'Heat', 'Cool'][e.work ?? 0]}`) : '';
   if (p === 'PortableScrubber') return on && e.powered !== false ? is('Structures/Piping/Atmospherics/Portable/portable_scrubber.rsi#icon-running') : ''; if (p === 'Jukebox') return on ? is('Structures/Machines/jukebox.rsi#on') : ''; if (p === 'DisposalUnit' || p === 'MailingUnit') return e.items?.length || e.chute?.at ? '{"ov":"Structures/Piping/disposal.rsi#dispover-full"}' : ''; if (p === 'CloningPod') return e.vat?.who ? is('Structures/Machines/cloning.rsi#pod_1') : ''; if (p === 'Vaccinator') return on ? is('Structures/Machines/vaccinator.rsi#running') : ''; if (p === 'MMI') return e.mind ? is('Objects/Specific/Robotics/mmi.rsi#mmi_brain') : ''; if (p === 'MedicalScanner') return lying(w, e) ? is('Structures/Machines/scanner.rsi#occupied') : '';
   if (p === 'Flare') return on ? '{"ov":"Objects/Misc/flare.rsi#flare_burn"}' : e.level === 0 ? is('Objects/Misc/flare.rsi#flare_spent') : ''; if (/^Glowstick/.test(p)) return on ? '{"ov":"Objects/Misc/glowstick.rsi#glowstick_lit"}' : ''; if (/^Candle/.test(p)) return on ? `{"ov":"Objects/Misc/candles.rsi#fire-${/Small$/.test(p) ? 'small' : 'big'}"}` : '';

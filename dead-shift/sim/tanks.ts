@@ -5,7 +5,7 @@ import P from '../content/ours/pipes.json' with { type: 'json' };
 import { GASES, R, T20, mix, pressureOf, total } from './gas.ts';
 import type { Mix } from './gas.ts';
 import { FITTING, PIPING, SUPPLY, WASTE } from './map.ts';
-import { ends } from './pipes.ts';
+import { ends, jointAt } from './pipes.ts';
 import { gridOf, keyOf } from './power.ts';
 import type { Grid } from './power.ts';
 import { closeDoor, openDoor } from './systems.ts';
@@ -16,6 +16,8 @@ export interface Tank { id: string; name: string; gas: string; ks: number[]; /**
 interface Plant { ver: number; tanks: Tank[]; mixer?: Ent; valve?: Ent; line: number; supply: number; waste: number }
 const plants = new WeakMap<Grid, Plant>(), at = (w: World, e: Ent) => w.at(Math.floor(e.x), Math.floor(e.y));
 const netAt = (w: World, g: Grid, k: number, lay = 0) => { for (const bit of lay ? [lay] : PIPING) if (w.under[k] & bit) return keyOf(g, bit, k); return -1; };
+/** The same for one mouth of a machine, which may be up against another machine. */
+const mouthNet = (w: World, g: Grid, e: Ent, k: number) => { const j = jointAt(w, e, k); return j < 0 ? netAt(w, g, k, e.lay) : -10 - j; };
 /** Rooms that are only somewhere to keep gas. */
 export const TANK = /^tank/;
 
@@ -29,13 +31,13 @@ export function plantOf(w: World): Plant {
   for (const g2 of g.vents) if (/Pump/.test(g2.p) && w.under[at(w, g2)] & SUPPLY) { p.supply = keyOf(g, SUPPLY, at(w, g2)); break; }
   for (const g2 of g.vents) if (/Scrubber/.test(g2.p) && w.under[at(w, g2)] & WASTE) { p.waste = keyOf(g, WASTE, at(w, g2)); break; }
   for (const e of pipes) {
-    const [a, b, c] = ends(w, e).map((k) => netAt(w, g, k, e.lay));
+    const [a, b, c] = ends(w, e).map((k) => mouthNet(w, g, e, k));
     if (/^GasMixer/.test(e.p)) { if (b === p.supply && b >= 0) p.mixer ??= e; continue; }
     if (/^GasFilter/.test(e.p)) { for (const t of all) if (t.into.has(c)) t.sieves.push(e); continue; }
     if (!/Pump$/.test(e.p)) continue; const from = all.filter((t) => t.out.has(a) && !t.out.has(b)); for (const t of from) t.outs.push(e);
     if (!from.length) for (const t of all) { if (t.into.has(b)) { t.feeds.push(e); p.line = a; } }
   }
-  for (const e of pipes) if (e.p === 'GasValve') { const [a, b] = ends(w, e).map((k) => netAt(w, g, k, e.lay)); if (p.line >= 0 && [a, b].includes(p.line) && [a, b].includes(p.supply)) p.valve = e; }
+  for (const e of pipes) if (e.p === 'GasValve') { const [a, b] = ends(w, e).map((k) => mouthNet(w, g, e, k)); if (p.line >= 0 && [a, b].includes(p.line) && [a, b].includes(p.supply)) p.valve = e; }
   for (const e of fit) if (/^GasThermo/.test(e.p)) { const n = netAt(w, g, at(w, e)); for (const t of all) if (t.into.has(n) || t.ks.includes(at(w, e))) t.coolers.push(e); }
   for (const id of w.doors) { const d = w.get(id)!; if (d.p !== 'BlastDoor') continue; const k = at(w, d); for (const o of [1, -1, w.w, -w.w]) byArea.get(w.map.area[k + o])?.doors.push(d); }
   for (const t of all) for (const k of t.ks) for (const i of w.on(k % w.w, Math.floor(k / w.w))) { const e = w.get(i)!; if (e.p === 'ChamberIgniter') t.sparks.push(e); }
@@ -66,7 +68,7 @@ export function tanksPanel(w: World, e: Ent): object {
   };
 }
 /** Whether the mixer has a gas behind it and not at its side. */
-const behind = (w: World, g: Grid, p: Plant, gas: string) => { const back = netAt(w, g, ends(w, p.mixer!)[0]); return !!p.tanks.find((t) => t.gas === gas)?.ks.some((k) => w.under[k] && netAt(w, g, k) === back); };
+const behind = (w: World, g: Grid, p: Plant, gas: string) => { const back = mouthNet(w, g, p.mixer!, ends(w, p.mixer!)[0]); return !!p.tanks.find((t) => t.gas === gas)?.ks.some((k) => w.under[k] && netAt(w, g, k) === back); };
 const share = (n: number, oxygenBehind: boolean) => (oxygenBehind ? n : 100 - n);
 
 export function tanksRun(w: World, a: Ent, c: Ent, what: string, v: number, s: string): boolean {
