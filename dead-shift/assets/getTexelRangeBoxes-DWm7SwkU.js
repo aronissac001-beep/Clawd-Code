@@ -1,4 +1,4 @@
-import{At as e,O as t,bt as n}from"./index-DGvdonA3.js";var r={name:`texture-bit`,vertex:{header:`
+import{At as e,O as t,bt as n}from"./index-CeJxFWlA.js";var r={name:`texture-bit`,vertex:{header:`
 
         struct TextureUniforms {
             uTextureMatrix:mat3x3<f32>,
