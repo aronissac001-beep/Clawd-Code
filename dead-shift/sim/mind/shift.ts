@@ -4,7 +4,7 @@ import { hijacking } from './heist.ts';
 import { heardBoard } from './craft.ts';
 import { confiscate, covetIn } from './tide.ts';
 import { cast, choices, errands, feast, gift } from './visitors.ts';
-import { mate, menace } from './sides.ts';
+import { mate, menace, spent } from './sides.ts';
 import { level } from './duties.ts';
 import { PROTOS, banned } from '../content.ts';
 import type { Goal, Mind } from './mind.ts';
@@ -69,8 +69,8 @@ export function shift(m: Mind, add: Add) { home(m, add); if (m.f.cuffed) return 
 /** The shuttle: some go early, most go when it is there, a few leave it very late. */
 function home(m: Mind, add: Add) {
   const f = m.mem.has('shuttle', '', '', 1); if (!f || f.s === 'recalled' || f.s === 'left') return; const wild = sly(m) && m.orders!.goals.some((g) => g.k === 'die' && !g.done), left = sly(m) && m.orders!.goals.some((g) => /kill|head|steal/.test(g.k) && !g.done);
-  if (f.s === 'docked') { if (m.area === 'evacShuttle' || isPod(m, m.area)) add({ id: 'aboard', name: 'Wait for the shuttle to leave', score: 112, why: 'safely aboard', cites: [f], kind: 'safety', urgent: true, run: (m) => part(m, 'Take a seat', aboard(m)), cool: 0 }); else if (!wild) add({ id: 'evac', name: 'Get on the shuttle', score: left && m.now - f.t < 100 ? 70 : 111, why: 'it is leaving soon', cites: [f], kind: 'safety', urgent: !left || m.now - f.t > 100, run: (m) => part(m, 'Board', board(m)), cool: 2 }); return; }
-  const wait = m.now - f.t, ready = 390 + m.trait('bravery') + m.trait('diligence') * 0.6 - m.stress; if (wait > ready && !wild && !left && !m.f.cuffed) add({ id: 'muster', name: 'Go and wait for the shuttle', score: 66, why: 'it is nearly here', cites: [f], kind: 'safety', run: (m) => (function* () { if (!(yield* goTo(m, 'evac'))) return false; yield* sit(m, /^evac$/); yield* pause(m, 40); return true; })(), cool: 2 });
+  if (f.s === 'docked') { if (m.area === 'evacShuttle' || isPod(m, m.area)) add({ id: 'aboard', name: 'Wait for the shuttle to leave', score: 112, why: 'safely aboard', cites: [f], kind: 'safety', urgent: true, run: (m) => part(m, 'Take a seat', aboard(m)), cool: 0 }); else if (!wild && !(m.shutIn && m.now - m.shutIn > 15 && !m.can('evac')) /* the door first */) add({ id: 'evac', name: 'Get on the shuttle', score: left && m.now - f.t < 100 ? 70 : 111, why: 'it is leaving soon', cites: [f], kind: 'safety', urgent: !left || m.now - f.t > 100, run: (m) => part(m, 'Board', board(m)), cool: 2 }); return; }
+  const wait = m.now - f.t, ready = (spent(m) || m.trait('bravery') < 32 ? 200 : 390) /* the timid are there first, and whoever has nothing left to do */ + m.trait('bravery') + m.trait('diligence') * 0.6 - m.stress; if (wait > ready && !wild && !left && !m.f.cuffed) add({ id: 'muster', name: 'Go and wait for the shuttle', score: 72, why: 'it is nearly here', cites: [f], kind: 'safety', run: (m) => (function* () { if (!(yield* goTo(m, 'evac'))) return false; yield* sit(m, /^evac$/); yield* pause(m, 40); return true; })(), cool: 2 });
 }
 const isPod = (m: Mind, a: string) => !!m.plan.map.pods?.some((p) => m.plan.map.areas[p.area - 1].id === a);
 /** The nearest escape pod that did not look full, and how far it is. They leave when the shuttle does. */

@@ -7,7 +7,7 @@ import { doorsOf } from './silicon.ts';
 import { active, deptOf, dist, fetch, free, go, goTo, hold, part, pick, stow } from './tasks.ts';
 import type { Task } from './tasks.ts';
 
-const CELL = /^(cell|brig|perma|pod|evacShuttle|supplyShuttle|arrivalsShuttle|raider|ai)/i;
+const CELL = /^(cell|brig|perma|pod|evacShuttle|supplyShuttle|arrivalsShuttle|raider)/i;
 /** Whether any public hall, some way off, can be reached from here with the card they have. */
 function open(m: Mind, off = 0): boolean { const [W, A, l] = [m.plan.w, m.plan.map.area, m.plan.map.areas]; return !!m.way.path(m.f.x, m.f.y, 0, 0, 0, m.now, true, (k) => /^(hall|bar$|evac$|arrivals$)/.test(l[A[k] - 1]?.id ?? '') && k !== Math.floor(m.f.y) * W + Math.floor(m.f.x) && dist(m, (k % W) + 0.5, Math.floor(k / W) + 0.5) >= off); }
 /** Somebody on the radio, or through the glass, cannot get out of a place this card opens. */

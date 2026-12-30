@@ -1,6 +1,6 @@
 // Work for the people whose job is other people: heads of staff, and the crew who preach, listen, lend, argue, print and
 // perform. All of it goes through the same machines, words and handovers a player would use.
-import { duty, postOf } from './jobs.ts';
+import { claim, duty, postOf, taken } from './jobs.ts';
 import type { Offer } from './jobs.ts';
 import { hand } from './goals.ts';
 import { HEAD, jobOf, tale } from './talk.ts';
@@ -22,7 +22,8 @@ export function callings(m: Mind, add: Offer) {
   const j = m.body.job, say = (id: string, name: string, score: number, why: string, run: (m: Mind) => Task, cool: number, cites: (Fact | undefined)[] = []) => add({ id, name, score, why, cites: [duty(m), ...cites], run: (m) => part(m, name, run(m)), cool });
   going(m, add); if (m.body.kind) return;
   if (parted(m, add)) return; if (j === 'Passenger') { applicant(m, add); return; } if (m.f.worn.id === undefined) dressCard(m, add);
-  if (deptOf(j) === 'Security') { const f = m.mem.of('plea', 25).find((q) => m.now - q.t < 200 && !m.mem.has('did', m.body.name, `weighed ${q.who}`, 0)); if (f) say(`free:${f.who}`, `Think again about ${f.who}`, 63, 'somebody spoke up for them', (m) => release(m, f), 120, [f]); }
+  if (deptOf(j) === 'Security') { const f = m.mem.of('plea', 25).find((q) => m.now - q.t < 200 && !m.mem.has('did', m.body.name, `weighed ${q.who}`, 0)); if (f) say(`free:${f.who}`, `Think again about ${f.who}`, 63, 'somebody spoke up for them', (m) => release(m, f), 120, [f]);
+    const ship = m.mem.has('shuttle', '', '', 1); if (ship && m.f.hp < 2 && m.trait('temper') < 80 && (ship.s === 'docked' ? m.now - ship.t < 60 : ship.s === 'called' && m.now - ship.t > 420) && !m.mem.has('did', m.body.name, 'cells', 0) && !taken(m, 'cells')) say('cells', 'Let everybody out of the cells', ship.s === 'docked' ? 113 : 91, 'nobody gets left behind in there', emptied, 300, [ship]); }
   if (HEAD[j]) head(m, add, say);
   switch (j) {
     case 'Chaplain': {
@@ -157,6 +158,13 @@ function* client(m: Mind, f: Fact): Task {
   did(m, `client ${f.who}`); const id = yield* reach(m, /^ComputerCriminalRecords/); let why = f.what; if (id) { m.body.act({ t: 'tap', id }); yield* pause(m, 4); const p = m.body.panel(), c = p?.kind === 'records' ? p.l.find((q: any) => q.n === f.who) : null; m.body.act({ t: 'close' }); if (c) { if (c.s !== 'detained') return true; why = c.why || why; } }
   const a = m.plan.real('secHall'); if (a) yield* goTo(m, a); m.look(); if (seeing(m, f.who)) { m.tell(['comfort'], {}, { to: f.who }); yield* pause(m, 5); }
   m.tell(['plea'], { who: f.who.split(' ')[0], why: why || 'nothing on file' }, { ch: m.radio('Security', 'Common') }); yield* pause(m, 8); return true;
+}
+/** The station is being left: whatever is still on the clocks, the doors open. */
+function* emptied(m: Mind): Task {
+  claim(m, 'cells', 'secHall'); did(m, 'cells'); let n = 0; yield* stowAll(m); for (const c of ['cellA', 'cellB', 'cellC']) {
+    const d = m.plan.tiles.has(c) ? nearestDoor(m, c) : 0; if (!d) continue; const x = (d % m.plan.w) + 0.5, y = Math.floor(d / m.plan.w) + 0.5; if (!(yield* go(m, x, y, 1.4, true))) continue; const id = m.body.door(x, y); if (!id) continue; m.body.act({ t: 'verb', id, v: 'cell' }); yield 6;
+    const p = m.body.panel(); if (p?.kind === 'cell' && p.left > 0 && m.body.act({ t: 'set', id, do: 'stop' })) { if (!n++) m.tell(['cells.out'], {}, { quick: true }); yield 10; } m.body.act({ t: 'close' });
+  } return true;
 }
 /** Security hears somebody out. Violence stays where it is; the rest depends on who is asked. */
 function* release(m: Mind, f: Fact): Task {

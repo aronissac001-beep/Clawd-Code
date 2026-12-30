@@ -51,6 +51,7 @@ function shared(m: Mind, add: Offer) {
     const near = f.src === 'saw' && Math.hypot(f.x - m.f.x, f.y - m.f.y) < 14; if (!near) continue; const o = m.mem.of_(f.who);
     add({ id: `carry:${f.who}`, name: `Get ${f.who} to medbay`, score: 40 + o.like / 4 + m.trait('bravery') / 5 + m.trait('loyalty') / 8, why: 'they will die there', cites: [f, m.mem.has('person', f.who)], run: (m) => part(m, `Drag ${f.who} to medbay`, carry(m, f.who)), cool: 60 });
   }
+  const lit = m.here.find((p) => p.fire && !p.dead && dist(m, p.x, p.y) < 9); if (lit && !m.body.kind && !m.f.cuffed && m.f.hp < 3 && !m.f.alerts.includes('fire') && m.can('douse') && (has(m, WETS) || wetter(m))) add({ id: 'douse', name: `Put ${lit.name} out`, about: 'nobody', score: 104 + m.trait('bravery') / 20, why: 'they are on fire', cites: [m.mem.note('need', { what: 'someone burning', src: 'saw' })], kind: 'help', urgent: true, run: (m) => part(m, 'Put them out', douse(m, lit.name)), cool: 6 });
   const fire = m.mem.of('fire', 40)[0]; if (fire && sunk(m, fire) && /Engineer|Atmos|Technical/.test(m.body.job)) add({ id: `fire:${fire.area}`, name: `Put out the fire in ${m.where(fire.area)}`, score: 70 + m.trait('bravery') / 3 - crowded(m, 'fire', fire.area) - (m.f.hp >= 2 ? 40 : 0), why: 'fire spreads', cites: [fire], run: (m) => part(m, 'Fight the fire', firefight(m, fire)), cool: 5 });
 }
 /** Do they think the air in there is bad? */
@@ -70,6 +71,14 @@ function* shutValves(m: Mind, x: number, y: number, done: Set<number>): Task {
     m.body.act({ t: 'tap', id: c.id }); yield 4; const p = m.body.panel(); if (p?.kind === 'can') { done.add(c.id); if (p.open) { m.body.act({ t: 'set', id: c.id, do: 'valve' }); yield 4; m.body.act({ t: 'close' }); return true; } } m.body.act({ t: 'close' });
   }
   return false;
+}
+const WETS = /^(FireExt|DrinkWaterBottleFull|SprayBottleWater)/;
+/** An extinguisher or a cabinet close enough to matter to somebody who is burning now. */
+const wetter = (m: Mind) => lying(m, /^FireExt/, (t) => dist(m, t.x, t.y) < 8)[0] ?? m.plan.find(/^ExtinguisherCabinet/).find((f) => dist(m, f.x, f.y) < 8);
+function* douse(m: Mind, who: string): Task {
+  let e = yield* hold(m, WETS); if (!e) { const t = lying(m, /^FireExt/, (q) => dist(m, q.x, q.y) < 8)[0]; if (t) e = yield* pick(m, t); else { const c = yield* reach(m, /^ExtinguisherCabinet/); if (!c) return false; yield* free(m); m.body.act({ t: 'tap', id: c }); yield 5; m.f = m.body.feel(); e = active(m); } } if (!e || !WETS.test(e.p)) return false;
+  for (let i = 0; i < 10; i++) { m.look(); const p = seeing(m, who); if (!p?.fire) return true; const gas = /^FireExt/.test(e.p), far = gas ? 3 : /^Spray/.test(e.p) ? 2 : 1.2; if (dist(m, p.x, p.y) > far) { if (!(yield* go(m, p.x, p.y, far, true))) return false; continue; } m.body.act(gas ? { t: 'tile', x: p.x, y: p.y } : { t: 'hit', id: p.id, x: p.x, y: p.y }); yield 11; if (/empty/i.test(m.toast) && m.now - m.toastAt < 2) return false; }
+  return true;
 }
 function* firefight(m: Mind, f: Fact): Task {
   const looked = new Set<number>(); if (f.v >= 3 || f.src !== 'saw') yield* fireproof(m); // told of a fire, assume the worst

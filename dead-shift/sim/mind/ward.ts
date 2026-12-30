@@ -2,6 +2,7 @@
 // is going round. A medic works from what their own analyser told them; a patient from what hurts.
 import { claim, duty, taken } from './jobs.ts';
 import { supplier } from './craft.ts';
+import { splicer } from './genes.ts';
 import type { Offer } from './jobs.ts';
 import type { Mind } from './mind.ts';
 import { beat, busy, fetch, find, free, goTo, has, hold, part, pause, reach, seeing, stow, stowAll } from './tasks.ts';
@@ -17,7 +18,7 @@ export function chart(m: Mind, who: string, p: any) {
   const f = m.mem.has('case', who, 'ill', 0); if (p.ill) m.mem.note('case', { who, what: 'ill', s: p.ill[1] ? p.ill[0] : '', x: m.f.x, y: m.f.y, area: m.area, src: 'saw' }); else if (f) m.mem.drop(f);
 }
 export function ward(m: Mind, add: Offer) {
-  if (m.body.kind || m.f.hp > 2) return; const all = m.mem.of('case', 5), here = (who: string) => m.f.x && who !== m.body.name;
+  splicer(m, add); if (m.body.kind || m.f.hp > 2) return; const all = m.mem.of('case', 5), here = (who: string) => m.f.x && who !== m.body.name;
   for (const f of all.filter((q) => (q.what === 'bone' || q.what === 'vein') && here(q.who)).slice(0, 2)) if (m.trait('competence') > 25 && !(taken(m, 'operate') && m.mem.has('claim', '', 'operate')?.s === f.who)) add({ id: `operate:${f.who}`, name: `Operate on ${f.who}`, score: f.what === 'vein' ? 82 : 62, why: f.s, cites: [f], run: (m) => part(m, `Operate on ${f.who}`, operate(m, f.who)), cool: 60 });
   for (const f of all.filter((q) => q.what === 'limb' && LIMB[q.s] && here(q.who)).slice(0, 1)) if (!(taken(m, 'operate') && m.mem.has('claim', '', 'operate')?.s === f.who)) add({ id: `limb:${f.who}`, name: `Give ${f.who} their ${f.s} back`, score: 66, why: `the ${f.s} is gone`, cites: [f], run: (m) => part(m, `See to ${f.who}'s ${f.s}`, mend(m, f.who, f.s)), cool: 70 });
   const lost = all.find((f) => f.what === 'lost' && here(f.who)); if (lost && !taken(m, 'clone') && m.trait('competence') > 30) add({ id: 'clone', name: `Clone ${lost.who}`, score: 64, why: 'the paddles will not bring them back', cites: [lost], run: (m) => part(m, `Clone ${lost.who}`, clone(m, lost.who)), cool: 60 });

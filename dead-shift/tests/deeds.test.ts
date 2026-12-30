@@ -1,0 +1,33 @@
+// Bots with the newer tools in their hands: genes, shields, extinguishers, and doors that are not theirs.
+import { expect, test } from 'vitest';
+import { shift } from './soak.ts';
+import { spawnBeast } from '../sim/beasts.ts';
+import { setAlight } from '../sim/life.ts';
+import type { World } from '../sim/world.ts';
+
+const floorOf = (w: World, area: string): [number, number] => { for (let k = 0; k < w.map.area.length; k++) { const x = k % w.w, y = Math.floor(k / w.w); if (w.map.areas[w.map.area[k] - 1]?.id === area && [-1, 0, 1].every((i) => [-1, 0, 1].every((j) => w.floor[w.at(x + i, y + j)] && !w.wallAt(x + i, y + j) && !w.blocked(x + i, y + j)))) return [x + 0.5, y + 0.5]; } throw new Error(area); };
+const idle = (m: any, ...l: string[]) => { for (const k of ['monitor', 'meds', 'want', 'drink', 'eat', 'post', 'pills', 'restock', 'rest', 'social', ...l]) m.rest(k, 2000); };
+
+test('a curious doctor grows a monkey, reads what is in it, and tries the injector', () => {
+  let who: any, world: any; const seen = new Set<string>();
+  shift(2, 3, { each: (r: any) => { world = r.w; if (!who) { who = r.crewMinds.find((q: any) => q.job === 'MedicalDoctor'); Object.assign(who.mind.nature.trait, { curiosity: 90, competence: 70, bravery: 70 }); const d = [...r.w.ents.values()].find((q: any) => q.p === 'ComputerDna') as any; r.w.moveTo(r.w.get(who.id), d.x, d.y + 1.5); idle(who.mind); } seen.add(who.mind.goal?.id ?? ''); } });
+  expect(seen.has('genes')).toBe(true); expect([...world.spells.values()].filter((q: any) => q.known).length).toBeGreaterThan(0); expect(seen.has('gene:take')).toBe(true); expect(world.get(who.id).body.life.genes?.length).toBe(1);
+}, 60_000);
+
+test('behind a shield, one guard is worth a pack of carp', () => {
+  const stand = (shield: boolean) => { let who: any, up = 0, hurt = 0, dead = 0; const l: any[] = []; shift(1.1, 1, { each: (r: any, t) => {
+    const w = r.w as World; if (t === 20) { who = r.crewMinds.find((q: any) => /SecurityOfficer|Warden/.test(q.job)); const e = w.get(who.id)!, at = floorOf(w, 'arrivals'); w.moveTo(e, ...at); for (const q of r.crewMinds) if (q !== who) w.moveTo(w.get(q.id)!, w.w - 8, w.h / 2); for (const h of [0, 1]) { const i = w.get(e.body!.hands[h]); if (i) w.toFloor(i, e.x, e.y); } w.put(w.create('WeaponPistolMk58', ...at), e, 'hand0'); if (shield) w.put(w.create('RiotShield', ...at), e, 'hand1'); for (let i = 0; i < 4; i++) l.push(spawnBeast(w, 'carp', at[0] + 2 + i * 0.3, at[1] - 1 + i * 0.6)); }
+    if (who) { const b = w.get(who.id)!.body!; if (b.braced) up++; hurt = Object.values(b.life.dmg).reduce((p, q) => p + q, 0); dead = l.filter((q) => (w.get(q.id)?.body?.life.state ?? 2) === 2).length; }
+  } }); return { up, hurt, dead }; };
+  const a = stand(true), b = stand(false); expect(a.up).toBeGreaterThan(20); expect(b.up).toBe(0); expect(a.dead).toBe(4); expect(a.hurt).toBeLessThan(b.hurt);
+}, 60_000);
+
+test('somebody on fire gets put out by whoever has an extinguisher to hand', () => {
+  let a: any, b: any, did = false; shift(0.4, 2, { each: (r: any, t) => { const w = r.w as World; if (t === 20) { [a, b] = r.crewMinds.filter((q: any) => /Passenger|Botanist|Chef|Bartender|Engineer|Scientist/.test(q.job)); const at = floorOf(w, 'arrivals'), e = w.get(a.id)!, f = w.get(b.id)!; w.moveTo(e, ...at); w.moveTo(f, at[0] + 1, at[1]); const i = w.get(f.body!.hands[0]); if (i) w.toFloor(i, f.x, f.y); w.put(w.create('FireExtinguisher', ...at), f, 'hand0'); a.mind.tick = () => {}; a.tick = () => {}; f.body!.life.fire = 0; setAlight(w, e, 4); } if (b?.mind.goal?.id === 'douse') did = true; } });
+  expect(did).toBe(true);
+}, 60_000);
+
+test('shut in the AI core: they ask for the door, and do not wait there for ever', () => {
+  let who: any, asked = false, out = false; shift(4, 5, { each: (r: any, t) => { const w = r.w as World; if (t === 20) { who = r.crewMinds.find((q: any) => /Chef|Bartender|Botanist|Janitor/.test(q.job)); w.moveTo(w.get(who.id)!, ...floorOf(w, 'ai')); } if (!who) return; if (who.mind.goal?.id === 'locked') asked = true; const e = w.get(who.id)!; if (asked && w.areaAt(e.x, e.y)?.id !== 'ai') out = true; } });
+  expect(asked).toBe(true); expect(out).toBe(true);
+}, 90_000);

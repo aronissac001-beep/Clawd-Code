@@ -713,6 +713,15 @@
    "ill take the fire in {where}",
    "going to the {where} fire with an extinguisher"
   ],
+  "claim.cells": [
+   "opening the cells before we go",
+   "ill get whoever is still in the cells"
+  ],
+  "cells.out": [
+   "out. shuttle. go",
+   "times up early. everybody to the shuttle",
+   "cells are open. dont make me chase you"
+  ],
   "claim.attack": [
    "on my way to {where}",
    "security, heading to {where}"
@@ -1991,6 +2000,22 @@
    "thats back where it belongs",
    "closed up. go slowly",
    "dont lean on it for a bit"
+  ],
+  "claim.genes": [
+   "ill be in genetics if anybody needs me",
+   "going to see what the genetics console makes of a monkey",
+   "genetics is free, so its mine"
+  ],
+  "gene.read": [
+   "that one is {what}. who knew",
+   "found {what} in a monkey. in a monkey",
+   "read a new one: {what}",
+   "so thats what {what} looks like written down"
+  ],
+  "gene.took": [
+   "tried {what} on myself. for science",
+   "{what}. cant say i feel different yet",
+   "if my hands turn blue somebody tell me. {what}, one dose"
   ],
   "ward.grow": [
    "{who} is in the pod. give it a couple of minutes",
