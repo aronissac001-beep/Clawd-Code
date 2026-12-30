@@ -161,7 +161,7 @@ export class Mind {
     if (p.fire.length) { for (const k of p.fire) for (const o of [0, 1, -1, this.plan.w, -this.plan.w]) this.way.hazard.set(k + o, this.now + 9); const k = p.fire[0], fx = (k % this.plan.w) + 0.5, fy = Math.floor(k / this.plan.w) + 0.5, f = m.note('fire', { x: fx, y: fy, area: this.placeOf(fx, fy), src: 'saw', v: p.fire.length }); if (f.n === 1) this.shock(25); }
     else { const f = m.of('fire', 1).find((q) => q.area === this.area && this.now - q.t > 6); if (f && Math.hypot(f.x - x, f.y - y) < 6 && this.lit) m.drop(f); }
     for (const e of p.events) {
-      if (e.k === 'told') { this.toast = e.text; this.toastAt = this.now; thank(this, e.text); }
+      if (e.k === 'told') { this.toast = e.text; this.toastAt = this.now; if (/^You slip on/.test(e.text)) this.wary = this.now + 90; thank(this, e.text); }
       else if (e.k === 'emote') { if (/^(coughs|sneezes)\.$/.test(e.text) && /Medical|Paramedic/.test(this.body.job) && e.who !== this.body.name) this.mem.note('case', { who: e.who, what: 'ill', src: 'heard', area: this.area }); react(this, e); }
       else if (e.k === 'news' || e.k === 'record' || e.k === 'orders' || e.k === 'took' || e.k === 'cell') aware(this, e);
       else if (e.k === 'hit' && e.id !== this.body.id) {
@@ -250,15 +250,18 @@ export class Mind {
     if ((p ? d > 6 : this.now - h.seen > 1.5) || this.run || this.brave || this.f.foe || this.f.hp > 2 || this.stress > 80 || this.goal?.urgent || /^(evac|flee|dead:)/.test(this.goal?.id ?? '')) { h.until = -99; return false; }
     if (this.t % 10 === 0 && p && d > 0.3) { const k = 2 / d; this.body.walk(Math.round((p.x - x) * k), Math.round((p.y - y) * k), false); } /* turned towards them */ return true;
   }
+  /** Having just gone over once, they watch the floor for a while and take the wet bits at a walk. */
+  private wary = -99;
+  private wet(x: number, y: number): boolean { if (this.now >= this.wary) return false; for (const t of this.mem.things.values()) if (Math.abs(t.x - x) < 1.6 && Math.abs(t.y - y) < 1.6 && (t.p === 'Puddle' ? t.s & T.slick : PROTOS[t.p]?.slip)) return true; return false; }
   private lx = 0; private ly = 0; private still = 0; blockedBy = 0; why = '';
   private walk() {
     const [x, y] = this.body.pos(), [gx, gy] = this.route[0], dx = gx - x, dy = gy - y, d = Math.hypot(dx, dy); if (this.f.down || this.stopped()) return;
     if (d < (this.route.length > 1 ? 0.3 : 0.14)) { this.route.shift(); if (!this.route.length) { this.arrived = true; this.wake = this.t; } return; }
-    const k = 127 / Math.max(Math.abs(dx), Math.abs(dy)); this.body.walk(Math.round(dx * k), Math.round(dy * k), (this.run || this.route.length > 9) && d > 0.35);
+    const k = 127 / Math.max(Math.abs(dx), Math.abs(dy)); this.body.walk(Math.round(dx * k), Math.round(dy * k), (this.run || this.route.length > 9) && d > 0.35 && !this.wet(x, y));
     if (Math.hypot(x - this.lx, y - this.ly) > 0.06) { this.lx = x; this.ly = y; this.still = 0; return; }
     if (++this.still < 34) return; this.still = 0;
     // Something is in the way. What they were just told says what.
-    const q = Math.floor(gy) * this.plan.w + Math.floor(gx), said = this.now - this.toastAt < 4 ? this.toast : ''; for (const e of this.body.sense().events) if (e.k === 'told') { this.toast = e.text; this.toastAt = this.now; }
+    const q = Math.floor(gy) * this.plan.w + Math.floor(gx), said = this.now - this.toastAt < 4 ? this.toast : ''; for (const e of this.body.sense().events) if (e.k === 'told') { this.toast = e.text; this.toastAt = this.now; if (/^You slip on/.test(e.text)) this.wary = this.now + 90; }
     const why = said || (this.now - this.toastAt < 4 ? this.toast : ''); this.blockedBy = q; this.why = /denied|bolted/.test(why) ? 'locked' : /No power/.test(why) ? 'dead' : /Danger/.test(why) ? 'danger' : /welded/.test(why) ? 'welded' : 'stuck';
     this.way.learn(q, 0, this.now + (this.why === 'locked' ? (this.way.burgle ? 1 : /bolted/.test(why) ? 60 : 1e9) : this.why === 'welded' ? 300 : this.why === 'stuck' ? 12 : 40)); if (/dead|danger/.test(this.why)) this.way.sealed.set(q, this.now + 240); this.route = []; this.arrived = false; this.wake = this.t;
   }

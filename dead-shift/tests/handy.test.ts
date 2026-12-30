@@ -59,3 +59,7 @@ describe('in the hand', () => {
   it('a mortar makes powder of what is dropped in it', () => { const { w, me, r, give } = hand(), m = give('MortarAndPestle'), f = w.create('FoodTomato', me.x, me.y); w.toFloor(m, me.x + 0.3, me.y); w.put(f, me, 'hand0'); run(r, 10); expect(act(w, me, { t: 'tap', id: m.id } as any)).toBe(true); run(r, 85); expect(w.get(f.id)).toBeUndefined(); expect(Object.values(m.soln!).reduce((a: number, b: any) => a + b, 0)).toBeGreaterThan(0); });
   it('an igniter lights gas where it is', () => { const { give, use, w, me } = hand(), k = w.at(Math.floor(me.x), Math.floor(me.y)); give('Igniter'); w.gas.add(k, mix(1, { Plasma: 40 }), 40); use(); expect(w.gas.fire[k] || w.gas.temp[k] > 330).toBeTruthy(); });
 });
+test('somebody who has just slipped takes the wet floor at a walk', () => {
+  const r = room({ seed: 9, threat: 'calm', solo: true }) as any, w = r.w; run(r, 100); const m = r.crewMinds.find((q: any) => q.job === 'Chef'), e = w.get(m.id); w.create('TrashBananaPeel', e.x + 1, e.y); run(r, 20); m.mind.look(); const wet = () => m.mind.wet(e.x, e.y);
+  expect(wet()).toBe(false); m.mind.wary = m.mind.now + 90; m.mind.look(); expect(wet()).toBe(true); m.mind.wary = m.mind.now - 1; expect(wet()).toBe(false);
+});

@@ -254,7 +254,7 @@ export class Round {
   /** Pods go with the shuttle, full or empty. What is left of the way in is bolted. */
   private launch() {
     const w = this.w; for (const m of w.map.pods ?? []) {
-      const gate = w.doorAt(m.gate % w.w, Math.floor(m.gate / w.w)), deck = m.gate + step(m.d, w.w), n = [...w.bodies].filter((i) => { const e = w.get(i)!, o = w.where(e); return w.map.area[w.at(Math.floor(o.x), Math.floor(o.y))] === m.area; }).length;
+      const gate = w.doorAt(m.gate % w.w, Math.floor(m.gate / w.w)), deck = m.gate + step(m.d, w.w), n = [...w.bodies].filter((i) => { const e = w.get(i)!, o = w.where(e); return e.body!.life.state !== IS_DEAD && w.map.area[w.at(Math.floor(o.x), Math.floor(o.y))] === m.area; }).length;
       if (gate) { for (const e of w.doorway(gate)) if (e.body || e.def.item) w.moveTo(e, (deck % w.w) + 0.5, Math.floor(deck / w.w) + 0.5); gate.bolt = 'shut'; gate.door!.state = DOOR.closed; gate.door!.until = 0; w.refreshSolid(gate); w.touch(gate); } w.sound('ftl_start', m.gate % w.w, Math.floor(m.gate / w.w), 0.8, 12);
       haul(w, true, m); if (n) this.moment(`An escape pod left from ${m.at} with ${n} aboard.`, true);
     }

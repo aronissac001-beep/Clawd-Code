@@ -38,11 +38,13 @@ Hosting must stay free: keep the server inside a tenth of a processor and 512 MB
 - `tests/e2e/fight.mjs` runs six simulated phones at once and can fail on a slow machine. Give it one size: `node tests/e2e/fight.mjs 390x844`.
 - One shift with 12 moving players and 24 bots used 6.4 s of processor in about 65 s on the build machine: right at the free limit of a tenth. It has not been measured again inside a container held to that limit.
 
-## Balance, measured on 0.19.0
-- Fourteen bot-only shifts (`tests/round.ts`, seeds 1-3, 7-9, 13-20): 8.9 deaths a shift, from 3 to 21, and 13 of 35 traitors (37%) finished every order. Before traitors stopped waiting for an empty cargo bay it was 9 of 32 (28%).
+## Balance, measured on 0.20.0
+- Fourteen bot-only shifts (`tests/round.ts`, seeds 1-3, 7-9, 13-20): 8.4 deaths a shift, from 2 to 21, and 12 of 37 traitors (32%) finished every order. 0.19.0 gave 8.9 and 37%; too few shifts to call either a change.
+- Escape pods carried somebody in 11 of the fourteen, nearly always one person.
 - One of the fourteen still lost 21 people.
 
 ## Known weak spots in the crew
+- A wet corridor still catches people running through it for the first time. After one fall they watch the floor and walk the wet bits for 90 seconds.
 - A space dragon kills 10.9 of the crew on average in twelve staged attacks (`tests/dragon.ts`), and the crew kill it in five of the twelve. Security tend to reach it one at a time. Hiding for longer made no difference.
 - Petty theft, strikes, brawls and quizzes (`sim/mind/tide.ts`) are new and uneven: a quiet shift may have five thefts and no brawl. Most complaints in a calm shift are about food. Only eight kinds of thing are missed when they go.
 - Security often cannot find a petty thief. They ask on the radio, and give up for a while if nobody answers.

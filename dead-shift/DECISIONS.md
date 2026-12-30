@@ -266,3 +266,4 @@
 - **Escape pods leave with the shuttle, full or empty,** as in SS14. Their doors ask for no card, which SS14's do: a way out most of the crew cannot open would only teach people to ignore it.
 - **One thing at a time stays stuck in a person**, blade or bola, and the same button gets rid of either. SS14 allows several blades. Removal times are SS14's.
 - **A tool with several ends starts on its first**, so bots, who never change it, use a drill as a screwdriver.
+- **The crew watch the floor after a fall.** Bots saw a wet floor and ran at it again, up to 200 times a shift. Slipping rules are unchanged; they now walk near anything slippery for 90 seconds after going over, as a person would.
