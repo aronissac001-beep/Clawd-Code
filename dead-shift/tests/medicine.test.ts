@@ -9,6 +9,7 @@ import { brew, infect } from '../sim/virus.ts';
 import { wakeGene } from '../sim/genes.ts';
 import { tire as tireOut } from '../sim/life.ts';
 import { failed, glare, wear, weak } from '../sim/organs.ts';
+import { View } from '../sim/perception.ts';
 import type { Ent } from '../sim/world.ts';
 
 /** A doctor and a patient, side by side by the operating table; everybody else stands still. */
@@ -89,4 +90,9 @@ test('a knife mends what is worn; what has stopped is swapped for one out of som
 test('the cloning pod grows one part out of one piece of meat', () => {
   const { r, w, act, give, find, panel, beside } = ward(), p = find('CloningPod'); beside(p); p.vat = { kg: 0, who: 0, left: 0 }; act({ t: 'tap', id: p.id }, 0.2); expect(act({ t: 'set', id: p.id, do: 'part', s: 'eyes' }, 0.2)).toBe(false); give('FoodMeat'); act({ t: 'tap', id: p.id }, 0.2); act({ t: 'tap', id: p.id }, 0.2); expect(panel().btns.length).toBe(4);
   expect(act({ t: 'set', id: p.id, do: 'part', s: 'eyes' }, 0.2)).toBe(true); expect(panel().btns.length).toBe(0); expect(act({ t: 'set', id: p.id, do: 'part', s: 'nose' }, 0.2)).toBe(false); run(r, 20 * 47); expect([...w.ents.values()].some((e) => e.p === 'OrganEyes')).toBe(true); expect(p.vat!.part).toBeUndefined();
+});
+test('failing eyes see less, and what they cannot see is never sent', () => {
+  const { r, w, a } = ward(), me = a.me, far = (v: View) => Math.max(...v.tiles.map((k) => Math.hypot((k % w.w) + 0.5 - me.x, Math.floor(k / w.w) + 0.5 - me.y))), view = new View(); let spot = [0, 0]; view.update(w, me); const whole = far(view); expect(whole).toBeGreaterThan(5);
+  for (const k of view.tiles) { const x = (k % w.w) + 0.5, y = Math.floor(k / w.w) + 0.5, d = Math.hypot(x - me.x, y - me.y); if (d > 4 && d < 6 && !w.blocked(Math.floor(x), Math.floor(y))) spot = [x, y]; } expect(spot[0]).toBeGreaterThan(0); const t = w.spawnBody('Kit Voss', 'Passenger', { ...me.body!.look }, spot[0], spot[1]);
+  run(r, 4); const s = [...(r as any).sessions.values()].find((q: any) => q.body === me.id) as any; expect(s.view.sees(t)).toBe(true); expect(s.sent.has(t.id)).toBe(true); me.body!.life.organ = { eyes: 100 }; run(r, 10); expect(s.view.sees(t)).toBe(false); expect(s.sent.has(t.id)).toBe(false); expect(far(s.view)).toBeLessThan(4);
 });

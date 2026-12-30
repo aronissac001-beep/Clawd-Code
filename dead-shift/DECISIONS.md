@@ -279,3 +279,15 @@
 - **Hulk and telekinesis are called Green fury and Far hands**, with our own rules. SS14 has neither, and no tgstation code was read.
 - **The crew rebuild furniture they notice missing**, never furniture they have not seen go.
 - **Against a dragon the crew wait, then go for the rift.** Guards used to go in one at a time and die. Now they hold until the rift is announced, meet the others, and whoever has a gun shoots the rift from beyond the distance its owner will chase. Others pick up guns the dead have dropped. In twelve staged attacks (seeds 1-12) the rift broke in 5, where it was 2 before, and the dragon died in 4, where it was 3. Deaths did not change: 11.6 against 11.3.
+
+## 0.22.0: organs, and a crew that uses what it has
+- **Four organs wear out: heart, lungs, liver and eyes.** SS14 has organs but nothing here that harms them one by one, so the figures are ours, in `content/ours/medicine.json`. No tgstation code was read. Little wear passes by itself, so an ordinary scuffle never ends in surgery.
+- **A stopped organ is replaced, never mended.** A new one is grown in the cloning pod from one piece of meat, or taken from somebody dead, wear and all. The pod was already there, so this adds no new machine.
+- **Welding without eye cover blurs, then blinds.** Anything SS14 marks as proof against flashes counts as cover. Engineers fetch a mask.
+- **Failing sight also shortens what the server sends**, to 7 tiles and then 2, so nobody can see past it by altering the page.
+- **Curious doctors work the genetics console** on a monkey and may inject themselves with what they like. The two strongest genes are left to the reckless.
+- **Guards fetch a riot shield against a pack.** In six staged fights against four carp each way, the guard won all six with a shield and none without.
+- **People put each other out**, with an extinguisher or a bottle of water.
+- **Guards open the cells when the shuttle is called.** Prisoners used to be left behind, a traitor among them.
+- **Anybody shut in the AI core now asks for the door.** One had sat there for thirteen minutes without a word.
+- **Making guards refuse to meet a dragon alone was tried and taken out.** Over twelve staged attacks the dragon died in 2, against 4 without it, with 12.1 dead against 11.6.

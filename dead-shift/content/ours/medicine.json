@@ -309,7 +309,7 @@
   "weak": 40, "dead": 100, "rest": 0.3, "drops": 4, "short": 0.72,
   "shock": {"from": 10, "per": 0.7}, "weld": 5, "air": {"toxin": 0.8, "over": 350, "hot": 2.5, "none": 0.7}, "crit": 0.6,
   "drunk": {"over": 90, "per": 0.7}, "poison": {"over": 35, "per": 0.6},
-  "pang": {"odds": 0.08, "tire": 22}, "stop": {"heart": 4, "liver": 1.5}, "slow": 0.35,
+  "pang": {"odds": 0.08, "tire": 22}, "stop": {"heart": 4, "liver": 1.5}, "slow": 0.35, "sees": {"weak": 7, "dead": 2},
   "fit": {"sec": 7, "hurt": {"Slash": 6}}, "grow": {"kg": 12, "sec": 45},
   "say": {
    "heart": ["Your heart misses a beat, and then another.", "Your heart stops.", "Something in your chest starts up again."],

@@ -1,4 +1,5 @@
 // What one person can see and hear. Nothing outside this file decides what a client is told about the world.
+import medicine from '../content/ours/medicine.json' with { type: 'json' };
 import { shellOf, vanished } from './contraband.ts';
 import { hides } from './gifts.ts';
 import { unseen } from './revenant.ts';
@@ -11,6 +12,9 @@ const SPAN = SIGHT * 2 + 3, RAYS = 420;
 const COS = Float64Array.from({ length: RAYS }, (_, i) => Math.cos((i / RAYS) * Math.PI * 2 + 1e-4));
 const SIN = Float64Array.from({ length: RAYS }, (_, i) => Math.sin((i / RAYS) * Math.PI * 2 + 1e-4));
 
+const ORGANS = medicine.organs;
+/** How far somebody's eyes still carry. The same for players and crew: what is past it is never sent. */
+export const reach = (e: Ent) => { const n = e.body!.life?.organ?.eyes ?? 0; return n >= ORGANS.dead ? ORGANS.sees.dead : n >= ORGANS.weak ? ORGANS.sees.weak : SIGHT; };
 export class View {
   seen = new Uint8Array(SPAN * SPAN);
   ox = 0; oy = 0; private w!: World;
@@ -21,9 +25,9 @@ export class View {
   update(w: World, e: Ent) {
     this.w = w; this.from.x = e.body!.eye?.x ?? e.x; this.from.y = e.body!.eye?.y ?? e.y;
     if (e.body!.eye) return this.watch(w, e, e.body!.eye);
-    const key = `${e.x.toFixed(2)},${e.y.toFixed(2)},${w.sightVer},${e.body!.inside}`;
+    const far = reach(e), key = `${e.x.toFixed(2)},${e.y.toFixed(2)},${w.sightVer},${e.body!.inside},${far}`;
     if (key === this.key) return;
-    const place = `${Math.floor(e.x)},${Math.floor(e.y)},${w.sightVer},${e.body!.inside}`;
+    const place = `${Math.floor(e.x)},${Math.floor(e.y)},${w.sightVer},${e.body!.inside},${far}`;
     if (place === this.place && w.tick % 2) return; // a step within one tile: every other tick will do
     this.key = key; this.place = place;
     this.seen.fill(0); this.tiles.length = 0;
@@ -31,7 +35,7 @@ export class View {
     this.ox = cx - SIGHT - 1; this.oy = cy - SIGHT - 1;
     this.mark(w, cx, cy);
     if (e.body!.inside && !shellOf(w.get(e.body!.inside)) && e.body!.inside !== e.body!.wits?.host) return; // shut in a locker: nothing but the inside of a door
-    for (let r = 0; r < RAYS; r++) this.ray(w, e.x, e.y, COS[r], SIN[r]);
+    for (let r = 0; r < RAYS; r++) this.ray(w, e.x, e.y, COS[r], SIN[r], far);
   }
   /** Through the cameras: whatever any of them covers around the point the AI is looking at. */
   private watch(w: World, e: Ent, eye: { x: number; y: number }) {
@@ -46,13 +50,13 @@ export class View {
     this.seen[k] = 1;
     if (w.inside(tx, ty)) this.tiles.push(w.at(tx, ty));
   }
-  private ray(w: World, x: number, y: number, dx: number, dy: number) {
+  private ray(w: World, x: number, y: number, dx: number, dy: number, far: number) {
     let tx = Math.floor(x), ty = Math.floor(y);
     const sx = dx > 0 ? 1 : -1, sy = dy > 0 ? 1 : -1, ix = Math.abs(1 / dx), iy = Math.abs(1 / dy);
     let nx = (dx > 0 ? tx + 1 - x : x - tx) * ix, ny = (dy > 0 ? ty + 1 - y : y - ty) * iy;
     for (;;) {
       const t = Math.min(nx, ny);
-      if (t > SIGHT) return;
+      if (t > far) return;
       if (nx < ny) { tx += sx; nx += ix; } else { ty += sy; ny += iy; }
       this.mark(w, tx, ty);
       if (w.opaque(tx, ty)) return;
