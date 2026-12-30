@@ -162,8 +162,10 @@ export class Round {
     const w = this.w, look = (ids: Iterable<Eid>, n: number): boolean => { for (const id of ids) { const q = w.get(id); if (!q) continue; if (q.p === item || (n < 6 && q.items?.length && look(q.items, n + 1))) return true; } return false; };
     return !!e.body && look([...e.body.hands, ...Object.values(e.body.slots)], 0);
   }
-  aboard(e: Ent) { const o = this.w.where(e), d = this.w.map.dock; return !!d && this.w.map.area[this.w.at(Math.floor(o.x), Math.floor(o.y))] === d.area; }
-  private away(e: Ent) { return d(this.w) ? this.aboard(e) : this.w.areaAt(e.x, e.y)?.id === 'evac'; }
+  aboard(e: Ent) { const o = this.w.where(e), d = this.w.map.dock; return (!!d && this.w.map.area[this.w.at(Math.floor(o.x), Math.floor(o.y))] === d.area) || this.podded(e); }
+  /** In an escape pod, which goes when the shuttle does. */
+  podded(e: Ent) { const o = this.w.where(e), a = this.w.map.area[this.w.at(Math.floor(o.x), Math.floor(o.y))]; return !!a && !!this.w.map.pods?.some((p) => p.area === a); }
+  private away(e: Ent) { return d(this.w) ? this.aboard(e) : this.w.areaAt(e.x, e.y)?.id === 'evac' || this.podded(e); }
   done(r: Role, g: Goal, deep = 0): boolean {
     const w = this.w, me = w.get(r.id), gone = this.ship === 'flight' || this.ship === 'done';
     const v = met(this, r, g, gone, (e) => this.away(e)); if (v !== undefined) return v;
@@ -242,10 +244,20 @@ export class Round {
     if (m) {
       const p = this.pair(), shut = (d: Ent | undefined, tox: number, toy: number) => { if (!d) return; for (const e of w.doorway(d)) { if (e.body || e.def.item) w.moveTo(e, tox + 0.5, toy + 0.5); } d.bolt = undefined; d.door!.state = DOOR.closed; d.door!.until = 0; w.refreshSolid(d); w.touch(d); };
       const deck = m.ship + m.off + (m.off ? step(m.d, w.w) : 0); shut(p.gate, m.in % w.w, Math.floor(m.in / w.w)); shut(p.ship, deck % w.w, Math.floor(deck / w.w)); if (p.ship) p.ship.bolt = 'shut'; if (p.gate) p.gate.bolt = 'shut'; haul(w, false);
-      for (const id of w.bodies) { const e = w.get(id)!; if (!this.aboard(e)) continue; w.sound('ftl_start', e.x, e.y, 0.8, 6); if (!e.body!.seat && !e.body!.inside && e.body!.life.state !== IS_DEAD) { w.fall(e, S.jolt, true); w.tell(e.id, 'The shuttle lurches away. You should have sat down.', 'warn'); } }
+      for (const id of w.bodies) { const e = w.get(id)!; if (!this.aboard(e)) continue; w.sound('ftl_start', e.x, e.y, 0.8, 6); if (!e.body!.seat && !e.body!.inside && e.body!.life.state !== IS_DEAD) { w.fall(e, S.jolt, true); w.tell(e.id, `The ${this.podded(e) ? 'pod' : 'shuttle'} lurches away. You should have sat down.`, 'warn'); } }
     }
+    this.launch();
     for (const e of this.people()) if (this.away(e) && e.body!.life.state !== IS_DEAD && !e.body!.life.zombie) this.escaped.add(e.id);
     w.announce('Evacuation shuttle', data.say.left, 'info', 'left'); this.moment(`The shuttle left with ${this.escaped.size} aboard.`, true);
+  }
+
+  /** Pods go with the shuttle, full or empty. What is left of the way in is bolted. */
+  private launch() {
+    const w = this.w; for (const m of w.map.pods ?? []) {
+      const gate = w.doorAt(m.gate % w.w, Math.floor(m.gate / w.w)), deck = m.gate + step(m.d, w.w), n = [...w.bodies].filter((i) => { const e = w.get(i)!, o = w.where(e); return w.map.area[w.at(Math.floor(o.x), Math.floor(o.y))] === m.area; }).length;
+      if (gate) { for (const e of w.doorway(gate)) if (e.body || e.def.item) w.moveTo(e, (deck % w.w) + 0.5, Math.floor(deck / w.w) + 0.5); gate.bolt = 'shut'; gate.door!.state = DOOR.closed; gate.door!.until = 0; w.refreshSolid(gate); w.touch(gate); } w.sound('ftl_start', m.gate % w.w, Math.floor(m.gate / w.w), 0.8, 12);
+      haul(w, true, m); if (n) this.moment(`An escape pod left from ${m.at} with ${n} aboard.`, true);
+    }
   }
 
   // ---- the story -------------------------------------------------------------------------
@@ -282,5 +294,5 @@ export function haul(w: World, out: boolean, m = w.map.dock!) {
   w.shift(from, off); haulPlans(w.map, out, m); for (const e of on) { w.moveTo(e, e.x + dx, e.y + dy); if (e.body) { e.body.trail = []; if (e.body.doing) { e.body.doing.x += dx; e.body.doing.y += dy; } } }
   // Anybody floating where it comes to rest is scooped up on deck.
   const deck = m.ship + (out ? m.off : 0) + step(m.d, w.w); for (const e of squashed) if (e.body || e.def.item) w.moveTo(e, (deck % w.w) + 0.5, Math.floor(deck / w.w) + 0.5);
-  w.rewire = true; w.hauled++; if (m === w.map.supply) w.supplyIn = out; else if (m === w.map.raid) w.raidIn = out; else w.evacIn = out; planOf(w.map).redraw(w.evacIn, w.supplyIn, w.raidIn);
+  w.rewire = true; w.hauled++; if (w.map.pods?.includes(m)) w.podsOut = out; else if (m === w.map.supply) w.supplyIn = out; else if (m === w.map.raid) w.raidIn = out; else w.evacIn = out; planOf(w.map).redraw(w.evacIn, w.supplyIn, w.raidIn, false, w.podsOut);
 }

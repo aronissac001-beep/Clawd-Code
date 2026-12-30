@@ -305,13 +305,13 @@ export const DOORS: [string, number, number][] = [
   ['AirlockChiefMedicalOfficerLocked', 75, 18], ['AirlockMedicalLocked', 75, 14], ['AirlockMaintMedLocked', 82, 11], ['AirlockMedicalGlassLocked', 85, 7], ['AirlockMedicalGlassLocked', 85, 13], ['AirlockMaintLocked', 55, 21],
   // science
   ['AirlockScienceGlassLocked', 74, 25], ['AirlockScienceGlassLocked', 77, 29], ['AirlockMaintRnDLocked', 83, 21], ['AirlockResearchDirectorLocked', 84, 25], ['AirlockMaintRnDLocked', 92, 25], ['AirlockGlass', 74, 33], ['AirlockScienceGlassLocked', 80, 33], ['AirlockScienceGlassLocked', 77, 37],
-  ['AirlockScienceLocked', 87, 37], ['AirlockMaintRnDLocked', 92, 33], ['AirlockScienceLocked', 83, 41], ['AirlockExternalGlassLocked', 95, 30],
+  ['AirlockScienceLocked', 87, 37], ['AirlockMaintRnDLocked', 92, 33], ['AirlockScienceLocked', 83, 41], ['AirlockExternalGlassShuttleEscape', 95, 30],
   // engineering
   ['AirlockEngineeringGlassLocked', 59, 48], ['AirlockEngineeringGlassLocked', 66, 45], ['AirlockMaintLocked', 51, 48], ['AirlockAtmosphericsGlassLocked', 66, 55], ['AirlockAtmosphericsGlassLocked', 85, 70], ['AirlockEngineeringLocked', 74, 50], ['AirlockChiefEngineerLocked', 59, 54], ['AirlockChiefEngineerLocked', 55, 57], ['AirlockMaintEngiLocked', 51, 60],
   ['AirlockMaintAtmoLocked', 51, 66], ['AirlockMaintAtmoLocked', 82, 66], ['BlastDoor', 61, 75], ['BlastDoor', 82, 75], ['AirlockEngineeringGlassLocked', 82, 50], ['AirlockEngineeringLocked', 92, 51], ['AirlockEngineeringLocked', 95, 51], ['AirlockEngineeringLocked', 100, 47], ['AirlockExternalLocked', 98, 45], ['AirlockExternalLocked', 99, 43], ['AirlockExternalLocked', 95, 58], ['AirlockExternalLocked', 98, 58], ['AirlockEngineeringLocked', 78, 55], ['AirlockMaintEngiLocked', 82, 58], ['AirlockMaintLocked', 49, 45],
   // south
   ['AirlockMaintLocked', 48, 50], ['AirlockExternalGlassLocked', 36, 55], ['AirlockExternalGlassLocked', 44, 55], ['AirlockCargoGlassLocked', 23, 49], ['AirlockCargoGlassLocked', 20, 45], ['AirlockMaintCargoLocked', 8, 52], ['AirlockExternalGlassLocked', 5, 51], ['AirlockQuartermasterLocked', 23, 55], ['AirlockMaintCargoLocked', 20, 57],
-  ['AirlockSalvageLocked', 13, 57], ['AirlockMaintSalvageLocked', 17, 60], ['AirlockMaintSalvageLocked', 8, 60], ['AirlockExternalLocked', 12, 63], ['AirlockExternalLocked', 12, 66], ['AirlockExternalGlassLocked', 5, 55],
+  ['AirlockSalvageLocked', 13, 57], ['AirlockMaintSalvageLocked', 17, 60], ['AirlockMaintSalvageLocked', 8, 60], ['AirlockExternalLocked', 12, 63], ['AirlockExternalLocked', 12, 66], ['AirlockExternalGlassShuttleEscape', 5, 55],
 ];
 
 /** Walls replaced with reinforced glass: x0, y0, x1, y1. */

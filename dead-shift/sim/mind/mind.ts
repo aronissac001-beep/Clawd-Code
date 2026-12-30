@@ -219,6 +219,7 @@ export class Mind {
     }
     if (this.nature.has('clumsy') && this.route.length > 4 && (this.run || this.stress > 40) && f.hands[f.active] && this.dice(0.012)) { this.body.act({ t: 'drop' }); if (this.quiet(10)) this.tell(['oops']); this.halt(); }
     // Shout for help once, in the words of whatever is wrong.
+    if (f.alerts.includes('snag') && !f.down && !f.cuffed && !f.foe && this.t % HZ === 0) this.body.act({ t: 'resist' });
     if (f.alerts.includes('held') && !f.down && this.t % HZ === 0 && !(f.cuffed && !f.foe)) this.body.act({ t: 'resist' });
     if ((air || f.foe) && this.now - this.calledAt > 45) { this.calledAt = this.now; const where = this.where(); this.tell(f.foe ? ['attack.me'] : ['noair'], { who: f.foe, where }, { ch: this.radio('Common'), quick: true }); }
     return false;

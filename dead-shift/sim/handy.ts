@@ -5,6 +5,8 @@ import { PROTOS } from './content.ts';
 import { ROCKS, oreIn } from './salvage.ts';
 import { hurtBody } from './life.ts';
 import { kindOf } from './beasts.ts';
+import { begin } from './life.ts';
+import { pourInto, volume } from './food.ts';
 import type { Ent, World } from './world.ts';
 
 const TOOLS = data.tools as Record<string, string[]>, BOOKS = data.books as Record<string, string>, BEEP = data.beep as Record<string, number>;
@@ -53,6 +55,44 @@ export function trapTick(w: World, e: Ent) {
     const t = w.get(i)!, b = t.body!; if (b.inside || b.eye || b.chassis || b.phase || b.life.state === 2 || Math.abs(t.x - e.x) > 0.3 || Math.abs(t.y + 0.2 - e.y) > 0.35) continue;
     e.on = false; w.touch(e); w.fields.delete(e.id); w.sound('cuff_end', e.x, e.y, 0.9, 8); hurtBody(w, t, { Blunt: data.trap.hurt * (kindOf(t)?.small ? data.trap.small : data.trap.person) }, { armour: false }); w.tell(t.id, 'SNAP. That was a mousetrap.', 'warn'); return;
   }
+}
+// ---- stuck in somebody, or round their legs ----------------------------------------------
+const STICKS: [RegExp, number][] = Object.entries(data.snag).map(([k, v]) => [new RegExp(`^(${k})$`), v]), BOLA = data.bola as unknown as Record<string, [number, number]>;
+export const isBola = (e: Ent | undefined) => !!e && e.p in BOLA;
+/** Does it stay in whoever it hits? */
+export const sticks = (e: Ent) => isBola(e) || STICKS.some(([r]) => r.test(e.p));
+export const snagOf = (w: World, e: Ent) => (e.body?.slots._snag ? w.get(e.body.slots._snag) : undefined);
+/** What somebody was hit with stays on them, one thing at a time. False: it falls to the floor. */
+export function snag(w: World, e: Ent, t: Ent): boolean {
+  const b = t.body!; if (!sticks(e) || b.beast || b.chassis || b.slots._mech || b.slots._snag) return false; w.put(e, t, '_snag');
+  if (isBola(e)) { w.sound('cuff_end', t.x, t.y, 0.7, 9); w.tell(t.id, 'A bola wraps itself round your legs. Struggle free, or walk slowly.', 'warn'); } else w.tell(t.id, `The ${e.def.name} is stuck in you. Pull it out.`, 'warn'); return true;
+}
+/** Working it loose, by oneself or with help. */
+export function unsnag(w: World, a: Ent, t: Ent): boolean {
+  const it = snagOf(w, t); if (!it) return false; const own = a === t, sec = isBola(it) ? BOLA[it.p][own ? 0 : 1] : STICKS.find(([r]) => r.test(it.p))?.[1] ?? 3;
+  return begin(w, a, isBola(it) ? 'Untangling the bola' : `Pulling out the ${it.def.name}`, sec, () => {
+    if (it.holder !== t.id || it.slot !== '_snag' || Math.hypot(a.x - t.x, a.y - t.y) > 1.7) return; const b = a.body!, h = b.hands.indexOf(0); if (h >= 0) w.put(it, a, h ? 'hand1' : 'hand0'); else w.toFloor(it, a.x, a.y); w.sound(isBola(it) ? 'cuff_off' : 'rustle', t.x, t.y, 0.6, 7); if (!own) w.tell(t.id, `${w.nameOf(a)} frees you.`);
+  }, t.id);
+}
+
+// ---- used on something ---------------------------------------------------------------------
+const MASH: Record<string, 'grind' | 'juice'> = { MortarAndPestle: 'grind', MortarAndPestleMakeshift: 'grind', HandheldJuicer: 'juice', HandheldJuicerMakeshift: 'juice' };
+export function handyOn(w: World, a: Ent, it: Ent, t: Ent): boolean | null {
+  const cup = MASH[it.p] ? it : MASH[t.p] ? t : null, what = cup === it ? t : it; if (!cup || !what.def.grind) return null; const juice = MASH[cup.p] === 'juice';
+  if (juice && !what.def.grind.juice) return tell(w, a, `There is no juice in ${what.def.name}.`, true); const get = () => (juice ? { ...what.def.grind!.juice! } : { ...what.soln! }); if (volume(cup.soln) + volume(get()) > cup.def.soln!.max + 0.01) return tell(w, a, 'It will not all fit. Pour some out first.', true);
+  return begin(w, a, juice ? 'Squeezing' : 'Grinding', data.mash * (/Makeshift/.test(cup.p) ? 1.5 : 1), () => { if (!w.get(what.id) || !w.get(cup.id)) return; pourInto(get(), cup.soln!, cup.def.soln!.max); w.touch(cup); w.remove(what); a.body!.invVer++; w.sound('rustle', a.x, a.y, 0.4, 5); }, what.id);
+}
+/** On bare floor: a wall or a door that blows itself up. */
+export function handyAt(w: World, a: Ent, it: Ent, x: number, y: number): boolean | null {
+  const p = /^InflatableWall/.test(it.p) ? 'InflatableWall' : /^InflatableDoor/.test(it.p) ? 'InflatableDoor' : ''; if (!p || !it.def.item) return null; const tx = Math.floor(x), ty = Math.floor(y), bad = () => w.wallAt(tx, ty) || w.blocked(tx, ty) || !!w.doorAt(tx, ty) || (Math.floor(a.x) === tx && Math.floor(a.y) === ty) || [...w.near(tx + 0.5, ty + 0.5, 0.9)].some((q) => q.body && !q.body.inside && Math.abs(q.x - tx - 0.5) < 0.75 && Math.abs(q.y - ty - 0.5) < 0.75);
+  if (Math.hypot(tx + 0.5 - a.x, ty + 0.5 - a.y) > 2.1) return tell(w, a, 'Too far away.', true); if (bad()) return tell(w, a, 'There is something in the way.', true);
+  return begin(w, a, 'Letting it fill', data.inflate, () => {
+    if (it.holder !== a.id || bad()) return; if ((it.count ?? 1) > 1) { it.count!--; w.touch(it); } else w.remove(it); a.body!.invVer++; a.body!.lookVer++; const e = w.create(p, tx + 0.5, ty + 0.5); e.still = true; w.refreshSolid(e); w.sound('hiss', e.x, e.y, 0.7, 8); w.log(a.id, `put up an ${e.def.name}`);
+  });
+}
+export const inflated = (t: Ent) => /^Inflatable(Wall|Door)$/.test(t.p);
+export function deflate(w: World, a: Ent, t: Ent): boolean {
+  return begin(w, a, 'Letting the air out', data.deflate, () => { if (!w.get(t.id)) return; const { x, y } = t, e0 = `${t.p}Stack`; w.remove(t); const e = w.create(e0, x, y); e.count = 1; w.sound('hiss', x, y, 0.7, 8); }, t.id);
 }
 /** What a handbook or a scanner in the hand shows. */
 export const handyPanel = (e: Ent): object | null => (BOOKS[e.p] ? { kind: 'book', page: BOOKS[e.p] } : null);

@@ -1,4 +1,5 @@
 // Per-tick systems: doors, thrown and dragged things, slipping, and body movement.
+import { isBola, snag, snagOf } from './handy.ts';
 import { chuteTick, climbOut } from './chute.ts';
 import { cloneTick } from './clone.ts';
 import { analyserTick } from './virus.ts';
@@ -176,7 +177,7 @@ function thrown(w: World) {
     const door = w.doorAt(tx, ty);
     if (!w.inside(tx, ty) || w.wallAt(tx, ty) || (door && door.door!.state !== DOOR.open && door.door!.state !== DOOR.opening)) { land(w, e); continue; }
     w.moveTo(e, nx, ny);
-    if (e.def.thrown) { const hit = [...w.near(nx, ny, 0.55)].find((t) => t.body && t.id !== f.by && !t.body.inside && !t.body.eye && t.body.beast !== 'revenant' && t.body.beast !== 'blob' && t.body.life.state !== IS_DEAD && Math.hypot(t.x - nx, t.y - ny) < 0.5); if (hit) { const by = w.get(f.by ?? 0); hurtBody(w, hit, e.def.thrown, { by }); pricked(w, e, hit); w.sound('slash', hit.x, hit.y, 0.8, 9); if (by) w.log(by.id, `hit ${hit.body!.name} with a thrown ${e.def.name}`); land(w, e); continue; } }
+    if (e.def.thrown || isBola(e)) { const hit = [...w.near(nx, ny, 0.55)].find((t) => t.body && t.id !== f.by && !t.body.inside && !t.body.eye && t.body.beast !== 'revenant' && t.body.beast !== 'blob' && t.body.life.state !== IS_DEAD && Math.hypot(t.x - nx, t.y - ny) < 0.5); if (hit) { const by = w.get(f.by ?? 0); if (e.def.thrown) hurtBody(w, hit, e.def.thrown, { by }); pricked(w, e, hit); w.sound('slash', hit.x, hit.y, 0.8, 9); if (by) w.log(by.id, `hit ${hit.body!.name} with a thrown ${e.def.name}`); if (!snag(w, e, hit)) land(w, e); continue; } }
     if (--f.left <= 0) land(w, e);
   }
 }
@@ -235,7 +236,7 @@ export function speedFactor(w: World, e: Ent): number {
   if (b.inside > 0 && !isDown(w, e)) { const s = shellOf(w.get(b.inside)); if (s && !(s === 'box' && w.get(b.inside)!.locker!.open)) return s === 'box' ? 0.8 : 1; }
   if (heldBy(w, e)) return 0;
   if (isDown(w, e) || b.seat || b.inside || (!hovers(e) && !b.jet && w.adrift(e.x, e.y))) return 0;
-  return (w.floaty && !hovers(e) ? GADGETS.gravity.speed : 1) * tangle(w, e) * ((b.slowUntil ?? 0) > w.tick ? 0.5 : 1) * (b.pulling && !isBed(w.get(b.pulling)) ? PULL_FACTOR : 1) * (b.chassis ? (flat(e) ? 0.25 : CHASSIS[b.chassis]?.speed ?? 1) : limp(w, e));
+  return (w.floaty && !hovers(e) ? GADGETS.gravity.speed : 1) * tangle(w, e) * ((b.slowUntil ?? 0) > w.tick ? 0.5 : 1) * (isBola(snagOf(w, e)) ? GADGETS.bolaSpeed : 1) * (b.pulling && !isBed(w.get(b.pulling)) ? PULL_FACTOR : 1) * (b.chassis ? (flat(e) ? 0.25 : CHASSIS[b.chassis]?.speed ?? 1) : limp(w, e));
 }
 
 /** One movement step. Runs only on the authority; the client predicts with the same `slide`. */

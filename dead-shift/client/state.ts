@@ -29,7 +29,7 @@ let wallKind = new Uint8Array(0);
 function plans() { const n = MAP.wall.length; if (wallKind.length !== n) { wallKind = new Uint8Array(n); for (const k of Object.keys(fabric) as (keyof typeof fabric)[]) fabric[k] = new Uint8Array(n); } fabric.floor.set(MAP.floor); fabric.wall.set(MAP.wall); fabric.under.set(MAP.under); fabric.cracks.fill(0); MAP.wall.forEach((v, k) => { wallKind[k] = kindOf(v); fabric.grille[k] = v && WINDOW_WALLS.has(MAP.walls[v - 1]) ? 1 : 0; }); }
 let areas = MAP.area.slice();
 /** The shuttle is here, or gone. Its floor arrives like any other change; this is only what the place is called. */
-export function haul(out: boolean, freight = false, raid = false) { areas = MAP.area.slice(); for (const [d, on] of [[MAP.dock, out], [MAP.supply, freight], [MAP.raid, raid]] as const) if (on && d) for (const c of d.cells) { areas[c + d.off] = areas[c]; areas[c] = 0; } }
+export function haul(out: boolean, freight = false, raid = false, pods = false) { areas = MAP.area.slice(); for (const [d, on] of [[MAP.dock, out], [MAP.supply, freight], [MAP.raid, raid], ...(MAP.pods ?? []).map((p) => [p, pods] as const)] as const) if (on && d) for (const c of d.cells) { areas[c + d.off] = areas[c]; areas[c] = 0; } }
 plans();
 /** Switches to another station; nothing given means ours. Whoever draws it must start again if this says so. */
 export function useMap(m: StationMap = HOME): boolean { if (m === MAP) return false; MAP = m; plans(); haul(false); return true; }

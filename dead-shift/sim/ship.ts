@@ -37,8 +37,23 @@ export function moored(m: StationMap): StationMap {
   if (spot) { const p = park(out, spot, { id: 'evacShuttle', name: 'Evacuation Shuttle', dept: '', maint: false }); out = { ...p.map, dock: p.dock }; }
   const bay = freight(out); if (bay) { const p = park(out, bay, { id: 'supplyShuttle', name: 'Supply Shuttle', dept: 'Cargo', maint: false }); out = { ...p.map, supply: p.dock }; if (out.dock) out.dock = { ...out.dock }; }
   const lair = raider(out); if (lair) { const p = park(out, lair, { id: 'raider', name: 'Unmarked Shuttle', dept: '', maint: false }); out = { ...p.map, raid: p.dock }; }
+  out = racked(out);
   if (!out.floors.includes(SAND)) out = { ...out, floors: [...out.floors, ...[SAND, 'Plating', 'PlatingDamaged'].filter((f) => !out.floors.includes(f))], walls: [...out.walls, ROCK, ...Object.values(ROCKS)] };
   done.set(m, out); return out;
+}
+/** Escape pods hang on the hull by one wall, which stays behind when they go. Their own side of it waits on a strip of its own. */
+function racked(m: StationMap): StationMap {
+  const { w } = m, pods = m.areas.map((a, i) => ({ a, i: i + 1 })).filter(({ a }) => /^pod/.test(a.id)); if (!pods.length) return m; const list: { A: number; name: string; cells: number[]; shared: number[]; x0: number; y0: number; x1: number; y1: number; gate: number; d: number; in: number; at: string; atId: string }[] = [];
+  for (const { a, i: A } of pods) {
+    const floor: number[] = []; for (let k = 0; k < m.area.length; k++) if (m.area[k] === A && !m.wall[k]) floor.push(k); if (!floor.length) continue; const ring = new Set<number>(), own: number[] = [], shared: number[] = [], round = (k: number) => [-1, 0, 1].flatMap((dy) => [-1, 0, 1].map((dx) => k + dy * w + dx));
+    for (const k of floor) for (const n of round(k)) if (m.area[n] !== A || m.wall[n]) ring.add(n); let gate = -1; for (const e of m.entities) { const k = e.y * w + e.x; if (ring.has(k) && PROTOS[e.p]?.door && !PROTOS[e.p].door!.firelock) gate = k; } if (gate < 0) continue;
+    for (const k of ring) (k === gate || round(k).some((n) => (m.floor[n] || m.area[n]) && m.area[n] !== A && !ring.has(n)) ? shared : own).push(k); const d = DIRS.findIndex(([x, y]) => m.area[gate + y * w + x] === A), [ox, oy] = DIRS[Math.max(0, d)], into = gate - oy * w - ox, by = m.areas[m.area[into] - 1];
+    const all = [...floor, ...ring], xs = all.map((k) => k % w), ys = all.map((k) => Math.floor(k / w)); list.push({ A, name: a.name, cells: [...floor, ...own], shared, x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys), gate, d: Math.max(0, d), in: into, at: by?.name ?? 'the hull', atId: by?.id ?? '' });
+  }
+  if (!list.length) return m; const bottom = m.h, top = bottom + 4, H = top + Math.max(...list.map((l) => l.y1 - l.y0 + 1)) + 3, grow = (a: number[]) => { const b = new Array<number>(w * H).fill(0); for (let i = 0; i < a.length; i++) b[i] = a[i]; return b; }, walls = m.walls.slice(), idx = (s: string) => { let i = walls.indexOf(s); if (i < 0) i = walls.push(s) - 1; return i + 1; };
+  const floor = grow(m.floor), wall = grow(m.wall), area = grow(m.area), under = grow(m.under), out: Dock[] = []; for (let y = bottom; y < bottom + 2; y++) for (let x = 0; x < w; x++) wall[y * w + x] = idx(SEALED); let sx = 4;
+  for (const l of list) { if (sx + l.x1 - l.x0 > w - 4) break; const dx = sx - l.x0, dy = top - l.y0, off = dy * w + dx; for (const k of l.shared) { wall[k + off] = idx('WallShuttle'); floor[k + off] = m.floor[l.cells[0]]; } out.push({ rows: bottom, cells: l.cells, off, dx, dy, area: l.A, gate: l.gate, ship: l.gate, d: l.d, at: l.at, atId: l.atId, in: l.in, small: true }); sx += l.x1 - l.x0 + 16; }
+  return { ...m, h: H, walls, floor, wall, area, under, pods: out };
 }
 /** Draws a hull on a new strip of map below the station, with a gate where it will dock. */
 function park(m: StationMap, spot: Berth, name: StationMap['areas'][number]): { map: StationMap; dock: Dock } {

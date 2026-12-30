@@ -83,5 +83,6 @@
  "ComputerDna": {"id": "ComputerDna", "name": "genetics console", "desc": "Shows what is folded up in whoever is lying in the scanner, and lets you unfold it.", "sprite": [{"rsi": "Structures/Machines/computers.rsi", "state": "computer"}, {"rsi": "Structures/Machines/computers.rsi", "state": "generic_keyboard"}, {"rsi": "Structures/Machines/computers.rsi", "state": "dna", "glow": true}, {"rsi": "Structures/Machines/computers.rsi", "state": "generic_keys", "glow": true}], "depth": "Objects", "light": {"radius": 1.5, "energy": 4, "color": "#4a7fd0", "toggle": false, "cone": true, "on": false}, "power": {"load": 50}, "panel": true, "hp": {"n": 100, "mod": "GlassReinforcedMod", "becomes": "monitorBroken", "sound": "GlassBreak"}, "layers": ["MachineLayer"], "tags": ["Structure"]},
  "CloningPod": {"desc": "Grows somebody back out of meat. They tend to come out cold and in a mood."},
  "ComputerCloningConsole": {"desc": "Keeps copies of people, and tells the pod whom to grow."},
+ "AirlockExternalGlassShuttleEscape": {"reader": [], "desc": "The way into an escape pod. Anybody may use it. The pod goes when the shuttle goes."},
  "OperatingTable": {"desc": "Flat, cold and well lit. The surest place on the station to be cut open."}
 }

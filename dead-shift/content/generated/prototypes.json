@@ -2151,6 +2151,77 @@
   ],
   "price": 150
  },
+ "AirlockExternalGlassShuttleEscape": {
+  "id": "AirlockExternalGlassShuttleEscape",
+  "name": "escape pod docking glass airlock",
+  "desc": "Necessary for connecting two space craft together.",
+  "sprite": [
+   {
+    "rsi": "Structures/Doors/Airlocks/Glass/shuttle-base.rsi",
+    "state": "docking-clamp",
+    "offset": [
+     0,
+     -1
+    ]
+   },
+   {
+    "rsi": "Structures/Doors/Airlocks/Glass/shuttle-base.rsi",
+    "state": "closed",
+    "key": "DoorVisualLayers.Base"
+   },
+   {
+    "rsi": "Structures/Doors/Airlocks/Effects/airlock-effects-shuttle.rsi",
+    "state": "closed_unlit",
+    "glow": true,
+    "key": "DoorVisualLayers.BaseUnlit"
+   },
+   {
+    "rsi": "Structures/Doors/Airlocks/Effects/airlock-effects-shuttle.rsi",
+    "state": "welded",
+    "key": "WeldableLayers.BaseWelded"
+   },
+   {
+    "rsi": "Structures/Doors/Airlocks/Effects/airlock-effects-shuttle.rsi",
+    "state": "bolted_unlit",
+    "glow": true,
+    "key": "DoorVisualLayers.BaseBolted"
+   },
+   {
+    "rsi": "Structures/Doors/Airlocks/Effects/airlock-effects-shuttle.rsi",
+    "state": "emergency_unlit",
+    "glow": true,
+    "key": "DoorVisualLayers.BaseEmergencyAccess"
+   }
+  ],
+  "occluder": false,
+  "door": {},
+  "layers": [
+   "GlassAirlockLayer"
+  ],
+  "wires": "Docking",
+  "tags": [
+   "ForceNoFixRotations"
+  ],
+  "graph": {
+   "id": "AirlockShuttle",
+   "node": "airlock"
+  },
+  "price": 350,
+  "hp": {
+   "n": 200,
+   "mod": "SteelStaticMod",
+   "sound": "MetalSlam"
+  },
+  "reader": [
+   [
+    "External"
+   ]
+  ],
+  "power": {
+   "load": 20
+  },
+  "panel": true
+ },
  "AirlockExternalLocked": {
   "id": "AirlockExternalLocked",
   "name": "external airlock",
@@ -130228,6 +130299,31 @@
   },
   "layers": []
  },
+ "InflatableDoor": {
+  "id": "InflatableDoor",
+  "name": "inflatable door",
+  "desc": "An inflated membrane. Activate to deflate. Now with a door. Do not puncture.",
+  "sprite": [
+   {
+    "rsi": "Objects/Misc/inflatable_door.rsi",
+    "state": "closed",
+    "key": "DoorVisualLayers.Base"
+   }
+  ],
+  "layers": [
+   "WallLayer"
+  ],
+  "door": {},
+  "hp": {
+   "n": 30,
+   "mod": "PlasticMod",
+   "sound": "/Audio/Effects/balloon-pop.ogg"
+  },
+  "occluder": false,
+  "tags": [
+   "Structure"
+  ]
+ },
  "InflatableDoorStack": {
   "id": "InflatableDoorStack",
   "name": "inflatable door",
@@ -130275,6 +130371,25 @@
    "Inflatable"
   ],
   "layers": []
+ },
+ "InflatableWall": {
+  "id": "InflatableWall",
+  "name": "inflatable barricade",
+  "desc": "An inflated membrane. Activate to deflate. Do not puncture.",
+  "sprite": [
+   {
+    "rsi": "Objects/Misc/inflatable_wall.rsi",
+    "state": "inflatable_wall"
+   }
+  ],
+  "layers": [
+   "WallLayer"
+  ],
+  "hp": {
+   "n": 30,
+   "mod": "PlasticMod",
+   "sound": "/Audio/Effects/balloon-pop.ogg"
+  }
  },
  "InflatableWallStack": {
   "id": "InflatableWallStack",

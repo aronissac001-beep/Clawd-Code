@@ -60,7 +60,7 @@ export type Eid = number;
 export interface Look { skin: string; hair: string; hairColor: string; beard: string; body: 'm' | 'f'; eyes: string }
 
 const WANDS = visitors.wands as Record<string, { n: number }>;
-const FAN = /^(HoloFan|HolosignForcefield|MetalFoam)$/;
+const FAN = /^(HoloFan|HolosignForcefield|MetalFoam|InflatableWall)$/;
 /** A person. `hands` and `slots` hold entity ids, 0 for empty. */
 /** A held attack: which way, at whom if anybody was picked, at what spot, and whether it strikes or only takes aim. */
 export interface Aim { a: number; id: Eid; x?: number; y?: number; go: boolean }
@@ -172,7 +172,7 @@ export class World {
   /** Counts the shuttle's comings and goings, so routes are worked out afresh. */
   hauled = 0;
   machinesOn = new Set<Eid>(); crops = new Set<Eid>(); puddles = new Set<Eid>(); /** Kudzu, by the tile it covers. */ vines = new Map<number, Eid>(); cores = new Set<Eid>(); freezers = new Set<Eid>(); sun: Sun;
-  board: Board; cargo: Cargo; sci: Science = newScience(); shops = new Set<Eid>(); pull: Pull; anomalies = new Set<Eid>(); artifacts = new Set<Eid>(); apes = new Set<Eid>(); /** Which shuttles are at the station. */ evacIn = false; supplyIn = false; raidIn = false; /** Every bomb there is, and the disk they want. */ nukes = new Set<Eid>(); disk: Eid = 0;
+  board: Board; cargo: Cargo; sci: Science = newScience(); shops = new Set<Eid>(); pull: Pull; anomalies = new Set<Eid>(); artifacts = new Set<Eid>(); apes = new Set<Eid>(); /** Which shuttles are at the station. */ evacIn = false; podsOut = false; supplyIn = false; raidIn = false; /** Every bomb there is, and the disk they want. */ nukes = new Set<Eid>(); disk: Eid = 0;
   /** The alert level, what has been printed, and who is playing what. */ /** Machines blowing or sucking air, things burning down, open portals, gravity generators and whether they have stopped, and floors sealed by hard light. */ busyAir = new Set<Eid>(); burning = new Set<Eid>(); portals = new Set<Eid>(); gravity = new Set<Eid>(); floaty = false; fans = new Set<number>(); alert: Level = 'green'; news: Story[] = []; newsVer = 0; crewVer = 0; playing = new Set<Eid>();
   clouds = new Set<Eid>(); benches = new Set<Eid>(); canisters = new Set<Eid>(); alarms = new Set<Eid>();
   private buckets: (Set<Eid> | undefined)[];
@@ -393,6 +393,7 @@ export class World {
   remove(e: Ent) {
     if (FAN.test(e.p)) { const k = this.at(Math.floor(e.x), Math.floor(e.y)); this.fans.delete(k); this.airtight(k); }
     for (const id of e.items ?? []) { const c = this.ents.get(id); if (c) { c.holder = 0; this.remove(c); } }
+    if (e.body?.slots._snag) { const m = this.ents.get(e.body.slots._snag); if (m) this.toFloor(m, e.x, e.y); }
     if (e.body?.slots._mech) { const m = this.ents.get(e.body.slots._mech); if (m) this.toFloor(m, e.x, e.y); }
     if (e.body) for (const id of [...e.body.hands, ...Object.values(e.body.slots)]) { const c = this.ents.get(id); if (c) { c.holder = 0; this.remove(c); } }
     if (e.holder) this.detach(e);

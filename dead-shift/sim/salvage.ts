@@ -51,11 +51,11 @@ function lay(w: World, o: Offer) {
   const spare = list.filter((k) => !wall.has(k) && !open(k)), loot = o.kind === 'wreck' ? ['CrateGenericSteel', 'ClosetMaintenanceFilledRandom', 'ClosetEmergencyFilledRandom', 'CrateSalvageAssortedGoodies', 'CrateSalvageEquipment', 'LockerSalvageSpecialist'] : r.chance(0.5) ? ['CrateSalvageAssortedGoodies'] : [];
   for (const p of loot) if (PROTOS[p] && spare.length) { const k = spare.splice(r.int(spare.length), 1)[0]; w.create(p, (k % W) + 0.5, Math.floor(k / W) + 0.5); }
   if (o.kind === 'wreck') lodgers(w, spare, r);
-  planOf(w.map).redraw(w.evacIn, w.supplyIn, w.raidIn, true);
+  planOf(w.map).redraw(w.evacIn, w.supplyIn, w.raidIn, true, w.podsOut);
 }
 function clear(w: World) {
   const y = w.map.yard!; for (const k of y.cells) if (w.floor[k] || w.wall[k]) { for (const id of [...w.on(k % w.w, Math.floor(k / w.w))]) { const e = w.get(id); if (e && (!e.body || (e.body.beast && !e.body.played))) { for (const i of e.items ?? []) { const q = w.get(i); if (q) w.remove(q); } w.remove(e); } } w.setTile(k, { wall: null, floor: null }); w.map.area[k] = w.map.floor[k] = w.map.wall[k] = 0; }
-  planOf(w.map).redraw(w.evacIn, w.supplyIn, w.raidIn, true);
+  planOf(w.map).redraw(w.evacIn, w.supplyIn, w.raidIn, true, w.podsOut);
 }
 export function magnetPanel(w: World, e: Ent, a?: Ent): object | null { if (e.p !== 'SalvageMagnet') return null; const p = w.pull; return { kind: 'magnet', power: e.powered !== false, room: !!w.map.yard, can: a ? w.opens(a, e, [['Salvage'], ['Cargo']]) : false, on: p.on, left: Math.max(0, Math.round((p.on ? p.until : p.next) - w.seconds)), l: p.on ? [] : p.offers.map(nameOf) }; }
 export function magnetRun(w: World, a: Ent, t: Ent, what: string, v: number): boolean | null {

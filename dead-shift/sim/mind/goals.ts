@@ -35,7 +35,7 @@ const bad = (m: Mind, a: string) => [...m.mem.facts.values()].some((f) => (HOT.t
 
 /** The shuttle is at the dock. The last minute and a half, or once aboard, is no time for chores: get on, stay on, and keep breathing. */
 export function goals(m: Mind): Goal[] {
-  if (m.f.zombie) return wants(m); const all = wants(m), ship = m.mem.has('shuttle', '', '', 5), on = m.area === 'evacShuttle'; if (ship?.s !== 'docked' || m.body.kind === 'ai' || !(on || m.now - ship.t > 85)) return all;
+  if (m.f.zombie) return wants(m); const all = wants(m), ship = m.mem.has('shuttle', '', '', 5), on = m.area === 'evacShuttle' || /^pod/.test(m.area); if (ship?.s !== 'docked' || m.body.kind === 'ai' || !(on || m.now - ship.t > 85)) return all;
   return all.filter((g) => /^(aboard|evac|dead|raid|flee|tank|comply|escape|plot|avoid|fight)/.test(g.id) || (!on && /^(slip|bolt|run|carry|drag|locked)/.test(g.id)));
 }
 function wants(m: Mind): Goal[] {
@@ -81,7 +81,7 @@ function danger(m: Mind, add: Add, need: Need) {
   const near = m.mem.of('fire', 60).find((f) => f.src === 'saw' && f.v >= 4 && m.now - f.t < 4 && Math.hypot(f.x - m.f.x, f.y - m.f.y) < 9), fighting = !!m.goal?.id.startsWith('fire') && m.f.hp < 2;
   if ((al.includes('swelter') || near) && !fighting && !(here && !sealed) && !fire) add({ id: 'flee', name: 'Get out of here', score: 124, why: 'the fire is close', cites: [near ?? m.mem.of('fire', 20)[0] ?? need('too hot')], kind: 'safety', urgent: true, run: (m) => part(m, 'Run for it', flee(m)), cool: 1 });
   // Thin air on the shuttle is no reason to get off it: a mask will do, unless there is no air at all.
-  const ride = m.area === 'evacShuttle' ? m.mem.has('shuttle', '', '', 1)?.s : '', stay = !fire && ((m.brave && m.goal?.id === 'evac' && (m.f.hp < 3 || m.now - (m.mem.has('shuttle', '', '', 1)?.t ?? 0) > 110)) || ride === 'left' || (ride === 'docked' && ((!al.includes('lowpressure2') && m.f.hp < 2) || m.now - (m.mem.has('shuttle', '', '', 1)?.t ?? 0) > 110)));
+  const ride = m.area === 'evacShuttle' || /^pod/.test(m.area) ? m.mem.has('shuttle', '', '', 1)?.s : '', stay = !fire && ((m.brave && m.goal?.id === 'evac' && (m.f.hp < 3 || m.now - (m.mem.has('shuttle', '', '', 1)?.t ?? 0) > 110)) || ride === 'left' || (ride === 'docked' && ((!al.includes('lowpressure2') && m.f.hp < 2) || m.now - (m.mem.has('shuttle', '', '', 1)?.t ?? 0) > 110)));
   if (((here && !sealed) || fire || bare) && !stay) add({ id: 'flee', name: 'Get out of here', score: fire && fighting ? 30 : bare && m.goal?.id.startsWith('breach') && m.f.hp < 2 ? 40 : 128, why: fire ? 'it is burning' : 'there is no air', cites: [here ?? m.mem.of('fire', 20)[0] ?? need('in danger')], kind: 'safety', urgent: true, run: (m) => part(m, 'Run for it', flee(m)), cool: 1 });
   // Nobody has to be told twice about the crystal, unless they are at the controls and think they can still stop it.
   const boom = m.mem.has('machine', '', 'crystal', 0); if (boom?.s === 'going' && m.now - boom.t < 45 && !m.goal?.id.startsWith('coolcrystal') && hazard(m)) add({ id: 'run', name: 'Get away from the crystal', score: 127, why: 'it is about to go', cites: [boom], kind: 'safety', urgent: true, run: (m) => part(m, 'Run for it', clearOut(m)), cool: 1 });

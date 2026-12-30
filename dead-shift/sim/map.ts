@@ -7,6 +7,7 @@ export interface StationMap {
   dock?: Dock;
   /** Where the supply shuttle waits and docks, if the station has a bay for one. */ supply?: Dock;
   /** Where the Undersigned's boat waits, and where it ties up. */ raid?: Dock;
+  /** Escape pods. The other way about: cells are where they hang on the station, and off is to where they are put once they have gone. */ pods?: Dock[];
   /** The space outside the salvage airlock; see salvage.ts. */ yard?: { cells: number[]; gate: number; out: number; area: number; d: number };
   id: string; name: string; w: number; h: number;
   floors: string[]; walls: string[]; areas: Area[];

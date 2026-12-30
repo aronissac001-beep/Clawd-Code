@@ -41,7 +41,7 @@ import { accept, delivered, post, word } from './board.ts';
 import { DOOR, HANDS, SLOTS, fitsPocket } from './world.ts';
 import type { Ent, World } from './world.ts';
 import { DIRS, dirOf } from './map.ts';
-import { everyUse, handyUse, toolsOf } from './handy.ts';
+import { deflate, everyUse, handyAt, handyOn, handyUse, inflated, isBola, snagOf, toolsOf, unsnag } from './handy.ts';
 import { buttonFor, switchTap } from './switches.ts';
 import { use as useMachine, device } from './machines.ts';
 import { attack, load } from './combat.ts';
@@ -191,7 +191,7 @@ export function tap(w: World, a: Ent, t: Ent): boolean {
   if (held) {
     if (held.def.emag) { const did = emag(w, a, t, held); if (did != null) return did; }
     if (t.body?.chassis) { const did = recell(w, a, t, held) ?? mend(w, a, t, held); if (did != null) return did; if (held.def.cuff) { w.tell(a.id, 'It has no wrists.'); return false; } }
-    { const did = moduleIn(w, a, held, t) ?? oddOn(w, a, held, t) ?? assemble(w, a, t, held) ?? gadgetOn(w, a, held, t); if (did != null) return did; }
+    { const did = moduleIn(w, a, held, t) ?? oddOn(w, a, held, t) ?? assemble(w, a, t, held) ?? handyOn(w, a, held, t) ?? gadgetOn(w, a, held, t); if (did != null) return did; }
     if (held.def.cuff && t.body) return cuff(w, a, t, held);
     if (held.def.flash && t.body && t !== a) return attack(w, a, { id: t.id, x: t.x, y: t.y, wide: false });
     if (held.def.implant && t.body && t !== a) return inject(w, a, t, held);
@@ -289,7 +289,7 @@ function tapTile(w: World, a: Ent, x: number, y: number): boolean {
   const k = w.at(Math.floor(x), Math.floor(y)), wall = w.wallId(k);
   if (held && w.tick >= a.body!.nextUse && /^FireExt/.test(held.p)) return spray(w, a, held, x, y);
   if (held?.def.fuse?.stick && !held.fuse && wall && Math.hypot(x - a.x, y - a.y) <= REACH + 0.6) return plant(w, a, held, Math.floor(x) + 0.5, Math.floor(y) + 0.5);
-  if (held) { const did = gadgetAt(w, a, held, x, y); if (did != null) return did; }
+  if (held) { const did = handyAt(w, a, held, x, y) ?? gadgetAt(w, a, held, x, y); if (did != null) return did; }
   if (held && wall && workTile(w, a, held, k)) return true;
   if (held && !wall) { const did = workFloor(w, a, held, k); if (did != null) return did; }
   if (wall && !(a.body!.pulling && !held)) { w.tell(a.id, tileText(w, k)); return false; }
@@ -593,7 +593,7 @@ export function verbsFor(w: World, a: Ent, t: Ent): Verb[] {
     if (t.def.slice && held?.def.tool?.includes('Slicing')) out.push({ v: 'slice', name: 'Slice' });
     if ((t.count ?? 1) > 1) out.push({ v: 'split', name: 'Split stack' });
   }
-  if (t.body && t !== a && !t.body.chassis) { out.push({ v: 'search', name: 'Search' }); if (t.body.cuffs) out.push({ v: 'uncuff', name: 'Take cuffs off' }); else if (held?.def.cuff) out.push({ v: 'cuff', name: 'Cuff' }); }
+  if (t.body && t !== a && !t.body.chassis) { out.push({ v: 'search', name: 'Search' }); { const s = snagOf(w, t); if (s) out.push({ v: 'unsnag', name: isBola(s) ? 'Untangle them' : `Pull out the ${s.def.name}` }); } if (t.body.cuffs) out.push({ v: 'uncuff', name: 'Take cuffs off' }); else if (held?.def.cuff) out.push({ v: 'cuff', name: 'Cuff' }); }
   if (t.door && /Brig|Cell/.test(t.p)) out.push({ v: 'cell', name: 'Cell timer' });
   if (t.def.storage) out.push({ v: 'openBag', name: 'Open' });
   if (held && t.def.storage && held !== t) out.push({ v: 'stash', name: 'Put in' });
@@ -619,7 +619,7 @@ export function verbsFor(w: World, a: Ent, t: Ent): Verb[] {
   if (t.body && t !== a) { if (held) out.push({ v: 'offer', name: `Offer ${held.def.name}` }); out.push({ v: 'pat', name: isDown(w, t) ? 'Help up' : 'Pat' }); }
   if (forceable(w, t)) out.push({ v: 'force', name: 'Force open' });
   if (t.door && held) { const f = t.def.door!.firelock; if (has(held, 'Prying') && (f || t.powered === false)) out.push({ v: 'work', name: 'Pry' }); if (has(held, 'Welding') && t.door.state === DOOR.closed) out.push({ v: 'work', name: t.welded ? 'Cut weld' : 'Weld shut' }); }
-  out.push(...hijackVerbs(w, t)); if (canPull(t) && t !== a) out.push({ v: 'pull', name: b.pulling === t.id ? 'Let go' : 'Pull' });
+  if (inflated(t)) out.push({ v: 'deflate', name: 'Let the air out' }); out.push(...hijackVerbs(w, t)); if (canPull(t) && t !== a) out.push({ v: 'pull', name: b.pulling === t.id ? 'Let go' : 'Pull' });
   return out;
 }
 export const canPull = (t: Ent) => !t.holder && !t.port && !t.nuke?.fixed && !t.body?.eye && (!!t.body || !!t.def.item || !!t.locker || (!!t.def.seat && (/Chair|Stool/.test(t.p) || isBed(t))) || draggable(t) || isSuit(t) || (isFrame(t) && !t.def.item) || /Canister|Tank|Crate|NuclearBomb|Scrubber|SpaceHeater|Generator.*Pacman|XenoborgExtractor|PottedPlant/.test(t.p));
@@ -645,6 +645,7 @@ function doVerb(w: World, a: Ent, t: Ent, v: string): boolean {
     case 'treat': return !!held && !!treat(w, a, t, held);
     case 'hood': { const h = w.get(b.slots.head); if (!h) hood(w, a, t, 'outer'); else if (h.mode === 7) w.remove(h); else { w.tell(a.id, 'Take off what is on your head first.'); return false; } w.sound('equip', a.x, a.y, 0.4, 6); return true; }
     case 'foldup': return fold(w, a, t);
+    case 'unsnag': return !!t.body && unsnag(w, a, t); case 'deflate': return inflated(t) && deflate(w, a, t);
     case 'search': b.ui = t.id; touchMark(w, a, t); return true;
     case 'cell': b.ui = t.id; return true; case 'drain': return drain(w, a, t); case 'invoke': return invoke(w, a, t); case 'scrub': return scrub(w, a, t);
     case 'cuff': return !!held?.def.cuff && cuff(w, a, t, held);
@@ -708,7 +709,7 @@ export function describe(w: World, a: Ent, t: Ent): string {
     bad(['Blunt'], ['some bruises', 'heavy bruising', 'broken bones']); bad(['Slash', 'Piercing'], ['a few cuts', 'deep wounds', 'terrible wounds']); bad(['Heat', 'Shock', 'Caustic'], ['light burns', 'bad burns', 'horrific burns']); bad(['Cold'], ['frostnip', 'frostbite', 'severe frostbite']);
     if (volume(l.chem) > 0.5 && l.chem.Epinephrine) lines.push('There is a fresh needle mark on their arm.'); if (l.burning) lines.push('They are on fire!'); if (l.bleed > 0.5) lines.push(l.bleed > 4 ? 'They are bleeding heavily.' : 'They are bleeding.'); if (l.blood < 420) lines.push('They look deathly pale.');
     if (l.sore && Object.keys(l.sore).some((k) => /leg|arm/.test(k))) lines.push(`Their ${['leg', 'arm'].filter((k) => l.sore![k]).join(' and ')} ${l.sore.leg && l.sore.arm ? 'are' : 'is'} at the wrong angle${['leg', 'arm'].some((k) => l.sore![k] === 1) ? '' : ', and bound'}.`); if (l.cut) lines.push(`They are cut open. ${nextCut(t)}`); if (l.genes?.includes('glow')) lines.push('They glow, faintly.');
-    if (t.body.cuffs) lines.push('They are in handcuffs.'); if (t.body.bloody?.length) lines.push('There is blood on their clothes.');
+    if (t.body.cuffs) lines.push('They are in handcuffs.'); { const s = snagOf(w, t); if (s) lines.push(isBola(s) ? 'There is a bola round their legs.' : `There is a ${s.def.name} sticking out of them.`); } if (t.body.bloody?.length) lines.push('There is blood on their clothes.');
     if (t.body.seat) lines.push('They are sitting down.');
     return lines.join('\n');
   }

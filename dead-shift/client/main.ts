@@ -72,7 +72,7 @@ function message(m: any) {
     case 'news': shift.news = m.l; break;
     case 'texts': hud?.gotTexts(m); break;
     case 'board': shift.board = m; hud?.boardChanged(); break;
-    case 'ship': if (!!m.out !== !!shift.ship.out || !!m.sup !== !!shift.ship.sup || !!m.raid !== !!shift.ship.raid) haul(!!m.out, !!m.sup, !!m.raid); shift.ship = m; hud?.watching(m.watch); break;
+    case 'ship': if (!!m.out !== !!shift.ship.out || !!m.sup !== !!shift.ship.sup || !!m.raid !== !!shift.ship.raid || !!m.pods !== !!shift.ship.pods) haul(!!m.out, !!m.sup, !!m.raid, !!m.pods); shift.ship = m; hud?.watching(m.watch); break;
     case 'role': shift.role = m.goals.length || m.side || m.k ? m : null; hud?.newRole(); break;
     case 'activated': hud?.hired(); break;
     case 'end': shift.end(m, () => ask({ t: 'next' }), () => leave()); break;

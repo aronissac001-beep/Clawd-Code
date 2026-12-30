@@ -125,7 +125,7 @@ export class Hud {
     $('#aim span').textContent = this.gun ? 'Aim' : 'Hit';
     if (JSON.stringify(was.gun) !== JSON.stringify(m.gun)) this.drawHands();
     if (this.sheet === 'build' && JSON.stringify(was.make) !== JSON.stringify(m.make)) this.refresh();
-    const key = JSON.stringify([m.hp, m.st, m.dead, m.al, m.pale, m.air, !!m.make, m.cuffs, m.free, m.shut, m.held, m.grip, m.si, m.bat, m.fresh, m.pin, m.bt, m.gf]); if (key === this.felt) return; this.felt = key;
+    const key = JSON.stringify([m.hp, m.st, m.dead, m.al, m.pale, m.air, !!m.make, m.cuffs, m.free, m.shut, m.held, m.snag, m.grip, m.si, m.bat, m.fresh, m.pin, m.bt, m.gf]); if (key === this.felt) return; this.felt = key;
     const A = 'Interface/Alerts/', pic = (k: string) => portrait([{ key: A + k }]), al = new Set<string>(m.al);
     const words = ['Healthy', 'Lightly hurt', 'Hurt', 'Badly hurt', 'Barely standing'];
     $('#health').replaceChildren(pic(m.dead === 2 ? 'human_dead.rsi#dead' : m.dead ? 'human_critical.rsi#critical' : `human_alive.rsi#health${Math.min(4, m.hp)}`)); $('#health').setAttribute('aria-label', m.dead === 2 ? 'Dead' : m.dead ? 'Critical' : words[Math.min(4, m.hp)]);
@@ -133,7 +133,7 @@ export class Hud {
     const list: [string, string, boolean][] = [];
     if (m.dead !== 2) {
       if (al.has('flat')) list.push(['', 'No power', true]); else if (al.has('low')) list.push(['', 'Battery low', true]); if (m.si && m.hp >= 2) list.push(['', m.hp > 3 ? 'Falling apart' : 'Dented', m.hp > 3]);
-      if (m.cuffs) list.push(['', 'Handcuffed', true]); if (m.held) list.push(['', 'Held', true]);
+      if (m.cuffs) list.push(['', 'Handcuffed', true]); if (m.held) list.push(['', 'Held', true]); if (m.snag) list.push(['', m.snag === 1 ? 'Bola' : 'Stuck', true]);
       if (al.has('fire')) list.push(['temperature.rsi#hot3', 'On fire', true]);
       if (al.has('breath')) list.push(['breathing.rsi#not_enough_oxy', "Can't breathe", true]);
       if (al.has('toxin')) list.push(['breathing.rsi#too_much_tox', 'Bad air', true]);
@@ -152,7 +152,7 @@ export class Hud {
     const v = $('#veil'); v.dataset.hp = String(m.dead === 2 ? 9 : m.dead ? 5 + Math.min(3, m.hp - 5) : m.hp); v.classList.toggle('thin', al.has('breath')); v.classList.toggle('white', al.has('dazed') && !m.dead);
     const q = (n: string, fn: () => void, hot = false) => h('button', { class: `pill${hot ? ' hot' : ''}`, onclick: () => { buzz(10); fn(); } }, n), low = al.has('breath') || al.has('toxin') || al.has('lowpressure') || al.has('lowpressure2');
     const pads = () => { // the buttons beside the thumbs
-    $('#quick').replaceChildren(...[(m.cuffs || (m.shut && m.shut !== 2) || m.held) && !m.dead && q(m.cuffs || m.held ? 'Struggle free' : 'Break out', () => this.send({ t: 'resist' }), true), m.cuffs && m.free > 0 && !m.dead && q('Use implant', () => this.send({ t: 'free' }), true), al.has('fire') && !m.dead && q('Stop, drop, roll', () => this.send({ t: 'roll' }), true), m.air && !m.dead && q(m.air === 2 ? 'Tank off' : 'Use tank', () => this.send({ t: 'internals' }), m.air === 1 && low), m.grip && !m.dead && q(m.grip[1], () => this.send({ t: 'verb', id: m.grip[0], v: 'grip' })), m.make && !m.dead && q('Build', () => this.toggle('build'))].filter(Boolean) as Node[]);
+    $('#quick').replaceChildren(...[m.snag && !m.cuffs && !m.held && !m.shut && !m.dead && q(m.snag === 1 ? 'Untangle' : 'Pull it out', () => this.send({ t: 'resist' }), true), (m.cuffs || (m.shut && m.shut !== 2) || m.held) && !m.dead && q(m.cuffs || m.held ? 'Struggle free' : 'Break out', () => this.send({ t: 'resist' }), true), m.cuffs && m.free > 0 && !m.dead && q('Use implant', () => this.send({ t: 'free' }), true), al.has('fire') && !m.dead && q('Stop, drop, roll', () => this.send({ t: 'roll' }), true), m.air && !m.dead && q(m.air === 2 ? 'Tank off' : 'Use tank', () => this.send({ t: 'internals' }), m.air === 1 && low), m.grip && !m.dead && q(m.grip[1], () => this.send({ t: 'verb', id: m.grip[0], v: 'grip' })), m.make && !m.dead && q('Build', () => this.toggle('build'))].filter(Boolean) as Node[]);
     document.body.classList.toggle('machine', !!m.si); document.body.classList.toggle('core', m.si === 'ai'); document.body.classList.toggle('beast', !!m.bt); if (m.pin && !m.dead) $('#quick').append(needle(m.pin)); if (m.bt && !m.dead) $('#quick').append(...powers(m.bt, (s) => { buzz(10); this.send({ t: 'power', s }); })); document.body.classList.toggle('core', m.si === 'ai');
     if (m.si && m.dead !== 2) $('#quick').prepend(q('Laws', () => this.toggle('laws')), ...(m.si === 'ai' ? [q('Go to', () => this.toggle('watch')), q('Core', () => this.send({ t: 'eye' }))] : []));
     const g = m.gf as Gift | undefined; $('#gifts').replaceChildren(...(g && !m.dead ? this.gifts(g) : m.bt?.rv && !m.dead ? this.spirit(m.bt.rv) : [])); if (!g?.l.some((q) => q[0] === this.casting) && this.casting) this.cast('');
