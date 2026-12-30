@@ -291,3 +291,6 @@
 - **Guards open the cells when the shuttle is called.** Prisoners used to be left behind, a traitor among them.
 - **Anybody shut in the AI core now asks for the door.** One had sat there for thirteen minutes without a word.
 - **Making guards refuse to meet a dragon alone was tried and taken out.** Over twelve staged attacks the dragon died in 2, against 4 without it, with 12.1 dead against 11.6.
+- **Reasons traitors missed the shuttle, fixed by behaviour.** Two had boarded, were cuffed in flight and used an implant that threw them back onto the station. One spent four minutes trying to reach the AI, who never boards anything and so counted as dealt with. A forgetful one forgot that the shuttle had docked while sitting in it, which could strand any forgetful crew member. Whoever guards a hijack beacon now leaves it 75 seconds before departure.
+- **Livers were tuned down after a trial.** In one test shift eight people died of failed livers, because a worn liver added poison and poison wore the liver. Poison now does nothing to it until it is severe.
+- **Escape pods count as leaving, for everybody.** This differs from SS14, which does not count them for a traitor's orders. Pods here go and arrive with the shuttle, so it stays as it was.
