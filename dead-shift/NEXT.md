@@ -14,6 +14,7 @@ Hosting must stay free: keep the server inside a tenth of a processor and 512 MB
 5. The heretic has never been seen to finish, and the thief seldom does.
 
 ## Left out so far
+- Pipes: none burst from pressure, no bot welds a vent or cuts one open, and the dispenser shows no preview of a machine before it is placed.
 - Gas chambers: no bot makes frezon or misuses the valve into the station air, and the editor cannot place chambers.
 - Bots never splash chemicals at anybody or weld a locker shut, take out brains or look for implants, and use the pipe dispenser only to mend pipe. Only guards raise shields, and only against animals and the undead.
 - Organs: no stomach, ears or tongue, no organs made of metal, and bots never take one out of a body. They grow new ones instead.
@@ -41,6 +42,7 @@ Hosting must stay free: keep the server inside a tenth of a processor and 512 MB
 - One shift with 12 moving players and 24 bots used 6.4 s of processor in about 65 s on the build machine: right at the free limit of a tenth. It has not been measured again inside a container held to that limit.
 
 ## Balance, measured on 0.22.0
+The same 14 shifts on 0.23.0 gave the same deaths and the same 14 of 33: the pipework did not change how a shift goes.
 - 14 bot-only shifts (`tests/round.ts`, classic, seeds 1-3, 7-9, 13-20): 11.8 deaths a shift, from 1 to 25. Most of the late ones are carp, snakes and slimes.
 - 14 of 33 traitors (42%) finished every order, inside the 30-55% target. Getting away alive still fails most often (15 of 37 did).
 - Dragons: taking away the fear of facing one alone made things worse over twelve staged fights (2 killed against 4), so it was dropped.
