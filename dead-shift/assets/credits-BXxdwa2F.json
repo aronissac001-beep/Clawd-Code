@@ -44,6 +44,7 @@
    "Clothing/Head/Hats/pyjamasyndicateblack.rsi",
    "Clothing/Head/Hats/pyjamasyndicatepink.rsi",
    "Clothing/Head/Hats/pyjamasyndicatered.rsi",
+   "Clothing/OuterClothing/Armor/bone_armor.rsi",
    "Clothing/OuterClothing/Coats/bomber.rsi",
    "Clothing/OuterClothing/Coats/gentlecoat.rsi",
    "Clothing/OuterClothing/Misc/black_hoodie.rsi",
@@ -870,6 +871,17 @@
  },
  {
   "licence": "CC-BY-SA-3.0",
+  "by": "Taken from https://github.com/discordia-space/CEV-Eris/blob/0b3ab17dbad632ddf738b63900ef8df1926bba47/icons/obj/tables.dmi",
+  "files": [
+   "Structures/Furniture/Tables/frame.rsi",
+   "Structures/Furniture/Tables/generic.rsi",
+   "Structures/Furniture/Tables/glass.rsi",
+   "Structures/Furniture/Tables/reinforced.rsi",
+   "Structures/Furniture/Tables/r_glass.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
   "by": "Sprites Created by Smugman",
   "files": [
    "Objects/Tools/Lighters/cybersun.rsi",
@@ -1012,16 +1024,6 @@
  },
  {
   "licence": "CC-BY-SA-3.0",
-  "by": "Taken from https://github.com/discordia-space/CEV-Eris/blob/0b3ab17dbad632ddf738b63900ef8df1926bba47/icons/obj/tables.dmi",
-  "files": [
-   "Structures/Furniture/Tables/generic.rsi",
-   "Structures/Furniture/Tables/frame.rsi",
-   "Structures/Furniture/Tables/glass.rsi",
-   "Structures/Furniture/Tables/reinforced.rsi"
-  ]
- },
- {
-  "licence": "CC-BY-SA-3.0",
   "by": "https://github.com/vgstation-coders/vgstation13 at 8d9c91e19cb52713c7f7f1804c2b6f7203f8d331",
   "files": [
    "Objects/Fun/Instruments/accordion.rsi",
@@ -1054,6 +1056,15 @@
    "Objects/Specific/Chemistry/beaker.rsi",
    "Objects/Specific/Chemistry/dropper.rsi",
    "Objects/Weapons/Melee/flash.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
+  "by": "Sprites by TaoNewt (github)",
+  "files": [
+   "Clothing/OuterClothing/Armor/card_armour.rsi",
+   "Clothing/Head/Helmets/card_helmet.rsi",
+   "Objects/Fun/card_sword.rsi"
   ]
  },
  {
@@ -1270,6 +1281,15 @@
    "Objects/Weapons/Guns/Revolvers/chimp.rsi",
    "Objects/Weapons/Guns/Revolvers/chimp_syndicate.rsi",
    "Objects/Weapons/Guns/Revolvers/deckard.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
+  "by": "Taken from https://github.com/tgstation/tgstation/ at commit fb2d71495bfe81446159ef528534193d09dd8d34, wield sprites by RiceMar1244",
+  "files": [
+   "Objects/Weapons/Guns/Shotguns/db_shotgun_inhands_64x.rsi",
+   "Objects/Weapons/Guns/Shotguns/enforcer_inhands_64x.rsi",
+   "Objects/Weapons/Guns/Shotguns/improvised_shotgun_inhands_64x.rsi"
   ]
  },
  {
@@ -1504,6 +1524,14 @@
   "files": [
    "Clothing/Head/Helmets/syndie-raid.rsi",
    "Clothing/OuterClothing/Armor/syndie-raid.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
+  "by": "Made by RedBookcase on Github.",
+  "files": [
+   "Clothing/Head/Helmets/scrap_helmet.rsi",
+   "Clothing/OuterClothing/Armor/scrap_armor.rsi"
   ]
  },
  {
@@ -1932,14 +1960,6 @@
  },
  {
   "licence": "CC-BY-SA-3.0",
-  "by": "Taken from https://github.com/tgstation/tgstation/ at commit fb2d71495bfe81446159ef528534193d09dd8d34, wield sprites by RiceMar1244",
-  "files": [
-   "Objects/Weapons/Guns/Shotguns/db_shotgun_inhands_64x.rsi",
-   "Objects/Weapons/Guns/Shotguns/enforcer_inhands_64x.rsi"
-  ]
- },
- {
-  "licence": "CC-BY-SA-3.0",
   "by": "Taken from tgstation at commit https://github.com/tgstation/tgstation/commit/782006a07ef7f16f70128489b3e78b210ee4bbbe",
   "files": [
    "Objects/Tools/welder_industrial.rsi",
@@ -2297,6 +2317,13 @@
  },
  {
   "licence": "CC-BY-SA-3.0",
+  "by": "Taken from /vg/station at commit https://github.com/vgstation-coders/vgstation13/commit/fa615ead9d02b879b2ed0461f36622affb32088f",
+  "files": [
+   "Structures/barricades.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
   "by": "Icon taken from https://github.com/ss220-space/Paradise/commit/662c08272acd7be79531550919f56f846726eabb, inhands by ;3#1161",
   "files": [
    "Objects/Fun/Balls/beach_ball.rsi"
@@ -2398,6 +2425,13 @@
   "by": "Taken from cev-eris at https://github.com/discordia-space/CEV-Eris/commit/740ff31a81313086cf16761f3677cf1e2ab46c93, sprites in hands by @mishutka09",
   "files": [
    "Objects/Specific/Chemistry/beaker_bluespace.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
+  "by": "Adapted from tgstation at commit https://github.com/tgstation/tgstation/commit/bfc9c6ba8126ee8c41564d68c4bfb9ce37faa8f8 | vulpkanin version taken from Paradise station at https://github.com/ParadiseSS13/Paradise/commit/f0fa4e1fd809482fbc104a310aa34cebf7df157d edited by Floofers",
+  "files": [
+   "Objects/Consumable/Smokeables/Cannabis/blunt.rsi"
   ]
  },
  {
@@ -2647,9 +2681,9 @@
  },
  {
   "licence": "CC-BY-SA-3.0",
-  "by": "Sprites by TaoNewt (github)",
+  "by": "Taken from https://github.com/Citadel-Station-13/Citadel-Station-13/commit/84223c65f5caf667a84f3c0f49bc2a41cdc6c4e3, card shield sprites by TaoNewt (github)",
   "files": [
-   "Objects/Fun/card_sword.rsi"
+   "Objects/Weapons/Melee/shields.rsi"
   ]
  },
  {
@@ -3074,6 +3108,13 @@
  },
  {
   "licence": "CC-BY-SA-3.0",
+  "by": "Made by Derby. Equipped-EYES-arachnid and equipped-EYES-moth modified from equipped-EYES, inhand-left and inhand-right modified from inhand left and inhand-right from the sechud folder by HTMLSystem",
+  "files": [
+   "Clothing/Eyes/Hud/medsec.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
   "by": "Made by IntegerTempest. Equipped-EYES-arachnid modified from equipped-EYES by HTMLSystem.",
   "files": [
    "Clothing/Eyes/Hud/synd.rsi"
@@ -3318,6 +3359,13 @@
   ]
  },
  {
+  "licence": "CC-BY-SA-4.0",
+  "by": "Kevin Zheng 2022 | equipped-NECK and icon Drawn by Ubaser. Vox edit made by Flareguy",
+  "files": [
+   "Clothing/Head/Misc/flower-wreath.rsi"
+  ]
+ },
+ {
   "licence": "CC-BY-SA-3.0",
   "by": "Taken from https://github.com/vgstation-coders/vgstation13/commit/b459ea3fdee965bdc3e93e7983ad7fa610d05c12 and https://github.com/tgstation/tgstation/commit/ead6d8d59753ef033efdfad17f337df268038ff3 and modified by ravage",
   "files": [
@@ -3459,6 +3507,13 @@
  },
  {
   "licence": "CC-BY-SA-3.0",
+  "by": "Made by Adrian16199",
+  "files": [
+   "Clothing/Head/Hats/straw_hat.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
   "by": "Taken from baystation12 and modified by Swept at commit https://github.com/Baystation12/Baystation12/commit/80b2ded014aa871e6bceb6913b2961a23109aa23",
   "files": [
    "Clothing/Head/Hats/truckershat.rsi"
@@ -3560,6 +3615,13 @@
   "by": "Taken from tgstation at commit https://github.com/tgstation/tgstation/commit/4f6190e2895e09116663ef282d3ce1d8b35c032e. Vox states made by Flareguy for SS14. equipped-head-dog modified from equipped-head by Sparlight (GitHub). equipped-head-light-dog modified from equipped-head-light by Sparlight (GitHub). Vulpkanin and Reptilian states by TiniestShark (Github).",
   "files": [
    "Clothing/Head/Hardsuits/atmospherics.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
+  "by": "Taken from tgstation at commit https://github.com/tgstation/tgstation/commit/4f6190e2895e09116663ef282d3ce1d8b35c032e, modified by brainfood1183 (github). Vox state by Flareguy for SS14. Reptilian and light states by TiniestShark (Github)",
+  "files": [
+   "Clothing/Head/Hardsuits/clown.rsi"
   ]
  },
  {
@@ -4183,6 +4245,13 @@
   "by": "Taken from tgstation at commit https://github.com/tgstation/tgstation/commit/4f6190e2895e09116663ef282d3ce1d8b35c032e. Modified by deltanedas (github). Tail & Vox sprite by Tiniest Shark (github)",
   "files": [
    "Clothing/OuterClothing/Suits/carpsuit.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
+  "by": "Taken from tgstation at commit https://github.com/tgstation/tgstation/commit/4f6190e2895e09116663ef282d3ce1d8b35c032e, modified by brainfood1183 (github). Vox state made by Flareguy for SS14. Tail sprites by Tiniest Shark (github)",
+  "files": [
+   "Clothing/OuterClothing/Hardsuits/clown.rsi"
   ]
  },
  {
@@ -4921,6 +4990,13 @@
   ]
  },
  {
+  "licence": "CC-BY-SA-3.0",
+  "by": "Taken from tgstation at commit https://github.com/tgstation/tgstation/commit/32c8d0abc573d7370eb145d8ce74176d59b7eea3. Label sprites by Vermidia.",
+  "files": [
+   "Structures/Storage/Crates/coffin.rsi"
+  ]
+ },
+ {
   "licence": "CC-BY-SA-4.0",
   "by": "Hyenh#6078 (313846233099927552)",
   "files": [
@@ -5380,6 +5456,13 @@
   "by": "Taken from https://github.com/tgstation/tgstation/commit/40d89d11ea4a5cb81d61dc1018b46f4e7d32c62a, redrawn by Ubaser, inhands by mubururu_ (github).",
   "files": [
    "Objects/Specific/Hydroponics/capfruit.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
+  "by": "Created by deltanedas (github) for SS14, icon and base based on cola sprite from cev-eris, Inhands by TiniestShark (github)",
+  "files": [
+   "Objects/Weapons/Bombs/ied.rsi"
   ]
  },
  {
@@ -5901,6 +5984,13 @@
   ]
  },
  {
+  "licence": "CC-BY-SA-3.0",
+  "by": "Taken from https://github.com/vgstation-coders/vgstation13 at 1dbcf389b0ec6b2c51b002df5fef8dd1519f8068 and modified by potato1234_x",
+  "files": [
+   "Objects/Specific/Hydroponics/rainbow_cannabis.rsi"
+  ]
+ },
+ {
   "licence": "CC-BY-3.0",
   "by": "By ketufaispikinut",
   "files": [
@@ -6199,13 +6289,6 @@
   "by": "Taken from tgstation at https://github.com/tgstation/tgstation/commit/da3da71e29400c8c2879037ae8d74e690a6fe604",
   "files": [
    "Objects/Specific/Hydroponics/tobacco.rsi"
-  ]
- },
- {
-  "licence": "CC-BY-SA-3.0",
-  "by": "Taken from https://github.com/vgstation-coders/vgstation13 at 1dbcf389b0ec6b2c51b002df5fef8dd1519f8068 and modified by potato1234_x",
-  "files": [
-   "Objects/Specific/Hydroponics/rainbow_cannabis.rsi"
   ]
  },
  {
@@ -6896,6 +6979,13 @@
  },
  {
   "licence": "CC-BY-SA-3.0",
+  "by": "Drawn by @Doru991 for SS14",
+  "files": [
+   "Objects/Misc/potatoai_chip.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
   "by": "Taken from tgstation, plant-26 made by Fazansen(https://github.com/Fazansen), inhand-left and right made by Xeri(https://github.com/Xeri7)",
   "files": [
    "Structures/Furniture/potted_plants.rsi"
@@ -7011,13 +7101,6 @@
   "by": "Taken from https://github.com/vgstation-coders/vgstation13/commit/b459ea3fdee965bdc3e93e7983ad7fa610d05c12, inhands by mubururu_ (github), Growth stages, harvest, dead, and produce created by Chaoticaa (GitHub), inhands modified by Prole0 (GitHub)",
   "files": [
    "Objects/Specific/Hydroponics/rice.rsi"
-  ]
- },
- {
-  "licence": "CC-BY-SA-3.0",
-  "by": "Taken from https://github.com/Citadel-Station-13/Citadel-Station-13/commit/84223c65f5caf667a84f3c0f49bc2a41cdc6c4e3, card shield sprites by TaoNewt (github)",
-  "files": [
-   "Objects/Weapons/Melee/shields.rsi"
   ]
  },
  {
@@ -7322,6 +7405,13 @@
   ]
  },
  {
+  "licence": "CC-BY-SA-3.0",
+  "by": "Sprite by https://github.com/noudoit, inhands by TiniestShark (Github)",
+  "files": [
+   "Objects/Weapons/Melee/stunprod.rsi"
+  ]
+ },
+ {
   "licence": "CC-BY-SA-4.0",
   "by": "By AftrLite (GitHub). EMP Effects by marianolarre (GitHub).",
   "files": [
@@ -7480,6 +7570,13 @@
   "by": "Created for SS14 by deltanedas (github), festive by Alekshhh (Github), Inhands by TiniestShark (github)",
   "files": [
    "Objects/Weapons/Throwable/throwing_star.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
+  "by": "Taken from tgstation at https://github.com/tgstation/tgstation/commit/0f6496a55ceefa0f1bf1668fcef49b5182471695",
+  "files": [
+   "Objects/Misc/torch.rsi"
   ]
  },
  {
@@ -7921,6 +8018,13 @@
   "by": "Taken from tgstation at commit https://github.com/tgstation/tgstation/commit/b5f048539b43797b371061e69534554595704525. Created by pireamaineach (github). Bolt-open modified from icon.png by Flareguy.  Resprite by kleinerstation13 (Github). Suppressor sprite made by Kleinerstation13 (Github), inspired from sprites created by BoskiYourk (Github) at commit https://github.com/Sector-Crescent/Hullrot/commit/1f7e549e20528ca7f4154616ef615cc456fd1c6d.",
   "files": [
    "Objects/Weapons/Guns/Shotguns/hushpup.rsi"
+  ]
+ },
+ {
+  "licence": "CC-BY-SA-3.0",
+  "by": "Taken from https://github.com/tgstation/tgstation/ at commit fb2d71495bfe81446159ef528534193d09dd8d34, back sprite modified by Flareguy",
+  "files": [
+   "Objects/Weapons/Guns/Shotguns/improvised_shotgun.rsi"
   ]
  },
  {
