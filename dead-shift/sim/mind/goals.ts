@@ -1,7 +1,7 @@
 // What to do next. Everything somebody could do is given a score from their needs, duty, orders,
 // friends, grudges and fears, weighed by who they are. Each points at the memories behind it.
 import { T } from './types.ts';
-import { poorly } from './ward.ts';
+import { LIMB, poorly } from './ward.ts';
 import { clear, loose } from './yard.ts';
 import { firewall } from './heist.ts';
 import { nights } from './gather.ts';
@@ -22,7 +22,7 @@ import { PROTOS } from '../content.ts';
 import { unsuit } from './exosuit.ts';
 import type { Goal, Mind } from './mind.ts';
 import type { Fact } from './memory.ts';
-import { deptOf, active, blow, away, consumeAny, dist, drink, eat, fair, fetch, find, free, go, goTo, has, hold, lying, newTank, nice, part, pause, pick, seat, seeing, sit, stow, stowAll, treatSelf } from './tasks.ts';
+import { deptOf, active, blow, away, consumeAny, dist, drink, eat, fair, fetch, find, free, go, goTo, has, hold, lying, newTank, nice, part, pause, pick, seat, seeing, sit, stow, stowAll, stump, treatSelf } from './tasks.ts';
 import type { Task } from './tasks.ts';
 import { duties, postOf, pourFor } from './jobs.ts';
 import { ITEMS } from './speech.ts';
@@ -62,7 +62,8 @@ function wants(m: Mind): Goal[] {
   instinct(m); if (/^(Wizard|Ninja|Skeleton|Stranger)$/.test(m.body.job)) { danger(m, add, need); if (m.f.hp >= 2 || al.includes('bleed')) heal(m, add, need); shift(m, add); lodger(m, add as Offer); return out; }
   if (m.body.kind === 'ai') { if (m.orders?.k === 'rogue') scheming(m, add as Offer); overhead(m, add as Offer); return out; }
   danger(m, add, need); if (m.body.kind) { shy(m, add as Offer); chassis(m, add as Offer); shift(m, add); if (m.caretaker) return out; orders(m, add); duties(m, add); return out; }
-  if (m.f.hp >= 2 || al.includes('bleed') || al.includes('bleeding')) heal(m, add, need); if (m.f.hp < 4) poorly(m, add as Offer, need('unwell'));
+  { const p = m.f.led ? m.here.find((q) => q.name === m.f.led) : undefined; if (p && /Medical|Paramedic/.test(p.job) && m.mem.of_(p.name).suspect < 50) add({ id: 'led', name: `Go along with ${p.name}`, score: 96, urgent: true, why: 'they know what they are doing, probably', cites: [need('being helped')], kind: 'care', run: (m) => part(m, 'Go along', (function* (): Task { for (let i = 0; i < 20 && m.f.led; i++) { yield 20; m.f = m.body.feel(); } yield* pause(m, 12); return true; })()), cool: 1 }); }
+  if (m.f.hp >= 2 || al.includes('bleed') || al.includes('bleeding')) heal(m, add, need); if (m.f.lost?.length && !m.caretaker) amiss(m, add as Offer, need('a limb short')); if (m.f.hp < 4) poorly(m, add as Offer, need('unwell'));
   // Hunger and thirst come from the body; an appetite comes from the clock on the wall.
   const starving = al.includes('starving'), peckish = al.includes('peckish') || starving, parched = al.includes('parched'), thirsty = al.includes('thirsty') || parched;
   if (peckish || m.now > m.appetite) add({ id: 'eat', name: 'Get something to eat', score: starving ? 86 : peckish ? 64 : 47, why: starving ? 'starving' : 'hungry', cites: [need('hungry')], kind: 'eat', run: (m) => part(m, 'Eat', eat(m)), cool: 60 });
@@ -120,6 +121,14 @@ function heal(m: Mind, add: Add, need: Need) {
   if (kit || doc) add({ id: 'selfheal', name: 'Patch themselves up', score: 72 + m.f.hp * 8, why: 'hurt, and has what it takes', cites: [f], kind: 'care', urgent: m.f.hp >= 3, run: (m) => part(m, 'Patch up', treatSelf(m)), cool: 30 });
   else add({ id: 'clinic', name: 'Go to medbay', score: (m.mem.has('shuttle', '', '', 1)?.s === 'docked' ? -30 : 0) + 42 + m.f.hp * 13 - (m.nature.fear === 'needles' ? 12 : 0), why: 'hurt', cites: [f], kind: 'care', urgent: m.f.hp >= 3, run: (m) => part(m, 'See a doctor', clinic(m)), cool: 90 });
 }
+/** Short of an arm or a leg and otherwise well: find it, take it to medbay, and wait there for somebody who can put it back. */
+function amiss(m: Mind, add: Offer, f: Fact) {
+  if (m.can('amiss.say')) { m.rest('amiss.say', 120); m.tell(['limb.mine'], { what: m.f.lost![0], where: m.where() }, { ch: m.radio('Medical', 'Common'), facts: ['hurt'] }); }
+  add({ id: 'amiss', name: `Get their ${m.f.lost![0]} seen to`, score: 84, urgent: true, why: 'it is not where it was', cites: [f], kind: 'care', run: (m) => part(m, 'Get it seen to', (function* (): Task {
+    const re = new RegExp(`^(${m.f.lost!.map((s) => LIMB[s]).filter(Boolean).join('|')})Human$`), it = has(m, re) ? null : lying(m, re, (t) => dist(m, t.x, t.y) < 14)[0]; if (it && (yield* pick(m, it))) yield* stow(m, false);
+    if (!(yield* goTo(m, 'medbay')) && !(yield* goTo(m, 'medLobby'))) return false; const mine = yield* hold(m, re); if (mine) { m.body.act({ t: 'drop' }); yield 4; } for (let i = 0; i < 12 && m.f.lost?.length; i++) { yield* pause(m, 10); m.f = m.body.feel(); } return true;
+  })()), cool: 60 });
+}
 function* clinic(m: Mind): Task { const hole = bad(m, 'medLobby') || bad(m, 'medbay') ? refuge(m) || m.area : refuge(m); /* the medics can come to them */ if (hole) { if (hole !== m.area && !(yield* goTo(m, hole, true))) return false; } else if (!m.here.some((p) => !p.down && !p.dead && /Medical|Paramedic/.test(p.job) && Math.hypot(p.x - m.f.x, p.y - m.f.y) < 4)) { /* nobody walks out on the doctor */ if (!(yield* goTo(m, 'medLobby', m.f.hp >= 3))) yield* goTo(m, 'medbay'); yield* sit(m, /^med/); } if (m.quiet(4)) m.tell(['hurt.me'], { where: m.where() }, { ch: m.radio('Medical', 'Common'), facts: ['hurt'] }); /* so whoever is looking for them stops looking elsewhere */ const s = m.now; let asked = s; while (m.now - s < 170) { m.f = m.body.feel(); if (m.f.hp < 2) { return true; } m.look(); /* sitting there quietly gets nobody seen to */ if (m.now - asked > 28 + m.trait('bravery') / 5) { asked = m.now; m.tell(['hurt.me'], { where: m.where() }, { ch: m.radio('Medical', 'Common'), facts: ['hurt'] }); } if (foes(m).length) return false; yield 40; } return (yield* treatSelf(m)) || true; }
 /** Standing in for somebody who dropped out: stay safe, stay quiet, give nothing away. */
 function caretake(m: Mind, add: Add, need: Need) { if (!SOCIAL.includes(m.area)) add({ id: 'safe', name: 'Wait somewhere safe', score: 30, why: 'standing in', cites: [need('unwell')], kind: 'rest', run: (m) => (function* () { for (const a of ['hallN', 'hallS', 'bar']) if (yield* goTo(m, a)) return true; return false; })(), cool: 60 }); else add({ id: 'wait', name: 'Sit this one out', score: 14, why: 'standing in', cites: [need('unwell')], kind: 'rest', run: (m) => (function* () { yield* sit(m, /./); return yield* pause(m, 30); })(), cool: 10 }); }
@@ -145,7 +154,7 @@ export function* hand(m: Mind, who: string, id: number): Task { if (!(yield* fin
 
 /** After an animal, to stroke it or to stamp on it. */
 function* beastly(m: Mind, id: number, kill: boolean): Task {
-  for (let i = 0; i < 14; i++) { m.look(); const b = m.beasts.find((q) => q.id === id); if (!b || b.dead) return i > 0; if (Math.hypot(b.x - m.f.x, b.y - m.f.y) > 1.2) { if (!(yield* go(m, b.x, b.y, 1, kill))) return false; continue; } if (!kill) { yield* free(m); m.body.act({ t: 'verb', id, v: 'pat' }); m.stress = Math.max(5, m.stress - 10); m.lonely = Math.max(0, m.lonely - 14); yield* pause(m, 2); return true; } m.body.act({ t: 'hit', id, x: b.x, y: b.y }); yield 20; } return false;
+  for (let i = 0; i < 14; i++) { m.look(); const b = m.beasts.find((q) => q.id === id); if (!b || b.dead) return i > 0; if (Math.hypot(b.x - m.f.x, b.y - m.f.y) > 1.2) { if (!(yield* go(m, b.x, b.y, 1, kill))) return false; continue; } if (!kill) { yield* free(m); m.body.act({ t: 'verb', id, v: 'pat' }); m.stress = Math.max(5, m.stress - 10); m.lonely = Math.max(0, m.lonely - 14); yield* pause(m, 2); return true; } m.strike({ t: 'hit', id, x: b.x, y: b.y }); yield 20; } return false;
 }
 // ---- people -----------------------------------------------------------------------------------
 function people(m: Mind, add: Add, need: Need) {
@@ -174,7 +183,7 @@ function people(m: Mind, add: Add, need: Need) {
   // Nobody leaves the thing they just slipped on where it is, except the one who put it there.
   const fell = m.now - m.toastAt < 60 && /^You slip on/.test(m.toast), peel = m.body.job === 'Clown' ? undefined : lying(m, /./, (q) => !!PROTOS[q.p]?.slip && !m.missed.has(q.id) && dist(m, q.x, q.y) < 5)[0];
   if (peel) add({ id: 'peel', name: 'Pick up something slippery', score: fell ? 74 : 40, why: fell ? 'they slipped on it' : 'somebody will slip on it', cites: [need('safety')], run: (m) => (function* (): Task { if (yield* pick(m, peel)) { yield* stow(m, false); return true; } m.missed.set(peel.id, m.now); return false; })(), cool: 6 });
-  if (m.f.hands.some(Boolean) && !m.goal) add({ id: 'stash', name: 'Put things away', score: 30, why: 'their hands are full', cites: [need('hands full')], run: (m) => stowAll(m), cool: 15 });
+  if (m.f.hands.some((h) => h && !stump(h)) && !m.goal) add({ id: 'stash', name: 'Put things away', score: 30, why: 'their hands are full', cites: [need('hands full')], run: (m) => stowAll(m), cool: 15 });
 }
 function* chat(m: Mind, who: string): Task { if (!(yield* find(m, who, 1.9))) return false; m.lonely = Math.max(0, m.lonely - 25); m.openTalk(who); yield* pause(m, m.r.range(8, 22)); return true; }
 function* hangout(m: Mind): Task { const open = SOCIAL.filter((a) => !m.nature.shuns(a) && !bad(m, a)); const known = m.mem.of('person', 30).filter((f) => open.includes(f.area)).map((f) => f.area); const a = known.length && m.dice(0.7) ? m.r.pick(known) : m.r.pick(open.length ? open : SOCIAL); if (!(yield* goTo(m, a))) return false; if (m.dice(0.6)) yield* sit(m); m.lonely = Math.max(0, m.lonely - 30); yield* pause(m, m.r.range(20, 50)); return true; }

@@ -141,6 +141,7 @@ export class Mind {
       if (q.dead) { const f = m.note('dead', { who: q.name, x: q.x, y: q.y, area, src: 'saw', v: q.id }); if (f.n === 1) { this.shock(25); overBody(this, q); } const h = m.has('hurt', q.name); if (h) m.drop(h); }
       else if (q.out || q.bleeding || q.fire) { const f = m.note('hurt', { who: q.name, x: q.x, y: q.y, area, src: 'saw', v: q.id, s: q.out ? 'out' : 'bleeding' }); if (f.n === 1) this.shock(q.out ? 14 : 5); }
       else { const h = m.has('hurt', q.name, '', 5); if (h && this.now - h.t > 8 && !this.goal?.id.startsWith('treat')) m.drop(h); const d = m.has('dead', q.name, '', 5); if (d) m.drop(d); }
+      if (q.gone?.length && !q.dead && q.name !== 'Unknown' && q.name !== 'Someone') { const f = m.note('case', { who: q.name, what: 'limb', s: q.gone[0], x: q.x, y: q.y, area, src: 'saw' }); if (f.n === 1) this.shock(18); } else { const h = m.has('case', q.name, 'limb', 0); if (h && !q.gone?.length) m.drop(h); }
       if (q.fire) m.note('fire', { what: 'someone burning', x: q.x, y: q.y, area, src: 'saw' });
     }
     this.beasts = p.beasts; for (const q of p.beasts) if (q.wild && !this.f.zombie) { const f = m.note('beast', { who: q.kind, what: q.what, x: q.x, y: q.y, area: this.plan.areaAt(q.x, q.y) || this.area, src: 'saw', s: q.dead ? 'dead' : 'up', v: q.id }); if (f.n === 1 && !q.dead) this.shock(q.tough > 150 ? 26 : 12); }
@@ -264,6 +265,14 @@ export class Mind {
     const q = Math.floor(gy) * this.plan.w + Math.floor(gx), said = this.now - this.toastAt < 4 ? this.toast : ''; for (const e of this.body.sense().events) if (e.k === 'told') { this.toast = e.text; this.toastAt = this.now; if (/^You slip on/.test(e.text)) this.wary = this.now + 90; }
     const why = said || (this.now - this.toastAt < 4 ? this.toast : ''); this.blockedBy = q; this.why = /denied|bolted/.test(why) ? 'locked' : /No power/.test(why) ? 'dead' : /Danger/.test(why) ? 'danger' : /welded/.test(why) ? 'welded' : 'stuck';
     this.way.learn(q, 0, this.now + (this.why === 'locked' ? (this.way.burgle ? 1 : /bolted/.test(why) ? 60 : 1e9) : this.why === 'welded' ? 300 : this.why === 'stuck' ? 12 : 40)); if (/dead|danger/.test(this.why)) this.way.sealed.set(q, this.now + 240); this.route = []; this.arrived = false; this.wake = this.t;
+  }
+
+  private aimAt = -9; private aimed = 'chest';
+  /** Hits somebody, minding where: hot heads go for the head, careful ones for the hand with the weapon in it, and whoever is paid to stop people for the legs. */
+  strike(i: Extract<Parameters<Body['act']>[0], { t: 'hit' }>): boolean {
+    if (this.now - this.aimAt > 7) { this.aimAt = this.now; const p = this.here.find((q) => q.id === i.id); if (p) {
+      const armed = p.holds.length > 0 && !p.gone?.includes('right arm'), z = p.down || p.out ? 'chest' : /Security|Warden|Detective/.test(this.body.job) && this.dice(0.35) ? this.r.pick(['legR', 'legL']) : armed && this.dice(this.trait('competence') / 200) ? this.r.pick(['armR', 'armL']) : this.dice(this.trait('temper') / 250) ? 'head' : 'chest';
+      if (z !== this.aimed && this.body.act({ t: 'zone', z })) this.aimed = z; } } return this.body.act(i);
   }
 
   // ---- choosing ----------------------------------------------------------------------

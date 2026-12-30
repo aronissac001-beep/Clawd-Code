@@ -1950,6 +1950,28 @@
    "mind your toes",
    "this beats a trolley"
   ],
+  "limb.mine": [
+   "my {what} came off. {where}. not a figure of speech",
+   "i seem to be short a {what}. going to medbay",
+   "has anyone seen a {what}? its mine",
+   "medical, one {what} missing. im bringing what i can find"
+  ],
+  "limb.table": [
+   "lie down, this bit is fiddly",
+   "on the table. ive got a {what} here with your name on it",
+   "hold still, im only doing this once"
+  ],
+  "limb.done": [
+   "wiggle it. good",
+   "one {what}, as good as it was. mostly",
+   "thats on. dont wave at anyone for an hour",
+   "there. try not to lose this one"
+  ],
+  "limb.none": [
+   "we need a {what}. any kind",
+   "nobody has seen the {what}. robotics, could you make one?",
+   "no {what} to be found. metal would do"
+  ],
   "ward.table": [
    "this needs the table. hold still",
    "somethings broken in there. im taking you to surgery",

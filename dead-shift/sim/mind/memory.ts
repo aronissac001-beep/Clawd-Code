@@ -20,7 +20,7 @@ export class Memory {
 
   // ---- facts ----------------------------------------------------------------
   note(k: string, f: Partial<Fact> & { src: Source }): Fact {
-    const key = `${k}|${f.who ?? ''}|${k === 'person' || k === 'hurt' || k === 'dead' || k === 'undead' || k === 'wanted' || k === 'alibi' ? '' : (f.what ?? '')}|${/person|dead|hurt|claim|machine|order|bloody|trespass|shuttle|alibi/.test(k) ? '' : (f.area ?? '')}`, old = this.keys.get(key), sure = f.sure ?? 100;
+    const key = `${k}|${f.who ?? ''}|${k === 'person' || k === 'hurt' || k === 'dead' || k === 'undead' || k === 'wanted' || k === 'alibi' ? '' : (f.what ?? '')}|${/person|dead|hurt|case|claim|machine|order|bloody|trespass|shuttle|alibi/.test(k) ? '' : (f.area ?? '')}`, old = this.keys.get(key), sure = f.sure ?? 100;
     if (old && this.facts.has(old.id)) {
       // Second-hand news never overrides something fresher seen with one's own eyes.
       if (/heard|told/.test(f.src) && /saw|felt/.test(old.src) && this.now - old.t < 20) return old;

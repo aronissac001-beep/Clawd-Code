@@ -312,7 +312,7 @@ function* respond(m: Mind, f: Fact): Task {
     m.look(); const p = seeing(m, f.who), again = m.mem.has('attack', f.who, '', 60); if (!p) { if (i > 3) { m.tell(['clear'], { where: m.where() }, { ch: m.dept }); m.mem.drop(f); return true; } yield 20; continue; }
     if (p.down) { m.tell(['warn'], {}, { to: f.who }); m.body.act({ t: 'combat', on: false }); return true; } if (i === 0 || (i % 5 === 0 && m.dice(0.5))) m.tell(i ? ['warn'] : ['stop'], { who: f.who.split(' ')[0] }, { to: f.who, quick: true });
     if (again && again.src !== 'told' && m.now - again.t < 6 && i > 0) { // seen or felt it happen again, just now
-      const b = yield* hold(m, /^Stunbaton/); if (b && !b.on) { m.body.act({ t: 'use' }); yield 10; } if (!(yield* go(m, p.x, p.y, 1.1, true))) return false; m.look(); const q = seeing(m, f.who); if (q && b) { m.body.act({ t: 'hit', id: q.id, x: q.x, y: q.y }); yield 16; continue; }
+      const b = yield* hold(m, /^Stunbaton/); if (b && !b.on) { m.body.act({ t: 'use' }); yield 10; } if (!(yield* go(m, p.x, p.y, 1.1, true))) return false; m.look(); const q = seeing(m, f.who); if (q && b) { m.strike({ t: 'hit', id: q.id, x: q.x, y: q.y }); yield 16; continue; }
     }
     yield 20;
   }

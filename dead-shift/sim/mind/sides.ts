@@ -149,7 +149,7 @@ function* recruit(m: Mind): Task {
   }
   if (quiet < 2) { m.missed.set(-who.id, m.now); return false; }
   if (!(yield* hold(m, /^(Sci)?Flash$/, good))) return false; let shots = 0;
-  for (let i = 0; i < 10; i++) { m.look(); const p = seeing(m, name); if (!p) { if (yield* find(m, name, 1.2, true)) continue; break; } if (near(m, p) > 1.3) { yield* go(m, p.x, p.y, 1.1, true); continue; } m.body.act({ t: 'hit', id: p.id, x: p.x, y: p.y }); m.missed.set(-who.id, m.now); yield 14; m.orders = m.body.orders(); if (mate(m, name) || ++shots > 1) break; yield 75; }
+  for (let i = 0; i < 10; i++) { m.look(); const p = seeing(m, name); if (!p) { if (yield* find(m, name, 1.2, true)) continue; break; } if (near(m, p) > 1.3) { yield* go(m, p.x, p.y, 1.1, true); continue; } m.strike({ t: 'hit', id: p.id, x: p.x, y: p.y }); m.missed.set(-who.id, m.now); yield 14; m.orders = m.body.orders(); if (mate(m, name) || ++shots > 1) break; yield 75; }
   yield* stow(m, false); m.orders = m.body.orders(); if (mate(m, name)) { m.count('won over'); m.fails.set('recruit', 0); m.rest('side:win', 6); } return mate(m, name);
 }
 
@@ -164,7 +164,7 @@ function* hunt(m: Mind): Task {
   for (let i = 0; i < 40; i++) {
     m.look(); const p = prey(m); if (!p) break; if (m.dice(0.12)) m.body.act({ t: 'say', ch: 'local', text: 'x' });
     if (near(m, p) > 1.05) { if (!(yield* go(m, p.x, p.y, 0.9, true))) m.missed.set(-p.id, m.now); yield 1; continue; }
-    m.body.act({ t: 'hit', id: p.id, x: p.x, y: p.y }); yield 10;
+    m.strike({ t: 'hit', id: p.id, x: p.x, y: p.y }); yield 10;
   }
   // Nobody here: go where people were, or where people usually are.
   const last = m.mem.of('person', 10).filter((f) => f.area && f.area !== m.area && !m.mem.has('undead', f.who, '', 5))[0]; if (last) m.mem.drop(last);
@@ -198,7 +198,7 @@ function rally(m: Mind, add: Offer, guard: boolean) {
       for (let i = 0; i < 120; i++) {
         m.look(); m.bold = m.now + 10; if (m.f.hp >= 3) break; const r = [...m.mem.things.values()].find((q) => q.p === 'CarpRift'), b = foes(m)[0]; if (b && near(m, b) < (heavy(m) ? 8 : r ? 2.4 : 7)) { yield* battle(m, 12); continue; }
         if (!r) { if (hits) { m.mem.drop(f); return true; } if (++lost > 7 || !all.length) { m.mem.drop(f); return false; } const k = m.r.pick(all); yield* go(m, (k % m.plan.w) + 0.5, Math.floor(k / m.plan.w) + 0.5, 1.5, true); continue; }
-        if (near(m, r) > 1.4 && !(yield* go(m, r.x, r.y, 1.2, true))) { if (b && near(m, b) < 7) yield* battle(m, 8); else if (++lost > 9) return false; continue; } if (!(yield* hold(m, BLADE))) yield* free(m); m.body.act({ t: 'hit', id: r.id, x: r.x, y: r.y }); hits++; yield 12 + m.r.int(5);
+        if (near(m, r) > 1.4 && !(yield* go(m, r.x, r.y, 1.2, true))) { if (b && near(m, b) < 7) yield* battle(m, 8); else if (++lost > 9) return false; continue; } if (!(yield* hold(m, BLADE))) yield* free(m); m.strike({ t: 'hit', id: r.id, x: r.x, y: r.y }); hits++; yield 12 + m.r.int(5);
       } return true;
     } finally { m.brave = false; for (const k of shut) m.way.broken.delete(k); }
   })()), cool: 5 });
@@ -208,7 +208,7 @@ function tear(m: Mind, add: Offer, guard: boolean) {
   const f = m.mem.has('event', '', 'rift', 0); if (!guard || !f || !f.area || m.body.kind || m.f.hp >= 2 || m.f.cuffed || m.now - f.t > 170) return; const t = m.nature.trait, keen = (guard ? 60 : 0) + t.bravery * 0.5 + (armed(m) ? 24 : 0); if (keen < 62) return;
   add({ id: 'rift', name: 'Break the rift', about: 'nobody', score: guard ? 96 : 88, why: 'it has to be broken before it is complete', cites: [f], urgent: true, run: (m) => part(m, 'Break the rift', (function* (): Task {
     if (!armed(m)) { yield* fetch(m, BLADE, 'something heavy'); yield* stow(m, false); } if (!(yield* goTo(m, f.area, true))) return false;
-    for (let i = 0; i < 90; i++) { m.look(); if (foes(m).some((b) => near(m, b) < 5) || m.f.hp >= 2) return true; const r = [...m.mem.things.values()].find((q) => q.p === 'CarpRift'); if (!r) { m.mem.drop(f); return i > 0; } if (near(m, r) > 1.4) { if (!(yield* go(m, r.x, r.y, 1.2, true))) return false; } if (!i && !(yield* hold(m, BLADE))) yield* free(m); m.body.act({ t: 'hit', id: r.id, x: r.x, y: r.y }); yield 18 + m.r.int(6); } return true;
+    for (let i = 0; i < 90; i++) { m.look(); if (foes(m).some((b) => near(m, b) < 5) || m.f.hp >= 2) return true; const r = [...m.mem.things.values()].find((q) => q.p === 'CarpRift'); if (!r) { m.mem.drop(f); return i > 0; } if (near(m, r) > 1.4) { if (!(yield* go(m, r.x, r.y, 1.2, true))) return false; } if (!i && !(yield* hold(m, BLADE))) yield* free(m); m.strike({ t: 'hit', id: r.id, x: r.x, y: r.y }); yield 18 + m.r.int(6); } return true;
   })()), cool: 6 });
 }
 /** What to do about somebody who should be lying down, or something that should not be here. */
@@ -275,7 +275,7 @@ export function* battle(m: Mind, rounds = 60): Task {
     if (g && (p.tough ?? 0) >= 100 && d < 3 && !p.out && shy < 5) { shy++; const to = room(m, p); if (to && (yield* go(m, to[0], to[1], 0.6, true))) { yield* turn(m, p); if (foes(m)[0] && near(m, foes(m)[0]) > 2.2) shy = 0; } } else if (d < 3) shy = d < 1.8 && !(i % 3) ? 0 : shy;
     if (!g && d > 1.3) { yield* go(m, p.x, p.y, 1.1, true); continue; }
     if (g && inWay(m, p)) { const s = (m.t >> 5) & 1 ? 1.2 : -1.2; if (!(yield* go(m, m.f.x - ((p.y - m.f.y) / d) * s, m.f.y + ((p.x - m.f.x) / d) * s, 0.5, true)) && !(yield* go(m, m.f.x + ((p.x - m.f.x) / d) * 1.3, m.f.y + ((p.y - m.f.y) / d) * 1.3, 0.5, true))) yield 8; continue; }
-    m.body.act({ t: 'hit', id: p.id, x: p.x + m.r.range(-0.15, 0.15), y: p.y + m.r.range(-0.15, 0.15) }); { const k = g && (p.tough ?? 0) >= 100 ? PROTOS[g.p]?.gun : undefined; yield k ? Math.max(5, Math.round(20 / k.rate)) + m.r.int(3) : 10 + m.r.int(5); } // something that size is hard to miss, so keep firing
+    m.strike({ t: 'hit', id: p.id, x: p.x + m.r.range(-0.15, 0.15), y: p.y + m.r.range(-0.15, 0.15) }); { const k = g && (p.tough ?? 0) >= 100 ? PROTOS[g.p]?.gun : undefined; yield k ? Math.max(5, Math.round(20 / k.rate)) + m.r.int(3) : 10 + m.r.int(5); } // something that size is hard to miss, so keep firing
   }
   m.f = m.body.feel(); const h = active(m); if (h?.on && PROTOS[h.p]?.lit) { m.body.act({ t: 'use' }); yield 3; } return true;
 }

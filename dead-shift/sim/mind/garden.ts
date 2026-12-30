@@ -44,6 +44,6 @@ export function weeds(m: Mind, add: Offer) {
 }
 function* cut(m: Mind): Task {
   const b = (yield* hold(m, BLADE)) ?? (yield* fetch(m, BLADE, 'something sharp')) ?? (yield* fetch(m, /^(Crowbar|Wrench|FireExtinguisher)/, 'something heavy')); let n = 0;
-  for (let i = 0; i < 40; i++) { m.look(); const v = m.mem.all(/Kudzu$/).filter((q) => !m.missed.has(q.id)).sort((p, q) => dist(m, p.x, p.y) - dist(m, q.x, q.y))[0]; if (!v) break; if (!(yield* go(m, v.x, v.y, 1.3))) { m.missed.set(v.id, m.now); continue; } if (b) yield* hold(m, b.id); else yield* free(m); for (let k = 0; k < 6; k++) { if (!m.body.act({ t: 'hit', id: v.id, x: v.x, y: v.y })) yield 6; yield 14; m.look(); if (!m.mem.things.has(v.id)) { n++; break; } } if (m.mem.things.has(v.id)) m.missed.set(v.id, m.now); }
+  for (let i = 0; i < 40; i++) { m.look(); const v = m.mem.all(/Kudzu$/).filter((q) => !m.missed.has(q.id)).sort((p, q) => dist(m, p.x, p.y) - dist(m, q.x, q.y))[0]; if (!v) break; if (!(yield* go(m, v.x, v.y, 1.3))) { m.missed.set(v.id, m.now); continue; } if (b) yield* hold(m, b.id); else yield* free(m); for (let k = 0; k < 6; k++) { if (!m.strike({ t: 'hit', id: v.id, x: v.x, y: v.y })) yield 6; yield 14; m.look(); if (!m.mem.things.has(v.id)) { n++; break; } } if (m.mem.things.has(v.id)) m.missed.set(v.id, m.now); }
   if (b) yield* stow(m); if (n) m.done.push({ act: 'kudzu', t: m.now }); return n > 0;
 }

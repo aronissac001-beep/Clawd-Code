@@ -78,7 +78,9 @@ export function* pause(m: Mind, sec: number): Task { const end = m.now + sec; wh
 export function* beat(m: Mind): Task { yield Math.round(5 + (100 - m.trait('competence')) / 14 + m.r.int(6)); return true; }
 
 // ---- hands and pockets ----------------------------------------------------------------
-export const active = (m: Mind): Item | null => m.f.hands[m.f.active];
+export const active = (m: Mind): Item | null => { const i = m.f.hands[m.f.active]; return i && !stump(i) ? i : null; };
+/** What is there instead of an arm. */
+export const stump = (i: Item | null | undefined) => i?.p === 'Stump';
 /** Makes sure one hand is empty and is the one in use. */
 export function* free(m: Mind): Task {
   m.f = m.body.feel(); if (m.f.pulling) { m.body.act({ t: 'verb', id: m.f.pulling, v: 'pull' }); yield 2; m.f = m.body.feel(); }
@@ -96,7 +98,7 @@ export function* stow(m: Mind, dropIt = true): Task {
 }
 /** Throws out food and rubbish until there is space for something that matters. */
 export function* makeRoom(m: Mind, n = 5): Task { m.rummage(); for (const i of [...m.own.values()].filter((q) => /^(Food|Drink|Trash|Paper|Eggshells|Cig|Lighter|Book)|Seeds$/.test(q.p)).slice(0, n)) { yield* free(m); if (!(yield* hold(m, i.id))) continue; m.body.act({ t: 'drop' }); m.own.delete(i.id); yield 3; } return true; }
-export function* stowAll(m: Mind): Task { for (let k = 0; k < 2; k++) { m.f = m.body.feel(); if (!m.f.hands[k]) continue; m.body.act({ t: 'hand', i: k as 0 | 1 }); yield 2; yield* stow(m); } return true; }
+export function* stowAll(m: Mind): Task { for (let k = 0; k < 2; k++) { m.f = m.body.feel(); if (!m.f.hands[k] || stump(m.f.hands[k])) continue; m.body.act({ t: 'hand', i: k as 0 | 1 }); yield 2; yield* stow(m); } return true; }
 /** Gets something they already have on them into the hand in use. */
 export function* hold(m: Mind, want: RegExp | number, ok: Test = () => true): Task<Item | null> {
   const fits = (i: Item | null | undefined): i is Item => !!i && (typeof want === 'number' ? i.id === want : want.test(i.p) && ok(i)); m.f = m.body.feel();
@@ -224,7 +226,7 @@ export function* sit(m: Mind, area = SOCIAL): Task { const s = seat(m, area); if
 
 // ---- repairs --------------------------------------------------------------------------------
 /** What they are about to cut in one hand, and the other hand empty to take the pieces. */
-export function* spare(m: Mind, re: RegExp): Task { m.f = m.body.feel(); if (m.f.hands[1 - m.f.active]) { m.body.act({ t: 'hand', i: (1 - m.f.active) as 0 | 1 }); yield 3; yield* stow(m); } return !!(yield* hold(m, re)); }
+export function* spare(m: Mind, re: RegExp): Task { m.f = m.body.feel(); if (m.f.hands[1 - m.f.active] && !stump(m.f.hands[1 - m.f.active])) { m.body.act({ t: 'hand', i: (1 - m.f.active) as 0 | 1 }); yield 3; yield* stow(m); } return !!(yield* hold(m, re)); }
 /** Why a job stopped, for whoever asks. */
 const short = (m: Mind, why: string) => { m.fell ||= why; return false; };
 /** Puts one tile back the way the plan has it. */
@@ -272,5 +274,5 @@ export function* breathe(m: Mind, on: boolean): Task { m.f = m.body.feel(); if (
 /** Bare hands against somebody: a punch, or an open hand when they hold something nobody wants to be hit with. */
 export function blow(m: Mind, p: { id: number; x: number; y: number; name: string; holds?: string[] }) {
   const armed = !!p.holds?.some((q) => q && (PROTOS[q]?.gun || (PROTOS[q]?.melee && Object.values(PROTOS[q].melee!.damage).reduce((a, b) => a + b, 0) >= 8))), bare = !m.f.hands[m.f.active]; if (bare && !m.body.kind && m.dice(armed ? 0.5 : 0.15) && m.body.act({ t: 'shove', id: p.id, a: Math.atan2(p.y - m.f.y, p.x - m.f.x) })) return;
-  m.body.act({ t: 'hit', id: p.id, x: p.x, y: p.y });
+  m.strike({ t: 'hit', id: p.id, x: p.x, y: p.y });
 }

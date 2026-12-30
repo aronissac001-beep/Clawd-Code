@@ -110,7 +110,7 @@ function* rebuild(m: Mind, f: Fact): Task {
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), stackWord = (k: string) => { const p = Object.values(PROTOS).find((q) => q.item && q.stack?.type === k); return STACKS[k] ?? p?.name.toLowerCase() ?? k.toLowerCase(); };
 const STACKS: Record<string, string> = Object.fromEntries(Object.entries(MATERIALS).map(([k, v]) => [k, v.name.toLowerCase()]));
 /** Who runs a machine that could make this. */
-function supplier(m: Mind, p: string): string { for (const f of m.plan.find(LATHE)) { const d = m.plan.dept(m.placeOf(f.x, f.y) || f.area); if (d !== deptOf(m.body.job) && teamOf(m.body.job) && canMake(f.p, m.learnt).some((r) => RECIPES[r].p === p) && /^(Science|Engineering|Cargo|Security|Medical)$/.test(d)) return d; } return ''; }
+export function supplier(m: Mind, p: string): string { for (const f of m.plan.find(LATHE)) { const d = m.plan.dept(m.placeOf(f.x, f.y) || f.area); if (d !== deptOf(m.body.job) && teamOf(m.body.job) && canMake(f.p, m.learnt).some((r) => RECIPES[r].p === p) && /^(Science|Engineering|Cargo|Security|Medical)$/.test(d)) return d; } return ''; }
 const lobby = (m: Mind, d: string) => { const re = new RegExp(DROP[d] ?? '^$'); return [...m.plan.tiles.keys()].find((a) => re.test(a) && m.way.enters(a)) ?? ''; };
 
 // ---- between departments ---------------------------------------------------------------

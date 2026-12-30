@@ -25,7 +25,7 @@ export interface Percepts { people: SeenPerson[]; beasts: SeenBeast[]; things: S
 export interface Feel {
   x: number; y: number; hp: number; tired: number; state: 0 | 1 | 2; down: boolean; alerts: string[]; foe: string; busy: boolean; seat: number; inside: number; /** The exosuit they are in. */ suit: string; pulling: number; /** What is left in a machine's battery, in per cent. */ power: number; active: 0 | 1; /** Somebody is playing within earshot. */ music: boolean; combat: boolean; cuffed: boolean; free: number; /** What they are now. */ zombie: boolean;
   /** The buttons only they have, what powers those, the shapes they know and the one they wear. */ gifts: { id: string; ready: boolean; on: boolean }[]; juice: number; forms: string[]; guise: string; up: number;
-  hands: (Item | null)[]; /** Which of their own parts are gone. */ lost?: string[]; worn: Record<string, Item>; channels: string[]; offer: { from: string; id: number; item: Item } | null; /** Which way a pinpointer points, and which of four marks its needle is on. */ pin: { a: number; d: 0 | 1 | 2 | 3 } | null;
+  hands: (Item | null)[]; /** Which of their own parts are gone. */ lost?: string[]; /** Who has hold of them. */ led?: string; worn: Record<string, Item>; channels: string[]; offer: { from: string; id: number; item: Item } | null; /** Which way a pinpointer points, and which of four marks its needle is on. */ pin: { a: number; d: 0 | 1 | 2 | 3 } | null;
 }
 export interface Heard { from: number; name: string; text: string; ch: string; near: boolean }
 export interface Scan { name: string; state: number; total: number; dmg: Record<string, number>; blood: number; bleed: number }

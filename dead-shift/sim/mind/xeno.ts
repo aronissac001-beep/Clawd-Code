@@ -66,7 +66,7 @@ export function* roam(m: Mind): Task {
 /** A door that will not open for them, and nothing left to open it with: whatever they fight with will do. */
 function* batter(m: Mind): Task {
   if (m.why !== 'locked' || !/heavy|scout|synd/.test(m.body.kind)) { yield 20; return false; } const W = m.plan.w, x = (m.blockedBy % W) + 0.5, y = Math.floor(m.blockedBy / W) + 0.5; if (dist(m, x, y) > 4) return false; yield* hold(m, /^(Weapon|Kukri|EnergySword)/);
-  for (let i = 0; i < 60; i++) { m.look(); if (foes(m).length) return true; const id = m.body.door(Math.floor(x), Math.floor(y)) || [...m.mem.things.values()].find((t) => Math.floor(t.x) === Math.floor(x) && Math.floor(t.y) === Math.floor(y) && /lock/i.test(t.p))?.id; if (!id) break; m.body.act({ t: 'hit', id, x, y }); yield 14; } m.way.forget(m.blockedBy); return true;
+  for (let i = 0; i < 60; i++) { m.look(); if (foes(m).length) return true; const id = m.body.door(Math.floor(x), Math.floor(y)) || [...m.mem.things.values()].find((t) => Math.floor(t.x) === Math.floor(x) && Math.floor(t.y) === Math.floor(y) && /lock/i.test(t.p))?.id; if (!id) break; m.strike({ t: 'hit', id, x, y }); yield 14; } m.way.forget(m.blockedBy); return true;
 }
 
 /** Asks the core for whichever kind there are fewest of, so that somebody can always mend and somebody can always hide. */

@@ -48,7 +48,7 @@ function* guard(m: Mind, late: boolean): Task {
   let struck = false; const last = new Map<number, number>(); // whoever has been left alone longest is nearest to done
   for (let i = 0; i < 400 && running(m); i++) {
     m.look(); const p = b && m.here.filter((q) => !q.dead && !q.down && !q.out && !mate(m, q.name) && Math.hypot(q.x - b.x, q.y - b.y) < 2).sort((x, y) => (last.get(x.id) ?? 0) - (last.get(y.id) ?? 0) || dist(m, x.x, x.y) - dist(m, y.x, y.y))[0]; if (!p) { yield 8; continue; }
-    if (dist(m, p.x, p.y) > 1.35) { yield* go(m, p.x, p.y, 1.1, true); m.look(); } if (fierce) m.body.act({ t: 'hit', id: p.id, x: p.x, y: p.y }); else m.body.act({ t: 'verb', id: p.id, v: 'shove' }); struck ||= fierce; last.set(p.id, m.now + 1); yield 9 + m.r.int(5); m.f = m.body.feel(); if (m.f.hp >= 3) break;
+    if (dist(m, p.x, p.y) > 1.35) { yield* go(m, p.x, p.y, 1.1, true); m.look(); } if (fierce) m.strike({ t: 'hit', id: p.id, x: p.x, y: p.y }); else m.body.act({ t: 'verb', id: p.id, v: 'shove' }); struck ||= fierce; last.set(p.id, m.now + 1); yield 9 + m.r.int(5); m.f = m.body.feel(); if (m.f.hp >= 3) break;
   }
   if (struck) m.bloodyAt = m.now; m.orders = m.body.orders(); if (!running(m) || m.orders?.goals.every((g) => g.k !== 'hijack' || g.done)) { const h = active(m); if (h?.on && PROTOS[h.p]?.lit) { m.body.act({ t: 'use' }); yield 3; } yield* stow(m, false); } return true;
 }

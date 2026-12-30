@@ -80,7 +80,7 @@ function* mischief(m: Mind): Task {
     const l = m.here.filter((p) => !p.dead && !p.out && !p.down), t = l.sort((a, b) => near(m, a) - near(m, b))[0]; if (!t) { yield* pause(m, 2); if (i > 5) break; continue; } const d = near(m, t);
     if (d < 7 && d >= 1.8 && !cast(m, 'slip', t.x, t.y) && gift(m, 'smite')?.ready) { yield* go(m, t.x, t.y, 1.2, true); yield 1; continue; }
     if (d < 1.8 && (cast(m, 'smite', t.x, t.y) || cast(m, 'cluwne', t.x, t.y))) did++; else if (d > 2 && d < 7 && cast(m, 'rodform', t.x, t.y)) did++; else if (d < 7 && (yield* wave(m, t))) did++; else if (l.length > 2 && d < 4 && cast(m, 'repulse')) did++; else if (d > 3 && cast(m, 'fireball', t.x, t.y)) did++; else if (cast(m, 'slip', t.x, t.y)) did++; else if (cast(m, 'swap', t.x, t.y)) did++;
-    else { const h = yield* hold(m, /^(Mjollnir|SingularityHammer)$/); if (h && d < 6) { yield* go(m, t.x, t.y, 1.2, true); m.body.act({ t: 'hit', id: t.id, x: t.x, y: t.y }); did++; } else if (gift(m, 'smite')?.ready && d < 7) yield* go(m, t.x, t.y, 1.2, true); }
+    else { const h = yield* hold(m, /^(Mjollnir|SingularityHammer)$/); if (h && d < 6) { yield* go(m, t.x, t.y, 1.2, true); m.strike({ t: 'hit', id: t.id, x: t.x, y: t.y }); did++; } else if (gift(m, 'smite')?.ready && d < 7) yield* go(m, t.x, t.y, 1.2, true); }
     yield 24 + m.r.int(20);
   } return did > 0;
 }
@@ -88,7 +88,7 @@ function* mischief(m: Mind): Task {
 /** A wand, for as long as there is anything in it. The staff wants furniture instead. */
 function* wave(m: Mind, t: SeenPerson): Task {
   const g = yield* hold(m, /^WeaponWand(Polymorph(Carp|Monkey)|Locker|Cluwne|Fireball)$|^AnimationStaff$/, (q) => q.v > 0); if (!g) return false; const at = g.p === 'AnimationStaff' ? [...m.mem.all(/^(Closet|Locker|Crate|Vending|Chair|Stool|Toolbox)/)].filter((q) => near(m, q) < 6).sort((a, b) => near(m, a) - near(m, b))[0] : t; if (!at) return false;
-  m.body.act({ t: 'hit', id: at.id, x: at.x, y: at.y }); return true;
+  m.strike({ t: 'hit', id: at.id, x: at.x, y: at.y }); return true;
 }
 
 // ---- the ninja -----------------------------------------------------------------------------------
