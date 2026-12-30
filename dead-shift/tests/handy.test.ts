@@ -63,3 +63,8 @@ test('somebody who has just slipped takes the wet floor at a walk', () => {
   const r = room({ seed: 9, threat: 'calm', solo: true }) as any, w = r.w; run(r, 100); const m = r.crewMinds.find((q: any) => q.job === 'Chef'), e = w.get(m.id); w.create('TrashBananaPeel', e.x + 1, e.y); run(r, 20); m.mind.look(); const wet = () => m.mind.wet(e.x, e.y);
   expect(wet()).toBe(false); m.mind.wary = m.mind.now + 90; m.mind.look(); expect(wet()).toBe(true); m.mind.wary = m.mind.now - 1; expect(wet()).toBe(false);
 });
+test('somebody shut in where their card does not open is let out by somebody whose card does', () => {
+  const r = room({ seed: 9, threat: 'calm', solo: true }) as any, w = r.w; Object.defineProperty(r, 'connected', { get: () => 1 }); run(r, 300); r.round.events.next = 1e9; for (const q of r.crewMinds) if (q.job === 'StationAi') { q.tick = () => {}; } /* nobody at the cameras */
+  const m = r.crewMinds.find((q: any) => q.job === 'Chef'), e = w.get(m.id), n = w.map.areas.findIndex((a: any) => a.id === 'chem') + 1, k = [...w.map.area.keys()].find((i: number) => w.map.area[i] === n && !w.blocked(i % w.w, Math.floor(i / w.w)))!; w.moveTo(e, (k % w.w) + 0.5, Math.floor(k / w.w) + 0.5); m.mind.halt();
+  let asked = 0, went = 0, out = 0; run(r, 20 * 150, (i: number) => { if (m.mind.goal?.id === 'locked') asked ||= i; if (r.crewMinds.some((q: any) => q.mind.goal?.id === `letgo:${m.name}`)) went ||= i; if (asked && w.areaAt(Math.floor(e.x), Math.floor(e.y))?.id !== 'chem') out ||= i; }); expect(asked).toBeGreaterThan(0); expect(went).toBeGreaterThan(asked); expect(out).toBeGreaterThan(went);
+}, 60_000);

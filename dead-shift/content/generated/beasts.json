@@ -591,6 +591,7 @@
    "max": 5,
    "more": 0.1
   },
+  "sure": true,
   "pry": 1.5,
   "doors": true,
   "drops": [
@@ -651,6 +652,7 @@
    "max": 10,
    "more": 0.1
   },
+  "sure": true,
   "pry": 1.5,
   "doors": true,
   "drops": [
@@ -711,6 +713,7 @@
    "max": 5,
    "more": 0.5
   },
+  "sure": true,
   "pry": 1.5,
   "doors": true,
   "drops": [
@@ -771,6 +774,7 @@
    "max": 30,
    "more": 1
   },
+  "sure": true,
   "pry": 1.5,
   "doors": true,
   "drops": [
@@ -820,6 +824,7 @@
   ],
   "vacuum": true,
   "flies": true,
+  "sure": true,
   "doors": true,
   "drops": [
    [
@@ -879,6 +884,7 @@
   ],
   "vacuum": true,
   "flies": true,
+  "sure": true,
   "doors": true,
   "drops": [
    [
@@ -933,6 +939,7 @@
   ],
   "vacuum": true,
   "flies": true,
+  "sure": true,
   "pry": 2.5,
   "doors": true,
   "drops": [
@@ -986,6 +993,7 @@
     0.5
    ]
   ],
+  "sure": true,
   "drops": [
    [
     "ClothingHeadHatFancyCrown",
@@ -1033,6 +1041,7 @@
     0.5
    ]
   ],
+  "sure": true,
   "drops": [
    [
     "FoodMeatRat",
@@ -1189,6 +1198,7 @@
   },
   "vacuum": true,
   "flies": true,
+  "sure": true,
   "doors": true,
   "drops": [
    [
@@ -1233,6 +1243,7 @@
    ]
   ],
   "vacuum": true,
+  "sure": true,
   "pry": 1.5,
   "doors": true,
   "drops": [],
@@ -1393,6 +1404,7 @@
    ]
   ],
   "flies": true,
+  "sure": true,
   "doors": true,
   "drops": [
    [
@@ -1425,6 +1437,7 @@
   "slow": [],
   "mod": "ManifestedSpirit",
   "vacuum": true,
+  "sure": true,
   "drops": [],
   "pics": [
    [
@@ -2193,6 +2206,7 @@
    ]
   ],
   "flies": true,
+  "sure": true,
   "drops": [],
   "pics": [
    [
@@ -2230,6 +2244,7 @@
    ]
   ],
   "flies": true,
+  "sure": true,
   "drops": [],
   "pics": [
    [
@@ -2531,6 +2546,7 @@
   ],
   "vacuum": true,
   "flies": true,
+  "sure": true,
   "doors": true,
   "drops": [
    [
@@ -2594,6 +2610,7 @@
    "max": 30,
    "more": 1
   },
+  "sure": true,
   "pry": 1.5,
   "doors": true,
   "drops": [

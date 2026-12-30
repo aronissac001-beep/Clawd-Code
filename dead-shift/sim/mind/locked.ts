@@ -1,15 +1,19 @@
 // Shut in somewhere their card does not open: ask for the door, then make another way out.
+import { claim, taken } from './jobs.ts';
 import type { Offer } from './jobs.ts';
 import type { Mind } from './mind.ts';
 import { BLADE } from './sides.ts';
 import { doorsOf } from './silicon.ts';
-import { active, dist, fetch, free, go, goTo, hold, part, pick, stow } from './tasks.ts';
+import { active, deptOf, dist, fetch, free, go, goTo, hold, part, pick, stow } from './tasks.ts';
 import type { Task } from './tasks.ts';
 
 const CELL = /^(cell|brig|perma|pod|evacShuttle|supplyShuttle|arrivalsShuttle|raider|ai)/i;
 /** Whether any public hall, some way off, can be reached from here with the card they have. */
 function open(m: Mind, off = 0): boolean { const [W, A, l] = [m.plan.w, m.plan.map.area, m.plan.map.areas]; return !!m.way.path(m.f.x, m.f.y, 0, 0, 0, m.now, true, (k) => /^(hall|bar$|evac$|arrivals$)/.test(l[A[k] - 1]?.id ?? '') && k !== Math.floor(m.f.y) * W + Math.floor(m.f.x) && dist(m, (k % W) + 0.5, Math.floor(k / W) + 0.5) >= off); }
+/** Somebody on the radio, or through the glass, cannot get out of a place this card opens. */
+export function hearsShut(m: Mind, text: string, who: string, area: string) { if (who && area && !m.body.kind && who !== m.body.name && /\b(let me out|im stuck|stuck in|locked in|shut in|open the door of)\b/i.test(text) && m.way.enters(area)) m.mem.note('shutin', { who, area, src: 'heard' }); }
 export function locked(m: Mind, add: Offer) {
+  const f = m.mem.of('shutin', 1).find((q) => m.now - q.t < 100 && m.way.enters(q.area) && !m.mem.has('dead', q.who, '', 5)); if (f && !m.f.cuffed && !m.body.kind && !taken(m, 'letout', f.area)) add({ id: `letgo:${f.who}`, name: `Let ${f.who} out of ${m.where(f.area)}`, score: 64 + (m.plan.dept(f.area) === deptOf(m.body.job) ? 14 : 0) + m.trait('loyalty') * 0.08, why: 'their card opens that door', cites: [f], kind: 'help', run: (m) => part(m, 'Open the door for them', letGo(m, f.who, f.area)), cool: 60 });
   if (!m.body.kind && !m.f.cuffed && m.area !== 'rock' && m.now > m.triedDoor + 6 && (rocks(m).length || (m.now > m.triedDoor + 20 && !!m.area && m.way.enters(m.area) && grown(m).length))) { m.triedDoor = m.now; m.walledIn = !open(m, 5); }
   if (m.walledIn) { const l = grown(m); if (!l.length) m.walledIn = false; else { const cite = m.mem.note('need', { what: 'walled in', area: m.area, src: 'felt' }); add({ id: 'dig', name: 'Dig their way out', about: 'nobody', score: 129, why: 'there is rock on every side', cites: [cite], kind: 'safety', urgent: true, run: (m) => part(m, 'Break the rock', dig(m)), cool: 1 }); return; } }
   if (m.body.kind || m.caretaker || m.f.cuffed || !m.area || CELL.test(m.area) || m.f.gifts.some((g) => g.id === 'gloves' || g.id === 'knock')) return;
@@ -33,11 +37,17 @@ function* dig(m: Mind): Task {
 }
 /** Which doors lead somewhere they are allowed to be, rather than deeper in. */
 function out(m: Mind): number[] { const W = m.plan.w, l = doorsOf(m, m.area), good = l.filter((k) => [1, -1, W, -W].some((o) => { const a = m.plan.areaAt(((k + o) % W) + 0.5, Math.floor((k + o) / W) + 0.5); return !!a && a !== m.area && m.way.enters(a); })); return good.length ? good : l; }
-/** The AI can open it, if it hears and if it wants to. */
+/** Walking in opens the door. If that was not enough, open it again and stand clear. */
+function* letGo(m: Mind, who: string, area: string): Task {
+  claim(m, 'letout', area, { who }); const W = m.plan.w, there = () => m.here.find((p) => p.name === who && m.plan.areaAt(p.x, p.y) === area); if (!(yield* goTo(m, area))) return false;
+  for (let i = 0; i < 6; i++) { m.look(); const p = there(); if (!p) break; const k = doorsOf(m, area).sort((a, b) => Math.hypot((a % W) + 0.5 - p.x, Math.floor(a / W) + 0.5 - p.y) - Math.hypot((b % W) + 0.5 - p.x, Math.floor(b / W) + 0.5 - p.y))[0], x = (k % W) + 0.5, y = Math.floor(k / W) + 0.5; if (!(yield* go(m, x, y, 1.6))) break; const id = m.body.door(x, y); if (id && /It is closed/.test(m.body.examine(id))) m.body.act({ t: 'tap', id }); yield 50; }
+  const f = m.mem.has('shutin', who, '', 0); if (f) m.mem.drop(f); return true;
+}
+/** The AI can open it, if it hears and if it wants to. So can anybody with the card for it. */
 export function* letOut(m: Mind): Task {
   const W = m.plan.w, at = (k: number): [number, number] => [(k % W) + 0.5, Math.floor(k / W) + 0.5], list = out(m).sort((a, b) => dist(m, ...at(a)) - dist(m, ...at(b))); let k = -1; for (const d of list) if (yield* go(m, ...at(d), 1.4)) { k = d; break; } if (k < 0) return false;
-  if (m.can('letout')) { m.rest('letout', 15); m.tell(['letout'], { where: m.where(m.area) }, { ch: m.radio('Common'), quick: true }); }
-  for (let i = 0; i < 45; i++) { yield 10; for (const d of list) { if (dist(m, ...at(d)) > 6) continue; const id = m.body.door(...at(d)); if (!id || /It is closed/.test(m.body.examine(id))) continue; m.way.learn(d, 1, m.now + 5); if (yield* leave(m)) return true; } }
+  if (m.can('letout')) { m.rest('letout', 15); m.tell([m.crew.some((c) => c.j === 'StationAi') ? 'letout' : 'letout.any'], { where: m.where(m.area) }, { ch: m.radio('Common'), quick: true }); }
+  for (let i = 0; i < 80; i++) { yield 10; for (const d of list) { if (dist(m, ...at(d)) > 6) continue; const id = m.body.door(...at(d)); if (!id || /It is closed/.test(m.body.examine(id))) continue; m.way.learn(d, 1, m.now + 5); if (yield* leave(m)) return true; } }
   return false;
 }
 /** Work to do behind a door that is not theirs: stand at it, ask the AI for it, say why, and be quick when it moves. */

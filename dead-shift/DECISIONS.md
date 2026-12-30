@@ -267,3 +267,5 @@
 - **One thing at a time stays stuck in a person**, blade or bola, and the same button gets rid of either. SS14 allows several blades. Removal times are SS14's.
 - **A tool with several ends starts on its first**, so bots, who never change it, use a drill as a screwdriver.
 - **The crew watch the floor after a fall.** Bots saw a wet floor and ran at it again, up to 200 times a shift. Slipping rules are unchanged; they now walk near anything slippery for 90 seconds after going over, as a person would.
+- **Creatures that keep their footing in SS14 keep it here** (`NoSlip`: carp, spiders, dragons and others). Carp had been falling over the same puddle hundreds of times a shift, which also made them easier to beat.
+- **Crew shut in somewhere are let out by anybody with the card for it**, not only by the AI. Petty thieves follow people through doors and then could not leave; some spent half a shift there.

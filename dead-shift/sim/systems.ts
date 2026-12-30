@@ -287,7 +287,7 @@ function footsteps(w: World, e: Ent, dist: number, run: boolean) {
 }
 
 function slip(w: World, e: Ent, vx: number, vy: number) {
-  if (e.body!.chassis) return;
+  if (e.body!.chassis || (e.body!.beast && kindOf(e)?.sure)) return;
   if (w.get(e.body!.slots.shoes)?.def.noSlip) return;
   for (const o of w.near(e.x, e.y + 0.2, 0.4)) {
     if (!(o.def.slip || o.gene?.g.slip) || o.fly || Math.abs(o.x - e.x) > 0.4 || Math.abs(o.y - e.y - 0.2) > 0.4) continue;

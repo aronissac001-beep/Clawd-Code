@@ -29,7 +29,7 @@ import { burrowIn, screech, slugWants } from './flesh.ts';
 import type { Eid, Ent, World } from './world.ts';
 import type { Rng } from './rng.ts';
 
-interface Numbers { id: string; name: string; desc: string; crit: number; dead: number; walk: number; run: number; bite: Hurt; rate: number; slow: number[][]; mod?: string; mend?: Hurt; venom?: { what: string; dose: number; max: number; more: number }; vacuum?: boolean; flies?: boolean; pry?: number; doors?: boolean; drops: [string, number, number][]; pics: [string, number][]; moving?: string; deadPics: [string, number][] }
+interface Numbers { id: string; name: string; desc: string; crit: number; dead: number; walk: number; run: number; bite: Hurt; rate: number; slow: number[][]; mod?: string; mend?: Hurt; venom?: { what: string; dose: number; max: number; more: number }; vacuum?: boolean; flies?: boolean; /** Never loses its footing. */ sure?: boolean; pry?: number; doors?: boolean; drops: [string, number, number][]; pics: [string, number][]; moving?: string; deadPics: [string, number][] }
 interface Nature { like?: string; side: string; way: string; ghost?: string; voice?: string; says?: string[]; small?: boolean; speaks?: boolean; big?: boolean; pet?: string[]; named?: boolean; /** Cannot be tired out; heals even in the middle of a fight; what gets through its hide. */ steady?: boolean; always?: boolean; coef?: Hurt; }
 export type Kind = Numbers & Nature & { key: string };
 const RAW = data.kinds as unknown as Record<string, Nature>;
