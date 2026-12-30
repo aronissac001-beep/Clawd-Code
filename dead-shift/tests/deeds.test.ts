@@ -3,6 +3,7 @@ import { room } from './helpers.ts';
 import { expect, test } from 'vitest';
 import { shift } from './soak.ts';
 import { spawnBeast } from '../sim/beasts.ts';
+import { choose } from '../sim/silicon.ts';
 import { setAlight } from '../sim/life.ts';
 import type { World } from '../sim/world.ts';
 
@@ -37,6 +38,10 @@ test('a heart that has stopped is grown again and put in by the crew', () => {
   let who: any, doc: any, grew = false, w!: World; shift(6, 4, { each: (r: any, t) => { w = r.w; if (t === 20) { doc = r.crewMinds.find((q: any) => q.job === 'MedicalDoctor'); who = r.crewMinds.find((q: any) => /Chef|Bartender|Botanist|Janitor/.test(q.job)); const at = floorOf(w, 'medbay'), e = w.get(who.id)!; w.moveTo(e, ...at); w.moveTo(w.get(doc.id)!, at[0] + 1, at[1]); e.body!.life.organ = { heart: 100 }; } if (t > 20 && !grew) grew = [...w.ents.values()].some((e) => e.p === 'OrganHeart' && !e.label); } });
   const l = w.get(who.id)!.body!.life; expect(grew).toBe(true); expect(l.organ?.heart ?? 0).toBeLessThan(100); expect(l.state).toBe(0);
 }, 90_000);
+test('a medical cyborg left alone in Medical grows lungs and fits them', () => {
+  let who: any, borg: any, w!: World; shift(6, 4, { each: (r: any, t) => { w = r.w; if (t === 20) { const b = w.get(r.crewMinds.find((q: any) => w.get(q.id)?.body!.chassis && !w.get(q.id)!.body!.eye)?.id ?? 0); expect(b, 'a cyborg on this shift').toBeTruthy(); borg = b; b!.body!.fresh = true; choose(w, b!, 'medical'); r.crewMinds.find((q: any) => q.id === b!.id).mind.body.kind = 'medical'; who = r.crewMinds.find((q: any) => /Chef|Bartender|Botanist|Janitor/.test(q.job)); const at = floorOf(w, 'medbay'), e = w.get(who.id)!; w.moveTo(e, ...at); w.moveTo(b!, at[0] + 1, at[1]); e.body!.life.organ = { lungs: 100 }; for (const q of r.crewMinds) if (/Medical|Chemist|Paramedic/.test(q.job) && q.id !== b!.id) q.mind.body.act = () => false; /* the rest of Medical does nothing */ } } });
+  const l = w.get(who.id)!.body!.life; expect(borg.body.chassis).toBe('medical'); expect(l.organ?.lungs ?? 0).toBeLessThan(100); expect(l.state).toBe(0);
+}, 120_000);
 test('nobody forgets that the shuttle has docked, however scatterbrained', () => {
   const r = room({ seed: 4, solo: true, threat: 'calm' } as any) as any; r.sessions.set('watch', { conn: null, body: 0, stand: null, lostAt: 0, chat: [], muted: new Set(), missed: [] }); Object.defineProperty(r, 'connected', { get: () => 1 }); for (let i = 0; i < 100; i++) r.tick(); const m = (r.crewMinds.find((q: any) => q.job !== 'StationAi') as any).mind; m.mem.note('shuttle', { what: 'shuttle', src: 'heard', by: 'the speakers', sure: 100 }).s = 'docked'; const has = m.nature.has.bind(m.nature); m.nature.has = (k: string) => k === 'forgets' || has(k); let other = 0; for (let i = 0; i < 40; i++) m.mem.note('event', { what: `x${i}`, src: 'heard' });
   for (let i = 0; i < 20 * 60 * 3; i++) r.tick(); for (let i = 0; i < 40; i++) if (!m.mem.has('event', '', `x${i}`, 0)) other++; expect(m.mem.has('shuttle', '', '', 0)?.s).toBe('docked'); expect(other).toBeGreaterThan(0);
