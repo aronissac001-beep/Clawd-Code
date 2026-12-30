@@ -8,6 +8,7 @@ import { cloneTick } from '../sim/clone.ts';
 import { brew, infect } from '../sim/virus.ts';
 import { wakeGene } from '../sim/genes.ts';
 import { tire as tireOut } from '../sim/life.ts';
+import { failed, glare, wear, weak } from '../sim/organs.ts';
 import type { Ent } from '../sim/world.ts';
 
 /** A doctor and a patient, side by side by the operating table; everybody else stands still. */
@@ -69,4 +70,23 @@ test('far hands: loose things come to you and doors open from across the room, b
 test('a monkey cube, water, and the scanner: something to practise on', () => {
   const { r, w, act, give, find, panel, beside } = ward(), box = find('MonkeyCubeBox'); expect(box).toBeDefined(); const sink = find('Sink'); beside(sink); give('MonkeyCube'); act({ t: 'tap', id: sink.id }, 1); const m = [...w.ents.values()].find((e) => e.body?.beast === 'monkey')!; expect(m).toBeDefined();
   const c = find('ComputerDna'), s = [...w.ents.values()].filter((e) => e.p === 'MedicalScanner').sort((p, q) => Math.hypot(p.x - c.x, p.y - c.y) - Math.hypot(q.x - c.x, q.y - c.y))[0]; w.moveTo(m, s.x, s.y); m.body!.seat = s.id; beside(c); act({ t: 'tap', id: c.id }, 0.2); expect(panel().btns.length).toBeGreaterThan(2); run(r, 200); expect(m.body!.seat).toBe(s.id);
+});
+
+// ---- organs --------------------------------------------------------------------------------------------------------
+test('organs wear by what is done to them, mend themselves while it is little, and are no trouble until then', () => {
+  const { r, w, t } = ward(), l = t.body!.life; hurtBody(w, t, { Shock: 30 }, { armour: false }); expect(l.organ!.heart).toBeGreaterThan(10); expect(weak(l, 'heart')).toBe(false); l.dmg = {}; const was = l.organ!.heart!; run(r, 20 * 10); expect(l.organ!.heart).toBeLessThan(was);
+  l.organ = undefined; for (let i = 0; i < 3; i++) glare(w, t, 3); expect(l.organ!.eyes).toBe(15); const g = w.create('ClothingHeadHatWelding', t.x, t.y); w.put(g, t, 'head'); glare(w, t, 3); expect(l.organ!.eyes).toBe(15); wear(w, t, 'eyes', 30); run(r, 30); expect(l.alerts).toContain('blur'); wear(w, t, 'eyes', 60); run(r, 30); expect(l.alerts).toContain('blind');
+});
+test('lungs that have stopped take in no air, a dead heart starves everything, a dead liver poisons', () => {
+  for (const [k, d] of [['lungs', 'Asphyxiation'], ['heart', 'Asphyxiation'], ['liver', 'Poison']] as const) { const { r, w, t } = ward(), l = t.body!.life; wear(w, t, k, 200); expect(failed(l, k)).toBe(true); run(r, 20 * 25); expect(l.dmg[d] ?? 0, k).toBeGreaterThan(5); expect(l.alerts).toContain('failing'); }
+});
+test('a knife mends what is worn; what has stopped is swapped for one out of somebody dead', () => {
+  const { r, w, a, t, table, act, give, panel, beside } = ward(), l = t.body!.life; sleep(t); l.organ = { lungs: 60 }; const knife = give('Scalpel'); act({ t: 'tap', id: t.id }, 1); expect(panel().btns.map((q: any) => q[3])).toContain('Mend the lungs'); act({ t: 'set', id: knife.id, do: 'op', s: 'organ:lungs' }); for (const p of ['Retractor', 'Hemostat', 'Cautery']) { give(p); act({ t: 'tap', id: t.id }); } expect(l.organ).toBeUndefined();
+  const dead = w.spawnBody('Kit Voss', 'Passenger', { ...a.me.body!.look }, table.x + 2, table.y); die(w, dead); beside(dead); const k2 = give('Scalpel'); act({ t: 'tap', id: dead.id }, 1); expect(panel().btns.map((q: any) => q[3])).toContain('Take out the heart'); act({ t: 'set', id: k2.id, do: 'op', s: 'take:heart' }); for (const p of ['Retractor', 'Hemostat']) for (let i = 0; i < 8 && dead.body!.life.cut?.at === (p === 'Retractor' ? 1 : 2); i++) { give(p); act({ t: 'tap', id: dead.id }); }
+  const heart = [...w.ents.values()].find((e) => e.p === 'OrganHeart')!; expect(heart).toBeDefined(); expect(failed(dead.body!.life, 'heart')).toBe(true); beside(table); for (const h of [0, 1]) { const q = w.get(a.me.body!.hands[h]); if (q && q !== heart) w.remove(q); } if (heart.holder !== a.me.id) w.put(heart, a.me, `hand${a.me.body!.active}`); a.me.body!.active = a.me.body!.hands.indexOf(heart.id) as 0 | 1; expect(act({ t: 'tap', id: t.id }, 0.2)).toBe(false); // theirs still works
+  l.organ = { heart: 100 }; for (let i = 0; i < 6 && l.organ; i++) act({ t: 'tap', id: t.id }, 8); expect(l.organ).toBeUndefined(); expect(w.get(heart.id)).toBeUndefined(); void r;
+});
+test('the cloning pod grows one part out of one piece of meat', () => {
+  const { r, w, act, give, find, panel, beside } = ward(), p = find('CloningPod'); beside(p); p.vat = { kg: 0, who: 0, left: 0 }; act({ t: 'tap', id: p.id }, 0.2); expect(act({ t: 'set', id: p.id, do: 'part', s: 'eyes' }, 0.2)).toBe(false); give('FoodMeat'); act({ t: 'tap', id: p.id }, 0.2); act({ t: 'tap', id: p.id }, 0.2); expect(panel().btns.length).toBe(4);
+  expect(act({ t: 'set', id: p.id, do: 'part', s: 'eyes' }, 0.2)).toBe(true); expect(panel().btns.length).toBe(0); expect(act({ t: 'set', id: p.id, do: 'part', s: 'nose' }, 0.2)).toBe(false); run(r, 20 * 47); expect([...w.ents.values()].some((e) => e.p === 'OrganEyes')).toBe(true); expect(p.vat!.part).toBeUndefined();
 });

@@ -31,3 +31,8 @@ test('shut in the AI core: they ask for the door, and do not wait there for ever
   let who: any, asked = false, out = false; shift(4, 5, { each: (r: any, t) => { const w = r.w as World; if (t === 20) { who = r.crewMinds.find((q: any) => /Chef|Bartender|Botanist|Janitor/.test(q.job)); w.moveTo(w.get(who.id)!, ...floorOf(w, 'ai')); } if (!who) return; if (who.mind.goal?.id === 'locked') asked = true; const e = w.get(who.id)!; if (asked && w.areaAt(e.x, e.y)?.id !== 'ai') out = true; } });
   expect(asked).toBe(true); expect(out).toBe(true);
 }, 90_000);
+
+test('a heart that has stopped is grown again and put in by the crew', () => {
+  let who: any, doc: any, grew = false, w!: World; shift(6, 4, { each: (r: any, t) => { w = r.w; if (t === 20) { doc = r.crewMinds.find((q: any) => q.job === 'MedicalDoctor'); who = r.crewMinds.find((q: any) => /Chef|Bartender|Botanist|Janitor/.test(q.job)); const at = floorOf(w, 'medbay'), e = w.get(who.id)!; w.moveTo(e, ...at); w.moveTo(w.get(doc.id)!, at[0] + 1, at[1]); e.body!.life.organ = { heart: 100 }; } if (t > 20 && !grew) grew = [...w.ents.values()].some((e) => e.p === 'OrganHeart' && !e.label); } });
+  const l = w.get(who.id)!.body!.life; expect(grew).toBe(true); expect(l.organ?.heart ?? 0).toBeLessThan(100); expect(l.state).toBe(0);
+}, 90_000);

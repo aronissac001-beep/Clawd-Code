@@ -2,6 +2,7 @@
 // (reach, line of sight, hands, access) is checked here and nowhere else.
 import { nextCut, operate, splint, splintable } from './surgery.ts';
 import { handshake, swab, vialText } from './virus.ts';
+import { organText } from './organs.ts';
 import { farHands, geneText, has as hasGene, injector } from './genes.ts';
 import { isFrame, isSuit, leave, nextStep, suitDesc, mendSuit, suitAct, suitOf, suitTap, suitVerb, suitVerbs, suitWords } from './exosuit.ts';
 import { draggable } from './yard.ts';
@@ -743,7 +744,7 @@ export function describe(w: World, a: Ent, t: Ent): string {
   if (t.def.contraband) lines.push(t.def.contraband.level === 'Syndicate' ? 'Nobody aboard should have one of these.' : `Not to be carried about${t.def.contraband.depts.length ? `, except by ${t.def.contraband.depts.join(' and ')}` : ''}.`);
   if (t.marks?.dna?.length) lines.push('There is blood on it.'); if (t.fuse) lines.push('It is counting down!');
   if (everyUse(t).length) lines.push(`Good for: ${everyUse(t).map((q) => q.toLowerCase()).join(', ')}.${everyUse(t).length > 1 && toolsOf(t).length === 1 ? ` Set to ${toolsOf(t)[0].toLowerCase()}; use it in your hand to change.` : ''}`);
-  { const s = vialText(w, t) || geneText(t); if (s) lines.push(s); } if (t.mind && t.idName) lines.push(t.p === 'MMI' ? `Somebody is in there: ${t.idName}.` : `It was ${t.idName}'s.`);
+  { const s = vialText(w, t) || geneText(t) || organText(t); if (s) lines.push(s); } if (t.mind && t.idName) lines.push(t.p === 'MMI' ? `Somebody is in there: ${t.idName}.` : `It was ${t.idName}'s.`);
   if (t.text) lines.push('Something is written on it.');
   return lines.filter(Boolean).join('\n');
 }

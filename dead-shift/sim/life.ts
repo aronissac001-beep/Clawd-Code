@@ -2,6 +2,8 @@
 // below name the prototype or component they come from. Bots and players share all of it.
 import { ache, fracture, lame, unhandy } from './surgery.ts';
 import type { Cut } from './surgery.ts';
+import { ORGANS, draws, failed, glare, inhale, jolt, labour, weak } from './organs.ts';
+import type { Organ } from './organs.ts';
 import { fester, illness } from './virus.ts';
 import type { Ill } from './virus.ts';
 import { express } from './genes.ts';
@@ -42,7 +44,7 @@ export interface Life {
   food: number; water: number; gut: Record<string, number>; drunk: number;
   /** Drugs in the blood, and what they are doing: how fast they walk, drowsy, seeing colours, dazzled, struck dumb, past feeling pain. */
   chem: Record<string, number>; quick: number; drowsy: number; trip: number; dazed: number; mute: number; numb: number;
-  /** Broken bones (2 once bound) and a torn vessel, an operation under way, no brain left to restart. */ sore?: Record<string, number>; /** What each part has taken, which are gone, and which are metal. */ parts?: Partial<Record<Part, number>>; lost?: Part[]; iron?: Part[]; cut?: Cut; hollow?: boolean; /** An illness, the strains they are safe from, genes awake and genes asleep. */ ill?: Ill; proof?: number[]; genes?: string[]; seeds?: string[];
+  /** Broken bones (2 once bound) and a torn vessel, an operation under way, no brain left to restart. */ sore?: Record<string, number>; /** What each part has taken, which are gone, and which are metal. */ parts?: Partial<Record<Part, number>>; lost?: Part[]; iron?: Part[]; cut?: Cut; hollow?: boolean; /** How worn each organ is: 100 has stopped, 101 is not there. */ organ?: Partial<Record<Organ, number>>; /** An illness, the strains they are safe from, genes awake and genes asleep. */ ill?: Ill; proof?: number[]; genes?: string[]; seeds?: string[];
   /** Up again after dying; carrying what does that, and from which tick it bites; safe from it. */ zombie?: boolean; rot?: { at: number; first: boolean; told?: boolean }; immune?: boolean;
 }
 export const newLife = (): Life => ({ dmg: {}, state: 0, stam: 0, stamAt: 0, stunned: false, blood: BLOOD, bleed: 0, breath: 5, choking: false, temp: 310.15, fire: 0, burning: false, internals: false, hurtAt: -999, diedAt: 0, alerts: [], asleep: 0, gasp: 0, by: '', foe: '', food: KITCHEN.hunger.start[1], water: KITCHEN.thirst.start[1], gut: {}, drunk: 0, chem: {}, quick: 1, drowsy: 0, trip: 0, dazed: 0, mute: 0, numb: 0 });
@@ -86,7 +88,7 @@ export function hurtBody(w: World, e: Ent, d: Hurt, o: HurtOpt = {}): number {
     if (!o.quiet && bleed > 0 && w.rng.chance(Math.min(1, n / 25) * 0.2)) l.bleed = Math.min(10, l.bleed + 1);
     if (b.doing?.brittle && n >= 1 && (!o.quiet || o.jolt)) // SS14: suffocating, burning and bleeding do not make you fumble; blows and pressure do
       stopDoing(w, e, 'Interrupted.');
-    if (!o.quiet) { const k = o.part ?? landing(w, e, 'chest', 0); fracture(w, e, got, k); landed(w, e, k, got, o.by, o.blast); }
+    if (!o.quiet) { const k = o.part ?? landing(w, e, 'chest', 0); fracture(w, e, got, k); jolt(w, e, got); landed(w, e, k, got, o.by, o.blast); }
     if (!o.quiet) w.happenings.push({ k: 'hit', id: e.id, kind: Object.entries(got).filter(([k]) => k !== 'Structural').sort((x, y) => y[1] - x[1])[0]?.[0] ?? '' });
   }
   if (o.stamina && !metal) tire(w, e, o.stamina);
@@ -167,13 +169,13 @@ function breathe(w: World, e: Ent) {
       if (total(lungs.m) > 0) { const used = lungs.m[O2] * 0.4; w.gas.moles[k * G + O2] = Math.max(0, w.gas.moles[k * G + O2] - used); w.gas.moles[k * G + CO2] += used; }
     }
     // Lungs work on how much of a gas there is per breath: 16 kPa of oxygen is enough.
-    l.breath = Math.min(5, l.breath + 4 * Math.min(1, partial(lungs, O2) / 16));
+    l.breath = Math.min(5, l.breath + 4 * Math.min(1, partial(lungs, O2) / 16) * draws(l));
     const toxin = partial(lungs, PLASMA) + partial(lungs, TRITIUM), nh3 = partial(lungs, AMMONIA), co2 = partial(lungs, CO2), n2o = partial(lungs, N2O);
     if (toxin > 0.4) hurtBody(w, e, { Poison: Math.min(6, 1 + toxin * 0.25) }, { armour: false, quiet: true });
     if (nh3 > 1) hurtBody(w, e, { Poison: Math.min(3, nh3 * 0.2) }, { armour: false, quiet: true });
     if (co2 > 7) hurtBody(w, e, { Asphyxiation: Math.min(4, co2 * 0.15) }, { armour: false, quiet: true });
     if (n2o > 4) { l.asleep = w.ticks(4); w.fall(e, 4); } else if (n2o > 1 && w.rng.chance(0.3)) w.happenings.push({ k: 'emote', who: e.id, name: w.nameOf(e), text: 'giggles.', x: e.x, y: e.y });
-    flag(l, 'toxin', toxin > 0.4 || nh3 > 1);
+    flag(l, 'toxin', toxin > 0.4 || nh3 > 1); inhale(w, e, toxin, tank ? 0 : lungs.t);
   }
   const was = l.choking; l.choking = l.breath < 0;
   if (l.choking) {
@@ -250,12 +252,12 @@ export function live(w: World, e: Ent) {
     const k = tileOf(w, e), p = w.gas.pressure(k);
     pressure(w, e, p); warmth(w, e, k); flames(w, e, k);
     if (l.state === ALIVE && w.tick - l.hurtAt > 5 * TICK_RATE && wounds(e) > 0) heal(w, e, { Blunt: -0.05, Slash: -0.05, Piercing: -0.05, Heat: -0.07, Cold: -0.07, Shock: -0.07 });
-    digest(w, e, l, (a, on) => flag(l, a, on)); if (l.ill) fester(w, e, l); if (l.genes) express(w, e, l); flag(l, 'broken', !!l.sore && Object.keys(l.sore).some((k) => k !== 'vein')); flag(l, 'inner', !!l.sore?.vein); flag(l, 'ill', !!illness(w, e));
+    digest(w, e, l, (a, on) => flag(l, a, on)); if (l.ill) fester(w, e, l); if (l.genes) express(w, e, l); flag(l, 'broken', !!l.sore && Object.keys(l.sore).some((k) => k !== 'vein')); flag(l, 'inner', !!l.sore?.vein); flag(l, 'organ', !!l.organ && ['heart', 'lungs', 'liver'].some((k) => weak(l, k as Organ))); flag(l, 'failing', !!l.organ && ORGANS.some((k) => failed(l, k))); flag(l, 'blur', weak(l, 'eyes')); flag(l, 'blind', failed(l, 'eyes')); flag(l, 'ill', !!illness(w, e));
     flag(l, 'fire', l.burning); flag(l, 'breath', l.choking); flag(l, 'bleed', l.bleed > 0.5); flag(l, 'blood', l.blood < BLOOD * 0.9); flag(l, 'nogravity', !hovers(e) && (w.floaty || w.adrift(e.x, e.y))); flag(l, 'internals', l.internals);
   }
   if (b.bones) { l.bleed = 0; l.food = Math.max(l.food, 60); l.water = Math.max(l.water, 60); return; } if (t % (2 * TICK_RATE) === 0) breathe(w, e);
   if (t % (3 * TICK_RATE) === 0) {
-    ache(w, e); if (l.bleed > 0) { l.blood = Math.max(0, l.blood - l.bleed); spill(w, e.x, e.y, { Blood: l.bleed }); l.bleed = Math.max(0, l.bleed - 0.33); w.happenings.push({ k: 'hit', id: e.id, kind: 'Drip' }); }
+    ache(w, e); labour(w, e); if (l.bleed > 0) { l.blood = Math.max(0, l.blood - l.bleed); spill(w, e.x, e.y, { Blood: l.bleed }); l.bleed = Math.max(0, l.bleed - 0.33); w.happenings.push({ k: 'hit', id: e.id, kind: 'Drip' }); }
     else l.blood = Math.min(BLOOD, l.blood + 1);
     const f = l.blood / BLOOD;
     if (f < 0.9) hurtBody(w, e, { Bloodloss: 0.5 / (0.1 + f) }, { armour: false, quiet: true }); else heal(w, e, { Bloodloss: -f });
@@ -266,7 +268,7 @@ export function live(w: World, e: Ent) {
 export function begin(w: World, e: Ent, label: string, sec: number, done: () => void, target = 0, sound?: string, brittle = false) {
   const b = e.body!;
   if (sec <= 0) { done(); return true; }
-  if (b.doing) return false; sec *= unhandy(e);
+  if (b.doing) return false; { const t = w.get(b.hands[b.active]); if (t?.on && t.def.tool?.includes('Welding')) glare(w, e, sec); } sec *= unhandy(e);
   b.doing = { label, from: w.tick, until: w.ticks(sec), x: e.x, y: e.y, item: b.hands[b.active], target, sound, done, brittle };
   if (sound) w.sound(sound, e.x, e.y, 0.5, 8);
   return true;

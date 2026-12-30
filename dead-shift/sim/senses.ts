@@ -80,8 +80,8 @@ export class Senses implements Body {
     if (me.body!.life.dazed > w.tick) { out.lit = false; return out; } // nothing but white
     out.lit = all || lamp || lit(w, me.x, me.y);
     // Eyes face forward. Behind them, and in the dark, people only catch what is close.
-    const fx = [0, 0, 1, -1][me.dir & 3], fy = [1, -1, 0, 0][me.dir & 3], far = out.lit ? 12 : 3.5;
-    const spot = (x: number, y: number) => { const dx = x - me.x, dy = y - me.y, d = Math.hypot(dx, dy); return all || d < 2.6 || (d < far && (dx * fx + dy * fy) / d > -0.35) || (d < 12 && !out.lit && (dx * fx + dy * fy) / d > -0.35 && lit(w, x, y)); };
+    const fx = [0, 0, 1, -1][me.dir & 3], fy = [1, -1, 0, 0][me.dir & 3], dim = me.body!.life.alerts.includes('blind') ? 2 : me.body!.life.alerts.includes('blur') ? 7 : 12, far = Math.min(dim, out.lit ? 12 : 3.5);
+    const spot = (x: number, y: number) => { const dx = x - me.x, dy = y - me.y, d = Math.hypot(dx, dy); return all || d < 2.6 || (d < far && (dx * fx + dy * fy) / d > -0.35) || (d < dim && !out.lit && (dx * fx + dy * fy) / d > -0.35 && lit(w, x, y)); };
     const g = w.gas, seen = new Set<number>();
     for (const k of this.view.tiles) {
       const tx = k % w.w, ty = Math.floor(k / w.w); if (!spot(tx + 0.5, ty + 0.5)) continue;

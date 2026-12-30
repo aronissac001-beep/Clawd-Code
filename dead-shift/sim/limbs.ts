@@ -60,7 +60,7 @@ export function stumps(w: World, e: Ent) {
   if (isStump(w.get(b.hands[b.active])) && !isStump(w.get(b.hands[1 - b.active]))) b.active = (1 - b.active) as 0 | 1; b.invVer++; b.lookVer++;
 }
 /** Everything back where it belongs: a new body, or one that grows its own. */
-export function regrow(w: World, e: Ent) { const l = e.body!.life; if (!l.lost && !l.parts) return; l.lost = l.iron = l.parts = undefined; stumps(w, e); }
+export function regrow(w: World, e: Ent) { const l = e.body!.life; l.organ = undefined; if (!l.lost && !l.parts) return; l.lost = l.iron = l.parts = undefined; stumps(w, e); }
 /** How fast somebody gets about on what legs they have. */
 export const legs = (e: Ent) => { const n = ['legR', 'legL'].filter((k) => lacks(e, k as Part)).length; return n > 1 ? D.noLegs : n ? D.oneLeg : 1; };
 

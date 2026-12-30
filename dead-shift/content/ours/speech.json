@@ -2017,6 +2017,16 @@
    "{what}. cant say i feel different yet",
    "if my hands turn blue somebody tell me. {what}, one dose"
   ],
+  "organ.grow": [
+   "growing {who} new {what}. under a minute",
+   "one {what} on order for {who}. dont ask what its made of",
+   "the pod is doing {what} for {who}. keep them lying down"
+  ],
+  "organ.done": [
+   "thats in. try the {what} out gently",
+   "good as new. better, it is new",
+   "there. be nicer to this one"
+  ],
   "ward.grow": [
    "{who} is in the pod. give it a couple of minutes",
    "growing {who} back now",
