@@ -1,5 +1,6 @@
 // What to do next. Everything somebody could do is given a score from their needs, duty, orders,
 // friends, grudges and fears, weighed by who they are. Each points at the memories behind it.
+import { T } from './types.ts';
 import { poorly } from './ward.ts';
 import { clear, loose } from './yard.ts';
 import { firewall } from './heist.ts';
@@ -210,6 +211,8 @@ function habits(m: Mind, add: Add, need: Need) {
     else if (h.do === 'drop') go1('Leave something lying about', 40, function* (m) { const i = yield* hold(m, h.what ? re : /Trash|Packet|^Paper$/); if (!i) return false; m.body.act({ t: 'drop' }); return true; });
     else if (h.do === 'peek') { const c = m.mem.all(/^(Locker|Closet)/).find((t) => dist(m, t.x, t.y) < 8 && fair(m, t.x, t.y)); if (c) go1('Look in somebody\'s locker', 44, function* (m) { if (!(yield* go(m, c.x, c.y, 1.3))) return false; m.body.act({ t: 'verb', id: c.id, v: 'locker' }); yield* pause(m, 3); m.look(); m.body.act({ t: 'verb', id: c.id, v: 'locker' }); return true; }); }
   }
+  // Somebody has switched the lights off in the room they are in.
+  { const s = /^(dorm|cell|brig)/i.test(m.area) ? undefined : m.mem.all(/^RoomSwitch$/).find((t) => !(t.s & T.on) && m.placeOf(t.x, t.y) === m.area && !m.missed.has(t.id)); if (s) add({ id: 'lights', name: 'Put the lights back on', score: 58, why: 'it is dark in here', cites: [need('dark')], kind: 'rest', run: (m) => (function* () { const l = m.plan.find(/^RoomSwitch$/).find((q) => q.k === Math.floor(s.y) * m.plan.w + Math.floor(s.x)); if (!(yield* go(m, l?.x ?? s.x, l?.y ?? s.y, 1.35))) { m.missed.set(s.id, m.now); return false; } yield 6; return m.body.act({ t: 'tap', id: s.id }); })(), cool: 20 }); }
   // Greed: something nice lying about in a room that is not theirs.
   if (m.trait('greed') > 65 && m.trait('honesty') < 45 && m.can('greed')) { const it = lying(m, /^(SpaceCash|Multitool|Flashlight|FoodDonut|CigPack|Lighter)/, (t) => dist(m, t.x, t.y) < 8)[0]; if (it && !m.here.length) add({ id: 'greed', name: 'Help themselves', score: m.trait('greed') * 0.6, why: 'nobody is looking', cites: [need('greed')], kind: 'rest', run: (m) => (function* () { const i = yield* pick(m, it); return i ? yield* stow(m) : false; })(), cool: 300 }); }
 }

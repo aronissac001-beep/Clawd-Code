@@ -43,6 +43,7 @@ canvas.ico{image-rendering:pixelated;width:32px;height:32px;display:block}
 .bubble span::after{content:'';position:absolute;left:clamp(12px,var(--tail,50%),100% - 12px);bottom:-5px;margin-left:-5px;border:5px solid transparent;border-top-color:var(--paper);border-bottom:0}
 .bubble.loose span::after{display:none}.bubble.quiet span{opacity:.8;font-style:italic}.bubble.radio span{background:#cfe6e0}.bubble.radio span::after{border-top-color:#cfe6e0}
 #toasts{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(238px + var(--sb));width:min(72vw,360px);display:grid;gap:5px;justify-items:center}
+@media (orientation:portrait){body:not(.pc) #hud:has(>#tip.left) #toasts{bottom:calc(372px + var(--sb))}}
 #toasts p{background:#111716eb;border-radius:10px;padding:7px 13px;text-align:center;font-size:.95em}#toasts .warn{color:#ffc2b1}
 #line{position:absolute;top:calc(58px + var(--st));left:50%;transform:translateX(-50%);background:var(--red);color:#fff;font-weight:600;border-radius:10px;padding:9px 15px;width:max-content;max-width:90vw}
 #stick{position:absolute;left:calc(22% + var(--sl));top:calc(100% - 166px - var(--sb));width:116px;height:116px;margin:-58px;border-radius:50%;border:2px solid #ece9dd3d;background:#1a232240;opacity:.75}

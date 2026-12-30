@@ -263,13 +263,16 @@
    "GasOutletInjector",
    "GasPassiveVent",
    "ChamberIgniter",
+   "ButtonIgniter",
+   "ButtonChamberDoor",
    "BlastDoor"
   ],
   "text": [
    "Nine glass-fronted chambers stand behind Atmospherics. Two hold the nitrogen and oxygen the station breathes, mixed 79 to 21. Stop the mixer, or cut its pipe, and every vent aboard runs dry.",
    "Scrubbers send bad air down the red waste pipe. Filters pull out plasma, carbon dioxide, nitrous oxide and tritium, each into its own chamber. Whatever is left goes to Mixed Waste, which has a door to space.",
    "The gas chamber console works all of it. Tap a chamber to see its valves. Let out puts a gas into the gas line, and Take in draws from that line. A canister on a port in the room fills from the same line.",
-   "For a burn: let out plenty of oxygen and a little plasma, and take both in at the burn chamber. Shut everything, then switch on the igniter. Twenty or more parts oxygen to one of plasma is what makes tritium. Pump the rest out afterwards.",
+   "For a burn: let out plenty of oxygen and a little plasma, and take both in at the burn chamber. Shut everything, then switch on the igniter: at the console, or with the button on the wall by the glass. Twenty or more parts oxygen to one of plasma is what makes tritium. Pump the rest out afterwards.",
+   "The buttons by the burn chamber want an Engineering or Atmospherics ID. If the igniter sparks and nothing burns, there is no fuel or no oxygen in there yet.",
    "The cold chamber turns tritium into frezon at 73 degrees above absolute zero. It wants oxygen, some nitrogen and patience.",
    "One valve joins the gas line to the station's air. Look at what is in the line before you open it."
   ]
@@ -310,6 +313,7 @@
    "Nobody called it? Head Office sends one at two hours, or as soon as seven in ten of the crew are dead.",
    "A Short Shift halves the long waits: accidents, traitors waking up, and the automatic shuttle. Everything else is the same.",
    "Afterwards you find out who was lying.",
+   "Escape pods hang off Science and Cargo maintenance. Anybody may board one. They leave when the shuttle does, and whoever is inside got away.",
    "Once the shuttle has docked, three heads can agree at a console to leave early. It goes ten seconds after the third."
   ]
  },
@@ -549,6 +553,7 @@
    "ComputerCriminalRecords"
   ],
   "text": [
+   "Thrown knives, stars, spears and darts stay stuck in people, and a bola round the legs slows them. Press the button that appears to get free.",
    "Bare hands leave fingerprints on what they touch, and gloves leave fibres. Violence leaves blood on clothes and floors. A forensic scanner reads all of it; soap and a mop remove some of it.",
    "Hold your finger on someone to search or cuff them. Cuffs take a few seconds to put on, and both of you must stand still.",
    "Officers ask first, then search, then detain. Records at the security consoles say who is wanted and why. Cell timers sit on the cell doors. When the time is up the door opens and you may walk out.",
@@ -968,6 +973,10 @@
    "The rapid builder makes walls, floors, windows and doors from its own supply. Refill it with a matter cartridge.",
    "A holofan holds air in a doorway while you mend the hole behind it. A hand teleporter opens two ends of the same short-lived door.",
    "Wall and floor machines open a screen when tapped: heaters, scrubbers, the jukebox, mirrors, intercoms, and the monitors for power, air and health.",
+   "Some tools have two ends. Use a power drill, jaws of life or omnitool in your hand to change what it does.",
+   "Handbooks open this guide at their own page. Medipens go into you when used in the hand, or into somebody else when you tap them.",
+   "Inflatable walls and doors hold air as well as people. Tap the floor with one. Hold a finger on it to let the air out again.",
+   "The switch by the door works every light in the room.",
    "A signaller sets off what it is tied to. Tie it to a door whose panel is open, or to another device, then send from a distance."
   ]
  },

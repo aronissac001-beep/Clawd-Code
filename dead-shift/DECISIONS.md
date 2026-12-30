@@ -257,3 +257,12 @@
 - **The Tesla feeding test now averages three stations.** One station gave anything from 1.0 to 1.85 times the power, so the old test passed by luck.
 - **A changeling that keeps being killed lies still for longer each time.** One got up seventeen times beside the same fish.
 
+
+## 0.20.0: things that did nothing when touched
+- **The burn chamber igniter could only be worked from inside a console page, and a tap on it said "Too far away".** SS13 has a button on the wall by the glass, so now there is one for the igniter and one for the space door. A tap on the igniter or door through the glass presses the button if it is in reach, and otherwise says where it is. Both want an Engineering or Atmospherics ID, as the console does. Pressing it says whether there is anything in there to burn.
+- **Two scripts looked for others like it**: one taps every kind of fixture with an empty hand, one uses every item in the hand. No fixture did nothing. Of about 3,100 items, 917 did nothing but describe themselves; most of those have no use in SS14 either, and the rest now work.
+- **Anything on a wall is reached at its near edge**, so a window beside it no longer blocks the arm.
+- **Every room has a light switch.** SS14 has them on some maps and SS13 in every room. The crew switch the lights back on when they notice.
+- **Escape pods leave with the shuttle, full or empty,** as in SS14. Their doors ask for no card, which SS14's do: a way out most of the crew cannot open would only teach people to ignore it.
+- **One thing at a time stays stuck in a person**, blade or bola, and the same button gets rid of either. SS14 allows several blades. Removal times are SS14's.
+- **A tool with several ends starts on its first**, so bots, who never change it, use a drill as a screwdriver.

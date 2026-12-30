@@ -42,7 +42,8 @@ export const soreNames = (e: Ent): string[] => Object.entries(e.body!.life.sore 
 
 // ---- the operation ----------------------------------------------------------------------------------------------
 const kindOfTool = (it: Ent): [Kind, boolean] | null => { for (const k in TOOLS) if (TOOLS[k as Kind].re.test(it.p)) return [k as Kind, true]; for (const k in TOOLS) if (it.def.tool?.includes(TOOLS[k as Kind].rough) && (k !== 'close' || it.on)) return [k as Kind, false]; return null; };
-const bedOf = (w: World, t: Ent) => { const p = w.get(t.body!.seat)?.p ?? ''; return (Object.entries(data.places).find(([k]) => p.startsWith(k)) ?? ['', data.places.floor])[1]; };
+/** How good a place it is. The dead and the unconscious are not strapped in, but they are lying on it all the same. */
+const bedOf = (w: World, t: Ent) => { const of = (p: string) => Object.entries(data.places).find(([k]) => p.startsWith(k))?.[1], seat = w.get(t.body!.seat); if (seat) return of(seat.p) ?? data.places.floor; let best = data.places.floor; for (const i of w.on(Math.floor(t.x), Math.floor(t.y))) { const n = of(w.get(i)!.p); if (n && n > best) best = n; } return best; };
 const flatOut = (w: World, t: Ent) => { const b = t.body!; return b.life.state > 0 || b.life.asleep > w.tick || b.downUntil > w.tick || !!w.get(b.seat)?.def.seat?.lying; };
 const opName = (c: { op: Op; part: string }) => data.ops[c.op].name.replace('{part}', BONES[c.part] ?? '');
 export const nextCut = (t: Ent): string => { const c = t.body?.life.cut; return c ? `${opName(c)}: next, ${TOOLS[data.ops[c.op].steps[c.at] as Kind].name}.` : ''; };

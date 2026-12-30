@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { Phone, room, run } from './helpers.ts';
+import { clearing, Phone, room, run } from './helpers.ts';
 import type { Room } from '../sim/room.ts';
 import type { Ent } from '../sim/world.ts';
 import { act as perform, channelsFor } from '../sim/actions.ts';
@@ -48,7 +48,7 @@ test('the box holds one of six lighters', () => {
   for (let i = 0; i < 40; i++) { give(r, a, 'UplinkLighterBox'); expect(act(r, a.id, { t: 'use' })).toBe(true); for (const h of [0, 1]) { const e = w.get(a.me.body!.hands[h])!; if (U.lighters.includes(e.p)) got.add(e.p); w.remove(e); } } expect(got.size).toBe(6);
 });
 test('the little assistant whispers to whoever carries it, lets them hear the Undersigned, and names no roles', () => {
-  const { r, w, a, b } = two(), t = give(r, a, 'SyndicatePersonalAI'); expect(channelsFor(w, a.me)).not.toContain('Syndicate'); w.moveTo(b.me, a.me.x + 3, a.me.y); act(r, a.id, { t: 'use' }); expect(channelsFor(w, a.me)).toContain('Syndicate'); expect(channelsFor(w, b.me)).not.toContain('Syndicate');
+  const { r, w, a, b } = two(), t = give(r, a, 'SyndicatePersonalAI'); expect(channelsFor(w, a.me)).not.toContain('Syndicate'); { const [x, y] = clearing(r); w.moveTo(a.me, x, y); w.moveTo(b.me, x + 1, y); } act(r, a.id, { t: 'use' }); expect(channelsFor(w, a.me)).toContain('Syndicate'); expect(channelsFor(w, b.me)).not.toContain('Syndicate');
   run(r, 80); const said = a.all('chat').filter((c) => c.n === t.pal!.name).map((c) => c.x); expect(said.length).toBeGreaterThan(1); expect(said.some((s: string) => s.includes('Ben Ashby'))).toBe(true); act(r, a.id, { t: 'use' }); expect(channelsFor(w, a.me)).not.toContain('Syndicate');
 });
 test('the bakery kit bakes swords, and no other oven does', () => {

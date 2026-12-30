@@ -18,7 +18,7 @@ test('a medic gives somebody poisoned the antidote before trying their heart aga
 }, 60000);
 
 test('a cyborg takes a new cell and gives the old one back with what was left in it', () => {
-  const r = room({ seed: 5, crew: 2, threat: 'calm', solo: true }), w = r.w, a = new Phone(r, 'a').join('Ada Quill', 'Scientist'), b = new Phone(r, 'b').join('Bolt Nine', 'Borg'), e = b.me; run(r, 5); choose(w, b.me, 'engineer'); w.moveTo(a.me, e.x + 1, e.y); e.body!.power = 100;
+  const r = room({ seed: 5, crew: 2, threat: 'calm', solo: true }), w = r.w, a = new Phone(r, 'a').join('Ada Quill', 'Scientist'), b = new Phone(r, 'b').join('Bolt Nine', 'Borg'), e = b.me; run(r, 5); choose(w, b.me, 'engineer'); { const [x, y] = clearing(r); w.moveTo(e, x, y); w.moveTo(a.me, x + 1, y); } /* away from the chargers */ e.body!.power = 100;
   const swap = (p: string) => { const h = a.me.body!, had = w.get(h.hands[h.active]); if (had) w.remove(had); const c = w.create(p, a.me.x, a.me.y); w.put(c, a.me, `hand${h.active}`); h.nextUse = 0; act(w, a.me, { t: 'tap', id: e.id, x: e.x, y: e.y } as any); run(r, 60); return w.get(h.hands[h.active])!; };
   const old = swap('PowerCellHigh'); expect(old.p).toBe('PowerCellMedium'); expect(old.charge!).toBeGreaterThan(90); expect(old.charge!).toBeLessThan(101); expect(e.body!.power!).toBeGreaterThan(1000); expect(holds(e)).toBe(1080);
   const id = w.idsOf(a.me)[0]; id.access = ['Service']; expect(swap('PowerCellSmall').p).toBe('PowerCellSmall'); expect(holds(e)).toBe(1080);

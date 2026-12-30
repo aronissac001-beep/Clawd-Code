@@ -322,7 +322,7 @@ export class World {
     const def = p === 'Human' ? HUMAN : PROTOS[p];
     if (!def) throw new Error(`unknown prototype ${p}`);
     const e: Ent = { id: this.nextId++, p, def, x, y, dir, holder: 0, slot: '', gx: 0, gy: 0, rot: 0 };
-    this.ents.set(e.id, e); if (p === 'GravityGeneratorMini') this.gravity.add(e.id); if (FAN.test(p)) { const k = this.at(Math.floor(x), Math.floor(y)); this.fans.add(k); this.airtight(k); } if (p === 'PowerSink') this.sinks.add(e.id); if (YARD.test(p)) newYard(this, e);
+    this.ents.set(e.id, e); if (p === 'RoomSwitch') e.on = true; if (p === 'GravityGeneratorMini') this.gravity.add(e.id); if (FAN.test(p)) { const k = this.at(Math.floor(x), Math.floor(y)); this.fans.add(k); this.airtight(k); } if (p === 'PowerSink') this.sinks.add(e.id); if (YARD.test(p)) newYard(this, e);
     if (def.door) { e.door = { state: def.door.firelock ? DOOR.open : DOOR.closed, until: 0, denyUntil: 0 }; this.doors.add(e.id); }
     if (def.locker) { if (def.locker.tray) e.still = true; e.locker = { open: false, locked: def.lock?.locked ?? false }; e.items = []; }
     if (def.storage) e.items = [];

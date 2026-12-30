@@ -13,9 +13,10 @@ const TOOLS = data.tools as Record<string, string[]>, BOOKS = data.books as Reco
 const DOES: Record<string, string> = { Screwing: 'a screwdriver', Prying: 'a crowbar', Anchoring: 'a wrench', Cutting: 'wirecutters', Pulsing: 'a multitool' };
 const FIGURES = Object.keys(PROTOS).filter((p) => /^ToyFigurine/.test(p));
 const tell = (w: World, a: Ent, s: string, warn = false) => { w.tell(a.id, s, warn ? 'warn' : undefined); return !warn; };
+const endsOf = (p: string): string[] | undefined => TOOLS[p.replace(/^(Syndicate|Borg)(?=Jaws)/, '')];
 /** What a tool is good for as it is set now. Most only have one end. */
-export const toolsOf = (it: Ent | undefined): string[] => { const l = it && TOOLS[it.p]; return l ? [l[(it!.mode ?? 0) % l.length]] : it?.def.tool ?? []; };
-export const everyUse = (it: Ent): string[] => TOOLS[it.p] ?? it.def.tool ?? [];
+export const toolsOf = (it: Ent | undefined): string[] => { const l = it && endsOf(it.p); return l ? [l[(it!.mode ?? 0) % l.length]] : it?.def.tool ?? []; };
+export const everyUse = (it: Ent): string[] => endsOf(it.p) ?? it.def.tool ?? [];
 
 const away = (dx: number, dy: number) => { const s = ['east', 'south-east', 'south', 'south-west', 'west', 'north-west', 'north', 'north-east']; return s[(Math.round((Math.atan2(dy, dx) / Math.PI) * 4) + 8) % 8]; };
 /** One spark, where it lies or where whoever has it stands. */
@@ -25,7 +26,7 @@ export function spark(w: World, t: Ent, by: number) {
 /** Used in the hand. Null when it is nothing of ours. */
 export function handyUse(w: World, a: Ent, t: Ent): boolean | null {
   const b = a.body!, dirty = () => { b.invVer++; b.lookVer++; }, spare = () => b.hands.indexOf(0);
-  if (TOOLS[t.p]) { const l = TOOLS[t.p]; t.mode = ((t.mode ?? 0) + 1) % l.length; w.sound('click', a.x, a.y, 0.5, 5); dirty(); return tell(w, a, `It is ${DOES[l[t.mode]]} now.`); }
+  { const l = endsOf(t.p); if (l) { t.mode = ((t.mode ?? 0) + 1) % l.length; w.sound('click', a.x, a.y, 0.5, 5); dirty(); return tell(w, a, `It is ${DOES[l[t.mode]]} now.`); } }
   if (BOOKS[t.p] || /^(HandHeldMassScanner|HandheldStationMap)/.test(t.p)) { b.ui = t.id; w.sound(BOOKS[t.p] ? 'page' : 'click', a.x, a.y, 0.3, 4); return true; }
   if (t.p === 'Igniter') return spark(w, t, a.id) && tell(w, a, 'It sparks.');
   if (/^Mousetrap/.test(t.p)) { t.on = !t.on; w.sound(t.on ? 'cuff_end' : 'click', a.x, a.y, 0.5, 6); dirty(); if (t.on) w.fields.add(t.id); return tell(w, a, t.on ? 'You set it. Put it down gently, and remember where.' : 'You let the spring down.'); }

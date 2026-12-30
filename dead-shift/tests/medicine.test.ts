@@ -30,7 +30,7 @@ test('a broken leg slows somebody down, gauze takes half of it away, and an oper
 });
 test('surgery mends the dead far enough for the paddles', () => {
   const { w, t, act, give } = ward(), l = t.body!.life; hurtBody(w, t, { Slash: 160, Heat: 90 }, { armour: false }); expect(l.state).toBe(2); expect(revive(w, t)).toBe(false); const was = wounds(t);
-  const k = give('Scalpel'); act({ t: 'tap', id: t.id }, 1); act({ t: 'set', id: k.id, do: 'op', s: 'mend:' }); give('Retractor'); act({ t: 'tap', id: t.id }); give('Hemostat'); for (let i = 0; i < 8 && l.cut?.at === 2; i++) act({ t: 'tap', id: t.id }, 4); give('Cautery'); act({ t: 'tap', id: t.id }); expect(l.cut).toBeUndefined(); expect(wounds(t)).toBeLessThan(was - 100); expect(revive(w, t)).toBe(true);
+  const k = give('Scalpel'); act({ t: 'tap', id: t.id }, 1); act({ t: 'set', id: k.id, do: 'op', s: 'mend:' }); for (let i = 0; i < 8 && !l.cut?.at; i++) act({ t: 'tap', id: t.id }); give('Retractor'); for (let i = 0; i < 8 && l.cut?.at === 1; i++) act({ t: 'tap', id: t.id }); /* a hand may slip */ give('Hemostat'); for (let i = 0; i < 20 && l.cut?.at === 2; i++) act({ t: 'tap', id: t.id }, 4); give('Cautery'); act({ t: 'tap', id: t.id }); expect(l.cut).toBeUndefined(); expect(wounds(t)).toBeLessThan(was - 100); expect(revive(w, t)).toBe(true);
 });
 test('a brain taken from the dead runs a cyborg under its own name, and leaves a body nobody can restart', () => {
   const { w, t, a, r, table, act, give } = ward(), l = t.body!.life; die(w, t); l.dmg = {}; t.body!.seat = table.id; const k = give('Scalpel'); act({ t: 'tap', id: t.id }, 1); act({ t: 'set', id: k.id, do: 'op', s: 'brain:' }); for (const p of ['Retractor', 'Saw', 'Hemostat']) { give(p); act({ t: 'tap', id: t.id }, 10); }
