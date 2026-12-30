@@ -243,8 +243,9 @@ export class Hud {
     const el = (e.target as HTMLElement).closest<HTMLElement>('[data-item],[data-drop]'); if (!el || e.button > 0) return;
     const itemEl = (e.target as HTMLElement).closest<HTMLElement>('[data-item]'), it = itemEl ? this.find(Number(itemEl.dataset.item)) : null;
     e.preventDefault(); if (pc && e.shiftKey && it) return this.ask({ t: 'examine', id: it.id });
-    const x0 = e.clientX, y0 = e.clientY; let ghost: HTMLElement | null = null, over: Element | null = null, held = false;
-    const timer = it ? setTimeout(() => { held = true; buzz(15); this.askVerbs(x0, y0, it.id); }, 420) : 0;
+    const x0 = e.clientX, y0 = e.clientY; let ghost: HTMLElement | null = null, over: Element | null = null, held = false, done = false;
+    // A mouse has its right button for this. For a finger, let any movement still waiting for a slow frame arrive first.
+    const timer = it && e.pointerType !== 'mouse' ? setTimeout(() => requestAnimationFrame(() => { if (ghost || done) return; held = true; buzz(15); this.askVerbs(x0, y0, it.id); }), 420) : 0;
     const spot = (ev: PointerEvent) => { if (ghost) ghost.style.display = 'none'; const t = document.elementFromPoint(ev.clientX, ev.clientY); if (ghost) ghost.style.display = ''; return t; };
     const mv = (ev: PointerEvent) => {
       if (ev.pointerId !== e.pointerId || held) return;
@@ -255,7 +256,7 @@ export class Hud {
     };
     const up = (ev: PointerEvent) => {
       if (ev.pointerId !== e.pointerId) return;
-      clearTimeout(timer); removeEventListener('pointermove', mv); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
+      done = true; clearTimeout(timer); removeEventListener('pointermove', mv); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
       over?.classList.remove('over'); itemEl?.classList.remove('gone');
       if (ghost && it) { this.dropped = performance.now();
         const t = ev.type === 'pointerup' ? spot(ev) : null; ghost.remove();

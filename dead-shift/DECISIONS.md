@@ -304,4 +304,5 @@
 - **The dispenser turns a machine to run along a pipe** when it was set across one, and says so. SS14 leaves that to the player, but a phone has no key for turning.
 - **Gas in a pipe through a wall used to vanish** when that pipe was cut. It now stays in the run, or comes out beside the wall. Found by `tests/plumber.ts`, which does random jobs with the dispenser and counts the gas.
 - **Vents and scrubbers show what they are doing**: running, off, locked out, welded or drawing everything. They always looked as if they were running. Pumps, filters and mixers light up when on; those pictures were missing.
+- **Holding the mouse button on an item no longer opens its menu**; the right button does. On a slow computer the menu used to open in the middle of a drag and lock the window's title bar.
 - **Vents can be welded**, in SS14's one second. Nothing crawls out of a welded one: that part is after SS13, as SS14 does not check.
