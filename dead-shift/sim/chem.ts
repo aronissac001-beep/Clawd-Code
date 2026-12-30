@@ -1,7 +1,7 @@
 // Chemistry: mixing, heating, what drugs do in the blood, needles, pills, smoke and the cryo pod.
 // Every recipe and effect comes from content/generated/kitchen.json, which is SS14's data.
 import { cure } from './zombie.ts';
-import { KITCHEN, PROTOS, TOUCH } from './content.ts';
+import { KITCHEN, PROTOS, TOUCH, some } from './content.ts';
 import type { Fx, Reaction } from './content.ts';
 import type { Ent, World } from './world.ts';
 import { begin, heal, hurtBody, putOut, setAlight } from './life.ts';
@@ -74,7 +74,7 @@ export function splash(w: World, t: Ent, s: Soln, by?: Ent) {
 const names = (s: Soln) => Object.keys(s).filter((k) => s[k] > 0.05).map((k) => KITCHEN.reagents[k]?.name.toLowerCase() ?? k).join(', ');
 /** Swung at somebody: what is in it goes over them instead of the glass. */
 export function douseWith(w: World, a: Ent, t: Ent, it: Ent) {
-  const s: Soln = {}; pourInto(it.soln!, s, Math.min(SPLASH, volume(it.soln))); changed(w, it); w.sound('splash', t.x, t.y, 0.8, 10); w.happenings.push({ k: 'emote', who: a.id, name: w.nameOf(a), text: `throws a ${it.def.name} of something over ${w.nameOf(t)}.`, x: a.x, y: a.y });
+  const s: Soln = {}; pourInto(it.soln!, s, Math.min(SPLASH, volume(it.soln))); changed(w, it); w.sound('splash', t.x, t.y, 0.8, 10); w.happenings.push({ k: 'emote', who: a.id, name: w.nameOf(a), text: `splashes something from ${some(1, it.def.name, true)} over ${w.nameOf(t)}.`, x: a.x, y: a.y });
   w.log(a.id, `splashed ${t.body!.name} with ${names(s)}`); splash(w, t, s, a);
 }
 /** Thrown, it empties itself where it comes down, and whoever stands there gets some of it. */
