@@ -6,7 +6,7 @@ export type { Intent };
 
 export interface Item { id: number; p: string; n: number; on: boolean; /** How full, in quarters. */ v: number; name: string }
 /** A person as an onlooker sees them. */
-export interface SeenPerson { id: number; name: string; job: string; x: number; y: number; down: boolean; out: boolean; dead: boolean; fire: boolean; bleeding: boolean; cuffed: boolean; bloody: boolean; /** Worn in plain sight and not for everyone. */ wears: string[]; holds: string[]; seated: boolean; /** A machine, and one that shows the damage. */ metal: boolean; /** A machine of a make nobody aboard uses: whose. */ alien?: string; dented: boolean; /** Dead, and up again. */ zombie: boolean; /** Plainly not themselves any more: a cultist, a heretic. */ mark?: string; /** Eyes covered by something dark. */ shades: boolean }
+export interface SeenPerson { id: number; name: string; job: string; x: number; y: number; down: boolean; out: boolean; dead: boolean; fire: boolean; bleeding: boolean; cuffed: boolean; bloody: boolean; /** Worn in plain sight and not for everyone. */ wears: string[]; holds: string[]; /** Which parts anybody can see are missing. */ gone?: string[]; seated: boolean; /** A machine, and one that shows the damage. */ metal: boolean; /** A machine of a make nobody aboard uses: whose. */ alien?: string; dented: boolean; /** Dead, and up again. */ zombie: boolean; /** Plainly not themselves any more: a cultist, a heretic. */ mark?: string; /** Eyes covered by something dark. */ shades: boolean }
 /** An animal or worse: whether it is the dangerous sort, somebody's pet, or vermin, and how much killing it takes. */
 export interface SeenBeast { id: number; name: string; /** The sort of animal, in words. */ what: string; kind: string; x: number; y: number; out: boolean; dead: boolean; wild: boolean; pet: boolean; pest: boolean; tough: number; meat: boolean }
 /** Something that is not a person. `s` is a set of the flags below. */
@@ -25,7 +25,7 @@ export interface Percepts { people: SeenPerson[]; beasts: SeenBeast[]; things: S
 export interface Feel {
   x: number; y: number; hp: number; tired: number; state: 0 | 1 | 2; down: boolean; alerts: string[]; foe: string; busy: boolean; seat: number; inside: number; /** The exosuit they are in. */ suit: string; pulling: number; /** What is left in a machine's battery, in per cent. */ power: number; active: 0 | 1; /** Somebody is playing within earshot. */ music: boolean; combat: boolean; cuffed: boolean; free: number; /** What they are now. */ zombie: boolean;
   /** The buttons only they have, what powers those, the shapes they know and the one they wear. */ gifts: { id: string; ready: boolean; on: boolean }[]; juice: number; forms: string[]; guise: string; up: number;
-  hands: (Item | null)[]; worn: Record<string, Item>; channels: string[]; offer: { from: string; id: number; item: Item } | null; /** Which way a pinpointer points, and which of four marks its needle is on. */ pin: { a: number; d: 0 | 1 | 2 | 3 } | null;
+  hands: (Item | null)[]; /** Which of their own parts are gone. */ lost?: string[]; worn: Record<string, Item>; channels: string[]; offer: { from: string; id: number; item: Item } | null; /** Which way a pinpointer points, and which of four marks its needle is on. */ pin: { a: number; d: 0 | 1 | 2 | 3 } | null;
 }
 export interface Heard { from: number; name: string; text: string; ch: string; near: boolean }
 export interface Scan { name: string; state: number; total: number; dmg: Record<string, number>; blood: number; bleed: number }

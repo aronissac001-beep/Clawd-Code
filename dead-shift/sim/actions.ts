@@ -39,6 +39,7 @@ import { C, CHANNELS, JOB, PROTOS, isTable } from './content.ts';
 import { GAMES } from './table.ts';
 import { accept, delivered, post, word } from './board.ts';
 import { DOOR, HANDS, SLOTS, fitsPocket } from './world.ts';
+import { isPart, isStump, missing, partName } from './limbs.ts';
 import type { Ent, World } from './world.ts';
 import { DIRS, dirOf } from './map.ts';
 import { deflate, everyUse, handyAt, handyOn, handyUse, inflated, isBola, snagOf, toolsOf, unsnag } from './handy.ts';
@@ -63,7 +64,7 @@ export type Intent =
   | { t: 'swap' } | { t: 'hand'; i: 0 | 1 } | { t: 'use' } | { t: 'drop' } | { t: 'throw'; x: number; y: number }
   | { t: 'move'; id: number; to: Place } | { t: 'say'; ch: string; text: string } | { t: 'close' }
   | { t: 'vend'; id: number; item: string } | { t: 'point'; x: number; y: number } | { t: 'write'; id: number; text: string }
-  | { t: 'hit'; id?: number; x: number; y: number } | { t: 'swing'; a: number } | { t: 'aim'; a: number | null; go?: boolean; id?: number; x?: number; y?: number } | { t: 'combat'; on: boolean } | { t: 'shove'; id?: number; a: number } | /** A line to one person's PDA. */ { t: 'text'; to: string; text: string }
+  | { t: 'hit'; id?: number; x: number; y: number } | { t: 'swing'; a: number } | { t: 'aim'; a: number | null; go?: boolean; id?: number; x?: number; y?: number } | { t: 'combat'; on: boolean } | /** Which part to aim for. */ { t: 'zone'; z: string } | { t: 'shove'; id?: number; a: number } | /** A line to one person's PDA. */ { t: 'text'; to: string; text: string }
   | { t: 'build'; id: string; x: number; y: number } | { t: 'internals' } | { t: 'roll' } | { t: 'last'; text: string } | { t: 'set'; id: number; do: string; v?: number; s?: string }
   | { t: 'eye'; x?: number; y?: number; who?: string } | { t: 'chassis'; s: string } | { t: 'laws'; ch?: string }
   | { t: 'resist' } | { t: 'free' } | /** The first to carry it stop holding it back. */ { t: 'turn' } | { t: 'strip'; id: number; slot: string } | /** Something for the department board: a request put up, or taken on. */ { t: 'board'; do: 'ask' | 'take' | 'thank' | 'complain'; s?: string; to?: string; no?: number } | { t: 'buy'; id: string };
@@ -127,6 +128,7 @@ export function act(w: World, a: Ent, it: Intent): boolean {
   if (it.t === 'roll') return roll(w, a);
   if (it.t === 'internals') return toggleInternals(w, a);
   if (it.t === 'combat') { b.combat = it.on === true; if (!b.combat) { b.aim = null; b.queued = null; } return true; }
+  if (it.t === 'zone') { if (!isPart(it.z)) return false; b.zone = it.z; return true; }
   if (it.t === 'aim' && it.a == null) { b.aim = null; return true; }
   if (b.beast === 'blob' && /^(hit|swing|tap|tile)$/.test(it.t)) { const o = 'id' in it ? w.get(it.id as number) : undefined, q = it as { x?: number; y?: number }; return urge(w, a, o ? o.x : q.x ?? NaN, o ? o.y : q.y ?? NaN); }
   if (b.beast && b.slots._mech && it.t === 'resist') return leave(w, a);
@@ -144,9 +146,10 @@ export function act(w: World, a: Ent, it: Intent): boolean {
     if (b.eye && !/^(tap|verb|set|point|buy)$/.test(it.t)) return false;
   }
   if (b.cuffs && !(it.t === 'point' || (it.t === 'verb' && it.v === 'examine') || it.t === 'swap' || (it.t === 'tap' && (w.get(it.id)?.def.seat || (w.get(it.id)?.door && !w.get(it.id)!.def.reader?.length))))) { if (it.t !== 'hand' && it.t !== 'aim') w.tell(a.id, 'Your hands are cuffed.'); return false; }
+  if (isStump(activeItem(w, a)) && !(it.t === 'point' || it.t === 'shove' || (it.t === 'verb' && /^(examine|sit)$/.test(it.v)) || (it.t === 'tap' && (w.get(it.id)?.def.seat || w.get(it.id)?.door)) || it.t === 'swap' || it.t === 'hand')) { if (it.t !== 'aim') w.tell(a.id, 'You have no arms.', 'warn'); return false; }
   switch (it.t) {
-    case 'swap': b.active = b.active ? 0 : 1; b.invVer++; b.lookVer++; return true;
-    case 'hand': if (it.i !== 0 && it.i !== 1) return false; b.active = it.i; b.invVer++; b.lookVer++; return true;
+    case 'swap': if (isStump(w.get(b.hands[1 - b.active]))) { w.tell(a.id, `You have no ${partName(b.active ? 'armR' : 'armL')}.`); return false; } b.active = b.active ? 0 : 1; b.invVer++; b.lookVer++; return true;
+    case 'hand': if (it.i !== 0 && it.i !== 1) return false; if (isStump(w.get(b.hands[it.i]))) { w.tell(a.id, `You have no ${partName(it.i ? 'armL' : 'armR')}.`); return false; } b.active = it.i; b.invVer++; b.lookVer++; return true;
     case 'use': { const h = activeItem(w, a); return h ? useInHand(w, a, h) : false; }
     case 'drop': { const h = activeItem(w, a); return h ? dropItem(w, a, h, a.x, a.y) : b.pulling ? (letGo(w, a), true) : false; }
     case 'throw': return throwItem(w, a, it.x, it.y);
@@ -457,7 +460,7 @@ export function equip(w: World, a: Ent, t: Ent): boolean {
 /** A hardsuit's helmet comes up by itself if there is room for it. */
 function hood(w: World, a: Ent, t: Ent, slot: string) { if (slot === 'outer' && t.def.hood && !a.body!.slots.head) { const h = w.create(t.def.hood, a.x, a.y); h.mode = 7; w.put(h, a, 'head'); } }
 function moveItem(w: World, a: Ent, t: Ent, to: Place): boolean {
-  if (!t.def.item || !canReach(w, a, t) || !to) return false;
+  if (!t.def.item || isStump(t) || !canReach(w, a, t) || !to) return false;
   if (t.mode === 7) { w.remove(t); w.sound('equip', a.x, a.y, 0.4, 6); return true; } // folds back into the suit
   const owner = w.owner(t);
   if (owner.body && owner !== a) return false;
@@ -701,7 +704,7 @@ export function describe(w: World, a: Ent, t: Ent): string {
     if (w.nameOf(t) !== 'Unknown') lines.push(characterOf(w.nameOf(t)).look);
     const see = ['outer', 'jumpsuit', 'head', 'mask', 'eyes', 'gloves', 'shoes', 'back', 'belt', 'neck'].map((s) => w.get(t.body!.slots[s])?.def.name).filter(Boolean);
     if (see.length) lines.push(`Wearing: ${see.join(', ')}.`);
-    const hold = t.body.hands.map((h) => w.get(h)?.def.name).filter(Boolean);
+    const hold = t.body.hands.map((h) => (isStump(w.get(h)) ? '' : w.get(h)?.def.name)).filter(Boolean); lines.push(...missing(t));
     if (hold.length) lines.push(`Holding: ${hold.join(' and ')}.`);
     const l = t.body.life, bad = (k: string[], words: [string, string, string]) => { const n = k.reduce((q, x) => q + (l.dmg[x] ?? 0), 0); if (n >= 10) lines.push(`They have ${words[n >= 60 ? 2 : n >= 30 ? 1 : 0]}.`); };
     if (l.zombie) lines.push(l.state === IS_DEAD ? 'They are dead, and this time they mean it.' : 'Their skin has gone green and their eyes are red. They died, and it did not stop them.');

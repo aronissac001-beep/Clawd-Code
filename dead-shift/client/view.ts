@@ -8,7 +8,7 @@ import { S } from '../sim/wire.ts';
 import { MAP, fabric, floorAt, inside, wallAt } from './state.ts';
 import { dirOf } from '../sim/map.ts';
 import type { Person, State, Thing } from './state.ts';
-import { cutOf, frameAt, reupload, strip, texture } from './atlas.ts';
+import { cutOf, frameAt, reupload, strip, texture, trimmed } from './atlas.ts';
 import type { Strip } from './atlas.ts';
 import { Lamp, Shade, sweep } from './sight.ts';
 import extras from '../content/sprites.json' with { type: 'json' };
@@ -51,7 +51,9 @@ const PARTS = 'Mobs/Species/Human/parts.rsi';
 const WEAR: [string, string][] = [['jumpsuit', 'INNERCLOTHING'], ['gloves', 'HAND'], ['shoes', 'FEET'], ['ears', 'EARS'], ['outer', 'OUTERCLOTHING'], ['eyes', 'EYES'], ['belt', 'BELT'], ['id', 'IDCARD'], ['neck', 'NECK'], ['back', 'BACKPACK']];
 const HEAD: [string, string][] = [['mask', 'MASK'], ['head', 'HELMET']];
 
-export interface Layer { key: string; color?: string; ox?: number; oy?: number; glow?: boolean }
+/** Which pictures make up each part of a body. */
+const PIECES: Record<string, string[]> = { armR: ['r_arm', 'r_hand'], armL: ['l_arm', 'l_hand'], legR: ['r_leg', 'r_foot'], legL: ['l_leg', 'l_foot'] }, STEEL = '#8794a6';
+export interface Layer { /** Cut away where these parts of the body would be. */ off?: string[]; key: string; color?: string; ox?: number; oy?: number; glow?: boolean }
 function worn(p: string, slot: string, place: string): Layer[] {
   const def = PROTOS[p], c = def?.clothing; if (!c) return [];
   const v = c.visuals?.[slot === 'jumpsuit' ? 'jumpsuit' : slot === 'outer' ? 'outerClothing' : slot] as { state?: string; sprite?: string; color?: string; offset?: string }[] | undefined;
@@ -69,11 +71,12 @@ export function personLayers(e: Person): Layer[] {
   if (e.c) { const k = `Mobs/Silicon/Chassis/${e.c}.rsi#${e.c}`, worn = e.wn ? (e.c === 'robot' ? 'Mobs/Silicon/Chassis/robot.rsi#derelict' : `${k}_derelict`) : ''; return [{ key: worn || k }, ...(e.d ? [] : [{ key: e.c === 'robot' && worn ? `${worn}_e` : `${k}_e`, glow: true }])]; }
   const l = e.l, sex = l.body, out: Layer[] = [];
   if (e.bn) { for (const p of ['torso_m', 'head_m', 'r_arm', 'l_arm', 'r_leg', 'l_leg', 'l_foot', 'r_foot', 'l_hand', 'r_hand']) out.push({ key: `Mobs/Species/Skeleton/parts.rsi#${strip(`Mobs/Species/Skeleton/parts.rsi#${p}`) ? p : p.replace('_m', '')}` }); }
-  else for (const p of [`torso_${sex}`, `head_${sex}`, 'r_arm', 'l_arm', 'r_leg', 'l_leg', 'l_foot', 'r_foot', 'l_hand', 'r_hand']) out.push({ key: `${PARTS}#${p}`, color: l.skin });
-  if (!e.bn) out.push({ key: 'Mobs/Customization/eyes.rsi#eyes', color: e.mk ? (e.mk === 'heretic' ? '#7fffd0' : '#ff2424') : l.eyes, ...(e.mk && { glow: true }) });
-  for (const [slot, place] of WEAR) if (e.w[slot]) out.push(...worn(e.w[slot], slot, place));
-  if (l.beard) out.push({ key: `Mobs/Customization/human_facial_hair.rsi#${l.beard}`, color: l.hairColor });
-  if (l.hair) out.push({ key: `Mobs/Customization/human_hair.rsi#${l.hair}`, color: l.hairColor });
+  const lost = e.ls ?? [], iron = e.ir ?? [], bare = lost.flatMap((k) => PIECES[k] ?? []), metal = iron.flatMap((k) => PIECES[k] ?? []), noHead = lost.includes('head');
+  if (!e.bn) for (const p of [`torso_${sex}`, ...(noHead ? [] : [`head_${sex}`]), 'r_arm', 'l_arm', 'r_leg', 'l_leg', 'l_foot', 'r_foot', 'l_hand', 'r_hand']) if (!bare.includes(p)) out.push({ key: `${PARTS}#${p}`, color: metal.includes(p) ? STEEL : l.skin });
+  if (!e.bn && !noHead) out.push({ key: 'Mobs/Customization/eyes.rsi#eyes', color: e.mk ? (e.mk === 'heretic' ? '#7fffd0' : '#ff2424') : l.eyes, ...(e.mk && { glow: true }) });
+  for (const [slot, place] of WEAR) if (e.w[slot]) out.push(...worn(e.w[slot], slot, place).map((q) => (bare.length && /jumpsuit|gloves|shoes|outer/.test(slot) ? { ...q, off: bare } : q)));
+  if (l.beard && !noHead) out.push({ key: `Mobs/Customization/human_facial_hair.rsi#${l.beard}`, color: l.hairColor });
+  if (l.hair && !noHead) out.push({ key: `Mobs/Customization/human_hair.rsi#${l.hair}`, color: l.hairColor });
   for (const [slot, place] of HEAD) if (e.w[slot]) out.push(...worn(e.w[slot], slot, place));
   // SS14: the active hand is not marked. The right hand is drawn first.
   e.h.forEach((h, i) => {
@@ -86,7 +89,7 @@ export function personLayers(e: Person): Layer[] {
   return out;
 }
 
-interface Pic { sp: Sprite; s: Strip; glow: boolean; key?: string; cut: number; ox: number; oy: number }
+interface Pic { off?: string[]; sp: Sprite; s: Strip; glow: boolean; key?: string; cut: number; ox: number; oy: number }
 class Actor {
   /** Rings that turn, and how far out it reaches past its own tile. */ rings: Container[] = []; reach = 0;
   box = new Container(); glow = new Container(); pics: Pic[] = []; ver = -1; state = -1; dir = -1; z: number; spin = 0; lamp?: Lamp; bob = 0; at: [number, number] = [0, 0]; anim = false; alpha = 0;
@@ -279,14 +282,14 @@ export class View {
   }
   private dress(a: Actor, t: Thing, st: State) {
     a.clear(); a.box.removeChildren(); a.glow.removeChildren(); a.ver = t.extraVer; a.anim = false; a.rings = []; a.reach = 0;
-    const add = (key: string, o: { color?: string; ox?: number; oy?: number; glow?: boolean; id?: string } = {}) => {
+    const add = (key: string, o: { color?: string; ox?: number; oy?: number; glow?: boolean; off?: string[]; id?: string } = {}) => {
       const s = strip(key); if (!s) return false;
       const sp = new Sprite(); sp.scale.set(U);
       if (o.color) sp.tint = o.color.slice(0, 7);
       const ox = -s.w * U / 2 + (o.ox ?? 0), oy = -s.h * U + 0.5 + (o.oy ?? 0);
       sp.position.set(ox, oy);
       (o.glow ? a.glow : a.box).addChild(sp);
-      a.pics.push({ sp, s, glow: !!o.glow, key: o.id, cut: -1, ox, oy }); if (s.frames > 1) a.anim = true;
+      a.pics.push({ sp, s, glow: !!o.glow, key: o.id, cut: -1, ox, oy, ...(o.off && { off: o.off }) }); if (s.frames > 1) a.anim = true;
       return true;
     };
     if (t.human && (t.extra as Person).bt) { for (const l of personLayers(t.extra as Person)) add(l.key, { ...l, id: l.glow ? undefined : 'beast' }); add('Mobs/Effects/onfire.rsi#Generic_mob_burning', { glow: true, id: 'onfire' }); a.anim = true; return; }
@@ -371,7 +374,7 @@ export class View {
       else if (p.key === 'screen') p.sp.visible = !!t.def.locker || !(t.state & S.nopower);
       else if (p.key === 'tube') s = strip(`${rsi}#${t.state & S.broken ? 'broken' : 'base'}`) ?? s;
       const cut = cutOf(s, dir, frameAt(s, frameTime, once));
-      if (cut !== p.cut) { p.cut = cut; p.sp.texture = texture(cut, s); }
+      if (cut !== p.cut) { p.cut = cut; p.sp.texture = p.off ? trimmed(cut, s, dir, p.off.map((k) => `${PARTS}#${k}`), [`${PARTS}#torso_m`, ...Object.values(PIECES).flat().filter((k) => !p.off!.includes(k)).map((k) => `${PARTS}#${k}`)]) : texture(cut, s); }
     }
   }
 

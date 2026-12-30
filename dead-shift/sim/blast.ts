@@ -52,7 +52,7 @@ export function explode(w: World, x: number, y: number, b: { type: string; total
     const kx = k % w.w, ky = Math.floor(k / w.w), hurt: Record<string, number> = {}; for (const q in type.damage) hurt[q] = type.damage[q] * v;
     for (const id of [...w.on(kx, ky)]) {
       const e = w.get(id); if (!e) continue;
-      if (e.body) { if (!e.body.inside) { hurtBody(w, e, hurt, { by }); const a = Math.atan2(e.y - y, e.x - x), f = Math.min(6, v * 0.8); if (v > 2) { e.body.driftX += Math.cos(a) * f * 0.1; e.body.driftY += Math.sin(a) * f * 0.1; w.fall(e, Math.min(4, 1 + v / 5)); } } }
+      if (e.body) { if (!e.body.inside) { hurtBody(w, e, hurt, { by, blast: true }); const a = Math.atan2(e.y - y, e.x - x), f = Math.min(6, v * 0.8); if (v > 2) { e.body.driftX += Math.cos(a) * f * 0.1; e.body.driftY += Math.sin(a) * f * 0.1; w.fall(e, Math.min(4, 1 + v / 5)); } } }
       else if (e.def.item) { if (v > 4 && !e.fuse && w.rng.chance(Math.min(0.8, v / 40)) && !PRECIOUS.test(e.p)) { if (e.items?.length) for (const c of [...e.items]) w.toFloor(w.get(c)!, e.x, e.y); w.remove(e); } else if (v > 1) { const a = Math.atan2(e.y - y, e.x - x) + w.rng.range(-0.4, 0.4), sp = 4 + Math.min(8, v); e.fly = { vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, left: 3 + w.rng.int(8) }; w.moving.add(e.id); } }
       else { const inside = e.locker && !e.locker.open ? [...w.bodies].filter((q) => w.get(q)!.body!.inside === e.id) : []; for (const q of inside) hurtBody(w, w.get(q)!, Object.fromEntries(Object.entries(hurt).map(([a, n]) => [a, n / 2])), { by }); hurtThing(w, e, hurt, by); }
     }

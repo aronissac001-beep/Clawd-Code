@@ -35,7 +35,7 @@ export function glyph(n: string): SVGElement {
 export const buzz = (ms: number | number[]) => { if (settings.haptics) try { navigator.vibrate?.(ms); } catch { /* not allowed here */ } };
 
 import { keep, store } from './net.ts';
-export const settings = { screen: 'auto', text: 1, left: false, reduce: matchMedia('(prefers-reduced-motion: reduce)').matches, haptics: true, saver: false, keys: {} as Record<string, string>, volume: 0.7, tips: true, ...store('settings', {}) };
+export const settings = { screen: 'auto', text: 1, left: false, reduce: matchMedia('(prefers-reduced-motion: reduce)').matches, haptics: true, saver: false, keys: {} as Record<string, string>, volume: 0.7, tips: true, zoned: false, ...store('settings', {}) };
 export function applySettings() {
   keep('settings', settings);
   document.documentElement.style.setProperty('--text', String(settings.text));

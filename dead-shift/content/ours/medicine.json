@@ -132,6 +132,14 @@
     "clamp"
    ],
    "dead": 1
+  },
+  "off": {
+   "name": "Take off the {part}",
+   "steps": [
+    "cut",
+    "clamp",
+    "saw"
+   ]
   }
  },
  "clone": {
@@ -289,6 +297,86 @@
     "does": "Now and then you see spots.",
     "strain": 0,
     "bad": 1
+   }
+  }
+ },
+ "limbs": {
+  "_": "Where a blow lands, and what it does there. How much it hurts stays SS14's; this is only what comes with it.",
+  "names": {
+   "head": "head",
+   "chest": "chest",
+   "armR": "right arm",
+   "armL": "left arm",
+   "legR": "right leg",
+   "legL": "left leg"
+  },
+  "bone": {
+   "head": "skull",
+   "chest": "rib",
+   "armR": "arm",
+   "armL": "arm",
+   "legR": "leg",
+   "legL": "leg"
+  },
+  "aim": 0.8,
+  "shot": 0.65,
+  "spread": {
+   "chest": 4,
+   "head": 1,
+   "armR": 1.5,
+   "armL": 1.5,
+   "legR": 1.5,
+   "legL": 1.5
+  },
+  "drop": {
+   "per": 90,
+   "most": 0.4
+  },
+  "trip": {
+   "per": 130,
+   "most": 0.3,
+   "sec": 1
+  },
+  "daze": {
+   "from": 8,
+   "per": 70,
+   "most": 0.35,
+   "sec": 1.5,
+   "tire": 10
+  },
+  "cut": {
+   "slash": 9,
+   "sore": 45,
+   "per": 170,
+   "most": 0.3,
+   "head": 70
+  },
+  "blast": {
+   "from": 45,
+   "per": 160,
+   "most": 0.6
+  },
+  "bleed": 3,
+  "oneLeg": 0.55,
+  "noLegs": 0.25,
+  "items": {
+   "armR": "RightArmHuman",
+   "armL": "LeftArmHuman",
+   "legR": "RightLegHuman",
+   "legL": "LeftLegHuman",
+   "head": "HeadHuman"
+  },
+  "metal": {
+   "armR": "RightArmBorg",
+   "armL": "LeftArmBorg",
+   "legR": "RightLegBorg",
+   "legL": "LeftLegBorg"
+  },
+  "fit": {
+   "sec": 7,
+   "rough": 0.35,
+   "hurt": {
+    "Slash": 8
    }
   }
  }

@@ -6,6 +6,7 @@ import { isRite, rite } from './rites.ts';
 import { scheme } from './rogue.ts';
 import xeno from '../content/ours/xeno.json' with { type: 'json' };
 import data from '../content/ours/visitors.json' with { type: 'json' };
+import { regrow } from './limbs.ts';
 import type { Hurt } from './content.ts';
 import { clearLine } from './actions.ts';
 import { explode, pulse } from './blast.ts';
@@ -190,7 +191,7 @@ export function giftTick(w: World) {
 export function land(w: World, e: Ent) { if (!w.blocked(Math.floor(e.x), Math.floor(e.y))) return; for (let r = 1; r < 12; r++) { let best: [number, number] | null = null, bd = 99; for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) { const tx = Math.floor(e.x) + x, ty = Math.floor(e.y) + y; if (!w.inside(tx, ty) || w.blocked(tx, ty) || !w.floorAt(tx, ty)) continue; const d = Math.hypot(tx + 0.5 - e.x, ty + 0.5 - e.y); if (d < bd) { bd = d; best = [tx + 0.5, ty + 0.5]; } } if (best) { w.moveTo(e, ...best); return; } } }
 function rise(w: World, e: Ent, g: Gifts) {
   const b = e.body!, l = b.life; g.stasis = 0; if (l.state !== IS_DEAD || l.zombie || b.ash) return;
-  l.dmg = {}; l.state = 0; l.blood = BLOOD; l.bleed = 0; l.breath = 5; l.choking = false; l.burning = false; l.fire = 0; l.stam = 0; l.stunned = false; l.asleep = 0; l.chem = {}; l.alerts = []; l.temp = 310.15; b.downUntil = w.ticks(1); b.lookVer++; b.invVer++;
+  regrow(w, e); l.dmg = {}; l.state = 0; l.blood = BLOOD; l.bleed = 0; l.breath = 5; l.choking = false; l.burning = false; l.fire = 0; l.stam = 0; l.stunned = false; l.asleep = 0; l.chem = {}; l.alerts = []; l.temp = 310.15; b.downUntil = w.ticks(1); b.lookVer++; b.invVer++;
   w.happenings.push({ k: 'emote', who: e.id, name: w.nameOf(e), text: 'draws a long breath and gets up.', x: e.x, y: e.y }); w.sound('recover', e.x, e.y, 0.8, 10); w.log(e.id, 'came back from the dead'); w.round?.moment(`${b.name} got up as if nothing had happened.`, true);
 }
 

@@ -1,5 +1,6 @@
 // Ties it together: loading, the connection, thumbs and keys, and the frame loop.
 import { meant } from './keys.ts';
+import { KEYPAD } from './doll.ts';
 import '@fontsource/barlow/latin-400.css';
 import '@fontsource/barlow/latin-600.css';
 import '@fontsource/barlow-condensed/latin-600.css';
@@ -294,7 +295,7 @@ addEventListener('keydown', (e) => {
   if (/INPUT|TEXTAREA|SELECT/.test((e.target as HTMLElement).tagName)) { if (e.key === 'Escape') { (e.target as HTMLElement).blur(); hud.close(); } return; }
   const k = meant(e.code); if (e.ctrlKey || e.metaKey || e.altKey) { if (e.ctrlKey && WALK.test(k)) { e.preventDefault(); keys.add(k); } return; } // Ctrl is held to pull things, so walking goes on
   if (WALK.test(k) && !(e.target as HTMLElement).closest?.('[role=tablist]')) e.preventDefault(); keys.add(k); if (e.repeat) return;
-  const digit = /^Digit(\d)$/.exec(k)?.[1];
+  const digit = /^Digit(\d)$/.exec(k)?.[1]; if (KEYPAD[e.code]) { e.preventDefault(); hud.doll.pick(KEYPAD[e.code]); return; }
   if (k === 'KeyX') act({ t: 'swap' }); else if (k === 'KeyZ') act({ t: 'use' }); else if (k === 'KeyE') hud.equip(); else if (k === 'KeyQ') act({ t: 'drop' }); else if (k === 'KeyR') hud.setThrow(!hud.throwing);
   else if (k === 'KeyF') hud.fight(); else if (k === 'KeyV') hud.shove(pc && mouse.on ? towards() : undefined); else if (k === 'KeyC') tug(); else if (k === 'KeyJ') act({ t: 'internals' });
   else if (k === 'KeyG') document.querySelector<HTMLElement>('#quick button:not(:disabled)')?.click(); else if (digit && digit > '3') document.querySelectorAll<HTMLElement>('#gifts button')[Number(digit) - 4]?.click(); else if (digit && digit > '0') hud.slot(['belt', 'pocket1', 'pocket2'][Number(digit) - 1]);

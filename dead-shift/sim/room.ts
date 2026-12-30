@@ -12,6 +12,7 @@ import { Mind } from './mind/mind.ts';
 import { Plan, Way } from './mind/plan.ts';
 import { Voice } from './mind/speech.ts';
 import { freeze, thaw } from './save.ts';
+import { doll, isStump } from './limbs.ts';
 import type { Kind } from './save.ts';
 import { heldBy, nextGrip } from './grips.ts';
 import { ownerOf, pdaOf, screen } from './texts.ts';
@@ -427,7 +428,7 @@ export class Room {
     const w = this.w, hd = readout(w, me, (e) => s.view.sees(e)), b = me.body!, l = b.life, n = wounds(me), g = w.get(b.hands[b.active]), gun = g?.def.gun, d = b.doing;
     return {
       t: 'me', hp: l.state === 2 ? 9 : b.beast ? (l.state ? 5 : Math.min(4, Math.ceil((n / kindOf(me)!.crit) * 4))) : n >= 100 ? 5 + Math.min(3, Math.floor((n - 100) / 25)) : Math.min(4, Math.ceil(n / 25)), st: l.stam >= 100 || l.stunned ? 3 : l.stam >= 60 ? 2 : l.stam >= 25 ? 1 : 0, dead: l.state, ...(b.cuffs && { cuffs: 1, free: b.implants?.FreedomImplant ?? 0 }), ...(b.inside && { shut: isCar(w.get(b.inside)) ? 2 : isUnit(w.get(b.inside)) ? 3 : 1 }), ...(heldBy(w, me) && { held: 1 }), ...(snagOf(w, me) && { snag: isBola(snagOf(w, me)) ? 1 : snagOf(w, me)!.def.name }), ...(b.pulling && w.get(b.pulling)?.body && nextGrip(w, me, w.get(b.pulling)!) && { grip: [b.pulling, nextGrip(w, me, w.get(b.pulling)!)] }),
-      al: l.alerts.slice().sort(), pale: l.blood < BLOOD * 0.7 ? 1 : 0, air: l.internals ? 2 : masked(w, me) && tankOf(w, me) ? 1 : 0, combat: b.combat ? 1 : 0, ...(l.foe && w.tick - b.hitAt < 1200 && { foe: l.foe }),
+      al: l.alerts.slice().sort(), pale: l.blood < BLOOD * 0.7 ? 1 : 0, air: l.internals ? 2 : masked(w, me) && tankOf(w, me) ? 1 : 0, combat: b.combat ? 1 : 0, ...(b.zone && b.zone !== 'chest' && { zone: b.zone }), ...(doll(me)?.length && { parts: doll(me) }), ...(l.foe && w.tick - b.hitAt < 1200 && { foe: l.foe }),
       ...(d && { doing: [d.label, d.from, d.until] }), ...(gun && { gun: [roundsIn(w, g!), gun.cost ? Math.floor((g!.def.battery?.max ?? 0) / gun.cost) : (w.get(g!.items?.[0] ?? 0)?.def.ammo?.cap ?? g!.def.ammo?.cap ?? 0), gun.mode === 'SemiAuto' ? 0 : 1] }),
       ...(g?.def.stack && { make: recipesFor(w, me) }), ...((needle(w, me) ?? pull(w, me)) && { pin: needle(w, me) ?? pull(w, me) }), ...(b.beast && { bt: selfOf(w, me) }), ...(hd && { hd }), ...(b.gifts?.on.night && { nv: 1 }), ...(b.gifts && { gf: giftsOf(w, me) }), ...((b.phase ?? 0) > w.tick && { ph: 1 }), ...(b.cam && { desk: 1 }), ...(b.chassis && { si: b.chassis, bat: Math.ceil(((b.power ?? 0) / CELL) * 20) * 5, ...(b.fresh && { fresh: 1 }) }),
     };
@@ -487,10 +488,10 @@ export class Room {
     for (const slot of ['jumpsuit', 'shoes', 'gloves', 'outer', 'belt', 'back', 'neck', 'ears', 'eyes', 'mask', 'head', 'id'])
       if (b.slots[slot]) wear[slot] = seem(w.get(b.slots[slot])!);
     { const l = grown(e); if (l) for (const slot in l) if (!wear[slot]) wear[slot] = l[slot]; }
-    const hold = b.hands.map((h) => { const it = w.get(h); return it ? [seem(it), it.on ? 1 : 0] : 0; });
+    const hold = b.hands.map((h) => { const it = w.get(h); return it && !isStump(it) ? [seem(it), it.on ? 1 : 0] : 0; });
     const lit = [...b.hands, ...Object.values(b.slots)].map((id) => w.get(id)).find((i) => i?.on && i.def.light);
     if (b.chassis) { const s = JSON.stringify({ n: b.name, l: b.look, w: {}, h: [], c: b.chassis, ...(b.worn && { wn: 1 }), ...(b.cloak && { ck: 1 }), ...(b.life.state === 2 ? { d: 1 } : flat(e) && { d: 2 }), ...(lit && { lit: lit.p }) }); this.extras.set(e.id, { ver, s }); return s; }
-    const s = JSON.stringify({ n: w.nameOf(e), l: b.life.zombie ? { ...b.look, skin: Z.skin, eyes: Z.eyes } : b.guise?.look ?? b.look, ...(b.life.zombie && { z: 1 }), ...(b.mark && { mk: b.mark }), ...(b.bones && { bn: 1 }), ...(b.cloak && { ck: 1 }), ...((b.phase ?? 0) > w.tick && { ck: 1 }), w: wear, h: hold, ...(b.cuffs && { cuf: 1 }), ...(b.bloody?.length && { bl: 1 }), ...(lit && { lit: lit.p }) });
+    const s = JSON.stringify({ n: w.nameOf(e), l: b.life.zombie ? { ...b.look, skin: Z.skin, eyes: Z.eyes } : b.guise?.look ?? b.look, ...(b.life.zombie && { z: 1 }), ...(b.mark && { mk: b.mark }), ...(b.bones && { bn: 1 }), ...(b.cloak && { ck: 1 }), ...((b.phase ?? 0) > w.tick && { ck: 1 }), w: wear, h: hold, ...(b.life.lost && { ls: b.life.lost }), ...(b.life.iron && { ir: b.life.iron }), ...(b.cuffs && { cuf: 1 }), ...(b.bloody?.length && { bl: 1 }), ...(lit && { lit: lit.p }) });
     this.extras.set(e.id, { ver, s });
     return s;
   }

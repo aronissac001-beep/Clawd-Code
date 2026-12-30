@@ -1,5 +1,6 @@
 // The whole station: entities, the tile grids they live on, and the containers
 // they can be inside. No browser or Node code is allowed in this folder.
+import type { Part } from './limbs.ts';
 import type { Chute, Ride } from './chute.ts';
 import type { Vat } from './clone.ts';
 import type { Page, Spell } from './genes.ts';
@@ -75,7 +76,7 @@ export interface Body {
   slideX: number; slideY: number; slideUntil: number; stepped: number; lookVer: number; invVer: number; nextUse: number;
   /** Handcuffs in place, whose blood is on them, and what is under their skin. */
   cuffs?: string; slowUntil?: number; bloody?: string[]; implants?: Record<string, number>;
-  life: Life; doing: Doing | null; hitAt: number; combat: boolean; driftX: number; driftY: number; aim: Aim | null; queued: { a: number; id: Eid; x: number; y: number; wide: boolean; until: number } | null; lag: number; recoil: number; trail: [number, number][]; scan: Eid;
+  life: Life; doing: Doing | null; hitAt: number; combat: boolean; /** Where their blows are aimed; the chest when they have not said. */ zone?: Part; driftX: number; driftY: number; aim: Aim | null; queued: { a: number; id: Eid; x: number; y: number; wide: boolean; until: number } | null; lag: number; recoil: number; trail: [number, number][]; scan: Eid;
 }
 /** Something that takes a moment: it stops if you move, get hurt or let go of the tool. */
 export interface Doing { label: string; from: number; until: number; x: number; y: number; item: Eid; target: Eid; sound?: string; done: () => void; brittle?: boolean }
@@ -550,7 +551,7 @@ export class World {
   wornId(e: Ent): Ent | undefined { const it = this.get(e.body!.slots.id); return it?.def.idCard ? it : it?.items?.map((i) => this.get(i)!).find((c) => c.def.idCard); }
   /** What onlookers call someone: their face, or their ID when the face is covered. */
   nameOf(e: Ent): string { if (e.pal) return e.pal.name;
-    const b = e.body!; if (b.chassis || b.beast) return b.name;
+    const b = e.body!; if (b.chassis || b.beast) return b.name; if (b.life.lost?.includes('head')) return this.wornId(e)?.idName ?? 'Unknown';
     const hidden = ['mask', 'head'].some((s) => { const c = this.get(b.slots[s])?.def.hidesFace; return c === 'full'; }) ||
       (['mask', 'head', 'eyes'].map((s) => this.get(b.slots[s])?.def.hidesFace).filter((c) => c && c !== 'none').length > 1);
     return hidden ? this.wornId(e)?.idName ?? 'Unknown' : b.guise?.name ?? b.name;
@@ -586,7 +587,7 @@ export class World {
 }
 
 /** A bullet in flight. */
-export interface Shot { /** What magic is in it, if any. */ hex?: string; /** Whose doing it was, when it can hit them too. */ own?: Eid; fire?: number; boom?: { type: string; total: number; slope: number; max: number; vacuum: boolean }; shell?: string; digs?: boolean; dent?: boolean; x: number; y: number; vx: number; vy: number; left: number; by: Eid; lag: number; at: Eid; damage: Record<string, number>; stamina: number; /** An anomalous particle. */ part?: string }
+export interface Shot { /** What magic is in it, if any. */ hex?: string; /** Whose doing it was, when it can hit them too. */ own?: Eid; fire?: number; boom?: { type: string; total: number; slope: number; max: number; vacuum: boolean }; shell?: string; digs?: boolean; dent?: boolean; x: number; y: number; vx: number; vy: number; left: number; by: Eid; lag: number; at: Eid; damage: Record<string, number>; stamina: number; /** An anomalous particle. */ part?: string; /** Which part of somebody it was aimed at. */ zone?: Part }
 
 export const HUMAN: Proto = { id: 'Human', name: 'person', desc: '', sprite: [] };
 

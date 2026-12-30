@@ -25,6 +25,8 @@ import { mourned } from './artifact.ts';
 import { AMMONIA, CO2, G, N2O, O2, PLASMA, R, TRITIUM, CELL, heatCap, pour, mix, pressureOf, total } from './gas.ts';
 import type { Mix } from './gas.ts';
 import { DT, TICK_RATE } from './move.ts';
+import { landed, landing, legs } from './limbs.ts';
+import type { Part } from './limbs.ts';
 import type { Ent, World } from './world.ts';
 
 export const BRUTE = ['Blunt', 'Slash', 'Piercing'], BURN = ['Heat', 'Cold', 'Shock', 'Caustic'];
@@ -39,7 +41,7 @@ export interface Life {
   food: number; water: number; gut: Record<string, number>; drunk: number;
   /** Drugs in the blood, and what they are doing: how fast they walk, drowsy, seeing colours, dazzled, struck dumb, past feeling pain. */
   chem: Record<string, number>; quick: number; drowsy: number; trip: number; dazed: number; mute: number; numb: number;
-  /** Broken bones (2 once bound) and a torn vessel, an operation under way, no brain left to restart. */ sore?: Record<string, number>; cut?: Cut; hollow?: boolean; /** An illness, the strains they are safe from, genes awake and genes asleep. */ ill?: Ill; proof?: number[]; genes?: string[]; seeds?: string[];
+  /** Broken bones (2 once bound) and a torn vessel, an operation under way, no brain left to restart. */ sore?: Record<string, number>; /** What each part has taken, which are gone, and which are metal. */ parts?: Partial<Record<Part, number>>; lost?: Part[]; iron?: Part[]; cut?: Cut; hollow?: boolean; /** An illness, the strains they are safe from, genes awake and genes asleep. */ ill?: Ill; proof?: number[]; genes?: string[]; seeds?: string[];
   /** Up again after dying; carrying what does that, and from which tick it bites; safe from it. */ zombie?: boolean; rot?: { at: number; first: boolean; told?: boolean }; immune?: boolean;
 }
 export const newLife = (): Life => ({ dmg: {}, state: 0, stam: 0, stamAt: 0, stunned: false, blood: BLOOD, bleed: 0, breath: 5, choking: false, temp: 310.15, fire: 0, burning: false, internals: false, hurtAt: -999, diedAt: 0, alerts: [], asleep: 0, gasp: 0, by: '', foe: '', food: KITCHEN.hunger.start[1], water: KITCHEN.thirst.start[1], gut: {}, drunk: 0, chem: {}, quick: 1, drowsy: 0, trip: 0, dazed: 0, mute: 0, numb: 0 });
@@ -57,7 +59,7 @@ export function armoured(w: World, e: Ent, d: Hurt): Hurt {
 /** How a kind of damage opens or closes wounds. DamageModifierSet BloodlossHuman. */
 const BLEEDS: Hurt = { Blunt: 0.08, Slash: 0.25, Piercing: 0.2, Heat: -0.5 };
 
-export interface HurtOpt { by?: Ent; armour?: boolean; quiet?: boolean; jolt?: boolean; stamina?: number }
+export interface HurtOpt { by?: Ent; armour?: boolean; quiet?: boolean; jolt?: boolean; stamina?: number; /** The part it was aimed at and landed on; blasts land anywhere. */ part?: Part; blast?: boolean }
 /** The only way anybody gets hurt. Returns the damage that got through. */
 export function hurtBody(w: World, e: Ent, d: Hurt, o: HurtOpt = {}): number {
   const b = e.body!, l = b.life; if (b.wits?.host) { const h = w.get(b.wits.host); return h?.body && !b.inside ? hurtBody(w, h, Object.fromEntries(Object.entries(d).map(([k, v]) => [k, v * SHARE])), { armour: false, by: o.by, quiet: o.quiet }) : 0; } if (b.inside > 0 && shellOf(w.get(b.inside)) === 'decoy' && !o.quiet) unmask(w, w.get(b.inside)!); if (b.beast === 'revenant') return wisp(w, e, d); if (b.beast === 'blob' || b.wits?.rod || tucked(w, e)) return 0; if (b.phase && b.phase > w.tick) return 0;
@@ -82,7 +84,7 @@ export function hurtBody(w: World, e: Ent, d: Hurt, o: HurtOpt = {}): number {
     if (!o.quiet && bleed > 0 && w.rng.chance(Math.min(1, n / 25) * 0.2)) l.bleed = Math.min(10, l.bleed + 1);
     if (b.doing?.brittle && n >= 1 && (!o.quiet || o.jolt)) // SS14: suffocating, burning and bleeding do not make you fumble; blows and pressure do
       stopDoing(w, e, 'Interrupted.');
-    if (!o.quiet) fracture(w, e, got);
+    if (!o.quiet) { const k = o.part ?? landing(w, e, 'chest', 0); fracture(w, e, got, k); landed(w, e, k, got, o.by, o.blast); }
     if (!o.quiet) w.happenings.push({ k: 'hit', id: e.id, kind: Object.entries(got).filter(([k]) => k !== 'Structural').sort((x, y) => y[1] - x[1])[0]?.[0] ?? '' });
   }
   if (o.stamina && !metal) tire(w, e, o.stamina);
@@ -117,15 +119,15 @@ export function die(w: World, e: Ent) {
   w.log(e.id, `died (${Object.entries(l.dmg).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([k, v]) => `${k} ${Math.round(v)}`).join(', ')}${l.by ? `; last hurt by ${l.by}` : ''})`);
 }
 export function revive(w: World, e: Ent): boolean {
-  const l = e.body!.life; if (l.state !== IS_DEAD || l.hollow || e.body!.ash || e.body!.beast || wounds(e) >= (e.body!.chassis ? limits(e)[0] : DEAD)) return false;
+  const l = e.body!.life; if (l.state !== IS_DEAD || l.hollow || l.lost?.includes('head') || e.body!.ash || e.body!.beast || wounds(e) >= (e.body!.chassis ? limits(e)[0] : DEAD)) return false;
   l.state = wounds(e) >= CRIT ? IN_CRIT : ALIVE; l.breath = 5; l.burning = false; l.fire = 0; l.bleed = Math.min(l.bleed, 2); e.body!.lookVer++; w.log(e.id, 'was brought back'); return true;
 }
 
 /** Slower when badly hurt or worn out, or in a heavy suit. */
 export function limp(w: World, e: Ent): number {
   const b = e.body!, l = b.life, n = wounds(e);
-  if (l.zombie) return Z.speed * (n >= 80 ? 0.5 : n >= 60 ? 0.7 : 1);
-  let f = l.numb > w.tick ? 1 : n >= 80 ? 0.5 : n >= 60 ? 0.7 : 1; f *= l.quick * lame(e) * (l.genes?.includes('quick') ? 1.1 : 1);
+  if (l.zombie) return Z.speed * legs(e) * (n >= 80 ? 0.5 : n >= 60 ? 0.7 : 1);
+  let f = l.numb > w.tick ? 1 : n >= 80 ? 0.5 : n >= 60 ? 0.7 : 1; f *= l.quick * lame(e) * legs(e) * (l.genes?.includes('quick') ? 1.1 : 1);
   f *= l.stam >= 80 ? 0.5 : l.stam >= 60 ? 0.7 : 1;
   f *= l.temp < 260 ? 0.7 : l.temp < 280 ? 0.8 : l.temp < 293 ? 0.9 : 1;
   f *= hungrySpeed(l);

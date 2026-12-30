@@ -14,10 +14,11 @@ import { BRAND, CHANNELS, DEPARTMENTS, JOB, JOBS, KITCHEN, PROTOS, isTable, shap
 import { cells, gridSize } from '../sim/world.ts';
 import type { ItemView, Person, State } from './state.ts';
 import { personLayers } from './view.ts';
+import { Doll } from './doll.ts';
 import { CHASSIS } from '../sim/silicon.ts';
 import { MAP, areaAt } from './state.ts';
 import { icon, portrait } from './atlas.ts';
-import { $, buzz, glyph, h, redo, settings, wording } from './dom.ts';
+import { $, applySettings, buzz, glyph, h, redo, settings, wording } from './dom.ts';
 import { pc } from './screen.ts';
 import { keep, store } from './net.ts';
 import type { Shift } from './round.ts';
@@ -73,7 +74,7 @@ export class Hud {
       h('div', { id: 'stick' }, h('i')),
       h('div', { id: 'cards' }),
       h('div', { id: 'pad' }, h('div', { id: 'gifts' }), h('div', { id: 'quick' }),
-        h('div', { id: 'aim', role: 'button', 'aria-label': 'Aim. Gun: push a little to aim, all the way to fire. Otherwise: hold to hit, flick for a wide swing' }, h('i'), h('span')),
+        h('div', { id: 'aimrow' }, (this.doll = new Doll((z) => send({ t: 'zone', z }))).el, h('div', { id: 'aim', role: 'button', 'aria-label': 'Aim. Gun: push a little to aim, all the way to fire. Otherwise: hold to hit, flick for a wide swing' }, h('i'), h('span'))),
         h('div', { id: 'side' }, h('div', { id: 'acts' }, act('b-use', 'use', 'Use in hand', 'Use', 'Z', () => send({ t: 'use' })), act('b-throw', 'throw', 'Throw', 'Throw', 'R', () => this.setThrow(!this.throwing)), act('b-stow', 'stow', 'Put away', 'Stow', 'E', () => this.stow()), act('b-drop', 'drop', 'Drop', 'Drop', 'Q', () => this.drop()), act('b-shove', 'shove', 'Shove whoever is in front of you', 'Shove', 'V', () => this.shove())), act('b-fight', 'fight', 'Combat mode', 'Fight', 'F', () => this.fight()))),
       h('div', { id: 'bar' }, h('button', { id: 'b-bag', class: 'cell', 'data-drop': 'slot:back', 'aria-label': 'Bag and clothes', title: 'Bag and clothes', onclick: () => { if (performance.now() - this.dropped < 60) return; buzz(8); this.openBag(); } }), h('div', { id: 'belt' }), h('div', { id: 'hands' }), h('div', { id: 'pockets' })), h('div', { id: 'worn' }), h('div', { id: 'name', hidden: true }),
       h('section', { id: 'sheet', hidden: true }), h('div', { id: 'radial', hidden: true }), this.column());
@@ -92,7 +93,7 @@ export class Hud {
   }
 
   // ---- how you feel ----------------------------------------------------------------
-  combat = false; gun: [number, number, number] | null = null; placing = ''; private felt = ''; private mine: any = {}; private job2: { from: number; until: number } | null = null;
+  doll!: Doll; combat = false; gun: [number, number, number] | null = null; placing = ''; private felt = ''; private mine: any = {}; private job2: { from: number; until: number } | null = null;
   shove(a?: number) { this.send({ t: 'shove', a: a ?? [Math.PI / 2, -Math.PI / 2, 0, Math.PI][this.st.dir] }); }
   fight() { this.send({ t: 'combat', on: !this.combat }); }
   /** Waiting for a tap to say where, or at whom. */
@@ -121,8 +122,8 @@ export class Hud {
   }
   feel(m: any) {
     const was = this.mine; this.mine = m; this.gun = m.gun ?? null; this.job2 = m.doing ? { from: m.doing[1], until: m.doing[2] } : null; if (m.doing) $('#work span').textContent = m.doing[0];
-    if (this.combat !== !!m.combat) { this.combat = !!m.combat; document.body.classList.toggle('combat', this.combat); $('#b-fight').classList.toggle('on', this.combat); $('#b-fight').setAttribute('aria-pressed', String(this.combat)); }
-    $('#aim span').textContent = this.gun ? 'Aim' : 'Hit';
+    if (this.combat !== !!m.combat) { if (m.combat && !settings.zoned && !m.bt) { settings.zoned = true; applySettings(); this.toast('Tap a part of the little figure to aim for it.'); } this.combat = !!m.combat; document.body.classList.toggle('combat', this.combat); $('#b-fight').classList.toggle('on', this.combat); $('#b-fight').setAttribute('aria-pressed', String(this.combat)); }
+    this.doll.show(m.zone ?? 'chest', m.parts ?? []); $('#aim span').textContent = this.gun ? 'Aim' : 'Hit';
     if (JSON.stringify(was.gun) !== JSON.stringify(m.gun)) this.drawHands();
     if (this.sheet === 'build' && JSON.stringify(was.make) !== JSON.stringify(m.make)) this.refresh();
     const key = JSON.stringify([m.hp, m.st, m.dead, m.al, m.pale, m.air, !!m.make, m.cuffs, m.free, m.shut, m.held, m.snag, m.grip, m.si, m.bat, m.fresh, m.pin, m.bt, m.gf]); if (key === this.felt) return; this.felt = key;
@@ -203,9 +204,9 @@ export class Hud {
   private drawHands() {
     const { active, hands, pull, slots } = this.inv, both = !pull && !!PROTOS[hands[active]?.p ?? '']?.grip;
     $('#hands').replaceChildren(h('div', { id: 'held', class: this.gun ? 'gun' : '' }, this.gun ? `${this.gun[0]} of ${this.gun[1]}` : pull ? `Pulling ${pull}` : hands[active]?.n ?? ''),
-      ...[1, 0].map((i) => h('div', { class: `cell hand${active === i ? ' active' : both ? ' both' : ''}`, 'data-drop': `hand:${i}`, 'data-hand': i, role: 'button', tabIndex: 0, 'aria-label': `${i ? 'Left' : 'Right'} hand: ${hands[i]?.n ?? 'empty'}` }, hands[i] ? this.item(hands[i]!, true) : h('span', {}, both && active !== i ? 'Both hands' : i ? 'L' : 'R'))));
+      ...[1, 0].map((i) => h('div', { class: `cell hand${active === i ? ' active' : both ? ' both' : ''}`, 'data-drop': `hand:${i}`, 'data-hand': i, role: 'button', tabIndex: 0, 'aria-label': `${i ? 'Left' : 'Right'} hand: ${hands[i]?.n ?? 'empty'}` }, hands[i]?.p === 'Stump' ? h('span', { class: 'lost' }, 'Gone') : hands[i] ? this.item(hands[i]!, true) : h('span', {}, both && active !== i ? 'Both hands' : i ? 'L' : 'R'))));
     $('#b-bag').replaceChildren(slots.back ? icon(slots.back.p) : glyph('bag')); $('#belt').replaceChildren(this.cell('belt', 'Belt')); $('#pockets').replaceChildren(this.cell('pocket1', 'Left pocket'), this.cell('pocket2', 'Right pocket')); if (pc) $('#worn').replaceChildren(...SLOT_NAMES.filter(([s]) => !/belt|pocket|back/.test(s) && (s !== 'suitstorage' || slots.outer)).map(([s, n]) => this.cell(s, n)));
-    const full = !!hands[active], tug = !full && !!pull;
+    const full = !!hands[active] && hands[active]!.p !== 'Stump', tug = !full && !!pull;
     $('#acts').classList.toggle('none', !full && !tug); for (const b of ['#b-use', '#b-throw', '#b-stow']) $<HTMLButtonElement>(b).disabled = !full;
     $('#b-drop').setAttribute('aria-label', tug ? 'Let go' : 'Drop'); $('#b-stow').hidden = !this.home();
   }

@@ -5,11 +5,14 @@ import data from '../content/ours/medicine.json' with { type: 'json' };
 import type { Desk } from './consoles.ts';
 import { BLOOD, IS_DEAD, begin, heal, hurtBody, tire, wounds } from './life.ts';
 import type { Hurt } from './content.ts';
+import { boneIn, partName, refit, sever } from './limbs.ts';
+import type { Part } from './limbs.ts';
 import { scatter } from './systems.ts';
 import { HANDS } from './world.ts';
 import type { Ent, World } from './world.ts';
 
 type Op = keyof typeof data.ops; type Kind = keyof typeof data.tools;
+const PLACE = data.limbs.fit.rough;
 /** An operation under way: what, on which part, and how far along. */
 export interface Cut { op: Op; part: string; at: number }
 const B = data.break, F = data.bone, TOOLS = Object.fromEntries(Object.entries(data.tools).map(([k, t]) => [k, { ...t, re: new RegExp(t.re) }])) as Record<Kind, { name: string; re: RegExp; rough: string; sound: string }>;
@@ -17,10 +20,10 @@ const BONES = data.bones as Record<string, string>;
 const plain = (e: Ent) => { const b = e.body!; return !b.chassis && !b.beast && !b.bones && !b.life.zombie; };
 
 /** Called with what a blow really did. */
-export function fracture(w: World, e: Ent, got: Hurt) {
+export function fracture(w: World, e: Ent, got: Hurt, part: Part) {
   if (!plain(e) || e.body!.life.state === IS_DEAD) return; const l = e.body!.life, blunt = got.Blunt ?? 0, sharp = (got.Slash ?? 0) + (got.Piercing ?? 0);
   if (blunt >= B.blow && (l.dmg.Blunt ?? 0) >= B.sore && !l.genes?.includes('bones') && w.rng.chance(Math.min(B.most, blunt / B.per))) {
-    const left = Object.keys(BONES).filter((k) => !l.sore?.[k]); if (left.length) { const k = w.rng.pick(left); (l.sore ??= {})[k] = 1; w.sound('chop', e.x, e.y, 0.9, 9); w.tell(e.id, `Something cracks. Your ${BONES[k]} ${k === 'rib' ? 'are' : 'is'} broken.`, 'warn'); w.log(e.id, `broke their ${BONES[k]}`); w.happenings.push({ k: 'emote', who: e.id, name: w.nameOf(e), text: 'lets out a sharp cry as something cracks!', x: e.x, y: e.y }); }
+    const k = boneIn(part); if (!l.sore?.[k] && !l.iron?.includes(part)) { (l.sore ??= {})[k] = 1; w.sound('chop', e.x, e.y, 0.9, 9); w.tell(e.id, `Something cracks. Your ${BONES[k]} ${k === 'rib' ? 'are' : 'is'} broken.`, 'warn'); w.log(e.id, `broke their ${BONES[k]}`); w.happenings.push({ k: 'emote', who: e.id, name: w.nameOf(e), text: 'lets out a sharp cry as something cracks!', x: e.x, y: e.y }); }
   }
   if (sharp >= B.cut && (l.dmg.Slash ?? 0) + (l.dmg.Piercing ?? 0) >= B.torn && !l.sore?.vein && w.rng.chance(B.tear)) { (l.sore ??= {}).vein = 1; w.tell(e.id, 'Something is wrong inside. You feel cold.', 'warn'); w.log(e.id, 'was bleeding inside'); }
 }
@@ -45,15 +48,15 @@ const kindOfTool = (it: Ent): [Kind, boolean] | null => { for (const k in TOOLS)
 /** How good a place it is. The dead and the unconscious are not strapped in, but they are lying on it all the same. */
 const bedOf = (w: World, t: Ent) => { const of = (p: string) => Object.entries(data.places).find(([k]) => p.startsWith(k))?.[1], seat = w.get(t.body!.seat); if (seat) return of(seat.p) ?? data.places.floor; let best = data.places.floor; for (const i of w.on(Math.floor(t.x), Math.floor(t.y))) { const n = of(w.get(i)!.p); if (n && n > best) best = n; } return best; };
 const flatOut = (w: World, t: Ent) => { const b = t.body!; return b.life.state > 0 || b.life.asleep > w.tick || b.downUntil > w.tick || !!w.get(b.seat)?.def.seat?.lying; };
-const opName = (c: { op: Op; part: string }) => data.ops[c.op].name.replace('{part}', BONES[c.part] ?? '');
+const opName = (c: { op: Op; part: string }) => data.ops[c.op].name.replace('{part}', c.op === 'off' ? partName(c.part as Part) : BONES[c.part] ?? '');
 export const nextCut = (t: Ent): string => { const c = t.body?.life.cut; return c ? `${opName(c)}: next, ${TOOLS[data.ops[c.op].steps[c.at] as Kind].name}.` : ''; };
 /** What could be done to them. What is broken shows to whoever has them on the table; what is hidden does not. */
 export function choices(t: Ent): { op: Op; part: string }[] {
-  const l = t.body!.life, s = l.sore ?? {}, dead = l.state === IS_DEAD; return [...Object.keys(BONES).filter((k) => s[k]).map((part) => ({ op: 'bone' as Op, part })), ...(s.vein ? [{ op: 'vein' as Op, part: '' }] : []), { op: 'mend', part: '' }, { op: 'implant', part: '' }, ...(dead && !l.hollow ? [{ op: 'brain' as Op, part: '' }] : [])];
+  const l = t.body!.life, s = l.sore ?? {}, dead = l.state === IS_DEAD; return [...Object.keys(BONES).filter((k) => s[k]).map((part) => ({ op: 'bone' as Op, part })), ...(s.vein ? [{ op: 'vein' as Op, part: '' }] : []), { op: 'mend', part: '' }, { op: 'implant', part: '' }, ...(dead && !l.hollow && !l.lost?.includes('head') ? [{ op: 'brain' as Op, part: '' }] : []), ...(['armR', 'armL', 'legR', 'legL'] as Part[]).filter((k) => !l.lost?.includes(k)).map((part) => ({ op: 'off' as Op, part }))];
 }
 /** A surgeon's tool on somebody lying down. Null when this is not surgery. */
 export function operate(w: World, a: Ent, t: Ent, it: Ent): boolean | null {
-  const c = t.body!.life.cut, tool = kindOfTool(it); if (t === a || !plain(t) || a.body!.combat || !tool || (!c && !(tool[0] === 'cut' && tool[1]))) return null;
+  const c = t.body!.life.cut, tool = kindOfTool(it); { const did = refit(w, a, t, it, Math.max(PLACE, bedOf(w, t)), flatOut(w, t)); if (did != null) return did; } if (t === a || !plain(t) || a.body!.combat || !tool || (!c && !(tool[0] === 'cut' && tool[1]))) return null;
   const no = (s: string) => { w.tell(a.id, s, 'warn'); return false; }; if (!flatOut(w, t)) return c ? no('They have to be lying down.') : tool[1] ? no('Lay them down first: a bed, a table, or the floor if there is nothing better.') : null;
   if (!c) { a.body!.ui = it.id; a.body!.knife = t.id; return true; }
   const steps = data.ops[c.op].steps, want = steps[c.at] as Kind; if (tool[0] === 'close' && want !== 'close') return begin(w, a, 'Closing up', data.sec.close, () => { t.body!.life.cut = undefined; w.sound('sear', t.x, t.y, 0.5, 6); w.tell(a.id, 'Closed up again, with nothing mended.'); }, t.id);
@@ -75,6 +78,7 @@ function done(w: World, a: Ent, t: Ent, c: Cut, it: Ent) {
   if (last) {
     l.cut = undefined; if (c.op === 'bone') delete l.sore![c.part]; if (c.op === 'vein') { delete l.sore!.vein; l.bleed = Math.max(0, l.bleed - 3); } if (l.sore && !Object.keys(l.sore).length) l.sore = undefined;
     if (c.op === 'brain') { l.hollow = true; const b = w.create('Brain', ...scatter(w, t.x, t.y, 0.3)); b.mind = t.id; b.text = undefined; b.idName = t.body!.name; const h = a.body!.hands.indexOf(0); if (h >= 0) w.put(b, a, HANDS[h]); w.log(a.id, `took out ${t.body!.name}'s brain`); w.tell(a.id, 'It is warm, and lighter than you expected.'); return; }
+    if (c.op === 'off') { const it = sever(w, t, c.part as Part, a, true); if (it) w.tell(a.id, `The ${it.def.name} comes away.`); return; }
     w.round?.count('surgery', a.id); w.log(a.id, `operated on ${t.body!.name}`); w.tell(a.id, 'Done. Closed up, and neat enough.'); return;
   }
   c.at++; w.tell(a.id, nextCut(t));

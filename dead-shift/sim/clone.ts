@@ -2,6 +2,7 @@
 // out of meat. One mind to a body: the copy only wakes once the old one is dead, and the old one is dust when it does.
 // SS14 took its cloning out; the sums here are ours.
 import data from '../content/ours/medicine.json' with { type: 'json' };
+import { stumps } from './limbs.ts';
 import type { Desk } from './consoles.ts';
 import { lying } from './consoles.ts';
 import { IS_DEAD, begin, newLife } from './life.ts';
@@ -49,6 +50,6 @@ export function cloneTick(w: World) {
 function wake(w: World, t: Ent, p: Ent) {
   const b = t.body!; if (!b.ash) { const at = w.where(t); for (const i of [...b.hands, ...Object.values(b.slots)]) { const it = w.get(i); if (it && !it.fixed) w.toFloor(it, ...scatter(w, at.x, at.y, 0.3)); } w.create('Ash', at.x, at.y); const by = w.get(t.pulledBy ?? 0); if (by?.body) by.body.pulling = 0; t.pulledBy = 0; }
   const { food, water } = newLife(); b.life = { ...newLife(), dmg: { ...C.hurt }, blood: C.blood, food: food * 0.6, water: water * 0.6, state: 0 }; b.ash = false; b.inside = 0; b.seat = 0; b.pulling = 0; b.cuffs = undefined; b.implants = undefined; b.bloody = undefined; b.doing = null; b.ui = 0; b.downUntil = 0;
-  w.moveTo(t, p.x, p.y + 1); w.fall(t, 4); b.lookVer++; b.invVer++; w.sound('splash', p.x, p.y, 1, 10); w.tell(t.id, 'Cold air, and a light. You remember everything up to the end of it.'); w.happenings.push({ k: 'emote', who: t.id, name: w.nameOf(t), text: 'slides out of the pod, coughing.', x: t.x, y: t.y });
+  stumps(w, t); w.moveTo(t, p.x, p.y + 1); w.fall(t, 4); b.lookVer++; b.invVer++; w.sound('splash', p.x, p.y, 1, 10); w.tell(t.id, 'Cold air, and a light. You remember everything up to the end of it.'); w.happenings.push({ k: 'emote', who: t.id, name: w.nameOf(t), text: 'slides out of the pod, coughing.', x: t.x, y: t.y });
   w.log(t.id, 'was cloned'); w.round?.count('cloned', t.id); w.round?.moment(`${b.name} was grown back in the cloning pod.`); w.round?.lost.delete(b.name); w.happenings.push({ k: 'cloned', who: t.id });
 }

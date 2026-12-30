@@ -29,7 +29,7 @@ export function bitten(w: World, a: Ent, t: Ent) {
 }
 /** Once a second for anybody carrying it. */
 export function sicken(w: World, e: Ent) {
-  const l = e.body!.life, r = l.rot!; if (l.state === IS_DEAD) return zombify(w, e); if (w.tick < r.at) return;
+  const l = e.body!.life, r = l.rot!; if (l.lost?.includes('head')) { l.rot = undefined; return; } if (l.state === IS_DEAD) return zombify(w, e); if (w.tick < r.at) return;
   if (!r.told && r.first) { r.told = true; w.tell(e.id, 'It is ready. You could let it happen now, from the Job page of your PDA.', 'warn'); }
   hurtBody(w, e, { Poison: Z.poison * (l.state ? Z.crit : 1) }, { armour: false, quiet: true }); if (!l.state && w.rng.chance(Z.warn)) w.tell(e.id, w.rng.pick(data.say.sick), 'warn');
 }

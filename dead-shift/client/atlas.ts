@@ -50,6 +50,17 @@ export function texture(cut: number, s: Strip): Texture {
   return t;
 }
 
+/** Clothes on somebody who has lost an arm or a leg: the same picture, less whatever covered that part and nothing else. */
+const cuttings = new Map<string, Texture>();
+export function trimmed(cut: number, s: Strip, dir: number, off: string[], keep: string[]): Texture {
+  const id = `${cut}|${dir}|${off}`; let t = cuttings.get(id); if (t) return t; const [page, x, y, w, h, ox, oy] = sheet.cuts.slice(cut * STRIDE, cut * STRIDE + STRIDE); if (!w) return Texture.EMPTY;
+  const make = () => { const c = new OffscreenCanvas(s.w, s.h); return [c, c.getContext('2d')!] as const; }, [hole, g] = make(), [out, q] = make();
+  const put = (c: OffscreenCanvasRenderingContext2D, key: string, dx: number, dy: number) => { const p = strip(key); if (!p) return; const at = cutOf(p, dir, 0) * STRIDE, [pg, px, py, pw, ph, tx, ty] = sheet.cuts.slice(at, at + STRIDE); if (pw) c.drawImage(images[pg], px, py, pw, ph, Math.round((s.w - p.w) / 2) + tx + dx, s.h - p.h + ty + dy, pw, ph); };
+  for (const k of off) for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) put(g, k, dx, dy);
+  g.globalCompositeOperation = 'destination-out'; for (const k of keep) put(g, k, 0, 0); q.drawImage(images[page], x, y, w, h, ox, oy, w, h); q.globalCompositeOperation = 'destination-out'; q.drawImage(hole, 0, 0);
+  t = new Texture({ source: new ImageSource({ resource: out.transferToImageBitmap(), scaleMode: 'nearest', alphaMode: 'premultiplied-alpha' }) }); if (cuttings.size > 300) cuttings.clear(); cuttings.set(id, t); return t;
+}
+
 function paint(c: CanvasRenderingContext2D, key: string, dir: number, color?: string, ox = 0, oy = 0) {
   const s = strip(key); if (!s) return false;
   const [page, x, y, w, h, tx, ty] = sheet.cuts.slice(cutOf(s, dir, 0) * STRIDE, cutOf(s, dir, 0) * STRIDE + STRIDE);

@@ -7,6 +7,7 @@ import { clings, emerge, shellOf } from './contraband.ts';
 import { hack } from './silicon.ts';
 import { PROTOS } from './content.ts';
 import { DOOR, HANDS, SLOTS } from './world.ts';
+import { isStump } from './limbs.ts';
 import type { Ent, World } from './world.ts';
 import { begin } from './life.ts';
 import { letGo, openDoor, openLocker, scatter } from './systems.ts';
@@ -66,7 +67,7 @@ const SLOW = new Set(['jumpsuit', 'outer', 'back', 'belt']);
 export const HIDDEN = new Set(['pocket1', 'pocket2']);
 /** Takes something off somebody, or puts what you hold on them. They always notice. */
 export function strip(w: World, a: Ent, t: Ent, slot: string): boolean {
-  const b = t.body, hand = HANDS.indexOf(slot as any); if (!b || t === a || (hand < 0 && !SLOTS.includes(slot as any))) return false; if (hand >= 0 && clings(w.get(b.hands[hand]))) { w.tell(a.id, 'It will not come off their hand.', 'warn'); return false; } const cur = () => w.get(hand >= 0 ? b.hands[hand] : b.slots[slot] ?? 0), it = cur(), held = w.get(a.body!.hands[a.body!.active]);
+  const b = t.body, hand = HANDS.indexOf(slot as any); if (!b || t === a || (hand < 0 && !SLOTS.includes(slot as any))) return false; if (hand >= 0 && (clings(w.get(b.hands[hand])) || isStump(w.get(b.hands[hand])))) { w.tell(a.id, isStump(w.get(b.hands[hand])) ? 'There is no arm there.' : 'It will not come off their hand.', 'warn'); return false; } const cur = () => w.get(hand >= 0 ? b.hands[hand] : b.slots[slot] ?? 0), it = cur(), held = w.get(a.body!.hands[a.body!.active]);
   if (it && held && !w.get(a.body!.hands[1 - a.body!.active]) === false && w.get(a.body!.hands[0]) && w.get(a.body!.hands[1])) { w.tell(a.id, 'Your hands are full.'); return false; }
   if (!it && !held) { if (HIDDEN.has(slot)) w.tell(a.id, 'Nothing there.'); return false; }
   const light = w.round?.roles.get(a.id)?.k === 'thief', sec = (SLOW.has(slot) ? 6 : 3) - (light ? 2 : a.body!.gifts?.kind === 'ninja' ? 1 : 0), sly = light || a.body!.gifts?.kind === 'ninja', name = HIDDEN.has(slot) ? 'something in your pocket' : it?.def.name ?? ''; if (b.life.state !== 2 && !sly) w.tell(t.id, it ? `${w.nameOf(a)} is trying to take ${HIDDEN.has(slot) ? name : `your ${name}`}!` : `${w.nameOf(a)} is trying to put something on you!`, 'warn');

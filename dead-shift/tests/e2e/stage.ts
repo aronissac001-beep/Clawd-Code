@@ -11,12 +11,13 @@ import type { Session } from '../../sim/room.ts';
 import type { StationMap } from '../../sim/map.ts';
 import { explode } from '../../sim/blast.ts';
 
+import * as limbs from '../../sim/limbs.ts';
 const map = JSON.parse(readFileSync('content/maps/overdue.json', 'utf8')) as StationMap;
 const room = new Room(map, { code: 'TEST', seed: Number(process.argv[2] ?? 7), crew: 24, mode: 'short', name: 'Test shift' });
 const you = () => { for (const s of room.sessions.values()) if (s.body) return room.w.get(s.body)!; throw new Error('nobody has joined'); };
 const near = (p: RegExp) => { const e = you(); let best = null as any, bd = 1e9; for (const t of room.w.ents.values()) if (p.test(t.p)) { const d = Math.hypot(t.x - e.x, t.y - e.y); if (d < bd) { bd = d; best = t; } } return best; };
 const DO: Record<string, (v: string) => unknown> = {
-  js: (v) => { const e = you(), w = room.w, b = e.body!, give = (p: string) => { const o = w.get(b.hands[b.active]); if (o) w.remove(o); const t = w.create(p, e.x, e.y); w.put(t, e, `hand${b.active}`); b.nextUse = 0; return t; }; return new Function('room', 'w', 'e', 'b', 'give', 'act', 'spawnBeast', v)(room, w, e, b, give, (i: any) => { b.nextUse = 0; return act(w, e, i); }, spawnBeast); },
+  js: (v) => { const e = you(), w = room.w, b = e.body!, give = (p: string) => { const o = w.get(b.hands[b.active]); if (o) w.remove(o); const t = w.create(p, e.x, e.y); w.put(t, e, `hand${b.active}`); b.nextUse = 0; return t; }; return new Function('room', 'w', 'e', 'b', 'give', 'act', 'spawnBeast', 'limbs', v)(room, w, e, b, give, (i: any) => { b.nextUse = 0; return act(w, e, i); }, spawnBeast, limbs); },
   skip: (v) => { for (let i = 0; i < Number(v) * 20; i++) room.tick(); },
   traitor: () => { const r = room.round; r.wish.set(you().id, 2); r.certain = true; r.activate(1); return [...r.roles.keys()]; },
   call: () => room.round.call('Reason given: a test.', 'Somebody'),
