@@ -1,6 +1,6 @@
 // Making things by hand from whatever is within reach, after SS14's crafting menu. The recipes are
 // data (content/generated/crafts.json); this file finds the makings, spends them and sets the result down.
-import { CRAFTS, MATERIALS, PROTOS, TOOL } from './content.ts';
+import { CRAFTS, MATERIALS, PROTOS, TOOL, some } from './content.ts';
 import type { Craft } from './content.ts';
 import { begin } from './life.ts';
 import { clearLine } from './actions.ts';
@@ -25,7 +25,7 @@ function plan(r: Craft, all: Ent[]): { use: [Ent, number][] } | { lack: string }
   for (const s of r.steps) {
     if (s.tool) { if (!all.some((e) => lit(e, s.tool!))) return { lack: TOOL[s.tool] ?? s.tool }; continue; }
     let n = s.n ?? 1; const fit = s.mat ? all.filter((e) => e.def.stack?.type === s.mat && have(e) > 0) : all.filter((e) => e.p !== r.made && e.def.tags?.includes(s.tag!) && have(e) > 0).sort((p, q) => (p.items?.length ?? 0) - (q.items?.length ?? 0));
-    for (const e of fit) { const k = Math.min(n, s.mat ? have(e) : 1); spend(e, k); n -= k; if (n <= 0) break; } if (n > 0) return { lack: s.mat ? `${n} more ${MATERIALS[s.mat].name.toLowerCase()}` : `a ${s.name}` };
+    for (const e of fit) { const k = Math.min(n, s.mat ? have(e) : 1); spend(e, k); n -= k; if (n <= 0) break; } if (n > 0) return { lack: s.mat ? some(n, MATERIALS[s.mat].name).replace(' ', ' more ') : some(1, s.name!, true) };
   } return { use };
 }
 /** Which recipes could be made this minute. */

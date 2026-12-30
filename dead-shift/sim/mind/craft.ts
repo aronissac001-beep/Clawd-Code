@@ -4,7 +4,7 @@
 // other departments ask for. All of it is taps and buttons, as for anyone.
 import rules from '../../content/ours/craft.json' with { type: 'json' };
 import board from '../../content/ours/board.json' with { type: 'json' };
-import { MATERIALS, PROTOS, banned } from '../content.ts';
+import { CRAFTS, MATERIALS, PROTOS, banned } from '../content.ts';
 import { ASKS, SOUR, WARM, reOf, teamOf } from './teams.ts';
 import type { BoardView } from './teams.ts';
 import { MATS, RECIPES, canMake, costOf } from '../recipes.ts';
@@ -26,7 +26,7 @@ const BOARDS = new Map<string, string>(); for (const [id, p] of Object.entries(P
 export const boardOf = (p: string) => BOARDS.get(p.replace(/^TelecomServerFilled.*/, 'TelecomServer'));
 const LATHE = /^(Autolathe|Protolathe|CircuitImprinter|ExosuitFabricator|SecurityTechFab|MedicalTechFab|OreProcessor)/;
 /** What can be cut out of a sheet with nothing but patience: what, the recipe, and from which sheet. */
-const HAND: [RegExp, string, RegExp, string][] = [[/^PartRodMetal/, 'rods', /^SheetSteel/, 'steel'], [/^FloorTileItemSteel$/, 'tiles', /^SheetSteel/, 'steel']];
+const HAND: [RegExp, string, RegExp, string][] = [[/^PartRodMetal/, 'rods', /^SheetSteel/, 'steel'], [/^FloorTileItemSteel$/, 'tiles', /^SheetSteel/, 'steel'], [/^Gauze/, 'gauze', /^MaterialCloth/, 'cloth']];
 const nameOf = (p: string) => (PROTOS[p]?.name ?? 'thing').toLowerCase();
 const fits = (re: RegExp, p: string) => re.test(p) && !!PROTOS[p]?.item;
 
@@ -46,7 +46,7 @@ const hurried = (m: Mind) => !!m.goal && (!!m.goal.urgent || m.stress > 70 || /^
 /** Makes one, if there is any way they can. The last thing tried when something cannot be found. */
 export function* craft(m: Mind, re: RegExp, ok?: Test, n = 1): Task<Item | null> {
   if (m.body.kind || m.caretaker || m.crafting) return null;
-  for (const [what, id, from, name] of HAND) { if (!what.test(Object.keys(PROTOS).find((p) => fits(re, p) && what.test(p)) ?? '')) continue; m.crafting++; try { const s = yield* fetch(m, from, name); if (!s || !(yield* spare(m, from))) break; for (let i = 0; i < 4; i++) { yield* beat(m); if (!m.body.act({ t: 'build', id, x: m.f.x, y: m.f.y })) break; yield 4; } const got = yield* hold(m, re, ok); if (got) return got; } finally { m.crafting--; } }
+  for (const [what, id, from, name] of HAND) { if (!what.test(Object.keys(PROTOS).find((p) => fits(re, p) && what.test(p)) ?? '')) continue; m.crafting++; try { const s = yield* fetch(m, from, name); if (!s || !(yield* spare(m, from))) break; for (let i = 0; i < 4; i++) { yield* beat(m); if (!m.body.act({ t: 'build', id, x: m.f.x, y: m.f.y })) break; yield 4; yield* busy(m); } const got = yield* hold(m, re, ok); if (got) return got; } finally { m.crafting--; } }
   if (hurried(m)) return null; const l = makers(m, re, ok); if (!l.length || l[0].f && dist(m, l[0].f.x, l[0].f.y) > 70) return null;
   m.crafting++; try { for (const q of l.slice(0, 2)) { const got = yield* part(m, `Make ${nameOf(RECIPES[q.id].p)}`, atLathe(m, q.f, q.id, n)); if (got) return got; } } finally { m.crafting--; } return null;
 }
@@ -76,11 +76,13 @@ function shelves(m: Mind, add: Offer, B: BoardView | null | undefined) {
   add({ id: 'restock', name: `Make ${want.name} for ${m.where(want.at)}`, score: 34 + m.trait('diligence') * 0.1, why: 'the shelf is nearly bare', cites: [duty(m)], run: (m) => part(m, 'Fill the shelf', (function* (): Task { m.rest(`keep:${want.item.source}`, 600); m.rest('restock', 200); if (!(yield* goTo(m, want.at))) return false; m.look(); const n = want.keep - lying(m, want.item, (t) => m.placeOf(t.x, t.y) === want.at).length; if (n <= 0) return true; yield* stowAll(m); const got = yield* craft(m, want.item, undefined, Math.min(3, n)); if (!got) return false; const spare = () => lying(m, new RegExp(`^${got.p}$`), (t) => dist(m, t.x, t.y) < 2.5 && m.placeOf(t.x, t.y) !== want.at)[0]; let c: Item | null = got; for (let i = 0; i < n && c; i++) { yield* stow(m, false); m.f = m.body.feel(); const s = spare(); c = s ? yield* pick(m, s) : null; } if (!(yield* goTo(m, want.at))) return false; for (let i = 0; i < n; i++) if (!(yield* hold(m, new RegExp(`^${got.p}$`))) || !(yield* place(m, [want.at]))) break; return true; })()), cool: 150 });
 }
 
+/** Furniture one person can put back with a single kind of material: which recipe, what, and how much. */
+const SEATS = new Map(CRAFTS.filter((r) => r.tile && r.steps.length === 1 && r.steps[0].mat && !/Light|Barricade|Crate/.test(r.made)).map((r) => [r.made, r] as const));
 // ---- putting things back ---------------------------------------------------------------
 /** A machine that was there and is not. Noted by whoever sees it go, or who sees the gap. */
-export function vacated(m: Mind, t: Known) { if (m.f.zombie || m.body.kind === 'ai' || !(boardOf(t.p) || t.p === 'Table') || !m.plan.fixtures.some((f) => f.p === t.p && Math.abs(f.x - t.x) < 0.6 && Math.abs(f.y - t.y) < 0.6)) return; const f = m.mem.note('wreck', { what: t.p, x: t.x, y: t.y, area: m.placeOf(t.x, t.y), src: 'saw', sure: 100 }); if (f.n === 1 && !/Engineer|Technical/.test(m.body.job) && m.quiet(8)) m.tell(['wreck'], { what: nameOf(t.p), where: m.where(f.area) }, { ch: m.radio('Engineering', 'Common'), facts: ['wreck'] }); }
+export function vacated(m: Mind, t: Known) { if (m.f.zombie || m.body.kind === 'ai' || !(boardOf(t.p) || t.p === 'Table' || SEATS.has(t.p)) || !m.plan.fixtures.some((f) => f.p === t.p && Math.abs(f.x - t.x) < 0.6 && Math.abs(f.y - t.y) < 0.6)) return; const f = m.mem.note('wreck', { what: t.p, x: t.x, y: t.y, area: m.placeOf(t.x, t.y), src: 'saw', sure: 100 }); if (f.n === 1 && !/Engineer|Technical/.test(m.body.job) && m.quiet(8)) m.tell(['wreck'], { what: nameOf(t.p), where: m.where(f.area) }, { ch: m.radio('Engineering', 'Common'), facts: ['wreck'] }); }
 /** Looks a room over against the plan. */
-export function gaps(m: Mind, area: string) { if (!m.lit || m.area !== area) return; for (const f of m.plan.fixtures) if (f.area === area && (boardOf(f.p) || f.p === 'Table') && dist(m, f.x, f.y) < 6 && m.way.clear(m.f.x, m.f.y, f.x, f.y) && !m.mem.all(/./).some((t) => !PROTOS[t.p]?.item && Math.abs(t.x - f.x) < 0.6 && Math.abs(t.y - f.y) < 0.6)) m.mem.note('wreck', { what: f.p, x: f.x, y: f.y, area, src: 'saw', sure: 100 }); }
+export function gaps(m: Mind, area: string) { if (!m.lit || m.area !== area) return; for (const f of m.plan.fixtures) if (f.area === area && (boardOf(f.p) || f.p === 'Table' || SEATS.has(f.p)) && dist(m, f.x, f.y) < 6 && m.way.clear(m.f.x, m.f.y, f.x, f.y) && !m.mem.all(/./).some((t) => !PROTOS[t.p]?.item && Math.abs(t.x - f.x) < 0.6 && Math.abs(t.y - f.y) < 0.6)) m.mem.note('wreck', { what: f.p, x: f.x, y: f.y, area, src: 'saw', sure: 100 }); }
 const stackRe = (k: string) => new RegExp(`^(${Object.entries(PROTOS).filter(([, p]) => p.item && p.stack?.type === k).map(([i]) => i).join('|') || '-'})$`), tagRe = (k: string, p: string) => new RegExp(`^(${Object.entries(PROTOS).filter(([i, q]) => q.item && (i === p || q.tags?.includes(k))).map(([i]) => i).join('|') || '-'})$`);
 const WIRE = /^CableApc/, STEEL = /^SheetSteel/, DRIVER = /^Screwdriver/, GLASS = /^SheetGlass/;
 const five = (n: number): Test => (i) => i.n >= n;
@@ -88,6 +90,7 @@ function* rebuild(m: Mind, f: Fact): Task {
   const p = f.what, where = m.where(f.area), at = (re: RegExp) => m.mem.all(re).find((t) => Math.abs(t.x - f.x) < 0.6 && Math.abs(t.y - f.y) < 0.6), standing = () => at(new RegExp(`^${p}$`)), fail = (part: string) => { if (m.quiet(40)) m.tell(['rebuild.stuck'], { what: nameOf(p), where, part }, { ch: m.dept }); return false; };
   if (m.quiet(12)) m.tell(['rebuild.go'], { what: nameOf(p), where }, { ch: m.dept }); m.mem.note('claim', { who: m.body.name, what: 'rebuild', area: f.area, src: 'felt' });
   if (p === 'Table') { const r = yield* fetch(m, /^PartRodMetal/, 'rods', { ok: five(2) }); if (!r) return fail('rods'); if (!has(m, STEEL)) { yield* stow(m, false); if (!(yield* fetch(m, STEEL, 'steel'))) return fail('steel'); } if (!(yield* go(m, f.x, f.y, 1.4))) return false; if (!(yield* hold(m, /^PartRodMetal/)) || !m.body.act({ t: 'build', id: 'frame', x: f.x, y: f.y })) return false; yield* busy(m); yield 6; m.look(); const t = at(/^TableFrame$/); if (!t || !(yield* hold(m, STEEL))) return false; m.body.act({ t: 'tap', id: t.id }); yield* busy(m); yield 6; m.look(); if (standing()) m.mem.drop(f); return true; }
+  const easy = SEATS.get(p); if (easy) { const s = easy.steps[0], re = stackRe(s.mat!), ok = five(s.n!); if (!has(m, re, ok) && !(yield* fetch(m, re, stackWord(s.mat!), { ok }))) return fail(stackWord(s.mat!)); if (!(yield* go(m, f.x, f.y, 1.4))) return false; m.look(); if (standing()) { m.mem.drop(f); return true; } if (dist(m, f.x, f.y) < 0.9) { yield* beat(m); yield* go(m, f.x + (m.f.x < f.x ? -1.3 : 1.3), f.y, 0.35); m.look(); } if (!(yield* hold(m, re, ok)) || !m.body.act({ t: 'build', id: easy.id, x: f.x, y: f.y })) return false; yield* busy(m); yield 6; m.look(); if (!standing()) return false; m.mem.drop(f); m.done.push({ act: 'rebuild', t: m.now }); m.pride = Math.min(100, m.pride + 4); return true; }
   const B = boardOf(p); if (!B) { m.mem.drop(f); return false; } const need = PROTOS[B].board!, screen = !!need.screen, frame = screen ? /^ComputerFrame$/ : /^(Unfinished)?MachineFrame$/;
   m.look(); let b = (yield* hold(m, new RegExp(`^${B}$`))) ?? (yield* fetch(m, new RegExp(`^${B}$`), nameOf(B)));
   if (!b) { const front = lobby(m, deptOf(m.body.job)); if (front && !at(frame) && (yield* goTo(m, front))) { m.look(); b = yield* fetch(m, new RegExp(`^${B}$`), nameOf(B)); } } // it may have been brought round

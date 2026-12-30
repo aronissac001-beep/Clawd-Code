@@ -105,6 +105,9 @@ for (const m of Object.values(MATERIALS)) m.name = m.name.replace(/^Cable(..)$/,
 /** Things made by hand, and what goes into them. */
 export interface Craft { id: string; cat: string; made: string; tile?: boolean; count?: number; steps: { mat?: string; n?: number; tag?: string; name?: string; tool?: string; time: number }[] }
 export const CRAFTS: Craft[] = [...(craftsJson.list as unknown as Craft[]).filter((r) => !new RegExp(gadgetsJson.crafts.none).test(r.made)), ...(gadgetsJson.crafts.list as Craft[])];
+for (const r of CRAFTS) for (const s of r.steps) if (s.tag) s.name = (gadgetsJson.crafts.words as Record<string, string>)[s.tag] ?? s.tag.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase();
+/** "3 metal rods", "1 metal rod", "4 matchsticks", "an igniter". */
+export const some = (n: number, name: string, thing = false) => { const s = name.replace(/^[A-Z](?![A-Z])/, (c) => c.toLowerCase()); return thing ? (n > 1 ? `${n} ${s}${/s$|^(wheat|ectoplasm|ambrosia)$/.test(s) ? '' : 's'}` : /s$/.test(s) || /^(wheat|ectoplasm|ambrosia)$/.test(s) ? s : `${/^([aeio]|EVA)/i.test(s) ? 'an' : 'a'} ${s}`) : `${n} ${n === 1 ? s.replace(/(rod|plank|part)s$/, '$1') : /plank$/.test(s) ? `${s}s` : s}`; };
 /** What people call the tool for a job. */
 export const TOOL: Record<string, string> = { Welding: 'a lit welder', Screwing: 'a screwdriver', Anchoring: 'a wrench', Slicing: 'a blade', Cutting: 'wirecutters', Prying: 'a crowbar', Pulsing: 'a multitool' };
 export const C = miscJson.constants;

@@ -45,7 +45,7 @@ const edgeOf = (r: Def): Edge => GRAPHS[r.graph].nodes[GRAPHS[r.graph].start].ed
 const makes = (r: Def) => GRAPHS[r.graph].nodes[r.to].entity!;
 export function recipesFor(w: World, a: Ent): Recipe[] {
   const it = w.get(a.body!.hands[a.body!.active]), t = it?.def.stack?.type; if (!t) return [];
-  const list = RECIPES.filter((r) => edgeOf(r).steps.some((s) => s.mat === t)).map((r) => ({ id: r.id, name: PROTOS[makes(r)].name, icon: makes(r), cost: edgeOf(r).steps.map((s) => [MATERIALS[s.mat!]?.name ?? s.mat!, s.n!] as [string, number]), time: edgeOf(r).steps.reduce((n, s) => n + s.time, 0), tile: r.tile }));
+  const list = RECIPES.filter((r) => edgeOf(r).steps.some((s) => s.mat === t)).map((r) => ({ id: r.id, name: PROTOS[makes(r)].name, icon: r.id === 'grille' ? 'PartRodMetal' : makes(r), cost: edgeOf(r).steps.map((s) => [MATERIALS[s.mat!]?.name ?? s.mat!, s.n!] as [string, number]), time: edgeOf(r).steps.reduce((n, s) => n + s.time, 0), tile: r.tile }));
   if (t === 'Steel') for (const [k, f] of Object.entries(FRAMES)) list.push({ id: `frame-${k}`, name: PROTOS[f.p].name, icon: f.p, cost: [['Steel', f.n]], time: f.s, tile: true });
   if (t === 'MetalRod') list.push({ id: 'lattice', name: 'lattice', icon: 'PartRodMetal', cost: [['Metal rod', 1]], time: 0, tile: true });
   if (t === 'Steel') list.push({ id: 'tiles', name: 'floor tiles (4)', icon: 'FloorTileItemSteel', cost: [['Steel', 1]], time: 0, tile: false });

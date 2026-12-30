@@ -10,7 +10,7 @@ import topicList from '../content/ours/topics.json' with { type: 'json' };
 import { needle, raidPanel } from './raid.ts';
 import { SIDES } from './round.ts';
 import { amount, amounts, book, labPanel } from './lab.ts';
-import { BRAND, CHANNELS, CRAFTS, DEPARTMENTS, JOB, JOBS, KITCHEN, MATERIALS, PROTOS, TOOL, isTable, shapeOf } from '../sim/content.ts';
+import { BRAND, CHANNELS, CRAFTS, DEPARTMENTS, JOB, JOBS, KITCHEN, MATERIALS, PROTOS, TOOL, isTable, shapeOf, some } from '../sim/content.ts';
 import { cells, gridSize } from '../sim/world.ts';
 import type { ItemView, Person, State } from './state.ts';
 import { personLayers } from './view.ts';
@@ -189,8 +189,8 @@ export class Hud {
   private drawBuild() {
     interface Row { id: string; name: string; icon: string; cost: string; tile: boolean; ok: boolean; cat: string }
     const make = (this.mine.make ?? []) as { id: string; name: string; icon: string; cost: [string, number][]; tile: boolean }[], can = new Set<string>(this.mine.can ?? []);
-    const held: Row[] = make.map((r) => ({ id: r.id, name: r.name, icon: r.icon, cost: r.cost.map(([n, c]) => `${c} ${n.toLowerCase()}`).join(', '), tile: r.tile, ok: true, cat: /^(pipe|fit)-/.test(r.id) ? 'Pipes' : 'Building' }));
-    const cost = (r: (typeof CRAFTS)[number]) => { const n = new Map<string, number>(); for (const s of r.steps) { const k = s.mat ? MATERIALS[s.mat].name.toLowerCase() : s.tag ? s.name! : TOOL[s.tool!] ?? s.tool!; n.set(k, (n.get(k) ?? 0) + (s.mat ? s.n! : s.tag ? 1 : 0)); } return [...n].map(([k, v]) => (v ? `${v} ${k}` : k)).join(', '); };
+    const held: Row[] = make.map((r) => ({ id: r.id, name: r.name, icon: r.icon, cost: r.cost.map(([n, c]) => some(c, n)).join(', '), tile: r.tile, ok: true, cat: /^(pipe|fit)-/.test(r.id) ? 'Pipes' : 'Building' }));
+    const cost = (r: (typeof CRAFTS)[number]) => { const n = new Map<string, [number, number]>(); for (const s of r.steps) { const k = s.mat ? MATERIALS[s.mat].name : s.tag ? s.name! : TOOL[s.tool!] ?? s.tool!, v = n.get(k) ?? [0, s.mat ? 0 : s.tag ? 1 : 2]; v[0] += s.mat ? s.n! : 1; n.set(k, v); } return [...n].map(([k, [v, kind]]) => (kind === 2 ? k : some(v, k, kind === 1))).join(', '); };
     const rows = [...held, ...CRAFTS.map((r) => ({ id: r.id, name: `${PROTOS[r.made].name}${r.count ? ` (${r.count})` : ''}`, icon: r.made, cost: cost(r), tile: !!r.tile, ok: can.has(r.id), cat: r.cat }))], cats = ['Ready', ...new Set(rows.map((r) => r.cat))]; if (!cats.includes(this.shelf)) this.shelf = 'Ready';
     const list = rows.filter((r) => (this.shelf === 'Ready' ? r.ok : r.cat === this.shelf)), all = (l: Row[]) => h('div', { class: 'vend' }, l.map((r) => h('button', { class: r.ok ? '' : 'dim', onclick: () => { buzz(10); if (r.tile && r.ok) { this.close(); this.place2(r.id); } else this.send({ t: 'build', id: r.id, x: this.st.x, y: this.st.y }); } }, icon(r.icon), h('span', {}, r.name), h('em', {}, r.cost))));
     this.frame('Build and craft', h('div', { class: 'chips' }, cats.map((c) => h('button', { class: c === this.shelf ? 'on' : '', onclick: () => { buzz(6); this.shelf = c; this.refresh(); } }, c))), ...(this.shelf === 'Ready' ? [...new Set(list.map((r) => r.cat))].flatMap((c) => [h('h3', {}, c), all(list.filter((r) => r.cat === c))]) : [all(list)]),
