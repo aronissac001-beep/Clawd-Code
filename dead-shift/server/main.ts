@@ -72,6 +72,7 @@ const http = createServer((q, r) => {
       const plan = typeof m.station === 'string' ? m.station : '', crew = process.env.EMPTY_STATION === '1' ? 0 : plan ? undefined : Math.max(12, Math.min(40, Math.round(Number(m.crew)) || 24));
       const o = { isPublic: m.public === true, name: mask(clean(m.name, 32)) || 'Unnamed shift', mode: m.mode === 'short' ? 'short' as const : 'classic' as const, threat: [...THREATS, 'calm'].includes(m.threat) ? m.threat as string : '', ...(crew != null && { crew }) };
       let code = ''; try { code = openRoom(o, plan); } catch (e) { return json(r, 400, { error: plan ? (e as Error).message.slice(0, 120) : 'That did not work.' }); }
+      if (crew === 0) { const w = rooms.get(code)!.room.w; for (const e of [...w.ents.values()]) if (e.p === 'Puddle') w.remove(e); } // the empty test station: nobody to mop it, so it starts dry
       json(r, 200, { code });
     });
     return;
