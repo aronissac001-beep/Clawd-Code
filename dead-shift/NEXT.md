@@ -39,9 +39,13 @@ Hosting must stay free: keep the server inside a tenth of a processor and 512 MB
 - One shift with 12 moving players and 24 bots used 6.4 s of processor in about 65 s on the build machine: right at the free limit of a tenth. It has not been measured again inside a container held to that limit.
 
 ## Balance, measured on 0.20.0
-- Fourteen bot-only shifts (`tests/round.ts`, seeds 1-3, 7-9, 13-20): 8.4 deaths a shift, from 2 to 21, and 12 of 37 traitors (32%) finished every order. 0.19.0 gave 8.9 and 37%; too few shifts to call either a change.
-- Escape pods carried somebody in 11 of the fourteen, nearly always one person.
-- One of the fourteen still lost 21 people.
+- 28 bot-only shifts (`tests/round.ts`, classic, seeds 1-3, 7-9, 13-20, 31-44): 11.7 deaths a shift, from 1 to 22.
+- 19 of 68 traitors (28%) finished every order, just under the 30-55% target. Getting away alive fails most (32 of 73); emptying the accounts is the hardest order (6 of 20).
+- A space dragon came in 10 of the 28, on SS14's odds, and those shifts lost 18.6 people against 7.9 in the others.
+- Escape pods left with somebody aboard in 21 of the 28.
+- The 0.19.0 figures (8.9 deaths, 37%) came from 14 shifts, too few to compare closely. In twelve staged dragon attacks the creatures' footing and the door rescues changed nothing: 7.8 dead against 8.0.
+
+**Next for balance: the dragon.** Guards reach it one or two at a time and take it from 500 to about 420 before they die; it is healed by the time the others gather. They need to gather first, bring the long guns, and break the rift while somebody holds its attention. Then the hijack beacon: traitors switch it on with crew still about.
 
 ## Known weak spots in the crew
 - A wet corridor still catches people running through it for the first time. After one fall they watch the floor and walk the wet bits for 90 seconds.

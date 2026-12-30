@@ -268,4 +268,5 @@
 - **A tool with several ends starts on its first**, so bots, who never change it, use a drill as a screwdriver.
 - **The crew watch the floor after a fall.** Bots saw a wet floor and ran at it again, up to 200 times a shift. Slipping rules are unchanged; they now walk near anything slippery for 90 seconds after going over, as a person would.
 - **Creatures that keep their footing in SS14 keep it here** (`NoSlip`: carp, spiders, dragons and others). Carp had been falling over the same puddle hundreds of times a shift, which also made them easier to beat.
+- **A traitor told to die a glorious death buys the minibomb early.** It was last on the list and never reached, so seven of 28 shifts had one who did everything else and then stayed alive on an empty station.
 - **Crew shut in somewhere are let out by anybody with the card for it**, not only by the AI. Petty thieves follow people through doors and then could not leave; some spent half a shift there.
