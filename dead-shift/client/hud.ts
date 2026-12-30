@@ -370,6 +370,7 @@ export class Hud {
     const bar = (label: string, pct: number, text: string, bad = false) => h('div', { class: `bar${bad ? ' bad' : ''}` }, h('span', {}, label), h('b', {}, text), h('i', {}, h('em', { style: { width: `${Math.max(0, Math.min(100, pct))}%` } })));
     const step = (label: string, val: string, what: string, lo: number, hi: number) => h('div', { class: 'ctl' }, h('span', {}, label), h('div', { class: 'step' }, h('button', { class: 'round', 'aria-label': `Less ${label}`, onclick: set(what, lo) }, '−'), h('b', {}, val), h('button', { class: 'round', 'aria-label': `More ${label}`, onclick: set(what, hi) }, '+')));
     const kw = (n: number) => (n >= 1000 ? `${(n / 1000).toFixed(1)} kW` : `${n} W`), air = () => h('div', { class: 'read' }, h('p', { class: u.bad ? 'bad' : '' }, h('b', {}, `${u.kpa} kPa`), h('b', {}, `${u.c} °C`), h('span', {}, u.bad ? 'Danger' : 'Safe')), h('ul', {}, (u.mix as [string, number][]).map(([g, v]) => h('li', {}, h('span', {}, g), h('b', {}, `${v}%`)))));
+    if (u.kind === 'book') return this.frame(u.n[0].toUpperCase() + u.n.slice(1), guidebook(u.page, this.job));
     if (this.shift.panel(u, (t, ...b) => this.frame(t, ...(b.filter(Boolean) as Node[])), this.send, () => this.drawPanel(), this.now())) return;
     if (raidPanel(u, (t, ...b) => this.frame(t, ...(b.flat(3).filter(Boolean) as Node[])), this.send, () => this.drawPanel())) return;
     if (deskPanel(u, (t, ...b) => this.frame(t, ...(b.flat().filter(Boolean) as Node[])), this.send, () => this.map())) return;

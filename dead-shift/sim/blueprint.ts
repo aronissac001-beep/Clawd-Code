@@ -117,7 +117,8 @@ export function shape(b: Blueprint) {
       const chair = DIRS.findIndex(([dx, dy]) => (things.get(at(e.x + dx, e.y + dy)) ?? []).some((p) => SEATS.test(p)));
       const back = DIRS.findIndex(([dx, dy]) => wall[at(e.x - dx, e.y - dy)] && !solidAt.has(at(e.x + dx, e.y + dy)));
       e.d = chair >= 0 ? chair : back >= 0 ? back : 0;
-    } else e.d = 0;
+    } else if (wall[at(e.x, e.y)] && /WallMounted/.test(PROTOS[e.p].depth ?? '')) { const open = DIRS.map(([dx, dy]) => (inside(e.x + dx, e.y + dy) && floor[at(e.x + dx, e.y + dy)] && !wall[at(e.x + dx, e.y + dy)] ? at(e.x + dx, e.y + dy) : -1)), own = open.findIndex((k) => k >= 0 && area[k] === e.area); e.d = own >= 0 ? own : Math.max(0, open.findIndex((k) => k >= 0)); } // it faces the room it was drawn in
+    else e.d = 0;
   }
 
 
@@ -186,6 +187,7 @@ export function build(b: Blueprint, rng = new Rng(20260101), slots: Record<strin
       take('ExtinguisherCabinetFilled', (s) => upright(s) - toDoor(s) * 0.1);
       take(rng.pick(['PosterLegitSafetyReport', 'PosterLegitCleanliness', 'PosterLegitBuild', 'PosterLegitWalk', 'PosterLegitDoNotQuestion', 'PosterLegitSafetyInternals', 'PosterLegitReportCrimes', 'PosterLegitWorkForAFuture', 'PosterLegitFruitBowl']), (s) => upright(s) + rng.next());
     }
+    if (!r.maint && !r.shuttle && !/^hall|Lock$/.test(r.id) && spots.some((s) => !wallUsed.has(at(s.wx, s.wy)))) take('RoomSwitch', (s) => upright(s) * 0.5 - toDoor(s));
     // Air: one vent and one scrubber per 60 tiles or so, on open floor.
     const open = tiles.filter(([x, y]) => !used.has(at(x, y)));
     const n = Math.max(1, Math.round(tiles.length / 60));

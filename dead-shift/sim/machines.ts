@@ -1,4 +1,5 @@
 // Machines people can work: breakers, batteries, alarms, canisters, the engine.
+import { handyPanel } from './handy.ts';
 import { knifePanel, knifeRun } from './surgery.ts';
 import { chutePanel, chuteRun } from './chute.ts';
 import { clonePanel, cloneRun } from './clone.ts';
@@ -143,7 +144,7 @@ const camPanel = (w: World, e: Ent, a?: Ent): object | null => (/^(ComputerSurve
 /** What a machine's sheet shows. Only sent to someone standing at it. */
 export function panelOf(w: World, e: Ent, a?: Ent): object | null {
   if (isPart(e.p)) return null;
-  if (a?.body?.wiring === e.id) { const p = wirePanel(w, e); if (p) return p; } { const p = lockPanel(e) ?? knifePanel(w, e, a) ?? clonePanel(w, e, a) ?? chutePanel(w, e, a) ?? dnaPanel(w, e, a) ?? analyserPanel(w, e) ?? tablePanel(w, e, a) ?? allyPanel(w, e) ?? oddPanel(w, e, a) ?? maskPanel(w, e, a) ?? fittingPanel(w, e) ?? rpdPanel(e) ?? pairPanel(w, e) ?? gadgetPanel(w, e) ?? consolePanel(w, e, a); if (p) return p; }
+  if (a?.body?.wiring === e.id) { const p = wirePanel(w, e); if (p) return p; } { const p = handyPanel(e) ?? lockPanel(e) ?? knifePanel(w, e, a) ?? clonePanel(w, e, a) ?? chutePanel(w, e, a) ?? dnaPanel(w, e, a) ?? analyserPanel(w, e) ?? tablePanel(w, e, a) ?? allyPanel(w, e) ?? oddPanel(w, e, a) ?? maskPanel(w, e, a) ?? fittingPanel(w, e) ?? rpdPanel(e) ?? pairPanel(w, e) ?? gadgetPanel(w, e) ?? consolePanel(w, e, a); if (p) return p; }
   { const c = lawPanel(w, e) ?? camPanel(w, e, a) ?? borgPanel(w, e) ?? cargoPanel(w, e, a) ?? lathePanel(w, e) ?? magnetPanel(w, e, a) ?? bombPanel(w, e) ?? helmPanel(w, e) ?? corePanel(w, e, a) ?? warPanel(w, e) ?? anomalyPanel(w, e, a) ?? artifactPanel(w, e, a); if (c) return c; }
   if (e.p === 'HydroponicsTray') return plantPanel(e);
   const pct = () => Math.round(((e.charge ?? 0) / e.def.battery!.max) * 100);

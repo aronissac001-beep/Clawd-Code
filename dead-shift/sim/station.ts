@@ -21,7 +21,7 @@ export interface Draft {
 export const LIMIT = { w: 134, h: 84, rooms: 96, things: 1500, tiles: 5000, doors: 260, windows: 700, perTile: 8, file: 200_000 };
 
 /** Things the builder looks after by itself, so nobody has to. */
-const AUTO = /^(APC|GasVent|SurveillanceCam|AirAlarm|FireAlarm|Intercom|Firelock|Poweredlight|PoweredSmallLight|Cable|GasPipe|Bullet|Pellet|Wall|Girder|Reinforced(Girder|Window)|ShuttleWindow|Window$|Grille|TableFrame|MachineFrame)/;
+const AUTO = /^(APC|GasVent|SurveillanceCam|AirAlarm|RoomSwitch|FireAlarm|Intercom|Firelock|Poweredlight|PoweredSmallLight|Cable|GasPipe|Bullet|Pellet|Wall|Girder|Reinforced(Girder|Window)|ShuttleWindow|Window$|Grille|TableFrame|MachineFrame)/;
 export const placeable = (id: string): Proto | null => { const p = Object.hasOwn(PROTOS, id) ? PROTOS[id] : null; return p && !p.door && (p.item || !AUTO.test(id) && !/^Clothing/.test(id)) && (p.sprite?.length || id === 'AmeShielding') ? p : null; };
 export const isDoor = (id: string) => Object.hasOwn(PROTOS, id) && !!PROTOS[id].door && !PROTOS[id].door!.firelock;
 export const floorName = (id: string) => (TILES[id] as any)?.name ?? id.replace(/^Floor/, '').replace(/([a-z])([A-Z])/g, '$1 $2');

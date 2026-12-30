@@ -40,7 +40,9 @@ import { GAMES } from './table.ts';
 import { accept, delivered, post, word } from './board.ts';
 import { DOOR, HANDS, SLOTS, fitsPocket } from './world.ts';
 import type { Ent, World } from './world.ts';
-import { dirOf } from './map.ts';
+import { DIRS, dirOf } from './map.ts';
+import { everyUse, handyUse, toolsOf } from './handy.ts';
+import { buttonFor, switchTap } from './switches.ts';
 import { use as useMachine, device } from './machines.ts';
 import { attack, load } from './combat.ts';
 import { openMail, stick } from './cargo.ts';
@@ -97,7 +99,12 @@ export function canReach(w: World, a: Ent, t: Ent): boolean {
   if (a.body!.eye) return remote(w, a, t);
   if (o !== t && !o.def.storage && !(o.locker && a.body!.inside === o.id)) return false; // inside someone else, or a shut locker
   if (a.body!.inside) return o.id === a.body!.inside;
-  return gap(a, o) <= REACH && clearLine(w, a.x, a.y, o.x, o.y);
+  return gap(a, o) <= REACH && (clearLine(w, a.x, a.y, o.x, o.y) || besideWall(w, a, o));
+}
+/** Something on a wall is reached at its near edge, from anywhere in front of it, so the window next to it is not in the way. */
+function besideWall(w: World, a: Ent, o: Ent): boolean {
+  const tx = Math.floor(o.x), ty = Math.floor(o.y); if (o.def.item || o.body || o.door || !w.wallAt(tx, ty)) return false; const [dx, dy] = DIRS[o.dir & 3]; if ((a.x - o.x) * dx + (a.y - o.y) * dy < 0.6) return false;
+  return clearLine(w, a.x, a.y, Math.min(Math.max(a.x, tx + 0.02), tx + 0.98), Math.min(Math.max(a.y, ty + 0.02), ty + 0.98));
 }
 export const activeItem = (w: World, a: Ent) => w.get(a.body!.hands[a.body!.active]);
 const freeHand = (a: Ent) => (!a.body!.hands[a.body!.active] ? a.body!.active : !a.body!.hands[1 - a.body!.active] ? ((1 - a.body!.active) as 0 | 1) : null);
@@ -171,7 +178,7 @@ export function tap(w: World, a: Ent, t: Ent): boolean {
   if (t.id === held?.id) return useInHand(w, a, t);
   if (b.beast) { if (t === a || t.holder || !canReach(w, a, t)) return false; face(a, t); return paw(w, a, t); }
   if (held && t.door && /^DoorRemote/.test(held.p)) return !!gadgetOn(w, a, held, t);
-  if (!canReach(w, a, t)) { if (!t.holder) w.tell(a.id, 'Too far away.'); return false; }
+  if (!canReach(w, a, t)) { const far = t.holder ? null : buttonFor(w, t, (e) => canReach(w, a, e)); if (far?.button) return !!switchTap(w, a, far.button); if (!t.holder) w.tell(a.id, far?.says ?? 'Too far away.'); return false; }
   if (!t.holder) face(a, t); if (t.p === 'ChangelingFleshCocoon' && !b.combat) return milk(w, a, t); if (t.p === 'Decoy' && b.inside !== t.id) return unmask(w, t);
   if (held && clings(held) && !(t.body && t !== a)) { w.tell(a.id, 'It will not come off your hand. Somebody else has to take it.', 'warn'); return false; }
   if (b.life.zombie) { if (t.door) return w.opens(a, t) && t.powered !== false ? (tryDoor(w, t, a), true) : pry(w, a, t); return t.holder ? false : t.body && !undead(t) || t.locker && !t.locker.open ? attack(w, a, { id: t.id, x: t.x, y: t.y, wide: false }) : false; }
@@ -210,6 +217,7 @@ export function tap(w: World, a: Ent, t: Ent): boolean {
   if (/Kudzu$/.test(t.p) && !held?.def.comps?.includes('Spray')) return attack(w, a, { id: t.id, x: t.x, y: t.y, wide: false });
   if (held) { const did = useOnThing(w, a, t, held); return did ?? useOn(w, a, held, t); }
   if (t.p === 'FultonBeacon' && t.still) { t.still = false; w.touch(t); } if (t.def.mine && t.on && t.def.item) { t.on = false; w.fields.delete(t.id); }
+  if (t.p === 'Mousetrap' && t.on) { t.on = false; w.touch(t); w.sound('cuff_end', t.x, t.y, 0.9, 8); hurtBody(w, a, { Blunt: 1.7 }, { armour: false }); w.tell(a.id, 'SNAP. It was set.', 'warn'); }
   if (t.def.item) return pickUp(w, a, t);
   { const did = bedTap(w, a, t); if (did != null) return did; } if (t.def.seat) return sit(w, a, t);
   if (b.pulling === t.id) { letGo(w, a); return true; }
@@ -494,7 +502,7 @@ function useInHand(w: World, a: Ent, t: Ent): boolean {
   a.body!.nextUse = w.ticks(0.4);
   if (/^WeaponPistolCHIMP/.test(t.p)) { const i = PARTICLES.indexOf((t.particle || 'Delta') as 'Delta'); t.particle = PARTICLES[(i + 1) % 4]; a.body!.invVer++; w.tell(a.id, `Now firing ${t.particle} particles.`); w.sound('click', a.x, a.y, 0.5, 4); return true; }
   if (/^(d\d+Dice|PercentileDie|DiceBag)$/.test(t.p)) return rollDie(w, a, t);
-  { const did = carryUse(w, a, t) ?? allyUse(w, a, t) ?? underUse(w, a, t) ?? oddUse(w, a, t) ?? gadgetUse(w, a, t); if (did != null) return did; }
+  { const did = handyUse(w, a, t) ?? carryUse(w, a, t) ?? allyUse(w, a, t) ?? underUse(w, a, t) ?? oddUse(w, a, t) ?? gadgetUse(w, a, t); if (did != null) return did; }
   const how = t.def.toggle;
   if (t.p === 'BoxMouthSwab') { if (!t.rounds) { w.tell(a.id, 'It is empty.'); return false; } t.rounds--; handOver(w, a, w.create('DiseaseSwab', a.x, a.y)); a.body!.invVer++; w.sound('rustle', a.x, a.y, 0.4, 5); return true; }
   if (t.post) return openMail(w, a, t);
@@ -512,8 +520,9 @@ function useInHand(w: World, a: Ent, t: Ent): boolean {
   if (t.def.food && t.text == null && volume(t.soln)) return eat(w, a, a, t); // paper can be eaten, but reading it comes first
   if (t.def.tank) return toggleInternals(w, a);
   if (/^(Vaccine|DnaInjector)$/.test(t.p) || (t.p === 'DiseaseSwab' && !t.gene && t.strain == null)) return !!(swab(w, a, a, t) ?? injector(w, a, a, t)); if (/^Scalpel/.test(t.p)) { a.body!.ui = t.id; return true; }
-  if (t.def.defib || t.def.scanner === 'health' || t.def.heal) return !!treat(w, a, a, t);
-  if (how && (t.def.lit || t.def.tool?.includes('Welding'))) {
+  if (t.def.defib || t.def.scanner === 'health' || t.def.heal || t.def.inject) return !!treat(w, a, a, t);
+  if (t.def.needle) return t.def.needle.take.length > 1 ? doVerb(w, a, t, 'dose') : (w.tell(a.id, `It gives ${doseOf(t)} units at a time. Tap somebody with it, or yourself.`), true);
+  if (how && (t.def.lit || t.def.shoveOn || t.def.tool?.includes('Welding'))) {
     if (t.def.stun && !t.on && (t.charge ?? 0) < 50) { w.sound('empty', a.x, a.y, 0.5); w.tell(a.id, 'The battery is flat.'); return false; }
     t.on = !t.on; w.sound(t.def.stun ? 'sparks' : /Welder/.test(t.p) ? (t.on ? 'welder_on' : 'welder_off') : t.on ? 'blade_on' : 'blade_off', a.x, a.y, 0.6); a.body!.lookVer++; a.body!.invVer++; return true;
   }
@@ -726,7 +735,7 @@ export function describe(w: World, a: Ent, t: Ent): string {
   if (t.def.headset) lines.push(`Channels: ${t.def.headset.join(', ')}.`);
   if (t.def.contraband) lines.push(t.def.contraband.level === 'Syndicate' ? 'Nobody aboard should have one of these.' : `Not to be carried about${t.def.contraband.depts.length ? `, except by ${t.def.contraband.depts.join(' and ')}` : ''}.`);
   if (t.marks?.dna?.length) lines.push('There is blood on it.'); if (t.fuse) lines.push('It is counting down!');
-  if (t.def.tool?.length) lines.push(`Good for: ${t.def.tool.map((q) => q.toLowerCase()).join(', ')}.`);
+  if (everyUse(t).length) lines.push(`Good for: ${everyUse(t).map((q) => q.toLowerCase()).join(', ')}.${everyUse(t).length > 1 && toolsOf(t).length === 1 ? ` Set to ${toolsOf(t)[0].toLowerCase()}; use it in your hand to change.` : ''}`);
   { const s = vialText(w, t) || geneText(t); if (s) lines.push(s); } if (t.mind && t.idName) lines.push(t.p === 'MMI' ? `Somebody is in there: ${t.idName}.` : `It was ${t.idName}'s.`);
   if (t.text) lines.push('Something is written on it.');
   return lines.filter(Boolean).join('\n');

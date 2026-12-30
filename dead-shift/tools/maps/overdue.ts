@@ -226,7 +226,7 @@ export const ROOMS: Room[] = [
     'Q.............',
     'SS.........HHe',
   ], rects: [[52, 65, 81, 70], [48, 69, 51, 70], [82, 69, 84, 70]], stamp: [['GasMinerNitrogenStation', 63, 64], ['GasMinerOxygenStation', 65, 64], ['GasOutletInjector', 67, 64]],
-  put: [['ComputerChambers', 57, 65], ['ComputerChambers', 79, 65], ['StorageCanister', 53, 65], ['StorageCanister', 54, 65], ['ClosetFireFilled', 76, 65], ['GasMixer', 55, 70], ['GasValve', 54, 67], ['GasPort', 51, 69], ['GasVolumePump', 50, 69], ['GasVolumePump', 50, 70], ['GasVolumePump', 80, 70], ['GasVolumePump', 84, 70],
+  put: [['ComputerChambers', 57, 65], ['ComputerChambers', 79, 65], ['ButtonIgniter', 79, 71], ['ButtonChamberDoor', 85, 71], ['StorageCanister', 53, 65], ['StorageCanister', 54, 65], ['ClosetFireFilled', 76, 65], ['GasMixer', 55, 70], ['GasValve', 54, 67], ['GasPort', 51, 69], ['GasVolumePump', 50, 69], ['GasVolumePump', 50, 70], ['GasVolumePump', 80, 70], ['GasVolumePump', 84, 70],
     ...[76, 72, 68, 64].map((x): [string, number, number] => ['GasFilterFlipped', x, 66]), ...[52, 58, 62, 66, 70, 74, 78].flatMap((x): [string, number, number][] => [['GasPort', x, 70], ['GasVolumePump', x, 69]])],
   key: { 5: 'VendingMachineTankDispenserEngineering', L: 'LockerAtmosphericsFilled', M: 'ComputerAtmosMonitoring', A: 'AirCanister', O: 'OxygenCanister', N: 'NitrogenCanister', C: 'CarbonDioxideCanister', P: 'PlasmaCanister', Z: 'NitrousOxideCanister', Q: ['Rack', 'RPD', 'RPD'], S: 'PortableScrubber', H: 'SpaceHeater', K: ['TableReinforced', 'GasAnalyzer'] } },
   // The chambers, behind glass along the south wall. Waste comes in from the east, and each filter takes out the gas its chamber is for.

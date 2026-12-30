@@ -1,5 +1,6 @@
 // Alien artifacts. Each is a chain of nodes: do the right things to it together and one more node
 // opens, with an effect of its own and research points to extract. Shape, timing and points are SS14's.
+import { toolsOf } from './handy.ts';
 import { clearLine } from './actions.ts';
 import { MILD, blink, chill, hurl, spawnAnomaly, zap } from './anomaly.ts';
 import { explode, pulse as emp } from './blast.ts';
@@ -47,7 +48,7 @@ function act(w: World, e: Ent, i: number) { const n = e.art!.nodes[i]; if (n.lef
 /** Bare hands set off whatever is awake in it. */
 export function useArtifact(w: World, a: Ent, t: Ent, held?: Ent): boolean {
   const q = t.art!; if (held) {
-    const tool = held.def.tool ?? []; for (const [k, v] of [['Anchoring', 'wrench'], ['Prying', 'pry'], ['Screwing', 'screw'], ['Pulsing', 'pulse']]) if (tool.includes(k)) return begin(w, a, 'Working on the artifact', 1.5, () => poke(w, t, v), t.id, k === 'Anchoring' ? 'ratchet' : k === 'Prying' ? 'crowbar' : 'screwdriver');
+    const tool = toolsOf(held); for (const [k, v] of [['Anchoring', 'wrench'], ['Prying', 'pry'], ['Screwing', 'screw'], ['Pulsing', 'pulse']]) if (tool.includes(k)) return begin(w, a, 'Working on the artifact', 1.5, () => poke(w, t, v), t.id, k === 'Anchoring' ? 'ratchet' : k === 'Prying' ? 'crowbar' : 'screwdriver');
     const eat = held.p === 'SpaceCash' || /^SpaceCash/.test(held.p) ? 'money' : held.def.tags?.includes('Meat') ? 'meat' : /^Food(Bread|Donut|Cake|Pizza|Dough)|Bun/.test(held.p) ? 'carbs' : held.def.food && /^Food(?!Snack|Box)/.test(held.p) && PROTOS[held.p]?.tags?.some((x) => /Fruit|Vegetable/.test(x)) ? 'produce' : held.def.points ? 'knowledge' : '';
     if (eat) { w.tell(a.id, `It takes the ${held.def.name}. You did not see how.`); if ((held.count ?? 1) > 1) held.count!--; else w.remove(held); a.body!.invVer++; a.body!.lookVer++; poke(w, t, eat); return true; }
     if (/^RubberStamp/.test(held.p)) { w.sound('page', t.x, t.y, 0.5); poke(w, t, 'stamp'); return true; }

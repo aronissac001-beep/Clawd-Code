@@ -1,6 +1,7 @@
 // The odd things the shop and the cargo desk sell, and what each does: grenades that scatter, spray,
 // blind, foam or pull; a potato nobody can put down; signs that go off; a cane with a blade in it; boxes
 // and projections to hide in; clothes that look like other clothes; turrets, fultons and jetpacks.
+import { trapTick } from './handy.ts';
 import D from '../content/ours/contraband.json' with { type: 'json' };
 import { explode, goOff, prime, pulse } from './blast.ts';
 import { cloud } from './chem.ts';
@@ -71,6 +72,7 @@ export function fieldTick(w: World) {
       for (const set of [w.bodies, w.beasts]) for (const i of set) { const t = w.get(i)!; if (!e.fly && !t.body!.inside && !t.body!.eye && w.fields.has(id) && Math.abs(t.x - e.x) < 0.35 && Math.abs(t.y + 0.2 - e.y) < 0.4) { w.fields.delete(id); w.sound('beep', e.x, e.y, 1, 10); goOff(w, e, e.touchedBy ?? 0); } }
     } else if (/^WeaponTurret/.test(e.p)) turret(w, e);
     else if (e.p === 'HotPotato') { const o = w.owner(e); if (o.body && w.tick % 10 === 0) hurtBody(w, o, { Heat: D.potato.heat / 2 }, { armour: false, quiet: true }); }
+    else if (e.p === 'Mousetrap') trapTick(w, e);
     else w.fields.delete(id);
   }
 }

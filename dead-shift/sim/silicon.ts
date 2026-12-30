@@ -1,6 +1,7 @@
 // The station's AI, its cyborgs and the laws they are given. Both are ordinary bodies with a `chassis`: they talk,
 // use machines and get hurt through the same rules as everybody else, and this file holds only what is different
 // about being made of metal. Laws are data that anyone with the right board, or bad weather, can change.
+import { toolsOf } from './handy.ts';
 import { aside } from './rng.ts';
 import { fitted } from './contraband.ts';
 import { canDraw, draw } from './rogue.ts';
@@ -135,7 +136,7 @@ export function assemble(w: World, a: Ent, t: Ent, it: Ent): boolean | null {
   if (LIMBS[it.p]) { if (p[it.p]) { w.tell(a.id, 'It has one of those.'); return false; } use(); p[it.p] = 1; return done('That fits.'); } if (!limbs) { if (/^(Cable|Flash$|Positronic|MMI)/.test(it.p) || it.def.tool?.includes('Screwing')) { w.tell(a.id, nextPart(t)); return false; } return null; }
   if (/^Cable/.test(it.p) && !p.wire) return begin(w, a, 'Wiring the frame', 1, () => { if (!p.wire && take(w, a, it, 1)) { p.wire = 1; done('Wired.'); } }, t.id);
   if (it.p === 'Flash' && p.wire && (p.Flash ?? 0) < 2) { use(); p.Flash = (p.Flash ?? 0) + 1; return done('An eye.'); }
-  if (it.def.tool?.includes('Screwing') && p.wire && p.Flash === 2 && !p.shut) return begin(w, a, 'Closing the shell', 0.5, () => { p.shut = 1; done('Closed.'); }, t.id);
+  if (toolsOf(it).includes('Screwing') && p.wire && p.Flash === 2 && !p.shut) return begin(w, a, 'Closing the shell', 0.5, () => { p.shut = 1; done('Closed.'); }, t.id);
   if (it.p === 'MMI' && !it.mind) { w.tell(a.id, 'There is nobody in it. It wants a brain.'); return false; } if ((it.p === 'PositronicBrain' || it.p === 'MMI') && p.shut) { const who = it.mind; use(); const { x, y } = t; w.remove(t); w.sound('machine_done', x, y, 0.9, 10); w.log(a.id, 'built a cyborg'); w.round?.count('borgs', a.id); w.round?.moment(`${a.body!.name} built a cyborg.`); w.happenings.push({ k: 'born', x, y, by: a.id, ...(who && { who }) }); return true; }
   w.tell(a.id, nextPart(t)); return false;
 }

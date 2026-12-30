@@ -29,7 +29,7 @@ import { planOf } from './mind/plan.ts';
 import type { Ent, World } from './world.ts';
 
 /** Decor nobody would remark on. Broken or dark lights are noticed; working ones are not. */
-const DULL = /^(Cable|GasPipe|GasVent|Sign|Poster|Carpet|SurveillanceCam|Intercom|Barricade|Window|Wall|Railing)/, isDull = new Map<string, boolean>();
+const DULL = /^(Cable|GasPipe|GasVent|Sign|Poster|Carpet|SurveillanceCam|Intercom|Button|Barricade|Window|Wall|Railing)/, isDull = new Map<string, boolean>();
 const dull = (p: string) => { let d = isDull.get(p); if (d === undefined) isDull.set(p, (d = DULL.test(p) && !PROTOS[p]?.item)); return d; };
 const LIGHTS = /light/i;
 

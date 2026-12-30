@@ -1,6 +1,10 @@
 {
  "comment": "Sprite sets the renderer uses that no imported entity names directly. Paths are inside SS14 Resources/Textures.",
  "sets": {
+  "Structures/Wallmounts/switch.rsi": [
+   "on",
+   "on-unshaded"
+  ],
   "Structures/Piping/Atmospherics/thermomachine.rsi": [
    "freezerOn",
    "freezerOff"

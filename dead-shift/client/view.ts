@@ -314,7 +314,7 @@ export class View {
       if (k === 'MaterialStorageVisualLayers.Inserting') return;
       if (/Weld|Bolted|Emergency|Pipe\b|MaintenancePanel/.test(k)) return;
       let state = l.state, id: string | undefined;
-      if (/DoorVisualLayers.Base$/.test(k)) id = 'door'; else if (/DoorVisualLayers.BaseUnlit$/.test(k)) id = 'doorlight';
+      if (k === 'flip') id = 'flip'; else if (/DoorVisualLayers.Base$/.test(k)) id = 'door'; else if (/DoorVisualLayers.BaseUnlit$/.test(k)) id = 'doorlight';
       else if (/StorageVisualLayers.Door/.test(k)) id = 'lid'; else if (/StorageVisualLayers.Base/.test(k) && d.locker?.baseOpen) id = 'case'; else if (/LockVisualLayers/.test(k)) id = 'lock'; else if (k === 'Cooking' || k === 'running') id = 'glow';
       else if (/PoweredLightLayers.Glow/.test(k)) id = 'glow'; else if (/PoweredLightLayers.Base/.test(k)) id = 'tube';
       else if (k === 'airAlarmState') id = 'alarm'; else if (l.glow) id = 'screen';
@@ -361,6 +361,7 @@ export class View {
       } else if (p.key === 'lid') {
         const l = t.def.locker!, open = !!(t.state & S.open), q = strip(`${rsi}#${open ? l.open : l.closed}`); p.sp.visible = !!q; if (q) s = q;
       } else if (p.key === 'lock') { p.sp.visible = !(t.state & S.open); const q = strip(`${rsi}#${t.state & S.locked ? 'locked' : 'unlocked'}`); if (q) s = q; }
+      else if (p.key === 'flip') s = strip(`${rsi}#${t.state & S.on ? 'on' : 'off'}${p.glow ? '-unshaded' : ''}`) ?? s;
       else if (p.key === 'case') s = strip(`${rsi}#${t.state & S.open ? t.def.locker!.baseOpen : t.def.locker!.base}`) ?? s;
       else if (p.key === 'glow') p.sp.visible = !!(t.state & S.on) && !(t.state & S.nopower);
       else if (p.key === 'panel_open' || p.key === 'panel_closed') p.sp.visible = !!(t.state & S.panel) && (t.state & 3) === (p.key === 'panel_open' ? 2 : 0);

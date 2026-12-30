@@ -1,6 +1,7 @@
 // Wire panels. Each kind of machine has its own loom, laid afresh every round: SS14's actions behind colours and
 // letters nobody can read in advance. All a wire does is change the machine's own state, so everything that
 // opens, bolts, shocks or sells goes on working through the same rules as before.
+import { toolsOf } from './handy.ts';
 import looms from '../content/generated/wires.json' with { type: 'json' };
 import { goOff, prime } from './blast.ts';
 import { jolt } from './combat.ts';
@@ -38,7 +39,7 @@ export const panelOpen = (e: Ent) => !!e.loom?.open;
 
 /** A tool on a panel. Null when it has no business there. */
 export function workPanel(w: World, a: Ent, it: Ent, t: Ent): boolean | null {
-  const id = layoutOf(t); if ((!id && !t.def.panel) || t.def.item) return null; const q = it.def.tool ?? [];
+  const id = layoutOf(t); if ((!id && !t.def.panel) || t.def.item) return null; const q = toolsOf(it);
   if (q.includes('Screwing')) return begin(w, a, `${t.loom?.open ? 'Closing' : 'Opening'} the panel`, 1, () => { t.loom ??= { open: false, cut: [], till: {} }; t.loom.open = !t.loom.open; w.hacked.add(t.id); w.touch(t); w.sound('screwdriver', t.x, t.y, 0.5, 6); w.tell(a.id, t.loom.open ? (id ? 'The panel is open. Wirecutters and a multitool work on the wires.' : 'The panel is open. A crowbar takes it apart from here.') : 'You screw the panel shut.'); w.log(a.id, `${t.loom.open ? 'opened' : 'closed'} the panel of the ${t.def.name}`); }, t.id, 'screwdriver');
   if (id && t.loom?.open && (q.includes('Cutting') || q.includes('Pulsing'))) { a.body!.ui = t.id; a.body!.wiring = t.id; return true; } return null;
 }
@@ -51,7 +52,7 @@ export function wirePanel(w: World, t: Ent): object | null {
 }
 export function wireRun(w: World, a: Ent, t: Ent, what: string): boolean | null {
   const m = /^(cut|mend|pulse):(\d+)$/.exec(what), id = layoutOf(t); if (!m) return null; if (!id || !t.loom?.open) return false; const l = loomOf(w, id), i = +m[2], q = l[i], it = w.get(a.body!.hands[a.body!.active]); if (!q) return false; const need = m[1] === 'pulse' ? 'Pulsing' : 'Cutting';
-  if (!it?.def.tool?.includes(need)) { w.tell(a.id, m[1] === 'pulse' ? 'You need a multitool in your hand.' : 'You need wirecutters in your hand.', 'warn'); return false; }
+  if (!toolsOf(it).includes(need)) { w.tell(a.id, m[1] === 'pulse' ? 'You need a multitool in your hand.' : 'You need wirecutters in your hand.', 'warn'); return false; }
   const cut = t.loom.cut.includes(i); if ((m[1] === 'mend') !== cut) return false; const [act, sec] = [q.a.split(':')[0], Number(q.a.split(':')[1] ?? 30)], live = t.powered !== false;
   w.sound(m[1] === 'pulse' ? 'multitool' : 'wirecutter', t.x, t.y, 0.5, 6); w.log(a.id, `${m[1] === 'pulse' ? 'pulsed' : m[1] === 'cut' ? 'cut' : 'mended'} the ${q.c} wire of the ${t.def.name}`);
   // Touching a live power wire with bare hands. The cut does not go through if it bites.

@@ -1,5 +1,6 @@
 // Building, taking apart and mending. The steps come from SS14's construction graphs in
 // content/generated/misc.json; this file only knows how to carry a step out.
+import { toolsOf } from './handy.ts';
 import { pipeRecipes, plumb, unplumb } from './pipes.ts';
 import { bare as lifted, tuck } from './underhand.ts';
 import { FRAMES, nextFor, workFrame } from './frame.ts';
@@ -14,7 +15,7 @@ import { drop, shock } from './combat.ts';
 import { scatter } from './systems.ts';
 
 const NOISE: Record<string, string> = { Welding: 'welder', Prying: 'crowbar', Screwing: 'screwdriver', Anchoring: 'ratchet', Cutting: 'wirecutter' };
-export const has = (it: Ent | undefined, tool: string) => !!it?.def.tool?.includes(tool) && (tool !== 'Welding' || !!it.on);
+export const has = (it: Ent | undefined, tool: string) => toolsOf(it).includes(tool) && (tool !== 'Welding' || !!it?.on);
 /** Uses up part of a stack. */
 export function take(w: World, a: Ent, it: Ent, n: number): boolean {
   if ((it.count ?? 1) < n) return false;

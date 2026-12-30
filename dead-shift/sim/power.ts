@@ -13,6 +13,7 @@ import type { Mix } from './gas.ts';
 import { TICK_RATE } from './move.ts';
 import { strainTick } from './strain.ts';
 import { digs, mine, sparkTick } from './tanks.ts';
+import { buttonTick } from './switches.ts';
 import { tegRun } from './teg.ts';
 import { catchOf, genRun, isGen, sunTick } from './engines.ts';
 import { DOOR } from './world.ts';
@@ -172,7 +173,7 @@ export function pipeTick(w: World, dt: number) {
       if (n > 0.001) { pour(out, p, n); gas.put(k, a); }
     }
   }
-  fittingTick(w, g, dt); sparkTick(w); strainTick(w, dt);
+  fittingTick(w, g, dt); sparkTick(w); buttonTick(w); strainTick(w, dt);
 }
 
 /** A room's air as its alarm reads it: where the alarm hangs, not magic. */
