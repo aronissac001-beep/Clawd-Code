@@ -30,6 +30,7 @@ Hosting must stay free: keep the server inside a tenth of a processor and 512 MB
 
 ## Testing notes
 - `node tests/plumber.ts <seed> <steps>` does random jobs with the pipe dispenser and says when gas appears from nowhere or vanishes. It should print `0 leaks`.
+- `node tests/e2e/morgue.mjs [390x844]` tries the morgue, the dispenser's outline and the bridge's maintenance button; add `mouse` for a desktop.
 - `node tests/e2e/chambers.mjs [390x844]` runs a whole burn from the gas chamber console by finger while its gauges move.
 - `node tests/e2e/mouse.mjs [1280x720]` plays the desktop with a real mouse and keyboard in three window sizes. The desktop column stays last in the page, hidden on phones, or the phone tests find its buttons first.
 - `node tests/e2e/keep.mjs 390x844` reloads the page in the middle of a solo shift. Any new live state must be kept with `aside()` (`sim/rng.ts`) and any new class listed in `WHOLE` (`sim/room.ts`), or a kept shift loses it.
@@ -40,6 +41,10 @@ Hosting must stay free: keep the server inside a tenth of a processor and 512 MB
 - `LOUD=1 node tests/round.ts 1 <seed> classic 140` shows one shift; `tests/e2e/stage.ts` shows every role on screen; `node tests/fuzz.ts <seed> <steps>` looks for crashes.
 - `tests/e2e/fight.mjs` runs six simulated phones at once and can fail on a slow machine. Give it one size: `node tests/e2e/fight.mjs 390x844`.
 - One shift with 12 moving players and 24 bots used 6.4 s of processor in about 65 s on the build machine: right at the free limit of a tenth. It has not been measured again inside a container held to that limit.
+
+## Balance, measured on 0.24.0
+- The same 14 bot-only shifts: 10.2 deaths a shift, from 2 to 19, and 13 of 34 traitors (38%) finished every order. Rot, drifting and burning furniture did not make shifts deadlier. 14 shifts are too few to say they made them safer.
+- A test that plays 14 minutes of a shift (`tests/tide.test.ts`, about 29 s alone) can pass its 60 s limit when the shifts run beside it. Run it alone before believing it.
 
 ## Balance, measured on 0.22.0
 The same 14 shifts on 0.23.0 gave the same deaths and the same 14 of 33: the pipework did not change how a shift goes.
