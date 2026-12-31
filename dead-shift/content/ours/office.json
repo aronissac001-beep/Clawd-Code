@@ -7,6 +7,10 @@
   "delta": { "name": "Delta", "color": "#ff2d6b", "tone": "bad", "text": "The station is about to be destroyed. Do whatever the heads of staff say, at once." },
   "red": { "name": "Red", "color": "#ff5a3c", "tone": "bad", "text": "There is a confirmed enemy aboard. Do as security says, stay in your department, and do not go about alone." }
  },
+ "maint": {
+  "open": { "title": "Emergency access", "text": "Every department's maintenance doors are open to everybody until further notice. Use them to get round whatever is in your way." },
+  "shut": { "title": "Emergency access", "text": "Maintenance doors need a card again." }
+ },
  "news": { "wait": 20, "title": 25, "body": 2048, "keep": 20 },
  "bible": {
   "wait": 10, "miss": 0.34,

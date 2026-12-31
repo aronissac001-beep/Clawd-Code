@@ -6,12 +6,12 @@ export type { Intent };
 
 export interface Item { id: number; p: string; n: number; on: boolean; /** How full, in quarters. */ v: number; name: string }
 /** A person as an onlooker sees them. */
-export interface SeenPerson { id: number; name: string; job: string; x: number; y: number; down: boolean; out: boolean; dead: boolean; fire: boolean; bleeding: boolean; cuffed: boolean; bloody: boolean; /** Worn in plain sight and not for everyone. */ wears: string[]; holds: string[]; /** Which parts anybody can see are missing. */ gone?: string[]; seated: boolean; /** A machine, and one that shows the damage. */ metal: boolean; /** A machine of a make nobody aboard uses: whose. */ alien?: string; dented: boolean; /** Dead, and up again. */ zombie: boolean; /** Plainly not themselves any more: a cultist, a heretic. */ mark?: string; /** Eyes covered by something dark. */ shades: boolean }
+export interface SeenPerson { id: number; name: string; job: string; x: number; y: number; down: boolean; out: boolean; dead: boolean; /** Dead long enough to smell. */ rotten?: boolean; fire: boolean; bleeding: boolean; cuffed: boolean; bloody: boolean; /** Worn in plain sight and not for everyone. */ wears: string[]; holds: string[]; /** Which parts anybody can see are missing. */ gone?: string[]; seated: boolean; /** A machine, and one that shows the damage. */ metal: boolean; /** A machine of a make nobody aboard uses: whose. */ alien?: string; dented: boolean; /** Dead, and up again. */ zombie: boolean; /** Plainly not themselves any more: a cultist, a heretic. */ mark?: string; /** Eyes covered by something dark. */ shades: boolean }
 /** An animal or worse: whether it is the dangerous sort, somebody's pet, or vermin, and how much killing it takes. */
 export interface SeenBeast { id: number; name: string; /** The sort of animal, in words. */ what: string; kind: string; x: number; y: number; out: boolean; dead: boolean; wild: boolean; pet: boolean; pest: boolean; tough: number; meat: boolean }
 /** Something that is not a person. `s` is a set of the flags below. */
 export interface SeenThing { id: number; p: string; x: number; y: number; s: number; n: number; v: number }
-export const T = { open: 1, broken: 2, dark: 4, on: 8, ripe: 16, withered: 32, growing: 64, slick: 128, taken: 256, poorly: 512, panel: 1024 } as const;
+export const T = { open: 1, broken: 2, dark: 4, on: 8, ripe: 16, withered: 32, growing: 64, slick: 128, taken: 256, poorly: 512, panel: 1024, welded: 2048 } as const;
 /** A tile that is not as the station plan has it. */
 export interface SeenTile { k: number; floor: string; wall: string; under: number; cracks: number }
 /** Something noticed as it happens. */

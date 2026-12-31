@@ -33,7 +33,7 @@ import type { Artifact } from './artifact.ts';
 import { newPull } from './salvage.ts';
 import type { Pull } from './salvage.ts';
 import type { Cargo } from './cargo.ts';
-import { JOB, KITCHEN, PROTOS, SIZES, isSolid, shapeOf } from './content.ts';
+import { JOB, KITCHEN, PROTOS, SIZES, isMaint, isSolid, shapeOf } from './content.ts';
 import { CELL, CELL_MOLES, Gas, R, T20, mix } from './gas.ts';
 import { commission } from './tanks.ts';
 import type { Rotor } from './turbine.ts';
@@ -175,7 +175,7 @@ export class World {
   hauled = 0;
   machinesOn = new Set<Eid>(); crops = new Set<Eid>(); puddles = new Set<Eid>(); /** Kudzu, by the tile it covers. */ vines = new Map<number, Eid>(); cores = new Set<Eid>(); freezers = new Set<Eid>(); sun: Sun;
   board: Board; cargo: Cargo; sci: Science = newScience(); shops = new Set<Eid>(); pull: Pull; anomalies = new Set<Eid>(); artifacts = new Set<Eid>(); apes = new Set<Eid>(); /** Which shuttles are at the station. */ evacIn = false; podsOut = false; supplyIn = false; raidIn = false; /** Every bomb there is, and the disk they want. */ nukes = new Set<Eid>(); disk: Eid = 0;
-  /** The alert level, what has been printed, and who is playing what. */ /** Machines blowing or sucking air, things burning down, open portals, gravity generators and whether they have stopped, and floors sealed by hard light. */ busyAir = new Set<Eid>(); burning = new Set<Eid>(); portals = new Set<Eid>(); gravity = new Set<Eid>(); floaty = false; fans = new Set<number>(); alert: Level = 'green'; news: Story[] = []; newsVer = 0; crewVer = 0; playing = new Set<Eid>();
+  /** The alert level, what has been printed, and who is playing what. */ /** Machines blowing or sucking air, things burning down, open portals, gravity generators and whether they have stopped, and floors sealed by hard light. */ busyAir = new Set<Eid>(); burning = new Set<Eid>(); portals = new Set<Eid>(); gravity = new Set<Eid>(); floaty = false; /** Every maintenance door stands unlocked, by order of the bridge. */ maintOpen = false; fans = new Set<number>(); alert: Level = 'green'; news: Story[] = []; newsVer = 0; crewVer = 0; playing = new Set<Eid>();
   clouds = new Set<Eid>(); benches = new Set<Eid>(); canisters = new Set<Eid>(); alarms = new Set<Eid>();
   private buckets: (Set<Eid> | undefined)[];
   private nextId = 1;
@@ -558,7 +558,7 @@ export class World {
     return hidden ? this.wornId(e)?.idName ?? 'Unknown' : b.guise?.name ?? b.name;
   }
   /** Whether a door, locker or panel gives way to somebody. */
-  opens(e: Ent, t: Ent, reader = t.reader ?? t.def.reader): boolean { return !!t.emagged || !!t.free || (!!t.loom && out(this, t, 'access')) || this.allowed(e, reader); }
+  opens(e: Ent, t: Ent, reader = t.reader ?? t.def.reader): boolean { return !!t.emagged || !!t.free || (this.maintOpen && !t.reader && reader === t.def.reader && isMaint(t.p, reader)) || (!!t.loom && out(this, t, 'access')) || this.allowed(e, reader); }
   allowed(e: Ent, reader: string[][] | undefined): boolean {
     if (e.body?.chassis && !CHASSIS[e.body.chassis]?.foe) return true;
     if (!reader?.length) return true;

@@ -797,6 +797,14 @@
    "looked at the yard, its still where i left it",
    "yard is fine. it hums at you"
   ],
+  "claim.vent": [
+   "someone welded a vent in {where}. ill cut it open",
+   "vent in {where} is shut, bringing a welder"
+  ],
+  "claim.morgue": [
+   "im moving {who} to the morgue",
+   "ill see {who} down to the morgue"
+  ],
   "claim.panel": [
    "door in {where} has its wiring out, ill shut it",
    "someone left a panel open in {where}. on it",
@@ -827,6 +835,16 @@
   "fixed.dark": [
    "power is back in {where}",
    "{where} has power again"
+  ],
+  "fixed.vent": [
+   "who welds a vent shut. {where} can breathe again",
+   "cut the weld off a vent in {where}",
+   "vent in {where} is open again. leave it that way"
+  ],
+  "ward.morgue": [
+   "taking {who} down to the morgue",
+   "nothing more to be done for {who}. morgue",
+   "somebody has to move {who}. i will do it"
   ],
   "fixed.pipes": [
    "someone cut the pipes in {where}, they are joined up again",

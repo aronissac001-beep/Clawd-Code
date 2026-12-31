@@ -25,6 +25,6 @@
  "remote": { "Cargo": ["Cargo"], "Engineering": ["Engineering", "Atmospherics", "ChiefEngineer"], "Medical": ["Medical", "Chemistry", "ChiefMedicalOfficer"], "Research": ["Research", "ResearchDirector"], "Security": ["Security", "Brig", "Detective", "HeadOfSecurity"], "Armory": ["Armory"], "Service": ["Service", "Bar", "Kitchen", "Hydroponics", "Janitor", "Theatre"], "Custom": ["Maintenance"] },
  "bulbs": { "Lighttube": "LightTube", "Lightbulb": "LightBulb", "LightMixed": "LightTube" },
  "toys": ["it says: \"Have you tried reading the sign?\"", "it says: \"I was on my break!\"", "it says: \"Who keeps bolting this door?\"", "it says: \"Not my department.\"", "it says: \"Is the engine meant to hum?\"", "it says: \"Five more minutes until the shuttle.\"", "it says: \"I left my ID in the other uniform.\"", "it says: \"That was like that when I got here.\"", "its arm falls off. It clicks back on."],
- "gravity": { "back": 12, "hold": 90, "speed": 0.65 },
+ "gravity": { "back": 12, "hold": 90, "speed": 0.7 },
  "tunes": [["Slow Boat to Nowhere", "strings", 4], ["Overtime Waltz", "reed", 4], ["The Vent Song", "bells", 4], ["Company Anthem, Verse Nine", "reed", 3], ["Dance of the Mop", "strings", 2.4], ["Late for the Shuttle", "bells", 2], ["Somebody Else's Birthday", "bells", 3.2], ["Two Ducks and a Forklift", "strings", 3]]
 }

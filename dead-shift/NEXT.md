@@ -14,7 +14,7 @@ Hosting must stay free: keep the server inside a tenth of a processor and 512 MB
 5. The heretic has never been seen to finish, and the thief seldom does.
 
 ## Left out so far
-- Pipes never burst from pressure, by the owner's choice: do not add it. No bot welds a vent or cuts one open, and the dispenser shows no preview of a machine before it is placed.
+- Pipes never burst from pressure, by the owner's choice: do not add it. No bot welds a vent shut.
 - Gas chambers: no bot makes frezon or misuses the valve into the station air, and the editor cannot place chambers.
 - Bots never splash chemicals at anybody or weld a locker shut, take out brains or look for implants, and use the pipe dispenser only to mend pipe. Only guards raise shields, and only against animals and the undead.
 - Organs: no stomach, ears or tongue, no organs made of metal, and bots never take one out of a body. They grow new ones instead.
@@ -22,9 +22,9 @@ Hosting must stay free: keep the server inside a tenth of a processor and 512 MB
 - Escape pods on stations made in the editor. Disposal tubes cannot be built or rerouted by hand, and no traitor bot uses a disposal unit to hide a body. No bot builds a thermoelectric generator.
 - Every traitor listing is sold. Bots buy only about fifteen.
 - Bot operatives never call reinforcements, and no bot buys chameleon clothes, projectors, turrets, fultons, crushers or livestock.
-- Bots do not mend cut door wires, brew the zombie cure or use the morgue. They print things they lack, carry out other departments' requests and rebuild wrecked machines, but never build a new room or machine nobody asked for.
+- Bots do not brew the zombie cure. They print things they lack, carry out other departments' requests and rebuild wrecked machines, but never build a new room or machine nobody asked for.
 - Some lathe recipes and technologies lead to things this game has no use for (`unused` in `content/ours/gadgets.json`). They are taken off every shelf. To add one, build it and take its name off that list.
-- No gravity only slows people down.
+- Without gravity, loose things and animals stay where they are. Food does not rot.
 - The parchís board is an ornament.
 - The rest is in `PARITY.md`, row by row.
 
@@ -47,7 +47,7 @@ The same 14 shifts on 0.23.0 gave the same deaths and the same 14 of 33: the pip
 - 14 of 33 traitors (42%) finished every order, inside the 30-55% target. Getting away alive still fails most often (15 of 37 did).
 - Dragons: taking away the fear of facing one alone made things worse over twelve staged fights (2 killed against 4), so it was dropped.
 
-**Known gaps:** lockers cannot be welded shut by bots, nobody throws acid, the morgue is hardly used, and a doctor without a crowbar waits behind a firelock.
+**Known gaps:** lockers cannot be welded shut by bots, nobody throws acid, and a doctor without a crowbar waits behind a firelock.
 
 ## Balance, measured on 0.21.0
 - 14 bot-only shifts (`tests/round.ts`, classic, seeds 1-3, 7-9, 13-20): 10.4 deaths a shift, from 2 to 20.

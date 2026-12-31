@@ -63,6 +63,8 @@ export class Gas {
   pressure(k: number) { return this.space[k] ? 0 : (this.total(k) * R * this.temp[k]) / CELL; }
   get active() { return this.list.length; }
   get burning() { return this.flames.length; }
+  /** The tiles on fire. */
+  alight(): readonly number[] { return this.flames; }
   fill(k: number, air: Partial<Record<string, number>>, t = T20) { GASES.forEach((g, i) => { this.moles[k * G + i] = air[g] ?? 0; }); this.temp[k] = t; }
   wake(k: number) { this.calm[k] = 0; if (!this.awake[k] && this.open[k] && !this.space[k]) { this.awake[k] = 1; this.list.push(k); } }
   private wakeAround(k: number) { this.wake(k); const x = k % this.w, y = (k / this.w) | 0; for (let d = 0; d < 4; d++) { const a = x + DX[d], b = y + DY[d]; if (a >= 0 && b >= 0 && a < this.w && b < this.h) this.wake(b * this.w + a); } }

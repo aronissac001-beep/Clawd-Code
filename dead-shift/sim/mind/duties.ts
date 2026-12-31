@@ -10,6 +10,7 @@ import type { Mind } from './mind.ts';
 import { active, deptOf, dist, fetch, find, free, go, goTo, has, hold, lying, nice, part, pause, pick, reach, seat, seeing, sit, stowAll } from './tasks.ts';
 import type { Task } from './tasks.ts';
 import type { SeenPerson } from './types.ts';
+import { undertake } from './ward.ts';
 
 const since = (m: Mind, what: string) => { const f = m.mem.has('did', m.body.name, what, 0); return f ? m.now - f.t : 1e9; };
 const did = (m: Mind, what: string) => { m.mem.note('did', { who: m.body.name, what, src: 'felt', sure: 100 }); return true; };
@@ -27,6 +28,7 @@ export function callings(m: Mind, add: Offer) {
   if (HEAD[j]) head(m, add, say);
   switch (j) {
     case 'Chaplain': {
+      undertake(m, add, 48);
       if (since(m, 'sermon') > 420 && m.now > 200) say('sermon', 'Hold a service', 47, 'the crew could use a few words', sermon, 200);
       const f = fresh(m, 'hurt', 200).find((q) => q.s !== 'out' && q.who !== m.body.name && about(m, q.who, 90)), d = m.mem.of('dead', 40).find((q) => q.who !== m.body.name && !m.mem.has('did', m.body.name, `rites ${q.who}`, 0));
       if (f && has(m, /^Bible$/)) say(`bless:${f.who}`, `Read over ${f.who}`, 52, `${f.who} is hurt, and the Bible helps`, (m) => bless(m, f.who), 60, [f]); else if (!has(m, /^Bible$/) && lying(m, /^Bible$/).length + m.plan.sources(/^Bible$/).length) say('bible', 'Fetch the Bible', 58, 'no use without it', (m) => got(m, /^Bible$/, 'the Bible'), 200);
@@ -62,6 +64,10 @@ function head(m: Mind, add: Offer, say: Say) {
   if (j === 'Captain' && m.now > 45 && m.now < 400 && !m.mem.has('did', m.body.name, 'address', 0)) say('address', 'Address the crew', 64, 'the shift has started', address, 900);
   const first = ['Captain', 'HeadOfPersonnel', 'HeadOfSecurity'].find((q) => m.crew.some((c) => c.j === q && (c.n === m.body.name || alive(m, c.n)))) === j, want = first ? wanted(m) : null;
   if (want && want.l !== level(m) && since(m, 'alert') > 150) add({ id: 'alert', name: `Set the alert to ${want.l}`, score: want.l === 'green' ? 50 : 82, why: want.why, cites: [want.f, duty(m)], run: (m) => part(m, 'Set the alert', alert(m, want.l)), cool: 60 });
+  if (first && m.now > 120 && since(m, 'maint') > 120) {
+    const open = m.way.freed, bad = [...fresh(m, 'breach', 240), ...fresh(m, 'fire', 200), ...fresh(m, 'noair', 240)].filter((f) => f.area && !m.plan.maint(f.area) && !/^(crystal|solar|yard)$/.test(f.area)), n = new Set(bad.map((f) => f.area)).size;
+    if (!open && n >= 2) say('maint', 'Open maintenance to everybody', 79, 'people need a way round what is broken', access, 120, [bad[0], bad[bad.length - 1]]); else if (open && !n && since(m, 'maint') > 300) say('maint', 'Lock maintenance again', 49, 'the halls are safe again', access, 120);
+  }
   const k = m.mem.of('keep', 0)[0]; if (k) { const id = Number(k.what), held = m.f.hands.some((h) => h?.id === id) || m.own.has(id); if (!held) m.mem.drop(k); else if (!m.goal?.id.startsWith('hire')) say(`return:${k.who}`, `Give ${k.who} their card back`, 84, 'they cannot open a door without it', (m) => (function* (): Task { yield* hold(m, id); if (!seeing(m, k.who) && k.x) yield* go(m, k.x, k.y, 2); return (yield* find(m, k.who, 1.4)) && (yield* hand(m, k.who, id)); })(), 6, [k]); }
   if (j === 'HeadOfPersonnel') { const f = m.mem.of('want', 20).find((q) => q.what === 'job' && m.now - q.t < 260 && alive(m, q.who)); if (f) say(`hire:${f.who}`, `Find work for ${f.who}`, 72, `${f.who.split(' ')[0]} asked for a job`, (m) => hire(m, f), 60, [f]); }
   if (!/Security|Warden/.test(j) && since(m, 'rounds') > (d === '*' ? 150 : 260) && m.now > 180) say('rounds', 'Look in on the crew', d === '*' ? 47 : 43, 'people work better when somebody asks', (m) => rounds(m, d), 90);
@@ -78,6 +84,7 @@ function wanted(m: Mind): { l: string; why: string; f?: Fact } {
 }
 function* console(m: Mind, re: RegExp, kind: string): Task<{ id: number; p: any } | null> { const id = yield* reach(m, re); if (!id) return null; m.body.act({ t: 'tap', id }); yield 10; const p = m.body.panel(); return p?.kind === kind && p.ok && p.power !== false ? { id, p } : null; }
 function* alert(m: Mind, l: string): Task { yield* stowAll(m); const at = yield* console(m, /^ComputerComms/, 'comms'); if (!at) return false; yield 12; const ok = at.p.alert === l || m.body.act({ t: 'set', id: at.id, do: 'alert', s: l }); m.body.act({ t: 'close' }); return ok && did(m, 'alert'); }
+function* access(m: Mind): Task { const want = !m.way.freed; yield* stowAll(m); const at = yield* console(m, /^ComputerComms/, 'comms'); if (!at) return false; yield 12; const ok = !!at.p.mo === want || m.body.act({ t: 'set', id: at.id, do: 'maint' }); m.body.act({ t: 'close' }); if (ok) m.way.free(want); return ok && did(m, 'maint'); }
 function* address(m: Mind): Task {
   yield* stowAll(m); const at = yield* console(m, /^ComputerComms/, 'comms'); if (!at) return false; yield* pause(m, 4); const n = m.crew.length, line = m.voice.line(['captain.hello'], { n: String(n), me: m.body.name }); if (!line) return false;
   const ok = m.body.act({ t: 'set', id: at.id, do: 'speak', s: line }); m.body.act({ t: 'close' }); return ok && did(m, 'address');

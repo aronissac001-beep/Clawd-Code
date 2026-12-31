@@ -15,12 +15,12 @@ const HOME = moored(mapJson as unknown as StationMap);
 export let MAP = HOME;
 export const HUMAN = { id: 'Human', name: 'person', desc: '', sprite: [] } as Proto;
 
-export interface Person { /** What it was before it got up and walked. */ as?: string; /** Inside an exosuit: whose pictures to use. */ sx?: string; /** A machine out of a wreck. */ wn?: 1; /** Hard to make out, and nothing but bones. */ ck?: 1; bn?: 1; /** What anybody can see is wrong with them. */ mk?: string; /** Which parts are gone, and which are metal. */ ls?: string[]; ir?: string[]; /** Not a person: which creature. */ bt?: string; /** The colour it came in. */ tc?: string; n: string; l: { body: 'm' | 'f'; skin: string; hair: string; hairColor: string; beard: string; eyes: string }; w: Record<string, string>; cuf?: 1; bl?: 1; h: ([string, number] | 0)[]; lit?: string; /** A machine: which chassis, and whether it is dead or flat. */ c?: string; d?: number }
+export interface Person { /** What it was before it got up and walked. */ as?: string; /** Inside an exosuit: whose pictures to use. */ sx?: string; /** A machine out of a wreck. */ wn?: 1; /** Hard to make out, and nothing but bones. */ ck?: 1; bn?: 1; /** Begun to rot. */ rt?: 1; /** What anybody can see is wrong with them. */ mk?: string; /** Which parts are gone, and which are metal. */ ls?: string[]; ir?: string[]; /** Not a person: which creature. */ bt?: string; /** The colour it came in. */ tc?: string; n: string; l: { body: 'm' | 'f'; skin: string; hair: string; hairColor: string; beard: string; eyes: string }; w: Record<string, string>; cuf?: 1; bl?: 1; h: ([string, number] | 0)[]; lit?: string; /** A machine: which chassis, and whether it is dead or flat. */ c?: string; d?: number }
 export interface Thing {
   id: number; p: string; def: Proto; human: boolean; x: number; y: number; state: number; stateAt: number;
   extra: any; extraVer: number; path: { t: number; x: number; y: number }[]; solidAt: number; born: number;
 }
-export interface ItemView { id: number; p: string; n: string; c?: number; on?: number; s?: number; v?: number; eat?: number; x?: number; y?: number; r?: number }
+export interface ItemView { id: number; p: string; n: string; c?: number; on?: number; s?: number; v?: number; eat?: number; /** A pipe dispenser: what it would lay, in which colour, and which way round. */ rpd?: [string | number, number, number]; x?: number; y?: number; r?: number }
 
 const kindOf = (v: number) => wallKindOf(MAP.walls[v - 1]);
 /** This device's copy of the station's fabric: the plans, plus every change it has been shown. */

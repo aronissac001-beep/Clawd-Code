@@ -331,7 +331,7 @@ export class View {
       const col = l.color ?? (l.glow ? undefined : t.extra?.col ?? d.tint);
       any = add(`${l.rsi}#${state}`, { color: col, ox: l.offset?.[0], oy: l.offset ? -l.offset[1] : 0, glow: l.glow, id }) || any;
     };
-    { const f = this.fitted(t); if (f) { const g = new Graphics(); drawMouths(g, this.fitAt.get(t.id)!, MAP.w, fabric.under, this.fits, f); a.box.addChild(g); } }
+    { const f = this.dressing ? null : this.fitted(t); if (f) { const g = new Graphics(); drawMouths(g, this.fitAt.get(t.id)!, MAP.w, fabric.under, this.fits, f); a.box.addChild(g); } }
     if (t.extra?.la) for (const s of t.extra.la) any = add(s) || any; else d.sprite.forEach(layer);
     if (d.locker && !d.locker.tray) add(`${d.sprite[0].rsi}#welded`, { id: 'weld' });
     if (d.door) { add(`${d.sprite[0].rsi}#welded`, { id: 'weld' }); if (/^Airlock/.test(d.id)) for (const o of ['open', 'closed']) add(`Structures/Doors/Airlocks/Effects/airlock-effects.rsi#panel_${o}`, { id: `panel_${o}` }); }
@@ -350,6 +350,21 @@ export class View {
     this.under.visible = this.xray; if (!this.xray) { this.seen = ''; return; } const far = this.plain ? 999 : 17, cx = this.plain ? 0 : Math.round(this.cx / 5) * 5, cy = this.plain ? 0 : Math.round(this.cy / 5) * 5 /* some to spare, so a few steps do not draw it all again */, key = `${cx},${cy}`; if (key === this.seen && !st.redraw.length) return; this.seen = key;
     const g = this.under; g.clear(); for (let ty = Math.max(1, cy - far); ty <= Math.min(MAP.h - 2, cy + far); ty++) for (let tx = Math.max(1, cx - far); tx <= Math.min(MAP.w - 2, cx + far); tx++) if (fabric.under[ty * MAP.w + tx] & ALLPIPE) drawPipes(g, ty * MAP.w + tx, MAP.w, fabric.under, this.fits);
   }
+
+  private ghost = new Container(); private ghostKey = '';
+  /** What the dispenser in hand would put on a tile, drawn thin: null for nothing. Red when it cannot go there. */
+  preview(st: State, at: { k: number; set: [string | number, number, number]; near: boolean } | null, now: number) {
+    const c = this.ghost; if (!at) { if (this.ghostKey) { this.ghostKey = ''; c.removeChildren().forEach((q) => q.destroy({ children: true })); } return; }
+    const { k, set: [what, lay, dir], near } = at, x = k % MAP.w, y = Math.floor(k / MAP.w), u = fabric.under[k], wall = !fabric.floor[k] || wallAt(x, y) > 0, bad = !near || (what === '' ? !(u & ALLPIPE) && !this.fits.has(k) : wall && typeof what === 'string') || (typeof what === 'number' && !!(u & what)) || (typeof what === 'string' && what !== '' && this.fits.has(k)), key = `${k},${what},${lay},${dir},${bad},${u}`; if (!c.parent) this.marks.addChildAt(c, 0); c.position.set(x + 0.5, y + 0.5); if (key === this.ghostKey) return; this.ghostKey = key;
+    c.removeChildren().forEach((q) => q.destroy({ children: true })); const edge = new Graphics().rect(-0.48, -0.48, 0.96, 0.96).fill({ color: bad ? 0xff5a4a : what === '' ? 0xffc24a : 0x7fd0c4, alpha: 0.16 }).stroke({ color: bad ? 0xff5a4a : what === '' ? 0xffc24a : 0x7fd0c4, width: 0.05, alpha: 0.95 }); c.addChild(edge);
+    if (what === '') { const g = new Graphics(); g.moveTo(-0.22, -0.22).lineTo(0.22, 0.22).moveTo(0.22, -0.22).lineTo(-0.22, 0.22).stroke({ color: 0xffc24a, width: 0.07 }); c.addChild(g); return; }
+    if (typeof what === 'number') { // the pipes as they would be with this one among them
+      const g = new Graphics(), under = { [k]: u | what } as Record<number, number>; for (const n of [k - 1, k + 1, k - MAP.w, k + MAP.w]) under[n] = fabric.under[n]; drawPipes(g, k, MAP.w, under as unknown as ArrayLike<number>, this.fits); g.position.set(-x - 0.5, -y - 0.5); g.alpha = 0.85; c.addChild(g); return;
+    }
+    const def = PROTOS[what]; if (!def) return; const t = { id: -7, p: what, def, human: false, x: x + 0.5, y: y + 0.5, state: dir, stateAt: 0, extra: null, extraVer: 0, path: [], solidAt: 0, born: 0 } as unknown as Thing, a = new Actor(t); if (FITTING.test(what)) { const g = new Graphics(); drawMouths(g, k, MAP.w, fabric.under, this.fits, { id: -7, m: mouthsOf(what, dir), lay }); g.alpha = 0.8; c.addChild(g); }
+    this.dressing = true; this.dress(a, t, st); this.dressing = false; this.pose(a, t, dir, now); a.box.alpha = 0.7; c.addChild(a.box); a.glow.destroy({ children: true });
+  }
+  private dressing = false;
 
   /** Swaps pictures when a thing turns, opens, or plays an animation. */
   private pose(a: Actor, t: Thing, dir: number, now: number) {
@@ -431,7 +446,7 @@ export class View {
       if (u) {
         u.t = Math.min(1, u.t + dt * 5.5); u.hit = Math.max(0, u.hit - dt * 6); if (u.t < 1 && !this.reduce) { const f = Math.sin(u.t * Math.PI) * 0.28; lx = Math.cos(u.a) * f; ly = Math.sin(u.a) * f; }
         a.box.tint = u.hit > 0 ? 0xff7d6b : 0xffffff; if (u.t >= 1 && !u.hit) this.lunges.delete(t.id);
-      } else if (t.human) a.box.tint = t.state & S.dead ? 0xa9b0b5 : 0xffffff;
+      } else if (t.human) a.box.tint = t.state & S.dead ? ((t.extra as Person)?.rt ? 0x8f9c62 : 0xa9b0b5) : 0xffffff;
       a.box.position.set(x + lx, y + dy + ly); a.glow.position.copyFrom(a.box.position); a.box.rotation = a.glow.rotation = turn;
       a.box.zIndex = a.z * 1000 + y; a.glow.zIndex = a.z * 1000 + y;
       const off = t.def.offset;

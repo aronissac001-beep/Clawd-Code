@@ -58,7 +58,8 @@ import { cuff, emag, loose, resist, scan, strip, touchMark, uncuff, wipe } from 
 import { prime } from './blast.ts';
 import { bless, plays, strike } from './office.ts';
 import { ALIVE, IN_CRIT, IS_DEAD, begin, die, heal, hurtBody, putOut, revive, roll, toggleInternals, wounds } from './life.ts';
-import { closeDoor, closeLocker, cremate, isDown, letGo, openLocker, scatter, stand, openDoor, tryDoor } from './systems.ts';
+import { rotText, rotten } from './rot.ts';
+import { adriftAt, closeDoor, closeLocker, cremate, isDown, letGo, openLocker, scatter, stand, openDoor, tryDoor } from './systems.ts';
 
 export type Place = { k: 'hand'; i: 0 | 1 } | { k: 'slot'; s: string } | { k: 'store'; id: number } | { k: 'floor'; x: number; y: number };
 export type Intent =
@@ -316,7 +317,7 @@ function treat(w: World, a: Ent, t: Ent, it: Ent): boolean | null {
   if (it.def.scanner === 'health') return begin(w, a, `Scanning ${who}`, 0.8, () => { a.body!.ui = t.id; a.body!.scan = t.id; w.sound('scanner', t.x, t.y, 0.6, 6); }, t.id);
   if (it.def.defib) {
     if (it.charge == null) it.charge = 360; if (it.charge < 60) { w.tell(a.id, 'The defibrillator is flat.', 'warn'); return false; }
-    if (l.state !== IS_DEAD) { w.tell(a.id, 'They still have a pulse.'); return false; } if (l.zombie) { w.tell(a.id, 'Better not.', 'warn'); return false; }
+    if (l.state !== IS_DEAD) { w.tell(a.id, 'They still have a pulse.'); return false; } if (l.zombie) { w.tell(a.id, 'Better not.', 'warn'); return false; } if (rotten(l)) { w.tell(a.id, 'The body has started to rot. No shock will bring that back.', 'warn'); return false; }
     w.sound('defib_charge', t.x, t.y, 0.7);
     return begin(w, a, `Defibrillating ${who}`, it.def.defib.wait, () => {
       it.charge! -= 60; heal(w, t, it.def.defib!.heal); w.sound('defib_zap', t.x, t.y, 1); const back = revive(w, t);
@@ -354,7 +355,7 @@ function spray(w: World, a: Ent, it: Ent, x: number, y: number): boolean {
     w.gas.douse(w.at(Math.floor(px), Math.floor(py))); for (const t of w.near(px, py, 0.5)) if (t.body) putOut(w, t);
   }
   w.happenings.push({ k: 'shot', x: a.x, y: a.y, a: ang, d: 3, kind: 4 });
-  if (w.adrift(a.x, a.y) || !w.floorAt(Math.floor(a.x), Math.floor(a.y))) { a.body!.driftX = -Math.cos(ang) * 0.12; a.body!.driftY = -Math.sin(ang) * 0.12; }
+  if (adriftAt(w, a) || !w.floorAt(Math.floor(a.x), Math.floor(a.y))) { a.body!.driftX = -Math.cos(ang) * 0.12; a.body!.driftY = -Math.sin(ang) * 0.12; }
   return true;
 }
 
@@ -369,7 +370,7 @@ function throwItem(w: World, a: Ent, x: number, y: number): boolean {
   const len = Math.hypot(dx, dy);
   t.fly = { by: a.id, vx: (dx / len) * THROW_SPEED, vy: (dy / len) * THROW_SPEED, left: Math.max(1, Math.round((d / THROW_SPEED) * 20)) };
   w.moving.add(t.id);
-  if (w.adrift(a.x, a.y)) { a.body!.driftX -= (dx / len) * 0.08; a.body!.driftY -= (dy / len) * 0.08; } // the only way home without a tether
+  if (adriftAt(w, a)) { a.body!.driftX -= (dx / len) * 0.08; a.body!.driftY -= (dy / len) * 0.08; } // the only way home without a tether
   w.sound('throw', a.x, a.y, 0.6);
   w.log(a.id, `threw the ${labelOf(t)}`);
   return true;
@@ -378,6 +379,8 @@ function throwItem(w: World, a: Ent, x: number, y: number): boolean {
 function tapLocker(w: World, a: Ent, l: Ent, held?: Ent): boolean {
   if (a.body!.inside === l.id && l.locker!.locked) return false; if (l.pyre) { w.tell(a.id, 'It will not open until it has finished.', 'warn'); return false; } if (l.welded) { w.tell(a.id, 'It is welded shut.', 'warn'); return false; }
   if (l.locker!.open) {
+    const drag = l.def.locker!.tray ? w.get(a.body!.pulling) : undefined; // somebody in tow is laid on the tray; the next tap shuts it
+    if (drag?.body && Math.hypot(drag.x - l.x, drag.y - l.y) < 2.6 && !(Math.floor(drag.x) === Math.floor(l.x) && Math.floor(drag.y) === Math.floor(l.y + l.def.locker!.tray!))) { letGo(w, a); w.moveTo(drag, l.x, l.y + l.def.locker!.tray!); w.sound('rustle', l.x, l.y, 0.6, 6); w.log(a.id, `laid ${drag.body.name} on the tray of the ${l.def.name}`); return true; }
     if (held && (Math.floor(a.x) !== Math.floor(l.x) || Math.floor(a.y) !== Math.floor(l.y))) return dropItem(w, a, held, l.x + w.rng.range(-0.2, 0.2), l.y + (l.def.locker!.tray ?? 0) + w.rng.range(-0.1, 0.2));
     closeLocker(w, l); return true;
   }
@@ -699,7 +702,7 @@ export function describe(w: World, a: Ent, t: Ent): string {
   if (t.body?.chassis) {
     const b = t.body, n = wounds(t), ai = !!b.eye; return [`This is ${b.name}${t === a ? ', you' : ''}, ${ai ? 'the station AI. The core hums' : `a ${CHASSIS[b.chassis!].name.toLowerCase()} cyborg`}.`, b.life.state === IS_DEAD ? 'It is dark and still. A welder and some cable might bring it back.' : b.life.state !== ALIVE ? 'It is sparking and cannot move.' : flat(t) ? 'Its lights are dim: the battery is flat.' : '', n >= 10 ? `It is ${n >= 90 ? 'a wreck' : n >= 45 ? 'badly dented' : 'scratched'}.` : '', t !== a && b.laws && !ai ? 'Its lights flicker in an odd rhythm.' : ''].filter(Boolean).join(' ');
   }
-  if (t.body?.beast) { const k = kindOf(t)!, n = wounds(t) / k.dead, l = t.body.life; return [`This is ${t.body.name === k.name ? called(t) : `${t.body.name}, a ${k.side === 'pet' ? k.key : k.name}`}${t === a ? ': you' : ''}.`, t.text ?? k.desc, l.state === IS_DEAD ? `It is dead.${k.drops.length ? ' A knife would get something off it.' : ''}` : n > 0.6 ? 'It is badly hurt.' : n > 0.25 ? 'It is hurt.' : '', l.burning ? 'It is on fire!' : '', t.body.wits!.smart ? 'It is watching you with understanding.' : ''].filter(Boolean).join('\n'); }
+  if (t.body?.beast) { const k = kindOf(t)!, n = wounds(t) / k.dead, l = t.body.life; return [`This is ${t.body.name === k.name ? called(t) : `${t.body.name}, a ${k.side === 'pet' ? k.key : k.name}`}${t === a ? ': you' : ''}.`, t.text ?? k.desc, l.state === IS_DEAD ? `It is dead.${k.drops.length ? ' A knife would get something off it.' : ''} ${rotText(l, true)}`.trim() : n > 0.6 ? 'It is badly hurt.' : n > 0.25 ? 'It is hurt.' : '', l.burning ? 'It is on fire!' : '', t.body.wits!.smart ? 'It is watching you with understanding.' : ''].filter(Boolean).join('\n'); }
   if (t.p === 'CyborgEndoskeleton') return `This is ${t.def.name}. ${nextPart(t)}`; if (isFrame(t)) return `${t.def.desc} ${nextStep(t)}`; if (isSuit(t)) return suitDesc(w, t);
   if (t.body) {
     const lines = [`This is ${w.nameOf(t)}${t === a ? ', you' : ''}.`];
@@ -712,7 +715,7 @@ export function describe(w: World, a: Ent, t: Ent): string {
     if (hold.length) lines.push(`Holding: ${hold.join(' and ')}.`);
     const l = t.body.life, bad = (k: string[], words: [string, string, string]) => { const n = k.reduce((q, x) => q + (l.dmg[x] ?? 0), 0); if (n >= 10) lines.push(`They have ${words[n >= 60 ? 2 : n >= 30 ? 1 : 0]}.`); };
     if (l.zombie) lines.push(l.state === IS_DEAD ? 'They are dead, and this time they mean it.' : 'Their skin has gone green and their eyes are red. They died, and it did not stop them.');
-    else if (l.state === IS_DEAD) lines.push('They are dead.'); else if (l.state !== ALIVE) lines.push('They are unconscious and barely breathing.'); else if (isDown(w, t)) lines.push('They are on the floor.');
+    else if (l.state === IS_DEAD) lines.push('They are dead.', rotText(l)); else if (l.state !== ALIVE) lines.push('They are unconscious and barely breathing.'); else if (isDown(w, t)) lines.push('They are on the floor.');
     bad(['Blunt'], ['some bruises', 'heavy bruising', 'broken bones']); bad(['Slash', 'Piercing'], ['a few cuts', 'deep wounds', 'terrible wounds']); bad(['Heat', 'Shock', 'Caustic'], ['light burns', 'bad burns', 'horrific burns']); bad(['Cold'], ['frostnip', 'frostbite', 'severe frostbite']);
     if (volume(l.chem) > 0.5 && l.chem.Epinephrine) lines.push('There is a fresh needle mark on their arm.'); if (l.burning) lines.push('They are on fire!'); if (l.bleed > 0.5) lines.push(l.bleed > 4 ? 'They are bleeding heavily.' : 'They are bleeding.'); if (l.blood < 420) lines.push('They look deathly pale.');
     if (l.sore && Object.keys(l.sore).some((k) => /leg|arm/.test(k))) lines.push(`Their ${['leg', 'arm'].filter((k) => l.sore![k]).join(' and ')} ${l.sore.leg && l.sore.arm ? 'are' : 'is'} at the wrong angle${['leg', 'arm'].some((k) => l.sore![k] === 1) ? '' : ', and bound'}.`); if (l.cut) lines.push(`They are cut open. ${nextCut(t)}`); if (l.genes?.includes('glow')) lines.push('They glow, faintly.');

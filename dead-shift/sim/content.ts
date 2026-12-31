@@ -152,3 +152,5 @@ export const isTable = (p: Proto | undefined) => !!p && !p.item && (p.layers ?? 
 
 /** Every sort of access a door can ask for, with its name. */
 export const ACCESS = access as [string, string][];
+/** A door into maintenance that emergency access opens: every department's, but not the bridge's or security's. */
+export const isMaint = (p: string, reader?: string[][]) => /^AirlockMaint/.test(p) && !!reader && !/Captain|HeadOf|Security|Detective|Armory/.test(JSON.stringify(reader));

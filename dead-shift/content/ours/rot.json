@@ -1,0 +1,5 @@
+{
+ "comment": "Rot is SS14's: RotAfter ten minutes, 0.06 blunt and cellular damage a second, 0.0025 mol of ammonia a second for each unit of mass, held off below 0.85 °C, by a morgue drawer, body bag, freezer or stasis bed, and undone 20 seconds at a time by opporozidone in the cold. A person's mass is their SS14 fixture (0.35 m round, 185 dense). 'small' is our share for an animal. Everything under 'burn' is ours.",
+ "rot": { "after": 600, "cold": 274, "hurt": { "Blunt": 0.06, "Cellular": 0.06 }, "gas": 0.0025, "mass": 71.2, "small": 0.15, "drug": "Opporozidone", "undo": 20, "cool": "^(Morgue|BodyBag|SmartFridge|FoodCartCold|ChangelingFleshCocoon)$|Freezer" },
+ "burn": { "from": 473, "heat": 9, "item": 0.22, "ash": 0.4, "floor": 0.012, "mods": ["WoodMod", "Wood", "ThreadMod", "Card", "CardboardMod"], "items": "^(Paper|Book|Envelope|Mail|Parcel|Poster|Newspaper|Cigar|Clothing(Uniform|Neck|Hands|Head|Shoes|Mask|Eyes|Belt|Back|Ears)|Bedsheet|Gauze|Material(Cloth|Cotton|WoodPlank)|SheetPaper|MaterialCardboard|Plushie|Toy|Box|Food|Leaves|Log|Trash|Cloth|Cotton|WoodPlank)", "floors": "Wood|Carpet" }
+}

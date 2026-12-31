@@ -48,6 +48,10 @@ export function officeRun(w: World, a: Ent, t: Ent, what: string, s: string): bo
     t.busyUntil = w.ticks(data.news.wait); w.news.unshift({ title, text, by, at: Math.floor(w.seconds) }); if (w.news.length > data.news.keep) w.news.pop(); w.newsVer++;
     w.happenings.push({ k: 'news', who: a.id, name: by, title, text }); w.touch(t); w.sound('page', t.x, t.y, 0.8, 8); w.log(a.id, `published "${title}"`); return true;
   }
+  if (/^ComputerComms/.test(t.p) && what === 'maint') {
+    if ((t.busyUntil ?? 0) > w.tick) return no('One announcement at a time.'); t.busyUntil = w.ticks(15); w.maintOpen = !w.maintOpen; const v = w.maintOpen ? data.maint.open : data.maint.shut;
+    w.announce(v.title, v.text, w.maintOpen ? 'warn' : 'info', `maint:${w.maintOpen ? 'open' : 'shut'}`); w.touch(t); w.log(a.id, `${w.maintOpen ? 'gave everybody' : 'took back'} maintenance access`); return true;
+  }
   if (/^ComputerComms/.test(t.p) && what === 'alert') {
     if (!(s in LEVELS) || s === 'delta' || s === w.alert) return false; if (w.alert === 'delta') return no('Not while the bomb is counting.'); if ((t.busyUntil ?? 0) > w.tick) return no('One announcement at a time.'); t.busyUntil = w.ticks(30);
     const v = LEVELS[s as Level]; w.alert = s as Level; w.announce(`Alert level ${v.name}`, v.text, v.tone as any, `alert:${s}`); w.touch(t); w.log(a.id, `set the alert to ${s}`); return true;

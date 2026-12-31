@@ -3,6 +3,7 @@
 // cloning pod. SS14 has organs but nothing that harms them one by one, so the sums here are ours, after SS13.
 import data from '../content/ours/medicine.json' with { type: 'json' };
 import type { Hurt } from './content.ts';
+import { rotten } from './rot.ts';
 import { IS_DEAD, begin, hurtBody, tire } from './life.ts';
 import type { Life } from './life.ts';
 import { scatter } from './systems.ts';
@@ -42,7 +43,7 @@ export const organNotes = (l: Life): string[] => ORGANS.filter((k) => weak(l, k)
 /** What a knife could do about them: mend what is only worn, or take a good one out of somebody dead. */
 export const cuts = (l: Life): { op: 'organ' | 'take'; part: string }[] => (l.state === IS_DEAD ? ORGANS.filter((k) => !failed(l, k)).map((part) => ({ op: 'take' as const, part })) : ORGANS.filter((k) => weak(l, k) && !failed(l, k)).map((part) => ({ op: 'organ' as const, part })));
 export function mended(l: Life, k: string) { if (!l.organ) return; delete l.organ[k as Organ]; if (!Object.keys(l.organ).length) l.organ = undefined; }
-export function takeOut(w: World, t: Ent, k: Organ): Ent { const l = t.body!.life, it = w.create(ITEM[k], ...scatter(w, t.x, t.y, 0.3)); it.level = worn(l, k); it.label = w.nameOf(t) === 'Unknown' ? undefined : w.nameOf(t); (l.organ ??= {})[k] = D.dead + 1; return it; }
+export function takeOut(w: World, t: Ent, k: Organ): Ent { const l = t.body!.life, it = w.create(ITEM[k], ...scatter(w, t.x, t.y, 0.3)); it.level = rotten(l) ? D.dead : worn(l, k); it.label = w.nameOf(t) === 'Unknown' ? undefined : w.nameOf(t); (l.organ ??= {})[k] = D.dead + 1; return it; }
 /** Holding one to somebody whose own has stopped. Null when it is not an organ, or theirs still works. */
 export function graft(w: World, a: Ent, t: Ent, it: Ent, place: number, lying: boolean): boolean | null {
   const k = ORGANS.find((q) => ITEM[q] === it.p); if (!k || !t.body || !plain(t) || a.body!.combat) return null; const no = (s: string) => { w.tell(a.id, s, 'warn'); return false; };

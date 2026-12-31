@@ -97,6 +97,7 @@ export class Shift {
         u.signs && h('div', { class: 'stack' }, h('p', { class: 'hint' }, u.signs[3] ? `Three heads can agree to leave early. ${u.signs[0]} of ${u.signs[1]} so far. It goes ten seconds after the last.` : 'It is about to go.'), u.signs[3] ? h('button', { class: `wide${u.signs[2] ? '' : ' warn'}`, onclick: set(u.signs[2] ? 'unsign' : 'sign') }, u.signs[2] ? 'Take your name back' : 'Agree to leave early') : null),
         u.recall && h('button', { class: 'wide', onclick: set('recall') }, 'Send it back'),
         u.speak && h('div', {}, h('p', { class: 'hint' }, `Alert level: ${LEVELS[u.alert as Level]?.name ?? ''}`), h('div', { class: 'row' }, (Object.keys(LEVELS) as Level[]).filter((l) => l !== u.alert && l !== 'delta').map((l) => h('button', { class: 'pill level', style: { '--c': LEVELS[l].color }, onclick: set('alert', { s: l }) }, LEVELS[l].name)))),
+        u.speak && h('div', { class: 'stack' }, h('p', { class: 'hint' }, u.mo ? 'Every department has its maintenance doors open to everybody.' : 'In an emergency you can open every department’s maintenance doors to the whole crew. The bridge and security stay shut.'), h('button', { class: `wide${u.mo ? '' : ' warn'}`, onclick: set('maint') }, u.mo ? 'Lock maintenance again' : 'Open maintenance to everybody')),
         u.speak && h('div', { class: 'stack' }, say, h('button', { class: 'wide', onclick: () => { set('speak', { s: this.said })(); this.said = ''; say.value = ''; } }, 'Announce it'))])); return true;
     }
     if (u.kind === 'idcard') {

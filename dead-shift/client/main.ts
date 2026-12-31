@@ -22,6 +22,7 @@ import { Editor } from './editor.ts';
 import { hasServer, online, solo } from './net.ts';
 import type { Link } from './net.ts';
 import { Shift, wishOf } from './round.ts';
+import PIPES from '../content/ours/pipes.json' with { type: 'json' };
 import { moored } from '../sim/ship.ts';
 import { play, setVolume, wakeAudio } from './audio.ts';
 
@@ -182,10 +183,12 @@ function listen(c: HTMLElement) {
     const pad = e.pointerType !== 'mouse' && side && !stick && !hud.throwing;
     const t: Touch = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), stick: pad, held: 0 };
     t.held = window.setTimeout(() => { if (touches.get(t.id) === t && stick?.id !== t.id) { touches.delete(t.id); if (hud?.combat && !strike) { hit(t.x, t.y, t.id); return; } buzz(18); hold(t.x, t.y); } }, pad ? 520 : 400);
+    if (!pad && e.pointerType !== 'mouse' && layer()) press = { id: e.pointerId, x: e.clientX, y: e.clientY };
     touches.set(e.pointerId, t); try { c.setPointerCapture(e.pointerId); } catch { /* gone already */ }
   });
   c.addEventListener('pointermove', (e) => {
     if (strike?.id === e.pointerId) { strike.px = e.clientX; strike.py = e.clientY; return; }
+    if (press?.id === e.pointerId) { press.x = e.clientX; press.y = e.clientY; }
     const t = touches.get(e.pointerId); if (!t) return;
     let dx = e.clientX - t.x, dy = e.clientY - t.y; const d = Math.hypot(dx, dy);
     if (t.stick && !stick && d > 11) { clearTimeout(t.held); stick = { id: t.id, x: t.x, y: t.y, dx: 0, dy: 0 }; }
@@ -197,7 +200,8 @@ function listen(c: HTMLElement) {
   });
   const end = (e: PointerEvent) => {
     if (strike?.id === e.pointerId) { endStrike(); return; }
-    const t = touches.get(e.pointerId); if (!t) return; touches.delete(e.pointerId); clearTimeout(t.held);
+    const slid = press?.id === e.pointerId ? press : null; if (slid) press = null;
+    const t = touches.get(e.pointerId); if (!t) { if (slid && slid.x && e.type === 'pointerup' && !hud?.choosing && layer()) tap(slid.x, slid.y); return; } touches.delete(e.pointerId); clearTimeout(t.held);
     if (stick?.id === t.id) { stick = null; drawStick(); return; }
     if (e.type === 'pointerup') tap(t.x, t.y);
   };
@@ -213,6 +217,13 @@ function hovering(now: number) {
   if (!pc || !hud || now - hoverAt < 60) return; hoverAt = now;
   const [x, y] = view.toWorld(mouse.x, mouse.y), t = mouse.on && !hud.choosing ? view.pick(st, x, y, true) : null, n = !t ? '' : t.human ? (t.extra as Person | null)?.n || 'Somebody' : t.def.name ?? '';
   hud.hover(n && n[0].toUpperCase() + n.slice(1), mouse.x, mouse.y); view.canvas.style.cursor = hud.throwing || hud.casting || hud.placing || hud.combat ? 'crosshair' : t ? 'pointer' : 'default';
+}
+/** Where the dispenser in hand would work: under the mouse, or under a finger held on the station. */
+let press: { id: number; x: number; y: number } | null = null;
+const layer = () => { const i = hud?.inv.hands[hud.inv.active]; return i?.p === 'RPD' && i.rpd && !hud!.throwing && !hud!.casting && !hud!.placing && !hud!.combat ? i.rpd : null; };
+function ghosting(now: number) {
+  const set = layer(), p = press ?? (pc && mouse.on ? mouse : null); if (!set || !p || !hud || hud.choosing) { view.preview(st, null, now); return; }
+  const [x, y] = view.toWorld(p.x, p.y), tx = Math.floor(x), ty = Math.floor(y); view.preview(st, tx > 0 && ty > 0 && tx < MAP.w - 1 && ty < MAP.h - 1 ? { k: ty * MAP.w + tx, set, near: Math.hypot(tx + 0.5 - st.x, ty + 0.5 - st.y) <= PIPES.rpd.reach } : null, now);
 }
 const towards = () => { const [x, y] = view.toWorld(mouse.x, mouse.y); return Math.atan2(y - st.y, x - st.x); };
 /** Attacks say which moment was on screen, so the server can judge them fairly. */
@@ -337,7 +348,7 @@ function frame(now: number) {
     const k = Math.floor(now / 14000) % SCENES.length, f = settings.reduce ? 0.5 : (now % 14000) / 14000; const [x, y] = SCENES[k];
     view.frame(st, [x + (f - 0.5) * 5, y + (f - 0.5) * 1.5], now, dt); return;
   }
-  fighting(now); hovering(now); due += dt;
+  fighting(now); hovering(now); ghosting(now); due += dt;
   while (due >= DT) { due -= DT; const b = !lost && st.step(input()); if (b) link?.send(b); }
   const self = st.self(due / DT, dt);
   view.xray = !!hud && hud.inv.hands.some((i) => i && (i.p === 'RPD' || (i.p === 'TRayScanner' && i.on))); view.frame(st, self, now, dt); drawBubbles(now); hud?.progress(st.tick + due / DT - 1, view.toScreen(self[0], self[1] - 0.85));

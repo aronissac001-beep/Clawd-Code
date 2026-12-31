@@ -39,6 +39,8 @@ export function rpdTick(w: World) {
     if (was >= 0 && Math.abs(dx) === 1 && Math.abs(k - was - dx) === w.w && w.under[was] & bit) { const l = [k - dx, was + dx]; if (!l.some((q) => w.under[q] & bit)) { const q = l.find((q) => !room4(w, q, '', bit, true)); if (q != null) put(q); } } // round the corner of a step taken slantwise
   }
 }
+/** What it is set to do, for whoever is holding it to see where it would go. */
+export const laying = (e: Ent) => { const s = rpdOf(e); return [typeof s.what === 'string' && s.flip && HANDED.test(s.what) ? `${s.what}Flipped` : s.what, s.lay, s.flip && typeof s.what === 'string' && HANDED.test(s.what) ? s.dir ^ 1 : s.dir]; };
 export function rpdPanel(e: Ent): object | null { if (e.p !== 'RPD') return null; const s = rpdOf(e); return { kind: 'rpd', what: s.what, lay: s.lay, dir: s.dir, walk: s.walk, ...(typeof s.what === 'string' && HANDED.test(s.what) && { flip: !!s.flip }), pipes: LAID.map(([, name, bit]) => [bit, name]), make: MAKE.map((p) => [p, PROTOS[p].name, (P.note as Record<string, string>)[p] ?? '']) }; }
 export function rpdRun(w: World, a: Ent, e: Ent, what: string, v: number, str: string): boolean | null {
   if (e.p !== 'RPD') return null; if (e.holder !== a.id) return false; const s = rpdOf(e), ok = () => { w.touch(e); a.body!.invVer++; w.sound('click', a.x, a.y, 0.3, 4); return true; };

@@ -570,6 +570,11 @@
    "icon",
    "icon-running"
   ],
+  "Structures/Storage/morgue.rsi": [
+   "morgue_nomob_light",
+   "morgue_nosoul_light",
+   "morgue_soul_light"
+  ],
   "Structures/Machines/cloning.rsi": [
    "pod_1"
   ],

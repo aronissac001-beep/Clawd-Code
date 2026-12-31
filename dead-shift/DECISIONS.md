@@ -308,3 +308,12 @@
 - **Vents can be welded**, in SS14's one second. Nothing crawls out of a welded one: that part is after SS13, as SS14 does not check.
 - **Reinforced and shuttle glass hold any pressure**, at the owner's request and as in SS13. SS14 breaks both once the pressure across them passes 10,000 kPa, which only an overfed burn chamber reaches here. Plain glass keeps SS14's limit, and blows, bullets and blasts break reinforced glass as before.
 - **Pipes, and the machines on them, hold any pressure**, also at the owner's request. They always did; bursting was on the list of things to add and has been taken off. Gas tanks still vent and burst.
+
+## 0.24.0: things weaker than SS13
+- **The dead rot** on SS14's figures (`content/ours/rot.json`): ten minutes, then 0.06 blunt and cellular damage and 0.0025 mol of ammonia for each unit of mass every second, held off by the cold, a drawer or a stasis bed. An animal gives off a share of that by our own guess, as many of ours have no mass.
+- **The drawer light** uses SS14's three pictures. Green means somebody who could still be shocked awake, not that a player is at the other end: that would tell everybody who has left.
+- **Tapping an open drawer with somebody in tow lays them on the tray.** SS14 drags with the mouse. Pulling a body onto one exact tile by thumb did not work, for people or for bots.
+- **Weightless people drift** on a station with no gravity. Within a tile of anything solid they can hold on and move at SS14's 0.7. Someone at rest in the open gets one push off the floor, so nobody hangs there for good. Pulling something counts as a hold. SS14 lets everybody steer a little; this is closer to SS13.
+- **Fire burns things.** SS14 burns little but paper and webs; what else burns, and how fast, is ours. ID cards, theft targets and the disk never do.
+- **Emergency access from the bridge** opens the department doors into maintenance. All our crew carry plain maintenance access already, so it would otherwise have done nothing. Doors into the bridge and security rooms are left out.
+- **The pipe dispenser's outline** is drawn by the screen from what it already knows. The server still decides.

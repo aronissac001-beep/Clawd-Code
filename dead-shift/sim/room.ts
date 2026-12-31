@@ -44,7 +44,9 @@ import type { StationMap } from './map.ts';
 import { Rng } from './rng.ts';
 import { HANDS, World } from './world.ts';
 import type { Ent, Happening, Look } from './world.ts';
+import { laying } from './rpd.ts';
 import { isDown, letGo, speedFactor, step, walk } from './systems.ts';
+import { rotten } from './rot.ts';
 import { panelOf } from './machines.ts';
 import { recipesFor } from './build.ts';
 import { craftable } from './crafts.ts';
@@ -485,7 +487,7 @@ export class Room {
     const ver = `${e.body.lookVer}`, hit = this.extras.get(e.id);
     if (hit?.ver === ver) return hit.s;
     { const m = suitOf(this.w, e); if (m) { const s = JSON.stringify({ n: e.body.beast ? e.body.name : this.w.nameOf(e), l: e.body.look, w: {}, h: [], sx: m.def.sprite[0].rsi, ...(m.on && { lit: m.p }) }); this.extras.set(e.id, { ver, s }); return s; } }
-    if (e.body.beast) { const s = JSON.stringify({ n: e.body.name, bt: e.body.beast, ...(e.body.wits?.as && { as: e.body.wits.as }), ...(unseen(this.w, e) && { ck: 1 }), ...(/^(dragon|carp|shark)$/.test(e.body.beast) && { tc: HUES[e.id % HUES.length] }), ...(e.body.life.state && { d: e.body.life.state }) }); this.extras.set(e.id, { ver, s }); return s; }
+    if (e.body.beast) { const s = JSON.stringify({ n: e.body.name, bt: e.body.beast, ...(e.body.wits?.as && { as: e.body.wits.as }), ...(unseen(this.w, e) && { ck: 1 }), ...(/^(dragon|carp|shark)$/.test(e.body.beast) && { tc: HUES[e.id % HUES.length] }), ...(e.body.life.state && { d: e.body.life.state }), ...(rotten(e.body.life) && { rt: 1 }) }); this.extras.set(e.id, { ver, s }); return s; }
     const b = e.body, w = this.w, wear: Record<string, string> = {};
     for (const slot of ['jumpsuit', 'shoes', 'gloves', 'outer', 'belt', 'back', 'neck', 'ears', 'eyes', 'mask', 'head', 'id'])
       if (b.slots[slot]) wear[slot] = seem(w.get(b.slots[slot])!);
@@ -493,12 +495,12 @@ export class Room {
     const hold = b.hands.map((h) => { const it = w.get(h); return it && !isStump(it) ? [seem(it), it.on ? 1 : 0] : 0; });
     const lit = [...b.hands, ...Object.values(b.slots)].map((id) => w.get(id)).find((i) => i?.on && i.def.light);
     if (b.chassis) { const s = JSON.stringify({ n: b.name, l: b.look, w: {}, h: [], c: b.chassis, ...(b.worn && { wn: 1 }), ...(b.cloak && { ck: 1 }), ...(b.life.state === 2 ? { d: 1 } : flat(e) && { d: 2 }), ...(lit && { lit: lit.p }) }); this.extras.set(e.id, { ver, s }); return s; }
-    const s = JSON.stringify({ n: w.nameOf(e), l: b.life.zombie ? { ...b.look, skin: Z.skin, eyes: Z.eyes } : b.life.genes?.includes('hulk') ? { ...b.look, skin: '#4f9a3c' } : b.guise?.look ?? b.look, ...(b.life.zombie && { z: 1 }), ...(b.mark && { mk: b.mark }), ...(b.bones && { bn: 1 }), ...(b.cloak && { ck: 1 }), ...((b.phase ?? 0) > w.tick && { ck: 1 }), w: wear, h: hold, ...(b.life.lost && { ls: b.life.lost }), ...(b.life.iron && { ir: b.life.iron }), ...(b.cuffs && { cuf: 1 }), ...(b.bloody?.length && { bl: 1 }), ...(lit && { lit: lit.p }) });
+    const s = JSON.stringify({ n: w.nameOf(e), l: b.life.zombie ? { ...b.look, skin: Z.skin, eyes: Z.eyes } : b.life.genes?.includes('hulk') ? { ...b.look, skin: '#4f9a3c' } : b.guise?.look ?? b.look, ...(b.life.zombie && { z: 1 }), ...(b.mark && { mk: b.mark }), ...(b.bones ? { bn: 1 } : rotten(b.life) && { rt: 1 }), ...(b.cloak && { ck: 1 }), ...((b.phase ?? 0) > w.tick && { ck: 1 }), w: wear, h: hold, ...(b.life.lost && { ls: b.life.lost }), ...(b.life.iron && { ir: b.life.iron }), ...(b.cuffs && { cuf: 1 }), ...(b.bloody?.length && { bl: 1 }), ...(lit && { lit: lit.p }) });
     this.extras.set(e.id, { ver, s });
     return s;
   }
 
-  private item(e: Ent) { return { id: e.id, p: seem(e), n: labelOf(e), ...((e.count ?? 1) > 1 && { c: e.count }), ...(e.on && { on: 1 }), ...(e.def.storage && { s: 1 }), ...(e.soln && e.def.food?.keep && { v: Math.ceil((volume(e.soln) / e.def.soln!.max) * 4) }), ...(e.def.food && volume(e.soln) && { eat: e.def.food.drink ? 2 : 1 }) }; }
+  private item(e: Ent) { return { id: e.id, p: seem(e), n: labelOf(e), ...((e.count ?? 1) > 1 && { c: e.count }), ...(e.on && { on: 1 }), ...(e.def.storage && { s: 1 }), ...(e.p === 'RPD' && { rpd: laying(e) }), ...(e.soln && e.def.food?.keep && { v: Math.ceil((volume(e.soln) / e.def.soln!.max) * 4) }), ...(e.def.food && volume(e.soln) && { eat: e.def.food.drink ? 2 : 1 }) }; }
   private inventory(me: Ent) {
     const b = me.body!, w = this.w, slots: Record<string, object> = {};
     for (const [k, id] of Object.entries(b.slots)) { if (k[0] === '_') continue; const e = w.get(id); if (e) slots[k] = this.item(e); }

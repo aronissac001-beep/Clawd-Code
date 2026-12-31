@@ -5,8 +5,9 @@ import { supplier } from './craft.ts';
 import { splicer } from './genes.ts';
 import type { Offer } from './jobs.ts';
 import type { Mind } from './mind.ts';
-import { beat, busy, dist, lying, pick, fetch, find, free, goTo, has, hold, part, pause, reach, seeing, stow, stowAll } from './tasks.ts';
+import { beat, busy, dist, lying, pick, fetch, find, free, go, goTo, has, hold, part, pause, reach, seeing, stow, stowAll } from './tasks.ts';
 import type { Task } from './tasks.ts';
+import { T } from './types.ts';
 
 /** What each is called when it is lying about. */
 export const LIMB: Record<string, string> = { 'left arm': 'LeftArm', 'right arm': 'RightArm', 'left leg': 'LeftLeg', 'right leg': 'RightLeg' };
@@ -28,6 +29,26 @@ export function ward(m: Mind, add: Offer) {
   const lost = all.find((f) => f.what === 'lost' && here(f.who)); if (lost && !taken(m, 'clone') && m.trait('competence') > 30) add({ id: 'clone', name: `Clone ${lost.who}`, score: 64, why: 'the paddles will not bring them back', cites: [lost], run: (m) => part(m, `Clone ${lost.who}`, clone(m, lost.who)), cool: 60 });
   const vat = m.mem.has('case', '', 'vat', 0); if (vat && m.now - vat.t > 30) add({ id: 'vat', name: 'Grow the copy', score: 60, why: 'it was waiting for meat or for the pod', cites: [vat], run: (m) => part(m, 'Grow the copy', grow(m)), cool: 60 });
   const ill = all.filter((f) => f.what === 'ill' && here(f.who)), swabbed = m.mem.has('case', '', 'strain', 0); if (ill.length && !taken(m, 'strain')) add({ id: 'strain', name: swabbed ? `Vaccinate against ${swabbed.s}` : 'Find out what is going round', score: (swabbed || m.goal?.id === 'strain' ? 74 : 60) + Math.min(9, ill.length * 3), why: `${ill.length > 1 ? `${ill.length} people have` : `${ill[0].who} has`} it`, cites: [ill[0], swabbed, duty(m)], run: (m) => part(m, 'Deal with the illness', outbreak(m, ill.map((f) => f.who))), cool: 40 });
+}
+/** Somebody nobody can wake any more belongs in a drawer, where it is cold, and not in a corridor. */
+export function undertake(m: Mind, add: Offer, score: number) {
+  if (m.body.kind || m.f.hp > 1 || !m.plan.find(DRAWER).length || !m.way.enters('morgue') || taken(m, 'morgue')) return; const put = (who: string) => m.mem.has('did', m.body.name, `morgue ${who}`, 0);
+  const f = m.mem.of('dead', 40).find((q) => q.who && q.who !== m.body.name && q.x && q.area !== 'morgue' && !put(q.who) && (q.s === 'rotten' || m.now - q.first > 900) && !m.mem.has('case', q.who, 'lost', 0) && !m.mem.of('fire', 30).some((h) => h.area === q.area)); if (!f) return;
+  add({ id: `morgue:${f.who}`, name: `Take ${f.who} to the morgue`, score, why: f.s === 'rotten' ? 'they are past saving, and they smell' : 'nobody is bringing them back now', cites: [f, duty(m)], run: (m) => part(m, `Take ${f.who} to the morgue`, bury(m, f.who)), cool: 60 });
+}
+const DRAWER = /^Morgue$/;
+function* bury(m: Mind, who: string): Task {
+  const f = m.mem.has('dead', who, '', 0); claim(m, 'morgue', 'morgue', { who }); if (!(yield* find(m, who, 1.25))) { if (f) m.mem.drop(f); return false; } const p = seeing(m, who)!; if (!p.dead) { if (f) m.mem.drop(f); return true; }
+  yield* free(m); if (!m.body.act({ t: 'verb', id: p.id, v: 'pull' })) return false; yield 4; m.tell(['ward.morgue'], { who: who.split(' ')[0] }); const W = m.plan.w; const drop = function* (): Task { m.f = m.body.feel(); if (m.f.pulling) { m.body.act({ t: 'verb', id: m.f.pulling, v: 'pull' }); yield 3; } m.look(); return true; };
+  if (!(yield* goTo(m, 'morgue'))) { yield* drop(); return false; } m.look(); const open = (id: number) => !!((m.mem.things.get(id)?.s ?? 0) & T.open);
+  for (const d of m.plan.find(DRAWER).filter((q) => !m.missed.has(-q.k)).sort((a, b) => dist(m, a.x, a.y) - dist(m, b.x, b.y))) {
+    // The tray comes out on the near side. A tap with somebody in tow lays them on it, and another slides it home.
+    const x = d.x, y = d.y + 1, on = (n: string) => m.here.some((q) => (q.name === n || (!n && q.name !== who && (q.dead || q.out))) && Math.floor(q.x) === Math.floor(x) && Math.floor(q.y) === Math.floor(y)); if (!(yield* go(m, x, y, 1))) continue; m.look(); const t = m.mem.all(DRAWER).find((q) => Math.hypot(q.x - d.x, q.y - d.y) < 0.6); if (!t) continue;
+    if (!open(t.id)) { m.body.act({ t: 'tap', id: t.id }); yield 6; m.look(); if (!open(t.id)) { m.missed.set(-d.k, m.now); continue; } if (on('')) { m.missed.set(-d.k, m.now); m.f = m.body.feel(); yield* drop(); m.body.act({ t: 'tap', id: t.id }); yield 4; if (!(yield* find(m, who, 1.25)) || !m.body.act({ t: 'verb', id: p.id, v: 'pull' })) return false; yield 4; continue; } }
+    if (!on(who)) { m.body.act({ t: 'tap', id: t.id }); yield 6; m.look(); } yield* drop(); if (!on(who)) return false; m.body.act({ t: 'tap', id: t.id }); yield 6; m.look(); if (seeing(m, who)) return false;
+    m.missed.set(-d.k, m.now); m.mem.note('did', { who: m.body.name, what: `morgue ${who}`, src: 'felt', sure: 100 }); if (f) m.mem.drop(f); m.done.push({ act: 'treat', t: m.now }); return true;
+  }
+  yield* drop(); return false;
 }
 /** Onto the nearest table or bed. Somebody already lying down stays where they are. */
 function* lay(m: Mind, who: string): Task {

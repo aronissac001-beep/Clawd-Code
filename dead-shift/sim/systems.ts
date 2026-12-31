@@ -37,6 +37,7 @@ import { DOOR } from './world.ts';
 import type { Ent, World } from './world.ts';
 import { hurtBody, IS_DEAD, carryOn, die, limp, live, stopDoing } from './life.ts';
 import { rpdTick } from './rpd.ts';
+import { scorch } from './rot.ts';
 import { firelocks, pipeTick, powerTick } from './power.ts';
 import { shotTick } from './combat.ts';
 import { allyTick } from './allies.ts';
@@ -60,7 +61,7 @@ export function step(w: World) {
   air(w);
   shotTick(w);
   if (w.tick % TICK_RATE === 1) powerTick(w);
-  if (w.tick % TICK_RATE === 13) { alight(w); benchTick(w); }
+  if (w.tick % TICK_RATE === 13) { alight(w); scorch(w); benchTick(w); }
   if (w.tick % (TICK_RATE * 2) === 27) refill(w, 2);
   if (w.tick % 5 === 3) kitchenTick(w);
   if (w.tick % TICK_RATE === 17) { growTick(w); puddleTick(w); }
@@ -191,7 +192,7 @@ function land(w: World, e: Ent) { const by = w.get(e.fly?.by ?? 0); delete e.fly
 
 export function letGo(w: World, e: Ent) {
   const t = w.get(e.body!.pulling);
-  e.body!.pulling = 0; e.body!.grip = 0;
+  if (e.body!.pulling) e.body!.invVer++; e.body!.pulling = 0; e.body!.grip = 0;
   if (!t) return;
   t.pulledBy = undefined;
   if (t.body || t.def.item || isBed(t)) return w.refreshSolid(t);
@@ -228,6 +229,17 @@ function dragged(w: World) {
 // ---- bodies ----------------------------------------------------------------
 export const isDown = (w: World, e: Ent) => e.body!.downUntil > w.tick || e.body!.life.state > 0;
 
+/** Boots that hold a deck by themselves. */
+const GRIPS = /BootsMag/;
+/** No weight on their feet though there is a deck under them: the gravity has gone. */
+const weightless = (w: World, e: Ent) => { const b = e.body!; return w.floaty && !b.beast && !b.chassis && !b.slots._mech && !b.jet && !b.pulling && !e.pulledBy && !GRIPS.test(w.get(b.slots.shoes)?.p ?? ''); };
+/** Nothing within arm's reach to take hold of. */
+const reachless = (w: World, e: Ent) => { const x = Math.floor(e.x), y = Math.floor(e.y); for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) if (w.blocked(x + i, y + j)) return false; return true; };
+/** Out of reach of everything, in space or on a station with no gravity: only a push will move them. */
+export const adriftAt = (w: World, e: Ent) => w.adrift(e.x, e.y) || (weightless(w, e) && reachless(w, e));
+/** The same, and already moving. Feet that are on the floor are good for one push off it, so nobody hangs there for good. */
+const afloat = (w: World, e: Ent) => w.adrift(e.x, e.y) || (Math.hypot(e.body!.driftX, e.body!.driftY) > 0.01 && adriftAt(w, e));
+
 /** Speed multiplier the client also needs for prediction. */
 export function speedFactor(w: World, e: Ent): number {
   const b = e.body!;
@@ -236,8 +248,8 @@ export function speedFactor(w: World, e: Ent): number {
   if (b.beast) { const k = kindOf(e)!; return isDown(w, e) || b.inside || (!k.flies && w.adrift(e.x, e.y)) ? 0 : (k.big ? 1 : tangle(w, e)) * ((b.slowUntil ?? 0) > w.tick ? 0.5 : 1) * speeds(w, e, k); }
   if (b.inside > 0 && !isDown(w, e)) { const s = shellOf(w.get(b.inside)); if (s && !(s === 'box' && w.get(b.inside)!.locker!.open)) return s === 'box' ? 0.8 : 1; }
   if (heldBy(w, e) || braced(w, e)) return 0;
-  if (isDown(w, e) || b.seat || b.inside || (!hovers(e) && !b.jet && w.adrift(e.x, e.y))) return 0;
-  return (w.floaty && !hovers(e) ? GADGETS.gravity.speed : 1) * tangle(w, e) * ((b.slowUntil ?? 0) > w.tick ? 0.5 : 1) * (isBola(snagOf(w, e)) ? GADGETS.bolaSpeed : 1) * (b.pulling && !isBed(w.get(b.pulling)) ? PULL_FACTOR : 1) * (b.chassis ? (flat(e) ? 0.25 : CHASSIS[b.chassis]?.speed ?? 1) : limp(w, e));
+  if (isDown(w, e) || b.seat || b.inside || (!hovers(e) && !b.jet && afloat(w, e))) return 0;
+  return (w.floaty && !hovers(e) && !GRIPS.test(w.get(b.slots.shoes)?.p ?? '') ? GADGETS.gravity.speed : 1) * tangle(w, e) * ((b.slowUntil ?? 0) > w.tick ? 0.5 : 1) * (isBola(snagOf(w, e)) ? GADGETS.bolaSpeed : 1) * (b.pulling && !isBed(w.get(b.pulling)) ? PULL_FACTOR : 1) * (b.chassis ? (flat(e) ? 0.25 : CHASSIS[b.chassis]?.speed ?? 1) : limp(w, e));
 }
 
 /** One movement step. Runs only on the authority; the client predicts with the same `slide`. */
@@ -257,14 +269,14 @@ export function walk(w: World, e: Ent, i: MoveInput) {
   if (!pushing) { b.standAt = 0; b.resistAt = b.inside ? b.resistAt : 0; }
   const f = Math.round(speedFactor(w, e) * 100) / 100, [vx, vy] = wish(i, f); // the client is told whole per cents
   if (!vx && !vy) return;
-  if (!w.floorAt(Math.floor(e.x), Math.floor(e.y))) { b.driftX = vx; b.driftY = vy; }
+  const light = weightless(w, e); if (light || !w.floorAt(Math.floor(e.x), Math.floor(e.y))) { b.driftX = vx; b.driftY = vy; }
   const x0 = e.x, y0 = e.y, m = { x: e.x, y: e.y };
   const bump = slide(m, vx, vy, (b.phase ?? 0) > w.tick || b.beast === 'revenant' || b.beast === 'blob' ? (tx, ty) => !w.inside(tx, ty) : w.blocked);
   e.dir = dirOf(i.dx, i.dy, e.dir);
   w.moveTo(e, m.x, m.y);
   if (bump) { const d = w.doorAt(bump[0], bump[1]); if (d) tryDoor(w, d, e); else shove(w, e, bump[0], bump[1], i.dx, i.dy); }
   if (b.slots._mech) { stride(w, suitOf(w, e)!, e, Math.hypot(e.x - x0, e.y - y0)); return; }
-  footsteps(w, e, Math.hypot(e.x - x0, e.y - y0), i.run);
+  if (light) return; footsteps(w, e, Math.hypot(e.x - x0, e.y - y0), i.run);
   if (i.run) slip(w, e, vx, vy);
 }
 
@@ -325,9 +337,10 @@ export function stand(w: World, e: Ent) { e.body!.seat = 0; e.body!.standAt = 0;
 function bodyTick(w: World, e: Ent) {
   const b = e.body!;
   if (tucked(w, e)) { const q = w.get(b.inside)!; w.moveTo(e, q.x, q.y); return; } live(w, e); carryOn(w, e);
-  if (!b.inside && !b.pulling && !e.pulledBy && !(b.beast && kindOf(e)!.flies) && !hovers(e) && !b.jet && w.adrift(e.x, e.y)) { // no footing and nothing to hold: you keep going
+  if (!b.inside && !b.pulling && !e.pulledBy && !(b.beast && kindOf(e)!.flies) && !hovers(e) && !b.jet && !b.seat && afloat(w, e)) { // no footing and nothing to hold: you keep going
     const m = { x: e.x, y: e.y }; if (slide(m, b.driftX, b.driftY, w.blocked)) { b.driftX *= -0.4; b.driftY *= -0.4; } w.moveTo(e, m.x, m.y);
   }
+  else if (w.floaty && (b.driftX || b.driftY) && w.floorAt(Math.floor(e.x), Math.floor(e.y))) b.driftX = b.driftY = 0; // caught hold of something
   if (b.slideUntil > w.tick) {
     const m = { x: e.x, y: e.y };
     slide(m, b.slideX * DT, b.slideY * DT, w.blocked);

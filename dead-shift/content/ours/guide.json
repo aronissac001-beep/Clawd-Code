@@ -50,7 +50,8 @@
    "Walk into a door and it opens if your ID allows it. The ID counts whether you wear it, keep it in your PDA or hold it in a hand.",
    "A red blink means no. Examine a door to see which access it wants, then find someone who has it. A door with no power can be forced: tap it and pull for 15 seconds, or use a crowbar.",
    "Doors shut by themselves after about five seconds. They will not shut on you. Yet.",
-   "Department lockers work the same way: tap one to unlock and open it."
+   "Department lockers work the same way: tap one to unlock and open it.",
+   "In an emergency the bridge can open every department's maintenance doors to the whole crew from the communications computer, and lock them again. The bridge's own and security's stay shut."
   ]
  },
  {
@@ -94,7 +95,8 @@
   "text": [
    "Hold your finger on a crate, a chair or a colleague and choose Pull. You need a free hand, and you will be a little slower.",
    "Tap a chair to sit. Walk to stand up again.",
-   "Closets hold people as well as coats. If someone locks you in, push against the door; it gives way after two minutes. Shouting is usually quicker."
+   "Closets hold people as well as coats. If someone locks you in, push against the door; it gives way after two minutes. Shouting is usually quicker.",
+   "If the gravity stops, you drift. A push sends you on in a straight line until something is within arm's reach to hold. Keep near the walls, throw something to turn, or wear magnetic boots."
   ]
  },
  {
@@ -133,7 +135,8 @@
    "Plasma burns with oxygen, spreads from tile to tile and heats everything. Leave first, then close the door behind you.",
    "If you are alight, tap Stop, drop, roll. Keep still while it counts.",
    "Hold an extinguisher and tap the flames or the person. The red cabinets on the walls each hold one.",
-   "A fire alarm drops the firelocks. They do not check who is on which side."
+   "A fire alarm drops the firelocks. They do not check who is on which side.",
+   "Paper, cloth, wooden furniture and wooden floors burn away in a hot fire. Metal, glass and ID cards do not."
   ]
  },
  {
@@ -168,13 +171,15 @@
    "Bloodpack",
    "Medkit",
    "Defibrillator",
-   "MedicalBed"
+   "MedicalBed",
+   "Morgue"
   ],
   "text": [
    "The heartbeat in the corner is how you feel, not a number. Only a health analyzer gives numbers. Hold one and tap a person, or yourself.",
    "Bruise packs treat cuts and bruises, ointment treats burns, gauze stops bleeding. Hold it and tap the patient.",
    "The badly hurt slow down, then fall into a critical state, where they can only whisper. They will die if nobody comes. Drag them to medical.",
-   "A defibrillator restarts someone who has died, if you have treated the wounds first.",
+   "A defibrillator restarts someone who has died, if you have treated the wounds first. After ten minutes a body starts to rot, fouls the air, and no shock will wake it: then only a copy can be grown.",
+   "The cold holds rot off. Open a morgue drawer, tap it while you pull the body to lay it on the tray, and tap again to shut it. A green light means whoever is inside could still be woken, red that they could not, yellow that it holds only things.",
    "Packs and pens are for the corridor. Medbay has the real thing: see the pages on chemistry and on the medical bay."
   ]
  },
@@ -235,7 +240,7 @@
    "TankValve"
   ],
   "text": [
-   "Use a rapid pipe dispenser in your hand to choose, then tap the station. It lays pipe through floors and under walls and needs no steel. While you hold it you can see every pipe under the floor.",
+   "Use a rapid pipe dispenser in your hand to choose, then tap the station. It lays pipe through floors and under walls and needs no steel. While you hold it you can see every pipe under the floor, and an outline of what it would build under the mouse, or under your finger if you slide it. Red means it cannot go there.",
    "Pipe comes in five colours, and colours never mix, so grey, amber and green can cross. Set a machine to join one colour and the others run on beneath it. Switch on Lay as I walk to leave pipe behind you.",
    "A machine turns by itself to run along the pipe you put it on. A filter or mixer also has a side pipe: choose which side before you build it, or swap it over afterwards. Two machines side by side join without any pipe between them.",
    "To move gas, put a gas pump between two pipes, pointing the way it should go. Tap the pump, switch it on and set the pressure to push to. A volume pump moves litres and keeps going at any pressure.",

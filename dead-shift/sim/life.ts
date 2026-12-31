@@ -24,6 +24,7 @@ import { SHARE } from './allies.ts';
 import { shellOf, unmask } from './contraband.ts';
 import { clearLine } from './actions.ts';
 import { mourned } from './artifact.ts';
+import { rotten, spoil } from './rot.ts';
 import { AMMONIA, CO2, G, N2O, O2, PLASMA, R, TRITIUM, CELL, heatCap, pour, mix, pressureOf, total } from './gas.ts';
 import type { Mix } from './gas.ts';
 import { DT, TICK_RATE } from './move.ts';
@@ -38,6 +39,7 @@ export const BLOOD = 600; // units
 export const ALIVE = 0, IN_CRIT = 1, IS_DEAD = 2;
 export interface Life {
   dmg: Hurt; state: 0 | 1 | 2; stam: number; stamAt: number; stunned: boolean;
+  /** Seconds spent going off since they died: sim/rot.ts. */ decay?: number;
   blood: number; bleed: number; breath: number; choking: boolean; temp: number; fire: number; burning: boolean;
   internals: boolean; hurtAt: number; diedAt: number; alerts: string[]; /** Who last hurt them. */ byId?: number; asleep: number; gasp: number; by: string; foe: string;
   /** Hunger and thirst, what is still in the stomach, and how drunk. */
@@ -123,7 +125,7 @@ export function die(w: World, e: Ent) {
   w.log(e.id, `died (${Object.entries(l.dmg).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([k, v]) => `${k} ${Math.round(v)}`).join(', ')}${l.by ? `; last hurt by ${l.by}` : ''})`);
 }
 export function revive(w: World, e: Ent): boolean {
-  const l = e.body!.life; if (l.state !== IS_DEAD || l.hollow || l.lost?.includes('head') || e.body!.ash || e.body!.beast || wounds(e) >= (e.body!.chassis ? limits(e)[0] : DEAD)) return false;
+  const l = e.body!.life; if (l.state !== IS_DEAD || l.hollow || l.lost?.includes('head') || rotten(l) || e.body!.ash || e.body!.beast || wounds(e) >= (e.body!.chassis ? limits(e)[0] : DEAD)) return false;
   l.state = wounds(e) >= CRIT ? IN_CRIT : ALIVE; l.breath = 5; l.burning = false; l.fire = 0; l.bleed = Math.min(l.bleed, 2); e.body!.lookVer++; w.log(e.id, 'was brought back'); return true;
 }
 
@@ -203,7 +205,7 @@ function warmth(w: World, e: Ent, k: number) {
   if (c > 1) { const dT = w.gas.temp[k] - l.temp; l.temp += (dT * 0.1 * ((c * BODY_HEAT) / (c + BODY_HEAT)) * shield(w, e)) / BODY_HEAT; }
   if (l.burning) l.temp += (37500 * l.fire * shield(w, e)) / BODY_HEAT;
   if (l.state !== IS_DEAD) { const off = 310.15 - l.temp, most = (500 + (Math.abs(off) > 2 ? 2800 : 0)) / BODY_HEAT; l.temp += Math.max(-most, Math.min(most, off)); }
-  l.temp = Math.max(2.7, Math.min(l.temp, 2000));
+  l.temp = Math.max(2.7, Math.min(l.temp, 2000)); if (l.state === IS_DEAD) return; // the dead only warm or cool
   const cap = (d: number) => (16 / (1 + Math.exp(-0.005 * d))) - 8;
   if (l.temp >= 316.15) hurtBody(w, e, { Heat: Math.min(8, cap(l.temp - 316.15)) * 1.5 }, { armour: false, quiet: true });
   if (l.temp <= 273.15 && !l.genes?.includes('cold')) hurtBody(w, e, { Cold: Math.min(8, Math.sqrt(((273.15 - l.temp) * 64) / 273.15)) * 0.1 }, { armour: false, quiet: true });
@@ -247,7 +249,7 @@ export function live(w: World, e: Ent) {
   if (l.stam > 0 && w.tick - l.stamAt > 3 * TICK_RATE) { l.stam = Math.max(0, l.stam - 3 * DT * (l.stunned ? 5 : 1)); if (!l.stam) l.stunned = false; }
   if (l.rot && t % TICK_RATE === 0) { sicken(w, e); if (l.zombie) return; }
   if (l.zombie && l.state !== IS_DEAD) { if (t % TICK_RATE === 0) { flames(w, e, tileOf(w, e)); shamble(w, e); flag(l, 'fire', l.burning); } return; }
-  if (l.state === IS_DEAD) { if (t % TICK_RATE === 0 && l.burning) flames(w, e, tileOf(w, e)); return; }
+  if (l.state === IS_DEAD) { if (t % TICK_RATE === 0) { const k = tileOf(w, e); if (l.burning) flames(w, e, k); if (!b.inside) warmth(w, e, k); spoil(w, e); } return; } if (l.decay) l.decay = undefined;
   if (t % TICK_RATE === 0) {
     const k = tileOf(w, e), p = w.gas.pressure(k);
     pressure(w, e, p); warmth(w, e, k); flames(w, e, k);

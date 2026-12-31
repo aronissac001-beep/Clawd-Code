@@ -1,6 +1,7 @@
 // The only bridge between a bot's mind and the station. It reports what a person standing there
 // would perceive, and passes on what the mind wants to do through the same `act` players use.
 import { failed } from './organs.ts';
+import { rotten } from './rot.ts';
 import { snagOf } from './handy.ts';
 import { suitOf } from './exosuit.ts';
 import { heldBy } from './grips.ts';
@@ -88,8 +89,8 @@ export class Senses implements Body {
       const tx = k % w.w, ty = Math.floor(k / w.w); if (!spot(tx + 0.5, ty + 0.5)) continue;
       if (g.fire[k]) out.fire.push(k); const v = w.edits.get(k); if (v !== undefined && this.tiles.get(k) !== v) { this.tiles.set(k, v); out.tiles.push({ k, floor: w.floorId(k) ?? '', wall: w.wallId(k) ?? '', under: w.under[k], cracks: w.cracks(k) }); }
       for (const id of w.on(tx, ty)) {
-        const e = w.get(id)!; if (e.body || vanished(w, e) || dull(e.p) || (e.door && (e.def.door!.firelock ? e.door.state === 2 : e.powered !== false && !e.loom?.open))) continue; const light = LIGHTS.test(e.p) && !e.def.item; if (light && !e.broken && e.powered !== false && !this.known.has(id)) continue;
-        seen.add(id); const s = (e.locker?.open ? T.open : 0) | (e.broken ? T.broken : 0) | (e.powered === false ? T.dark : 0) | (e.on ? T.on : 0) | (e.door && e.loom?.open ? T.panel : 0) | (e.crop ? (e.crop.dead ? T.withered : e.crop.ready ? T.ripe : T.growing) : 0) | (e.p === 'Puddle' && slick(e) ? T.slick : 0) | (e.bed && (e.bed.weeds >= 5 || e.bed.pests >= 5 || e.level! <= 10 || e.charge! <= 10) ? T.poorly : 0) | (e.pulledBy && e.pulledBy !== this.id ? T.taken : 0);
+        const e = w.get(id)!; if (e.body || vanished(w, e) || (dull(e.p) && !(e.welded && /^GasVent/.test(e.p))) || (e.door && (e.def.door!.firelock ? e.door.state === 2 : e.powered !== false && !e.loom?.open))) continue; const light = LIGHTS.test(e.p) && !e.def.item; if (light && !e.broken && e.powered !== false && !this.known.has(id)) continue;
+        seen.add(id); const s = (e.locker?.open ? T.open : 0) | (e.broken ? T.broken : 0) | (e.powered === false ? T.dark : 0) | (e.on ? T.on : 0) | (e.door && e.loom?.open ? T.panel : 0) | (e.welded && /^GasVent/.test(e.p) ? T.welded : 0) | (e.crop ? (e.crop.dead ? T.withered : e.crop.ready ? T.ripe : T.growing) : 0) | (e.p === 'Puddle' && slick(e) ? T.slick : 0) | (e.bed && (e.bed.weeds >= 5 || e.bed.pests >= 5 || e.level! <= 10 || e.charge! <= 10) ? T.poorly : 0) | (e.pulledBy && e.pulledBy !== this.id ? T.taken : 0);
         const n = e.count ?? 1, fill = e.def.tank && e.air ? gauge(e) : e.soln && e.def.soln ? Math.ceil((volume(e.soln) / e.def.soln.max) * 4) : e.p === 'Puddle' ? (volume(e.soln) > 15 ? 2 : 1) : 0, sig = `${s},${n},${fill},${Math.round(e.x * 4)},${Math.round(e.y * 4)}`;
         if (this.known.get(id) === sig) continue; this.known.set(id, sig); out.things.push({ id, p: seem(e), x: e.x, y: e.y, s, n, v: fill });
       }
@@ -104,7 +105,7 @@ export class Senses implements Body {
     return out;
   }
   private person(e: Ent, b = e.body!): SeenPerson {
-    const w = this.w, l = b.life; if (b.slots._mech) return { id: e.id, name: w.nameOf(e), job: w.wornId(e)?.idJob ?? '', x: e.x, y: e.y, down: false, out: false, dead: false, fire: false, bleeding: false, cuffed: false, bloody: false, wears: [], holds: [], seated: false, metal: false, dented: false, zombie: false, shades: true }; return { id: e.id, name: w.nameOf(e), job: w.wornId(e)?.idJob ?? '', x: e.x, y: e.y, down: isDown(w, e), out: l.state === 1, dead: l.state === 2, fire: l.burning, bleeding: l.bleed > 0.5, cuffed: !!b.cuffs, bloody: !!b.bloody?.length, wears: Object.values(b.slots).map((i) => { const t = w.get(i); return t && t.slot[0] !== '_' ? seem(t) : ''; }).filter((p) => PROTOS[p]?.contraband), holds: b.hands.map((h) => { const t = w.get(h); return t && !isStump(t) ? seem(t) : ''; }).filter(Boolean), ...(l.lost && { gone: l.lost.map(partName) }), seated: !!b.seat, metal: !!b.chassis, ...(b.chassis && maker(e) && { alien: maker(e) }), dented: !!b.chassis && wounds(e) >= 30, zombie: !!l.zombie, ...(b.mark && { mark: b.mark }), shades: Object.values(b.slots).some((i) => w.get(i)?.def.flashproof) };
+    const w = this.w, l = b.life; if (b.slots._mech) return { id: e.id, name: w.nameOf(e), job: w.wornId(e)?.idJob ?? '', x: e.x, y: e.y, down: false, out: false, dead: false, fire: false, bleeding: false, cuffed: false, bloody: false, wears: [], holds: [], seated: false, metal: false, dented: false, zombie: false, shades: true }; return { id: e.id, name: w.nameOf(e), job: w.wornId(e)?.idJob ?? '', x: e.x, y: e.y, down: isDown(w, e), out: l.state === 1, dead: l.state === 2, ...(rotten(l) && { rotten: true }), fire: l.burning, bleeding: l.bleed > 0.5, cuffed: !!b.cuffs, bloody: !!b.bloody?.length, wears: Object.values(b.slots).map((i) => { const t = w.get(i); return t && t.slot[0] !== '_' ? seem(t) : ''; }).filter((p) => PROTOS[p]?.contraband), holds: b.hands.map((h) => { const t = w.get(h); return t && !isStump(t) ? seem(t) : ''; }).filter(Boolean), ...(l.lost && { gone: l.lost.map(partName) }), seated: !!b.seat, metal: !!b.chassis, ...(b.chassis && maker(e) && { alien: maker(e) }), dented: !!b.chassis && wounds(e) >= 30, zombie: !!l.zombie, ...(b.mark && { mark: b.mark }), shades: Object.values(b.slots).some((i) => w.get(i)?.def.flashproof) };
   }
   feel(): Feel {
     const w = this.w, me = this.me, b = me.body!, l = b.life, n = wounds(me) * (maker(me) ? 80 / limits(me)[0] : b.chassis ? 0.6 : 1), worn: Record<string, Item> = {}, o = offerTo(w, this.id);
