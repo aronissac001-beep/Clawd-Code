@@ -14,7 +14,7 @@ Hosting must stay free: keep the server inside a tenth of a processor and 512 MB
 5. The heretic has never been seen to finish, and the thief seldom does.
 
 ## Left out so far
-- Pipes: none burst from pressure, no bot welds a vent or cuts one open, and the dispenser shows no preview of a machine before it is placed.
+- Pipes never burst from pressure, by the owner's choice: do not add it. No bot welds a vent or cuts one open, and the dispenser shows no preview of a machine before it is placed.
 - Gas chambers: no bot makes frezon or misuses the valve into the station air, and the editor cannot place chambers.
 - Bots never splash chemicals at anybody or weld a locker shut, take out brains or look for implants, and use the pipe dispenser only to mend pipe. Only guards raise shields, and only against animals and the undead.
 - Organs: no stomach, ears or tongue, no organs made of metal, and bots never take one out of a body. They grow new ones instead.

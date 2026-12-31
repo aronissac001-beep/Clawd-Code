@@ -95,3 +95,8 @@ test('reinforced glass holds any pressure and lets nothing past, and plain glass
   load(200000); const held = w.gas.at(k).m[PL]; pump(60); run(r, 600); expect(ring.every((q) => w.wallId(q) === 'ReinforcedWindow' && !w.tileHurt.get(q))).toBe(true); expect(w.gas.at(k).m[PL]).toBeCloseTo(held, 0); expect(out()).toBe(0);
   w.setTile(k + 1, { wall: 'Window' }); pump(10); expect(w.wallId(k + 1)).not.toBe('Window'); expect(w.wallId(k - 1)).toBe('ReinforcedWindow');
 });
+test('pipes and what joins them hold any pressure, hot or cold', () => {
+  const { r, w, k, at, pump } = shop(), run2 = [k - 2, k - 1, k + 1, k + 2]; for (const q of run2) w.setTile(q, { under: GREEN }); const v = w.create('GasValve', (k % w.w) + 0.5, Math.floor(k / w.w) + 0.5, 2); v.still = true; v.lay = GREEN; v.tune = { n: 0 } as any; w.fittings.add(v.id); v.on = true; w.rewire = true; gridOf(w);
+  const n = 400000; pour(mix(500, { Plasma: n }, 3000), at(k - 1, GREEN), Infinity); pump(20); expect(pressureOf(at(k + 1, GREEN))).toBeGreaterThan(1e6); run(r, 600); const loose = () => { let s = 0; for (let j = -2; j <= 2; j++) for (let i = -3; i <= 3; i++) s += w.gas.at(k + i + j * w.w).m[PL]; return s; };
+  for (const q of run2) expect(w.under[q] & GREEN).toBeTruthy(); expect(w.get(v.id)).toBeTruthy(); expect(at(k - 1, GREEN).m[PL] + at(k + 1, GREEN).m[PL]).toBeCloseTo(n, 0); expect(loose()).toBe(0);
+});
