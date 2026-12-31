@@ -317,3 +317,4 @@
 - **Fire burns things.** SS14 burns little but paper and webs; what else burns, and how fast, is ours. ID cards, theft targets and the disk never do.
 - **Emergency access from the bridge** opens the department doors into maintenance. All our crew carry plain maintenance access already, so it would otherwise have done nothing. Doors into the bridge and security rooms are left out.
 - **The pipe dispenser's outline** is drawn by the screen from what it already knows. The server still decides.
+- **The dead and the unconscious no longer force a locker open from inside.** Pushing the stick used to do it whatever state you were in, so a dead player could pop out of a drawer.

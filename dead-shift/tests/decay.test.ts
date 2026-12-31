@@ -29,6 +29,10 @@ describe('the dead', () => {
     const { r, w, p, a, b } = open(), m = find(w, /^Morgue$/); w.moveTo(a, m.x + 1, m.y + 1); w.moveTo(b, m.x + 1.6, m.y + 1); die(w, b); p.act({ t: 'tap', id: m.id }); run(r, 8); p.act({ t: 'verb', id: b.id, v: 'pull' }); run(r, 8); expect(a.body!.pulling).toBe(b.id); p.act({ t: 'tap', id: m.id }); run(r, 8);
     expect(m.locker!.open).toBe(true); expect(a.body!.pulling).toBe(0); expect(Math.floor(b.y)).toBe(Math.floor(m.y) + 1); expect(Math.floor(b.x)).toBe(Math.floor(m.x)); p.act({ t: 'tap', id: m.id }); run(r, 8); expect(b.body!.inside).toBe(m.id);
   });
+  it('do not climb out of a drawer by themselves, though the living may', () => {
+    const { r, w, q, b } = open(), m = find(w, /^Morgue$/); b.body!.inside = m.id; w.moveTo(b, m.x, m.y); die(w, b); run(r, 20, () => q.push(127, 0)); expect(b.body!.inside).toBe(m.id); expect(m.locker!.open).toBe(false);
+    b.body!.life.dmg = {}; expect(revive(w, b)).toBe(true); b.body!.life.state = 0; run(r, 10, () => q.push(127, 0)); expect(m.locker!.open).toBe(true);
+  });
   it('do not rot in the cold, and start afresh if they are woken', () => {
     const { r, w, b } = open(); die(w, b); b.body!.life.temp = 200; run(r, 100); expect(b.body!.life.decay ?? 0).toBeLessThan(2); b.body!.life.temp = 300; b.body!.life.decay = 300; b.body!.life.dmg = {}; expect(revive(w, b)).toBe(true); run(r, 30); expect(b.body!.life.decay).toBeUndefined();
   });

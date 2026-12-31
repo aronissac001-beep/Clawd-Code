@@ -256,6 +256,7 @@ export function speedFactor(w: World, e: Ent): number {
 export function walk(w: World, e: Ent, i: MoveInput) {
   const b = e.body!;
   if (b.eye) { const [x, y] = wish(i, Math.round(speedFactor(w, e) * 100) / 100); b.eye.x = Math.max(1, Math.min(w.w - 1, b.eye.x + x)); b.eye.y = Math.max(1, Math.min(w.h - 1, b.eye.y + y)); return; }
+  if (b.life.state) return; // out cold or dead: nobody pushes a drawer open from in there
   const pushing = Math.hypot(i.dx, i.dy) > 20; if (pushing && b.cam) { b.cam = 0; b.ui = 0; return; }
   if (b.inside > 0 && shellOf(w.get(b.inside))) return pushing && !isDown(w, e) ? drive(w, e, w.get(b.inside)!, i, wish) : undefined;
   if (pushing && heldBy(w, e)) { wriggle(w, e); return; }
