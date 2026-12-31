@@ -306,3 +306,4 @@
 - **Vents and scrubbers show what they are doing**: running, off, locked out, welded or drawing everything. They always looked as if they were running. Pumps, filters and mixers light up when on; those pictures were missing.
 - **Holding the mouse button on an item no longer opens its menu**; the right button does. On a slow computer the menu used to open in the middle of a drag and lock the window's title bar.
 - **Vents can be welded**, in SS14's one second. Nothing crawls out of a welded one: that part is after SS13, as SS14 does not check.
+- **Reinforced and shuttle glass hold any pressure**, at the owner's request and as in SS13. SS14 breaks both once the pressure across them passes 10,000 kPa, which only an overfed burn chamber reaches here. Plain glass keeps SS14's limit, and blows, bullets and blasts break reinforced glass as before.

@@ -1,5 +1,5 @@
-// What too much pressure breaks. Windows give way when the air on one side leans on them hard enough, and gas tanks
-// burst. Limits and damage are SS14's (deltapressure.yml, GasMaxPressureSystem). Joining two tanks with a valve is an
+// What too much pressure breaks. Plain windows give way when the air on one side leans on them hard enough, and gas
+// tanks burst. Reinforced glass holds. Limits and damage are SS14's (deltapressure.yml, GasMaxPressureSystem). Joining two tanks with a valve is an
 // old trick this follows by its physics alone: the two gases meet, and whatever they do to each other, they do.
 import data from '../content/ours/pipes.json' with { type: 'json' };
 import { explode } from './blast.ts';

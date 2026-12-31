@@ -89,3 +89,9 @@ test('gas in a pipe that runs through a wall is not lost when the pipe is taken 
   const { w, k, at } = shop(); const wall = k + 1; w.setTile(wall, { wall: 'WallSolid' } as any); for (const i of [0, 1, 2]) w.setTile(k + i, { under: GREEN }); gridOf(w); expect(w.gas.open[wall]).toBeFalsy(); pour(mix(500, { Plasma: 60 }), at(k, GREEN), Infinity);
   w.setTile(wall, { under: 0 }); gridOf(w); expect(at(k, GREEN).m[PL] + at(k + 2, GREEN).m[PL]).toBeCloseTo(60, 1); w.setTile(k, { under: 0 }); w.setTile(k + 2, { under: 0 }); gridOf(w); let n = 0; for (let j = -2; j <= 2; j++) for (let i = -3; i <= 4; i++) if (w.gas.open[k + i + j * w.w]) n += w.gas.at(k + i + j * w.w).m[PL]; expect(n).toBeCloseTo(60, 1);
 });
+test('reinforced glass holds any pressure and lets nothing past, and plain glass beside it still bursts', () => {
+  const { r, w, k, pump } = shop(), W = w.w, ring = [k - W - 1, k - W, k - W + 1, k - 1, k + 1, k + W - 1, k + W, k + W + 1]; for (const q of ring) w.setTile(q, { wall: 'ReinforcedWindow' });
+  const load = (kpa: number) => { for (let g = 0; g < G; g++) w.gas.moles[k * G + g] = 0; w.gas.temp[k] = 293; w.gas.moles[k * G + PL] = kpa * (2500 / (8.314 * 293)); }, out = () => { let n = 0; for (let j = -2; j <= 2; j++) for (let i = -3; i <= 3; i++) if (i || j) n += w.gas.at(k + i + j * W).m[PL]; return n; };
+  load(200000); const held = w.gas.at(k).m[PL]; pump(60); run(r, 600); expect(ring.every((q) => w.wallId(q) === 'ReinforcedWindow' && !w.tileHurt.get(q))).toBe(true); expect(w.gas.at(k).m[PL]).toBeCloseTo(held, 0); expect(out()).toBe(0);
+  w.setTile(k + 1, { wall: 'Window' }); pump(10); expect(w.wallId(k + 1)).not.toBe('Window'); expect(w.wallId(k - 1)).toBe('ReinforcedWindow');
+});

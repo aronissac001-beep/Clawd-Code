@@ -141,22 +141,12 @@
   "most": 900
  },
  "strain": {
-  "comment": "SS14's: kPa on it, kPa across it, and damage for each kPa over (0 for a flat amount). Tanks in atmospheres, and seconds they hold once over.",
+  "comment": "SS14's: kPa on it, kPa across it, and damage for each kPa over (0 for a flat amount). Glass not listed holds any pressure, as reinforced glass does in SS13; SS14 breaks it at 15000 and 10000. Tanks in atmospheres, and seconds they hold once over.",
   "glass": {
    "Window": [
     1000,
     750,
     0.0005
-   ],
-   "ReinforcedWindow": [
-    15000,
-    10000,
-    0
-   ],
-   "ShuttleWindow": [
-    15000,
-    10000,
-    0
    ]
   },
   "damage": 10,
