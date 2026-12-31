@@ -44,7 +44,7 @@ export const occupant = (w: World, e: Ent) => { for (const s of [w.bodies, w.bea
 export const burnable = (e: Ent) => !PRECIOUS.test(e.p) && !e.def.fireproof && e.def.contraband?.level !== 'GrandTheft' && !e.nuke && !e.fuse && (WOOD.has(e.def.hp?.mod ?? '') || (!!e.def.item && CLOTH.test(e.p)));
 /** Once a second: whatever lies or stands in the flames. */
 export function scorch(w: World) {
-  for (const k of w.gas.alight()) {
+  for (const k of [...w.gas.alight()]) { // what burns may light more
     if (w.gas.temp[k] < B.from) continue; const x = k % w.w, y = Math.floor(k / w.w);
     for (const id of [...w.on(x, y)]) {
       const e = w.get(id); if (!e || e.body || e.holder || !burnable(e)) continue;
